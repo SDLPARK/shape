@@ -1,0 +1,251 @@
+"""The CAD of a module written as Python (2_cad/cadkit.py) and the check of the modules standing together
+(2_cad/integrate.py), without agents and without a CAD program. The fixture is a temporary folder.
+
+    <python with OCP> -I 2_cad/tests/test_cadkit.py      (from the repository root; exit code 0 = all passed)"""
+import importlib.util
+import json
+import math
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = next(d for d in (HERE, *HERE.parents) if (d / "cadkit.py").exists())
+sys.path.insert(0, str(ROOT))
+import cadkit as K  # noqa: E402
+import integrate as IG  # noqa: E402
+
+TMP = Path(tempfile.mkdtemp(prefix="cadtwin_cadkit_test_")).resolve()
+ok = []
+
+
+def check(name, cond, extra=""):
+    ok.append(bool(cond))
+    print(("PASS " if cond else "FAIL ") + name + (f"  [{extra}]" if extra and not cond else ""))
+
+
+def raises(fn, word):
+    try:
+        fn()
+    except Exception as e:  # noqa: BLE001
+        return word in str(e), str(e)
+    return False, "nothing raised"
+
+
+# ---- solids ----
+b = K.box(100, 50, 10)
+check("box: volume", abs(K.volume(b) - 50000) < 1e-6)
+check("box centred: its box", K.bbox(K.box(100, 50, 10, at=(0, 0, 5), centered=True)) == [-50.0, -25.0, 5.0, 50.0, 25.0, 15.0])
+c = K.cylinder(20, 30, at=(5, 5, 0))
+check("cylinder: volume", abs(K.volume(c) - math.pi * 100 * 30) < 1e-3)
+check("cylinder along x: its box", [round(v, 3) for v in K.bbox(K.cylinder(20, 30, axis="x"))] == [0.0, -10.0, -10.0, 30.0, 10.0, 10.0])
+h = K.hole(b, 10, (50, 25, 10))
+check("hole: takes the cylinder away", abs(K.volume(b) - K.volume(h) - math.pi * 25 * 10) < 1e-3)
+blind = K.hole(b, 10, (50, 25, 10), depth=4)
+check("blind hole: takes its depth away", abs(K.volume(b) - K.volume(blind) - math.pi * 25 * 4) < 1e-3)
+check("cut and fuse", abs(K.volume(K.cut(b, K.box(10, 50, 10))) - 45000) < 1e-6 and abs(K.volume(K.fuse(b, K.box(100, 50, 10, at=(0, 0, 10)))) - 100000) < 1e-3)
+check("common", abs(K.volume(K.common(b, K.box(20, 20, 20, at=(90, 40, 0)))) - 1000) < 1e-6)
+check("moved: shift and turn", [round(v, 3) for v in K.bbox(K.moved(b, 10, 0, 0, rz=90))] == [-40.0, 0.0, 0.0, 10.0, 100.0, 10.0])
+check("rotated about a line", [round(v, 3) for v in K.bbox(K.rotated(b, 180, (0, 0, 1), (50, 25, 0)))] == [0.0, 0.0, 0.0, 100.0, 50.0, 10.0])
+check("mirrored", [round(v, 3) for v in K.bbox(K.mirrored(b, (1, 0, 0)))] == [-100.0, 0.0, 0.0, 0.0, 50.0, 10.0])
+check("prism: an L outline", abs(K.volume(K.prism([(0, 0), (40, 0), (40, 5), (5, 5), (5, 30), (0, 30)], 20)) - (40 * 5 + 5 * 25) * 20) < 1e-6)
+check("prism in another plane: its box", [round(v, 3) for v in K.bbox(K.prism([(0, 0), (40, 0), (40, 5), (0, 5)], 20, plane="xz", at=7))] == [0.0, 7.0, 0.0, 40.0, 27.0, 5.0])
+check("revolved: a disc", abs(K.volume(K.revolved([(0, 0), (10, 0), (10, 4), (0, 4)])) - math.pi * 100 * 4) < 1e-2)
+straight = K.tube([(0, 0, 0), (0, 0, 100)], 6)
+check("tube: a straight bar", abs(K.volume(straight) - math.pi * 9 * 100) < 1e-2)
+bent = K.tube([(0, 0, 0), (0, 0, 60), (80, 0, 60), (80, 50, 60)], 6, bend_r=15)
+m_bent = K.measure(bent)
+check("tube with bends: one valid solid, shorter than its corners", m_bent["valid"] and m_bent["solids"] == 1 and K.volume(bent) < math.pi * 9 * 190, m_bent)
+check("tube: a hose is hollow", abs(K.volume(K.tube([(0, 0, 0), (0, 0, 100)], 8, inner_d=5)) - math.pi * (16 - 6.25) * 100) < 1e-2)
+check("tube: a corner without room for the bend stays sharp", K.measure(K.tube([(0, 0, 0), (0, 0, 5), (5, 0, 5)], 2, bend_r=50))["solids"] == 1)
+check("tube: needs two points", raises(lambda: K.tube([(0, 0, 0), (0, 0, 0)], 2), "two different points")[0])
+f = K.fillet(b, 2, lambda p, q: abs(p[2] - q[2]) > 9)
+check("fillet on chosen edges: less volume, still valid", K.volume(f) < 50000 and K.measure(f)["valid"])
+ch = K.chamfer(b, 1, lambda p, q: p[2] > 9 and q[2] > 9)
+check("chamfer on chosen edges", K.volume(ch) < 50000 and K.measure(ch)["valid"])
+
+# ---- what tells parts apart ----
+m1, m2, m3 = K.measure(b), K.measure(K.moved(b, 30, 0, 0, rz=37)), K.measure(h)
+check("measure: the same solid elsewhere has the same shape hash and another placed hash", m1["shape"] == m2["shape"] and m1["placed"] != m2["placed"])
+check("measure: another solid has another shape hash", m1["shape"] != m3["shape"])
+check("measure: counts and validity", m1["solids"] == 1 and m1["faces"] == 6 and m1["valid"])
+
+# ---- a module: add, save, read again ----
+mod = K.Module("M01_test")
+mod.add("Base plate", h, color=(0.7, 0.7, 0.72)).add("Post 1", K.cylinder(12, 80, (10, 10, 10))).add("Post 2", K.cylinder(12, 80, (90, 10, 10)))
+mod.add("Cable W01", bent)
+check("names in the order added", mod.names() == ["Base plate", "Post 1", "Post 2", "Cable W01"])
+check("a name is used once", raises(lambda: mod.add("Post 1", b), "already")[0])
+check("a part needs a name", raises(lambda: mod.add(" ", b), "needs a name")[0])
+check("an unknown part is named in the error", raises(lambda: mod.get("Post 9"), "the parts are")[0])
+check("not a shape", raises(lambda: mod.add("x", "text"), "not a shape")[0])
+step = TMP / "m" / "M01_test_revised.step"
+man = mod.save(step)
+check("save: the STEP and the list of parts", step.exists() and (step.with_suffix(".parts.json")).exists() and [p["name"] for p in man["parts"]] == mod.names()
+      and man["problems"] == [] and man["schema"] == K.SCHEMA)
+(TMP / "w" / "work").mkdir(parents=True)
+mod.save(TMP / "w" / "x.step")
+check("save: the list goes to work/ when the folder is there", (TMP / "w" / "work" / "cad_parts.json").exists() and not (TMP / "w" / "x.parts.json").exists())
+back = K.read_step(step)
+check("read: the same names in the same order", [n for n, _, _ in back] == mod.names())
+check("read: the same solids at the same places", all(K.measure(s)["placed"] == p["placed"] for (_, s, _), p in zip(back, man["parts"], strict=True)))
+check("read: the colour of a part", back[0][2] is not None and all(abs(x - y) < 0.02 for x, y in zip(back[0][2], (0.7, 0.7, 0.72), strict=True)), back[0][2])
+empty = K.Module("M02_empty")
+check("a module without parts is not saved", raises(lambda: empty.save(TMP / "e.step"), "no part")[0])
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace  # noqa: E402
+from OCP.gp import gp_Pln  # noqa: E402
+
+flat = K.Module("M03_flat").add("Sheet", BRepBuilderAPI_MakeFace(gp_Pln(), 0, 10, 0, 10).Face())
+check("a part without a solid stops the save", raises(lambda: flat.save(TMP / "f.step"), "Sheet: no solid")[0] and not (TMP / "f.step").exists())
+check("... and is listed when the save is not strict", flat.save(TMP / "f.step", strict=False)["problems"] == ["Sheet: no solid"])
+
+# ---- the checks of the flow read what was saved ----
+spec = importlib.util.spec_from_file_location("check_cad", next(d / "check_cad.py" for d in (ROOT, ROOT / "2_cad", *ROOT.parents) if (d / "check_cad.py").exists())) \
+    if any((d / "check_cad.py").exists() for d in (ROOT, ROOT / "2_cad", *ROOT.parents)) else None
+if spec:
+    CC = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(CC)
+    leaves = CC.load(step)
+    check("check_cad reads the same part names", [n for n, _ in leaves] == mod.names())
+else:
+    check("check_cad reads the same part names (check_cad.py not found beside this test)", False)
+
+# ---- an existing CAD as input, changed and saved again ----
+m2_ = K.Module("M01_test")
+got = m2_.load(step)
+check("load: every part of the file with its name", got == mod.names())
+m2_.change("Base plate", lambda s: K.hole(s, 6, (20, 25, 10)))
+m2_.move("Post 2", z=5)
+m2_.rename("Cable W01", "Cable W01 power")
+m2_.remove("Post 1")
+m2_.add("Stop block", K.box(20, 20, 15, (40, 15, 10)))
+man2 = m2_.save(TMP / "m2" / "M01_test_revised.step")
+def ident(x, y):  # two modules, compared solid by solid
+    return K.identity(x.manifest(), y.manifest(), (x.shapes(), y.shapes()))
+
+
+idn = K.identity(man, man2, (K.shapes_of(step), m2_.shapes()))
+check("identity: changed, moved, renamed, removed, added", idn == {"same": [], "moved": ["Post 2"], "changed": ["Base plate"],
+                                                                  "renamed": [{"from": "Cable W01", "to": "Cable W01 power", "by": "place and solid"}],
+                                                                  "added": ["Stop block"], "removed": ["Post 1"], "unsure": [], "ambiguous": [],
+                                                                  "compared": "solids"}, idn)
+check("identity: nothing before", K.identity(None, man)["added"] == mod.names())
+again = K.Module("M01_test").add("Base plate", h).add("Post 1", K.cylinder(12, 80, (10, 10, 10))).add("Post 2", K.cylinder(12, 80, (90, 10, 10))).add("Cable W01", bent)
+check("identity: the same CAD again, in memory and as the STEP that was saved and read back",
+      ident(mod, again)["same"] == mod.names() and K.identity(man, man, (mod.shapes(), K.shapes_of(step)))["same"] == mod.names()
+      and K.same_cad(step, step) == {"same": True, "differ": [], "unsure": []})
+i0 = K.identity(man, again.manifest())
+check("identity: without the solids nothing counts as the same (the hashes only find candidates)",
+      i0["same"] == [] and [u["name"] for u in i0["unsure"]] == mod.names() and i0["compared"] == "hashes", i0)
+two = K.Module("t").add("Pin A", K.cylinder(4, 10)).add("Pin B", K.cylinder(4, 10, (20, 0, 0)))
+two2 = K.Module("t").add("Pin 1", K.cylinder(4, 10)).add("Pin 2", K.cylinder(4, 10, (20, 0, 0)))
+check("identity: two equal solids with new names are told apart by their places",
+      ident(two, two2)["renamed"] == [{"from": "Pin A", "to": "Pin 1", "by": "place and solid"}, {"from": "Pin B", "to": "Pin 2", "by": "place and solid"}])
+two3 = K.Module("t").add("Pin 1", K.cylinder(4, 10, (5, 0, 0))).add("Pin 2", K.cylinder(4, 10, (25, 0, 0)))
+i3 = ident(two, two3)
+check("identity: equal solids that also moved are not guessed, and are named as not told apart",
+      i3["renamed"] == [] and i3["removed"] == ["Pin A", "Pin B"] and i3["added"] == ["Pin 1", "Pin 2"]
+      and [(x["from"], x["to"]) for x in i3["ambiguous"]] == [(["Pin A", "Pin B"], ["Pin 1", "Pin 2"])], i3)
+one = K.Module("t").add("Pin A", K.cylinder(4, 10)).add("Plate", b)
+one2 = K.Module("t").add("Dowel", K.cylinder(4, 10, (7, 0, 0))).add("Plate", b)
+check("identity: the only one of its solid is found again although it moved", ident(one, one2)["renamed"] == [{"from": "Pin A", "to": "Dowel", "by": "solid"}])
+
+# ---- a change the hashes do not see: two holes on the other diagonal of a plate ----
+plate = K.box(300, 200, 10)
+d1 = K.hole(K.hole(plate, 20, (50, 50, 10)), 20, (250, 150, 10))
+d2 = K.hole(K.hole(plate, 20, (50, 150, 10)), 20, (250, 50, 10))
+D1, D2 = K.Module("d").add("Plate", d1).add("Pin", K.cylinder(6, 20, (10, 10, 10))), K.Module("d").add("Plate", d2).add("Pin", K.cylinder(6, 20, (10, 10, 10)))
+check("the hashes of the two plates are equal (volume, area, moments, counts, centre, box), the solids are not",
+      K.measure(d1)["placed"] == K.measure(d2)["placed"] and K.same_parts(D1.manifest(), D2.manifest())
+      and K.differ(d1, d2) is True and K.differ(d1, d1) is False and K.differ(d1, K.moved(d1, 0, 0, 0)) is False)
+i4 = ident(D1, D2)
+check("identity: holes on the other diagonal are a changed part, the pin beside it is the same", i4["changed"] == ["Plate"] and i4["same"] == ["Pin"] and not i4["unsure"], i4)
+D1.save(TMP / "d1" / "d_revised.step")
+D2.save(TMP / "d2" / "d_revised.step")
+sc = K.same_cad(TMP / "d1" / "d_revised.step", TMP / "d2" / "d_revised.step")
+check("same_cad: two STEP files whose lists of parts are equal and whose solids are not", sc == {"same": False, "differ": ["Plate"], "unsure": []}, sc)
+check("a rigid move is followed (shift and turn of a plate, shift of a pin); a turned pin is not settled and a mirror image is no move",
+      K.carried(d1, K.moved(d1, 12, -7, 3, rx=20, rz=37)) is True and K.carried(K.cylinder(6, 20), K.cylinder(6, 20, (5, 5, 5))) is True
+      and K.carried(K.cylinder(6, 20), K.cylinder(6, 20, axis="x")) is None
+      and K.carried(K.fuse(K.box(30, 20, 5), K.box(5, 5, 9)), K.mirrored(K.fuse(K.box(30, 20, 5), K.box(5, 5, 9)))) is False)
+D3 = K.Module("d").add("Plate", K.moved(d1, 12, -7, 3, rz=37)).add("Stud", K.cylinder(6, 20, axis="x"))
+i5 = ident(D1, D3)
+check("identity: a moved part is `moved` when the solids say so; a pair of names they cannot confirm is `unsure` and not followed",
+      i5["moved"] == ["Plate"] and i5["renamed"] == [] and i5["removed"] == ["Pin"] and i5["added"] == ["Stud"]
+      and [(u.get("from"), u.get("to"), u["like"]) for u in i5["unsure"]] == [("Pin", "Stud", "renamed")], i5)
+i6 = ident(D1, K.Module("d").add("Plate", d1))
+check("identity: a removed part", i6["removed"] == ["Pin"] and i6["same"] == ["Plate"] and not i6["ambiguous"], i6)
+
+lib = K.Module("lib")
+lib.load(step, prefix="Rack: ", at=(0, 0, 100), only=["Post 1", "Post 2"], rename={"Post 2": "Rear post"})
+check("load: only some parts, a prefix, another name, another place", lib.names() == ["Rack: Post 1", "Rear post"] and K.bbox(lib.get("Rack: Post 1"))[2] == 110.0)
+check("load: asking for a part the file does not have", raises(lambda: K.Module("x").load(step, only=["Nope"]), "no part was taken")[0])
+dup = K.Module("dup").add("Screw", K.cylinder(3, 8))
+dup.load(TMP / "m" / "M01_test_revised.step", only=["Post 1"], rename={"Post 1": "Screw"})
+check("load: a name that is taken already gets its own", len(dup.names()) == 2 and len(set(dup.names())) == 2, dup.names())
+check("load: a file that is not a STEP", raises(lambda: K.Module("x").load(TMP / "nope.step"), "cannot be read")[0])
+
+try:
+    import cadquery as cq
+    wp = cq.Workplane("XY").box(10, 20, 30)
+    check("a CadQuery object is taken as it is", abs(K.volume(K.Module("q").add("Block", wp).get("Block")) - 6000) < 1e-6)
+except ImportError:
+    print("SKIP a CadQuery object is taken as it is (CadQuery is not installed here)")
+
+# ---- the modules together ----
+I4 = [[1.0, 0, 0, 0], [0, 1.0, 0, 0], [0, 0, 1.0, 0], [0, 0, 0, 1.0]]
+
+
+def shifted(x, y=0.0, z=0.0, yaw=0.0):
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    return [[c, -s, 0, x], [s, c, 0, y], [0, 0, 1.0, z], [0, 0, 0, 1.0]]
+
+
+a_step, b_step = TMP / "a.step", TMP / "b.step"
+K.Module("MA").add("Plate A", K.box(100, 100, 10)).add("Arm A", K.box(30, 10, 10, (90, 45, 20))).add("Leg A", K.box(10, 10, 10, (90, 45, 10))).save(a_step)
+K.Module("MB").add("Plate B", K.box(100, 100, 10)).add("Tower B", K.box(10, 10, 40, (0, 45, 10))).save(b_step)
+ta, tb = TMP / "ta.json", TMP / "tb.json"
+ta.write_text(json.dumps({"routes": [{"id": "W1", "kind": "power", "connection": "W01"}, {"id": "W2", "kind": "signal", "connection": "W02"}]}), encoding="utf-8")
+tb.write_text(json.dumps({"routes": [{"id": "L1", "kind": "power", "connection": "W01"}]}), encoding="utf-8")
+conns = [{"id": "W01", "kind": "power", "from": {"module": "MA", "port": "X1"}, "to": {"module": "MB", "port": "X2"}},
+         {"id": "W02", "kind": "signal", "from": {"module": "MA", "port": "X3"}, "to": {"module": "MB", "port": "X4"}},
+         {"id": "W03", "kind": "air", "from": {"module": "MA", "port": "P"}, "to": {"module": "MZ", "port": "Q"}}]
+
+
+def integ(pose_b, **more):
+    return IG.run({"modules": [{"id": "MA", "step": str(a_step), "pose": I4, "trace": str(ta)},
+                               {"id": "MB", "step": str(b_step), "pose": pose_b, "trace": str(tb), **more}], "connections": conns})
+
+
+far = integ(shifted(300))
+by = {(c["check"], c.get("connection")): c for c in far["checks"]}
+check("together: boxes that do not meet pass without a look at the solids", by[("solids_clear", None)]["status"] == "pass" and by[("solids_clear", None)]["looked_at"] == 0)
+check("together: a connection drawn in both", by[("connection_ends", "W01")]["status"] == "pass")
+check("together: a connection one module does not draw names that module", by[("connection_ends", "W02")]["status"] == "fail" and by[("connection_ends", "W02")]["redo"] == ["MB"]
+      and far["modules_to_look_at"] == ["MB"])
+check("together: a connection to a module that is not here is left out", ("connection_ends", "W03") not in by)
+near = integ(shifted(105, 30))  # the boxes meet (the arm of MA reaches over MB), the solids do not
+c0 = next(c for c in near["checks"] if c["check"] == "solids_clear")
+check("together: boxes meet, solids do not", c0["status"] == "pass" and c0["reason"].endswith("share no volume"), c0)
+hit = IG.run({"modules": [{"id": "MA", "step": str(a_step), "pose": I4, "trace": str(ta)},
+                          {"id": "MB", "step": str(b_step), "pose": shifted(110, 0, -5), "trace": str(tb)}], "connections": []})
+c1 = next(c for c in hit["checks"] if c["check"] == "solids_clear")
+check("together: solids that share volume are named with their modules", c1["status"] == "fail" and c1["overlaps"][0] == {"a": "Arm A", "b": "Tower B", "volume_mm3": 1000.0}
+      and hit["modules_to_look_at"] == ["MA", "MB"] and hit["failed"] == 1, c1)
+turned = IG.run({"modules": [{"id": "MA", "step": str(a_step), "pose": I4}, {"id": "MB", "step": str(b_step), "pose": shifted(250, 100, 0, 180)}], "connections": conns})
+ct = {(c["check"], c.get("connection")): c for c in turned["checks"]}
+check("together: a turned module stands where its pose puts it", ct[("solids_clear", None)]["status"] == "pass")
+check("together: a module without a record is unknown, not passed", ct[("connection_ends", "W01")]["status"] == "unknown" and turned["unknown"] == 2)
+gone = IG.run({"modules": [{"id": "MA", "step": str(a_step), "pose": I4}, {"id": "MB", "step": str(TMP / "none.step"), "pose": I4}], "connections": []})
+check("together: a CAD that cannot be read is unknown", gone["checks"][0]["status"] == "unknown" and "MB" in gone["checks"][0]["reason"])
+tb.write_text(json.dumps({"routes": [{"id": "L1", "kind": "signal", "connection": "W01"}, {"id": "L2", "kind": "signal", "connection": "W02"}]}), encoding="utf-8")
+kind = integ(shifted(300))
+ck = [c for c in kind["checks"] if c["check"] == "connection_kind"]
+check("together: both ends draw the same kind of line", len(ck) == 1 and ck[0]["connection"] == "W01" and ck[0]["redo"] == ["MB"], ck)
+out = TMP / "integration.json"
+spec_file = TMP / "spec.json"
+spec_file.write_text(json.dumps({"modules": [{"id": "MA", "step": str(a_step), "pose": I4}], "connections": []}), encoding="utf-8")
+check("together: the command writes its result", IG.main([str(spec_file), str(out)]) == 0 and json.loads(out.read_text(encoding="utf-8"))["schema"] == "cadtwin.integration.v1")
+
+print(json.dumps({"passed": sum(ok), "total": len(ok)}))
+sys.exit(0 if all(ok) else 1)

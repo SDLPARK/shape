@@ -1,0 +1,109 @@
+{
+ "id": "franka_fr3",
+ "maker": "Franka Robotics",
+ "model": "Franka Research 3",
+ "kind": "arm",
+ "dof": 7,
+ "reach_mm": 855,
+ "payload_kg": 3,
+ "mass_kg": 17.8,
+ "repeatability_mm": 0.1,
+ "base": {
+  "shape": null,
+  "size_mm": [
+   190,
+   226
+  ],
+  "bolts": "four drill holes with a diameter of 9 mm, M8 screws (drawing: 160 apart at the front, 80 at the rear, rows 127 apart)"
+ },
+ "files": {
+  "urdf": "urdf/robots/fr3v2/fr3v2.urdf.xacro",
+  "meshes": "urdf/meshes/robots/fr3v2",
+  "cad": "cad/Franka_Research_3_v2/Franka_Research_3_v2/Franka_Research_3_v2.SLDASM",
+  "usd": "FrankaRobotics/FrankaFR3/fr3.usd"
+ },
+ "tools": [
+  {
+   "name": "Franka Hand",
+   "urdf": "urdf/end_effectors/franka_hand/franka_hand.urdf.xacro",
+   "meshes": "urdf/meshes/robot_ee/franka_hand_white",
+   "cad": "cad/Franka_Hand_Research_FR3_movable/Franka_Hand_Research_FR3_movable/Franka_Hand_Reasearch_FR3_movable.SLDASM",
+   "usd": null,
+   "opening_mm": [
+    0,
+    80
+   ],
+   "mass_kg": 0.73,
+   "grip_force_n": 70
+  }
+ ],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/frankarobotics/franka_description",
+   "commit": "7aeeddc449edf8d62b594f9e36a81da53e7796f9",
+   "path": "robots/common, robots/fr3v2, end_effectors/common, end_effectors/franka_hand, meshes/robots/fr3v2, meshes/robot_ee/franka_hand_white",
+   "license": "Apache-2.0"
+  },
+  {
+   "what": "specifications",
+   "url": "https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.2.2_EN_June%202026.pdf",
+   "fields": [
+    "dof",
+    "reach_mm",
+    "payload_kg",
+    "mass_kg",
+    "repeatability_mm"
+   ]
+  },
+  {
+   "what": "specifications",
+   "url": "https://franka.de/hubfs/Hardware%20Manual%20Franka%20Research%203_Arm%20v2.0_R02210_1.3_EN.pdf",
+   "fields": [
+    "mass_kg",
+    "base"
+   ]
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://franka.de/hubfs/Product%20Manual%20Franka%20Hand_R50010_1.2_EN.pdf",
+   "fields": [
+    "tools[0].opening_mm",
+    "tools[0].mass_kg",
+    "tools[0].grip_force_n"
+   ],
+   "version": "Franka Hand, product manual R50010 release 1.2 (the manual has one hand and does not split it by arm version): Travel Range 80 mm, Weight 730 g, Grasping (continuous) force adjustable 30-70 N; the minimum 0 is the fingertips closed, as the URDF finger joints run from 0 to 0.04 m each"
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots_manipulator.html"
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://franka.de/models-and-simulation",
+   "login": false
+  },
+  {
+   "what": "CAD files",
+   "url": "https://franka.de/hubfs/Franka_Research_3_v2.zip",
+   "file": "cad/Franka_Research_3_v2.zip",
+   "bytes": 21855477,
+   "sha256": "5bd3800530df6989f5b47de307bc02f662fbbc18dd3739a5407254d6cc7167d9",
+   "format": "zip holding SolidWorks files (1 SLDASM, 8 SLDPRT), extracted to cad/Franka_Research_3_v2; no STEP is offered for the arm",
+   "version": "FR3 Arm v2 as the page names it; the same table row links robots/fr3v2 for the URDF (shapes not compared)",
+   "terms": "None stated next to the files; the page calls CAD 'mechanical geometry for hardware integration and design reference' and its footer reads '2026 Franka Robotics GmbH. All rights reserved'."
+  },
+  {
+   "what": "CAD files",
+   "url": "https://franka.de/hubfs/Franka_Hand_Research_FR3_movable.zip",
+   "file": "cad/Franka_Hand_Research_FR3_movable.zip",
+   "bytes": 6901950,
+   "sha256": "1aca627ff49ded96938107166c55356cce98754d23f2c9acba67ffad2b95f8cd",
+   "format": "zip holding SolidWorks files (1 SLDASM, 2 SLDPRT), extracted to cad/Franka_Hand_Research_FR3_movable",
+   "version": "Franka Hand (for FR3); the page states no arm version for it",
+   "terms": "None stated next to the files; the page calls CAD 'mechanical geometry for hardware integration and design reference' and its footer reads '2026 Franka Robotics GmbH. All rights reserved'."
+  }
+ ],
+ "notes": "The files are xacro and were not expanded here: expand robots/fr3v2/fr3v2.urdf.xacro (hand:=true, the default, attaches the Franka Hand) while this urdf folder is visible as the ROS package franka_description. This is FR3 Arm v2 (repository folder fr3v2, called Arm v2.0 in the maker's documents) and its numbers come from the Arm v2.0 datasheet and hardware manual; cad/ holds the maker's SolidWorks model named Arm v2 (no STEP is offered), the Isaac Sim page does not state the arm version of fr3.usd, the base is neither round nor rectangular so size_mm is the outline in the drilling template, and the fr3 (Arm v1) and fr3v2_1 (Arm v2.1, same meshes, about 18.3 kg) models are not copied.",
+ "kinematics": null
+}

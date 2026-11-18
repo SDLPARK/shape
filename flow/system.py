@@ -1,0 +1,2595 @@
+"""The system level of a project, written from the concept and the packages of its modules. No agent session.
+
+system/scene.json     the space, every module placed in it (a pose for its package, or a box when it has none), the
+                      items on their seats, and the checks
+system/workflow.json  one batch, row by row: which joints of which module move, what the arm does, where every item is
+system/isaac/job/     the same for Isaac Sim: one entry per package (joint test) and the entry `system` (the batch)
+system/arm/           the arm of a robot module for the viewer (<module>_review_data.js)
+
+A module's place comes from concept/design.json (the centre of its footprint and its turn about the vertical). A CAD
+drawn in the coordinates of the space keeps them; any other is set down with the centre of its box there and its
+lowest point on the floor (see `pose`). A module built around a robot its maker provides (`asset` in the concept)
+carries it in the scene as `asset`: the id in robots/, its pose, its reach, its tool and the maker's files. It is not
+part of the module's package.
+
+The things the system handles (`items` and the seats of the concept) stand in the scene as `items`, one on every seat
+that is filled when a batch starts (I01.1, I01.2, ... in the order of the seats; a seat on an item included), with
+their kinds in `item_types`. A kind whose `file` in the concept is a STEP drawing in the project is shown by that
+drawing (`review_data`: system/items/<id>_review_data.js, the middle of the bottom of its box on the seat); any other
+by its simple shape. In Isaac Sim every item is its simple shape. `seats` says what each seat is on: a body of its
+module (an item on it goes with that body when a joint moves it) or an item.
+
+The batch. tools/concept.py (`walk`) gives the rows of one batch from the workflow, the operations and the batch of
+the concept. Every row is carried out with what the assets have and with nothing else:
+- by the operator: the item is set from seat to seat; no asset carries it.
+- by the robot arm (robots/<id>/robot.json has its kinematics): arm.py plans the way, from above or from the side
+  as the operation says, held over a place on the way when it is a `present`. In the way stand the bodies of every
+  module at the joint values they have at that moment (points on their surfaces, from the data of the newest review
+  page), the placed components of a module without a model as boxes, and every other item where it stands. When
+  every way meets something the first is still shown and the row says what is met. Only the first arm is planned.
+- by a module: the steps of the package's motion sequence that name the operation (`operation`), in their order, each
+  joint from where it stands to the step's `to`, then its `wave` when it has one; a joint whose motion the CAD's
+  explanation says moves `with` the step's motion, and that the sequence never names, goes along by the same value
+  (the second finger of a gripper); an orbit of the CAD's explanation
+  that names the operation goes round with the body the contract joins by a fixed joint of the motion's name. An
+  item the module hands from one of its seats to another goes over at the last moment it is nearest its new seat;
+  the two must come within MEET_M. When they never do, a body of the module may carry it: one that stands to the
+  item at one moment as it stands to the new seat at a later one, and is within MEET_M of the item's surface when it
+  takes it (`bearer`); the item goes with that body in between, and stays in its hold when nothing is under the new
+  seat. At five places of every joint move no body of the module may reach into an item that stands in it (but the
+  body it stands on, the one that carries it and the one it goes to); a row that passes says how near a body came
+  to an item it only passes (`nearest`: under 10 mm, nearer on the way than when the row starts and ends, and not
+  one that touches the item as it is taken or set down).
+No joint moves that no step names: a lid over a seat stays shut until an operation opens it. A row is `shown` (the
+assets carry it out), `collides` (they do, and run into something) or `missing` (nothing in the assets carries it
+out; the item is then set on its next seat so that the rest of the batch can be followed).
+
+Every item has a track ({t, on, pose, rel}: from t it keeps the pose `rel` on a body of a module, a body of the arm,
+another item or the space), and the arm its frames and holds for the whole batch.
+
+The checks say what was looked at (`scope`: record, static, poses, path; `checked`: how many things) and where to
+look (`select`: the row, the time, the module, the body, the item; `at_m`). The arm against itself, forces, and what
+happens to powders and liquids are not looked at.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import aflow as AF
+import arm as ARM
+import change_requests as REQ
+import run_interview as RI
+
+MOVE_S, CARRY_S, FACES, GRID, SLABS, MEET_M = 2.0, 3.0, 8000, 0.003, 8, 0.005  # GRID: points on a surface; MEET_M: two seats meet
+LONG_S = 20.0  # a turn without ends (a screw, a stirrer) is replayed for at most this long
+STEP_M, STEP_RAD = 0.005, 0.05  # a move of a module is looked at every 5 mm or 0.05 rad of its travel, at least at five places
+SEAT_M = 0.0005  # a collision piece that reaches further than this into the place of an item on its seat keeps the item out
+SIM = Path(__file__).resolve().parents[1] / "3_sim"
+I4 = [[float(i == j) for j in range(4)] for i in range(4)]
+MESH = "import sys; sys.path.insert(0, sys.argv[1]); import system; from pathlib import Path; sys.exit(system.item_mesh(Path(sys.argv[2]), Path(sys.argv[3])))"
+
+
+def box_of(md: Path, up: str) -> list | None:
+    """The box of the whole CAD in package coordinates (metres, up = +Z)."""
+    try:
+        inv = RI.read_json(next((md / "work" / "inventory").rglob("inventory.json")))
+    except (StopIteration, OSError, ValueError):
+        return None
+    R, lo, hi = AF.UP.get(up, AF.UP["+Z"]), None, None
+    for o in inv.get("occurrences") or []:
+        b = o.get("bbox_world_m")
+        if o.get("parent_id") is not None or not b:
+            continue
+        mn, mx = (b.get("min"), b.get("max")) if isinstance(b, dict) else (b[:3], b[3:])
+        corners = [[sum(R[i][k] * (mn[k] if (n >> k) & 1 == 0 else mx[k]) for k in range(3)) for i in range(3)] for n in range(8)]
+        cl, ch = [min(c[i] for c in corners) for i in range(3)], [max(c[i] for c in corners) for i in range(3)]
+        lo = cl if lo is None else [min(lo[i], cl[i]) for i in range(3)]
+        hi = ch if hi is None else [max(hi[i], ch[i]) for i in range(3)]
+    return [lo, hi] if lo else None
+
+
+def pose(place: dict, box: list | None, size: list | None = None) -> list:
+    """Package coordinates to space coordinates. A CAD that was drawn in the coordinates of the space (the middle of its
+    box lies inside the declared footprint at `place`) keeps them. Any other is set with the middle of its box on
+    `place`, turned by the yaw, and its lowest point on the floor."""
+    a = math.radians(place.get("yaw_deg") or 0)
+    c, s = math.cos(a), math.sin(a)
+    if box and size:
+        dx, dy = (box[0][0] + box[1][0]) / 2 - place["x"], (box[0][1] + box[1][1]) / 2 - place["y"]
+        if abs(c * dx + s * dy) <= size[0] / 2 and abs(c * dy - s * dx) <= size[1] / 2:
+            return [row[:] for row in I4]
+    cx, cy, z0 = ((box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2, box[0][2]) if box else (0.0, 0.0, 0.0)
+    return [[c, -s, 0.0, place["x"] - (c * cx - s * cy)], [s, c, 0.0, place["y"] - (s * cx + c * cy)],
+            [0.0, 0.0, 1.0, -z0], [0.0, 0.0, 0.0, 1.0]]
+
+
+def moved(place: dict, drawn: dict | None, box: list | None, size: list | None = None) -> list:
+    """The pose of a CAD that was drawn for the place `drawn` (work/drawn_at.json) and stands at `place` now. One drawn in
+    the coordinates of the space goes along with its place, shifted and turned about the vertical, so that a module the
+    person moves in the concept need not be drawn again; any other is set on its place as `pose` does."""
+    if not drawn or "x" not in drawn or pose(drawn, box, size) != I4:
+        return pose(place, box, size)
+    a = math.radians((place.get("yaw_deg") or 0) - (drawn.get("yaw_deg") or 0))
+    c, s = math.cos(a), math.sin(a)
+    return [[c, -s, 0.0, place["x"] - (c * drawn["x"] - s * drawn["y"])], [s, c, 0.0, place["y"] - (s * drawn["x"] + c * drawn["y"])],
+            [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
+
+
+def asset_of(c: dict, known: dict) -> dict | None:
+    """The robot a module is built around, as the scene carries it (pose of its base in the space)."""
+    a = c.get("asset")
+    if not a:
+        return None
+    rb, at = known.get(a["robot"]) or {}, a["at"]
+    w = math.radians(at.get("yaw_deg") or 0)
+    files = rb.get("files") or {}
+    return {"robot": a["robot"], "name": rb.get("name") or a["robot"],
+            "pose": [[math.cos(w), -math.sin(w), 0.0, at["x"]], [math.sin(w), math.cos(w), 0.0, at["y"]], [0.0, 0.0, 1.0, at.get("z") or 0.0],
+                     [0.0, 0.0, 0.0, 1.0]],
+            "reach_m": (rb.get("reach_mm") or 0) / 1000 or None, "tool": ((rb.get("tools") or [{}])[0]).get("name"),
+            "usd": files.get("usd"), "urdf": files.get("urdf"), "cad": files.get("cad")}
+
+
+def spot(x: float, y: float, z: float) -> list:
+    return [[1.0, 0.0, 0.0, x], [0.0, 1.0, 0.0, y], [0.0, 0.0, 1.0, z], [0.0, 0.0, 0.0, 1.0]]
+
+
+def arm_page(robot: dict, arm: dict, folder: Path) -> tuple:
+    """The arm and its tool for the viewer, in the form of a review page's data: the mesh of every link at joint values
+    zero in the frame of the arm's base, and the joints with a point on their axis (None when no mesh is there). With
+    it, for the collision test, every link of the tool and of the arm from its second moving link on (the base and
+    the first link stand on their module) as boxes in the link's own frame: its mesh cut into SLABS slices along its
+    longest side, each slice's box 1 mm larger all round."""
+    sys.path[:0] = [x for x in (str(SIM / "src"),) if x not in sys.path]
+    try:
+        import numpy as np
+        import trimesh
+        from cadtwin.rigid.review import _decimate, _mesh
+    except ImportError:
+        return None, {}
+    k, zero, boxes = robot["kinematics"], {arm["base"]: np.eye(4)}, {}
+    tool, fixed = (k.get("tool") or {}).get("meshes") or {}, {arm["base"], *(c for c, j in arm["by_child"].items() if j["name"] == arm["names"][0])}
+
+    def at(link):
+        if link not in zero:
+            zero[link] = at(arm["by_child"][link]["parent"]) @ arm["by_child"][link]["origin"]
+        return zero[link]
+
+    bodies = []
+    for link, m in {**(k.get("meshes") or {}), **tool}.items():
+        if not (folder / m["file"]).is_file():
+            continue
+        mesh = trimesh.load_mesh(folder / m["file"])
+        mesh = mesh.dump(concatenate=True) if isinstance(mesh, trimesh.Scene) else mesh
+        own = ARM._pose(m.get("xyz") or [0, 0, 0], m.get("rpy") or [0, 0, 0])
+        V = (np.asarray(mesh.vertices, float) * (m.get("scale") or [1, 1, 1])) @ own[:3, :3].T + own[:3, 3]
+        if link not in fixed:
+            S = np.vstack([V, trimesh.sample.sample_surface(trimesh.Trimesh(V, mesh.faces, process=False), 20000, seed=0)[0]])
+            k = int(np.argmax(np.ptp(S, axis=0)))
+            cuts = np.linspace(S[:, k].min(), S[:, k].max(), SLABS + 1)
+            parts = [S[(S[:, k] >= a) & (S[:, k] <= b)] for a, b in zip(cuts[:-1], cuts[1:], strict=True)]
+            boxes[link] = [(s.min(axis=0) - 0.001, s.max(axis=0) + 0.001) for s in parts if len(s)]
+        V = V @ at(link)[:3, :3].T + at(link)[:3, 3]
+        bodies.append({"name": link, "visual": _mesh(*_decimate(V, np.asarray(mesh.faces, np.int64), FACES))})
+    joints = [{"name": j["name"], "type": j["type"], "parent": j["parent"], "child": link,
+               "axis": (at(link)[:3, :3] @ j["axis"]).round(9).tolist(), "origin": at(link)[:3, 3].round(9).tolist(),
+               "lower": j.get("lower"), "upper": j.get("upper"), **({"mimic": j["mimic"]} if j.get("mimic") else {})}
+              for link, j in arm["by_child"].items()]
+    return ({"bodies": bodies, "joints": joints} if bodies else None), boxes
+
+
+def solid(file: Path, pose: list, report: dict, packaged: bool = True) -> dict | None:
+    """A module for the collision test, from the data of its review page and the joints of its report: per body points
+    about GRID apart on its surface (package frame, joints at zero), the joints as the viewer reads them, and the joint
+    values at rest (`home`) and as drawn (`zero`). Before the package is built the joints, with their limits, are
+    those of the review page (the round 1 model of stage 3, resting as drawn); a page without a moving joint (the CAD
+    alone) gives None, because nothing is known yet about what moves."""
+    import base64
+
+    import numpy as np
+    import trimesh
+    try:
+        text = file.read_text(encoding="utf-8")
+        data = json.loads(text[text.index("{"):].rstrip().rstrip(";"))
+    except (OSError, ValueError):
+        return None
+    bodies = {}
+    for b in data.get("bodies") or []:
+        v = b.get("visual")
+        if not v or not v.get("n"):
+            continue
+        V = np.frombuffer(base64.b64decode(v["p"]), "<f4").reshape(-1, 3).astype(float)
+        F = np.frombuffer(base64.b64decode(v["i"]), "<u2" if v["it"] == "u16" else "<u4").reshape(-1, 3).astype(np.int64)
+        mesh = trimesh.Trimesh(V, F, process=False)
+        more = trimesh.sample.sample_surface(mesh, int(min(80000, max(100, mesh.area / GRID ** 2))), seed=0)[0]
+        bodies[b["name"]] = {"points": np.vstack([V, more]), "support": b.get("support")}
+    joints = {j["name"]: j for j in report.get("joints") or [] if isinstance(j, dict)} or {
+        j["name"]: {"type": j["type"], "limits": {"lower": j.get("lower"), "upper": j.get("upper")}, "home": 0.0} for j in data.get("joints") or []}
+    if not packaged and not any(j.get("type") in ("revolute", "prismatic", "continuous") for j in joints.values()):
+        return None
+    drawn = {j["child"]: {**j, **({"mimic": joints[j["name"]]["mimic"]} if (joints.get(j["name"]) or {}).get("mimic") and not j.get("mimic") else {})}
+             for j in data.get("joints") or []}
+    return {"pose": np.asarray(pose, float), "bodies": bodies, "joints": drawn,
+            "home": {n: j.get("home") or 0.0 for n, j in joints.items()}, "zero": dict.fromkeys(joints, 0.0)} if bodies else None
+
+
+def item_mesh(step: Path, out: Path) -> int:
+    """The STEP drawing of an item as data for the viewer, written to `out`: one body in metres (STEP lengths are read
+    as mm), as drawn, moved so that the middle of the bottom of its box is the origin. `drawings` runs it in a process
+    of its own (MESH), because meshing can hang."""
+    import numpy as np
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.IFSelect import IFSelect_RetDone
+    from OCP.STEPControl import STEPControl_Reader
+    sys.path[:0] = [x for x in (str(SIM / "src"),) if x not in sys.path]
+    from cadtwin.rigid.geometry import _faces_arrays
+    from cadtwin.rigid.review import _decimate, _mesh
+    reader = STEPControl_Reader()
+    if reader.ReadFile(str(step)) != IFSelect_RetDone or not reader.TransferRoots():
+        return 1
+    shape = reader.OneShape()
+    BRepMesh_IncrementalMesh(shape, 0.1, False, 0.35, True).Perform()
+    V, F, _ = _faces_arrays(shape)
+    if not len(F):
+        return 1
+    V = V / 1000
+    V -= [(V[:, 0].min() + V[:, 0].max()) / 2, (V[:, 1].min() + V[:, 1].max()) / 2, V[:, 2].min()]
+    page = {"bodies": [{"name": step.stem, "visual": _mesh(*_decimate(V, F, FACES))}], "joints": [],
+            "size_mm": [round(float(v) * 1000, 2) for v in np.ptp(V, axis=0)]}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(f"window.CADTWIN_REVIEW = {json.dumps(page)};\n", encoding="utf-8")
+    return 0
+
+
+def drawings(p: Path, kinds: dict, rel) -> dict:
+    """The viewer's data of every kind of item that has a STEP drawing in the project: {id: path in the project}."""
+    out = {}
+    for x in kinds.values():
+        src, dst = p / str(x.get("file") or "-"), p / "system" / "items" / f"{x['id']}_review_data.js"
+        if src.suffix.lower() not in (".step", ".stp") or not src.is_file() or p.resolve() not in src.resolve().parents:
+            continue
+        if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+            try:
+                subprocess.run([str(RI.PY), "-I", "-c", MESH, str(Path(__file__).resolve().parent), str(src), str(dst)], env=RI.clean_env(),
+                               capture_output=True, timeout=180, stdin=subprocess.DEVNULL)
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+        if dst.exists():
+            out[x["id"]] = rel(p, dst)
+    return out
+
+
+def frames(mod: dict, values: dict) -> dict:
+    """The pose of every body of a module in the space, {body: 4x4}, the joints at their rest values but for `values`."""
+    import numpy as np
+    q, T = {**mod["home"], **values}, {}
+
+    def at(name, depth=0):
+        if name not in T:
+            j, up = mod["joints"].get(name), (mod["bodies"].get(name) or {}).get("support")
+            T[name] = np.eye(4)
+            if j and depth < 64:
+                k, o, a = j.get("mimic"), np.asarray(j.get("origin") or [0, 0, 0], float), np.asarray(j.get("axis") or [0, 0, 1], float)
+                x = q.get(k["joint"], 0.0) * k.get("multiplier", 1) + k.get("offset", 0) if k else q.get(j["name"], 0.0)
+                M = ARM._motion(a, j["type"], x) if j["type"] in ("revolute", "continuous", "prismatic") else np.eye(4)
+                M[:3, 3] += o - M[:3, :3] @ o  # about the point on the axis
+                T[name] = at(j["parent"], depth + 1) @ M
+            elif up in mod["bodies"] and depth < 64:
+                T[name] = at(up, depth + 1)
+        return T[name]
+
+    return {name: mod["pose"] @ at(name) for name in mod["bodies"]}
+
+
+def things(d: dict, C) -> tuple:
+    """The seats of the design by key, and one item on every seat that is filled when a batch starts (a seat on an item
+    included: its item stands on the item that carries the seat)."""
+    spots, out, pose = C.seats(d), [], {}
+    for sid, s in spots.items():
+        if not s["holds"]:
+            continue
+        if s["on"] is None:
+            P = spot(s["x"], s["y"], s["z"])
+        else:
+            P = [row[:] for row in pose[s["on"]]]
+            for i in range(3):
+                P[i][3] += s["at_mm"][i] / 1000
+        pose[s["holds"]] = P
+        out.append({"id": s["holds"], "type": s["item"], "seat": sid, "pose": P, **({"on": s["on"]} if s["on"] else {})})
+    return spots, out
+
+
+def seat_bodies(mods: dict, spots: dict, kinds: dict) -> dict:
+    """What each seat is on. A seat of a module: the body with the most surface right under the item (within its
+    footprint, from 10 mm below the seat to 5 mm above it, joints as drawn); an item that stands there goes with that
+    body when a joint moves it; `holds` when that body has no surface under the item's bottom face (2 mm in from its rim,
+    no higher than 1 mm above it): the item does not stand there, the body holds it. Seats of a module without a model,
+    or with nothing under them, are left out. A seat on an item: that item."""
+    import numpy as np
+    out = {}
+    for sid, s in spots.items():
+        if s["on"] is not None:
+            out[sid] = {"item": s["on"]}
+            continue
+        mod, kind = mods.get(s["module"]), kinds.get(s.get("item"))
+        if not mod or not kind:
+            continue
+        half, best = max(kind["size_mm"][:-1]) / 2000, None
+        for name, M in frames(mod, mod["zero"]).items():
+            P = mod["bodies"][name]["points"]
+            d = P @ M[:3, :3].T + M[:3, 3] - [s["x"], s["y"], s["z"]]
+            r = np.hypot(d[:, 0], d[:, 1])
+            near = (r < half) & (d[:, 2] > -0.010) & (d[:, 2] < 0.005)
+            n = int(near.sum())
+            if n and (best is None or n > best[0]):
+                best = (n, name, bool((near & (r < half - 0.002) & (d[:, 2] < 0.001)).any()))
+        if best:
+            out[sid] = {"module": s["module"], "body": best[1], **({} if best[2] else {"holds": True})}
+    return out
+
+
+def row_at(steps: list, t: float) -> dict | None:
+    """The row of the batch a time lies in (the earlier one where two rows meet)."""
+    return next((s for s in steps if s["start_s"] - 1e-6 <= t <= s["start_s"] + s["seconds"] + 1e-6), None)
+
+
+def set_downs(carries: list, steps: list) -> list:
+    """Where an item must stand after the row that sets it down: {row, item, t (the end of that row), pose}. An item taken
+    in one row and held through the next ones is looked at after the row that lets go of it, not after the one that took
+    it. What the arm sets down is judged with the arm's hold."""
+    out = []
+    for c in carries:
+        if c["t1"] is None or not c["pose"] or c["by"].get("arm"):
+            continue
+        r = row_at(steps, c["t1"]) or next((s for s in steps if s["n"] == c["row"]), None)
+        if r:
+            out.append({"row": r["n"], "item": c["item"], "t": round(r["start_s"] + r["seconds"], 3), "pose": c["pose"]})
+    return out
+
+
+def no_contact(checks: list) -> list:
+    """The pairs of a body and an item whose contact a simulator must leave out: the body works on an item that stands on
+    this one (a cap on its vial), and the replay cannot say from the simple shape of the item whether they meet. A
+    simulator stands the item up as that simple shape and would let the body push it. [{module, body, item}]"""
+    seen = {}
+    for c in checks:
+        s = c.get("select") or {}
+        if c.get("works_on") and s.get("module") and s.get("body") and s.get("item"):
+            seen.setdefault((s["module"], s["body"], s["item"]), {"module": s["module"], "body": s["body"], "item": s["item"]})
+    return list(seen.values())
+
+
+def seat_room(p: Path, rows: list, mods: dict, reports: dict, spots: dict, kinds: dict, on: dict) -> tuple[list, int]:
+    """The seats of the modules against the collision shapes of their packages, the joints as drawn. A simulator stands an
+    item on the collision pieces, not on the drawn shape: where a piece reaches more than SEAT_M into the place of the
+    item (its simple shape on the seat) the item will not stand where the replay puts it. A body that holds the item at
+    its seat (a jaw) is left out. One row per seat a piece reaches into, its deepest piece: {seat, module, body, depth_mm,
+    from_mm, to_mm (above the seat)}; and how many seats were looked at. A package whose report does not say what its
+    build did at these seats (`seats`) was built by a tool that did not keep them free: one row for the module, with
+    the seats under `unkept`, so that it is built again."""
+    import re
+
+    import numpy as np
+    import trimesh
+    from scipy.spatial import ConvexHull
+    out, looked = [], 0
+    for r in rows:
+        mod, rep = mods.get(r["id"]), reports.get(r["id"]) or {}
+        mine = {k: s for k, s in spots.items() if s["on"] is None and s["module"] == r["id"] and kinds.get(s.get("item"))}
+        if not mod or not r.get("package") or not mine:
+            continue
+        pkg, pieces = p / r["package"], {}
+        kept = {x.get("id") for x in rep.get("seats") or [] if isinstance(x, dict)}
+        unkept = sorted(k for k in mine if k not in kept)
+        if unkept:
+            s = mine[unkept[0]]
+            out.append({"seat": unkept[0], "module": r["id"], "item": s["item"], "body": None, "unkept": unkept, "at_m": [s["x"], s["y"], s["z"]]})
+        for urdf in sorted(pkg.glob("*.urdf")):  # link -> its collision meshes (their frame: the link's, as drawn)
+            for link, body in re.findall(r'<link name="([^"]+)">(.*?)</link>', urdf.read_text(encoding="utf-8"), re.S):
+                pieces.setdefault(link, []).extend(re.findall(r'<collision>.*?<mesh filename="([^"]+)"', body, re.S))
+        F, hulls = frames(mod, mod["zero"]), {}
+        for key, s in mine.items():
+            kind = kinds[s["item"]]
+            size, ring = [v / 1000 for v in kind["size_mm"]], np.linspace(0, 2 * np.pi, 24, endpoint=False)
+            zs = np.linspace(0.0005, size[-1] - 0.0005, int(min(60, max(8, size[-1] / 0.0015))))
+            flat = ([(f * size[0] / 2 * np.cos(a), f * size[0] / 2 * np.sin(a)) for f in (1.0, 0.7, 0.35) for a in ring] + [(0.0, 0.0)]
+                    if kind["shape"] == "cylinder" else [(u * size[0] / 2, v * size[1] / 2) for u in np.linspace(-1, 1, 9) for v in np.linspace(-1, 1, 9)])
+            P = np.array([[s["x"] + a, s["y"] + b, s["z"] + z] for z in zs for a, b in flat])
+            holder, worst = (on.get(key) or {}).get("body") if (on.get(key) or {}).get("holds") else None, None
+            looked += 1
+            for body, files in pieces.items():
+                o = ((rep.get("bodies") or {}).get(body) or {}).get("frame_origin_world_m")
+                if body == holder or body not in F or not files or o is None:
+                    continue
+                L = (P - F[body][:3, 3]) @ F[body][:3, :3] - np.asarray(o, float)  # the item's points in the link's frame
+                for f in files:
+                    if (body, f) not in hulls:
+                        try:
+                            V = np.asarray(trimesh.load(pkg / f, force="mesh").vertices, float)
+                            hulls[(body, f)] = (V.min(0), V.max(0), ConvexHull(V).equations)
+                        except Exception:  # noqa: BLE001 - a piece that cannot be read is not looked at
+                            hulls[(body, f)] = None
+                    h = hulls[(body, f)]
+                    if h is None or np.any(L.max(0) < h[0]) or np.any(L.min(0) > h[1]):
+                        continue
+                    depth = -(L @ h[2][:, :3].T + h[2][:, 3]).max(1)
+                    inside = depth > SEAT_M
+                    if inside.any() and (worst is None or depth.max() > worst[0]):
+                        worst = (float(depth.max()), body, float(P[inside][:, 2].min() - s["z"]), float(P[inside][:, 2].max() - s["z"]))
+            if worst:
+                out.append({"seat": key, "module": r["id"], "item": s["item"], "body": worst[1], "depth_mm": round(worst[0] * 1000, 2),
+                            "from_mm": round(worst[2] * 1000, 1), "to_mm": round(worst[3] * 1000, 1), "at_m": [s["x"], s["y"], s["z"]]})
+    return out, looked
+
+
+def joint_of(joints: dict, motion: str) -> str | None:
+    """The joint of a motion of the CAD's explanation: the one that has its name, or names it in its evidence."""
+    def norm(x):
+        return "".join(ch for ch in str(x).lower() if ch.isalnum())
+    return next((name for name, j in joints.items() if norm(name) == norm(motion) or any(
+        isinstance(e, dict) and e.get("kind") == "document" and norm(e.get("ref")) == norm(motion) for e in j.get("evidence") or [])), None)
+
+
+def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | None = None) -> list[dict]:
+    """The moves that carry out one operation in a module, in order: the steps of the package's motion sequence that
+    name the operation (a joint to a value; with `wave`, a swing about it; `along`: the joints that go with it, those
+    whose motion the CAD's explanation says moves `with` the step's motion and that the sequence never names), and
+    for a step of the CAD's explanation whose motion is an orbit, that orbit of the body the contract joins with a
+    fixed joint of the motion's name. A joint the model itself couples to another (`mimic`) is not moved apart. An
+    orbit lasts as long as the concept says the operation takes (`seconds`), else as its step says; a step that states
+    the same orbit again for the operation is not played again (`again`: how often a repeat runs is the concept's).
+    {joint, to, seconds, wait_s, wave, along} or {motion, orbit: {radius_m, frequency_hz, normal}, seconds, again}."""
+    ex = trace.get("explain") if isinstance(trace.get("explain"), dict) else {}
+    kinds, before, named, along = {m.get("name"): m for m in ex.get("motions") or [] if isinstance(m, dict)}, 0, {s.get("joint") for s in plays}, {}
+    for m in kinds.values():
+        lead, mine = m.get("with") and joint_of(joints, m["with"]), joint_of(joints, m.get("name"))
+        if lead and mine and mine != lead and mine not in named and (joints[mine].get("type") or "fixed") != "fixed" and not joints[mine].get("mimic"):
+            along.setdefault(lead, []).append(mine)
+    out = [{"joint": s["joint"], "to": s["to"], "speed": s.get("speed"), "wait_s": s.get("wait_s") or 0.0, **({"wave": s["wave"]} if s.get("wave") else {}),
+            **({"along": along[s["joint"]]} if along.get(s["joint"]) else {})}
+           for s in plays if s.get("operation") == op and s.get("joint") in joints]
+    told = {}
+    for s in ex.get("steps") or []:
+        if not isinstance(s, dict) or s.get("operation") != op:
+            continue
+        m = kinds.get(s.get("motion")) or {}
+        if m.get("type") == "orbit" and isinstance(m.get("radius_mm"), (int, float)):
+            if m["name"] in told:
+                told[m["name"]]["again"] += 1
+                continue
+            told[m["name"]] = {"motion": m["name"], "orbit": {"radius_m": m["radius_mm"] / 1000, "frequency_hz": m.get("frequency_hz") or 1.0,
+                                                              "normal": m.get("axis") or [0, 0, 1]},
+                               "seconds": seconds or s.get("seconds") or 5.0, "again": 0}
+            out.insert(min(before, len(out)), told[m["name"]])
+            before += 1
+        elif m.get("type") in ("prismatic", "revolute", "continuous"):
+            before += 1
+    return out
+
+
+def gives_way(mod: dict, known: dict, plays: list, body: str) -> dict | None:
+    """How a body of a module that stands in the way of another module's operation comes to move: the joint that moves
+    it (the nearest above it in the model that is not fixed), `how` (`driven`: the module drives that joint; `mimic`:
+    the model couples it to `follows`; `passive`: nothing drives it, it moves by contact only), the operations of the
+    batch whose steps move it (`operations`) and how many steps of the module's motion sequence move it without naming
+    an operation (`unbound`: the replay and the Isaac job never play those). None for a body no joint moves."""
+    name, seen = body, set()
+    while name in mod["joints"] and name not in seen:
+        seen.add(name)
+        j = mod["joints"][name]
+        if j.get("type") in ("revolute", "continuous", "prismatic"):
+            lead = (j.get("mimic") or (known.get(j["name"]) or {}).get("mimic") or {}).get("joint") or j["name"]
+            steps = [s for s in plays if s.get("joint") == lead]
+            return {"joint": j["name"], **({"follows": lead} if lead != j["name"] else {}),
+                    "how": "passive" if (known.get(lead) or {}).get("actuated") is False else "mimic" if lead != j["name"] else "driven",
+                    "operations": sorted({s["operation"] for s in steps if s.get("operation")}), "unbound": sum(1 for s in steps if not s.get("operation"))}
+        name = j.get("parent")
+    return None
+
+
+def blocked_words(b: dict, op: str) -> str:
+    """One body that gives way only by a joint of its module (`gives_way`), in the way of operation `op`: what is missing."""
+    lead = b.get("follows") or b["joint"]
+    what = f"{b['body']} of {b['module']} is moved by its joint {b['joint']}" + (f" (which follows {lead})" if b.get("follows") else "")
+    if b["how"] == "passive":
+        return (f"{what}, which nothing drives (it moves by contact only). The replay moves no part by contact, so it stands where it is drawn: "
+                "whether the item or the gripper pushes it aside is not shown here (not supported)")
+    if b["operations"]:
+        return (f"{what}, which the batch moves in {', '.join(b['operations'])}; when this row starts it stands at {b['at']:g}, as the last of them "
+                f"left it: the operation of {b['module']} that frees the seat must come before {op}")
+    return (f"{what}, and no operation of the batch moves that joint"
+            + (f" ({b['unbound']} steps of the motion sequence of {b['module']} move it and name no operation: they are never played)" if b["unbound"] else "")
+            + f": the process lacks the operation of {b['module']} that frees the seat before {op} and the one that closes it afterwards. Nothing of a "
+            "module moves during another module's operation")
+
+
+def orbit_body(report: dict, motion: str) -> str | None:
+    """The body an orbit moves: the child of the fixed joint that has the motion's name, or names it in its evidence."""
+    def norm(x):
+        return "".join(ch for ch in str(x).lower() if ch.isalnum())
+    for j in report.get("joints") or []:
+        if isinstance(j, dict) and (norm(j.get("name")) == norm(motion) or any(
+                isinstance(e, dict) and e.get("kind") == "document" and norm(e.get("ref")) == norm(motion) for e in j.get("evidence") or [])):
+            return j.get("child")
+    return None
+
+
+def orbit_joints(report: dict, motion: str) -> dict | None:
+    """The two slides the model has for an orbit (report.orbits): {joints: [u, v], radius_m, frequency_hz}, or None."""
+    def norm(x):
+        return "".join(ch for ch in str(x).lower() if ch.isalnum())
+    return next((o for o in report.get("orbits") or [] if isinstance(o, dict) and norm(o.get("name")) == norm(motion)
+                 and len(o.get("joints") or []) == 2), None)
+
+
+def apart(P, T, size: list) -> float:
+    """How far the nearest of the points P is from an item (its pose T: the centre of its bottom face, its axis along
+    z); 0 when one of them is inside it."""
+    import numpy as np
+    X = (P - T[:3, 3]) @ T[:3, :3]
+    dz = np.maximum(np.maximum(-X[:, 2], X[:, 2] - size[-1]), 0)
+    dr = np.maximum(np.hypot(X[:, 0], X[:, 1]) - size[0] / 2, 0) if len(size) == 2 else \
+        np.hypot(np.maximum(np.abs(X[:, 0]) - size[0] / 2, 0), np.maximum(np.abs(X[:, 1]) - size[1] / 2, 0))
+    return float(np.hypot(dr, dz).min())
+
+
+def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, skip=()) -> tuple | None:
+    """The body of a module that carries an item to a seat the item never comes to by itself. F: the poses of the
+    module's bodies at the moments looked at, in order ({body: 4x4}); A: the item where it stands until it is taken,
+    D: the seat it goes to, at the same moments; `bodies`: {body: points on its surface in its own frame}. A body
+    carries the item from moment i to a later moment j when it stands to the item at i as it stands to the seat at j
+    (within MEET_M, the item's axis within 5 deg). Of those: the one nearest the item's surface when it takes it, then
+    the nearest fit, then the longest carry. (body, i, j, how far its surface is from the item at i), or None."""
+    import numpy as np
+    best = None
+    for name, pts in bodies.items():
+        if name in skip or not len(pts):
+            continue
+        inv = [np.linalg.inv(f[name]) for f in F]
+        a, d, gap = [m @ x for m, x in zip(inv, A, strict=True)], [m @ x for m, x in zip(inv, D, strict=True)], {}
+        for i in range(len(F) - 1):
+            for j in range(i + 1, len(F)):
+                err = float(np.linalg.norm(a[i][:3, 3] - d[j][:3, 3]))
+                if err > MEET_M or float(a[i][:3, 2] @ d[j][:3, 2]) < 0.996:
+                    continue
+                if i not in gap:
+                    gap[i] = apart(pts @ F[i][name][:3, :3].T + F[i][name][:3, 3], A[i], size)
+                key = (round(gap[i] * 1000), round(err * 1000), -(times[j] - times[i]))
+                if best is None or key < best[0]:
+                    best = (key, name, i, j, gap[i])
+    return best and best[1:]
+
+
+def inside_item(P, T, size: list, slim: float = 0.001):
+    """Which of the points P lie inside an item (its pose T: the centre of its bottom face, its axis along z), `slim`
+    slimmer at its side and its top and from 2 mm above its bottom: what only touches it is not inside."""
+    import numpy as np
+    X = (P - T[:3, 3]) @ T[:3, :3]
+    half = [max(v / 2 - slim, 0.001) for v in size[:-1]]
+    ok = (X[:, 2] > 0.002) & (X[:, 2] < size[-1] - slim)
+    return ok & ((X[:, 0] ** 2 + X[:, 1] ** 2 < half[0] ** 2) if len(half) == 1 else (np.abs(X[:, 0]) < half[0]) & (np.abs(X[:, 1]) < half[1]))
+
+
+def box_checks(space: dict, rows: list, C) -> list[dict]:
+    """What the placed boxes show. A module's box is that of its CAD in the drawn pose, else its declared size.
+    Reach, and collisions while something moves, are not looked at."""
+    boxes, out = {}, []
+    for r in rows:
+        s = r["size_m"]
+        b = r["box_m"] or (s and [[-s[0] / 2, -s[1] / 2, 0.0], [s[0] / 2, s[1] / 2, s[2]]])
+        if not b:
+            continue
+        P = r["pose"]
+        foot = [(P[0][0] * x + P[0][1] * y + P[0][3], P[1][0] * x + P[1][1] * y + P[1][3])
+                for x, y in ((b[0][0], b[0][1]), (b[1][0], b[0][1]), (b[1][0], b[1][1]), (b[0][0], b[1][1]))]
+        cx, cy = sum(v[0] for v in foot) / 4, sum(v[1] for v in foot) / 4
+        span = [f(v[i] for v in foot) for i in (0, 1) for f in (min, max)]  # x0, x1, y0, y1
+        foot = [(cx + (x - cx) * 0.998, cy + (y - cy) * 0.998) for x, y in foot]  # touching is not overlapping
+        boxes[r["id"]] = (foot, b[0][2] + P[2][3], b[1][2] + P[2][3], "CAD box" if r["box_m"] else "declared size", span)
+
+    def add(check, modules, ok, reason):
+        out.append({"id": f"S{len(out) + 1:02d}", "check": check, "modules": modules,
+                    "status": "unknown" if ok is None else "pass" if ok else "fail", "reason": reason})
+
+    outline, top = [tuple(v) for v in space.get("outline_m") or []], space.get("height_m")
+    for mid, (foot, _, z1, basis, n) in boxes.items():
+        ok = C.within(foot, outline) if len(outline) > 2 else None
+        add("inside_space", [mid], ok, f"{basis}: the footprint (x {n[0] * 1000:.0f} to {n[1] * 1000:.0f} mm, y {n[2] * 1000:.0f} to {n[3] * 1000:.0f} mm) "
+            + ("cannot be compared, the space has no outline" if ok is None else "lies inside the space" if ok else "reaches outside the space"))
+        add("under_height_limit", [mid], None if top is None else z1 <= top + 0.001,
+            f"{basis}: top at {z1 * 1000:.0f} mm" + ("" if top is None else f", limit {top * 1000:.0f} mm"))
+    ids = list(boxes)
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            hit = C.overlap(boxes[a][0], boxes[b][0]) and min(boxes[a][2], boxes[b][2]) - max(boxes[a][1], boxes[b][1]) > 0.001
+            na, nb = boxes[a][4], boxes[b][4]
+            by = [(min(na[i + 1], nb[i + 1]) - max(na[i], nb[i])) * 1000 for i in (0, 2)]
+            add("clear_of_each_other", [a, b], not hit, (f"the boxes overlap by about {by[0]:.0f} x {by[1]:.0f} mm in plan" if hit else
+                                                         "the boxes do not overlap") + f" ({boxes[a][3]}, {boxes[b][3]})")
+    return out
+
+
+def videos(p: Path, rows: list) -> None:
+    """Videos that came back from Isaac Sim (system/isaac/results/<entry>.mp4) go where project.json names them."""
+    home = p / "system" / "isaac"
+    for src, dst in [(home / "results" / f"{r['id']}__module.mp4", (p / r["package"]).parent / "isaac" / "motion.mp4") for r in rows if r["package"]] \
+            + [(home / "results" / "system.mp4", home / "workflow.mp4")]:
+        if src.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNNER = SIM / "simulator" / "isaac_motion.py"
+# what makes and judges a result of the system stage: the planner and its checks, the checks of the concept and of the
+# CADs together, the Isaac job and its runner (which also judges its run)
+TOOLS = ("flow/system.py", "flow/arm.py", "flow/reach.py", "1_concept/concept.py", "2_cad/integrate.py", "3_sim/simulator/isaac_motion.py",
+         "3_sim/eval/cadtwin_eval/isaac_job.py", "3_sim/eval/cadtwin_eval/isaac_package.py")
+
+
+def code_version(f: Path) -> str | None:
+    """The first 12 hex digits of the sha256 of a file of the tools, line ends aside; None when it is not there."""
+    try:
+        return hashlib.sha256(Path(f).read_bytes().replace(bytes([13, 10]), bytes([10]))).hexdigest()[:12]
+    except OSError:
+        return None
+
+
+def tools_version(root: Path = ROOT, robots: Path | None = None) -> str:
+    """The version of the tools a result of the system stage is made and judged with (TOOLS, and the robot files the
+    arm is planned from). A scene, a verification or a run of the simulator made with other tools is not a result of
+    these: the system is stale until it is written again."""
+    files = [Path(root) / f for f in TOOLS] + (sorted(Path(robots).glob("*/robot.json")) if robots else [])
+    return hashlib.sha256("|".join(f"{f.name}:{code_version(f)}" for f in files).encode()).hexdigest()[:12]
+
+
+def owners(job: dict, got: dict) -> dict:
+    """{entry: {articulation: module}}: the module of the design each articulation of a run belongs to. As the result
+    says it (`owners`, which the runner copies from its job); for the result of an earlier tool, as the entries of that
+    same job say it: `model` of an entry of one module, and in the batch the name the job gave an articulation
+    (<module>_<articulation>) looked up among those, never cut out of the name. What is in neither has no module."""
+    out, named = {}, {}
+    for e in job.get("entries") or []:
+        if e.get("owners"):
+            out[e["name"]] = dict(e["owners"])
+        elif e.get("model") and e.get("urdfs"):
+            out[e["name"]] = {u["name"]: e["model"] for u in e["urdfs"]}
+            named.update({f"{e['model']}_{u['name']}": e["model"] for u in e["urdfs"]})
+    for e in job.get("entries") or []:
+        if e["name"] not in out and e.get("urdfs"):
+            out[e["name"]] = {u["name"]: named[u["name"]] for u in e["urdfs"] if u["name"] in named}
+    for name, r in (got.get("entries") or {}).items():
+        if isinstance(r, dict) and r.get("owners"):
+            out[name] = dict(r["owners"])
+    return out
+
+
+def cut_turns(s: dict) -> list:
+    """The moves of a row that replay a part of a longer turn (`turn_of`): the joint, how far it is shown and how far the
+    whole turn goes, and the seconds of each."""
+    out = []
+    for m in s.get("moves") or []:
+        if m.get("turn_of") is not None and m.get("to") != m.get("from") and m["turn_of"] != m["from"]:
+            share = (m["to"] - m["from"]) / (m["turn_of"] - m["from"])
+            out.append({"module": m.get("module"), "joint": m.get("joint"), "shown": round(abs(m["to"] - m["from"]), 6), "whole": round(abs(m["turn_of"] - m["from"]), 6),
+                        "shown_s": m["seconds"], "whole_s": round(m["seconds"] / share, 3)})
+    return out
+
+
+def whole_seconds(s: dict) -> float:
+    """How long a row of the batch lasts with its turns played to their ends (the replay shows a long turn in part)."""
+    cut = cut_turns(s)
+    if not cut:
+        return s["seconds"]
+    ends = max((m.get("start_s") or 0.0) + (m.get("seconds") or 0.0) for m in s["moves"])
+    return round(max(s["seconds"], ends + sum(c["whole_s"] - c["shown_s"] for c in cut)), 2)
+
+
+def report(p: Path, version: str | None) -> dict | None:
+    """system/isaac/report.json from what isaac_motion.py wrote (results/motion_report.json): per entry of the job what
+    ran, what was left out and what failed. `of` is the version of the system the job that ran was made from, as the
+    result itself says (the runner copies it from its job); a result that does not say it, or says another version than
+    the system has now (`version`), is not a result of these assets (`current` false). Neither is the result of a job
+    another tool wrote from the same system (`of.job`, the version of the job itself: what it asks of the simulator
+    and what it expects), nor one that another runner than the one here ran and judged (`runner`). A row about a joint
+    names its module as the job says it (`owners`); a row whose articulation the job ties to no module is `unmapped`.
+    A row of `skipped` with kind `partial` is something the job ran a part of: what ran is not the whole.
+    None when no report has come back."""
+    home = p / "system" / "isaac"
+    try:
+        got, job = RI.read_json(home / "results" / "motion_report.json"), RI.read_json(home / "job" / "job.json")
+    except (OSError, ValueError):
+        return None
+    of = (got.get("of") or {}).get("system") if isinstance(got.get("of"), dict) else None
+    same = of is None or (got["of"].get("job") == (job.get("of") or {}).get("job"))  # the job as it lies in the project now
+    ran_by, runner = got.get("runner"), code_version(RUNNER)
+    if of is not None and of == version:
+        try:
+            videos(p, RI.read_json(p / "system" / "scene.json").get("modules") or [])
+        except (OSError, ValueError):
+            pass
+    if (job.get("of") or {}).get("system") != of or not same:  # the job folder was written again since: the result knows its own entries only
+        job = {"entries": [{"name": n} for n in got.get("entries") or {}]}
+    own, cut = owners(job, got), None
+    ran, skipped, failed = [], [], []
+    for e in job.get("entries") or []:
+        name, r = e["name"], (got.get("entries") or {}).get(e["name"])
+        if r is None:
+            skipped.append({"what": name, "why": "the run ended before this entry" if got.get("status") != "complete" else "not in the report"})
+        elif r.get("status") not in ("complete", "incomplete"):
+            failed.append({"what": name, "kind": "entry", "why": (str(r.get("exception") or "").strip().splitlines() or [f"stopped at: {r.get('status')}"])[-1][:300]})
+        else:
+            holds, D, K = (r.get("transfer") or {}).get("holds") or [], r.get("drives") or {}, r.get("carries") or {}
+            level, cuts = D.get("level") or "kinematic", r.get("windows") or []
+
+            def plan_s(t, cuts=cuts):  # a job cut out of the plan runs its windows one after the other: the time of the plan a time of the run is
+                at = 0.0
+                for a, b in cuts if t is not None else ():
+                    if t <= at + b - a + 1e-6:
+                        return round(a + t - at, 3)
+                    at += b - a
+                return t
+
+            def whose(x, name=name):  # the module of a row about a joint, as the job says it; none: unmapped, never guessed from a name
+                mid = x.get("module") or (own.get(name) or {}).get(x.get("urdf"))
+                return {"module": mid, **({} if mid else {"unmapped": True}), "entry": name, "articulation": x.get("urdf"),
+                        **{k: x[k] for k in ("row", "operation") if x.get(k) is not None}}
+            cut = (cuts or cut) if name == "system" else cut
+            failed += [{"what": f"{name}: joint {n}", "level": "kinematic", "kind": "joint_not_found", "joint": str(n).split("/", 1)[-1],
+                        **whose({"urdf": str(n).split("/", 1)[0]}),
+                        "why": "the stage Isaac Sim made of the model has no joint that answers to this name: it was not driven"}
+                       for n in D.get("not_found") or []]
+            for h in holds:  # the arm's grip is friction on two pads: forces are in it
+                row = {"what": f"{name}: {h.get('item')} held by {h.get('link')}", "level": "dynamic", "kind": "hold", "item": h.get("item"),
+                       "t": plan_s(h.get("t1")), "at": "set_down" if h.get("gripped") and h.get("set_down_ok") is False else "grip"}
+                if h.get("result") == "carried":
+                    ran.append({**row, "result": "carried" + (f", slip {h['slip_mm']} mm" if h.get("slip_mm") is not None else "")})
+                else:
+                    failed.append({**row, "why": str(h.get("why") or h.get("result"))})
+            for x in K.get("attach") or []:  # an item fixed to what carries it: its place only
+                row = {"what": f"{name}: {x.get('item')} goes with {x.get('to')} from {x.get('t0')} s" + (f" to {x['t1']} s" if x.get("t1") is not None else ""),
+                       "level": "kinematic", "kind": "attach", "item": x.get("item"), "t": plan_s(x.get("t0")),
+                       **({"with": x["to"]["item"]} if isinstance(x.get("to"), dict) and x["to"].get("item") else {})}
+                (ran if x.get("result") == "attached" else failed).append({**row, **(
+                    {"result": "attached" + (f" ({x['note']})" if x.get("note") else "")} if x.get("result") == "attached" else {"why": str(x.get("why") or x.get("result"))})})
+            for x in K.get("expect") or []:  # set down and left to gravity: does it stay where the replay puts it
+                row = {"what": f"{name}: row {x.get('row')}: {x.get('item')} after it is set down", "level": "kinematic" if x.get("held") else "dynamic",
+                       "kind": "expect", "row": x.get("row"), "item": x.get("item"), "t": plan_s(x.get("t"))}  # held: fixed to a body when it was read, its place is that body's
+                words = f"{x.get('error_mm')} mm from where the replay puts it, tilted {x.get('tilt_deg')} deg" + (", fixed to what carries it" if x.get("held") else "")
+                (ran if x.get("ok") else failed).append({**row, **({"result": words} if x.get("ok") else {"why": x.get("why") or words})})
+            moved = D.get("moves") or []
+            if moved:
+                late = [m for m in moved if not m.get("reached")]
+                ran.append({"what": f"{name}: {len(moved)} joint moves of the workflow", "level": level,
+                            "result": f"{len(moved) - len(late)} reached their targets" + (f"; drive limits: {D.get('limits')}" if D.get("limits") else "")})
+                failed += [{"what": f"{name}: {m.get('urdf')}/{m.get('joint')} to {m.get('to')}", "level": m.get("level") or level, "kind": "move",
+                            **whose(m), "joint": m.get("joint"),
+                            "why": m.get("why") or f"ended {m.get('error')} from its target"} for m in late]
+                # a long turn of which the job ran a part: what ran says nothing about the rest
+                skipped += [{"what": f"{name}: {m.get('urdf')}/{m.get('joint')} to {m['turn_of']}", "kind": "partial", **whose(m), "joint": m.get("joint"),
+                             "asked": m["turn_of"], "ran": m.get("to"),
+                             "why": f"of the turn from {m.get('from')} to {m['turn_of']} the job ran the part to {m.get('to')} ({m.get('seconds')} s); "
+                                    "the rest was not run, so what ran does not show the whole turn"} for m in moved if m.get("turn_of") is not None]
+            failed += [{"what": f"{name}: {x.get('urdf')}/{x.get('joint')}: the {x.get('kind')} at {x.get('start_s')} s", "level": "kinematic", "kind": "command",
+                        **whose(x), "joint": x.get("joint"), "why": x.get("why")} for x in D.get("infeasible") or []]
+            for w in D.get("waves") or []:
+                row = {"what": f"{name}: {w.get('urdf')}/{w.get('joint')} swings {w.get('amplitude')} at {w.get('frequency_hz')} Hz for {w.get('seconds')} s",
+                       "level": w.get("level") or level, "kind": "wave", **whose(w), "joint": w.get("joint")}
+                o = w.get("orbit") or {}
+                words = f"measured {w.get('achieved')} at {w.get('achieved_hz')} Hz over {w.get('judged_s')} s" + (
+                    f"; with {o.get('with')} a circle of radius {o.get('radius')}, {o.get('turns')} turns for {o.get('turns_expected')}" if o else "")
+                if w.get("ok") is None:  # a recording that cannot tell (a timeline judged again)
+                    skipped.append({"what": row["what"], "why": w.get("why")})
+                else:
+                    (ran if w.get("ok") else failed).append({**row, **({"result": words} if w.get("ok") else {"why": w.get("why") or words})})
+                if w.get("not_run_s"):  # the job was cut from a longer plan: what was not run is not passed
+                    skipped.append({"what": row["what"], "kind": "partial", **whose(w), "joint": w.get("joint"), "asked": w.get("planned_s"), "ran": w.get("seconds"),
+                                    "why": f"{w['not_run_s']} s of the {w.get('planned_s')} s of the plan were not run"})
+            for m in D.get("mimic") or []:
+                row = {"what": f"{name}: {m.get('urdf')}/{m.get('joint')} goes with {m.get('leader')}", "level": m.get("level") or level, "kind": "mimic",
+                       **whose(m), "joint": m.get("joint"), "leader": m.get("leader")}
+                words = f"moved {m.get('moved')} for {m.get('expected')} ({m.get('by')})" + (
+                    f", its leader {m['leader_moved']}" if m.get("leader_moved") is not None else "")
+                if m.get("ok") is None:  # the recording cannot tell: its leader stood still, or was asked for more than its limit and not recorded
+                    skipped.append({"what": row["what"], "why": m.get("why") or words})
+                else:
+                    (ran if m.get("ok") else failed).append({**row, **({"result": words} if m.get("ok") else {"why": m.get("why") or words})})
+            skipped += [{"what": f"{name}: contact of {x.get('link')} with {x.get('item')}",
+                         "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives "
+                                "the item cannot say whether they meet (the replay lists the same pair as not decided)"}
+                        for x in r.get("apart") or []]
+            if not holds and not moved and not K:
+                ran.append({"what": f"{name}: {len(r.get('moving') or [])} joints moved through their ranges", "level": level,
+                            "result": "complete" + ("" if r.get("video") else ", no video")})
+        skipped += [{"what": f"{name}: {x}", "why": "not part of the Isaac job"} for x in e.get("left_out") or []]
+    again = ": run the job again, or judge its recordings again with the runner as it is (isaac_motion.py --rejudge)"
+    note = ("the result does not say which version of the system it ran" if of is None else
+            f"the result was made from version {of} of the system; the system is now {version}: run the job again" if of != version else
+            "the result is that of an earlier job of this system: the job has been written again since and asks or expects something else. "
+            "Run the job again" if not same else
+            "the result does not say which runner moved and judged it" + again if ran_by is None else
+            f"the result was moved and judged by runner {ran_by}; the runner is now {runner}" + again if ran_by != runner else None)
+    out = {"schema": "cadtwin.isaac.v1", "of": of, "runner": ran_by, "current": note is None, **({"note": note} if note else {}),
+           **({"windows": cut} if cut else {}),
+           "seconds": got.get("wall_s"), "ran": ran, "skipped": skipped, "failed": failed,
+           "levels": "kinematic = positions only (an item fixed to what carries it, a joint held by test gains); dynamic = forces are in it "
+                     "(a friction grip, an item left to gravity, a joint driven within the effort limit of the model)"}
+    RI.write_json(home / "report.json", out)
+    return out
+
+
+read_run = report  # run() keeps a package's report under that name
+
+
+RESULTS = {"pass": "every check its plan names as the test of what counts as met (`checks`) ran on the versions judged here and passed, the "
+                    "plan was stated for the criterion as it stands, and it leaves nothing uncovered (`how`: tool, with `checked` saying how "
+                    "far that goes: records = statements and sums, positions = geometry and the replay of the batch without forces, forces = "
+                    "a run in the simulator); or the person accepted that stage on the versions and the criterion judged here (`how`: person)",
+           "fail": "a check that speaks to it failed",
+           "error": "a check or a run that speaks to it did not finish, so it says nothing either way",
+           "not_run": "none of the checks its plan names has looked at it yet; with `outside`, it is shown by a test on the real device, "
+                      "which this project does not carry out",
+           "inconclusive": "it could not be decided: its plan names no check that tests what counts as met, or was not stated again after "
+                           "the criterion changed; a named check has not run, or leaves a part uncovered; something it rests on is open or "
+                           "only stated; a check was made before the criterion changed; or it was accepted in the person's place or on "
+                           "another version"}
+LINKS = {"linked": "every thing the modules need for it is carried by parts of their CAD", "partly_linked": "some of them are, some are not yet",
+         "not_linked": "no part of a CAD names it, or the CAD is not made yet", "no_cad": "no module that needs a CAD carries it"}
+LEVEL = {"record": "records", "sum": "records", "geometry": "positions", "process": "positions", "motion": "positions", "cad": "positions",
+         "replay": "positions", "simulation": "forces"}
+
+
+def verification(p: Path, d: dict, doc: dict, checks: list, steps: list, version: str | None, write: bool = True) -> dict:
+    """system/verification.json: every requirement of the request with where it is in the CAD (`link`) and, apart from
+    that, whether it is shown to be met (`result`), from what was checked for it: each check with its stage, the file it
+    lies in and the version it was made on. A requirement that is linked is not thereby met. `judged` keeps what a result
+    was made against (the requirement, the design, the CAD and the model of its modules, the system), so that a later
+    change can be told (requirement_states). Verification is whether the design agrees with the request as written;
+    validation, whether it serves what the person wants, is the person's judgement: the file lists the decisions that
+    stand for it, with who made each and on which version."""
+    import run as FLOW
+    C = FLOW.concept_tool()
+    stages, mods = doc.get("stages") or {}, {m["id"]: m for m in doc.get("modules") or []}
+    cv = (stages.get("concept") or {}).get("version")
+
+    def read(f):
+        try:
+            return RI.read_json(f)
+        except (OSError, ValueError):
+            return {}
+    home = p / "system" / "isaac"
+    came, state = read(home / "report.json"), read(home / "state.json")
+    # a run counts for the version of the system its job was made from, and only as the result of the job and the runner as they are now
+    isaac = came if version and came.get("of") == version and came.get("current", True) else {}
+    broke = state.get("status") == "failed" and (state.get("from") or {}).get("system") == version and not isaac  # the run left no report
+    try:
+        said = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    except (OSError, ValueError):
+        said = []
+    work = {i: f"{m['folder']}/{doc['model']}/work" for i, m in mods.items() if m.get("folder") and m.get("cad")}
+    cad = {i: (read(p / w / "trace.json"), read(p / w / "cad_check.json")) for i, w in work.items()}
+    step_of = {w.get("n"): w.get("requirement") for w in d.get("workflow") or []}
+
+    def last(stage, module):  # the acceptance that stands for a stage, and whether it is of the version judged here
+        m = mods.get(module) or {}
+        return FLOW.standing(said, stage, module, cv if stage == "concept" else (m.get(stage) or {}).get("version"),
+                             stage == "sim" and bool((m.get("sim") or {}).get("stale")))
+    accepted = [x for x in [last("concept", None), *(last(s, i) for i, m in mods.items() if m.get("cad") for s in ("cad", "sim"))] if x]
+    made = {(x["stage"], x["module"]): x["requirements"] for x in accepted if x["current"]}  # the criteria each standing acceptance was made against
+    out = []
+    for r in d.get("requirements") or []:
+        v = r.get("verify") or {}
+        names = [x for x in v.get("checks") or [] if x in C.CHECKS]  # the checks the plan calls the test of what counts as met
+        ev = [{"stage": "concept", "check": c["id"], "kind": c.get("kind") or "record", "version": cv, "reason": str(c.get("reason"))[:240],
+               "file": "concept/design.json", **({"name": c["test"]} if c.get("test") else {}), **({"value": c["value"]} if c.get("value") is not None else {}),
+               "status": "stated" if r["group"] == "safety" and c["status"] == "pass" and (c.get("kind") or "record") == "record" else c["status"]}
+              for c in d.get("checks") or [] if c.get("requirement") == r["id"] or (c.get("test") == "batch_end" and "batch_end" in names)]
+        mine = [m for m in d.get("modules") or [] if r["id"] in (m.get("requirements") or [])]
+        derived = []
+        for m in mine:
+            t, found = cad.get(m["id"]) or ({}, {})
+            needs = [q for q in m.get("requires") or [] if isinstance(q, dict) and r["id"] in (q.get("from") or [])]
+            ids = {r["id"], *(q["id"] for q in needs)}
+            parts = [x for x in t.get("parts") or [] if isinstance(x, dict)]
+            open_ = {x.get("requirement"): str(x.get("why"))[:240] for x in t.get("unresolved") or [] if isinstance(x, dict)}
+            for q in needs or ([{"id": r["id"], "text": r.get("text")}] if any(r["id"] in (x.get("requirements") or []) for x in parts) else []):
+                on = [x.get("id") for x in parts if q["id"] in (x.get("requirements") or [])]
+                derived.append({"id": q["id"], "module": m["id"], "text": q.get("text"), "parts": on,
+                                "status": "unresolved" if q["id"] in open_ else "linked" if on else "not_linked", "why": open_.get(q["id"]),
+                                **({k: q[k] for k in ("accept", "verify", "rev") if q.get(k)})})
+            if not t:
+                continue
+            base = {"stage": "cad", "module": m["id"], "kind": "cad", "version": mods[m["id"]]["cad"].get("version"), "file": f"{work[m['id']]}/trace.json"}
+            was = made.get(("cad", m["id"]))  # None: no acceptance of this CAD stands for the version judged here
+            want = {r["id"]: C.crit_hash(r), **{q["id"]: C.need_hash(q) for q in needs}}
+            n = sum(1 for x in parts if ids & set(x.get("requirements") or []))
+            if n or len(ids) > 1:  # what the module needs for it is written down: then parts must name that
+                ev.append({**base, "check": "parts", "status": "pass" if n else "unknown", "kind": "record",
+                           "reason": f"{n} parts of the CAD name it or what {m['id']} needs for it ({', '.join(sorted(ids))})"})
+            for x in t.get("margins") or []:
+                if isinstance(x, dict) and x.get("requirement") in ids:
+                    read_ = all(isinstance(x.get(k), (int, float)) for k in ("needs", "has")) and x.get("sense") in ("at_least", "at_most")
+                    short = read_ and ((x["has"] < x["needs"]) if x["sense"] == "at_least" else (x["has"] > x["needs"]))
+                    both = {r["id"], x["requirement"]}  # the requirement and what the module needs for it, as the acceptance knew them
+                    old = None if short else "no acceptance of this CAD stands for the version judged here" if was is None else \
+                        "the acceptance of this CAD does not say what counted as met for it" if both - set(was) else \
+                        "worked out before what counts as met was written as it stands now" if any(was[i] != want[i] for i in both) else None
+                    ev.append({**base, "check": "margin", "name": "margin",
+                               "status": "fail" if short else "unknown" if old or not read_ or x.get("basis") == "open" else "pass",
+                               "needs": x.get("needs"), "has": x.get("has"), "unit": x.get("unit"), **({"value": x["has"]} if read_ else {}),
+                               "reason": f"{x.get('what')}: needs {'at least' if x.get('sense') == 'at_least' else 'at most'} {x.get('needs')} "
+                                         f"{x.get('unit') or ''}, the design has {x.get('has')} [{x.get('basis')}]" + (f"; {old}" if old else "")})
+            ev += [{**base, "check": "unresolved", "status": "unknown", "reason": why} for i, why in open_.items() if i in ids]
+            look = {**base, "file": f"{work[m['id']]}/cad_check.json"}
+            if found.get("reads") is None and found.get("problems"):
+                ev.append({**look, "check": "check of the CAD", "status": "error", "reason": "; ".join(map(str, found["problems"][:2]))})
+            elif found.get("problems"):
+                ev.append({**look, "check": "check of the CAD", "status": "unknown",
+                           "reason": f"the CAD of {m['id']} has open findings: " + "; ".join(found["problems"][:4])})
+            if r["group"] == "safety":
+                row = next((x for x in found.get("criteria") or [] if x.get("id") == "safety"), None)
+                if row:
+                    ev.append({**look, "check": "safety notes", "status": row["status"], "kind": "record",
+                               "reason": "the safety notes of the description are answered by parts or cautions of the CAD" if row["status"] == "stated"
+                               else "safety notes of the description are not answered, or were not looked at"})
+        if v.get("at") == "sim" or "model" in names:
+            for m in mine:
+                s = (mods.get(m["id"]) or {}).get("sim") or {}
+                if s.get("verdict"):
+                    ev.append({"stage": "sim", "module": m["id"], "check": "model", "name": "model", "kind": "record", "version": s.get("version"), "file": s.get("report"),
+                               "status": "pass" if s["verdict"]["verified"] else "unknown", "reason": "; ".join(s["verdict"]["open"][:3]) or "nothing is open"})
+        if r["group"] == "space" or "layout" in names:
+            ev += [{"stage": "system", "check": c["id"], "name": "layout", "kind": "geometry", "version": version, "status": c["status"],
+                    "reason": str(c["reason"])[:240], "file": "system/scene.json"}
+                   for c in checks if c.get("check") in ("inside_space", "under_height_limit", "clear_of_each_other")]
+        if "end_state" in names:  # a check of the whole batch counts for a requirement whose plan names it
+            ev += [{"stage": "system", "check": c["id"], "name": "end_state", "kind": "replay", "version": version, "status": c["status"],
+                    "reason": str(c["reason"])[:240], "file": "system/scene.json"} for c in checks if c.get("check") == "end_state"]
+        if "time" in names:  # measured in the replay: how long each operation the plan names lasts, sample by sample
+            per, least = C.TIME_UNITS.get(r.get("unit")), v.get("sense") == "at_least"
+            whole = v.get("span") == "batch"  # the batch from its first row to the end of its last, not single operations
+            timed = [s for s in steps if isinstance(s.get("seconds"), (int, float))
+                     and (isinstance(s.get("start_s"), (int, float)) if whole else s.get("operation") in (v.get("operations") or []))]
+            if timed and per and isinstance(r.get("limit"), (int, float)) and v.get("sense") in C.SENSES:
+                want = r["limit"] * per
+                got = round(max(s["start_s"] + s["seconds"] for s in timed) - min(s["start_s"] for s in timed)
+                            + sum(whole_seconds(s) - s["seconds"] for s in timed), 2) if whole else                     (min if least else max)(whole_seconds(s) for s in timed)
+                longer = [s["n"] for s in timed if cut_turns(s)]
+                ev.append({"stage": "system", "check": "time", "name": "time", "kind": "replay", "version": version, "file": "system/workflow.json", "value": got,
+                           "status": "pass" if (got >= want - 1e-6 if least else got <= want + 1e-6) else "fail",
+                           "reason": (f"the {len(timed)} rows of the batch last {got:g} s from the first to the end of the last; " if whole else
+                                      f"{len(timed)} rows of {', '.join(v['operations'])}: the {'shortest' if least else 'longest'} lasts {got:g} s; ")
+                           + f"the requirement asks for {'at least' if least else 'at most'} {want:g} s"
+                           + (f"; rows {', '.join(map(str, longer[:6]))} have a turn the replay shows in part: the time of the whole turn is counted" if longer else "")})
+            elif steps:
+                ev.append({"stage": "system", "check": "time", "name": "time", "kind": "replay", "version": version, "file": "system/workflow.json",
+                           "status": "unknown", "reason": "the replay has no row of the operations the plan names, or the requirement has no limit in s, min or h"})
+        rows = [s for s in steps if step_of.get(s.get("step")) == r["id"]]
+        if rows:
+            n = {k: sum(s["state"] == k for s in rows) for k in ("shown", "collides", "missing")}
+            bad = [c for c in checks if (c.get("select") or {}).get("row") in {s["n"] for s in rows} and c["status"] != "pass"]
+            # a long turn is replayed in part; what it shows is every place of the turn only from one whole turn on
+            short = [f"row {s['n']} {c['joint']} ({c['shown']:g} of {c['whole']:g} rad)" for s in rows for c in cut_turns(s) if c["shown"] < 2 * math.pi - 1e-6]
+            ev.append({"stage": "system", "check": "replay", "name": "replay", "kind": "replay", "version": version, "file": "system/workflow.json",
+                       "status": "fail" if n["collides"] or n["missing"] or any(c["status"] == "fail" for c in bad) else "unknown" if bad or short else "pass",
+                       "reason": f"{len(rows)} rows of the batch carry it out: {n['shown']} shown, {n['collides']} run into something, {n['missing']} "
+                                 "not carried out by the assets" + (f"; checks not passed: {', '.join(c['id'] for c in bad[:8])}" if bad else "")
+                                 + (f"; shown in part only, less than one turn of a longer one: {'; '.join(short[:4])}" if short else "")})
+        if (v.get("at") == "isaac" or "run" in names) and (isaac or broke):  # what the run says about its rows and its modules, not the whole job
+            rn, mi = {s["n"] for s in rows}, {m["id"] for m in mine}
+            mine_, stop = [[x for x in isaac.get(k) or [] if x.get("row") in rn or (x.get("kind") in ("move", "wave", "mimic", "command", "joint_not_found")
+                                                                                   and x.get("module") in mi)] for k in ("ran", "failed")], \
+                [x for x in isaac.get("failed") or [] if x.get("kind") == "entry"]
+            part = [x for x in isaac.get("skipped") or [] if x.get("kind") == "partial" and (x.get("row") in rn or (x.get("row") is None and x.get("module") in mi))]
+            win = isaac.get("windows") or []  # a job cut out of the plan: the rows of the requirement it did not run
+            beyond = [s["n"] for s in rows if win and isinstance(s.get("start_s"), (int, float))
+                      and not any(a - 1e-6 <= s["start_s"] and s["start_s"] + (s.get("seconds") or 0.0) <= b + 1e-6 for a, b in win)]
+            ev.append({"stage": "isaac", "check": "run", "name": "run", "version": version,
+                       "kind": "simulation" if any(x.get("level") == "dynamic" for k in mine_ for x in k) else "motion",
+                       "file": "system/isaac/report.json" if isaac else "system/isaac/runner.log",
+                       "status": "error" if broke or stop else "fail" if mine_[1] else "unknown" if part or beyond else "pass" if mine_[0] else "unknown",
+                       "reason": str(state.get("note")) if broke else f"the run stopped: {stop[0].get('why')}" if stop else
+                       f"of what the run reports for its rows and its modules, {len(mine_[0])} passed and {len(mine_[1])} failed"
+                       + ("" if mine_[0] or mine_[1] else ": the run says nothing about them")
+                       + (f"; run in part only, which does not show the whole: {'; '.join(str(x.get('why')) for x in part[:3])}" if part else "")
+                       + (f"; rows {', '.join(map(str, beyond[:8]))} lie outside what the job ran (a job cut out of the plan)" if beyond else ""),
+                       **({"partial": True} if part or beyond else {})})
+        # where it is in the CAD, apart from whether it is met
+        drawn = [m for m in mine if m.get("needs_cad")]
+        has = [x for x in derived if x["status"] == "linked"]
+        link = {"status": "no_cad" if not drawn else "linked" if derived and len(has) == len(derived) else "partly_linked" if has else "not_linked",
+                "modules": [m["id"] for m in mine], "derived": derived}
+        states, tests = [e["status"] for e in ev], [e for e in ev if e.get("name") in names]
+        lacking = [x for x in names if not any(e.get("name") == x for e in ev)]
+        bound = bool(names) and v.get("for") == C.crit_hash(r)  # the plan was stated for what counts as met as it stands
+        who = [x for x in accepted if x["stage"] == v.get("at") and (x["module"] is None or x["module"] in {m["id"] for m in mine})]
+        how, level, outside = None, None, False
+        if "fail" in states:
+            result, why = "fail", "; ".join(f"{e['stage']} {e['check']}" for e in ev if e["status"] == "fail")
+        elif "error" in states:
+            result, why = "error", "; ".join(f"{e['stage']} {e['check']}: {e['reason']}" for e in ev if e["status"] == "error")[:300]
+        elif v.get("by") == "test" or v.get("at") == "device":
+            result, why, outside = "not_run", "shown by a test on the real device, which this project does not carry out", True
+        elif v.get("by") == "person":
+            mark = C.crit_hash(r)
+            if who and all(x["by"] == "person" and x["current"] and x["requirements"].get(r["id"]) == mark for x in who):
+                result, why, how = "pass", f"accepted by the person at {v.get('at')}, on the versions and the criterion judged here", "person"
+            elif not who:
+                result, why = "not_run", f"no acceptance of {v.get('at')} is recorded"
+            else:
+                stand = sorted({str(x["by"]) for x in who if x["by"] != "person"})
+                result, why = "inconclusive", ("accepted in the person's place by " + ", ".join(stand) if stand else
+                                               "the acceptance was made on another version: it must be looked at again" if not all(x["current"] for x in who) else
+                                               "accepted before what counts as met was written as it stands now: it must be looked at again")
+        elif not names:
+            result, why = ("not_run", "nothing has looked at it yet") if not ev else \
+                ("inconclusive", ("no check of the tools covers what counts as met: " + "; ".join(map(str, v["uncovered"])) if v.get("uncovered") else
+                                  "its plan names no check that tests what counts as met (verify.checks)")
+                 + f"; {len(ev)} records say where it is carried or what it rests on, and decide nothing")
+        elif not bound:
+            result, why = "inconclusive", "what counts as met was changed after its checks were chosen: they decide nothing until the plan is stated " \
+                                          "for it again (concept --edit with `verify`, or a change request)"
+        elif not tests:
+            result, why = "not_run", f"its plan names {', '.join(names)}: none of them has looked at it yet"
+        elif any(s in ("unknown", "stated") for s in states):
+            result, why = "inconclusive", "; ".join(f"{e['stage']} {e['check']}: {e['status']}" for e in ev if e["status"] in ("unknown", "stated"))
+        elif lacking:
+            result, why = "inconclusive", f"{len(tests)} checks passed; not checked yet: {', '.join(lacking)}"
+        elif v.get("uncovered"):
+            result, why = "inconclusive", f"{len(tests)} checks passed; no check covers: " + "; ".join(map(str, v["uncovered"]))
+        else:
+            kinds = {LEVEL.get(e["kind"], "records") for e in tests}
+            result, why, how = "pass", f"{len(tests)} checks named by its plan passed ({', '.join(names)})", "tool"
+            level = "forces" if "forces" in kinds else "positions" if "positions" in kinds else "records"
+        judged = {"requirement": C.req_hash(r), "criterion": C.crit_hash(r), "rev": r.get("rev"), "design": C.core_hash(d),
+                  "cad": {m["id"]: mods[m["id"]]["cad"].get("version") for m in mine if (mods.get(m["id"]) or {}).get("cad")},
+                  "sim": {m["id"]: mods[m["id"]]["sim"].get("version") for m in mine if (mods.get(m["id"]) or {}).get("sim")},
+                  "system": version if any(e["stage"] in ("system", "isaac") for e in ev) else None, "isaac": isaac.get("of")}
+        ways = []
+        took = (d.get("morph") or {}).get("picks") or {}
+        for f in d.get("functions") or [] if d.get("morph") else []:  # requirement -> function -> the candidate taken -> module -> parts
+            if r["id"] not in f["requirements"]:
+                continue
+            c = next((c for g in d["functions"] for c in g["candidates"] if c["id"] == took.get(f["id"])), None)
+            by = (d["morph"].get("realized_by") or {}).get(c["id"], []) if c else []
+            ways.append({"id": f["id"], "text": f["text"], "candidates": len(f["candidates"]), "modules": by,
+                         "chosen": {"id": c["id"], "name": c["name"], "stands": (c.get("screen") or {}).get("status")} if c else None,
+                         "parts": sorted({i for m in by for x in (cad.get(m) or ({}, {}))[0].get("ways") or []
+                                          if isinstance(x, dict) and x.get("id") == c["id"] for i in x.get("parts") or []}) if c else []})
+        out.append({"id": r["id"], "text": r.get("text"), "group": r.get("group"), "level": r.get("level"), "rev": r.get("rev"),
+                    "accept": r.get("accept"), "verify": v or None, "binding": r.get("binding"), "link": link, **({"functions": ways} if ways else {}),
+                    "checks": [{"name": x, "stage": C.CHECKS[x][0], "tests": C.CHECKS[x][1],
+                                "status": "not_run" if x in lacking else "fail" if any(e["status"] == "fail" for e in tests if e["name"] == x) else
+                                "pass" if all(e["status"] == "pass" for e in tests if e["name"] == x) else "unknown"} for x in names],
+                    "bound": bound if names else None,
+                    "result": result, "how": how, **({"checked": level} if level else {}), **({"outside": True} if outside else {}), "why": why,
+                    "judged": judged, "evidence": ev})
+    whole = [{"check": c["check"], "id": c["id"], "status": c["status"], "reason": str(c["reason"])[:240]}
+             for c in checks if c.get("check") in ("end_state", "workflow_shown", "workflow_complete")]
+    probs = problems(p, d, doc, checks, steps, links(p, d, doc, steps), isaac, cad, said, C.digest)
+    for x in out:
+        x["problems"] = [q["id"] for q in probs if x["id"] in q["requirements"]]
+    stand = sorted({str(x["by"]) for x in accepted if x["by"] != "person"})
+
+    def given(i):
+        try:
+            return FLOW.given_cad(p / mods[i]["folder"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
+    have = {(x["stage"], x["module"]) for x in accepted}
+    lack = [f"{s} {i}" if i else s for s, i in ([] if (stages.get("concept") or {}).get("skipped") else [("concept", None)]) + [
+        (s, i) for i, m in mods.items() if m.get("folder") and m.get("cad") for s in ("cad", "sim") if m.get(s) and not (s == "cad" and given(i))]
+        if (s, i) not in have]
+    doc_ = {"schema": "cadtwin.verification.v1", "time": RI.now(), "of": {"system": version, "tools": tools_version(robots=FLOW.ROBOTS), "concept": cv,
+                                                                          "cad": {i: m["cad"].get("version") for i, m in mods.items() if m.get("cad")},
+                                                                          "sim": {i: m["sim"].get("version") for i, m in mods.items() if m.get("sim")}},
+            "note": "Verification: does the design agree with the request as written, requirement by requirement. `link` says where a "
+                    "requirement is in the CAD; `result` says, apart from that, whether it is shown to be met. A result is made against the "
+                    "versions in `judged`; when the requirement, the design or the CAD or model of its modules changes, it must be judged again. "
+                    "Validation: whether the system serves what the person wants is the person's judgement on the final package; `validation` "
+                    "lists the decisions that stand for it.",
+            "results": RESULTS, "links": LINKS, **({"selection": selection_state(p, d, cv)} if d.get("morph") else {}),
+            "counts": {k: sum(x["result"] == k for x in out) for k in RESULTS}, "linked": {k: sum(x["link"]["status"] == k for x in out) for k in LINKS},
+            "requirements": out, "batch": whole, "links_file": "links.json", "problems": probs,
+            "isaac": {"of": isaac.get("of"), "current": True, "ran": len(isaac.get("ran") or []), "failed": len(isaac.get("failed") or [])} if isaac else
+            {"of": came.get("of"), "current": False, "note": "a run of the simulator lies in the project, made from another version of the "
+                                                             "system: it does not count for these assets"} if came else None,
+            "validation": {"decisions": accepted, "by_person": sum(x["by"] == "person" for x in accepted), "on_behalf": len(accepted) - sum(x["by"] == "person" for x in accepted),
+                           "validated": bool(accepted) and not stand and not lack and all(x["current"] for x in accepted), "missing": lack,
+                           "note": ("the stages were accepted by " + ", ".join(stand) + " in the person's place: no person has judged this system" if stand else
+                                    "no acceptance is recorded" if not accepted else
+                                    "no acceptance is recorded for: " + ", ".join(lack) if lack else
+                                    "every stage was accepted by the person" + ("" if all(x["current"] for x in accepted) else
+                                                                                 ", some on a version that has changed since"))}}
+    if write:
+        RI.write_json(p / "system" / "verification.json", doc_)
+    return doc_
+
+
+def selection_state(p: Path, d: dict, cv: str | None) -> dict | None:
+    """Who stands behind the selection of the concept: the combination the design follows, whether the person chose it
+    (concept --select) and whether the person accepted the concept as it is now. None without a chart of candidates."""
+    M = d.get("morph") or {}
+    if not M:
+        return None
+    try:
+        said = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    except (OSError, ValueError):
+        said = []
+    mine = [x for x in said if x.get("stage") == "concept"]
+    pick = next((x for x in reversed(mine) if x.get("action") == "select"), None)
+    acc = next((x for x in reversed(mine) if x.get("action") == "accept"), None)
+    asked = ((pick or {}).get("of") or {}).get("picks") or {}
+    return {"recommended": M.get("recommended"), "picks": M.get("picks"), "states": M.get("states"), "remaining": len(M.get("remaining") or []),
+            "chosen_by": pick.get("by") if pick and asked and all((M.get("picks") or {}).get(f) == c for f, c in asked.items()) else "agent",
+            "asked": asked or None,
+            "accepted": {"by": acc.get("by"), "time": acc.get("time")} if acc and (acc.get("of") or {}).get("concept") == cv else None}
+
+
+def links(p: Path, d: dict, doc: dict, steps: list | None = None) -> dict:
+    """How every requirement is carried out, stage by stage, as ids and as what each element does: the functions and the
+    candidates taken for them (concept); the modules with what each needs for the requirement, the parts that provide it
+    and what each part does (CAD), in the bodies of the model (stage 3); and the workflow steps with their operations,
+    the motions and joints that carry them out and the rows of the replay (system). `index` reads the same links from the
+    other end: from a row, a body or a joint back to the operation, the parts and the motion."""
+    model, mods = doc.get("model"), {m["id"]: m for m in doc.get("modules") or []}
+    morph = d.get("morph") or {}
+    took, real = morph.get("picks") or {}, morph.get("realized_by") or {}
+    cands = {c["id"]: c for f in d.get("functions") or [] for c in f.get("candidates") or []}
+    loop = {i: x["id"] for x in d.get("repeats") or [] for i in x["operations"]}
+
+    def read(f):
+        try:
+            return RI.read_json(f)
+        except (OSError, ValueError):
+            return {}
+
+    def nm(x):
+        return " ".join(str(x or "").lower().split())
+    cad, idx = {}, {"rows": {}, "bodies": {}, "joints": {}}
+    for i, m in mods.items():
+        if not m.get("folder") or not model:
+            continue
+        md = p / m["folder"] / model
+        t = read(md / "work" / "trace.json")
+        c = next((read(f) for f in (md / "result" / "contract.json", md / "work" / "contract.json") if f.is_file()), {})
+        parts = [x for x in t.get("parts") or [] if isinstance(x, dict)]
+        by_name = {x.get("name"): x.get("id") for x in parts}
+        body_of = {by_name[s["name"]]: b.get("name") for b in c.get("bodies") or [] for s in b.get("select") or []
+                   if isinstance(s, dict) and s.get("name") in by_name}
+        if c.get("bodies"):
+            for x in parts:
+                body_of.setdefault(x.get("id"), c.get("default_body"))
+        ex = t.get("explain") if isinstance(t.get("explain"), dict) else {}
+        motions = {x.get("name"): x for x in ex.get("motions") or [] if isinstance(x, dict)}
+        joints = {}
+        for j in c.get("joints") or []:
+            refs = {nm(e.get("ref")) for e in j.get("evidence") or [] if isinstance(e, dict) and e.get("kind") == "document"} | {nm(j.get("name"))}
+            joints[j.get("name")] = {"motion": next((n for n in motions if nm(n) in refs), None), "body": j.get("child"), "type": j.get("type")}
+        cad[i] = {"trace": t, "parts": parts, "body_of": body_of, "motions": motions, "joints": joints,
+                  "steps": [s for s in ex.get("steps") or [] if isinstance(s, dict)]}
+        idx["bodies"][i], idx["joints"][i] = {}, joints
+        for pid, b in body_of.items():
+            idx["bodies"][i].setdefault(str(b), []).append(pid)
+    step_of = {w.get("n"): w.get("requirement") for w in d.get("workflow") or []}
+    for s in steps or []:
+        idx["rows"][str(s["n"])] = {"operation": s.get("operation"), "step": s.get("step"), "sample": s.get("sample"),
+                                    "requirement": step_of.get(s.get("step")), "module": s.get("module")}
+    out = []
+    for r in d.get("requirements") or []:
+        fun = [{"id": f["id"], "text": f["text"], "modules": real.get(c["id"], []) if c else [],
+                "candidate": {"id": c["id"], "name": c["name"], "how": c.get("principle"), "stands": (c.get("screen") or {}).get("status")} if c else None}
+               for f in d.get("functions") or [] if r["id"] in f["requirements"] for c in [cands.get(took.get(f["id"]))]]
+        way_ids, struct = {f["candidate"]["id"] for f in fun if f["candidate"]}, []
+        for m in d.get("modules") or []:
+            if r["id"] not in (m.get("requirements") or []):
+                continue
+            k = cad.get(m["id"]) or {}
+
+            def part(x, k=k):
+                return {"id": x.get("id"), "name": x.get("name"), "does": x.get("function"), "body": (k.get("body_of") or {}).get(x.get("id"))}
+            struct.append({"module": m["id"], "name": m.get("title") or m["name"], "kind": m["kind"], "how": m.get("principle") or m.get("purpose"),
+                           "needs": [{"id": q["id"], "text": q.get("text"), "parts": [part(x) for x in k.get("parts") or [] if q["id"] in (x.get("requirements") or [])]}
+                                     for q in m.get("requires") or [] if isinstance(q, dict) and r["id"] in (q.get("from") or [])],
+                           "parts": [part(x) for x in k.get("parts") or [] if r["id"] in (x.get("requirements") or [])],
+                           "ways": [{"id": w.get("id"), "parts": w.get("parts") or [], "how": w.get("how")}
+                                    for w in (k.get("trace") or {}).get("ways") or [] if isinstance(w, dict) and w.get("id") in way_ids]})
+        beh = []
+        for w in sorted((w for w in d.get("workflow") or [] if w.get("requirement") == r["id"]), key=lambda w: w.get("n") or 0):
+            oo = []
+            for o in d.get("operations") or []:
+                if o.get("step") != w.get("n"):
+                    continue
+                who = o.get("module") if o["kind"] == "act" else o.get("by")
+                k = cad.get(who) or {}
+                drawn = [s for s in k.get("steps") or [] if s.get("operation") == o["id"]]
+                of_motion = {v["motion"]: (name, v) for name, v in (k.get("joints") or {}).items() if v.get("motion")}
+                oo.append({"id": o["id"], "kind": o["kind"], "text": o.get("text"), "by": who, "item": o.get("item"), "from": o.get("from"), "to": o.get("to"),
+                           **{x: o[x] for x in ("seconds", "wait_s") if o.get(x) is not None}, **({"repeat": loop[o["id"]]} if o["id"] in loop else {}),
+                           "motions": [{"name": n, "joint": (of_motion.get(n) or (None,))[0], "body": (of_motion.get(n) or (None, {}))[1].get("body"),
+                                        "parts": ((k.get("motions") or {}).get(n) or {}).get("parts") or []}
+                                       for n in dict.fromkeys([*(o.get("motions") or []), *(s.get("motion") for s in drawn if s.get("motion"))])],
+                           "cad_steps": [s.get("n") for s in drawn],
+                           "rows": [{"n": s["n"], "sample": s.get("sample"), "state": s.get("state"), "check": s.get("check"), "why": s.get("why")}
+                                    for s in steps or [] if s.get("operation") == o["id"]]})
+            beh.append({"step": w.get("n"), "text": w.get("text"), "module": w.get("module"), "per": w.get("per"), "operations": oo})
+        out.append({"id": r["id"], "text": r.get("text"), "group": r.get("group"), "function": fun, "structure": struct, "behaviour": beh})
+    return {"schema": "cadtwin.links.v1",
+            "of": {"concept": ((doc.get("stages") or {}).get("concept") or {}).get("version"),
+                   "cad": {i: m["cad"].get("version") for i, m in mods.items() if m.get("cad")},
+                   "sim": {i: m["sim"].get("version") for i, m in mods.items() if m.get("sim")},
+                   "system": ((doc.get("stages") or {}).get("system") or {}).get("version") if steps else None},
+            "note": "For every requirement: `function` (what must happen, and the candidate taken for it with its principle), `structure` (the "
+                    "modules that carry it, what each needs for it, the parts that provide that with what each part does, and the body of the "
+                    "model a part belongs to) and `behaviour` (the workflow steps, their operations, the motions with their joints and the rows "
+                    "of the replay). Each link has the ids on both ends and the sentence that says what the element does. A stage that has not "
+                    "run yet leaves its part empty.",
+            "requirements": out, "index": idx}
+
+
+def write_links(p: Path, d: dict, doc: dict) -> str:
+    """links.json of the project, written again whenever a stage has changed what it holds."""
+    try:
+        steps = RI.read_json(p / "system" / "workflow.json").get("steps") if (doc.get("stages") or {}).get("system", {}).get("workflow") else None
+    except (OSError, ValueError):
+        steps = None
+    new, f = links(p, d, doc, steps), p / "links.json"
+    try:
+        same = RI.read_json(f) == new
+    except (OSError, ValueError):
+        same = False
+    if not same:
+        RI.write_json(f, new)
+    return "links.json"
+
+
+BACK = {"concept": "stage 1 (concept)", "cad": "stage 2 (CAD)", "sim": "stage 3 (simulation model)"}
+SURE = ("concept_check", "margin", "cad_check_error", "seat_room", "joint_not_found", "row_no_step", "row_no_model", "row_concept")
+TOOL = ("cad_check_error", "joint_not_found", "entry", "run", "unmapped")  # a step of the tools did not do its work: nothing of the design follows from these
+# the kinds of problem whose check measures the fault in the element the stage named owns: the cause is confirmed. For the
+# others the check shows that something fails, and the stage named is where the cause most likely lies: a candidate
+
+
+def problems(p: Path, d: dict, doc: dict, checks: list, steps: list, L: dict, isaac: dict, cad: dict, said: list, digest) -> list:
+    """What the checks of the system and of the simulator found wrong, each followed back through the links to the design
+    elements it concerns, with the stage that owns the cause (`back_to`, and why), the instruction recommended for that
+    stage (`fix`: a command of the flow and its words, which the person may send as they are or change) and other ways
+    (`also`). A finding of an earlier stage that fails a requirement is listed the same way. Rows of the batch that fail
+    in the same way are one problem. `back_to.cause` says whether the check itself measured the fault in what that stage
+    owns (confirmed) or the stage is only where the cause most likely lies (candidate). `found_again`: a change was sent
+    for it and applied, the system was built again, and it is still there. `origin` says what kind of problem it is:
+    `design` (it is traced to a stage of the design, which the cycle of change and run settles), `tool` (a step of
+    the tools failed: nothing of the design follows) or `open` (something fails and no check ties it to a design
+    element yet). An item that leaves its place in a run of the simulator is a problem; what fails after it with the
+    same item, or with an item that goes with it, before a row about it passes again is listed under it (`follows`)
+    and read again once it is settled. Another item, or the same one after it was in order again, is a problem of its
+    own: that it failed later in the run is no reason to file it under an earlier one (`at_s` keeps the time)."""
+    reqs = {r["id"]: r for r in d.get("requirements") or []}
+    dm = {m["id"]: m for m in d.get("modules") or []}
+    ops = {o["id"]: o for o in d.get("operations") or []}
+    step_req = {w.get("n"): w.get("requirement") for w in d.get("workflow") or []}
+    rows = {s["n"]: s for s in steps or []}
+    took = (d.get("morph") or {}).get("picks") or {}
+    cands = {c["id"]: c for f in d.get("functions") or [] for c in f.get("candidates") or []}
+    idx, out = L["index"], {}
+    title = {i: m.get("title") or m["name"] for i, m in dm.items()}
+    by_motion, by_joint = {}, {}  # the operations a motion of a module, and the joint that plays it, carry out
+    for o in (o for r in L.get("requirements") or [] for w in r.get("behaviour") or [] for o in w.get("operations") or []):
+        for m in o.get("motions") or []:
+            for table, k in ((by_motion, m.get("name")), (by_joint, m.get("joint"))):
+                if k and o["id"] not in table.setdefault((o.get("by"), k), []):
+                    table[(o.get("by"), k)].append(o["id"])
+
+    def parts_of(mid, body):
+        t = (cad.get(mid) or ({}, {}))[0]
+        ids = set((idx["bodies"].get(mid) or {}).get(str(body)) or [])
+        return [x for x in t.get("parts") or [] if isinstance(x, dict) and x.get("id") in ids]
+
+    def joint_of(mid, name):
+        js = idx["joints"].get(mid) or {}
+        hit = name if name in js else max((j for j in js if str(name).startswith(str(j))), key=len, default=None)
+        return hit, js.get(hit) or {}
+
+    def then(stage, mid):
+        return ([f"cad {mid} --proceed", f"sim {mid}", "system"] if stage == "cad" else
+                ["concept --proceed", "cad and sim of the modules whose description changed", "system"] if stage == "concept" else
+                ["system"] if stage == "sim" else [])
+
+    def add(found_at, kind, severity, reason, back, why, ask, check=None, module=None, body=None, item=None, operation=None, row=None, seat=None,
+            joint=None, requirement=None, also=(), no_fix=None, cause=None, operations=None, related=(), sure=None, tool=None, follows=(), at_s=None):
+        # one problem for what fails in the same way: the rows of an operation, and the operations a part or a joint of the model fails in.
+        # `requirement`: the requirements the check is about; `related`, `operations` {id: what it found there}: what its findings name
+        want = [requirement] if isinstance(requirement, str) else [i for i in requirement or [] if i]
+        if back and back[0] != "concept" and back[1] not in dm:  # no command is made for a module the design does not have
+            no_fix = no_fix or f"The finding names {back[1]!r}, which is no module of the design: no change can be sent for it."
+            back, ask, tool, sure = None, None, None, False
+        also = [x for x in also if x[0] == "concept" or x[1] in dm]
+        key = digest([found_at, kind, module, None if body or joint else operation, body, str(item).split(".")[0] if item else None, seat, joint, cause,
+                      want[0] if want else None])
+        q = out.setdefault(key, {"key": key, "severity": severity, "found_at": found_at, "kind": kind, "reason": reason, "checks": [], "rows": [], "_": {
+            "back": back, "why": why, "ask": ask, "module": module, "body": body, "item": item, "seat": seat, "joint": joint, "requirements": [],
+            "also": also, "no_fix": no_fix, "ops": {}, "sure": (kind in SURE or kind.startswith("review_")) if sure is None else sure, "tool": tool,
+            "follows": [], "items": [], "at_s": at_s}})
+        q["_"]["follows"] += [x for x in follows if x not in q["_"]["follows"]]
+        q["_"]["items"] += [item] if item and item not in q["_"]["items"] else []
+        q["_"]["requirements"] += [i for i in [*want, *related] if i not in q["_"]["requirements"]]
+        q["checks"] += [check] if check and check not in q["checks"] else []
+        q["rows"] += [row] if row is not None and row not in q["rows"] else []
+        if operation in ops:
+            told = reason.split("): ", 1)[1] if reason.startswith("row ") and "): " in reason else reason
+            q["_"]["ops"].setdefault(operation, {"rows": [], "said": told.rstrip(".")})["rows"] += [row] if row is not None else []
+        for i, told in (operations or {}).items():
+            if i in ops:
+                q["_"]["ops"].setdefault(i, {"rows": [], "said": str(told).rstrip(".")})
+
+    def finish(q):
+        a = q.pop("_")
+        module, body, seat, joint, item, mine = a["module"], a["body"], a["seat"], a["joint"], a["item"], a["ops"]
+        whole = parts_of(module, body) if module and body else []
+        parts = whole if len(whole) <= 8 else []  # a body of many parts (a base) says nothing about which of them is meant
+        named = {i for x in parts for i in x.get("requirements") or []}
+        needs = [x for x in (dm.get(module) or {}).get("requires") or [] if isinstance(x, dict) and x.get("id") in named]
+        used = [x for x in ops.values() if seat and any(str(k).split(".")[0] == str(seat).split(".")[0]
+                                                         for v in (x.get("from"), x.get("to")) for k in (v if isinstance(v, list) else [v]) if k)]
+        jn, jd = joint_of(module, joint) if module and joint else (None, {})
+        near = {x["id"]: "seat" for x in used if x["id"] not in mine}  # the operations that use the seat, and those the joint carries out
+        near.update({i: "joint" for i in by_joint.get((module, jn), []) if i in ops and i not in mine and i not in near})
+        rr = list(dict.fromkeys([*a["requirements"], *(step_req.get(ops[i].get("step")) for i in [*mine, *near]),
+                                 *(i for x in needs for i in x.get("from") or []), *(i for i in named if i in reqs)]))
+        rr = [i for i in rr if i in reqs]
+        fs = [x for x in d.get("functions") or [] if set(x["requirements"]) & set(rr) and (not module or module in ((d.get("morph") or {}).get("realized_by") or {})
+                                                                                         .get(took.get(x["id"]), [module]))]
+        chain = [{"kind": "requirement", "id": i, "text": reqs[i].get("text")} for i in rr] \
+            + [x for y in fs for x in ({"kind": "function", "id": y["id"], "text": y["text"]},
+                                       *([{"kind": "candidate", "id": took[y["id"]], "text": cands[took[y["id"]]]["name"]}] if took.get(y["id"]) in cands else []))] \
+            + ([{"kind": "module", "id": module, "text": title.get(module)}] if module else []) \
+            + [{"kind": "need", "id": x["id"], "text": x.get("text"), "module": module} for x in needs] \
+            + [{"kind": "operation", "id": i, "text": ops[i].get("text")} for i in mine] \
+            + [{"kind": "operation", "id": i, "text": ops[i].get("text"), "via": via} for i, via in near.items()] \
+            + ([{"kind": "joint", "id": jn or joint, "module": module,
+                 "text": f"motion {jd['motion']}" if jd.get("motion") else "no motion of the CAD record answers to it"}] if joint else []) \
+            + ([{"kind": "body", "id": body, "module": module,
+                 "text": f"{len(whole)} parts of the CAD" if whole else "no part of the CAD record is found for it"}] if body else []) \
+            + [{"kind": "part", "id": x.get("id"), "module": module, "text": f"{x.get('name')}: {x.get('function') or 'no function stated'}"}
+               for x in parts[:6]] \
+            + ([{"kind": "seat", "id": seat, "module": module, "text": None}] if seat else []) + ([{"kind": "item", "id": item, "text": None}] if item else [])
+        stage, mid = a["back"] if a["back"] else (None, None)
+
+        def at(i, v):
+            r = sorted(v["rows"])
+            return (f"at {'rows' if len(r) > 1 else 'row'} {', '.join(map(str, r[:8]))} of the batch ({i}: {ops[i].get('text')})" if r else
+                    f"in {i} ({ops[i].get('text')})") + f": {v['said']}. "
+        words = None
+        if stage and a["ask"] and not a["no_fix"]:
+            head = f"A check of the {'simulator run' if q['found_at'] == 'isaac' else q['found_at'] + ' stage'} fails"
+            words = ((f"{head} in {len(mine)} operations. " + "".join(at(i, v)[0].upper() + at(i, v)[1:] for i, v in mine.items())) if len(mine) > 1 else
+                     f"{head} " + at(*next(iter(mine.items()))) if mine else f"{head}: {q['reason'].rstrip('.')}. ") \
+                + (f"It concerns {body} ({', '.join(str(x.get('name')) for x in parts[:6])})" + (f", which serves {', '.join(x['id'] for x in needs)}" if needs else "") + ". "
+                   if parts else "") \
+                + (f"It stands in the way of {', '.join(rr)}. " if rr else "") \
+                + ("" if a["sure"] else "The check shows what fails, not what causes it: find out first whether the cause lies here, and if it lies "
+                                        "elsewhere change nothing and say where it lies. ") + (a["ask"].replace("this operation", "these operations") if len(mine) > 1 else a["ask"])                 + " Change only what this needs and keep everything else as it is."
+        if len(mine) > 1:
+            q["reason"] = q["reason"].rstrip(".") + f". The same in {', '.join(list(mine)[1:])}."
+        q["rows"].sort()
+        q.update({"requirements": rr,
+                  "elements": {k: v for k, v in (("module", module), ("body", body), ("joint", jn or joint), ("operation", next(iter(mine), None)),
+                                                  ("operations", list(mine) if len(mine) > 1 else None), ("related_operations", list(near)),
+                                                  ("item", item), ("items", a["items"] if len(a["items"]) > 1 else None), ("seat", seat),
+                                                  ("parts", [x.get("id") for x in whole])) if v},
+                  "chain": chain,
+                  "back_to": {"stage": stage, "module": mid if stage != "concept" else None, "name": BACK.get(stage), "why": a["why"],
+                              "cause": None if not stage else "confirmed" if a["sure"] else "candidate"},
+                  "fix": {"stage": stage, "module": mid if stage != "concept" else None, "args": ["--reply"], "text": words, "paid": True,
+                          "then": then(stage, mid)} if words else
+                  {"stage": stage, "module": mid, "args": a["tool"], "text": None, "paid": False, "then": then(stage, mid)} if stage and a["tool"] else None,
+                  "no_fix": a["no_fix"] if not (words or (stage and a["tool"])) else None,
+                  "origin": "tool" if q["kind"] in TOOL else "design" if stage else "open", "follows": a["follows"],
+                  **({"at_s": a["at_s"]} if a["at_s"] is not None else {}),
+                  "also": [{"stage": x, "module": m_, "how": how, "why": w} for x, m_, how, w in a["also"]]})
+
+    def over(mid):  # the CAD of a module that leaves the room the concept gives it
+        found = (cad.get(mid) or ({}, {}))[1]
+        return bool(found.get("outside_envelope") or found.get("motion_outside_envelope"))
+    set_ = "a value of the finished model (a target, a range, a force) is changed without a session by `sim {m} --set FILE`"
+    for c in d.get("checks") or []:
+        if c.get("status") == "fail" and c.get("id") != "C01":
+            add("concept", "concept_check", "fail", str(c.get("reason")), ("concept", None),
+                "the check compares statements of the concept with each other: the concept itself must change", "Change the design so that this check "
+                "passes, without loosening a requirement of the person.", check=c["id"], module=c.get("module"), requirement=c.get("requirement"))
+    for mid, (t, found) in cad.items():
+        named = {q.get("id"): q for q in (dm.get(mid) or {}).get("requires") or [] if isinstance(q, dict)}
+        for x in t.get("margins") or []:
+            if isinstance(x, dict) and all(isinstance(x.get(k), (int, float)) for k in ("needs", "has")) and x.get("sense") in ("at_least", "at_most") and (
+                    (x["has"] < x["needs"]) if x["sense"] == "at_least" else (x["has"] > x["needs"])):
+                q = named.get(x.get("requirement")) or {}
+                add("cad", "margin", "fail", f"{x.get('what')}: needs {'at least' if x['sense'] == 'at_least' else 'at most'} {x['needs']} {x.get('unit') or ''}, "
+                    f"the design has {x['has']}.", ("cad", mid), "the number is set by the parts and the geometry of this module's CAD",
+                    "Choose the part or change the geometry so that the design reaches the number.", module=mid, cause=str(x.get("what")),
+                    requirement=q.get("from") or [x.get("requirement")])
+        if found.get("reads") is None and found.get("problems"):
+            add("cad", "cad_check_error", "error", "the check of the CAD did not finish: " + "; ".join(map(str, found["problems"][:2])), ("cad", mid),
+                "the check could not read the CAD of this module, so nothing after it stands on a checked model", None, module=mid,
+                no_fix="Run the check of the CAD again; no change of the design follows from an error of the check.")
+        for row in found.get("criteria") or []:
+            if isinstance(row, dict) and row.get("status") == "fail":
+                told, want = {}, []
+                for k in row.get("found") or {}:  # each finding with the operation, the motion or the requirement it names
+                    for y in found.get(k) if isinstance(found.get(k), list) else []:
+                        y = y if isinstance(y, dict) else {"operation": y, "requirement": y}
+                        what = str(k).replace("_", " ") + "".join(f", {str(i).replace('_', ' ')} {v}" for i, v in y.items()
+                                                                  if isinstance(v, (int, float)) and not isinstance(v, bool))
+                        for i in [y.get("operation"), *by_motion.get((mid, y.get("motion")), [])]:
+                            if i in ops:
+                                told.setdefault(i, what)
+                        i = y.get("requirement")
+                        want += (named[i].get("from") or []) if i in named else [i] if i in reqs else []
+                add("cad", f"review_{row['id']}", "fail", f"the review of the CAD fails on {row['id']} ({row.get('asks')}): "
+                    + ", ".join(f"{v} {str(k).replace('_', ' ')}" for k, v in (row.get("found") or {}).items()) + ".", ("cad", mid),
+                    "these are findings of the check of this module's CAD", "Remove these findings in the CAD and its record "
+                    "(`tools/check_cad.py` lists each one).", module=mid, cause=row["id"], operations=told, related=want,
+                    also=[("cad", mid, f"`cad {mid} --fix FILE` with the rows of the check to fix", "a short session that changes only the chosen rows")])
+    for c in checks or []:
+        if c.get("status") != "fail":
+            continue
+        kind, sel, ms, why = c.get("check"), c.get("select") or {}, c.get("modules") or [], str(c.get("reason"))
+        row = rows.get(sel.get("row")) or {}
+        op, n = row.get("operation"), row.get("n")
+        if kind in ("inside_space", "under_height_limit", "clear_of_each_other"):
+            wide = next((m for m in ms if over(m)), None)
+            add("system", kind, "fail", why, ("cad", wide) if wide else ("concept", None),
+                f"the CAD of {wide} leaves the room the concept gives it" if wide else
+                "the sizes and the places of the modules are laid out in the concept", "Keep every part inside the envelope of the module, in every "
+                "position of its motions." if wide else "Change the sizes or the places of the modules so that they fit the space and do not overlap.",
+                check=c["id"], module=wide or (ms[0] if ms else None), cause=",".join(ms), sure=bool(wide),
+                requirement=[r["id"] for r in reqs.values() if r.get("group") == "space"],
+                also=[] if wide else [("cad", m, f"`cad {m} --reply \"...\"`", "when the drawn module is larger than its envelope") for m in ms[:2]])
+        elif kind in ("solids_clear", "connection_ends", "connection_kind"):
+            who = (c.get("redo") or ms or [None])[0]
+            add("system", kind, "fail", why, ("cad", who),
+                "each module is drawn on its own; where two of them meet shows only when their CADs stand together" if kind == "solids_clear" else
+                "a line between two modules is drawn in both, each up to its own edge, as a route that names the connection",
+                "Move, shorten or relieve the parts of this module that reach into the other one." if kind == "solids_clear" else
+                "Draw this connection as a route of the record that names it (`connection`), as the kind of line the concept gives it.",
+                check=c["id"], module=who, cause=",".join(ms) + (":" + str(c.get("connection")) if c.get("connection") else ""), sure=kind != "solids_clear",
+                also=[("cad", m, f"`cad {m} --reply \"...\"`", "when the part to change belongs to this module") for m in ms if m != who][:2]
+                + ([("concept", None, "`concept --reply \"...\"`", "when the rooms the concept gives the two modules overlap")] if kind == "solids_clear" else []))
+        elif kind == "change_request":
+            add("system", kind, "fail", why, **REQ.problem(c))
+        elif kind == "moving_clear":
+            add("system", kind, "fail", why, ("cad", ms[0]) if ms else None, "the motions and the parts they meet are drawn and explained in the CAD of "
+                "this module", "Change the parts or the range of the motion so that the moving parts stay inside the envelope and meet no other part.",
+                check=c["id"], module=ms[0] if ms else None)
+        elif kind == "seat_room":
+            add("system", kind, "fail", why, ("sim", sel.get("module")), "the collision pieces are made when the model of stage 3 is built: the drawn "
+                "shape may be free while the pieces narrow the seat. The build keeps the place of every item free at its seat, so the package is "
+                "built again with the tool as it is now (no session)", None, check=c["id"], module=sel.get("module"), body=sel.get("body"),
+                seat=sel.get("seat"), item=sel.get("item"), tool=["--rebuild"],
+                also=[("cad", sel.get("module"), f"`cad {sel.get('module')} --reply \"...\"`",
+                       "when the package built again still narrows the seat: a part is drawn where the item stands, or the seat is drawn too narrow")])
+        elif kind == "transfer" and any((b.get("module"), b.get("body")) == (sel.get("module"), sel.get("body")) and b.get("how") != "passive"
+                                        and not b.get("operations") for b in c.get("blocked_by") or []):
+            # what the way shown meets gives way only by a joint of its own module, and no operation moves that joint: the action is what is missing.
+            # A part some operation does move, or one beside items and fixed parts on the other ways, stays a question of layout and order (below)
+            b = next(b for b in c["blocked_by"] if (b.get("module"), b.get("body")) == (sel.get("module"), sel.get("body")))
+            add("system", "transfer_blocked", "fail", why, ("concept", None),
+                f"{b['body']} of {b['module']} gives way only by its joint {b['joint']}, and no operation of the process moves that joint"
+                + (f" ({b['unbound']} steps of the CAD record of {b['module']} move it and name no operation, so they are never played)" if b.get("unbound") else "")
+                + ": the operations and their order are laid out in the concept",
+                f"Add to the process the operation of {b['module']} that moves {b['joint']} out of the way before {op}, and the one that brings it back "
+                "afterwards, each as an action of that module at its place in the order of work.",
+                check=c["id"], module=b["module"], body=b["body"], joint=b["joint"], item=sel.get("item"), operation=op, row=n, sure=True,
+                also=[("cad", b["module"], f"`cad {b['module']} --reply \"...\"`", "when the part can be drawn so that it does not stand in the way of the "
+                       "handover, or when its steps only need the name of an operation the process already has")])
+        elif kind == "transfer":
+            add("system", kind, "fail", why, ("concept", None), "the way of the arm follows from where the modules and the seats stand and how high "
+                "things are, which the concept lays out", "Change the layout, the seat heights or the order of work so that the arm has a free way.",
+                check=c["id"], module=sel.get("module"), body=sel.get("body"), item=sel.get("item"), operation=op, row=n,
+                also=[("cad", sel["module"], f"`cad {sel['module']} --reply \"...\"`", "when a part of that module stands in the way and can be drawn lower or "
+                       "elsewhere")] if sel.get("module") else [])
+        elif kind == "operation" and row.get("state") == "missing":
+            who, cause = row.get("module"), row.get("cause")
+            if cause in ("concept", "arm"):
+                add("system", "row_" + cause, "fail", why, ("concept", None),
+                    "the operations of the concept do not connect at this row" if cause == "concept" else
+                    "the arm finds no way between these seats as the concept lays them out",
+                    "Change the operations, the seats or the order of work so that the batch can be followed from its start to its end." if cause == "concept"
+                    else "Change the layout, the seat heights or the order of work so that the arm has a free way.",
+                    check=c["id"], module=who, item=sel.get("item"), operation=op, row=n, cause=cause)
+            else:
+                add("system", "row_" + str(cause or "missing"), "fail", why, ("cad", who),
+                    {"no_step": "the steps that carry an operation out are written in the explanation of this module's CAD, and the model plays them",
+                     "no_model": "the model of this module has no joints for the operation because the record of its CAD explains no motion for it",
+                     "target": "the targets and the range of the motion come from the explanation of this module's CAD",
+                     "apart": "the moves explained in this module's CAD do not bring the item from one seat to the other"}.get(
+                         cause, "the moves of this module come from the explanation of its CAD"),
+                    {"no_step": "Explain this operation in `explain.steps`, step by step, each with its motion and where the motion stands when the "
+                                "step is over.",
+                     "no_model": "Explain the motion that carries this operation out (`explain.motions` with its parts, axis and range, and the "
+                                 "steps that use it), so that the model gets a joint for it."}.get(
+                         cause, "Correct the targets of the steps or the range of the motion so that the item is taken at the one seat and set down "
+                                "at the other."),
+                    check=c["id"], module=who, item=sel.get("item"), operation=op, row=n, cause=cause,
+                    also=[("sim", who, set_.format(m=who), "when only a number of the model is wrong")] if cause in ("target", "apart") else [])
+        elif kind in ("operation", "clearance"):
+            who = sel.get("module") or row.get("module")
+            add("system", "collides" if kind == "operation" else "clearance", "fail", why, ("cad", who),
+                "the shape of the moving part and the targets of its steps are drawn and explained in the CAD of this module; the model only plays them",
+                "Correct the step targets of this operation or the shape of the part so that it does not reach into the item."
+                if kind == "operation" else
+                "Raise the travel, change the step targets or shorten the part so that it stays clear of the item it passes by the distance the "
+                "concept asks.", check=c["id"], module=who, body=sel.get("body"), item=sel.get("item"), operation=op, row=n,
+                also=[("sim", who, set_.format(m=who), "when only a target or a range must change"),
+                      ("concept", None, "`concept --reply \"...\"`", "when the seats stand too close or the clearance asked for is not the right one")])
+        elif kind in ("end_state", "workflow_complete", "arm_ways"):
+            late = {}
+            for e in c.get("late") or []:  # the operation that moved an item last, for an item that ends in the wrong place
+                last = max((s for s in steps or [] if s.get("item") == e.get("item") and s.get("operation")), key=lambda s: s["n"], default=None)
+                if last:
+                    late.setdefault(last["operation"], f"{e.get('item')} ends on {e.get('at')}, not on {e.get('wanted')}")
+            add("system", kind, "fail", why, ("concept", None), "where the items end, the repeats and the ways of the arm are written in the concept",
+                "Change the operations so that every item ends where the batch says." if kind == "end_state" else
+                "Change the repeat or what follows it so that the batch can go on." if kind == "workflow_complete" else
+                "Change the layout or the order of work so that the arm has a free way.", check=c["id"], row=sel.get("row"), cause=kind,
+                operations={**late, **({op: why} if op else {})})
+    seat_of = {s.get("id"): m["id"] for m in d.get("modules") or [] for s in m.get("seats") or [] if isinstance(s, dict)}
+
+    def base(v):
+        return str(v).split(".")[0] if v else None
+
+    def row_of(x):  # the row of the batch a finding about an item belongs to: the one it names, else the one that handles the item then
+        if x.get("row") in rows:
+            return rows[x["row"]]
+        t = x.get("t")
+        hit = [s for s in steps or [] if t is not None and s.get("item") == x.get("item") and s.get("start_s") is not None
+               and s["start_s"] - 1e-6 <= t <= s["start_s"] + (s.get("seconds") or 0) + 1e-6]
+        return hit[-1] if hit else {}
+
+    # an item that left its place takes along what is done with it afterwards, and what goes with it, until a row about it
+    # passes again: that is one event, whose first row is the problem. Another item, or the same one after it was in
+    # order again, starts an event of its own: later in the run is not caused by
+    done = [y for y in (isaac or {}).get("ran") or [] if y.get("kind") in ("hold", "attach", "expect") and y.get("item")]
+    rides = {(y.get("item"), y.get("with")) for k in ("ran", "failed") for y in (isaac or {}).get(k) or [] if y.get("with")}
+    events = []
+    for x in sorted((x for x in (isaac or {}).get("failed") or [] if x.get("kind") in ("hold", "attach", "expect") and x.get("item")),
+                    key=lambda x: (x.get("t") is None, x.get("t") or 0.0)):
+        t = x.get("t")
+        e = next((e for e in reversed(events) if e["item"] == x["item"] or (x["item"], e["item"]) in rides), None)
+        well = e is not None and None not in (t, e["t"]) and any(y["item"] == x["item"] and y.get("t") is not None and e["t"] < y["t"] < t for y in done)
+        if e is None or well:
+            events.append({"first": x, "item": x["item"], "t": t, "after": []})
+        else:
+            e["after"].append(x)
+            e["t"] = e["t"] if t is None else t
+    event = {id(e["first"]): e for e in events}
+    for x in (isaac or {}).get("failed") or []:
+        kind, mid, why = x.get("kind"), x.get("module"), f"{x.get('what')}: {x.get('why')}."
+        row = rows.get(x.get("row")) or {}
+        if kind in ("move", "wave", "mimic", "command", "joint_not_found") and mid not in dm:
+            add("isaac", "unmapped", "fail", why + (f" The result ties the articulation {x.get('articulation')!r} of its entry {x.get('entry')!r} to no module "
+                                                  "of the design." if not mid else f" The result names {mid!r}, which is no module of the design."), None,
+                "the row names an articulation of the simulator, and nothing says which module of the design that is", None, joint=x.get("joint"),
+                cause=str(x.get("what")), no_fix="No change is sent for it: the result was made by an earlier tool, or its job is no longer in the "
+                "project, so the row cannot be followed to a module. Run the job again with the tools as they are now; the row is then traced.")
+        elif kind in ("move", "wave", "mimic"):
+            add("isaac", "drive", "fail", why, ("cad", mid), "the force and the speed of a drive come from the actuator chosen in the CAD of this "
+                "module (`explain.motions[].drive`); the model takes them over", "Check the actuator of this motion against the mass it moves, and "
+                "choose one that reaches the target, or correct the drive values of the record.", module=mid, joint=x.get("joint"),
+                operation=row.get("operation"), row=x.get("row") if row else None,
+                also=[("sim", mid, set_.format(m=mid), "when only the effort, the speed or the acceleration of the model must change")])
+        elif kind in ("hold", "attach", "expect") and x.get("item"):
+            if id(x) not in event:
+                continue
+            row = row_of(x)
+            after = [f"{y.get('what')}: {y.get('why')}" for y in event[id(x)]["after"]]
+            why += (f" {len(after)} more rows about this item, or about what goes with it, fail after it before a row about it passes again; "
+                    "they are read again once this one is settled.") if after else ""
+            # the place the item should stand in: where the row sets it down, or, when something comes to take it, where it was left
+            grip = kind == "hold" and x.get("at") == "grip"
+            seat = None if grip else base(x.get("seat") or row.get("from_seat" if kind == "attach" else "to_seat")
+                                          or (ops.get(row.get("operation")) or {}).get("from" if kind == "attach" else "to"))
+            owner = seat_of.get(seat)
+            drawn, found = cad.get(owner) or ({}, {})
+            snug = [y for y in found.get("seats_snug") or [] if isinstance(y, dict) and base(y.get("seat")) == seat]
+            fit = next((y for y in drawn.get("fits") or [] if isinstance(y, dict) and base(y.get("seat")) == seat), None)
+            # a seat the collision pieces narrow is a candidate only for this seat and this kind of item, never for the module as a whole
+            tight = next((c for c in checks or [] if c.get("check") == "seat_room" and c.get("status") == "fail" and seat and x.get("item")
+                          and base((c.get("select") or {}).get("seat")) == seat and base((c.get("select") or {}).get("item")) == base(x.get("item"))), None)
+            own = ((tight or {}).get("select") or {}).get("module")
+            if snug:  # the design itself: the check of the CAD measures a place that only an exact placing could load
+                add("isaac", "set_down", "fail", why + f" The check of the CAD of {owner} finds at this seat: {', '.join(sorted({str(y.get('part')) for y in snug}))} "
+                    f"leaves the item less than {snug[0].get('fit_mm')} mm of room beside it.", ("cad", owner),
+                    "the place of this seat is drawn in the CAD of this module, and its check measures that it leaves the item less room than the "
+                    "placing allowance: nothing puts an item down that exactly, and the run shows it",
+                    f"Widen the place of seat {seat} so that the item has the placing allowance on every side from the mouth down, give its mouth a "
+                    "lead-in, and where an operation needs the item more exactly let a part that moves centre or clamp it; write the entry of the "
+                    "seat in `fits`.", module=owner, item=x.get("item"), operation=row.get("operation"), row=row.get("n"), seat=seat, sure=True,
+                    follows=after, at_s=x.get("t"))
+                continue
+            add("isaac", "grip" if grip else "set_down", "fail",
+                why + (f" The system check {tight['id']} finds, at the same seat and for the same kind of item: {tight['reason']}" if tight else
+                       f" The record of the CAD of {owner} gives this place {fit.get('room_mm')} mm of room beside the item and a lead-in of "
+                       f"{fit.get('lead_in_mm')} mm." if fit else ""),
+                ("sim", own) if tight else None,
+                "the collision pieces of the model narrow this seat for this item (see the check named); the run does not show that this is what "
+                "moves the item" if tight else
+                "the report does not say which element makes the item leave its place: compare the row with the replay", None,
+                module=own or owner or row.get("module"), item=x.get("item"), operation=row.get("operation"), row=row.get("n"),
+                seat=seat if tight or fit else None, body=((tight or {}).get("select") or {}).get("body"), sure=False, follows=after, at_s=x.get("t"),
+                no_fix=f"A candidate, not a confirmed cause: when the check named passes after `sim {own} --rebuild`, run the simulator again and see "
+                       "whether the item stays." if tight else "Look at the row in the replay and in the video first.")
+        elif kind == "command":
+            add("isaac", kind, "fail", why, ("cad", mid), "a step asks the joint for more than its drive gives: the time of a step and the drive of "
+                "a motion are written in the CAD record of this module", "Give the step the time its travel needs at the speed of its drive, or "
+                "choose a drive that reaches it.", module=mid, joint=x.get("joint"), operation=row.get("operation"), row=x.get("row") if row else None,
+                sure=False, also=[("sim", mid, set_.format(m=mid), "when only the speed limit or the acceleration of the model must change")])
+        elif kind == "joint_not_found":
+            add("isaac", kind, "error", why, ("sim", mid), "the simulator did not find a joint of the model under its name", None, module=mid,
+                joint=x.get("joint"), no_fix="Nothing of the design follows from this: the runner must find the joint.")
+        else:
+            add("isaac", str(kind or "run"), "error" if kind in (None, "entry") else "fail", why, None,
+                "the report does not tie this to one design element", None, item=x.get("item"), cause=str(x.get("what")),
+                no_fix="Look at the report and the video; run the job again when the run itself stopped.")
+    sent = {}
+    for x in said:
+        if x.get("problem"):
+            sent.setdefault(x["problem"], []).append({**{k: x.get(k) for k in ("time", "by", "stage", "module", "action")},
+                                                      "result": x.get("result", "applied"), **{k: x[k] for k in ("from", "of") if x.get(k)}})
+    try:
+        built = RI.read_json(p / "system" / "scene.json").get("time")
+    except (OSError, ValueError):
+        built = None
+    rank = {"fail": 0, "error": 1}
+    res = sorted(out.values(), key=lambda q: (rank.get(q["severity"], 2), {"isaac": 0, "system": 1, "cad": 2, "concept": 3}.get(q["found_at"], 4)))
+    for n, q in enumerate(res, 1):
+        finish(q)
+        q.update(id=f"PB{n:02d}", sent=sent.get(q["key"], []))
+        # a change that was applied before the system was built again did not remove it
+        q["found_again"] = any(x["result"] == "applied" and (not built or str(x.get("time")) < str(built)) for x in q["sent"])
+    return res
+
+
+def requirement_states(p: Path, d: dict, doc: dict) -> dict:
+    """The requirements for a list (`requirements` of project.json): id, statement, where each is in the CAD and whether it
+    is shown to be met, as system/verification.json has it, and `stale` when what that result was made against has changed
+    since: the requirement itself, the design, or the CAD or the model of a module that carries it. Before the system
+    stage has run, the links and what the earlier stages show are worked out here and nothing is written."""
+    import run as FLOW
+    C = FLOW.concept_tool()
+    f = p / "system" / "verification.json"
+    try:
+        V = RI.read_json(f)
+    except (OSError, ValueError):
+        V = None
+    live = V is None or (V.get("schema") != "cadtwin.verification.v1") or not all("result" in x for x in V.get("requirements") or [])
+    if live:
+        V = verification(p, d, doc, [], [], None, write=False)
+    mods, now, core = {m["id"]: m for m in doc.get("modules") or []}, {r["id"]: r for r in d.get("requirements") or []}, C.core_hash(d)
+    other = not live and (V.get("of") or {}).get("tools") != tools_version(robots=FLOW.ROBOTS)  # judged by other tools than those here
+    rows = []
+    for x in V.get("requirements") or []:
+        r, j, why = now.get(x["id"]), x.get("judged") or {}, None
+        if r is None:
+            continue
+        if not live and x.get("evidence"):
+            if j.get("requirement") != C.req_hash(r):
+                why = f"the requirement or its plan changed since (rev {j.get('rev')} to {r.get('rev')})" if r.get("rev") != j.get("rev") else \
+                    "the requirement or its plan changed since"
+            else:
+                moved = [f"the {'CAD' if k == 'cad' else 'model'} of {i}" for k in ("cad", "sim") for i, v in (j.get(k) or {}).items()
+                         if ((mods.get(i) or {}).get(k) or {}).get("version") != v]
+                why = (", ".join(moved) + " changed since") if moved else "the design changed since" if j.get("system") and j.get("design") != core else \
+                    "the tools that checked it at the system stage changed since: run `system` again" if other and j.get("system") else None
+        rows.append({"id": r["id"], "text": r.get("text"), "group": r.get("group"), "level": r.get("level"), "rev": r.get("rev"),
+                     "link": x["link"]["status"], "result": x["result"], **({"outside": True} if x.get("outside") else {}),
+                     "stale": bool(why), "stale_why": why})
+    rows += [{"id": r["id"], "text": r.get("text"), "group": r.get("group"), "level": r.get("level"), "rev": r.get("rev"), "link": "not_linked",
+              "result": "not_run", "stale": False, "stale_why": None} for r in d.get("requirements") or [] if r["id"] not in {x["id"] for x in rows}]
+    return {"file": None if live else "system/verification.json", "rows": rows,
+            "counts": {"result": {k: sum(x["result"] == k and not x["stale"] for x in rows) for k in RESULTS},
+                       "link": {k: sum(x["link"] == k for x in rows) for k in LINKS}, "stale": sum(x["stale"] for x in rows)}}
+
+
+INTEGRATE = Path(__file__).resolve().parents[1] / "2_cad" / "integrate.py"
+
+
+def together_checks(p: Path, d: dict, doc: dict, rows: list, ups: dict, checks: list) -> None:
+    """What the CADs of the modules show when they stand together (2_cad/integrate.py, its own process): no solid of one
+    module shares volume with a solid of another, and a connection of the concept between two modules is drawn in both.
+    Every module is drawn on its own, side by side with the others, so this is the first place where two CADs meet. The
+    whole result is kept in system/integration.json; a check that fails names the module to look at."""
+    mods = []
+    for r in rows:
+        m = next((x for x in doc["modules"] if x["id"] == r["id"]), None)
+        md = p / m["folder"] / doc["model"] if m and m["folder"] else None
+        try:
+            step = RI.base_step(md) if md and (md / "logs" / "session.json").exists() else None
+        except (OSError, ValueError, KeyError):
+            step = None
+        if not step or not step.exists():
+            continue
+        U, P = AF.UP.get(ups.get(r["id"]) or "+Z", AF.UP["+Z"]), r["pose"]  # the STEP (mm, its own up axis) -> the space (mm)
+        pose = [[sum(P[i][k] * U[k][j] for k in range(3)) for j in range(3)] + [P[i][3] * 1000.0] for i in range(3)] + [[0.0, 0.0, 0.0, 1.0]]
+        mods.append({"id": r["id"], "step": str(step), "pose": pose, "trace": str(md / "work" / "trace.json")})
+    if len(mods) < 2:
+        return
+    spec, res = p / "system" / "integration_spec.json", p / "system" / "integration.json"
+    RI.write_json(spec, {"modules": mods, "connections": d.get("connections") or []})
+    res.unlink(missing_ok=True)
+    try:
+        subprocess.run([str(RI.PY), "-I", str(INTEGRATE), str(spec), str(res)], env=RI.clean_env(), capture_output=True, timeout=1800,
+                       stdin=subprocess.DEVNULL)
+        found = RI.read_json(res)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        found = {"checks": [{"check": "solids_clear", "modules": [m["id"] for m in mods], "status": "unknown",
+                             "reason": f"the CADs of the modules could not be set together ({type(e).__name__})"}]}
+    for c in found.get("checks") or []:
+        who = (c.get("redo") or c["modules"])[0]
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": c["check"], "status": c["status"], "modules": c["modules"], "reason": c["reason"],
+                       "scope": "static", "checked": c.get("looked_at", 1), "select": {"module": who} if c["status"] == "fail" else None, "at_m": None,
+                       **{k: c[k] for k in ("redo", "connection") if c.get(k)}, **({"overlaps": c["overlaps"][:5]} if c.get("overlaps") else {})})
+    REQ.checks(p, d, doc, checks)  # what the CAD of one module asks of another: open until the concept and both modules have followed
+
+
+def move_time(far: float, speed: float | None, top: float | None, endless: bool) -> tuple[float, float]:
+    """A joint move in the replay: (the share of it that is shown, the seconds that takes). A move takes the time its joint
+    needs at its speed, and at its speed limit `top` when it is eased in and out as the Isaac runner does (isaac_motion.smooth:
+    pi/2 times as fast at the middle as on average); it is never squeezed into less, which would ask the joint for more
+    than its limit. A turn without ends (a screw, a stirrer) that needs longer than LONG_S is shown for LONG_S at that
+    speed: the rest of the turn changes no place. Without a speed a move takes MOVE_S."""
+    need = max(far / speed if speed else 0.0, math.pi / 2 * far / top if top else 0.0)
+    if speed and endless and need > LONG_S:
+        return LONG_S / need, LONG_S
+    return 1.0, (max(0.5, need) if speed else MOVE_S)
+
+
+def moving_checks(p: Path, doc: dict, checks: list) -> None:
+    """A module whose CAD explains a motion: do its moving parts stay inside the module's envelope and clear of its
+    other parts along every motion? The answer is the stage 2 check of that module; a motion that check could not look
+    at leaves the answer open."""
+    for m in doc["modules"]:
+        md = p / m["folder"] / doc["model"] if m["folder"] else None
+        try:
+            motions = (RI.read_json(md / "work" / "trace.json").get("explain") or {}).get("motions") if md else None
+            found = RI.read_json(md / "work" / "cad_check.json") if motions else {}
+        except (OSError, ValueError, AttributeError):
+            continue
+        if not motions:
+            continue
+        out, hit, looked = found.get("motion_outside_envelope"), found.get("motion_overlaps"), found.get("motion_checks")
+        blank = out is None or hit is None or looked is None
+        seen = [r for r in looked or [] if r.get("status") == "checked"]
+        blind = [str(r.get("motion")) for r in looked or [] if r.get("status") != "checked"]
+        state = "unknown" if blank else "fail" if out or hit else "unknown" if blind or not seen else "pass"
+        why = "the CAD check did not look at the motions" if blank else \
+            f"{len(seen)} of {len(looked)} motions looked at, each alone at several places of its range: " + ("; ".join(
+                [f"{x.get('part')} leaves the module's envelope in {x.get('motion')}" for x in out[:3]]
+                + [f"{x.get('a')} meets {x.get('b')} in {x.get('motion')}" for x in hit[:3]])
+                + (f"; and {len(out) + len(hit) - len(out[:3]) - len(hit[:3])} more" if len(out) > 3 or len(hit) > 3 else "")
+                if out or hit else "the moving parts stay inside the module's envelope and meet no other part of it") \
+            + (f"; not looked at: {', '.join(blind)}" if blind else "")
+        first = (hit or [{}])[0] if not blank else {}
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "moving_clear", "status": state, "modules": [m["id"]], "reason": why,
+                       "scope": "poses", "checked": len(seen), "select": {"module": m["id"]} if state == "fail" else None,
+                       "at_m": first.get("at_m") if state == "fail" else None})
+
+
+def routes_of(p: Path, doc: dict, rows: list) -> list:
+    """The wires and tubes drawn in the modules (routes of their traces), in the coordinates of the space."""
+    out = []
+    at = {r["id"]: r for r in rows}
+    for m, r in ((m, at[m["id"]]) for m in doc["modules"] if m["id"] in at):
+        try:
+            routes = RI.read_json(p / m["folder"] / doc["model"] / "work" / "trace.json").get("routes") if m["folder"] else None
+        except (OSError, ValueError, AttributeError):
+            continue
+        P = r["pose"]
+        for w in routes or []:
+            pts = [q for q in w.get("path_m") or [] if isinstance(q, list) and len(q) >= 3] if isinstance(w, dict) else []
+            if pts:
+                out.append({"module": m["id"], **{k: w.get(k) for k in ("id", "kind", "from", "to", "diameter_mm", "moving", "connection")},
+                            "path_m": [[round(sum(P[i][k] * v for k, v in enumerate([*q[:3], 1.0])), 5) for i in range(3)] for q in pts]})
+    return out
+
+
+def bundle(p: Path, rows: list, version: str | None) -> Path:
+    """system/assets.zip: the package of every module, the scene and the workflow, for use outside this project."""
+    out = p / "system"
+    tmp = out / "assets.zip.tmp"
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("README.txt", f"cadtwin assets of project {p.name}, system version {version}.\n\n"
+                   "modules/<id>_<name>/  the rigid-body package of each module: scene.json, URDF files, meshes, report.json\n"
+                   "scene.json           where each module stands (metres, up = +Z), the items and the checks\n"
+                   "workflow.json        the steps, the joint moves and the transfers\n"
+                   "verification.json    every requirement of the request against what was checked for it, and who accepted each stage\n\n"
+                   "A value that a package's report marks inferred or pending was not confirmed by a person. The assets are "
+                   "tested in Isaac Sim only when system/isaac/report.json of the same version says so. The CAD behind the "
+                   "packages is a detailed CAD for review and simulation, not a design released for manufacture.\n")
+        for name in ("scene.json", "workflow.json", "verification.json"):
+            if (out / name).is_file():
+                z.write(out / name, name)
+        for r in rows:
+            for f in sorted((p / r["package"]).rglob("*")) if r["package"] else []:
+                if f.is_file():
+                    z.write(f, f"modules/{r['id']}_{r['name']}/{f.relative_to(p / r['package']).as_posix()}")
+    os.replace(tmp, out / "assets.zip")
+    return out / "assets.zip"
+
+
+def drive_of(j: dict, basis: dict) -> dict:
+    """What a simulator needs to drive a joint as the model says: its effort and velocity limits, how far each is to be
+    trusted (source, estimate, calculated or assumed), and the joint it follows."""
+    lim = j.get("limits") or {}
+    return {"effort": lim.get("effort"), "velocity": lim.get("velocity"), "basis": {k: (basis.get(k) or {}).get("basis") for k in ("effort", "velocity")},
+            **({"mimic": j["mimic"]} if j.get("mimic") else {})}
+
+
+def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict | None = None, of: dict | None = None) -> str:
+    """Videos that came back (system/isaac/results/<entry>.mp4) go to their places; then the job folder is written anew.
+    Run it with 3_sim/simulator/isaac_motion.py (a copy lies in the job folder). The entry `system` is the batch: the
+    joint moves and the waves of the modules (`moves`, `waves`), every joint with the limits of its model, the items as
+    loose bodies set 0.2 mm above their seats (`items`), what goes with what and when (`attach`: an item fixed to the
+    body of a module that carries it, or to the item it stands on), the items that are set over without a motion
+    (`sets`), where an item must be once it was set down (`expect`), and with a planned arm (`carried`: arm, holds) its
+    frames and its files from robots/<id>/<usd_local> under job/assets. `left` (what the batch has beyond that) is
+    carried as `left_out`. `of` (the versions the job is made from) goes into job.json; the runner copies it into its
+    result, so that a result says which assets it ran."""
+    home, mine, more = p / "system" / "isaac", [r for r in rows if r["package"]], more or {}
+    videos(p, rows)
+    if not mine:
+        return "no Isaac job: no module has a package yet"
+    sys.path[:0] = [x for x in (str(SIM / "eval"), str(SIM / "src")) if x not in sys.path]
+    try:
+        from cadtwin_eval.isaac_job import bench_job
+        from cadtwin_eval.isaac_package import usd_name
+        shutil.rmtree(home / "job", ignore_errors=True)
+        bench_job([{"model": r["id"], "variant": "module", "package_dir": p / r["package"]} for r in mine], home / "job")
+    except (ImportError, OSError, KeyError, ValueError) as e:
+        return f"no Isaac job: {type(e).__name__}: {e}"
+    job = {**RI.read_json(home / "job" / "job.json"), "of": of}
+    urdfs, owner, bodies, whose = [], {}, {}, {}
+    for r, e in zip(mine, job["entries"], strict=True):
+        e["owners"] = {item["name"]: r["id"] for item in e["urdfs"]}  # the module each articulation belongs to, said and not left to its name
+        pkg = p / r["package"]
+        rep = RI.read_json(pkg / "report.json") if (pkg / "report.json").exists() else {}
+        known, basis = {j["name"]: j for j in rep.get("joints") or [] if isinstance(j, dict)}, (rep.get("dynamics") or {}).get("joints") or {}
+        arts = {usd_name(x["name"]): x for x in RI.read_json(pkg / "scene.json").get("articulations") or []}
+        for item in e["urdfs"]:
+            item["drive_hold_targets"] = [{**h, **drive_of(known.get(h["name"]) or {}, basis.get(h["name"]) or {})} for h in item["drive_hold_targets"]]
+            name = f"{r['id']}_{item['name']}"
+            whose[name] = r["id"]
+            at = item.get("pose_m") or I4
+            urdfs.append({**item, "name": name, "pose_m": [[sum(r["pose"][i][k] * at[k][j] for k in range(4)) for j in range(4)] for i in range(4)]})
+            owner.update({(r["id"], h["name"]): name for h in item["drive_hold_targets"]})
+            bodies.update({(r["id"], b): name for b in (arts.get(item["name"]) or {}).get("bodies") or []})
+    arm = carried.get("arm")
+    if arm and (arm["files"] / "Isaac").is_dir():
+        shutil.copytree(arm["files"], home / "job" / "assets", dirs_exist_ok=True)
+    fixed = [{"item": x["item"], "t0": x["t0"], "t1": x["t1"], **({"at": x["at"]} if x.get("at") else {}),
+              "to": {"item": x["to"]["item"]} if x["to"].get("item") else {"urdf": bodies[(x["to"]["module"], x["to"]["body"])], "link": x["to"]["body"]}}
+             for x in more.get("attach") or [] if x["to"].get("item") or (x["to"].get("module"), x["to"].get("body")) in bodies]
+    job["entries"].append({
+        "name": "system", "owners": whose, "urdfs": urdfs,
+        "assets": [{"name": f"{r['id']}_{r['asset']['robot']}", "usd": r["asset"]["usd"], "pose_m": r["asset"]["pose"]}
+                   for r in rows if r.get("asset") and r["asset"].get("usd") and not (arm and arm["module"] == r["id"])],
+        **({"arm": {"name": f"{arm['module']}_{arm['robot']}", "usd": f"Isaac/Robots/{arm['usd']}", "pose_m": arm["pose"],
+                    "joints": arm["joints"], "frames": arm["frames"], "kinematics": arm["kinematics"]},
+            "holds": [{"item": h["item"], "link": h["body"], "t0": h["t0"], "t1": h["t1"], "pose": h["pose"]} for h in carried["holds"]]}
+           if arm else {}),
+        "items": [{"id": i["id"], "shape": i["shape"], "size_m": i["size_m"], "mass_kg": i["mass_kg"],
+                   "pose_m": [*i["pose"][:2], [*i["pose"][2][:3], i["pose"][2][3] + 0.0002], i["pose"][3]]} for i in carried.get("items") or []],
+        "boxes": [{"name": r["id"], "size_m": r["size_m"],
+                   "pose_m": pose(r["place"], [[-s / 2 for s in r["size_m"]], [s / 2 for s in r["size_m"]]])}
+                  for r in rows if not r["package"] and r["size_m"] and not (r.get("asset") or {}).get("usd")],
+        "moves": [{"urdf": owner[(m["module"], m["joint"])], "joint": m["joint"], "from": m["from"], "to": m["to"],
+                   "start_s": round(s["start_s"] + m["start_s"], 2), "seconds": m["seconds"], "module": m["module"], "row": s["n"],
+                   **({"operation": s["operation"]} if s.get("operation") else {}),
+                   **({"turn_of": m["turn_of"]} if m.get("turn_of") is not None else {})}  # the turn this move is a part of
+                  for s in steps for m in s.get("moves") or [] if "to" in m and (m["module"], m.get("joint")) in owner],
+        "waves": [{"urdf": owner[(w["module"], w["joint"])], **w}
+                  for w in more.get("waves") or [] if (w["module"], w["joint"]) in owner],
+        "attach": fixed, "sets": more.get("sets") or [], "expect": more.get("expect") or [],
+        "apart": [{"urdf": bodies[(x["module"], x["body"])], "link": x["body"], "item": x["item"]}
+                  for x in more.get("apart") or [] if (x["module"], x["body"]) in bodies],
+        "seconds": more.get("seconds"), "left_out": list(left)})
+    job["of"] = {**(of or {}), "runner": code_version(RUNNER), "job": hashlib.sha256(json.dumps(job["entries"], sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]}
+    RI.write_json(home / "job" / "job.json", job)
+    shutil.copy2(SIM / "simulator" / "isaac_motion.py", home / "job" / "isaac_motion.py")
+    return f"Isaac job: {home / 'job'} ({len(job['entries'])} entries)"
+
+
+def scenario(words) -> dict:
+    """`X01=3 X02=never` -> {repeat: the rounds until its condition is taken as met, or "never"}."""
+    out = {}
+    for w in words or []:
+        k, _, v = str(w).partition("=")
+        if not k.strip() or not (v == "never" or (v.isdigit() and int(v) > 0)):
+            raise SystemExit(f"--scenario takes <repeat id>=<rounds until its condition is met>|never, not {w!r}")
+        out[k.strip()] = "never" if v == "never" else int(v)
+    return out
+
+
+def run(p: Path, a=None) -> int:
+    import numpy as np
+    import reach as REACH
+    import run as FLOW
+    doc = FLOW.status(p)
+    d = FLOW.design(p) or {}
+    by_id = {m["id"]: m for m in d.get("modules") or []}
+    rows, x = [], 0.0
+    plays, reports, traces, ups, known, C = {}, {}, {}, {}, FLOW.robots(), FLOW.concept_tool()
+    for m in doc["modules"]:
+        c = by_id.get(m["id"], {})
+        if c.get("outside"):  # stands somewhere else: not in the scene
+            continue
+        md = p / m["folder"] / doc["model"] if m["folder"] else None
+        pkg = p / m["sim"]["package"] if m["sim"] and m["sim"]["package"] else None
+        report = RI.read_json(pkg / "report.json") if pkg and (pkg / "report.json").exists() else {}
+        scene = RI.read_json(pkg / "scene.json") if pkg and (pkg / "scene.json").exists() else {}
+        up = ((scene.get("up_axis") or {}).get("axis")) or "+Z"
+        box = box_of(md, up) if md else None
+        size = c.get("size_m") or ([round(box[1][i] - box[0][i], 4) for i in range(3)] if box else None)
+        place = c.get("place")
+        if not place:  # no concept: the modules stand in a row
+            w = size[0] if size else 0.3
+            place = {"x": x + w / 2, "y": (size[1] if size else 0.3) / 2, "yaw_deg": 0}
+            x += w + 0.1
+        try:
+            drawn = RI.read_json(md / "work" / "drawn_at.json").get("place") if md else None
+        except (OSError, ValueError, AttributeError):
+            drawn = None
+        page = (m["sim"] or {}).get("review") or (m["cad"] or {}).get("review")  # the newest review page of the module
+        rows.append({"id": m["id"], "name": m["name"], "kind": m["kind"], "size_m": size, "place": place, "box_m": box,
+                     "pose": moved(place, drawn, box, c.get("size_m")), "package": m["sim"]["package"] if m["sim"] else None,
+                     "review_data": FLOW.rel(p, (p / page).with_name("review_data.js")) if page else None,
+                     "asset": asset_of(c, known),
+                     "urdf": [a["urdf"] for a in scene.get("articulations") or [] if a.get("urdf")],
+                     "detachable": [b for a in scene.get("articulations") or [] if not a.get("fixed_base", True) for b in a.get("bodies") or []]})
+        plays[m["id"]], reports[m["id"]], ups[m["id"]] = [s for s in scene.get("motions") or [] if isinstance(s, dict)], report, up
+        try:
+            traces[m["id"]] = RI.read_json(md / "work" / "trace.json") if md else {}
+        except (OSError, ValueError):
+            traces[m["id"]] = {}
+    out = p / "system"
+    out.mkdir(exist_ok=True)
+    checks = [{**c, "scope": "static", "checked": 1, "select": {"module": c["modules"][0]} if c["status"] == "fail" else None, "at_m": None}
+              for c in box_checks(d.get("space") or {}, rows, C)]
+    moving_checks(p, doc, checks)
+    together_checks(p, d, doc, rows, ups, checks)
+    draft = any(m.get("needs_cad") and not (m.get("sim") or {}).get("package") for m in doc["modules"])  # a module without its package yet
+    made = FLOW.system_from((doc.get("stages") or {}).get("concept") or {}, doc["modules"])
+    version = FLOW.word(*[f"{k}:{v}" for k, v in made.items()])
+    kinds, (spots, items), arms = {x["id"]: x for x in d.get("items") or []}, things(d, C), {}
+    mods = {r["id"]: solid(p / r["review_data"], r["pose"], reports[r["id"]], bool(r["package"])) for r in rows if r["review_data"]}
+    mods, drawn = {k: v for k, v in mods.items() if v}, drawings(p, kinds, FLOW.rel)
+    for r in rows:  # the first robot arm with kinematics carries; its model for the viewer is written once
+        file = FLOW.ROBOTS / r["asset"]["robot"] / "robot.json" if r["asset"] and not arms else None
+        robot = RI.read_json(file) if file and file.is_file() else {}
+        model = ARM.load(robot) if robot.get("kinematics") else None
+        if model:
+            page, boxes = arm_page(robot, model, FLOW.ROBOTS / r["asset"]["robot"])
+            arms[r["id"]] = {"model": model, "pose": r["asset"]["pose"], "robot": robot, "boxes": boxes or REACH.link_boxes(FLOW.ROBOTS / r["asset"]["robot"])}
+            if page:
+                (out / "arm").mkdir(exist_ok=True)
+                (out / "arm" / f"{r['id']}_review_data.js").write_text(f"window.CADTWIN_REVIEW = {json.dumps(page)};\n", encoding="utf-8")
+                r["asset"]["review_data"] = FLOW.rel(p, out / "arm" / f"{r['id']}_review_data.js")
+    on = seat_bodies(mods, spots, kinds)
+    tight, looked = seat_room(p, rows, mods, reports, spots, kinds, on)
+    for x in tight:
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "seat_room", "status": "fail", "modules": [x["module"]], "level": "dynamic",
+                       "reason": f"the package of {x['module']} does not say what its build did at the seats {', '.join(x['unkept'])}: it was built by a "
+                                 "tool that did not keep the places of the items free, so its collision pieces may narrow them by less than this "
+                                 "check can see. Build it again with the tool as it is now" if x.get("unkept") else
+                                 f"seat {x['seat']}: a collision piece of {x['body']} of {x['module']} reaches {x['depth_mm']:g} mm into the place of the "
+                                 f"{x['item']} that stands there ({x['from_mm']:g} to {x['to_mm']:g} mm above the seat), the joints as drawn. A simulator "
+                                 "stands the item on the collision pieces, not on the drawn shape: it will not go down to where the replay puts it. "
+                                 "The collision pieces of the package narrow the seat; the drawn shape may be free",
+                       "scope": "static", "checked": 1, "select": {"module": x["module"], "body": x["body"], "seat": x["seat"], "item": x["item"]},
+                       "at_m": x["at_m"]})
+    if looked and not tight:
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "seat_room", "status": "pass", "modules": [], "level": "dynamic",
+                       "reason": f"{looked} seats of the modules: no collision piece of their packages reaches more than {SEAT_M * 1000:g} mm into the place "
+                                 "of the item that stands there, the joints as drawn", "scope": "static", "checked": looked, "select": None, "at_m": None})
+    need = float((d.get("clearances") or {}).get("passing_mm") or 2.0)  # how far a part must stay from an item it passes
+    scene_doc = {"schema": "cadtwin.scene.v3", "time": RI.now(), "units": "metres, up = +Z",
+                 "draft": draft, "version": version, "from": made, "clearance_mm": need,
+                 "space": d.get("space") or {}, "modules": rows, "routes": routes_of(p, doc, rows),
+                 "item_types": [{**{key: x.get(key) for key in ("id", "name", "title", "shape", "size_mm", "mass_g")},
+                                 **({"review_data": drawn[x["id"]]} if x["id"] in drawn else {})} for x in kinds.values()],
+                 "items": items, "seats": on, "checks": checks}
+    if draft:  # the layout only: the workflow, the assets and the Isaac job wait for the packages
+        planned = sum(1 for r in (d.get("process") or {}).get("rows") or [] if r.get("motion"))
+        for c in d.get("checks") or []:  # what stage 1 planned for the arm, through the placed components as boxes
+            if c.get("kind") == "motion":
+                checks.append({"id": f"S{len(checks) + 1:02d}", "check": "arm_ways", "status": c["status"], "modules": [x for x in [c.get("module")] if x],
+                               "reason": f"stage 1, through the placed components as boxes: {c['reason']}", "scope": "path",
+                               "checked": planned, "select": None, "at_m": None})
+        for c in checks:
+            c.setdefault("level", "kinematic")
+        RI.write_json(out / "scene.json", scene_doc)
+        waits = [m["id"] for m in doc["modules"] if m.get("needs_cad") and not (m.get("sim") or {}).get("package")]
+        print(f"Scene written as a draft: {len(rows)} modules, {len(items)} items; {', '.join(waits)} have no package yet.\n  {out / 'scene.json'}")
+        return 0
+
+    # ---- one batch, row by row, with the assets: where every joint and every item is
+    outcomes = scenario(getattr(a, "scenario", None))
+    W = C.walk(d, outcomes or None) if d.get("operations") else {"rows": [], "geo": [], "samples": 0}
+    geo = {g["n"]: g for g in W["geo"]}
+    at, held = {i["id"]: i["seat"] for i in items}, {}  # item -> the seat it stands on; item -> (module, body, pose in it) while a body holds it
+    q = {mid: dict(mod["home"]) for mid, mod in mods.items()}  # the joints of every module
+    joints = {mid: {j["name"]: j for j in reports[mid].get("joints") or [] if isinstance(j, dict)} for mid in reports}
+    rest = {mid: frames(mod, mod["zero"]) for mid, mod in mods.items()}
+    boxed = REACH.concept_obstacles({"modules": [m for m in d.get("modules") or [] if m["id"] not in mods]})[0]
+    sample = (kinds.get((d.get("batch") or {}).get("item")) or {}).get("name") or "sample"
+    steps, missing, tracks, frames_, holds, t = [], [], {i["id"]: [] for i in items}, [], [], 0.0
+    carries, open_ = [], {}  # every time something takes an item and sets it down; item -> the carry that still holds it
+
+    def size(inst):
+        return [v / 1000 for v in kinds[inst.split(".")[0]]["size_mm"]]
+
+    def height(inst):  # an item with what stands on it
+        return max([size(inst)[-1]] + [spots[k]["at_mm"][2] / 1000 + height(i) for i, k in at.items() if spots[k]["on"] == inst])
+
+    def seat_pose(key, state=None):
+        """The pose of a seat in the space, the joints of the modules at `state` (as they are now, when none is given)."""
+        s, state = spots[key], q if state is None else state
+        if s["on"] is not None:
+            P = item_pose(s["on"], state).copy()
+            P[:3, 3] += P[:3, :3] @ (np.asarray(s["at_mm"], float) / 1000)
+            return P
+        P, c = np.asarray(spot(s["x"], s["y"], s["z"]), float), on.get(key)
+        if c and c.get("body"):
+            mid = s["module"]
+            return frames(mods[mid], state.get(mid) or {})[c["body"]] @ np.linalg.inv(rest[mid][c["body"]]) @ P
+        return P
+
+    def item_pose(inst, state=None):
+        if inst in held:
+            mid, body, rel = held[inst]
+            return frames(mods[mid], (q if state is None else state).get(mid) or {})[body] @ rel
+        return seat_pose(at[inst], state)
+
+    def stack_top(key):
+        """The point at the top of what stands on a seat (the seat itself when it is empty)."""
+        P, inst = seat_pose(key), next((i for i, k in at.items() if k == key), None)
+        return (P[:3, 3] + P[:3, 2] * (height(inst) if inst else 0.0)).tolist()
+
+    def home_module(key):
+        s = spots[key]
+        return s["module"] if s["on"] is None else home_module(at[s["on"]])
+
+    def riders(inst):
+        mine = [i for i, k in at.items() if spots[k]["on"] == inst]
+        return mine + [r for i in mine for r in riders(i)]
+
+    def carrier(key):
+        """What a seat is on, as a track says it."""
+        c = on.get(key) or {}
+        return {"item": c["item"]} if c.get("item") else             {"module": c["module"], "body": c["body"], **({"holds": True} if c.get("holds") else {})} if c.get("body") else {"world": True}
+
+    def mark(inst, when, where, P, state=None, held=False):
+        """A row of the item's track: from `when` it keeps its pose on `where` (`rel`: its pose in the frame of what it
+        is on: a body of a module or of the arm as the viewer draws it at joint values zero, another item, or the space)."""
+        state, ref, held = q if state is None else state, np.eye(4), held or bool(where.pop("holds", False))
+        if where.get("module"):
+            mid = where["module"]
+            ref = frames(mods[mid], state.get(mid) or {})[where["body"]] @ np.linalg.inv(rest[mid][where["body"]])
+        elif where.get("item"):
+            ref = item_pose(where["item"], state)
+        elif where.get("arm"):
+            ref = where.pop("frame")
+        tracks[inst].append({"t": round(when, 4), "on": where, **({"held": True} if held else {}), "pose": np.round(P, 6).tolist(),
+                             "rel": np.round(np.linalg.inv(ref) @ P, 6).tolist()})
+
+    def let_go(inst, when, P=None):
+        c = open_.pop(inst, None)
+        if c:
+            c.update(t1=round(when, 4), pose=None if P is None else np.round(P, 6).tolist())
+
+    def carry(row, inst, by, t0, t1, P=None, P0=None):
+        """One record of who takes an item, when, and where it is set down (t1 None: still held when the row ends)."""
+        let_go(inst, t0, P0)
+        c = {"row": row["n"], "operation": row["operation"], "item": inst, "by": by, "t0": round(t0, 4), "t1": None if t1 is None else round(t1, 4),
+             "from_seat": row["from_seat"], "to_seat": row["to_seat"], "pose": None if P is None else np.round(P, 6).tolist()}
+        carries.append(c)
+        if t1 is None:
+            open_[inst] = c
+
+    for i in items:
+        mark(i["id"], 0.0, carrier(i["seat"]), item_pose(i["id"]))
+
+    def trees(mid):
+        from scipy.spatial import cKDTree
+        mod = mods[mid]
+        if "trees" not in mod:
+            mod["trees"] = {name: cKDTree(b["points"]) for name, b in mod["bodies"].items()}
+        return mod["trees"]
+
+    def bumps(mid, state, skip: dict):
+        """The first item standing in a module that a body of the module reaches into, the joints at `state`, as
+        (item, body) or None; and how far every body is from every item it is within 10 mm of, {(item, body): metres}.
+        `skip`: per item the bodies not to look at (the one it stands on, the one that carries it, the one it goes
+        to)."""
+        F, close = frames(mods[mid], state.get(mid) or {}), {}
+        for inst, key in at.items():
+            if home_module(key) != mid:
+                continue
+            T, s = item_pose(inst, state), size(inst)
+            c, r = T[:3, 3] + T[:3, 2] * s[-1] / 2, float(np.linalg.norm(s)) / 2 + 0.010
+            for name, tree in trees(mid).items():
+                if name in skip.get(inst, ()):
+                    continue
+                M = np.linalg.inv(F[name])
+                near = tree.query_ball_point(M[:3, :3] @ c + M[:3, 3], r)
+                if not near:
+                    continue
+                P = mods[mid]["bodies"][name]["points"][near] @ F[name][:3, :3].T + F[name][:3, 3]
+                if inside_item(P, T, s).any():
+                    return (inst, name), close
+                gap = apart(P, T, s)
+                if gap < 0.010:
+                    close[(inst, name)] = gap
+        return None, close
+
+    def add_check(kind, status, reason, row, scope, checked, module=None, body=None, item=None, where=None, when=None, works_on=None):
+        cid = f"S{len(checks) + 1:02d}"
+        checks.append({"id": cid, "check": kind, "status": "unknown" if status == "pass" and not checked else status,
+                       **({"works_on": works_on} if works_on else {}),
+                       "modules": [m for m in dict.fromkeys([module, row.get("module")]) if m in by_id], "reason": reason, "scope": scope, "checked": checked,
+                       "select": {"row": row["n"], "t": round(row["start_s"] if when is None else when, 2), "module": module, "body": body, "item": item},
+                       "at_m": [round(float(v), 4) for v in where] if where is not None else None})
+        return cid
+
+    def split(name):
+        """What an arm ran into, as (module, body) when it is a body of a module."""
+        mid, _, body = str(name).partition(" ")
+        return (mid, body) if mid in mods and body in mods[mid]["bodies"] else (None, None)
+
+    arm_id = next(iter(arms), None)
+    for r in W["rows"]:
+        op, kind, inst, src, dst, k = r["operation"], r["kind"], r["item"], r["from"], r["to"], r["sample"]
+        who = r["by"] if kind != "act" else r["module"]
+        row = {"n": r["n"], "label": " · ".join(x for x in (f"{sample} {k}" if k else None, f"step {r['step']}", op) if x), "step": r["step"], "sample": k,
+               "operation": op, "kind": kind, "text": r["text"], "module": r["module"], "by": r["by"], "item": inst, "from_seat": src, "to_seat": dst,
+               "start_s": round(t, 2), "seconds": 0.0, "state": "shown", "why": None, "check": None, "moves": []}
+        lead, stated = float(r.get("wait_s") or 0.0), r.get("seconds")  # the wait before it acts and how long it takes, when the concept states them
+        row.update({key: r[key] for key in ("loop", "round", "decides") if r.get(key) is not None}, **({"wait_s": lead} if lead else {}))
+        steps.append(row)
+
+        def span(base, lead=lead, stated=stated):
+            return round(lead + (base if stated is None else stated), 2)
+
+        def lost(why, cause, row=row, op=op, inst=inst):  # cause: which kind of thing is missing, for the way back to its stage
+            row.update(state="missing", why=why, cause=cause)
+            missing.append({"row": row["n"], "step": row["step"], "operation": op, "why": why, "cause": cause})
+            row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {why}", row, "record", 1, module=row["module"], item=inst)
+
+        def jump(row=row, inst=inst, src=src, dst=dst, t=t):  # the item is set on its next seat without a motion that carries it
+            if inst and dst and dst != src:
+                at[inst] = dst
+                held.pop(inst, None)
+                mark(inst, t + row["seconds"], carrier(dst), item_pose(inst))
+                carry(row, inst, {"set": True}, t + row["seconds"], t + row["seconds"], item_pose(inst), item_pose(inst))
+
+        if r["status"] != "pass":
+            row["seconds"] = MOVE_S
+            lost(f"the concept does not hold together here: {r['reason']}", "concept")
+        elif kind != "act" and who == "operator":
+            row.update(seconds=span(CARRY_S), why="moved by the operator: no asset carries it, the item is shown going from seat to seat")
+            jump()
+        elif kind != "act" and who in arms and r["n"] in geo:
+            g, arm, ta = geo[r["n"]], arms[who], t + lead
+            a_, b_ = item_pose(inst), seat_pose(dst)
+            move = {"item": inst, "shape": g["shape"], "size_m": g["size_m"], "grip": g["grip"], "grip_below_top": g["grip_below_top"],
+                    "from": a_[:3, 3].tolist(), "to": b_[:3, 3].tolist(),
+                    **({"at": {**g["at"], "over": stack_top(r["at"]["seat"])}} if g.get("at") else {})}
+            parts = [(f"{mid} {name}", mods[mid]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]) for mid in mods for name, M in frames(mods[mid], q[mid]).items()]
+            more, away = REACH.in_the_way(boxed, {**move, "others": [
+                [f"{i} on seat {at[i]}", kinds[i.split(".")[0]]["shape"], size(i), item_pose(i)[:3, 3], item_pose(i)[:3, :3]]
+                for i in at if i != inst and i not in riders(inst)]})
+            parts += more
+            got = ARM.plan(arm["model"], arm["pose"], [move], hits=REACH.tester(parts, arm["boxes"], floor=0.0) if arm["boxes"] else None)
+            if got["problems"]:
+                row["seconds"] = span(CARRY_S)
+                lost(f"the arm finds no motion: {got['problems'][0].split(': ', 1)[-1]}", "arm")
+                jump()
+            else:
+                mv, hold, B = got["moves"][0], got["holds"][0], np.asarray(arm["pose"], float)
+                frames_ += [[0.0, *got["frames"][0][1:]]] if not frames_ and ta > 0 else []
+                frames_ += [[round(ta + f[0], 4), *f[1:]] for f in got["frames"] if not frames_ or ta + f[0] > frames_[-1][0] + 1e-6]
+                f0 = next(f for f in got["frames"] if f[0] >= hold["t0"] - 1e-6)
+                link0 = B @ np.asarray(ARM.fk(arm["model"], f0[1:-1], f0[-1])[hold["link"]], float)
+                zero = B @ np.asarray(ARM.fk(arm["model"], [0.0] * len(arm["model"]["names"]), 0.0)[hold["link"]], float)
+                mark(inst, ta + hold["t0"], {"arm": who, "body": hold["link"], "frame": link0 @ np.linalg.inv(zero)}, a_, held=True)
+                at[inst] = dst
+                held.pop(inst, None)
+                mark(inst, ta + hold["t1"], carrier(dst), item_pose(inst))
+                holds.append({"item": inst, "body": hold["link"], "t0": round(ta + hold["t0"], 4), "t1": round(ta + hold["t1"], 4),
+                              "pose": item_pose(inst).round(6).tolist()})
+                carry(row, inst, {"arm": who, "body": hold["link"]}, ta + hold["t0"], ta + hold["t1"], item_pose(inst), a_)
+                row["seconds"] = round(lead + got["seconds"], 2)
+                row["arm"] = {"grip": mv.get("grip") or "top", "turn_deg": mv["turn_deg"], "path": mv["path"],
+                              **({"approach": mv["approach"]} if mv.get("approach") else {}),
+                              **({"t_at": [round(ta + v, 2) for v in mv["t_at"]]} if mv.get("t_at") else {})}
+                way = (f"{mv['path']}, the tool {mv['clear_z'] * 1000:.0f} mm high on the way, the item held from the {row['arm']['grip']}"
+                       + (f", the arm coming to the item {mv['approach']}" if mv.get("approach") else "")
+                       + (f", shown over seat {r['at']['seat']} for {mv['t_at'][1] - mv['t_at'][0]:.1f} s" if mv.get("t_at") else "")
+                       + (f"; taken to have moved away: {', '.join(away)}" if away else "")
+                       + (f"; not checked: {ARM.NO_PADS}" if ARM.NO_PADS in got["not_checked"] else ""))
+                if mv.get("meets"):
+                    mid, body = split(mv["meets"])
+                    blocked = []  # the bodies in the way that only a joint of their own module moves: an action the batch may lack
+                    for w in dict.fromkeys(x[0] for x in mv.get("meets_all") or [[mv["meets"]]]):
+                        m_, b_name = split(w)
+                        g = gives_way(mods[m_], joints.get(m_) or {}, plays.get(m_) or [], b_name) if m_ else None
+                        if g:
+                            blocked.append({"module": m_, "body": b_name, **g, "at": round(q[m_].get(g.get("follows") or g["joint"], 0.0), 6)})
+                    row.update(state="collides", meets=mv["meets"], why=ARM.met_words(mv), **({"blocked_by": blocked} if blocked else {}))
+                    row["check"] = add_check("transfer", "fail", f"row {row['n']} ({op}, {inst} from seat {src} to seat {dst}): {row['why']}; the motion "
+                                             f"shown is the first of them ({way})" + "".join(f". {blocked_words(x, op)}" for x in blocked),
+                                             row, "path", len(parts), module=mid, body=body, item=inst, where=b_[:3, 3])
+                    if blocked:
+                        checks[-1]["blocked_by"] = blocked
+                else:
+                    row["check"] = add_check("transfer", "pass", f"row {row['n']} ({op}, {inst} from seat {src} to seat {dst}): a motion was found: {way}; "
+                                             f"the arm from its second link on, its tool and the item clear {len(parts)} bodies and items on the ways "
+                                             "to the item, with it and back to rest; the arm against itself is not checked", row, "path", len(parts), item=inst)
+        elif who not in mods:
+            row["seconds"] = span(MOVE_S)
+            if kind == "act" and not r["motions"]:
+                row["why"] = f"{who} has no model here and nothing of it moves in this operation"
+            else:
+                lost(f"{who} has no model with joints: nothing in the assets carries this out", "no_model")
+                jump()
+        else:
+            seq = sequence(op, plays.get(who) or [], joints.get(who) or {}, traces.get(who) or {}, stated)
+            if not seq and (r["motions"] or kind != "act"):
+                row["seconds"] = span(MOVE_S)
+                lost(f"the motion sequence of {who} has no step for {op}" + (f" (the concept names: {', '.join(r['motions'])})" if r["motions"] else "")
+                     + ": nothing in the asset carries this out", "no_step")
+                jump()
+            else:
+                skip = {i: {(on.get(key) or {}).get("body")} for i, key in at.items() if home_module(key) == who}
+                for i, (mid, body, _) in held.items():
+                    if mid == who:
+                        skip.setdefault(i, set()).add(body)
+                if inst and dst:
+                    skip.setdefault(inst, set()).add((on.get(dst) or {}).get("body"))
+
+                def play(seq, who=who, op=op, lead=lead):
+                    """The moves of a sequence one after the other: (the joints when they are over, the time, what cannot be
+                    played, notes, the moves as the row keeps them, the joints at every place looked at, when each step ends)."""
+                    state, tt, gone, notes, moves, ends = {m: dict(v) for m, v in q.items()}, lead, [], [], [], []
+                    shots = [(0.0, {m: dict(v) for m, v in q.items()})]
+                    for mv in seq:
+                        if "orbit" in mv:
+                            if mv.get("again"):
+                                notes.append(f"the CAD's explanation states the orbit {mv['motion']} {mv['again'] + 1} times for {op}: it is played once, "
+                                             "how often it runs is the concept's repeat")
+                            o, body = orbit_joints(reports[who], mv["motion"]), orbit_body(reports[who], mv["motion"])
+                            if o:  # the model has the two slides of the circle: the same radius, frequency and time for every player
+                                ramp = round(min(0.5, mv["seconds"] / 4), 3)
+                                moves += [{"module": who, "joint": name, "wave": {"amplitude": o["radius_m"], "frequency_hz": o["frequency_hz"],
+                                                                                  "phase_deg": phase, "ramp_s": ramp},
+                                           "start_s": round(tt, 3), "seconds": round(mv["seconds"], 3)} for name, phase in zip(o["joints"], (90, 0), strict=True)]
+                            elif body is None:
+                                gone.append(f"the orbit {mv['motion']} has no body in the model of {who} (no fixed joint carries its name)")
+                            else:
+                                n = mods[who]["pose"][:3, :3] @ np.asarray(AF.UP.get(ups[who], AF.UP["+Z"]), float) @ np.asarray(mv["orbit"]["normal"], float)
+                                moves.append({"module": who, "body": body, "orbit": {**mv["orbit"], "normal": n.round(6).tolist()},
+                                              "start_s": round(tt, 3), "seconds": round(mv["seconds"], 3)})
+                                notes.append(f"the orbit of {body} is drawn by the viewer: the model has no joint for it")
+                            tt += mv["seconds"]
+                            ends.append(tt)
+                            continue
+                        j, lim = mv["joint"], joints[who][mv["joint"]].get("limits") or {}
+                        x1 = mv["to"]
+                        goes = [(name, state[who].get(name, 0.0)) for name in [j, *(mv.get("along") or [])]]  # the joint and those that go along with it
+                        goes = [(name, x0) for name, x0 in goes if abs(x1 - x0) > 1e-9]
+                        top = lim.get("velocity") if lim.get("velocity") and lim["velocity"] < 100 else None
+                        speed = mv.get("speed") or top
+                        far = max((abs(x1 - x0) for _, x0 in goes), default=0.0)
+                        # the Isaac runner eases a move in and out (isaac_motion.smooth): at its middle it is pi/2 times as fast as on average
+                        share, sec = move_time(far, speed, top, len(goes) == 1 and (joints[who][j].get("type") or "") == "continuous")
+                        whole = None
+                        if share < 1.0:
+                            whole, x0 = x1, goes[0][1]
+                            x1 = x0 + (x1 - x0) * share
+                            notes.append(f"{who} {j}: a turn of {far:.4g} rad at its speed takes {sec / share:.0f} s; "
+                                         f"{sec:.0f} s of it are replayed ({far * share:.4g} rad)")
+                            far *= share
+                        sec = sec if goes else 0.0
+                        tt += mv["wait_s"]
+                        if goes:
+                            moves += [{"module": who, "joint": name, "from": round(x0, 6), "to": round(x1, 6), "start_s": round(tt, 3), "seconds": round(sec, 3),
+                                       **({"turn_of": round(whole, 6)} if whole is not None else {}),
+                                       **({"for_seat": mv["for_seat"]} if mv.get("for_seat") else {})} for name, x0 in goes]
+                            fine = STEP_M if (joints[who][j].get("type") or "") == "prismatic" else STEP_RAD  # a long move is looked at more often
+                            for u in [(k + 1) / n_ for n_ in [min(200, max(5, math.ceil(far / fine)))] for k in range(n_)]:
+                                for name, x0 in goes:
+                                    state[who][name] = x0 + (x1 - x0) * u
+                                shots.append((tt + sec * u, {m: dict(v) for m, v in state.items()}))
+                            tt += sec
+                        if mv.get("wave"):
+                            moves.append({"module": who, "joint": j, "wave": {x: mv["wave"][x] for x in ("amplitude", "frequency_hz")},
+                                          "start_s": round(tt, 3), "seconds": mv["wave"]["seconds"]})
+                            tt += mv["wave"]["seconds"]
+                        ends.append(tt)
+                    return state, tt, gone, notes, moves, shots, ends
+
+                def taken(shots, A, D, who=who, inst=inst, skip=skip):
+                    """Whether the item comes to its seat in these moves: it is there by itself (`near`), or a body carries it
+                    (`by`, from the place `take` to the place `give`): (near, take, give, by, the best body, the poses of the bodies)."""
+                    gaps = [float(np.linalg.norm(x[:3, 3] - y[:3, 3])) for x, y in zip(A, D, strict=True)]
+                    near, F = min(gaps), None
+                    if near <= MEET_M:
+                        n = [n for n, g in enumerate(gaps) if g <= near + 0.0005][-1]
+                        return near, n, n, None, None, F
+                    F = [frames(mods[who], s[1].get(who) or {}) for s in shots]
+                    got = bearer(F, A, D, {name: b["points"] for name, b in mods[who]["bodies"].items()}, size(inst), [s[0] for s in shots],
+                                  skip.get(inst, ()))
+                    return (near, got[1], got[2], got[0], got, F) if got and got[3] <= MEET_M else (near, None, None, None, got, F)
+
+                def other_seat(seq, shots, ends, who=who, src=src, dst=dst):
+                    """The moves for another seat of a row. The CAD explains a carry once, for the first seat of a row or grid;
+                    for the n-th one the slides of the module that run along the row end that much further where the item is
+                    taken and where it is set down. (the moves, what was changed) or (None, why not)."""
+                    first = {key: (f"{key.split('.')[0]}.1" if "." in key and not key.endswith(".1") and f"{key.split('.')[0]}.1" in spots else key) for key in (src, dst)}
+                    if first[src] == src and first[dst] == dst:
+                        return None, None
+                    ref = taken(shots, [seat_pose(first[src], s[1]) for s in shots], [seat_pose(first[dst], s[1]) for s in shots])
+                    if ref[3] is None:
+                        return None, f"the moves do not carry an item from seat {first[src]} to seat {first[dst]} either"
+                    F0, slides = frames(mods[who], q.get(who) or {}), {}
+                    for name in dict.fromkeys(m["joint"] for m in seq if m.get("joint")):
+                        jd = next((x for x in mods[who]["joints"].values() if x.get("name") == name and x.get("type") == "prismatic"), None)
+                        if jd:
+                            R = F0[jd["parent"]][:3, :3] if jd.get("parent") in F0 else mods[who]["pose"][:3, :3]
+                            slides[name] = R @ (np.asarray(jd.get("axis") or [0, 0, 1], float) / (np.linalg.norm(jd.get("axis") or [0, 0, 1]) or 1.0))
+                    change, said, why = {}, [], None  # joint -> {the step whose target moves (None: a step before all others): by how much}
+
+                    def reach_(name, k, dx):
+                        lim, to = joints[who][name].get("limits") or {}, (q[who].get(name, 0.0) if k is None else seq[k]["to"]) + dx
+                        return to, not any(isinstance(lim.get(e), (int, float)) and (to - lim[e]) * s_ > 1e-6 for e, s_ in (("lower", -1), ("upper", 1)))
+                    for key, n in ((src, ref[1]), (dst, ref[2])):
+                        d = seat_pose(key)[:3, 3] - seat_pose(first[key])[:3, 3]
+                        if np.linalg.norm(d) < 1e-6:
+                            continue
+                        for name, ax in slides.items():  # one slide that runs along the row and whose range reaches that far
+                            dx = float(ax @ d)
+                            k = max((i for i, m in enumerate(seq) if m.get("joint") == name and ends[i] <= shots[n][0] + 1e-6), default=None)
+                            if np.linalg.norm(d - dx * ax) > 0.001:
+                                continue
+                            to, ok = reach_(name, k, dx)
+                            if not ok:
+                                lim = joints[who][name].get("limits") or {}
+                                why = f"{name} would have to stand at {to:g} m for seat {key}, outside its range {lim.get('lower')} to {lim.get('upper')}"
+                                continue
+                            if k in change.get(name, {}) and abs(change[name][k] - dx) > 1e-6:
+                                why = f"{name} does not move between seat {src} and seat {dst}, which lie apart along it"
+                                continue
+                            change.setdefault(name, {})[k] = dx
+                            said.append(f"{name} {dx * 1000:+.1f} mm at seat {key}")
+                            break
+                        else:
+                            return None, why or (f"no slide of {who} that moves in this operation ({', '.join(slides) or 'none'}) runs along the row to seat {key}")
+                    out, front = [dict(m) for m in seq], []
+                    for name, rows_ in change.items():
+                        for k, dx in rows_.items():
+                            to = round(reach_(name, k, dx)[0], 6)
+                            if k is None:
+                                front.append({"joint": name, "to": to, "speed": None, "wait_s": 0.0, "for_seat": True})
+                            else:
+                                out[k] |= {"to": to, "for_seat": True}
+                    return front + out, "; ".join(said)
+
+                state, tt, gone, notes, row["moves"], shots, ends = play(seq)
+                near, take, give, by, beside, F = None, None, None, None, None, None
+                if kind != "act":  # the item goes over at the last moment it is nearest its new seat, or a body carries it there
+                    A = [item_pose(inst, s[1]) for s in shots]
+                    near, take, give, by, beside, F = taken(shots, A, [seat_pose(dst, s[1]) for s in shots])
+                    if give is None and not gone:  # explained for the first seat of a row: the same moves, that much further along the row
+                        seq2, said = other_seat(seq, shots, ends)
+                        if seq2:
+                            again = play(seq2)
+                            A2 = [item_pose(inst, s[1]) for s in again[5]]
+                            got = taken(again[5], A2, [seat_pose(dst, s[1]) for s in again[5]])
+                            if got[2] is not None:
+                                state, tt, gone, _, row["moves"], shots, ends = again
+                                near, take, give, by, beside, F = got
+                                A, seq = A2, seq2
+                                notes.append(f"the CAD explains these moves for the first seat of the row; for seat {src} to seat {dst} the targets of the "
+                                             f"slides along the row are worked out from the places of the seats ({said})")
+                                row["for_seat"] = said
+                        elif said:
+                            notes.append(said)
+                row["seconds"] = round(max(tt, lead + (stated or 0.0), 0.5 if seq else 0.0 if lead or stated is not None else MOVE_S), 2)
+                hit, close, nearby = None, None, {}
+                for n, (when, shot) in enumerate(shots):  # where the item is at every moment, and what reaches into an item then
+                    if by and n == take:
+                        held[inst] = (who, by, np.linalg.inv(F[n][by]) @ A[n])
+                        skip.setdefault(inst, set()).add(by)
+                        mark(inst, t + when, {"module": who, "body": by}, A[n], shot, held=True)
+                        carry(row, inst, {"module": who, "body": by}, t + when, None, None, A[n])
+                    if give is not None and n == give:
+                        at[inst] = dst
+                        c, P = carrier(dst), seat_pose(dst, shot)
+                        if not by or c != {"world": True}:  # with nothing under the seat it stays in the hold of the body
+                            held.pop(inst, None)
+                            if c == {"world": True}:  # nothing under the seat and no body brought it: what stands around it holds it
+                                Fn = frames(mods[who], shot.get(who) or {})
+                                gaps = {name: apart(b["points"] @ Fn[name][:3, :3].T + Fn[name][:3, 3], P, size(inst)) for name, b in mods[who]["bodies"].items()}
+                                name = min(gaps, key=gaps.get) if gaps else None
+                                if name is not None and gaps[name] <= MEET_M:
+                                    c, held[inst] = {"module": who, "body": name, "holds": True}, (who, name, np.linalg.inv(Fn[name]) @ P)
+                                else:
+                                    notes.append(f"nothing of {who} is under or around {inst} at seat {dst}: it is left where it is")
+                            if c.get("holds"):
+                                carry(row, inst, {"module": c["module"], "body": c["body"]}, t + when, None, None, P)
+                            else:
+                                let_go(inst, t + when, P)
+                            mark(inst, t + when, c, P, shot)
+                    if hit is None:
+                        met, found = bumps(who, shot, skip)
+                        hit = (when, *met, item_pose(met[0], shot)[:3, 3]) if met and n else None
+                        for pair, gap in found.items():
+                            nearby.setdefault(pair, {})[n] = (gap, when)
+                grips = {pair for pair, v in nearby.items()  # the bodies that touch the item as it is taken or set down hold it too
+                         if pair[0] == inst and any(v.get(n, (1.0,))[0] < 0.001 for n in (take, give) if n is not None)}
+                passing = [(*min(v.values()), *pair) for pair, v in nearby.items()  # a body that passes an item: nearer on the way than at both ends
+                           if pair not in grips and pair != (inst, by) and all(min(v.values())[0] < v.get(n, (1.0,))[0] - 0.001 for n in (0, len(shots) - 1))]
+                close = min(passing) if passing and not hit else None
+                q.update(state)
+                names = ", ".join(dict.fromkeys(str(m.get("joint") or m.get("body")) for m in row["moves"]))
+                if gone:
+                    lost("; ".join(gone), "no_model")
+                    if kind != "act" and give is None:
+                        jump()
+                elif kind != "act" and give is None:
+                    lost(f"the seats {src} and {dst} never come together (they stay {near * 1000:.0f} mm apart) while {who} moves "
+                         f"({names or 'nothing moves'}), and no body of {who} carries the item from one to the other"
+                         + (f": {beside[0]} goes that way but stays {beside[3] * 1000:.0f} mm from the item" if beside else "")
+                         + ("; " + "; ".join(notes) if notes else "") + "; the item is set over", "target" if notes else "apart")
+                    jump()
+                elif hit:
+                    row.update(state="collides", meets=f"{who} {hit[2]}", why=f"{hit[1]} would be met by {hit[2]} of {who} {hit[0]:.1f} s into the operation")
+                    row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names})", row, "poses", len(shots) - 1,
+                                             module=who, body=hit[2], item=hit[1], where=hit[3], when=t + hit[0])
+                else:
+                    row["why"] = "; ".join(notes) or None
+                    if close:
+                        row["nearest"] = {"mm": round(close[0] * 1000, 1), "item": close[2], "module": who, "body": close[3], "t": round(t + close[1], 2)}
+                    under = {spots[key]["on"] for key in (src, dst) if key and spots[key]["on"]}  # what the row's item stands on: the bodies work there
+                    for gap, when, it, body in sorted(passing):
+                        if gap * 1000 >= need - 1e-6:
+                            break
+                        if it == inst:  # the item this row takes or sets down: the module works on it, it does not pass it
+                            continue
+                        own = it in under
+                        row["tight"] = row.get("tight") or not own
+                        add_check("clearance", "unknown" if own else "fail", f"row {row['n']} ({op}): {body} of {who} " + (
+                            f"works on {inst}, which stands on {it}, and comes within {gap * 1000:.1f} mm of {it} taken as its simple shape "
+                            f"({kinds[it.split('.')[0]]['shape']}); only the drawn shape of the item can decide" if own else
+                            f"passes {it} at {gap * 1000:.1f} mm, {when:.1f} s into the operation; the design asks {need:g} mm between a part and an "
+                            "item it passes and does not hold"), row, "poses", len(shots) - 1, module=who, body=body, item=it,
+                            where=item_pose(it)[:3, 3], when=t + when, works_on=inst if own else None)
+                    if not row.get("tight"):
+                        row.pop("tight", None)
+                    over = "" if near is None else \
+                        (f"; {by} of {who} takes {inst} {shots[take][0]:.1f} s into the operation ({beside[3] * 1000:.1f} mm from its surface) and "
+                         + (f"sets it on seat {dst} at {shots[give][0]:.1f} s" if inst not in held else f"holds it at seat {dst} from {shots[give][0]:.1f} s on")) if by else \
+                        f"; {inst} comes within {near * 1000:.1f} mm of seat {dst} and goes over"
+                    row["check"] = add_check("operation", "pass", f"row {row['n']} ({op}): {len(row['moves'])} moves of {who} ({names or 'nothing moves'})"
+                                             + over + f"; none of its bodies reaches into an item standing in {who}, at {len(shots) - 1} places of the moves"
+                                             + (f" (the nearest: {close[3]} comes within {close[0] * 1000:.1f} mm of {close[2]}, {close[1]:.1f} s in)" if close else "")
+                                             + ("; " + "; ".join(notes) if notes else ""), row, "poses", len(shots) - 1, module=who, item=inst)
+        row["timed"] = "stated" if lead or stated is not None else "moves" if row["moves"] or row.get("arm") else "default"
+        t += row["seconds"]
+    end = C.ends(d.get("batch") or {}, at, spots)
+    loops, stopped = W.get("loops") or [], W.get("stopped")
+    if steps:
+        late, shown, hit = [e for e in end if not e["ok"]], sum(s["state"] == "shown" for s in steps), sum(s["state"] == "collides" for s in steps)
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "end_state", "status": "unknown" if not end else "fail" if late else "pass", "modules": [],
+                       "reason": "the batch does not say where the items must stand at the end" if not end else
+                       "; ".join(f"{e['item']} ends on {e['at']}, not on {e['wanted']}" for e in late[:6]) if late else
+                       f"{len(end)} items stand where the batch says when it ends", "scope": "record", "checked": len(end), "select": None, "at_m": None,
+                       **({"late": [{k: e.get(k) for k in ("item", "at", "wanted")} for e in late]} if late else {})})
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "workflow_shown", "status": "pass" if shown == len(steps) else "fail", "modules": [],
+                       "reason": f"{shown} of {len(steps)} rows of the batch are carried out by the joints, the arm and the items of the assets"
+                       + (f"; {hit} run into something; {len(missing)} have nothing that carries them out" if shown != len(steps) else ""),
+                       "scope": "record", "checked": len(steps), "select": {"row": next(s["n"] for s in steps if s["state"] != "shown")} if shown != len(steps) else None,
+                       "at_m": None})
+        if loops or stopped:
+            said = "; ".join(f"{x['id']} ({x.get('until')}): " + ("not reached" if x.get("met") is None else
+                             f"taken as {'met' if x['met'] else 'not met'} after {x.get('played')} of at most {x.get('max')} rounds") for x in loops)
+            checks.append({"id": f"S{len(checks) + 1:02d}", "check": "workflow_complete", "status": "fail" if stopped else "pass", "modules": [],
+                           "reason": (f"the batch stops at row {stopped.get('row')}: {stopped.get('why')}; no later row is carried out. " if stopped else
+                                      "every repeat is played round by round, and the batch goes on only after a round whose result is taken as met. ")
+                           + said + ". Whether a condition is met is an assumption of this replay: nothing in the assets decides it",
+                           "scope": "record", "checked": len(loops), "select": {"row": stopped.get("row")} if stopped else None, "at_m": None})
+    for c in checks:
+        c.setdefault("level", "kinematic")
+    carried = {}
+    if frames_:
+        arm_ = arms[arm_id]
+        frames_ += [[round(t, 4), *frames_[-1][1:]]] if t > frames_[-1][0] + 1e-6 else []
+        files = arm_["robot"].get("files") or {}
+        carried = {"arm": {"module": arm_id, "joints": [*arm_["model"]["names"], arm_["model"]["drive"]], "frames": frames_}, "holds": holds}
+    attach = []  # what an item is fixed to and when: the item it stands on, or the body of a module that carries it
+    for inst, marks in tracks.items():
+        for k, m in enumerate(marks):
+            to = {"item": m["on"]["item"]} if m["on"].get("item") else \
+                {"module": m["on"]["module"], "body": m["on"]["body"]} if m.get("held") and m["on"].get("module") else None
+            if to:
+                t1 = marks[k + 1]["t"] if k + 1 < len(marks) else None
+                if attach and attach[-1]["item"] == inst and attach[-1]["to"] == to and attach[-1]["t1"] == m["t"]:
+                    attach[-1]["t1"] = t1
+                else:
+                    attach.append({"item": inst, "to": to, "t0": m["t"], "t1": t1, "at": m["pose"]})
+    flow_doc = {
+        "schema": "cadtwin.workflow.v3", "time": RI.now(), "seconds": round(t, 2), "samples": W["samples"],
+        "note": "one batch, row by row. Joint values in metres or radians as in the packages; a move starts at its row's start_s plus its own "
+                "start_s. A row waits `wait_s` before it acts (inside its seconds); `timed` says where its time comes from (stated by the concept, "
+                "its moves, or a default). A wave is value + amplitude * env * sin(2 pi f tau + phase_deg), env rising and falling over ramp_s. "
+                "state: shown = the joints, the arm and the items of the assets carry the row out; collides = they do, and run into "
+                "something; missing = nothing in the assets carries it out (the item is set on its next seat so that the rest can be followed). "
+                "tracks: per item, from each t it keeps the pose `rel` on what `on` names (a body of a module or of the arm, another item, "
+                "the space; `held`: that body carries it); `pose` is where it is in the space at that t. carries: every time something takes an "
+                "item, and when and where it sets it down. The times of arm, holds, carries and tracks are those of the whole batch.",
+        "verification": {"level": "kinematic",
+                         "note": "positions only: every row is replayed with the joints, the arm and the items of the assets. No force, mass, friction "
+                                 "or limit of a drive is looked at here; that is level dynamic and comes only from a run in Isaac Sim "
+                                 "(system/isaac/report.json).",
+                         "values": {mid: rep["dynamics"]["counts"] for mid, rep in reports.items() if (rep.get("dynamics") or {}).get("counts")}},
+        "scenario": outcomes or None, "loops": loops, "stopped": stopped,
+        "unplayed": [{"module": mid, "joint": name, "steps": n} for mid, seq_ in plays.items()  # steps of a module's sequence that name no operation
+                     for name, n in sorted({s.get("joint"): sum(1 for x in seq_ if x.get("joint") == s.get("joint") and not x.get("operation"))
+                                            for s in seq_ if s.get("joint") and not s.get("operation")}.items())],
+        "steps": steps, "missing": missing, "end_state": end, "carries": carries, "tracks": tracks, **carried}
+    done = sum(s["state"] == "shown" for s in steps)
+    if outcomes:  # another outcome of the repeats, beside the result of the project
+        tag = "".join(ch if ch.isalnum() or ch in "=,-_" else "_" for ch in ",".join(f"{k}={v}" for k, v in sorted(outcomes.items())))
+        (out / "scenarios").mkdir(exist_ok=True)
+        RI.write_json(out / "scenarios" / f"{tag}.json", {**flow_doc, "checks": checks})
+        print(f"Scenario {tag}: {len(steps)} rows ({done} shown), {t:.0f} s" + (f"; the batch stops at row {stopped.get('row')}: {stopped.get('why')}" if stopped else "")
+              + f"\n  {out / 'scenarios' / (tag + '.json')}")
+        return 0
+    for f in (out / "scenarios").glob("*.json"):  # they replayed the assets as they were
+        f.unlink()
+    RI.write_json(out / "scene.json", scene_doc)
+    RI.write_json(out / "workflow.json", flow_doc)
+    left = [f"row {s['n']} ({s['operation']}): the orbit of {m.get('body')} (the model has no joint for it)" for s in steps for m in s["moves"] if m.get("orbit")] \
+        + [f"row {s['n']} ({s['operation']}): nothing in the assets carries it out" for s in steps if s["state"] == "missing"]
+    more = {"waves": [{"module": m["module"], "joint": m["joint"], **m["wave"], "start_s": round(s["start_s"] + m["start_s"], 3), "seconds": m["seconds"],
+                       "row": s["n"], **({"operation": s["operation"]} if s.get("operation") else {})}
+                      for s in steps for m in s["moves"] if m.get("wave") and m.get("joint")],
+            "attach": attach, "sets": [{"item": c["item"], "t": c["t0"], "pose": c["pose"]} for c in carries if c["by"].get("set")],
+            "expect": set_downs(carries, steps), "apart": no_contact(checks), "seconds": round(t, 2)}
+    job_items = [{**i, "shape": kinds[i["type"]]["shape"], "size_m": [v / 1000 for v in kinds[i["type"]]["size_mm"]],
+                  "mass_kg": (kinds[i["type"]].get("mass_g") or 0) / 1000} for i in items]
+    if carried:
+        kin = arm_["robot"]["kinematics"]
+        if arm_["model"].get("pads"):  # the simulator gives the fingers the pad faces the plan holds the items with
+            kin = {**kin, "tool": {**(kin.get("tool") or {}), "pads_mm": arm_["model"]["pads"]}}
+        carried = {"arm": {**carried["arm"], "robot": arm_["robot"]["id"], "pose": arm_["pose"], "usd": files.get("usd"),
+                           "files": FLOW.ROBOTS / arm_["robot"]["id"] / (files.get("usd_local") or "usd"), "kinematics": kin},
+                   "holds": holds}
+    carried["items"] = job_items
+    bad = [c for c in checks if c["status"] != "pass"]
+    job = isaac(p, rows, steps, carried, left, more, {'system': version, **made})
+    read_run(p, version)  # a result that lies in the project counts only as that of the job as it is written now
+    met = verification(p, d, doc, checks, steps, version)["counts"] if d.get("requirements") else {}
+    print(f"System written: {len(rows)} modules and {len(items)} items in the scene, {len(steps)} rows of one batch "
+          f"({done} shown, {sum(s['state'] == 'collides' for s in steps)} run into something, {len(missing)} missing; "
+          f"{len(holds)} carries by the arm, {len(carries) - len(holds)} by modules or set over), {t:.0f} s; {len(checks) - len(bad)} of {len(checks)} checks passed.\n"
+          + (f"Requirements: {', '.join(f'{v} {k}' for k, v in met.items() if v)}.\n  {out / 'verification.json'}\n" if met else "")
+          + f"  {out / 'scene.json'}\n  {out / 'workflow.json'}\n  {job}\n  {bundle(p, rows, version)}")
+    return 0

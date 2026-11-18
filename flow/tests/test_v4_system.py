@@ -1,0 +1,211 @@
+"""The system level and the Isaac job of contract v4, without agents and without Isaac Sim: a CAD that goes along with
+its place, the seats where a CAD was drawn, the table of values a person changes on a finished model, and the plan of
+an Isaac job (waves, followers, items that go with a body). The fixture is a temporary folder.
+
+    python -I flow/tests/test_v4_system.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOL))
+import run as FLOW  # noqa: E402
+import system as SY  # noqa: E402
+
+AF, RI = FLOW.AF, FLOW.RI
+TMP = Path(tempfile.mkdtemp(prefix="cadtwin_v4_system_")).resolve()
+ok = []
+
+
+def check(name, cond, extra=""):
+    ok.append(bool(cond))
+    print(("PASS " if cond else "FAIL ") + name + (f"  [{extra}]" if extra and not cond else ""))
+
+
+# ---- a CAD drawn in the coordinates of the space goes along when the person moves its module
+box, size = [[0.85, 0.465, 0.0], [1.15, 0.865, 0.2]], [0.3, 0.4, 0.25]
+was, now = {"x": 1.0, "y": 0.665, "yaw_deg": 0}, {"x": 1.0, "y": 0.625, "yaw_deg": 0}
+P = SY.moved(now, was, box, size)
+check("system: a CAD drawn for one place stands at the new place, shifted by the change; without a record of where it was drawn it "
+      "keeps the old rule; a quarter turn turns it about the vertical",
+      SY.moved(was, was, box, size) == SY.I4 and [round(P[i][3], 6) for i in range(3)] == [0.0, -0.04, 0.0]
+      and SY.moved(now, None, box, size) == SY.pose(now, box, size)
+      and [round(v, 6) for v in (lambda M: [M[0][0], M[0][1], M[0][3], M[1][3]])(SY.moved({"x": 0.5, "y": 0.5, "yaw_deg": 90}, was, box, size))]
+      == [0.0, -1.0, 1.165, -0.5], P)
+
+# ---- the seats and the envelope where the CAD was drawn
+md = TMP / "M01_box" / "opus"
+(md / "work").mkdir(parents=True)
+RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
+none = AF.drawn_shift(md)
+RI.write_json(md / "work" / "drawn_at.json", {"place": was})
+check("stage 2: what the concept says in the coordinates of the space is taken to the place the CAD was drawn for before it is checked",
+      none == (0.0, 0.0) and AF.drawn_shift(md) == (0.0, 40.0) and AF.seats_drawn(md)[0]["at_mm"] == [932.5, 620.0, 141], AF.seats_drawn(md))
+
+# ---- the values a person changes on a finished model
+vals = TMP / "set.json"
+RI.write_json(vals, {"values": [{"rule": "limits", "joint": "lift", "answer": [0, 0.05], "text": "more stroke"}, {"rule": "mass", "body": "arm", "answer": 1.2},
+                               {"rule": "motions", "answer": [{"joint": "lift", "to": 0.05, "start_s": 0}]}]})
+(md / "logs").mkdir()
+t1 = RI.read_json(FLOW.set_table(md.parent, "opus", argparse.Namespace(set=str(vals), by=None)))
+t2 = RI.read_json(FLOW.set_table(md.parent, "opus", argparse.Namespace(set=str(vals), by="tester")))
+t3 = RI.read_json(FLOW.set_table(md.parent, "opus", argparse.Namespace(set=None, by=None)))
+try:
+    RI.write_json(vals, {"values": [{"joint": "lift"}]})
+    FLOW.set_table(md.parent, "opus", argparse.Namespace(set=str(vals), by=None))
+    bad = None
+except SystemExit as e:
+    bad = str(e)
+check("sim --set: the person's values become the table the module runner applies by itself, one row per value with its rule and its joint "
+      "or body; sent by someone else they are no person's; without a file nothing changes and the package is only built again",
+      t1["schema"] == AF.MEASURE_SCHEMA and t1["module"] == "M01_box" and t1["reopen"] == ["limits", "mass", "motions"] and t1["change"] and not t3["change"]
+      and [(r["rule"], r.get("joints"), r.get("bodies"), r["answered_by"]) for r in t1["answers"]]
+      == [("limits", ["lift"], None, "person"), ("mass", None, ["arm"], "person"), ("motions", None, None, "person")]
+      and {r["answered_by"] for r in t2["answers"]} == {"unattended"} and t3["answers"] == [] and t3["reopen"] == [] and bad and "rule" in bad, (t1, bad))
+
+# ---- what a simulator needs to drive a joint as the model says
+check("Isaac job: a drive target carries the limits of its model, how far each is to be trusted, and the joint it follows",
+      SY.drive_of({"limits": {"effort": 42.0, "velocity": 0.05}, "mimic": {"joint": "jaws", "multiplier": 1.0, "offset": 0.0}},
+                  {"effort": {"basis": "source"}, "velocity": {"basis": "calculated"}})
+      == {"effort": 42.0, "velocity": 0.05, "basis": {"effort": "source", "velocity": "calculated"}, "mimic": {"joint": "jaws", "multiplier": 1.0, "offset": 0.0}}
+      and SY.drive_of({}, {}) == {"effort": None, "velocity": None, "basis": {"effort": None, "velocity": None}})
+
+# ---- the plan of an Isaac job, read by the runner itself without Isaac Sim
+job = TMP / "job"
+job.mkdir()
+shutil.copy2(TOOL.parent / "3_sim" / "simulator" / "isaac_motion.py", job / "isaac_motion.py")
+hold = [{"name": "jaws", "type": "prismatic", "target": 0.0, "effort": 42.0}, {"name": "jaws (right)", "type": "prismatic", "target": 0.0,
+                                                                              "mimic": {"joint": "jaws", "multiplier": 1.0, "offset": 0.0}},
+        {"name": "shake (u)", "type": "prismatic", "target": 0.0, "effort": 40.0}, {"name": "shake (v)", "type": "prismatic", "target": 0.0, "effort": 40.0}]
+wave = {"urdf": "M01_base", "amplitude": 0.002, "frequency_hz": 25.0, "ramp_s": 0.5, "start_s": 4.0, "seconds": 10.0}
+entry = {"name": "system", "urdfs": [{"name": "M01_base", "urdf": "x.urdf", "fixed_base": True, "drive_hold_targets": hold}], "seconds": 20.0,
+         "items": [{"id": "I01.1", "shape": "cylinder", "size_m": [0.016, 0.1], "mass_kg": 0.02, "pose_m": SY.I4},
+                   {"id": "I02.1", "shape": "cylinder", "size_m": [0.016, 0.01], "mass_kg": 0.002, "pose_m": SY.I4}],
+         "moves": [{"urdf": "M01_base", "joint": "jaws", "from": 0.0, "to": 0.004, "start_s": 1.0, "seconds": 1.0}],
+         "waves": [{**wave, "joint": "shake (u)", "phase_deg": 90}, {**wave, "joint": "shake (v)", "phase_deg": 0}],
+         "attach": [{"item": "I02.1", "to": {"item": "I01.1"}, "t0": 0.0, "t1": None}, {"item": "I01.1", "to": {"urdf": "M01_base", "link": "finger"}, "t0": 2.0, "t1": 3.5}],
+         "sets": [], "expect": [{"row": 2, "item": "I01.1", "t": 3.5, "pose": SY.I4}]}
+RI.write_json(job / "job.json", {"name": "t", "drive_hold_gains": {}, "entries": [entry]})
+
+
+def selftest():
+    r = subprocess.run([sys.executable, "-I", str(job / "isaac_motion.py"), "--job", str(job / "job.json"), "--selftest"], capture_output=True, text=True)
+    return r.returncode, (json.loads(r.stdout)["system"]["plan"] if r.stdout.strip().startswith("{") else r.stderr[-400:])
+
+
+rc, plan = selftest()
+entry["moves"].append({"urdf": "M01_base", "joint": "jaws (right)", "from": 0.0, "to": 0.004, "start_s": 1.0, "seconds": 1.0})
+entry["attach"].append({"item": "I09.1", "to": {"item": "I01.1"}, "t0": 0.0, "t1": None})
+RI.write_json(job / "job.json", {"name": "t", "drive_hold_gains": {}, "entries": [entry]})
+rc2, plan2 = selftest()
+check("Isaac job: the runner reads its own plan without Isaac Sim: the moves and waves name joints of the job, a wave reaches its amplitude, "
+      "a follower is counted and is led, the items that go with something exist; a follower that is driven itself and an item that is not "
+      "there are named as problems",
+      rc == 0 and plan["problems"] == [] and (plan["moves"], plan["waves"], plan["followers"], plan["leaders_moved"], plan["model_limits"], plan["attach"],
+                                              plan["expect"], plan["items"], plan["seconds"]) == (1, 2, 1, 1, 3, 2, 1, 2, 20.0)
+      and rc2 == 1 and len(plan2["problems"]) == 2 and "must not be driven" in plan2["problems"][0] and "I09.1" in plan2["problems"][1], (rc, plan, rc2, plan2))
+
+# a seat against the collision pieces of its package: a cup whose pieces narrow it keeps the item out
+pk = TMP / "proj" / "pkg"
+(pk / "meshes").mkdir(parents=True)
+
+
+def box_obj(name, lo, hi):
+    v = [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    f = [(1, 2, 4), (1, 4, 3), (5, 8, 6), (5, 7, 8), (1, 5, 6), (1, 6, 2), (3, 4, 8), (3, 8, 7), (1, 3, 7), (1, 7, 5), (2, 6, 8), (2, 8, 4)]
+    (pk / "meshes" / name).write_text("".join(f"v {a} {b} {c}\n" for a, b, c in v) + "".join(f"f {a} {b} {c}\n" for a, b, c in f), encoding="utf-8")
+
+
+box_obj("base_c000.obj", (-0.05, -0.05, 0.0), (0.05, 0.05, 0.01))       # the floor of the cup
+box_obj("base_c001.obj", (0.013, -0.05, 0.01), (0.05, 0.05, 0.02))      # a wall that stands 1 mm inside a 28 mm item
+box_obj("base_c002.obj", (-0.05, -0.05, 0.01), (-0.0145, 0.05, 0.02))   # a wall half a millimetre clear of it
+(pk / "base.urdf").write_text('<robot name="x"><link name="base">' + "".join(
+    f'<collision><origin xyz="0 0 0"/><geometry><mesh filename="meshes/base_c00{k}.obj"/></geometry></collision>' for k in range(3)) + "</link></robot>", encoding="utf-8")
+import numpy as np  # noqa: E402
+
+mod = {"pose": np.eye(4), "bodies": {"base": {"points": np.zeros((1, 3)), "support": None}}, "joints": {}, "home": {}, "zero": {}}
+rep = {"bodies": {"base": {"frame_origin_world_m": [0.0, 0.0, 0.0]}}, "seats": [{"id": "S01", "passed": True}]}
+spots = {"S01": {"on": None, "module": "M01", "item": "I01", "x": 0.0, "y": 0.0, "z": 0.01}}
+kinds = {"I01": {"shape": "cylinder", "size_mm": [28, 60]}}
+tight, looked = SY.seat_room(TMP / "proj", [{"id": "M01", "package": "pkg"}], {"M01": mod}, {"M01": rep}, spots, kinds, {})
+check("system: a collision piece that reaches into the place of an item on its seat is found, with how deep and at which height; a piece "
+      "that stays clear of it is not", looked == 1 and len(tight) == 1 and tight[0]["seat"] == "S01" and tight[0]["body"] == "base"
+      and 0.9 <= tight[0]["depth_mm"] <= 1.1 and tight[0]["to_mm"] <= 10.0, tight)
+check("system: a piece the item only comes within half a millimetre of does not keep it out",
+      SY.seat_room(TMP / "proj", [{"id": "M01", "package": "pkg"}], {"M01": mod}, {"M01": rep}, {"S01": {**spots["S01"], "x": -0.0007}}, kinds, {})[0] == [])
+old = SY.seat_room(TMP / "proj", [{"id": "M01", "package": "pkg"}], {"M01": mod}, {"M01": {"bodies": rep["bodies"]}}, {"S01": {**spots["S01"], "x": -0.0007}}, kinds, {})[0]
+check("system: a package whose report does not say what its build did at the seats was built by a tool that did not keep them free: the "
+      "module is listed with those seats, so that it is built again", [(x["module"], x["unkept"], x["body"]) for x in old] == [("M01", ["S01"], None)], old)
+
+# ---- how long a joint move takes in the replay
+import math  # noqa: E402
+
+share, sec = SY.move_time(112.0, 1.047, 1.047, True)
+check("replay: a move takes the time its joint needs at its speed limit when it is eased in and out; a turn without ends that needs longer "
+      "than LONG_S is shown for LONG_S at that speed (its peak is the limit, not over it), and the row keeps what share of it was shown",
+      sec == SY.LONG_S and abs(share - SY.LONG_S / (math.pi / 2 * 112.0 / 1.047)) < 1e-12 and abs(math.pi / 2 * 112.0 * share / sec - 1.047) < 1e-9
+      and SY.move_time(0.3, 0.3, 0.3, False) == (1.0, math.pi / 2) and SY.move_time(0.001, 0.3, 0.3, False) == (1.0, 0.5)
+      and SY.move_time(1.0, None, None, True) == (1.0, SY.MOVE_S), (share, sec))
+slow = SY.move_time(10.0, 0.1, 0.1, False)
+check("replay: a long slide, or a long turn of a joint with ends, is not cut and not squeezed: it takes the time it needs",
+      slow[0] == 1.0 and abs(slow[1] - math.pi / 2 * 100.0) < 1e-9 and SY.move_time(40.0, 1.0, None, False) == (1.0, 40.0), slow)
+
+# ---- the CADs of the modules together (2_cad/integrate.py, with real STEP files written by 2_cad/cadkit.py)
+sys.path.insert(0, str(TOOL.parent / "2_cad"))
+import cadkit as CK  # noqa: E402
+
+tp = TMP / "together"
+
+
+def module(folder, parts, routes=None):
+    md = tp / folder / "gpt"
+    (md / "logs").mkdir(parents=True)
+    (md / "work").mkdir()
+    RI.write_json(md / "logs" / "session.json", {"step": f"{folder}.step"})
+    m = CK.Module(folder)
+    for name, shape in parts:
+        m.add(name, shape)
+    m.save(md / f"{folder}_revised.step")
+    if routes is not None:
+        RI.write_json(md / "work" / "trace.json", {"routes": routes})
+    return md
+
+
+module("M01_a", [("plate", CK.box(200, 200, 10)), ("post", CK.box(20, 20, 100, at=(180, 90, 10)))], [{"connection": "C01", "kind": "power"}])
+module("M02_b", [("plate", CK.box(200, 200, 10)), ("arm", CK.box(120, 20, 20, at=(-100, 90, 50)))], [])
+docT = {"model": "gpt", "modules": [{"id": "M01", "folder": "M01_a"}, {"id": "M02", "folder": "M02_b"}, {"id": "M03", "folder": None}]}
+dT = {"connections": [{"id": "C01", "kind": "power", "from": {"module": "M01", "port": "out"}, "to": {"module": "M02", "port": "in"}}]}
+
+
+def together(x2):
+    rows = [{"id": "M01", "pose": SY.spot(0.0, 0.0, 0.0)}, {"id": "M02", "pose": SY.spot(x2, 0.0, 0.0)}, {"id": "M03", "pose": SY.spot(1.0, 0.0, 0.0)}]
+    checks = [{"id": "S01", "check": "other"}]
+    SY.together_checks(tp, dT, docT, rows, {"M01": "+Z", "M02": "+Z"}, checks)
+    return {c["check"]: c for c in checks[1:]}, checks
+
+
+(tp / "system").mkdir()
+near, all_near = together(0.25)  # the arm of M02 reaches 50 mm back into the post of M01
+far, _ = together(0.40)
+check("system: the CADs of the modules are set together at their places: a solid of one module that shares volume with a solid of another is "
+      "found with the two parts and the module to look at; a connection of the concept that one of its two modules does not draw is found with "
+      "that module; the checks are numbered on after the ones before them",
+      near["solids_clear"]["status"] == "fail" and near["solids_clear"]["modules"] == ["M01", "M02"] and near["solids_clear"]["select"] == {"module": "M01"}
+      and {near["solids_clear"]["overlaps"][0][k] for k in ("a", "b")} == {"post", "arm"}
+      and near["connection_ends"]["status"] == "fail" and near["connection_ends"]["redo"] == ["M02"] and near["connection_ends"]["select"] == {"module": "M02"}
+      and near["connection_ends"]["connection"] == "C01" and [c["id"] for c in all_near[1:]] == ["S02", "S03"]
+      and RI.read_json(tp / "system" / "integration.json")["schema"] == "cadtwin.integration.v1", near)
+check("system: moved apart the same two CADs are clear; a module without a CAD of its own is left out",
+      far["solids_clear"]["status"] == "pass" and far["solids_clear"]["select"] is None
+      and [m["id"] for m in RI.read_json(tp / "system" / "integration_spec.json")["modules"]] == ["M01", "M02"], far)
+
+print(json.dumps({"passed": sum(ok), "total": len(ok)}))
+if all(ok):
+    shutil.rmtree(TMP, ignore_errors=True)
+else:
+    print(f"fixture kept: {TMP}")
+sys.exit(0 if all(ok) else 1)

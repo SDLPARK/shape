@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+/build/
+/dist/
+*.egg-info/
+
+# local to one machine
+.runtime/
+flow/paths.json
+flow/.run.lock*
+flow/.model_locks/
+flow/PAUSE.json
+
+# reference CAD library: the STEP files are large and are distributed apart from the repository
+2_cad/library/components/
+2_cad/library/devices/
+
+# robots: the makers' files are fetched, not kept in the repository (ROBOTS.md and robot.json are)
+robots/*/*/

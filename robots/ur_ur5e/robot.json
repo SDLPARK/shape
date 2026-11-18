@@ -1,0 +1,64 @@
+{
+ "id": "ur_ur5e",
+ "maker": "Universal Robots",
+ "model": "UR5e",
+ "kind": "arm",
+ "dof": 6,
+ "reach_mm": 850,
+ "payload_kg": 5,
+ "mass_kg": 20.6,
+ "repeatability_mm": 0.03,
+ "base": {
+  "shape": "round",
+  "size_mm": [
+   149
+  ],
+  "bolts": "4 x Ø 8.4 on Ø 132 (drawing); manual: four 8.8 strength, 8.5 mm bolts and four M8 mounting holes"
+ },
+ "files": {
+  "urdf": "urdf/urdf/ur.urdf.xacro",
+  "meshes": "urdf/meshes/ur5e",
+  "cad": null,
+  "usd": "UniversalRobots/ur5e/ur5e.usd"
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/UniversalRobots/Universal_Robots_ROS2_Description",
+   "commit": "0eb1a861f7772fceb38510d90fa2f98ec668070c",
+   "path": "urdf, config/ur5e, meshes/ur5e",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf",
+   "fields": [
+    "dof",
+    "reach_mm",
+    "payload_kg",
+    "mass_kg",
+    "repeatability_mm",
+    "base"
+   ]
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.universal-robots.com/manuals/EN/HTML/SW5_20/Content/prod-usr-man/complianceUR5e/H_g5_sections/mechanical_interface_g5/mounting_descrip.htm",
+   "fields": [
+    "base"
+   ]
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots_manipulator.html"
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://www.universal-robots.com/download/mechanical-e-series/ur5eur7e/robot-step-file-ur5eur7e-e-series/",
+   "login": true
+  }
+ ],
+ "notes": "The files are xacro and were not expanded here: expand urdf/ur.urdf.xacro with ur_type:=ur5e while this urdf folder is visible as the ROS package ur_description (the xacro reads the four yaml files in config/ur5e). The mass is the datasheet's weight including cable, no tool is included and no CAD file is stored.",
+ "kinematics": null
+}

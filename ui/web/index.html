@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SDLForge</title>
+<link rel="stylesheet" href="/web/app.css">
+</head><body>
+<header id="top">
+  <div class="brand">SDLForge</div>
+  <select id="project" aria-label="Project"></select>
+  <button id="new" class="ghost" title="New project">New</button>
+  <span class="grow"></span>
+  <button id="job" class="ghost" hidden></button>
+  <span id="totals" class="sub"></span>
+</header>
+<nav id="rail" aria-label="Stages"></nav>
+<main id="view"></main>
+<aside id="log" hidden><header><b id="log-title">Log</b><span class="grow"></span><button id="stop" class="ghost">Stop</button>
+  <button id="log-close" class="ghost" aria-label="Close">×</button></header><pre id="log-text"></pre></aside>
+<dialog id="dialog"></dialog>
+<script src="/vendor/three.min.js"></script>
+<script src="/vendor/OrbitControls.js"></script>
+<script src="/web/scene3d.js"></script>
+<script src="/web/app.js"></script>
+<script src="/web/requirements.js"></script>
+<script src="/web/options.js"></script>
+<script src="/web/problems.js"></script>
+<script src="/web/views3d.js"></script>
+<script src="/web/sim.js"></script>
+</body></html>

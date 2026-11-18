@@ -1,0 +1,401 @@
+"""Stage 1 and stage 2 checks of concept v4, without agents: times and repeats of operations, the clearance and the
+item stacks, and the components a robot asset brings along. The fixture is a temporary folder.
+
+    python -I flow/tests/test_v4_concept.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+import contextlib
+import copy
+import importlib.util
+import json
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOL))
+import run as FLOW  # noqa: E402
+
+TMP = Path(tempfile.mkdtemp(prefix="cadtwin_v4_test_")).resolve()
+ok = []
+
+
+def check(name, cond, extra=""):
+    ok.append(bool(cond))
+    print(("PASS " if cond else "FAIL ") + name + (f"  [{extra}]" if extra and not cond else ""))
+
+
+@contextlib.contextmanager
+def quiet():
+    """The STEP writer prints from C: its output goes nowhere."""
+    sys.stdout.flush()
+    keep, null = os.dup(1), os.open(os.devnull, os.O_WRONLY)
+    os.dup2(null, 1)
+    try:
+        yield
+    finally:
+        os.dup2(keep, 1)
+        os.close(keep)
+        os.close(null)
+
+
+CT = FLOW.concept_tool()
+BASE = {"schema": "cadtwin.concept.v3", "requirements": [{"id": "R01", "text": "treat every jar and soak them", "group": "workflow", "level": "must"}],
+        "modules": [
+            {"id": "M01", "name": "station", "kind": "new", "needs_cad": True, "requirements": ["R01"], "purpose": "Treats jars.",
+             "principle": "A lift and a clamp.", "components": [{"id": "C01", "name": "plate", "role": "carries the jars", "source": "make"}],
+             "sequence": ["the lift carries a jar"], "motions": [{"name": "lift", "type": "prismatic", "range": "0.1 m"}, {"name": "clamp", "type": "prismatic", "range": "5 mm"}],
+             "input_state": "closed jar", "output_state": "closed jar", "requires": [{"id": "M01-R01", "text": "holds two jars", "from": ["R01"]}],
+             "size_m": [0.4, 0.3, 0.3], "place": {"x": 0.2, "y": 0.15, "yaw_deg": 0}, "power_w": 40, "cost": {"low": 1, "high": 2},
+             "seats": [{"id": "S01", "name": "tray", "item": "I01", "x": 0.05, "y": 0.05, "z": 0.02, "grid": [2, 1], "pitch_mm": [50, 0], "filled": True},
+                       {"id": "S02", "name": "work place", "item": "I01", "x": 0.25, "y": 0.15, "z": 0.02},
+                       {"id": "S03", "name": "lid holder", "item": "I02", "x": 0.25, "y": 0.15, "z": 0.15}]},
+            {"id": "M02", "name": "arm", "kind": "existing", "needs_cad": False, "requirements": [], "size_m": [0.2, 0.2, 0.3],
+             "place": {"x": 0.7, "y": 0.2, "yaw_deg": 0}, "power_w": 100, "cost": {"excluded": True}}],
+        "items": [{"id": "I01", "name": "jar", "shape": "cylinder", "size_mm": [30, 50],
+                   "seats": [{"id": "S20", "name": "lid on the jar", "item": "I02", "at_mm": [0, 0, 45], "filled": True}]},
+                  {"id": "I02", "name": "lid", "shape": "cylinder", "size_mm": [32, 10]}],
+        "batch": {"item": "I01", "count": 2, "ends": [{"item": "I01", "seat": "S01"}, {"item": "I02", "seat": "S20"}]},
+        "links": [], "space": {"outline_m": [[0, 0], [1, 0], [1, 0.5], [0, 0.5]], "height_m": 0.5},
+        "workflow": [{"n": 1, "text": "treat every jar", "requirement": "R01", "module": "M01", "per": "sample"},
+                     {"n": 2, "text": "soak them until they are done", "requirement": "R01", "module": "M01", "per": "batch"}],
+        "operations": [
+            {"id": "O01", "step": 1, "kind": "transfer", "item": "I01", "from": "S01", "to": "S02", "by": "M01", "motions": ["lift"], "text": "to the work place"},
+            {"id": "O02", "step": 1, "kind": "transfer", "item": "I02", "from": "S20", "to": "S03", "by": "M01", "motions": ["clamp"], "text": "the lid comes off"},
+            {"id": "O03", "step": 1, "kind": "act", "module": "M01", "motions": [], "item": "I01", "from": "S02", "text": "it is treated for 30 s"},
+            {"id": "O04", "step": 1, "kind": "transfer", "item": "I02", "from": "S03", "to": "S20", "by": "M01", "motions": ["clamp"], "text": "the lid goes back on"},
+            {"id": "O05", "step": 1, "kind": "transfer", "item": "I01", "from": "S02", "to": "S01", "by": "M01", "motions": ["lift"], "text": "back to the tray"},
+            {"id": "O06", "step": 2, "kind": "act", "module": "M01", "motions": ["lift"], "text": "they soak for 10 min"},
+            {"id": "O07", "step": 2, "kind": "act", "module": "M01", "motions": [], "text": "after 60 s a camera looks; if one is not done, again, at most 4 times"}]}
+
+
+def design(change=None, v4=True):
+    d = copy.deepcopy(BASE)
+    if v4:
+        ops = {o["id"]: o for o in d["operations"]}
+        d["schema"] = "cadtwin.concept.v4"
+        ops["O03"].update(seconds=30, basis="estimate")
+        ops["O06"].update(seconds=600, basis="source")
+        ops["O07"].update(wait_s=60)
+        d["repeats"] = [{"id": "X01", "operations": ["O06", "O07"], "until": "every jar is done", "decided_by": "O07", "max": 4, "expect": 2, "else": "fail"},
+                        {"id": "X02", "operations": ["O03"], "until": "the jar weighs enough", "decided_by": "O03", "max": 3}]
+        d["clearances"] = {"passing_mm": 3.0, "basis": "estimate", "why": "tolerance of the jar height"}
+    if change:
+        change(d)
+    return CT.check(d)
+
+
+def first(d):
+    return d["checks"][0]["status"], d["checks"][0]["reason"]
+
+
+# ---- an old design (v3): nothing changes but what the checker now adds
+d3 = design(v4=False)
+r3 = d3["process"]["rows"]
+check("v3 is still read: the same rows as before (one per operation and sample), no loop, no time; the checker adds the default "
+      "clearance, the stated times (none) and the loops (none)",
+      first(d3)[0] == "pass" and d3["schema"] == "cadtwin.concept.v3" and len(r3) == 12
+      and [(r["n"], r["sample"], r["operation"]) for r in r3[:6]] == [(1, 1, "O01"), (2, 1, "O02"), (3, 1, "O03"), (4, 1, "O04"), (5, 1, "O05"), (6, 2, "O01")]
+      and all(r["status"] == "pass" for r in r3) and not any(k in r for r in r3 for k in ("loop", "round", "decides", "seconds", "wait_s"))
+      and d3["process"]["loops"] == [] and d3["process"]["stopped"] is None and all(e["ok"] for e in d3["process"]["end"])
+      and d3["clearances"] == {"passing_mm": 2.0, "basis": "default"} and d3["totals"]["time_s"] == {"stated": 0, "worst": 0}
+      and not any("repeat" in c["reason"] or "state a time" in c["reason"] for c in d3["checks"])
+      and "wait (s)" not in CT.system(d3) and "Fixed duration" not in CT.description(d3, d3["modules"][0]), (first(d3), len(r3), d3["totals"]))
+
+# ---- times and repeats
+d4 = design()
+r4, lp = d4["process"]["rows"], {x["id"]: x for x in d4["process"]["loops"]}
+check("v4: an operation carries its seconds and its wait into its rows; a repeat is played the rounds the design expects (1 when it names "
+      "none), every row with its loop and round, the row that decides with the outcome, marked as assumed",
+      first(d4)[0] == "pass" and len(r4) == 14 and [r["n"] for r in r4] == list(range(1, 15))
+      and [(r["operation"], r["sample"], r.get("loop"), r.get("round"), r.get("seconds"), r.get("wait_s")) for r in r4[2:3] + r4[10:]] == [
+          ("O03", 1, "X02", 1, 30, None), ("O06", None, "X01", 1, 600, None), ("O07", None, "X01", 1, None, 60),
+          ("O06", None, "X01", 2, 600, None), ("O07", None, "X01", 2, None, 60)]
+      and [(r["n"], r["decides"]) for r in r4 if r.get("decides") and r["loop"] == "X01"] == [
+          (12, {"loop": "X01", "met": False, "assumed": True}), (14, {"loop": "X01", "met": True, "assumed": True})]
+      and lp["X01"] == {"id": "X01", "operations": ["O06", "O07"], "until": "every jar is done", "decided_by": "O07", "max": 4, "expect": 2, "played": 2, "met": True}
+      and lp["X02"]["expect"] == 1 and lp["X02"]["played"] == 1 and d4["process"]["stopped"] is None
+      and all(r["status"] == "pass" for r in r4) and all(e["ok"] for e in d4["process"]["end"]), [(r["n"], r["operation"], r.get("loop"), r.get("round")) for r in r4])
+w1, w3, wn, w9 = (CT.walk(d4, o) for o in ({"X01": 1}, {"X01": 3, "X02": 2}, {"X01": "never"}, {"X01": 9}))
+check("walk with outcomes: the rounds until the condition is met, per repeat; row numbers stay consecutive; a repeat inside the steps "
+      "done per sample is played for every sample",
+      len(w1["rows"]) == 12 and w1["loops"][0]["played"] == 1 and len(w3["rows"]) == 10 + 2 + 6
+      and [r["n"] for r in w3["rows"]] == list(range(1, 19)) and [(r["sample"], r["round"]) for r in w3["rows"] if r.get("loop") == "X02"] == [(1, 1), (1, 2), (2, 1), (2, 2)]
+      and [r["decides"]["met"] for r in w3["rows"] if r.get("decides") and r["loop"] == "X01"] == [False, False, True]
+      and w3["stopped"] is None and all(e["ok"] for e in w3["end"]), ([len(w["rows"]) for w in (w1, w3)], w3["loops"]))
+check("walk: a condition that is never met, or not within the limit, is played up to the limit; the last round decides no, the batch "
+      "stops there and no later row is written",
+      all(len(w["rows"]) == 10 + 8 and w["stopped"] == {"loop": "X01", "row": 18, "why": "not met after 4 rounds: every jar is done"}
+          and [r["decides"]["met"] for r in w["rows"] if r.get("decides") and r["loop"] == "X01"] == [False] * 4
+          and w["loops"][0]["played"] == 4 and w["loops"][0]["met"] is False for w in (wn, w9)), (wn["stopped"], len(wn["rows"])))
+ws = CT.walk(d4, {"X02": "never"})
+check("walk: a repeat that fails for the first sample stops the batch before the second sample and before the later steps",
+      len(ws["rows"]) == 2 + 3 and ws["stopped"]["loop"] == "X02" and ws["stopped"]["row"] == 5 and not all(e["ok"] for e in ws["end"])
+      and [x["played"] for x in ws["loops"]] == [0, 3], ws["stopped"])
+tm = [c for c in d4["checks"] if "state a time" in c["reason"]]
+check("stage 1: the stated times are added up for a normal batch and for every repeat at its limit; only stated times, the moves are not timed",
+      d4["totals"]["time_s"] == {"stated": 2 * 30 + 2 * 660, "worst": 2 * 3 * 30 + 4 * 660}
+      and len(tm) == 1 and tm[0]["kind"] == "sum" and tm[0]["status"] == "pass" and "3 of 7 operations" in tm[0]["reason"], (d4["totals"], tm))
+rp = [c for c in d4["checks"] if c["reason"].startswith("repeat X")]
+dm = design(lambda d: d["repeats"].append({"id": "X03", "operations": ["O01"], "until": "it stands right", "decided_by": "O01", "max": 2}))
+bad = [c for c in dm["checks"] if c["reason"].startswith("repeat X03")]
+check("stage 1: every repeat has a check of kind process: each round up to the limit must start from where the round before ended (a "
+      "move that does not come back cannot be done again)",
+      [(c["kind"], c["status"]) for c in rp] == [("process", "pass")] * 2 and "at most 4 rounds, 2 expected" in rp[0]["reason"]
+      and len(bad) == 1 and bad[0]["status"] == "fail" and "round 2 cannot be carried out" in bad[0]["reason"] and dm["status"] == "conditional", (rp, bad))
+
+
+def wrong(change):
+    d = design(change)
+    return first(d)[0] == "fail" and first(d)[1]
+
+
+check("stage 1: a repeat names operations that follow each other in one pass, the one of them that decides, and a limit; a time is a "
+      "number of seconds; a clearance is a number with its basis; each is a format error otherwise, never a guess from the words",
+      "must follow each other" in (wrong(lambda d: d["repeats"][0].update(operations=["O07", "O06"])) or "")
+      and "must follow each other" in (wrong(lambda d: d["repeats"][0].update(operations=["O05", "O06"], decided_by="O06")) or "")
+      and "repeat X01: needs" in (wrong(lambda d: d["repeats"][0].update(decided_by="O01")) or "")
+      and "repeat X01: needs" in (wrong(lambda d: d["repeats"][0].update(expect=5)) or "")
+      and "repeat X01: needs" in (wrong(lambda d: d["repeats"][0].update(max=0)) or "")
+      and "one repeat only" in (wrong(lambda d: d["repeats"][1].update(operations=["O06"], decided_by="O06")) or "")
+      and "seconds and wait_s" in (wrong(lambda d: d["operations"][5].update(seconds="10 min")) or "")
+      and "clearances needs" in (wrong(lambda d: d.update(clearances={"passing_mm": "2 mm"})) or "")
+      and first(design(lambda d: d["operations"][6].update(text="after 90 s the camera looks")))[0] == "pass")
+t1, s4 = CT.description(d4, d4["modules"][0]), CT.system(d4)
+check("stage 1 writes the times and the repeats into the description of the module and into system.md",
+      "they soak for 10 min Fixed duration: 600 s. Part of repeat X01." in t1 and "Fixed wait before it acts: 60 s. Part of repeat X01." in t1
+      and 'repeat X01: O06, O07 are done again, in this order, until "every jar is done" (O07 decides), at most 4 rounds in all.' in t1
+      and "explain the steps of each of these operations once" in t1
+      and "| wait (s) | takes (s) | repeat |" in s4 and "|  | 600 | X01 |" in s4 and "| 60 |  | X01 |" in s4
+      and "at most 4 rounds, 2 expected; if it is still not met the batch stops as failed" in s4
+      and "Stated times of one normal batch: 1380 s of fixed durations and waits, 2820 s with every repeat at its limit." in s4, t1[-1500:])
+
+# ---- the clearance, and an item with what stands on it
+st = d4["process"]["seats"]
+check("stage 1: a seat on whose item another item stands at some moment of the batch carries the height of both and what stands there; "
+      "a seat the item only stands on alone does not",
+      st["S01.1"]["stack_mm"] == 55.0 and st["S01.1"]["riders"] == [{"item": "I02", "shape": "cylinder", "size_mm": [32, 10], "at_mm": [0, 0, 45]}]
+      and st["S02"]["stack_mm"] == 55.0 and "stack_mm" not in st["S03"] and "stack_mm" not in st["S20.1"]
+      and "stack_mm" not in design(lambda d: d["items"][0]["seats"][0].update(filled=False), v4=False)["process"]["seats"]["S01.1"], st["S01.1"])
+low = design(lambda d: (d["modules"][0].update(size_m=[0.4, 0.3, 0.072]), d["modules"][0]["seats"][2].update(z=0.05)))
+flat = design(lambda d: (d["modules"][0].update(size_m=[0.4, 0.3, 0.072]), d["modules"][0]["seats"][2].update(z=0.05),
+                         d["items"][0]["seats"][0].update(at_mm=[0, 0, 40])))
+check("stage 1: the envelope of a module holds the item on a seat with what stands on it",
+      any(c["status"] == "fail" and "the item with what stands on it stands from 0.02 to 0.075 m" in c["reason"] for c in low["checks"])
+      and not any("out of the envelope" in c["reason"] for c in flat["checks"]), [c["reason"] for c in low["checks"] if c["kind"] == "geometry"])
+check("stage 1 writes the clearance and the height of the stack into the description of a module with seats, and the clearance into system.md",
+      "Clearance: a moving part that passes an item it does not hold, or what stands on that item, stays at least 3 mm from it." in t1
+      and "at some moment of the batch I02 stands on it: together they are 55 mm high" in t1
+      and "A moving part stays 3 mm from an item it passes and does not hold (estimate: tolerance of the jar height)." in s4
+      and "Clearance:" not in CT.description(d4, d4["modules"][1])
+      and "stays at least 2 mm from it" in CT.description(d3, d3["modules"][0]), t1[:200])
+so, (op, loops) = FLOW.seats_of(d4, "M01"), FLOW.times_of(d4, "M01")
+check("stage 2 gets them: every seat of the module with the clearance, and with the stack and what stands on the item where there is one; "
+      "every operation with its times and its repeat, and the repeats",
+      so[0] == {"id": "S01.1", "item": "I01", "shape": "cylinder", "size_mm": [30, 50], "at_mm": [50.0, 50.0, 20.0], "stack_mm": 55.0,
+                "riders": [{"item": "I02", "shape": "cylinder", "size_mm": [32, 10], "at_mm": [0, 0, 45]}], "clearance_mm": 3.0, "fit_mm": 1.0}
+      and so[3] == {"id": "S03", "item": "I02", "shape": "cylinder", "size_mm": [32, 10], "at_mm": [250.0, 150.0, 150.0], "clearance_mm": 3.0,
+                    "fit_mm": 1.0}
+      and [(o["id"], o.get("seconds"), o.get("wait_s"), o.get("repeat")) for o in op[2:3] + op[5:]] == [("O03", 30, None, "X02"), ("O06", 600, None, "X01"), ("O07", None, 60, "X01")]
+      and "seconds" not in op[0] and "repeat" not in op[0]
+      and loops == [{"id": "X01", "operations": ["O06", "O07"], "until": "every jar is done", "decided_by": "O07", "max": 4, "expect": 2},
+                    {"id": "X02", "operations": ["O03"], "until": "the jar weighs enough", "decided_by": "O03", "max": 3, "expect": None}]
+      and FLOW.times_of(d3, "M01")[1] == [] and "clearance_mm" in FLOW.seats_of(d3, "M01")[0] and "stack_mm" in FLOW.seats_of(d3, "M01")[0], (so[0], loops))
+d5 = copy.deepcopy(d4)
+d5["clearances"]["placing_mm"] = 1.5
+check("the placing allowance: how far off an item may be when it is put into a place. Stated, it goes to the seats of stage 2 and into the "
+      "description; not stated, 1 mm applies and the description stays as it was; it is never 0",
+      CT.placing(d5) == 1.5 and CT.placing(d4) == CT.PLACING_MM == 1.0 and FLOW.seats_of(d5, "M01")[0]["fit_mm"] == 1.5
+      and "Placing allowance: an item is put into its place up to 1.5 mm off." in CT.description(d5, d5["modules"][0])
+      and "Placing allowance" not in t1
+      and "placing_mm is a number of mm above 0" in (wrong(lambda d: d["clearances"].update(placing_mm=0)) or "")
+      and first(design(lambda d: d["clearances"].update(placing_mm=0.5)))[0] == "pass", CT.description(d5, d5["modules"][0])[-600:])
+
+# ---- components that come with the robot asset of a module
+home = TMP / "concept"
+rb = home / "reference" / "robots" / "r1"
+(rb / "m").mkdir(parents=True)
+for name in ("l1.stl", "g.stl"):
+    (rb / "m" / name).write_text("solid", encoding="utf-8")
+(rb / "robot.json").write_text(json.dumps({
+    "id": "r1", "files": {"usd": "Maker/r1.usd"}, "tools": [{"name": "Grip 1", "usd": "Maker/grip1.usd"}],
+    "kinematics": {"base": "b", "joints": [{"name": "j1", "type": "revolute", "parent": "b", "child": "l1"}], "meshes": {"l1": {"file": "m/l1.stl"}},
+                   "usd": {"links": {"l1": "l1", "g": "g"}},
+                   "tool": {"name": "Grip 1", "mount": {"parent": "l1", "child": "g"}, "joints": [{"name": "drive", "type": "prismatic", "parent": "g", "child": "f"}],
+                            "meshes": {"g": {"file": "m/g.stl"}}}}}), encoding="utf-8")
+KNOWN = {"r1": {"name": "Maker Arm 1", "reach_mm": 900, "tools": []}}
+
+
+def asset(change=None, folder=home):
+    d = copy.deepcopy(BASE)
+    d["schema"] = "cadtwin.concept.v4"
+    d["modules"][1].update(asset={"robot": "r1", "at": {"x": 0.7, "y": 0.2, "z": 0.0}}, needs_cad=True, components=[
+        {"id": "C01", "name": "arm", "source": "existing", "provided_by": {"robot": "r1", "part": "arm"}},
+        {"id": "C02", "name": "gripper", "source": "existing", "provided_by": {"robot": "r1", "part": "tool", "tool": "Grip 1"}},
+        {"id": "C03", "name": "base plate", "source": "make"}])
+    if change:
+        change(d["modules"][1])
+    d = CT.check(d, KNOWN, folder)
+    return d, next((c for c in d["checks"] if c["module"] == "M02" and c["reason"].startswith("C01 arm:")), None)
+
+
+da, ca = asset()
+check("stage 1: a component that names the robot asset of its module is looked up in that robot's files: the arm, and a tool with its "
+      "joints, its meshes and its mount; the checker writes what it found and marks the component as verified",
+      ca["kind"] == "record" and ca["status"] == "pass" and "C01 arm: the arm is part of r1: 1 joints and 1 link meshes in its kinematics, the mesh files are there" in ca["reason"]
+      and "C02 gripper: the tool Grip 1 is part of r1: 1 joints and 1 link meshes in its kinematics, mounted on l1, the mesh files are there, the arm's USD "
+          "names 1 of its 1 links, USD Maker/grip1.usd is not in this folder" in ca["reason"]
+      and [c["provided_by"]["verified"] for c in da["modules"][1]["components"][:2]] == [True, True], ca)
+check("stage 1: a tool the robot does not list, another robot than the module's asset, a mesh file that is missing or a robot without its "
+      "file fail the check, and the component is not verified",
+      all(c["status"] == "fail" and why in c["reason"] and d["modules"][1]["components"][1]["provided_by"]["verified"] is False for (d, c), why in (
+          (asset(lambda m: m["components"][1]["provided_by"].update(tool="Grip 9")), "r1 lists no tool named Grip 9 (it lists: Grip 1)"),
+          (asset(lambda m: m["components"][1]["provided_by"].update(robot="r2")), "it names r2, but the module's asset is r1"),
+          (asset(folder=None), "robots/r1/robot.json is not here")))
+      and (rb / "m" / "g.stl").unlink() is None and asset()[1]["status"] == "fail" and "1 of 1 mesh files of the tool Grip 1 are missing" in asset()[1]["reason"]
+      and "provided_by needs robot" in first(asset(lambda m: m["components"][1].update(provided_by={"robot": "r1", "part": "hand"}))[0])[1])
+(rb / "m" / "g.stl").write_text("solid", encoding="utf-8")
+dl, cl = asset(lambda m: m["components"].append({"id": "C04", "name": "camera", "source": "existing"}))
+check("stage 1: an existing component of a module with a robot asset that names no link is listed (unknown: nothing is guessed from its "
+      "name); a module without an asset is not asked",
+      cl["status"] == "unknown" and "not linked to the asset r1: C04" in cl["reason"]
+      and not any("not linked to the asset" in c["reason"] for c in design(lambda d: d["modules"][0]["components"].append({"id": "C09", "name": "old pump", "source": "existing"}))["checks"]), cl)
+ta = CT.description(da, da["modules"][1])
+check("stage 1 tells stage 2 which components come with the robot: they are not drawn",
+      "C01 (arm) comes with it (the arm itself): no part of the CAD is drawn for it. C02 (gripper) comes with it (its tool Grip 1): no part of the CAD is drawn for it." in ta
+      and "- C02 gripper:  [existing, part of r1, not drawn]" in ta and "- C03 base plate:  [make]" in ta, ta[:900])
+
+# ---- stage 2: the explanation against the times and the repeats, and the components of the asset
+CC = importlib.util.spec_from_file_location("check_cad", FLOW.REPO / "2_cad" / "check_cad.py")
+cc = importlib.util.module_from_spec(CC)
+CC.loader.exec_module(cc)
+con = {"motions": ["shake"], "connections": [], "components": ["C03"],
+       "components_from_asset": [{"id": "C02", "name": "gripper", "robot": "r1", "part": "tool", "tool": "Grip 1"}],
+       "operations": [{"id": "O03", "kind": "act", "motions": [], "text": "treat", "seconds": 30},
+                      {"id": "O06", "kind": "act", "motions": ["shake"], "text": "soak", "seconds": 600, "repeat": "X01"},
+                      {"id": "O07", "kind": "act", "motions": [], "text": "look", "wait_s": 60, "repeat": "X01"}]}
+
+
+def trace(steps, parts=({"id": "P01", "name": "plate", "component": "C03"},)):
+    return {"parts": list(parts), "explain": {"summary": "It shakes.", "steps": steps, "motions": [{"name": "shake", "type": "orbit", "parts": ["P01"]}]}}
+
+
+twice = cc.told(trace([{"n": 1, "operation": "O03", "seconds": 20}, {"n": 2, "operation": "O06", "motion": "shake", "seconds": 600},
+                       {"n": 3, "operation": "O07", "seconds": 60}, {"n": 4, "operation": "O07"}, {"n": 5, "operation": "O06", "motion": "shake", "seconds": 600},
+                       {"n": 6, "operation": "O07", "seconds": 60}]), ["plate"], con)
+once = cc.told(trace([{"n": 1, "operation": "O03", "seconds": 30}, {"n": 2, "operation": "O06", "motion": "shake", "seconds": 600},
+                      {"n": 3, "operation": "O07", "seconds": 60}, {"n": 4, "operation": "O07"}]), ["plate"], con)
+check("stage 2 check: the steps of an operation state the time the concept fixes for it (its duration and its wait), and an operation of a "
+      "repeat is explained once: a second round written as further steps is listed",
+      twice["steps_time_mismatch"] == [{"operation": "O03", "concept_seconds": 30, "steps_seconds": 20}, {"operation": "O06", "concept_seconds": 600, "steps_seconds": 1200},
+                                       {"operation": "O07", "concept_seconds": 60, "steps_seconds": 120}]
+      and twice["steps_repeated"] == [{"repeat": "X01", "operation": "O06", "steps": [2, 5]}, {"repeat": "X01", "operation": "O07", "steps": [3, 4, 6]}]
+      and once["steps_time_mismatch"] == [] and once["steps_repeated"] == [], (twice["steps_time_mismatch"], twice["steps_repeated"]))
+jaw = [{"n": k + 1, "operation": "O06", "motion": "jaw", "to": v} for k, v in enumerate((5, 0, 5))]
+check("stage 2 check: one pass that comes back to a place it was at (open, close, open) is not a second round; the same run of moves twice is",
+      cc.rounds(jaw, con["operations"]) == [] and cc.rounds(jaw + [{"n": 4, "operation": "O06", "motion": "jaw", "to": 0}], con["operations"]) == [
+          {"repeat": "X01", "operation": "O06", "steps": [1, 2, 3, 4]}] and cc.rounds(jaw[:1] * 2, con["operations"][:1]) == [])
+check("stage 2 check: a component that comes with the robot asset is listed apart and is not missed; without that link it is",
+      once["components_without_part"] == [] and once["components_from_asset"] == ["C02"]
+      and cc.told(trace([]), ["plate"], {**con, "components": ["C02", "C03"], "components_from_asset": []})["components_without_part"] == ["C02"]
+      and cc.told(trace([], parts=[{"id": "P01", "name": "plate"}]), ["plate"], con)["components_without_part"] == ["C03"], once)
+
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox  # noqa: E402
+from OCP.gp import gp_Pnt  # noqa: E402
+from OCP.STEPCAFControl import STEPCAFControl_Writer  # noqa: E402
+from OCP.STEPControl import STEPControl_AsIs  # noqa: E402
+from OCP.TCollection import TCollection_ExtendedString  # noqa: E402
+from OCP.TDataStd import TDataStd_Name  # noqa: E402
+from OCP.TDocStd import TDocStd_Document  # noqa: E402
+from OCP.XCAFDoc import XCAFDoc_DocumentTool  # noqa: E402
+
+cad = TMP / "cad"
+cad.mkdir()
+doc = TDocStd_Document(TCollection_ExtendedString("t"))
+shapes = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
+BOXES = {"base": (0, 0, 0, 200, 100, 10),      # both items stand on it
+         "guard": (30, 30, 66, 40, 40, 5),     # stays 1 mm over the lid on the first jar
+         "slide": (66, 40, 20, 20, 20, 20),    # moves; 1 mm beside the first jar
+         "plate": (40, 40, 61, 20, 20, 3),     # stays in the room of the lid
+         "post": (166, 40, 10, 10, 20, 30)}    # stays 1 mm beside the second jar
+for nm, (x, y, z, w, dp, h) in BOXES.items():
+    TDataStd_Name.Set_s(shapes.AddShape(BRepPrimAPI_MakeBox(gp_Pnt(x, y, z), w, dp, h).Shape(), False), TCollection_ExtendedString(nm))
+wr = STEPCAFControl_Writer()
+with quiet():
+    wr.Transfer(doc, STEPControl_AsIs)
+    wr.Write(str(cad / "m.step"))
+(cad / "trace.json").write_text(json.dumps({"schema": "cadtwin.trace.v3", "module": "M01", "parts": [
+    {"id": f"P{k:02d}", "name": nm, "source": "make", "requirements": ["M01-R01"]} for k, nm in enumerate(BOXES, 1)],
+    "explain": {"summary": "A slide passes the jar.", "steps": [{"n": 1, "text": "it slides", "motion": "slide", "to": 10}],
+                "motions": [{"name": "slide", "type": "prismatic", "parts": ["P03"], "axis": [1, 0, 0], "range": [0, 10], "unit": "mm"}]}}), encoding="utf-8")
+SEATS = [{"id": "S01", "item": "I01", "shape": "cylinder", "size_mm": [30, 50], "at_mm": [50, 50, 10], "stack_mm": 55.0,
+          "riders": [{"item": "I02", "shape": "cylinder", "size_mm": [32, 10], "at_mm": [0, 0, 45]}], "clearance_mm": 2.0},
+         {"id": "S02", "item": "I01", "shape": "cylinder", "size_mm": [30, 50], "at_mm": [150, 50, 10]}]
+o1 = cc.check(cad / "m.step", cad / "trace.json", None, SEATS)
+check("stage 2 check: an item stands on its seat with what stands on it: a part in the room of either is listed (with the item it is in the "
+      "way of), and a part that stays, touches neither and is nearer than the clearance is listed; a part a motion moves is left to the "
+      "system level, and a seat without a clearance is not looked at",
+      o1["seats_blocked"] == [{"seat": "S01", "part": "plate", "volume_mm3": 1200.0, "rider": "I02"}] and o1["seats_unsupported"] == []
+      and o1["seats_tight"] == [{"seat": "S01", "part": "guard", "gap_mm": 1.0, "clearance_mm": 2.0, "rider": "I02"}]
+      and any("nearer to an item on its seat than the clearance" in p for p in o1["problems"]) and any("each seat:" in x for x in o1["scope"]),
+      (o1.get("seats_blocked"), o1.get("seats_tight")))
+o2 = cc.check(cad / "m.step", cad / "trace.json", None, SEATS, {"clearance_mm": 2.0, "motions": [], "connections": [], "components": [], "operations": []})
+o3 = cc.check(cad / "m.step", None, None, SEATS)
+check("stage 2 check: the clearance may come with the concept for every seat; without a trace nothing says which parts stay, and none is listed",
+      [(x["seat"], x["part"], x["gap_mm"]) for x in o2["seats_tight"]] == [("S01", "guard", 1.0), ("S02", "post", 1.0)]
+      and o3["seats_tight"] == [] and o3["seats_blocked"] == o1["seats_blocked"], (o2.get("seats_tight"), o3.get("seats_tight")))
+
+
+def fitted(seats, fits=None):
+    t = json.loads((cad / "trace.json").read_text(encoding="utf-8"))
+    f = cad / "trace_fit.json"
+    f.write_text(json.dumps({**t, **({"fits": fits} if fits is not None else {})}), encoding="utf-8")
+    return cc.check(cad / "m.step", f, None, seats)
+
+
+WIDE = [{**s, "fit_mm": 2.0} for s in SEATS]
+o4 = fitted(WIDE)
+o5 = fitted(WIDE, [{"seat": "S01", "parts": ["P01"], "closes": []}, {"seat": "S02", "parts": ["P01", "P05"], "closes": []}])
+o6 = fitted(WIDE, [{"seat": "S01", "parts": ["P01", "P03"], "closes": ["slide"]}, {"seat": "S02", "parts": ["P01"]}])
+check("stage 2 check: a place leaves its item the placing allowance on every side, from that far above its bottom: a part that stays "
+      "nearer beside the item is listed, since nothing puts an item down exactly; what the item stands on is not; a seat the record says "
+      "nothing about is listed",
+      [(x["seat"], x["part"], x["fit_mm"]) for x in o4["seats_snug"]] == [("S02", "post", 2.0)] and o4["seats_without_fit"] == ["S01", "S02"]
+      and any("less room beside it than the placing allowance" in p for p in o4["problems"])
+      and [r for r in o4["criteria"] if r["id"] == "layout"][0]["found"].get("seats_snug") == 1, o4.get("seats_snug"))
+check("stage 2 check: without a word of the record every part a motion moves may stand nearer; once `fits` names the motions that close on "
+      "the item (jaws, a clamp), only their parts may: a part that moves with the item, or past it, leaves it its room like any other",
+      [(x["seat"], x["part"]) for x in o5["seats_snug"]] == [("S01", "slide"), ("S02", "post")] and o5["seats_without_fit"] == []
+      and [(x["seat"], x["part"]) for x in o6["seats_snug"]] == [("S02", "post")] and o6["seats_without_fit"] == [], (o5.get("seats_snug"), o6.get("seats_snug")))
+check("stage 2 check: a seat that states no allowance gets 1 mm, the same number stage 1 takes when the design states none; a part exactly "
+      "that far off is not listed, and without a trace nothing says which parts stay",
+      cc.FIT_MM == CT.PLACING_MM and o1["seats_snug"] == [] and o1["seats_without_fit"] == ["S01", "S02"]
+      and o3["seats_snug"] == [] and "seats_without_fit" not in o3
+      and [(x["seat"], x["part"]) for x in fitted([{**s, "fit_mm": 1.5} for s in SEATS])["seats_snug"]] == [("S02", "post")], o1.get("seats_snug"))
+
+# ---- a module that stands outside the space
+def away(d, **more):
+    m = d["modules"][1]
+    m.pop("place")
+    m.pop("size_m")
+    m.update(outside="on the floor next to the bench", **more)
+
+
+def space_check(d):
+    return next((c["status"], c["reason"]) for c in d["checks"] if c["kind"] == "geometry")
+
+
+lost = space_check(design(lambda d: [d["modules"][1].pop("place"), d["modules"][1].pop("size_m")]))
+out = space_check(design(away))
+check("stage 1: a module the request puts somewhere else says so (outside) and has no place: the checks of the space leave it out and "
+      "say that; without that word a module without a place leaves them open; with a place or with a CAD to draw it is an error",
+      lost == ("unknown", "M02 has no size_m or place") and out[0] == "pass" and out[1].endswith("M02 stands outside the space and is not checked here")
+      and "outside says in words" in str(wrong(lambda d: d["modules"][1].update(outside="next to the bench")))
+      and "outside says in words" in str(wrong(lambda d: away(d, needs_cad=True))), (lost, out))
+
+print(json.dumps({"passed": sum(ok), "total": len(ok)}))
+if all(ok):
+    shutil.rmtree(TMP, ignore_errors=True)
+else:
+    print(f"fixture kept: {TMP}")
+sys.exit(0 if all(ok) else 1)

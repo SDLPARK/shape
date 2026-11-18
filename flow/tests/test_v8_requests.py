@@ -1,0 +1,142 @@
+"""What the CAD of one module asks of another (flow/change_requests.py), without agents and without a kernel: a request
+of a record is open until the connection of the concept, the module that is asked and the module that asks have all
+followed; one of them alone does not answer it; a module that is not named keeps what it has. The fixture is a
+temporary folder.
+
+    python -I flow/tests/test_v8_requests.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+import copy
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOL))
+import change_requests as REQ  # noqa: E402
+import run_interview as RI  # noqa: E402
+
+TMP = Path(tempfile.mkdtemp(prefix="cadtwin_requests_test_")).resolve()
+ok = []
+
+
+def check(name, cond, extra=""):
+    ok.append(bool(cond))
+    print(("PASS " if cond else "FAIL ") + name + (f"  [{extra}]" if extra and not cond else ""))
+
+
+p = TMP / "proj"
+doc = {"model": "opus", "modules": [{"id": i, "folder": f"modules/{i}_x"} for i in ("M01", "M03", "M05")] + [{"id": "M09", "folder": None}]}
+W09 = {"id": "W09", "kind": "air", "from": {"module": "M05", "port": "valve station 1"}, "to": {"module": "M03", "port": "hood cylinder"}}
+design = {"connections": [W09, {"id": "W01", "kind": "power", "from": {"module": "M05", "port": "X2"}, "to": {"module": "M01", "port": "terminal"}}]}
+Q = {"id": "Q01", "of": "M05", "connection": "W09", "what": "a second 5/2 valve and two more 4 mm tubes for the door cylinder", "why": "the hood door has its own cylinder",
+     "part": "P49", "caution": "K06"}
+traces = {"M01": {"routes": [{"connection": "W01", "kind": "power"}]}, "M03": {"routes": [{"connection": "W09", "kind": "air"}], "requests": [Q]},
+          "M05": {"routes": [{"connection": "W01", "kind": "power"}, {"connection": "W09", "kind": "air"}]}}
+
+
+N = iter(range(10 ** 6))
+
+
+def write(cad=None):
+    RI.write_json(p / "concept" / "design.json", design)
+    for i, t in traces.items():
+        md = p / "modules" / f"{i}_x" / "opus"
+        (md / "work").mkdir(parents=True, exist_ok=True)
+        (md / "logs").mkdir(exist_ok=True)
+        RI.write_json(md / "logs" / "session.json", {"step": f"{i}.step"})
+        RI.write_json(md / "work" / "trace.json", t)
+        if not (md / f"{i}_revised.step").exists() or i in (cad or ()):
+            (md / f"{i}_revised.step").write_text(f"{i} {next(N)}", encoding="utf-8")
+
+
+def state(checks=None):
+    return REQ.ledger(p, design, REQ.records(p, doc), checks)
+
+
+(p / "concept").mkdir(parents=True)
+write()
+m01 = RI.sha256(p / "modules" / "M01_x" / "opus" / "M01_revised.step")
+r = state()[0]
+check("a request of a record is kept with what stood when it was first seen, and is open", r["key"] == "M03:Q01" and r["status"] == "open"
+      and r["seen"]["between"] == ["W09"] and set(r["seen"]["cad"]) == {"M03", "M05"} and r["now"] == {"concept": False, "of": False, "from": False, "of_changed": False}
+      and "still has connection W09 as it was" in r["reason"] and RI.read_json(p / REQ.FILE)["schema"] == REQ.SCHEMA, r)
+out = [{"id": "S01", "check": "connection_ends", "status": "pass", "connection": "W09", "modules": ["M05", "M03"]}]
+REQ.checks(p, design, doc, out)
+c = out[-1]
+pr = REQ.problem(c)
+check("it is a failed check of the system level that names the two modules only, and goes back to the concept first",
+      c["check"] == "change_request" and c["status"] == "fail" and c["modules"] == ["M03", "M05"] and c["request"] == "M03:Q01" and "redo" not in c
+      and "M01" not in str(c) and pr["back"] == ("concept", None) and [a[:2] for a in pr["also"]] == [("cad", "M03"), ("cad", "M05")], (c, pr))
+sig = re.search(r"def add\(found_at, kind, severity, reason, (.*?)\):", (TOOL / "system.py").read_text(encoding="utf-8"), re.S).group(1)
+check("the problem list takes it as it is given (the names REQ.problem returns are arguments of its `add`)",
+      all(re.search(rf"\b{k}\b", sig) for k in pr) and "**REQ.problem(c)" in (TOOL / "system.py").read_text(encoding="utf-8"), sig)
+t = REQ.todos(p)
+check("what was accepted is to be looked at again: a todo of the concept that names the request", len(t) == 1 and t[0]["kind"] == "review"
+      and t[0]["stage"] == "concept" and t[0]["module"] is None and t[0]["request"] == "M03:Q01", t)
+
+# ---- one side only: the module that is asked changes its CAD on its own
+traces["M05"]["routes"].append({"connection": "W09", "kind": "air", "name": "door valve tubes"})
+write(cad=["M05"])
+r = state()[0]
+check("the asked module changed alone: still open, and it is said that this alone does not answer it", r["status"] == "open" and r["now"]["of_changed"]
+      and not r["now"]["of"] and "on its own" in r["reason"], r)
+
+# ---- the concept alone
+was = copy.deepcopy(design)
+W09["to"]["port"] = "hood cylinder and door cylinder"
+W09["note"] = "two valves, four tubes"
+write()
+(p / REQ.FILE).unlink()  # as if the request were first seen before M05 changed
+design_now, design["connections"][0] = copy.deepcopy(design), was["connections"][0]
+write()
+state()
+design.update(design_now)
+write()
+r = state()[0]
+out = []
+REQ.checks(p, design, doc, out)
+check("the connection of the concept changed and the asked module did not: open, the asked module is what has to follow",
+      r["status"] == "open" and r["now"] == {"concept": True, "of": False, "from": True, "of_changed": False} and r["answer"] == "W09"
+      and out[-1]["redo"] == ["M05"] and REQ.problem(out[-1])["back"] == ("cad", "M05") and REQ.todos(p)[0]["stage"] == "cad" and REQ.todos(p)[0]["module"] == "M05", (r, out))
+
+# ---- the concept and both modules
+write(cad=["M05"])
+r = state()[0]
+out = [{"id": "S01", "check": "connection_ends", "status": "pass", "connection": "W09", "modules": ["M05", "M03"]}]
+REQ.checks(p, design, doc, out)
+fails = [{"id": "S01", "check": "connection_ends", "status": "pass", "connection": "W09"}, {"id": "S02", "check": "connection_kind", "status": "fail", "connection": "W09"}]
+check("the concept, the asked module and the asking module have followed: ready; closed when the check of that connection passes with the CADs together",
+      r["status"] == "ready" and out[-1]["status"] == "pass" and state(fails)[0]["status"] == "ready" and len(REQ.todos(p)) == 1
+      and state(out[:1])[0]["status"] == "closed" and state()[0]["status"] == "closed", (r, out[-1]))
+check("a module no request names keeps what it has: its CAD and its record are as they were, and no todo names it",
+      RI.sha256(p / "modules" / "M01_x" / "opus" / "M01_revised.step") == m01 and REQ.todos(p) == [] and all("M01" not in str(x.get("modules")) for x in out[1:]))
+
+# ---- a request that needs a new connection; one that cannot be read; one that left its record
+traces["M03"]["requests"] = [Q, {"id": "Q02", "of": "M01", "connection": None, "what": "a 24 V outlet for the door switch", "why": "the switch is new"},
+                             {"id": "Q03", "of": "M77", "what": "something"}, {"id": "Q04", "of": "M05", "connection": "W99", "what": "x"}]
+write()
+rows = {x["key"]: x for x in state(out[:1])}
+check("a request without a connection is open until a new connection joins the two modules; a request that names no module or no connection of the "
+      "design is said to be unreadable, and stays open", rows["M03:Q02"]["status"] == "open" and "no new connection between M03 and M01" in rows["M03:Q02"]["reason"]
+      and "cannot be read" in rows["M03:Q03"]["reason"] and "no connection W99" in rows["M03:Q04"]["reason"] and rows["M03:Q01"]["status"] == "closed", rows)
+design["connections"].append({"id": "W17", "kind": "power", "from": {"module": "M01", "port": "X3"}, "to": {"module": "M03", "port": "door switch"}})
+traces["M03"]["routes"].append({"connection": "W17", "kind": "power"})
+write()
+half = {x["key"]: x for x in state()}["M03:Q02"]
+traces["M01"]["routes"].append({"connection": "W17", "kind": "power"})
+write(cad=["M01"])
+full = {x["key"]: x for x in state()}["M03:Q02"]
+check("the new connection is found as its answer; with the asking module alone it is open, with both it is ready",
+      half["answer"] == "W17" and half["status"] == "open" and "M01 has not followed" in half["reason"] and full["status"] == "ready", (half, full))
+traces["M03"]["requests"] = [Q]
+write()
+rows = {x["key"]: x for x in state()}
+check("a request that left its record is withdrawn and stays in the ledger; a closed one stays closed between two runs of the system",
+      rows["M03:Q02"]["status"] == "withdrawn" and rows["M03:Q03"]["status"] == "withdrawn" and rows["M03:Q01"]["status"] == "closed", rows)
+write(cad=["M05"])
+again = state()[0]
+check("a closed request whose module changed again is not closed any more until the system has looked at the connection again",
+      again["status"] == "ready" and state(out[:1])[0]["status"] == "closed", again)
+
+print(f"\n{sum(ok)}/{len(ok)} passed   (fixture: {TMP})")
+sys.exit(0 if all(ok) else 1)

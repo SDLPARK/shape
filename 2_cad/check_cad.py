@@ -1,0 +1,739 @@
+"""Geometry check of one STEP assembly, for the agent while it draws and for the tool afterwards. Needs OCP.
+
+    python check_cad.py model.step [trace.json] [--envelope W,D,H[,X,Y]] [--seats seats.json] [--concept concept.json] [--json out.json]
+
+It reports what can be read off the drawn pose: solids that are not valid, solids that overlap, parts that touch
+nothing, part names used twice, with a trace file parts and requirements the trace leaves out, and with --envelope
+parts that reach out of the room the module may fill (mm: width, depth, height and the centre of its footprint; the
+up axis is read from cad_revisions.json next to the trace, else +Z). With --seats (a list of {id, shape, size_mm,
+at_mm}: an item that is not drawn, standing upright with the centre of its bottom at at_mm, +Z up; `riders` [{item,
+shape, size_mm, at_mm}]: what stands on it at some moment, at_mm from the centre of its bottom; `clearance_mm`; `fit_mm`) it sets
+each item on its seat with what stands on it and reports seats where a part is in their place, seats with nothing
+under or around the item, parts no motion moves that are nearer to them than the clearance without touching, and
+parts no motion moves that stand beside the item nearer than the placing allowance (`fit_mm`: how far off the item
+may be when it is put there; 1 mm when the seat gives none): nothing puts an item down exactly, so such a place
+cannot be loaded. With a trace it lists the seats `fits` says nothing about (`fits`: [{seat, parts, closes, room_mm,
+lead_in_mm, how}], what carries, locates or holds the item there; `closes` names the motions that close parts on the
+item and open them again, as jaws and clamps do: only their parts may stand nearer than the allowance).
+With a trace it also reads what the trace says beyond the parts: a bought part without its maker, number and page, a
+route (cable, hose) that names a part the CAD does not have, and for every motion of `explain.motions` (parts, axis,
+point_mm, range in mm or deg from the drawn pose, all in the coordinates of the STEP file) it moves those parts to the
+ends and the middle of the range and reports where they then overlap a part that stays, or leave the envelope. With
+--concept (`{"motions": [names], "connections": [ids], "operations": [{id, seconds, wait_s, repeat, ...}], "components":
+[ids], "components_from_asset": [{id, ...}]}`, what stage 1 gave the module) it lists the motions the trace does not
+explain, the connections no route carries, the operations no step of the explanation carries out, the steps that move
+a part without a target, the components no part belongs to (one that comes with the module's robot asset is listed
+apart and not missed), the operations whose steps do not state the time the concept fixes for them (seconds + wait_s),
+and the operations of a repeat that the explanation carries out more than once. When the concept carries `safety`
+([{id, text}], the safety notes of the description) it lists the notes that the record does not answer (`safety` of the
+trace: {note, parts or caution, how}) and a missing statement of `access` ({assembly, maintenance}). When it carries `ways`
+([{id, name, principle}], the ways of working the concept chose for the module) it lists those that no parts of the record
+carry out (`ways` of the trace: {id, parts, how}). `criteria` rolls the
+findings up under what a review of an embodiment design asks (function, motion, layout, interfaces, drive, safety, access,
+simplification), and `detail_scope` says what the CAD covers and what it leaves to a manufacturing design. It reads `openings` (a way through the module that must be free: {id, what, from_mm, to_mm, diameter_mm,
+closed_by}) and lists those a solid blocks, and `margins` (a requirement with a number: {requirement, what, needs, has,
+unit, sense "at_least" | "at_most"}) and lists those the design falls short of. `motion_checks` says for every motion
+what was looked at; a motion that could not be looked at is listed under `not_checked`, never counted as free.
+`scope` says what the check covers. It says nothing about strength or fabrication.
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+from collections import Counter
+from pathlib import Path
+
+TOUCH_MM = 0.5  # two solids closer than this count as touching
+FIT_MM = 1.0  # how far off an item may be when it is put into its place, when the seat does not say: the room the place leaves beside it
+POSES, TURN = 5, 12  # a motion is looked at at 5 places of its range; a rotation without ends or an orbit at 12 of one turn
+SCOPE = ["as drawn: every pair of solids for overlap, every part for contact with another, every part against the module's envelope",
+         f"each motion alone, the other parts as drawn, at {POSES} places of its range (both ends and between; a rotation without ends "
+         f"and an orbit at {TURN} places of one turn); a motion named in `with` moves with the one it names",
+         "each opening: points along its line and on a ring around it against every solid that does not close it",
+         "each margin: the number the design reaches against the number the requirement needs, as the trace states them",
+         "each seat: the item with what stands on it at some moment of the batch, as drawn, against every solid; a part no motion moves "
+         "that is nearer to them than the clearance without touching them. How near a moving part passes an item is not looked at here: "
+         "the system level knows which body holds which item when, and checks it there",
+         "each seat: the item wider by the placing allowance on every side, from that far above its bottom up, against every part no "
+         "motion moves: a place that leaves the item less room cannot be loaded by what puts the item there. The lead-in at the mouth "
+         "of a place and how wide jaws open are stated in `fits`, not measured",
+         "not looked at: the places between those of a motion, two motions away from the drawn pose at once, a motion of type other, "
+         "cables and hoses that bend, strength, the tolerances of made parts and how a part is made"]
+MODELS = ("official", "generated", "library", "designed")  # where the shape of a part comes from
+OVERLAP_MM3, OVERLAP_SHARE = 1.0, 0.005  # an overlap counts above both: 1 mm3 and 0.5 % of the smaller solid
+UP = {"+Z": ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "-Z": ((1, 0, 0), (0, -1, 0), (0, 0, -1)),
+      "+Y": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "-Y": ((1, 0, 0), (0, 0, 1), (0, -1, 0)),
+      "+X": ((0, 0, -1), (0, 1, 0), (1, 0, 0)), "-X": ((0, 0, 1), (0, 1, 0), (-1, 0, 0))}
+
+
+def outside(boxes: list, env: list, up: str = "+Z", room: list | None = None) -> tuple[list, list]:
+    """(room, parts that reach out of it). boxes: (part name, (x0, y0, z0, x1, y1, z1)) in mm. The room is W x D x H:
+    with X, Y and a CAD drawn around that point it stands there on z = 0 (the coordinates of the space), otherwise it
+    is centred on the CAD and stands on its lowest point. A room that is given is taken as it is."""
+    m = UP.get(up, UP["+Z"])
+    turned = []
+    for name, b in boxes:
+        c = [[sum(m[r][k] * b[k + 3 * i] for k in range(3)) for r in range(3)] for i in (0, 1)]
+        turned.append((name, [min(c[0][k], c[1][k]) for k in range(3)] + [max(c[0][k], c[1][k]) for k in range(3)]))
+    lo, hi = [min(b[k] for _, b in turned) for k in range(3)], [max(b[k + 3] for _, b in turned) for k in range(3)]
+    w, d, h = env[:3]
+    x, y, z = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]
+    if len(env) >= 5 and abs(x - env[3]) <= w / 2 and abs(y - env[4]) <= d / 2:
+        x, y, z = env[3], env[4], 0.0
+    room = room or [x - w / 2, y - d / 2, z, x + w / 2, y + d / 2, z + h]
+    out = {}
+    for name, b in turned:
+        over = [room[k] - b[k] for k in range(3)] + [b[k + 3] - room[k + 3] for k in range(3)]
+        for side, v in zip(("-x", "-y", "-z", "+x", "+y", "+z"), over, strict=True):
+            if v > TOUCH_MM:
+                out.setdefault(name, {})[side] = max(round(v, 1), out.get(name, {}).get(side, 0))
+    return [round(v, 1) for v in room], [{"part": k, "by_mm": v} for k, v in sorted(out.items())]
+
+
+def load(path: Path):
+    """[(part name, located shape)] of the leaves of the assembly, or None when the file cannot be read."""
+    from OCP.IFSelect import IFSelect_RetDone
+    from OCP.STEPCAFControl import STEPCAFControl_Reader
+    from OCP.TCollection import TCollection_ExtendedString
+    from OCP.TDataStd import TDataStd_Name
+    from OCP.TDF import TDF_Label, TDF_LabelSequence
+    from OCP.TDocStd import TDocStd_Document
+    from OCP.TopLoc import TopLoc_Location
+    from OCP.XCAFDoc import XCAFDoc_DocumentTool
+
+    def name_of(label) -> str:
+        attr = TDataStd_Name()
+        return attr.Get().ToExtString() if label.FindAttribute(TDataStd_Name.GetID_s(), attr) else ""
+
+    doc = TDocStd_Document(TCollection_ExtendedString("check"))
+    reader = STEPCAFControl_Reader()
+    reader.SetNameMode(True)
+    if reader.ReadFile(str(path)) != IFSelect_RetDone or not reader.Transfer(doc):
+        return None
+    tool = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
+    leaves = []
+
+    def walk(label, loc) -> None:
+        ref = TDF_Label()
+        target = ref if tool.IsReference_s(label) and tool.GetReferredShape_s(label, ref) else label
+        here = loc.Multiplied(tool.GetLocation_s(label)) if tool.IsReference_s(label) else loc
+        if tool.IsAssembly_s(target):
+            kids = TDF_LabelSequence()
+            tool.GetComponents_s(target, kids)
+            for i in range(1, kids.Length() + 1):
+                walk(kids.Value(i), here)
+        else:
+            shape = tool.GetShape_s(target)
+            if not shape.IsNull():
+                leaves.append((name_of(target) or name_of(label), shape.Moved(here)))
+
+    free = TDF_LabelSequence()
+    tool.GetFreeShapes(free)
+    for i in range(1, free.Length() + 1):
+        walk(free.Value(i), TopLoc_Location())
+    return leaves
+
+
+def told(t: dict, names: list, concept: dict | None) -> dict:
+    """What the trace says beyond the list of parts: bought parts, routes and the explanation."""
+    parts = [p for p in t.get("parts") or [] if isinstance(p, dict)]
+    ids = {p.get("id") for p in parts}
+    out = {"bought_without_source": sorted(p.get("name") or "" for p in parts if p.get("source") == "buy" and not (
+        p.get("maker") and (p.get("part_number") or p.get("product")) and p.get("url") and p.get("model") in MODELS)),
+        "official_without_terms": sorted(p.get("name") or "" for p in parts if p.get("model") == "official" and not p.get("terms")),
+        "generated_without_confirmed_size": sorted(p.get("name") or "" for p in parts if p.get("model") == "generated" and not p.get("confirmed"))}
+    routes = [r for r in t.get("routes") or [] if isinstance(r, dict)]
+    out["routes"] = len(routes)
+    out["routes_with_unknown_end"] = sorted(str(r.get("id")) for r in routes if any(
+        not isinstance(r.get(k), dict) or not r[k].get("port") or (r[k].get("part") not in ids and not r[k].get("module")) for k in ("from", "to"))
+        or (r.get("part") and r["part"] not in ids))
+    ex = t.get("explain") if isinstance(t.get("explain"), dict) else {}
+    out["explanation_missing"] = [] if ex.get("summary") and ex.get("steps") else ["explain needs summary and steps"]
+    moves = [m for m in ex.get("motions") or [] if isinstance(m, dict)]
+    out["motions_with_unknown_part"] = sorted(str(m.get("name")) for m in moves if not m.get("parts") or any(i not in ids for i in m["parts"]))
+    out["made_parts_simplified"] = sorted(p.get("name") or "" for p in parts if p.get("source") == "make" and str(p.get("simplified") or "").strip())
+    if concept:
+        out["motions_not_explained"] = sorted(set(concept.get("motions") or []) - {m.get("name") for m in moves})
+        out["connections_without_route"] = sorted(set(concept.get("connections") or []) - {r.get("connection") for r in routes})
+        steps = [s for s in ex.get("steps") or [] if isinstance(s, dict)]
+        ops = [o for o in concept.get("operations") or [] if isinstance(o, dict) and o.get("id")]
+        if ops:  # the work stage 1 gave the module: each operation has its steps, and a step that moves says how far
+            ranged = {m.get("name"): as_drawn(m).get("range") for m in moves if m.get("type") in ("prismatic", "revolute")}
+            done = {s.get("operation") for s in steps}
+            out["operations_without_step"] = sorted(o["id"] for o in ops if o["id"] not in done)
+            out["steps_of_unknown_operation"] = sorted(str(s.get("n")) for s in steps if s.get("operation") and s["operation"] not in {o["id"] for o in ops})
+            to = {id(s): s["to_cad"] if "to_cad" in s else s.get("to") for s in steps}  # as the agent wrote it (mm, deg)
+            out["steps_without_target"] = sorted(str(s.get("n")) for s in steps if s.get("motion") in ranged and not (
+                isinstance(to[id(s)], (int, float)) and not isinstance(to[id(s)], bool)))
+            out["steps_out_of_range"] = sorted(str(s.get("n")) for s in steps if s.get("motion") in ranged and isinstance(to[id(s)], (int, float))
+                                               and isinstance(ranged[s["motion"]], list) and len(ranged[s["motion"]]) == 2
+                                               and not min(ranged[s["motion"]]) - 1e-6 <= to[id(s)] <= max(ranged[s["motion"]]) + 1e-6)
+            timed = {o["id"]: (o.get("seconds") or 0) + (o.get("wait_s") or 0) for o in ops if number(o.get("seconds")) or number(o.get("wait_s"))}
+            said = {i: sum(s["seconds"] for s in steps if s.get("operation") == i and number(s.get("seconds"))) for i in timed}
+            out["steps_time_mismatch"] = [{"operation": i, "concept_seconds": timed[i], "steps_seconds": said[i]}
+                                          for i in sorted(timed) if abs(said[i] - timed[i]) > 0.5]
+            out["steps_repeated"] = rounds(steps, ops)
+            # others hand items to this module: a motion that only steps without an operation move is never played, so what it moves stays as drawn
+            out["motions_never_played"] = sorted({str(s["motion"]) for s in steps if s.get("motion") and not s.get("operation")}
+                                                 - {str(s.get("motion")) for s in steps if s.get("operation")}) if concept.get("handovers") else []
+        given = {c.get("id") for c in concept.get("components_from_asset") or [] if isinstance(c, dict)}
+        if concept.get("components") or given:
+            out["components_without_part"] = sorted(set(concept.get("components") or []) - {p.get("component") for p in parts} - given)
+            out["components_from_asset"] = sorted(given)
+        if "safety" in concept:  # a module designed against the review criteria: its safety notes and the access to it
+            said = {x.get("note"): x for x in t.get("safety") or [] if isinstance(x, dict)}
+            marks = {c.get("id") for c in t.get("cautions") or [] if isinstance(c, dict)} - {None}
+            out["safety_not_answered"] = sorted(str(n.get("id")) for n in concept["safety"] or [] if isinstance(n, dict) and not (
+                (said.get(n.get("id"), {}).get("parts") and all(i in ids for i in said[n["id"]]["parts"])) or said.get(n.get("id"), {}).get("caution") in marks))
+            ac = t.get("access") if isinstance(t.get("access"), dict) else {}
+            out["access_not_stated"] = [] if str(ac.get("assembly") or "").strip() and isinstance(ac.get("maintenance"), list) else [
+                "access needs assembly (how it is put together) and maintenance (what must be reached later, and how)"]
+        if concept.get("ways"):  # the ways of working the concept chose for this module: each is carried out by parts
+            done = {x.get("id"): x for x in t.get("ways") or [] if isinstance(x, dict)}
+            out["ways_not_answered"] = sorted(str(w.get("id")) for w in concept["ways"] if isinstance(w, dict) and not (
+                done.get(w.get("id"), {}).get("parts") and all(i in ids for i in done[w["id"]]["parts"])))
+    return out
+
+
+CRITERIA = (  # what a review of an embodiment design asks, and the findings of this check that speak to each: (fails), (leaves open)
+    ("function", "every operation, component and requirement of the description is carried out by parts of the CAD, and the numbers it needs are reached",
+     ("operations_without_step", "steps_of_unknown_operation", "components_without_part", "unresolved_requirements", "parts_without_requirement",
+      "openings_blocked", "margins_short", "steps_time_mismatch", "steps_repeated", "explanation_missing", "ways_not_answered"),
+     ("openings_unreadable", "margins_unreadable")),
+    ("motion", "every motion of the description is explained, with its parts, its range and where each step leaves it, and meets no part that stays",
+     ("motions_not_explained", "motions_with_unknown_part", "steps_without_target", "steps_out_of_range", "motion_overlaps"), ("motions_not_checked", "motions_never_played")),
+    ("layout", "the parts are valid solids that touch and do not overlap, stay in the envelope in every position, and leave the items their room and clearance",
+     ("invalid", "without_solid", "overlaps", "touching_nothing", "outside_envelope", "motion_outside_envelope", "seats_blocked", "seats_unsupported",
+      "seats_tight", "seats_snug", "seats_without_fit"), ()),
+    ("interfaces", "every line to another module has its route and its ports", ("connections_without_route", "routes_with_unknown_end"), ()),
+    ("drive", "every powered motion states what drives it, with force or torque, speed and where the numbers come from", (), ("motions_without_drive",)),
+    ("safety", "every safety note of the description is answered by parts or by a caution (stated, not verified)", ("safety_not_answered",), ()),
+    ("access", "how the module is put together and what must be reached later is stated; no tool looks at it", ("access_not_stated",), ()),
+    ("simplification", "what is drawn simpler than it is built is declared, bought parts name their source, and the record lists the parts of the CAD",
+     ("made_parts_simplified", "bought_without_source", "official_without_terms", "generated_without_confirmed_size", "parts_missing_in_trace",
+      "trace_parts_not_in_cad", "names_used_twice"), ()),
+)
+NOT_DETAILED = ["tolerance classes of made parts", "surface finish and treatment", "manufacturing drawings", "fasteners with their sizes and torques",
+                "assembly and inspection instructions", "strength and stiffness"]
+
+
+def review(out: dict, t: dict | None) -> tuple[list, dict]:
+    """The findings of the check under the criteria of an embodiment review, one row each, and what the CAD covers as a
+    detailed CAD for review and simulation and what it leaves to a manufacturing design. A criterion fails when a finding
+    under it is a problem, is open when the check could not decide one, and is only `stated` when no tool looks at it."""
+    t = t if isinstance(t, dict) else {}
+    parts = [p for p in t.get("parts") or [] if isinstance(p, dict)]
+    moves = [as_drawn(m) for m in (t.get("explain") or {}).get("motions") or [] if isinstance(m, dict)] if isinstance(t.get("explain"), dict) else []
+    bare = sorted(str(m.get("name")) for m in moves if m.get("type") != "other" and not m.get("with") and not (
+        isinstance(m.get("drive"), dict) and m["drive"].get("basis") in ("source", "estimate")))
+    found = {**out, "motions_without_drive": bare}
+    rows = []
+    for key, asks, fails, opens in CRITERIA:
+        seen = [k for k in (*fails, *opens) if k in found]
+        bad, soft = {k: found[k] for k in fails if found.get(k)}, {k: found[k] for k in opens if found.get(k)}
+        state = "fail" if bad else "unknown" if soft or not seen else "stated" if key in ("safety", "access") else "pass"
+        rows.append({"id": key, "asks": asks, "status": state, "found": {k: len(v) for k, v in {**bad, **soft}.items()},
+                     **({"note": "not looked at: the record of the CAD or the description does not carry what this needs"} if not seen else
+                        {"note": f"without a stated drive: {', '.join(bare)} (a motion moved by hand has none)"} if key == "drive" and bare else {})})
+    made = [p for p in parts if p.get("source") == "make"]
+    scope = {"covered": [f"the shape of every part that carries a function ({len(parts)} parts)",
+                         f"interfaces: {len(t.get('routes') or [])} routes with their ports, {len(t.get('openings') or [])} openings, the mounting faces "
+                         "and holes of the bought parts as their pages give them",
+                         f"a bill of materials ({sum(p.get('source') == 'buy' for p in parts)} bought parts with maker and number, {len(made)} made parts)",
+                         f"material and way of making for {sum(bool(p.get('material') and p.get('method')) for p in made)} of {len(made)} made parts"],
+             "not_covered": NOT_DETAILED,
+             "note": "a detailed CAD for review and simulation, not a design released for manufacture"}
+    return rows, scope
+
+
+def number(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def rounds(steps: list, ops: list) -> list:
+    """The operations of a repeat that the explanation carries out more than once: their steps come back after a step of
+    another operation, or their moves are one run of moves twice or more. The repeat is the concept's: its operations
+    are explained once. [{repeat, operation, steps}]."""
+    out = []
+    for o in ops:
+        at = [k for k, s in enumerate(steps) if s.get("operation") == o["id"]] if o.get("repeat") else []
+        moves = [(steps[k].get("motion"), steps[k].get("to_cad", steps[k].get("to"))) for k in at if steps[k].get("motion")]
+        back = any(steps[k].get("operation") not in (None, o["id"]) for a, b in zip(at, at[1:], strict=False) for k in range(a + 1, b))
+        again = any(len(moves) % n == 0 and moves == moves[:n] * (len(moves) // n) for n in range(1, len(moves) // 2 + 1))
+        if back or again:
+            out.append({"repeat": o["repeat"], "operation": o["id"], "steps": [steps[k].get("n") for k in at]})
+    return out
+
+
+def as_drawn(m) -> dict:
+    """A motion with its axis, point, range and unit as the agent gave them, in the coordinates of the STEP file. The
+    tool rewrites a trace for the viewer and keeps those four under `cad`; the parts, the name and the type stay outside."""
+    return {**m, **(m.get("cad") or {})} if isinstance(m, dict) else {}
+
+
+def num3(v) -> bool:
+    return isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v)
+
+
+def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -> tuple[list, list, list]:
+    """Each motion of the trace alone, the other parts as drawn, at POSES places of its range (a rotation without ends
+    at TURN places of one turn, an orbit at TURN places of its circle): (overlaps with the parts that stay, parts out
+    of the room, what was looked at). A motion that names another in `with` moves with it over the same share of its
+    range. The third list has one row per motion: `checked` with the places and the number of solids moved, or
+    `not_checked` with the reason; a motion none of whose parts is in the CAD is never a pass."""
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
+    from OCP.BRepBndLib import BRepBndLib
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+    from OCP.BRepGProp import BRepGProp
+    from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
+    from OCP.GProp import GProp_GProps
+
+    name_of = {p.get("id"): p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)}
+    motions = [as_drawn(m) for m in (t.get("explain") or {}).get("motions") or [] if isinstance(m, dict)]
+    hits, out, looked = [], [], []
+
+    def shares(m) -> tuple[list, str | None]:
+        """The places of a motion as (share of its range, transform); else why it cannot be looked at."""
+        ax, rng, kind = m.get("axis"), m.get("range"), m.get("type")
+        if kind == "other":
+            return [], "a motion of type other has no axis and no range: the room it sweeps is not looked at"
+        if not (num3(ax) and any(ax)):
+            return [], "no axis is given"
+        norm = math.sqrt(sum(v * v for v in ax))
+        unit = [v / norm for v in ax]
+        if kind == "orbit":
+            r = m.get("radius_mm")
+            if not (isinstance(r, (int, float)) and r > 0):
+                return [], "an orbit needs radius_mm"
+            a = [1.0, 0.0, 0.0] if abs(unit[0]) < 0.9 else [0.0, 1.0, 0.0]  # two directions across the axis
+            u = [a[1] * unit[2] - a[2] * unit[1], a[2] * unit[0] - a[0] * unit[2], a[0] * unit[1] - a[1] * unit[0]]
+            n = math.sqrt(sum(v * v for v in u))
+            u = [v / n for v in u]
+            w = [unit[1] * u[2] - unit[2] * u[1], unit[2] * u[0] - unit[0] * u[2], unit[0] * u[1] - unit[1] * u[0]]
+            rows = []
+            for k in range(TURN):
+                c, s = math.cos(2 * math.pi * k / TURN), math.sin(2 * math.pi * k / TURN)
+                tr = gp_Trsf()
+                tr.SetTranslation(gp_Vec(*(r * (c * u[i] + s * w[i]) for i in range(3))))
+                rows.append((round(360 * k / TURN, 1), None, tr))
+            return rows, None
+        turn = m.get("unit") == "deg" or (m.get("unit") is None and kind in ("revolute", "continuous"))
+        if turn and not num3(m.get("point_mm")):
+            return [], "a rotation needs a point on its axis (point_mm)"
+        if isinstance(rng, list) and len(rng) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in rng):
+            places = [(rng[0] + (rng[1] - rng[0]) * k / (POSES - 1), k / (POSES - 1)) for k in range(POSES)]
+        elif kind == "continuous" and turn:
+            places = [(360 * k / TURN, None) for k in range(1, TURN)]
+        else:
+            return [], "no range is given"
+        rows = []
+        for q, share in places:
+            if abs(q) < 1e-9:
+                continue  # the drawn pose: the check of the CAD as drawn looks at it
+            tr = gp_Trsf()
+            if turn:
+                tr.SetRotation(gp_Ax1(gp_Pnt(*m["point_mm"]), gp_Dir(*unit)), math.radians(q))
+            else:
+                tr.SetTranslation(gp_Vec(*(v * q for v in unit)))
+            rows.append((round(q, 4), share, tr))
+        return rows, None if rows else "its range is the drawn pose only"
+
+    for m in motions:
+        row = {"motion": m.get("name"), "type": m.get("type")}
+        lead = next((x for x in motions if x.get("name") == m.get("with") and x is not m), None) if m.get("with") else None
+        if lead is not None:  # its row takes the status of the motion it moves with, below
+            looked.append({**row, "status": None, "moves_with": lead.get("name")})
+            continue
+        places, why = shares(m)
+        mine = {name_of.get(i) for i in m.get("parts") or []} - {None}
+        go = [s for s in solids if s[0] in mine]
+        if not why and not go:
+            why = "none of its parts is a solid of the CAD" if mine else "it names no part"
+        if why:
+            looked.append({**row, "status": "not_checked", "why": why})
+            continue
+        ride = []  # the motions that always move with this one, each with the places of its own range
+        for f in motions:
+            if f.get("with") == m.get("name") and f is not m:
+                fp, _ = shares(f)
+                fs = [s for s in solids if s[0] in {name_of.get(i) for i in f.get("parts") or []}]
+                if fp and fs:
+                    ride.append(({q_share: tr for _, q_share, tr in fp}, fs, f.get("name")))
+        riding = {id(s[1]) for _, fs, _ in ride for s in fs}
+        stay = [s for s in solids if s[0] not in mine and id(s[1]) not in riding]
+        for q, share, tr in places:
+            group = [(s, tr) for s in go] + [(s, by[share]) for by, fs, _ in ride if share in by for s in fs]
+            for (name, solid, _, vol, _), how in group:
+                s = BRepBuilderAPI_Transform(solid, how, True).Shape()
+                b = Bnd_Box()
+                BRepBndLib.Add_s(s, b, False)
+                a = b.Get()
+                if room:
+                    far = outside([(name, a)], env, up, room)[1]
+                    if far:
+                        out.append({"motion": m.get("name"), "at": q, "part": name, "by_mm": far[0]["by_mm"]})
+                for other, solid2, c, vol2, _ in stay:
+                    if max(a[0] - c[3], c[0] - a[3], a[1] - c[4], c[1] - a[4], a[2] - c[5], c[2] - a[5]) > -1e-6:
+                        continue
+                    try:
+                        common = BRepAlgoAPI_Common(s, solid2)
+                        g = GProp_GProps()
+                        BRepGProp.VolumeProperties_s(common.Shape(), g)
+                        v = g.Mass() if common.IsDone() else 0.0
+                        at = g.CentreOfMass() if v > 0 else None
+                    except Exception:  # noqa: BLE001
+                        v, at = 0.0, None
+                    if v > max(OVERLAP_MM3, OVERLAP_SHARE * min(vol, vol2)):
+                        hits.append({"motion": m.get("name"), "at": q, "a": name, "b": other, "volume_mm3": round(v, 1),
+                                     "at_mm": [round(at.X(), 2), round(at.Y(), 2), round(at.Z(), 2)] if at else None})
+        looked.append({**row, "status": "checked", "solids": len(go) + sum(len(fs) for _, fs, _ in ride), "against": len(stay),
+                       "places": [q for q, _, _ in places], **({"with": [n for _, _, n in ride]} if ride else {})})
+    by_name = {r["motion"]: r for r in looked if r["status"]}
+    for r in looked:
+        if r["status"] is None:
+            lead = by_name.get(r["moves_with"]) or {}
+            took = r["motion"] in (lead.get("with") or [])
+            r.update(status="checked" if took else "not_checked",
+                     why=f"looked at together with {r['moves_with']}" if took else
+                     f"{r['moves_with']}, which it moves with, was not looked at" + (f" ({lead['why']})" if lead.get("why") else ""))
+    return hits, out, looked
+
+
+def passages(solids: list, t: dict) -> tuple[list, list]:
+    """Every opening of the trace (a way that powder, liquid, an item or a tool takes through the module): points along
+    its line and on a ring at 0.35 of its diameter around it, every 2 mm; the first place where a point lies inside a
+    solid other than the parts that close it. (blocked: [{opening, at_mm, part}], openings the check cannot read)."""
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.gp import gp_Pnt
+    from OCP.TopAbs import TopAbs_IN
+
+    name_of = {p.get("id"): p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)}
+    blocked, unread = [], []
+    for o in t.get("openings") or []:
+        a, b, d = (o.get("from_mm"), o.get("to_mm"), o.get("diameter_mm")) if isinstance(o, dict) else (None, None, None)
+        if not (num3(a) and num3(b) and isinstance(d, (int, float)) and d > 0 and a != b):
+            unread.append(str(o.get("id") if isinstance(o, dict) else o))
+            continue
+        shut = {name_of.get(i, i) for i in o.get("closed_by") or []}
+        ax = [b[i] - a[i] for i in range(3)]
+        length = math.sqrt(sum(v * v for v in ax))
+        ax = [v / length for v in ax]
+        side = [1.0, 0.0, 0.0] if abs(ax[0]) < 0.9 else [0.0, 1.0, 0.0]
+        u = [side[1] * ax[2] - side[2] * ax[1], side[2] * ax[0] - side[0] * ax[2], side[0] * ax[1] - side[1] * ax[0]]
+        n = math.sqrt(sum(v * v for v in u))
+        u = [v / n for v in u]
+        w = [ax[1] * u[2] - ax[2] * u[1], ax[2] * u[0] - ax[0] * u[2], ax[0] * u[1] - ax[1] * u[0]]
+        r, found = 0.35 * d, None
+        for k in range(max(2, int(length / 2) + 1)):
+            c = [a[i] + ax[i] * length * k / max(1, int(length / 2)) for i in range(3)]
+            for du, dw in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r)):
+                p = [c[i] + du * u[i] + dw * w[i] for i in range(3)]
+                for name, solid, box, _, _ in solids:
+                    if name in shut or any(p[i] < box[i] - 1e-6 or p[i] > box[i + 3] + 1e-6 for i in range(3)):
+                        continue
+                    if BRepClass3d_SolidClassifier(solid, gp_Pnt(*p), 1e-6).State() == TopAbs_IN:
+                        found = {"opening": o.get("id"), "what": o.get("what"), "at_mm": [round(v, 2) for v in p], "part": name}
+                        break
+                if found:
+                    break
+            if found:
+                break
+        if found:
+            blocked.append(found)
+    return blocked, unread
+
+
+def numbers(t: dict) -> tuple[list, list]:
+    """The margins of the trace (a requirement with a number, and what the design reaches): (those the design falls
+    short of, those without two numbers and a sense)."""
+    short, unread = [], []
+    for m in t.get("margins") or []:
+        need, has, sense = (m.get("needs"), m.get("has"), m.get("sense")) if isinstance(m, dict) else (None, None, None)
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (need, has)) or sense not in ("at_least", "at_most"):
+            unread.append(str(m.get("requirement") if isinstance(m, dict) else m))
+        elif (has < need) if sense == "at_least" else (has > need):
+            short.append({k: m.get(k) for k in ("requirement", "what", "needs", "has", "unit", "sense", "part")})
+    return short, unread
+
+
+def check(step: Path, trace: Path | None = None, envelope: list | None = None, seats: list | None = None, concept: dict | None = None) -> dict:
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
+    from OCP.BRepBndLib import BRepBndLib
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    from OCP.TopAbs import TopAbs_SOLID
+    from OCP.TopExp import TopExp_Explorer
+
+    def volume(shape) -> float:
+        g = GProp_GProps()
+        BRepGProp.VolumeProperties_s(shape, g)
+        return g.Mass()
+
+    leaves = load(step)
+    if leaves is None:
+        return {"reads": False, "problems": [f"{step.name} cannot be read as a STEP assembly"]}
+    solids = []  # (part name, solid, box, volume, valid)
+    empty = []
+    for name, shape in leaves:
+        ex, n = TopExp_Explorer(shape, TopAbs_SOLID), 0
+        while ex.More():
+            s = ex.Current()
+            b = Bnd_Box()
+            BRepBndLib.Add_s(s, b, False)
+            solids.append((name, s, b.Get(), volume(s), BRepCheck_Analyzer(s).IsValid()))
+            n += 1
+            ex.Next()
+        if not n:
+            empty.append(name)
+    n = len(solids)
+    overlaps, touched = [], [False] * n
+    for i in range(n):
+        a = solids[i][2]
+        for j in range(i + 1, n):
+            b = solids[j][2]
+            gap = max(a[0] - b[3], b[0] - a[3], a[1] - b[4], b[1] - a[4], a[2] - b[5], b[2] - a[5])
+            if gap > TOUCH_MM:
+                continue
+            if gap < -1e-6:
+                try:
+                    common = BRepAlgoAPI_Common(solids[i][1], solids[j][1])
+                    v = volume(common.Shape()) if common.IsDone() else 0.0
+                except Exception:  # noqa: BLE001
+                    v = 0.0
+                if v > max(OVERLAP_MM3, OVERLAP_SHARE * min(solids[i][3], solids[j][3])):
+                    overlaps.append({"a": solids[i][0], "b": solids[j][0], "volume_mm3": round(v, 1)})
+                    touched[i] = touched[j] = True
+                    continue
+            if not (touched[i] and touched[j]):
+                d = BRepExtrema_DistShapeShape(solids[i][1], solids[j][1])
+                if d.IsDone() and d.Value() <= TOUCH_MM:
+                    touched[i] = touched[j] = True
+    names = [name for name, _ in leaves]
+    lo = [min(s[2][k] for s in solids) for k in range(3)] if solids else [0, 0, 0]
+    hi = [max(s[2][k + 3] for s in solids) for k in range(3)] if solids else [0, 0, 0]
+    out = {"reads": True, "parts": len(leaves), "solids": n, "box_mm": [round(hi[k] - lo[k], 1) for k in range(3)],
+           "invalid": sorted({s[0] for s in solids if not s[4] or s[3] <= 0}), "without_solid": empty,
+           "overlaps": overlaps, "touching_nothing": sorted({solids[i][0] for i in range(n) if not touched[i]}) if n > 1 else [],
+           "unnamed": sum(1 for x in names if not x.strip()),
+           "names_used_twice": sorted(k for k, v in Counter(names).items() if v > 1 and k.strip())}
+    if trace and trace.exists():
+        try:
+            t = json.loads(trace.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            t = None
+            out["trace_error"] = str(e)
+        if isinstance(t, dict):
+            listed = [p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)]
+            out["parts_missing_in_trace"] = sorted(set(names) - set(listed))
+            out["trace_parts_not_in_cad"] = sorted(x for x in set(listed) - set(names) if x)
+            out["parts_without_requirement"] = sorted(p.get("name") or "" for p in t.get("parts") or []
+                                                      if isinstance(p, dict) and not p.get("requirements"))
+            out["unresolved_requirements"] = [u.get("requirement") for u in t.get("unresolved") or [] if isinstance(u, dict)]
+            if t.get("schema") != "cadtwin.trace.v1":
+                out |= told(t, names, concept)
+    try:
+        up = json.loads((trace.parent / "cad_revisions.json").read_text(encoding="utf-8")).get("up_axis") if trace else None
+    except (OSError, ValueError, AttributeError):
+        up = None
+    if envelope and solids:
+        out["envelope_mm"], out["outside_envelope"] = outside([(s[0], s[2]) for s in solids], envelope, up or "+Z")
+    if trace and trace.exists() and isinstance(t, dict) and solids and t.get("schema") != "cadtwin.trace.v1":
+        out["motion_overlaps"], out["motion_outside_envelope"], out["motion_checks"] = moved(solids, t, envelope, out.get("envelope_mm"), up or "+Z")
+        out["motions_not_checked"] = [r["motion"] for r in out["motion_checks"] if r["status"] != "checked"]
+        out["openings"] = len(t.get("openings") or [])
+        out["openings_blocked"], out["openings_unreadable"] = passages(solids, t)
+        out["margins"] = len(t.get("margins") or [])
+        out["margins_short"], out["margins_unreadable"] = numbers(t)
+    out["scope"] = SCOPE
+    if seats and solids:
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+        from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+
+        def upright(shape, s, at):  # an item standing with the centre of its bottom at `at`: (solid, box)
+            (x, y, z), (w, dp, h) = at, (s[0], s[0], s[1]) if shape == "cylinder" else s
+            solid = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(x, y, z), gp_Dir(0, 0, 1)), w / 2, h).Shape() if shape == "cylinder" \
+                else BRepPrimAPI_MakeBox(gp_Pnt(x - w / 2, y - dp / 2, z), w, dp, h).Shape()
+            return solid, (x - w / 2, y - dp / 2, z, x + w / 2, y + dp / 2, z + h)
+
+        told_ = t if trace and trace.exists() and isinstance(t, dict) else None
+        ids = {p.get("id"): p.get("name") for p in (told_ or {}).get("parts") or [] if isinstance(p, dict)}
+        moving = {ids.get(i) for m in ((told_ or {}).get("explain") or {}).get("motions") or [] if isinstance(m, dict) for i in m.get("parts") or []}
+        out["seats"], out["seats_blocked"], out["seats_unsupported"], out["seats_tight"], out["seats_snug"] = len(seats), [], [], [], []
+        fits = {f.get("seat"): f for f in (told_ or {}).get("fits") or [] if isinstance(f, dict) and f.get("parts")}
+        if told_ is not None:
+            out["seats_without_fit"] = sorted(str(q["id"]) for q in seats if q["id"] not in fits)
+        for q in seats:
+            room = q.get("clearance_mm", (concept or {}).get("clearance_mm"))
+            room = room if number(room) and told_ is not None else 0.0  # without a trace nothing says which parts stay
+            fit = q.get("fit_mm", FIT_MM)
+            fit = fit if number(fit) and fit > 0 and told_ is not None and q["size_mm"][-1] > fit else 0.0
+            if fit:  # the room the item needs to be put in: wider by the allowance on every side, from that far above its bottom
+                wide, wb = upright(q["shape"], [*(v + 2 * fit for v in q["size_mm"][:-1]), q["size_mm"][-1] - fit],
+                                   [*q["at_mm"][:2], q["at_mm"][2] + fit])
+                closes = fits[q["id"]].get("closes") if q["id"] in fits else None  # without a word of the record: every part a motion moves
+                opening = moving if not isinstance(closes, list) else {ids.get(i) for m in (told_.get("explain") or {}).get("motions") or []
+                                                                         if isinstance(m, dict) and m.get("name") in closes for i in m.get("parts") or []}
+                for name, solid, b, _, _ in solids:
+                    if name in opening or max(wb[0] - b[3], b[0] - wb[3], wb[1] - b[4], b[1] - wb[4], wb[2] - b[5], b[2] - wb[5]) > 0:
+                        continue
+                    try:
+                        common = BRepAlgoAPI_Common(wide, solid)
+                        v = volume(common.Shape()) if common.IsDone() else 0.0
+                    except Exception:  # noqa: BLE001
+                        v = 0.0
+                    if v > OVERLAP_MM3:
+                        out["seats_snug"].append({"seat": q["id"], "part": name, "fit_mm": fit, "volume_mm3": round(v, 1)})
+            stack = [(None, *upright(q["shape"], q["size_mm"], q["at_mm"]))] + [
+                (r["item"], *upright(r["shape"], r["size_mm"], [q["at_mm"][i] + r["at_mm"][i] for i in range(3)])) for r in q.get("riders") or []]
+            held, near = False, {}
+            for name, solid, b, _, _ in solids:
+                for rider, item, a in stack:
+                    gap = max(a[0] - b[3], b[0] - a[3], a[1] - b[4], b[1] - a[4], a[2] - b[5], b[2] - a[5])
+                    if gap > max(TOUCH_MM, room):
+                        continue
+                    try:
+                        common = BRepAlgoAPI_Common(item, solid)
+                        v = volume(common.Shape()) if gap < -1e-6 and common.IsDone() else 0.0
+                        d = BRepExtrema_DistShapeShape(item, solid)
+                        far = d.Value() if d.IsDone() else None
+                    except Exception:  # noqa: BLE001
+                        v, far = 0.0, None
+                    if rider is None:
+                        held = held or v > OVERLAP_MM3 or (far is not None and far <= TOUCH_MM)
+                    if v > OVERLAP_MM3:
+                        out["seats_blocked"].append({"seat": q["id"], "part": name, "volume_mm3": round(v, 1), **({"rider": rider} if rider else {})})
+                    if far is not None and far < near.get(name, (math.inf,))[0]:
+                        near[name] = (far, rider)
+            if not held:
+                out["seats_unsupported"].append(q["id"])
+            # a part that stays (no motion moves it) and neither touches the item and what stands on it nor keeps the clearance
+            out["seats_tight"] += [{"seat": q["id"], "part": name, "gap_mm": round(far, 2), "clearance_mm": room, **({"rider": rider} if rider else {})}
+                                   for name, (far, rider) in sorted(near.items()) if name not in moving and TOUCH_MM < far < room - 1e-6]
+    problems = []
+    for key, text in (("invalid", "solids that are not valid"), ("without_solid", "parts without a solid"),
+                      ("overlaps", "pairs of solids that overlap"), ("touching_nothing", "parts that touch no other part"),
+                      ("names_used_twice", "part names used more than once"), ("parts_missing_in_trace", "parts the trace does not list"),
+                      ("trace_parts_not_in_cad", "trace parts the CAD does not have"),
+                      ("outside_envelope", "parts that reach out of the module's envelope"),
+                      ("motion_overlaps", "places where a moving part meets a part that stays, somewhere along its motion"),
+                      ("motion_outside_envelope", "moving parts that leave the module's envelope along their motion"),
+                      ("bought_without_source", "bought parts without maker, part number, page or the kind of their model"),
+                      ("official_without_terms", "maker's models used without the terms that allow it"),
+                      ("generated_without_confirmed_size", "models drawn from a data sheet without the sizes taken from it"),
+                      ("routes_with_unknown_end", "routes that name a part the trace does not have, or no port"),
+                      ("explanation_missing", "missing explanation of how the module works"),
+                      ("motions_with_unknown_part", "motions of the explanation without parts of the trace"),
+                      ("motions_not_explained", "motions of the description the explanation leaves out"),
+                      ("connections_without_route", "connections of the description no route carries"),
+                      ("seats_blocked", "places where a part is in the room of an item on its seat"),
+                      ("seats_unsupported", "seats where nothing carries the item"),
+                      ("seats_tight", "parts that stay nearer to an item on its seat than the clearance without holding it"),
+                      ("seats_snug", "parts that stay and leave an item less room beside it than the placing allowance: the place cannot be loaded"),
+                      ("seats_without_fit", "seats the record says nothing about (`fits`: what carries, locates or holds the item there)"),
+                      ("steps_time_mismatch", "operations whose steps do not state the time the description fixes for them"),
+                      ("steps_repeated", "operations of a repeat that the explanation carries out more than once"),
+                      ("openings_blocked", "openings that a solid blocks"),
+                      ("margins_short", "requirements with a number that the design does not reach"),
+                      ("unresolved_requirements", "requirements the trace calls unresolved"),
+                      ("operations_without_step", "operations of the description that no step of the explanation carries out"),
+                      ("steps_of_unknown_operation", "steps that name an operation the description does not have"),
+                      ("steps_without_target", "steps that move a part without saying how far (to)"),
+                      ("steps_out_of_range", "steps whose target lies outside the range of their motion"),
+                      ("components_without_part", "components of the description that no part is or belongs to"),
+                      ("safety_not_answered", "safety notes of the description that neither parts nor a caution of the record answer"),
+                      ("access_not_stated", "missing statement of how the module is put together and reached for maintenance"),
+                      ("ways_not_answered", "ways of working chosen in the concept that no parts of the record carry out"),
+                      ("made_parts_simplified", "made parts drawn simpler than they are built")):
+        if out.get(key):
+            problems.append(f"{len(out[key])} {text}")
+    if out["unnamed"]:
+        problems.append(f"{out['unnamed']} parts without a name")
+    out["problems"] = problems
+    out["not_checked"] = [f"{len(out[key])} {text}" for key, text in (
+        ("motions_not_checked", "motions the check could not look at"),
+        ("motions_never_played", "motions that only steps without an operation move, in a module others hand items to (the replay and the "
+                                 "simulator play the steps of operations only, so a part that must free a seat for a hand-over stays where it is drawn)"),
+        ("openings_unreadable", "openings without two points and a diameter"),
+        ("margins_unreadable", "margins without two numbers and a sense")) if out.get(key)]
+    if trace and trace.exists() and isinstance(t, dict) and t.get("schema") != "cadtwin.trace.v1":
+        out["criteria"], out["detail_scope"] = review(out, t)
+    return out
+
+
+def main(argv: list[str]) -> int:
+    opt, args = {}, list(argv)
+    for key in ("--json", "--envelope", "--seats", "--concept"):
+        if key in args:
+            i = args.index(key)
+            opt[key] = args[i + 1]
+            del args[i:i + 2]
+    if not args:
+        print(__doc__)
+        return 2
+    env = [float(v) for v in opt["--envelope"].split(",")] if opt.get("--envelope") else None
+    seats = json.loads(Path(opt["--seats"]).read_text(encoding="utf-8")) if opt.get("--seats") else None
+    concept = json.loads(Path(opt["--concept"]).read_text(encoding="utf-8")) if opt.get("--concept") else None
+    out = check(Path(args[0]), Path(args[1]) if len(args) > 1 else None, env, seats, concept)
+    if "--json" in opt:
+        Path(opt["--json"]).write_bytes(json.dumps(out, ensure_ascii=False, indent=1).encode("utf-8"))
+    if not out["reads"]:
+        print(out["problems"][0])
+        return 1
+    print(f"{out['parts']} parts, {out['solids']} solids, box {out['box_mm']} mm")
+    for o in out["overlaps"]:
+        print(f"overlap: {o['a']} and {o['b']} share {o['volume_mm3']} mm3")
+    for o in out.get("outside_envelope") or []:
+        print(f"outside the envelope: {o['part']} by " + ", ".join(f"{v} mm ({s})" for s, v in o["by_mm"].items()))
+    for o in out.get("motion_overlaps") or []:
+        print(f"overlap along {o['motion']} at {o['at']:g}: {o['a']} and {o['b']} share {o['volume_mm3']} mm3")
+    for o in out.get("motion_outside_envelope") or []:
+        print(f"outside the envelope along {o['motion']} at {o['at']:g}: {o['part']} by " + ", ".join(f"{v} mm ({s})" for s, v in o["by_mm"].items()))
+    for o in out.get("seats_blocked") or []:
+        print(f"in the room of the item on seat {o['seat']}" + (f" (of {o['rider']}, which stands on it)" if o.get("rider") else "")
+              + f": {o['part']} ({o['volume_mm3']} mm3)")
+    for o in out.get("seats_tight") or []:
+        print(f"nearer than {o['clearance_mm']:g} mm to the item on seat {o['seat']}" + (f" (to {o['rider']}, which stands on it)" if o.get("rider") else "")
+              + f" without touching it: {o['part']} ({o['gap_mm']:g} mm)")
+    for o in out.get("seats_snug") or []:
+        print(f"less than {o['fit_mm']:g} mm of room beside the item on seat {o['seat']}: {o['part']} stays there ({o['volume_mm3']} mm3 of the "
+              "room the item needs to be put in); widen the place and give it a lead-in, and centre or clamp the item with a part that moves "
+              "where it must stand exactly")
+    for o in out.get("seats_without_fit") or []:
+        print(f"seat {o}: `fits` of the record does not say what carries, locates or holds the item there")
+    for o in out.get("steps_time_mismatch") or []:
+        print(f"time of {o['operation']}: the description fixes {o['concept_seconds']:g} s, its steps state {o['steps_seconds']:g} s")
+    for o in out.get("steps_repeated") or []:
+        print(f"{o['operation']} belongs to repeat {o['repeat']} and is explained more than once (steps {', '.join(map(str, o['steps']))}): "
+              "explain it once, the repeat is carried out by the control")
+    for o in out.get("openings_blocked") or []:
+        print(f"opening {o['opening']} ({o.get('what') or 'no name'}) is blocked by {o['part']} at {o['at_mm']} mm")
+    for o in out.get("margins_short") or []:
+        print(f"margin {o['requirement']} ({o.get('what') or ''}): needs {'at least' if o['sense'] == 'at_least' else 'at most'} "
+              f"{o['needs']:g} {o.get('unit') or ''}, the design reaches {o['has']:g}")
+    for r in out.get("motion_checks") or []:
+        print(f"motion {r['motion']}: " + (f"looked at {r['solids']} solids against {r['against']} at {r['places']}" if r.get("places") else
+                                           r.get("why") or r["status"]) + ("" if r["status"] == "checked" else " (not looked at)"))
+    for key in ("seats_unsupported", "invalid", "without_solid", "touching_nothing", "names_used_twice", "parts_missing_in_trace",
+                "trace_parts_not_in_cad", "parts_without_requirement", "unresolved_requirements", "bought_without_source",
+                "official_without_terms", "generated_without_confirmed_size", "routes_with_unknown_end", "explanation_missing",
+                "motions_with_unknown_part", "motions_not_explained", "connections_without_route", "operations_without_step",
+                "steps_of_unknown_operation", "steps_without_target", "steps_out_of_range", "motions_never_played", "components_without_part",
+                "components_from_asset", "made_parts_simplified", "openings_unreadable", "margins_unreadable", "safety_not_answered", "access_not_stated", "ways_not_answered"):
+        if out.get(key):
+            print(f"{key.replace('_', ' ')}: {', '.join(map(str, out[key]))}")
+    for r in out.get("criteria") or []:
+        print(f"review, {r['id']}: {r['status']}" + (" (" + ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in r["found"].items()) + ")" if r["found"] else "")
+              + (f"; {r['note']}" if r.get("note") else ""))
+    print("no problem found" if not out["problems"] else "to look at: " + "; ".join(out["problems"]))
+    if out["not_checked"]:
+        print("not decided by this check: " + "; ".join(out["not_checked"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
