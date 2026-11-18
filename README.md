@@ -2,38 +2,36 @@
   <img src="docs/images/banner.png" width="100%" alt="SDLForge">
 </p>
 
-<p align="center"><strong>Coding agents that take a self-driving lab from a written workflow<br>to a hardware design that has been tested in simulation.</strong></p>
+<p align="center"><strong>An agentic workflow for self-driving laboratory hardware design,<br>from written requirements to CAD and simulation-tested assets.</strong></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
-  <img src="https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex-E0582A" alt="Claude Code and Codex">
+  <img src="https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex-2B59E8" alt="Claude Code and Codex">
   <img src="https://img.shields.io/badge/CAD-Python%20%2B%20OpenCASCADE-1C1B18" alt="CAD as Python code">
   <img src="https://img.shields.io/badge/Isaac%20Sim-6.1-76B900?logo=nvidia&logoColor=white" alt="Isaac Sim 6.1">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT licence">
 </p>
 
 <p align="center">
-  <a href="#how-it-works">How it works</a> ·
+  <a href="#overview">Overview</a> ·
   <a href="#quickstart">Quickstart</a> ·
-  <a href="#using-the-workflow">Using the workflow</a> ·
+  <a href="#usage">Usage</a> ·
   <a href="#repository-layout">Layout</a> ·
   <a href="flow/README.md">Runner reference</a> ·
   <a href="https://github.com/SDLPARK/cadtwin-mcp">CADTwin MCP</a>
 </p>
 
 <p align="center">
-  <a href="docs/media/sdlforge.mp4"><img src="docs/media/sdlforge_preview.webp" width="100%" alt="SDLForge in 14 seconds: a typed request, the concept, the CAD, the simulation assets, the Isaac Sim test, the trace back by ID and the final design"></a>
-  <br><sub>▶ <a href="docs/media/sdlforge.mp4">Watch the 78-second film</a> · a vial-preparation cell designed with Claude Opus, tested in Isaac Sim 6.1</sub>
+  <a href="docs/media/sdlforge.mp4"><img src="docs/media/sdlforge_preview.webp" width="100%" alt="SDLForge highlights: a typed request, the concept, the CAD, the simulation assets, the Isaac Sim test, the trace back by ID and the final design"></a>
+  <br><sub>▶ <a href="docs/media/sdlforge.mp4">Watch the film (1 min 51 s)</a> · a vial-preparation cell designed with Claude Opus, tested in Isaac Sim 6.1</sub>
 </p>
 
 > [!IMPORTANT]
-> Research preview. This is the workflow as it is used for the experiments of our paper (in preparation). File
-> formats and commands may still change before the public release.
+> Research preview. This workflow is used in the experiments for our paper (in preparation). File formats and commands may change before the public release.
 
-## How it works
+## Overview
 
-You write what the lab must do: the steps of the experiment, the space, the budget, the power and the safety rules.
-SDLForge runs one coding agent per stage, and you look at each result before the next stage starts.
+SDLForge converts a written experimental workflow into a hardware design and simulation assets. The input specifies the experimental steps and constraints on space, budget, power and safety. A coding agent handles each stage, with user review before proceeding to the next.
 
 | | Stage | The agent | You | What comes out |
 |---|---|---|---|---|
@@ -43,16 +41,11 @@ SDLForge runs one coding agent per stage, and you look at each result before the
 | – | **System** | places the modules, plans the robot arm, replays a whole batch and checks it | read the problems | scene, workflow replay, verification, `assets.zip` |
 | – | **Isaac Sim** | runs the replay with physics, only when you say yes | `isaac --yes` | videos and a report per row |
 
-Every result keeps its id from stage to stage: requirement `R12`, function `F06`, module `M05`, what that module needs
-`M05-R01`, operation `O13`, part `P11`, and the body and joint the part ends up in. When the system check or Isaac Sim
-finds a problem (`PB05`: *the arm meets the spring pusher of M05*), the problem names that chain, the stage to go back
-to and a proposed fix. You send the fix with one command; the stage is run again and the system is checked again.
+SDLForge maintains identifiers across stages, linking requirements (`R12`), functions (`F06`), modules (`M05`), module requirements (`M05-R01`), operations (`O13`), parts (`P11`), and their corresponding rigid bodies and joints. If a system check or Isaac Sim detects a problem (`PB05`: *the arm meets the spring pusher of M05*), the report identifies the related elements, the stage requiring revision and a proposed fix. The fix can be submitted with one command, after which the affected stage and system checks are rerun.
 
 ## Quickstart
 
-SDLForge runs on Windows 11 with Python 3.12, [uv](https://docs.astral.sh/uv/) and a logged-in
-[Claude Code](https://claude.com/claude-code) (models `opus`, `sonnet`) or Codex CLI (`gpt`). Isaac Sim runs on a
-separate Linux GPU machine and is optional.
+SDLForge runs on Windows 11 with Python 3.12, [uv](https://docs.astral.sh/uv/) and a logged-in [Claude Code](https://claude.com/claude-code) (models `opus`, `sonnet`) or Codex CLI (`gpt`). Isaac Sim is optional and runs on a separate Linux GPU machine.
 
 ```powershell
 git clone --recursive https://github.com/SDLPARK/sdlforge.git
@@ -62,7 +55,7 @@ copy flow\paths.example.json flow\paths.json     # set claude_bin / codex_dir if
 $py = ".\3_sim\.venv\Scripts\python.exe"
 ```
 
-Start a project from the example request and open the interface:
+Create a project from the example workflow and open the interface:
 
 ```powershell
 & $py flow\run.py new projects\vial --workflow examples\vial_solution\workflow.md     # Claude Opus; --model sonnet or gpt
@@ -70,11 +63,11 @@ Start a project from the example request and open the interface:
 & $py ui\app.py --projects projects                                                   # http://127.0.0.1:8765/
 ```
 
-Every button of the interface runs one command of `flow/run.py`, so the same project can be driven from either.
+The interface and command line use the same `flow/run.py` commands and project files.
 
-## Using the workflow
+## Usage
 
-A call runs every step it can and stops where you are needed; `status` tells you what that is.
+Each command runs until user input is required. Use `status` to check the current stage.
 
 ```powershell
 & $py flow\run.py projects\vial status
@@ -89,16 +82,11 @@ A call runs every step it can and stops where you are needed; `status` tells you
 | Isaac Sim | `isaac --yes` or `isaac --no` | the job is in `system/isaac/job/`; run it where Isaac Sim is and put the output in `system/isaac/results/` |
 | Fix a problem | `cad M05 --reply "..." --problem PB05` | or `concept --reply ... --problem ...`, as the problem says; then `system` again |
 
-You can also start later in the chain: `new <project> --description FILE` starts at stage 2 with one module,
-`--step FILE` at stage 3 with an existing CAD, and `--photos A.jpg B.jpg` draws the CAD of a device you have from
-photos. Decisions made without you (an unattended run with `--by NAME`) are recorded as such and never counted as
-reviewed by a person.
+Projects can also start at later stages. `new <project> --description FILE` starts at stage 2 with a single module, `--step FILE` starts at stage 3 with existing CAD, and `--photos A.jpg B.jpg` generates CAD for an existing device from photographs. Decisions made during unattended runs (`--by NAME`) are recorded separately and are not counted as human review.
 
-The full command list, the project folder and every file format are in [flow/README.md](flow/README.md). How the
-agent writes CAD as Python code is in [2_cad/README.md](2_cad/README.md); how the simulation assets are made is in
-the [CADTwin MCP](https://github.com/SDLPARK/cadtwin-mcp) repository, mounted here as `3_sim/`.
+See [flow/README.md](flow/README.md) for commands, project structure and file formats; [2_cad/README.md](2_cad/README.md) for Python-based CAD generation; and [CADTwin MCP](https://github.com/SDLPARK/cadtwin-mcp), included as `3_sim/`, for simulation asset generation.
 
-## Repository layout
+## Repository Layout
 
 ```
 flow/        the runner: one command per step, agent sessions with their limits and audits, the project file
@@ -111,16 +99,13 @@ examples/    the request of the vial-preparation cell shown in the film
 docs/        banner, film and preview
 ```
 
-Not in the repository: the makers' robot files (`robots/ROBOTS.md` says where to get them), the STEP files of the
-reference CAD library (`2_cad/library/LIBRARY.md` lists them) and `flow/paths.json`.
+The repository does not include the robot makers' files (see `robots/ROBOTS.md`), the STEP files of the reference CAD library (see `2_cad/library/LIBRARY.md`), or `flow/paths.json`.
 
-## Limits
+## Limitations
 
-The result is a design to review, not a verified machine. Stage 1 checks its own statements (tasks, footprints, cost
-and power sums), stage 2 checks the drawn pose and the motions it was given, `system` checks the arm at the seats and
-along each transfer, and only a run in Isaac Sim steps the assets with physics. No CAD program is used: the CAD is
-Python code on the OpenCASCADE kernel, so free-form surfaces, drawing sheets and native CAD files are outside what the
-tool makes or reads. The command lines are those of Claude Code 2.1.301 and Codex CLI 0.164.0.
+The output is a design for review, not a verified physical system. Stage 1 checks its own statements, including tasks, footprints, cost and power sums. Stage 2 checks the drawn pose and specified motions. The `system` stage checks robot-arm clearance at module seats and along each transfer. Only Isaac Sim evaluates the assets through physics simulation.
+
+CAD is generated as Python code using the OpenCASCADE kernel, without a CAD program. Free-form surfaces, drawing sheets and native CAD files are outside the supported input and output formats. The command lines correspond to Claude Code 2.1.301 and Codex CLI 0.164.0.
 
 ## Citation
 
@@ -137,5 +122,4 @@ A paper is in preparation. Until then, please cite the software:
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Third-party software, the robot makers' files and the models of the reference library
-keep their own licences.
+MIT, see [LICENSE](LICENSE). Third-party software, the robot makers' files and the models of the reference library keep their own licences.
