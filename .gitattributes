@@ -7,3 +7,5 @@
 *.obj binary
 *.mp4 binary
 *.webp binary
+# the example is a record: its files keep their bytes (the flow hashes them)
+projects/** -text
