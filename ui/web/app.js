@@ -32,6 +32,7 @@
   const STATE_WORD = { idle: "", running: "running", waiting: "needs you", done: "done", failed: "failed", made: "made, not verified" };
   const READS = /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|step|stp)$/i;
   const UNREAD = "The agent cannot read this format. Add a PDF, an image, a text file or a STEP file instead.";
+  const MODELS = { opus: "Claude Opus 5.5", sonnet: "Claude Sonnet 5.5", gpt: "GPT Sol 6.1" };
   const KINDS = { power: "#e8590c", signal: "#7c3aed", air: "#0d9488", vacuum: "#64748b", liquid: "#0284c7", dust: "#a16207" };
   const BASIS = { source: "from a source", estimate: "estimated by the system", open: "not known yet",
     calculated: "worked out from other values", assumed: "assumed: no source and nothing to work it out from" };
@@ -205,6 +206,9 @@
     return todos().filter((t) => t.stage === key && (moduleId === undefined || !t.module || t.module === moduleId))[0] || null;
   }
   function waits(key, moduleId) { return todos().some((t) => t.stage === key && t.module === moduleId); }
+  function held(t) {
+    return !!t.request && t.stage === "concept" && ["cad", "sim"].some((k) => applies(k) && stage(k).status !== "done");
+  }
   function plain(text) { return String(text || "").replace(/\s*\(--[a-z-]+[^)]*\)/g, ""); }
   function totals() {
     let seconds = 0, cost = 0, priced = false;
@@ -359,7 +363,7 @@
       else if (key === "input") status = inputDone() ? "done" : "idle";
       else {
         const st = stage(key);
-        status = todoFor(key) ? "waiting" : st.status === "done" && unverified(st) ? "made" : st.status || "idle";
+        status = todos().some((t) => t.stage === key && !held(t)) ? "waiting" : st.status === "done" && unverified(st) ? "made" : st.status || "idle";
         const of = key === "cad" ? modules().filter((m) => m.needs_cad) : key === "sim" ? modules().filter((m) => m.sim) : [];
         const done = of.filter((m) => (m[key] || {}).status === "done").length;
         note = join([of.length ? done + "/" + of.length : "", span(st.seconds), money(st.cost_usd)]);
@@ -493,7 +497,7 @@
     }
     const twin = goal === "twin";
     const name = h("input", { type: "text", placeholder: "letters, digits, _ and -", required: true, pattern: "[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}" });
-    const model = h("select", {}, ["opus", "sonnet", "gpt"].map((m) => h("option", { value: m, text: m })));
+    const model = h("select", {}, Object.keys(MODELS).map((m) => h("option", { value: m, text: MODELS[m] })));
     const moduleName = h("input", { type: "text", placeholder: twin ? "name of the equipment, e.g. vial_inverter" : "module name, e.g. vial_inverter",
       pattern: "[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}" });
     const pick = h("input", { type: "file", accept: twin ? ".step,.stp" : ".txt,.md" });

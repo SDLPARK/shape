@@ -19,13 +19,61 @@
   const MODEL = { official: ["maker's CAD", "The maker's own CAD, used under its licence."],
     generated: ["drawn from data", "An unofficial simplified model, drawn from the published dimensions."],
     library: ["CAD library", "A model of the reference CAD library."], designed: ["designed here", "A part designed for this module."] };
-  function showVideo(rel, note) {
+  const SEEN = "Problem the person saw in the simulation: ", ASKED = " Fix asked for by the person: ";
+  const LEFT = " How to fix it is left to you: make the change that removes it.";
+  const canReport = () => ((S.P || {}).entry || "workflow") === "workflow" && A.stage("concept").status === "done";
+  function reportBox(sent, cancel) {
+    const drawn = A.modules().filter((m) => m.needs_cad && m.cad && (m.cad.status === "done" || m.cad.status === "waiting"));
+    const field = (label, node) => h("label", { class: "field" }, h("span", { class: "sub", text: label }), node);
+    const stop = (text) => (/[.!?]$/.test(text) ? text : text + ".");
+    const saw = h("textarea", { rows: 3, placeholder: "What goes wrong, and at which step" });
+    const where = h("select", {}, h("option", { value: "", text: "The concept (stage 1): steps, requirements, modules" }),
+      drawn.map((m) => h("option", { value: m.id, text: "CAD of " + m.id + " " + String(m.name || "").replace(/_/g, " ") })));
+    const how = h("textarea", { rows: 2, placeholder: "What to change and how. Leave it empty to let the agent propose the fix." });
+    const words = h("p", { class: "sub", style: "margin:0" }), ask = h("button", { text: "Let the agent propose a fix" }), mine = h("button", { class: "primary", text: "Send my fix" });
+    const text = () => SEEN + stop(saw.value.trim()) + (how.value.trim() ? ASKED + stop(how.value.trim()) : LEFT);
+    const state = () => {
+      const ok = !!saw.value.trim() && !A.busy(), own = !!how.value.trim();
+      ask.disabled = !ok || own;
+      mine.disabled = !ok || !own;
+      words.textContent = saw.value.trim() ? "Sent to " + (where.value ? "the CAD of " + where.value : "stage 1") + " as: “" + text() + "”"
+        : "An agent session of that stage makes the change. You look at it there and accept it, or ask for another.";
+    };
+    const send = () => {
+      const id = where.value || null, stage = id ? "cad" : "concept", reply = text();
+      sent();
+      A.run(stage, id, ["--reply", reply]).then((ok) => { if (ok) A.go(stage, id); });
+    };
+    [saw, how].forEach((x) => x.addEventListener("input", state));
+    where.addEventListener("change", state);
+    [ask, mine].forEach((b) => b.addEventListener("click", send));
+    state();
+    return h("div", { class: "stack", style: "gap:8px" }, field("Problem", saw), field("Fix where", where), field("Fix how (optional)", how), words,
+      h("div", { class: "row wrap" }, h("span", { class: "grow sub", text: A.waitNote() }), h("button", { text: "Cancel", onclick: cancel }), ask, mine));
+  }
+  function reportProblem() {
+    const dialog = document.getElementById("dialog"), close = () => dialog.close();
+    dialog.textContent = "";
+    dialog.className = "wide";
+    dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: "Report a problem" }), reportBox(close, close)));
+    dialog.showModal();
+  }
+  function showVideo(rel, note, report) {
     const dialog = document.getElementById("dialog"), clip = h("video", { class: "clip", controls: true, autoplay: true, src: A.fileUrl(rel) });
+    const more = h("div", { hidden: true }), fold = () => { more.hidden = true; clip.style.maxHeight = ""; };
+    const unfold = () => {
+      more.textContent = "";
+      more.appendChild(reportBox(() => dialog.close(), fold));
+      more.hidden = false;
+      clip.style.maxHeight = "34vh";
+      more.querySelector("textarea").focus();
+    };
     dialog.textContent = "";
     dialog.className = "";
     dialog.appendChild(h("div", { class: "stack" }, clip,
       h("div", { class: "row" }, h("span", { class: "sub grow", text: note || "Recorded in Isaac Sim" }),
-        h("a", { href: A.fileUrl(rel), download: "", text: "Download" }), h("button", { text: "Close", onclick: () => dialog.close() }))));
+        report && canReport() ? h("button", { text: "Report a problem", onclick: unfold }) : null,
+        h("a", { href: A.fileUrl(rel), download: "", text: "Download" }), h("button", { text: "Close", onclick: () => dialog.close() })), more));
     dialog.addEventListener("close", () => clip.pause(), { once: true });
     dialog.showModal();
   }
@@ -891,7 +939,7 @@
     const clock = h("span", { class: "time" }), steps = h("ol", { class: "list" }), tabs = h("div", { class: "seg" }), list = h("div", { class: "body" });
     const levels = h("div", { class: "levels" });
     const left = h("section", { class: "box" }, h("div", { class: "body", style: "display:flex;padding:8px" }, view),
-      h("div", { class: "player" }, play, slider, clock));
+      h("div", { class: "player" }, play, slider, clock, canReport() ? h("button", { text: "Report a problem", onclick: reportProblem }) : null));
     let replay = null, t = 0, playing = false, last = 0, at = -1, checks = [], tab = S.query.tab || "workflow", check = S.query.check || null;
     let wf = {}, pinned = null;
     let M = null;
@@ -968,9 +1016,9 @@
     function assets() {
       const s = isaac ? isaac.status || "idle" : null, made = st.status === "done", wait = A.busy();
       const yes = (text, cls) => h("button", { class: cls || "", text: text, disabled: wait, onclick: () => A.run("isaac", null, ["--yes"]) });
-      const film = isaac && isaac.video ? [h("button", { class: "primary", text: "Play the recording", onclick: () => showVideo(isaac.video, isaac.note) }),
+      const film = isaac && isaac.video ? [h("button", { class: "primary", text: "Play the recording", onclick: () => showVideo(isaac.video, isaac.note, true) }),
         h("a", { href: A.fileUrl(isaac.video), download: "", text: "Download the video" })] : null;
-      const rows = !isaac ? [st.video ? h("div", { class: "row" }, h("button", { text: "Isaac Sim video", onclick: () => showVideo(st.video) })) : null]
+      const rows = !isaac ? [st.video ? h("div", { class: "row" }, h("button", { text: "Isaac Sim video", onclick: () => showVideo(st.video, null, true) })) : null]
         : s === "running" ? [h("div", { class: "row" }, h("span", { class: "spin" }), h("b", { text: "Isaac Sim is running the assets." }))]
           : s === "done" ? [h("div", { class: "row wrap" }, A.dot("pass"), h("b", { text: "Tested in Isaac Sim" }), A.staleChip(isaac), h("span", { class: "grow" }),
             isaac.report ? h("a", { href: A.fileUrl(isaac.report), target: "_blank", rel: "noopener", text: "report" }) : null),

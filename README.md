@@ -25,7 +25,7 @@
   <a href="docs/media/sdlforma.mp4"><img src="docs/media/sdlforma_preview.webp" width="49%" alt="SDLForma highlights: a typed request, the concept, the CAD, the simulation assets, the Isaac Sim test, the trace back by ID and the final design"></a>
   <a href="docs/media/sdlforma_guide.mp4"><img src="docs/media/sdlforma_guide_preview.webp" width="49%" alt="Viewer guide: the screens of each stage, with what to enter and what to check"></a>
   <br><sub>▶ <a href="docs/media/sdlforma.mp4">The film (3 min 15 s)</a>: a vial-preparation cell designed with Claude Opus, tested in Isaac Sim 6.1 · 
-    ▶ <a href="docs/media/sdlforma_guide.mp4">Viewer guide (1 min 27 s)</a>: what to enter and what to check at each stage</sub>
+    ▶ <a href="docs/media/sdlforma_guide.mp4">Viewer guide (1 min 41 s)</a>: what to enter and what to check at each stage</sub>
 </p>
 
 > [!IMPORTANT]
