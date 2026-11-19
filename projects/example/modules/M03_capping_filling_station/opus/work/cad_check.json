@@ -1,0 +1,244 @@
+{
+ "reads": true,
+ "parts": 117,
+ "solids": 118,
+ "box_mm": [
+  550.0,
+  560.0,
+  561.9
+ ],
+ "invalid": [],
+ "without_solid": [],
+ "overlaps": [],
+ "touching_nothing": [],
+ "unnamed": 0,
+ "names_used_twice": [],
+ "parts_missing_in_trace": [],
+ "trace_parts_not_in_cad": [],
+ "parts_without_requirement": [],
+ "unresolved_requirements": [],
+ "bought_without_source": [],
+ "official_without_terms": [],
+ "generated_without_confirmed_size": [],
+ "routes": 15,
+ "routes_with_unknown_end": [],
+ "explanation_missing": [],
+ "motions_with_unknown_part": [],
+ "made_parts_simplified": [],
+ "motions_not_explained": [],
+ "connections_without_route": [],
+ "operations_without_step": [],
+ "steps_of_unknown_operation": [],
+ "steps_without_target": [],
+ "steps_out_of_range": [],
+ "steps_time_mismatch": [],
+ "steps_repeated": [],
+ "motions_never_played": [],
+ "components_without_part": [],
+ "components_from_asset": [],
+ "safety_not_answered": [],
+ "access_not_stated": [],
+ "ways_not_answered": [],
+ "envelope_mm": [
+  20.0,
+  320.0,
+  0.0,
+  570.0,
+  880.0,
+  600.0
+ ],
+ "outside_envelope": [],
+ "motion_overlaps": [],
+ "motion_outside_envelope": [],
+ "motion_checks": [
+  {
+   "motion": "carriage",
+   "type": "prismatic",
+   "status": "checked",
+   "solids": 61,
+   "against": 57,
+   "places": [
+    75.0,
+    150.0,
+    225.0,
+    300.0
+   ]
+  },
+  {
+   "motion": "head lift",
+   "type": "prismatic",
+   "status": "checked",
+   "solids": 47,
+   "against": 71,
+   "places": [
+    25.0,
+    50.0,
+    75.0,
+    100.0
+   ]
+  },
+  {
+   "motion": "cap rotation",
+   "type": "revolute",
+   "status": "checked",
+   "solids": 20,
+   "against": 98,
+   "places": [
+    -900.0,
+    -450.0,
+    450.0,
+    900.0
+   ]
+  },
+  {
+   "motion": "cap jaws",
+   "type": "prismatic",
+   "status": "checked",
+   "solids": 6,
+   "against": 112,
+   "places": [
+    -9.0,
+    -6.75,
+    -4.5,
+    -2.25
+   ],
+   "with": [
+    "cap jaws jaw 2"
+   ]
+  },
+  {
+   "motion": "cap jaws jaw 2",
+   "type": "prismatic",
+   "status": "checked",
+   "moves_with": "cap jaws",
+   "why": "looked at together with cap jaws"
+  },
+  {
+   "motion": "vial clamp",
+   "type": "prismatic",
+   "status": "checked",
+   "solids": 6,
+   "against": 112,
+   "places": [
+    2.25,
+    4.5,
+    6.75,
+    9.0
+   ],
+   "with": [
+    "vial clamp jaw 2"
+   ]
+  },
+  {
+   "motion": "vial clamp jaw 2",
+   "type": "prismatic",
+   "status": "checked",
+   "moves_with": "vial clamp",
+   "why": "looked at together with vial clamp"
+  },
+  {
+   "motion": "syringe stroke",
+   "type": "prismatic",
+   "status": "checked",
+   "solids": 2,
+   "against": 116,
+   "places": [
+    15.0,
+    30.0,
+    45.0,
+    60.0
+   ]
+  }
+ ],
+ "motions_not_checked": [],
+ "openings": 4,
+ "openings_blocked": [],
+ "openings_unreadable": [],
+ "margins": 22,
+ "margins_short": [],
+ "margins_unreadable": [],
+ "scope": [
+  "as drawn: every pair of solids for overlap, every part for contact with another, every part against the module's envelope",
+  "each motion alone, the other parts as drawn, at 5 places of its range (both ends and between; a rotation without ends and an orbit at 12 places of one turn); a motion named in `with` moves with the one it names",
+  "each opening: points along its line and on a ring around it against every solid that does not close it",
+  "each margin: the number the design reaches against the number the requirement needs, as the trace states them",
+  "each seat: the item with what stands on it at some moment of the batch, as drawn, against every solid; a part no motion moves that is nearer to them than the clearance without touching them. How near a moving part passes an item is not looked at here: the system level knows which body holds which item when, and checks it there",
+  "each seat: the item wider by the placing allowance on every side, from that far above its bottom up, against every part no motion moves: a place that leaves the item less room cannot be loaded by what puts the item there. The lead-in at the mouth of a place and how wide jaws open are stated in `fits`, not measured",
+  "not looked at: the places between those of a motion, two motions away from the drawn pose at once, a motion of type other, cables and hoses that bend, strength, the tolerances of made parts and how a part is made"
+ ],
+ "seats": 2,
+ "seats_blocked": [],
+ "seats_unsupported": [],
+ "seats_tight": [],
+ "seats_snug": [],
+ "seats_without_fit": [],
+ "problems": [],
+ "not_checked": [],
+ "criteria": [
+  {
+   "id": "function",
+   "asks": "every operation, component and requirement of the description is carried out by parts of the CAD, and the numbers it needs are reached",
+   "status": "pass",
+   "found": {}
+  },
+  {
+   "id": "motion",
+   "asks": "every motion of the description is explained, with its parts, its range and where each step leaves it, and meets no part that stays",
+   "status": "pass",
+   "found": {}
+  },
+  {
+   "id": "layout",
+   "asks": "the parts are valid solids that touch and do not overlap, stay in the envelope in every position, and leave the items their room and clearance",
+   "status": "pass",
+   "found": {}
+  },
+  {
+   "id": "interfaces",
+   "asks": "every line to another module has its route and its ports",
+   "status": "pass",
+   "found": {}
+  },
+  {
+   "id": "drive",
+   "asks": "every powered motion states what drives it, with force or torque, speed and where the numbers come from",
+   "status": "pass",
+   "found": {}
+  },
+  {
+   "id": "safety",
+   "asks": "every safety note of the description is answered by parts or by a caution (stated, not verified)",
+   "status": "stated",
+   "found": {}
+  },
+  {
+   "id": "access",
+   "asks": "how the module is put together and what must be reached later is stated; no tool looks at it",
+   "status": "stated",
+   "found": {}
+  },
+  {
+   "id": "simplification",
+   "asks": "what is drawn simpler than it is built is declared, bought parts name their source, and the record lists the parts of the CAD",
+   "status": "pass",
+   "found": {}
+  }
+ ],
+ "detail_scope": {
+  "covered": [
+   "the shape of every part that carries a function (117 parts)",
+   "interfaces: 15 routes with their ports, 4 openings, the mounting faces and holes of the bought parts as their pages give them",
+   "a bill of materials (72 bought parts with maker and number, 45 made parts)",
+   "material and way of making for 45 of 45 made parts"
+  ],
+  "not_covered": [
+   "tolerance classes of made parts",
+   "surface finish and treatment",
+   "manufacturing drawings",
+   "fasteners with their sizes and torques",
+   "assembly and inspection instructions",
+   "strength and stiffness"
+  ],
+  "note": "a detailed CAD for review and simulation, not a design released for manufacture"
+ }
+}

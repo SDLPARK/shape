@@ -1,0 +1,1912 @@
+{
+ "schema": "rigid_contract.v2",
+ "step_sha256": "f8b42b0cde05da651ec75924c6b8e766b2ec9ba10eb2b7dd4974864f3c3253fd",
+ "up_axis": {
+  "axis": "+Z",
+  "status": "inferred",
+  "evidence": [
+   {
+    "kind": "document",
+    "ref": "up_axis",
+    "text": "cad_revisions.json: up_axis +Z; description: heights z from the bench top, base plate on z = 0.",
+    "basis": "estimate"
+   },
+   {
+    "kind": "geometry",
+    "ref": "Base plate",
+    "text": "base plate spans z 0-10 mm, every other part stands above it; vial seat S03 bottom at z 35 mm"
+   }
+  ]
+ },
+ "default_body": "base",
+ "bodies": [
+  {
+   "name": "carriage",
+   "select": [
+    {
+     "name": "Cap motor cable W05 (carriage)"
+    },
+    {
+     "name": "Chain moving-end bracket"
+    },
+    {
+     "name": "Chuck air tube W08-A (carriage)"
+    },
+    {
+     "name": "Chuck air tube W08-B (carriage)"
+    },
+    {
+     "name": "Column"
+    },
+    {
+     "name": "Column angle bracket left"
+    },
+    {
+     "name": "Column angle bracket right"
+    },
+    {
+     "name": "Column foot plate"
+    },
+    {
+     "name": "Ethanol line (carriage)"
+    },
+    {
+     "name": "Head chain fixed-end bracket"
+    },
+    {
+     "name": "Horizontal axis slider"
+    },
+    {
+     "name": "Vertical axis body"
+    },
+    {
+     "name": "Vertical axis cable W04 (carriage)"
+    },
+    {
+     "name": "Vertical axis mounting plate"
+    }
+   ],
+   "status": "inferred",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "carriage",
+     "text": "Slider of the horizontal axis with the column, the vertical axis and the lines on the column move along x together (motion 'carriage' minus the parts of 'head lift').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[carriage].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 4.074
+  },
+  {
+   "name": "head",
+   "select": [
+    {
+     "name": "Cap motor cable W05 (head chain)"
+    },
+    {
+     "name": "Cap motor cable W05 (head)"
+    },
+    {
+     "name": "Cap rotation motor"
+    },
+    {
+     "name": "Chuck air tube W08-A (head chain)"
+    },
+    {
+     "name": "Chuck air tube W08-A (head)"
+    },
+    {
+     "name": "Chuck air tube W08-B (head chain)"
+    },
+    {
+     "name": "Chuck air tube W08-B (head)"
+    },
+    {
+     "name": "Chuck bracket arm"
+    },
+    {
+     "name": "Chuck bracket back plate"
+    },
+    {
+     "name": "Chuck bracket rib 1"
+    },
+    {
+     "name": "Chuck bracket rib 2"
+    },
+    {
+     "name": "Distributor O-ring 1"
+    },
+    {
+     "name": "Distributor O-ring 2"
+    },
+    {
+     "name": "Distributor O-ring 3"
+    },
+    {
+     "name": "Ethanol line (head chain)"
+    },
+    {
+     "name": "Ethanol line (head)"
+    },
+    {
+     "name": "Ethanol nozzle"
+    },
+    {
+     "name": "Head chain post"
+    },
+    {
+     "name": "Head drag chain"
+    },
+    {
+     "name": "Housing air fitting 1"
+    },
+    {
+     "name": "Housing air fitting 2"
+    },
+    {
+     "name": "Nozzle guide tube"
+    },
+    {
+     "name": "Spindle housing"
+    },
+    {
+     "name": "Spindle lower bushing"
+    },
+    {
+     "name": "Spindle upper bushing"
+    },
+    {
+     "name": "Vertical axis slider"
+    }
+   ],
+   "status": "inferred",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "head lift",
+     "text": "Slider of the vertical axis with the chuck bracket, cap motor, spindle housing, nozzle and head drag chain move up and down together (motion 'head lift' minus 'cap rotation').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[head].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 2.326
+  },
+  {
+   "name": "chuck",
+   "select": [
+    {
+     "name": "Cap chuck gripper body"
+    },
+    {
+     "name": "Chuck air tube W08-A (rotating)"
+    },
+    {
+     "name": "Chuck air tube W08-B (rotating)"
+    },
+    {
+     "name": "Chuck gripper air fitting 1"
+    },
+    {
+     "name": "Chuck gripper air fitting 2"
+    },
+    {
+     "name": "Float guide pin 1"
+    },
+    {
+     "name": "Float guide pin 2"
+    },
+    {
+     "name": "Float plate"
+    },
+    {
+     "name": "Float spring 1"
+    },
+    {
+     "name": "Float spring 2"
+    },
+    {
+     "name": "Spindle"
+    },
+    {
+     "name": "Spindle air fitting 1"
+    },
+    {
+     "name": "Spindle air fitting 2"
+    },
+    {
+     "name": "Spindle retaining collar"
+    }
+   ],
+   "status": "inferred",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap rotation",
+     "text": "Spindle, float plate, cap gripper body and its air fittings turn together about the chuck axis (motion 'cap rotation' minus the jaws).",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[chuck].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 1.153
+  },
+  {
+   "name": "cap_jaw_1",
+   "select": [
+    {
+     "name": "Cap chuck finger 1"
+    },
+    {
+     "name": "Cap jaw 1"
+    },
+    {
+     "name": "Cap jaw liner 1"
+    }
+   ],
+   "status": "inferred",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap jaws",
+     "text": "Cap chuck finger 1 with its jaw and liner (motion 'cap jaws').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[cap_jaw_1].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.02118
+  },
+  {
+   "name": "cap_jaw_2",
+   "select": [
+    {
+     "name": "Cap chuck finger 2"
+    },
+    {
+     "name": "Cap jaw 2"
+    },
+    {
+     "name": "Cap jaw liner 2"
+    }
+   ],
+   "status": "inferred",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap jaws jaw 2",
+     "text": "Cap chuck finger 2 with its jaw and liner (motion 'cap jaws jaw 2', moves with 'cap jaws').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[cap_jaw_2].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.02118
+  },
+  {
+   "name": "vial_jaw_1",
+   "select": [
+    {
+     "name": "V-jaw pad 1"
+    },
+    {
+     "name": "Vial clamp V-jaw 1"
+    },
+    {
+     "name": "Vial clamp finger 1"
+    }
+   ],
+   "status": "inferred",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "Vial clamp finger 1 with its V-jaw and pad (motion 'vial clamp').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[vial_jaw_1].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.05908
+  },
+  {
+   "name": "vial_jaw_2",
+   "select": [
+    {
+     "name": "V-jaw pad 2"
+    },
+    {
+     "name": "Vial clamp V-jaw 2"
+    },
+    {
+     "name": "Vial clamp finger 2"
+    }
+   ],
+   "status": "inferred",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp jaw 2",
+     "text": "Vial clamp finger 2 with its V-jaw and pad (motion 'vial clamp jaw 2', moves with 'vial clamp').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[vial_jaw_2].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.05908
+  },
+  {
+   "name": "syringe_plunger",
+   "select": [
+    {
+     "name": "Pump plunger drive arm"
+    },
+    {
+     "name": "Syringe plunger"
+    }
+   ],
+   "status": "inferred",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "syringe stroke",
+     "text": "Syringe plunger and the pump's plunger drive arm move 60 mm (motion 'syringe stroke').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[syringe_plunger].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.02318
+  }
+ ],
+ "excluded": [],
+ "joints": [
+  {
+   "name": "carriage",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "carriage",
+   "origin_m": [
+    0.196,
+    0.78,
+    0.062
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.3,
+    "effort": 35.0,
+    "velocity": 0.785,
+    "acceleration": 1.962
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "carriage",
+     "text": "prismatic along/about [1, 0, 0], range [0.0, 0.3] m from the drawn pose. IAI RCP6-SA4C lead 10, stroke 300 mm: chuck axis from park (0) to nozzle over the vial (+0.248 m) and chuck over the vial (+0.300 m); 0.785 m/s max speed (data sheet); 35 N = 12 kg rated payload at 0.3 G (estimate); acceleration set to 0.2 G in the design.",
+     "basis": "source",
+     "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "carriage",
+     "text": "acceleration limited to 0.2 G in the design (pitching moment of the tall carriage on the slider)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "carriage",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[carriage].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[carriage].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[carriage].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[carriage].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[carriage].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ]
+  },
+  {
+   "name": "head_lift",
+   "type": "prismatic",
+   "parent": "carriage",
+   "child": "head",
+   "origin_m": [
+    0.196,
+    0.702,
+    0.408
+   ],
+   "axis": [
+    0,
+    0,
+    -1
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.1,
+    "effort": 118.0,
+    "velocity": 0.195,
+    "acceleration": 4.905
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "head lift",
+     "text": "prismatic along/about [0, 0, -1], range [0.0, 0.1] m from the drawn pose. IAI RCP6-SA4C lead 2.5, stroke 100 mm, brake: positive = down, cap bottom 186 mm -> 86 mm; 0.195 m/s max speed (data sheet); 118 N = 12 kg rated vertical payload (estimate); max acceleration 0.5 G vertical (data sheet).",
+     "basis": "source",
+     "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "head lift",
+     "text": "maximum acceleration 0.5 G for vertical use (IAI data sheet)",
+     "basis": "source",
+     "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "head lift",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[head_lift].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[head_lift].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[head_lift].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[head_lift].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[head_lift].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ]
+  },
+  {
+   "name": "cap_rotation",
+   "type": "revolute",
+   "parent": "head",
+   "child": "chuck",
+   "origin_m": [
+    0.18,
+    0.6,
+    0.3
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "limits": {
+    "lower": -15.707963,
+    "upper": 15.707963,
+    "effort": 1.5,
+    "velocity": 31.415927,
+    "acceleration": 3421.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap rotation",
+     "text": "revolute along/about [0, 0, 1], range [-15.707963, 15.707963] rad from the drawn pose. Oriental Motor AZM46MKH-PS10: 1.5 N m permissible torque, 0-300 r/min (31.4 rad/s); +/-900 deg (2.5 turns either way); +720 deg (anticlockwise seen from above) takes the cap off.",
+     "basis": "source",
+     "url": "https://catalog.orientalmotor.com/item/az-series-absolute-encoder-stepper-motors/shop-az-series-absolute-encoder-stepper-motors/azm46mkh-ps10"
+    },
+    {
+     "kind": "document",
+     "ref": "cap rotation",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_rotation].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_rotation].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_rotation].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_rotation].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_rotation].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ]
+  },
+  {
+   "name": "cap_jaws",
+   "type": "prismatic",
+   "parent": "chuck",
+   "child": "cap_jaw_1",
+   "origin_m": [
+    0.18,
+    0.585,
+    0.193
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "limits": {
+    "lower": -0.009,
+    "upper": 0.0,
+    "effort": 158.0,
+    "velocity": 0.05,
+    "acceleration": 7461.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap jaws",
+     "text": "prismatic along/about [0, 1, 0], range [-0.009, 0.0] m from the drawn pose. SMC MHZ2-32D: 158 N per finger at 0.5 MPa (manual); drawn closed on the 27 mm cap, -9 mm opens it 9 mm per side; finger speed 0.05 m/s is an estimate.",
+     "basis": "source",
+     "url": "https://smccatalog.partbuilder.smcpneumatics.com/assets/manual/en-jp/files/MHx-OMD0047.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "cap jaws",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_jaws].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_jaws].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_jaws].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_jaws].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_jaws].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ]
+  },
+  {
+   "name": "cap_jaws_jaw_2",
+   "type": "prismatic",
+   "parent": "chuck",
+   "child": "cap_jaw_2",
+   "origin_m": [
+    0.18,
+    0.615,
+    0.193
+   ],
+   "axis": [
+    0,
+    -1,
+    0
+   ],
+   "limits": {
+    "lower": -0.009,
+    "upper": 0.0,
+    "effort": 158.0,
+    "velocity": 0.05,
+    "acceleration": 7461.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap jaws jaw 2",
+     "text": "prismatic along/about [0, -1, 0], range [-0.009, 0.0] m from the drawn pose. Second finger of the SMC MHZ2-32D cap gripper, moves with 'cap jaws' (same stroke, opposite side).",
+     "basis": "source",
+     "url": "https://smccatalog.partbuilder.smcpneumatics.com/assets/manual/en-jp/files/MHx-OMD0047.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "cap jaws jaw 2",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    }
+   ],
+   "mimic": {
+    "joint": "cap_jaws",
+    "multiplier": 1.0,
+    "offset": 0.0
+   }
+  },
+  {
+   "name": "vial_clamp",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "vial_jaw_1",
+   "origin_m": [
+    0.457,
+    0.6,
+    0.05
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.009,
+    "effort": 158.0,
+    "velocity": 0.05,
+    "acceleration": 2675.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "prismatic along/about [1, 0, 0], range [0.0, 0.009] m from the drawn pose. SMC MHZ2-32D: 158 N per finger at 0.5 MPa (manual); drawn open, +9 mm closes the V-jaw on the 28 mm vial; finger speed 0.05 m/s is an estimate.",
+     "basis": "source",
+     "url": "https://smccatalog.partbuilder.smcpneumatics.com/assets/manual/en-jp/files/MHx-OMD0047.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ]
+  },
+  {
+   "name": "vial_clamp_jaw_2",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "vial_jaw_2",
+   "origin_m": [
+    0.503,
+    0.6,
+    0.05
+   ],
+   "axis": [
+    -1,
+    0,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.009,
+    "effort": 158.0,
+    "velocity": 0.05,
+    "acceleration": 2675.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp jaw 2",
+     "text": "prismatic along/about [-1, 0, 0], range [0.0, 0.009] m from the drawn pose. Second finger of the SMC MHZ2-32D vial clamp, moves with 'vial clamp' (same stroke, opposite side).",
+     "basis": "source",
+     "url": "https://smccatalog.partbuilder.smcpneumatics.com/assets/manual/en-jp/files/MHx-OMD0047.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp jaw 2",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    }
+   ],
+   "mimic": {
+    "joint": "vial_clamp",
+    "multiplier": 1.0,
+    "offset": 0.0
+   }
+  },
+  {
+   "name": "syringe_stroke",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "syringe_plunger",
+   "origin_m": [
+    0.17,
+    0.348,
+    0.17
+   ],
+   "axis": [
+    0,
+    0,
+    -1
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.06,
+    "effort": null,
+    "velocity": 0.012,
+    "acceleration": null
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "syringe stroke",
+     "text": "prismatic along/about [0, 0, -1], range [0.0, 0.06] m from the drawn pose. Tecan Cavro XLP 6000: 60 mm plunger stroke; positive = plunger down (drawing 10 mL); 12 mm/s at the 5 s dispense; push force not on the page.",
+     "basis": "source",
+     "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling"
+    },
+    {
+     "kind": "document",
+     "ref": "syringe stroke",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[syringe_stroke].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[syringe_stroke].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[syringe_stroke].actuated",
+     "text": "the proposal, left as it was without a look"
+    }
+   ]
+  }
+ ],
+ "functional_spaces": [
+  {
+   "name": "S03 vial and cap room (base)",
+   "body": "base",
+   "kind": "void",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.48,
+     0.6,
+     0.06725
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.0145,
+    "length_m": 0.0635
+   },
+   "basis": "seat S03 (tools/seats.json): 28 mm vial 61 mm high with its 27 mm cap, 64 mm in all, bottom centre at (480, 600, 35) mm; the open V-jaws leave 6.4 mm beside it"
+  },
+  {
+   "name": "S03 vial and cap room (vial_jaw_1)",
+   "body": "vial_jaw_1",
+   "kind": "void",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.48,
+     0.6,
+     0.06725
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.0145,
+    "length_m": 0.0635
+   },
+   "basis": "seat S03 (tools/seats.json): 28 mm vial 61 mm high with its 27 mm cap, 64 mm in all, bottom centre at (480, 600, 35) mm; the open V-jaws leave 6.4 mm beside it"
+  },
+  {
+   "name": "S03 vial and cap room (vial_jaw_2)",
+   "body": "vial_jaw_2",
+   "kind": "void",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.48,
+     0.6,
+     0.06725
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.0145,
+    "length_m": 0.0635
+   },
+   "basis": "seat S03 (tools/seats.json): 28 mm vial 61 mm high with its 27 mm cap, 64 mm in all, bottom centre at (480, 600, 35) mm; the open V-jaws leave 6.4 mm beside it"
+  },
+  {
+   "name": "S03 arm finger room",
+   "body": "base",
+   "kind": "void",
+   "shape": {
+    "shape": "box",
+    "min_m": [
+     0.4395,
+     0.583,
+     0.065
+    ],
+    "max_m": [
+     0.5205,
+     0.617,
+     0.099
+    ]
+   },
+   "basis": "description, seat S03: 81 x 34 mm (fingers closing along x) from 34 mm below the item top to its top must stay free for the xArm gripper"
+  },
+  {
+   "name": "S03 arm gripper body room",
+   "body": "base",
+   "kind": "void",
+   "shape": {
+    "shape": "box",
+    "min_m": [
+     0.401,
+     0.5615,
+     0.0995
+    ],
+    "max_m": [
+     0.559,
+     0.6385,
+     0.264
+    ]
+   },
+   "basis": "description, seat S03: 158 x 77 mm from the item top to 165 mm above it for the gripper linkage and body, which comes straight down"
+  },
+  {
+   "name": "S04 cap room (chuck)",
+   "body": "chuck",
+   "kind": "void",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.18,
+     0.6,
+     0.1925
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.012,
+    "length_m": 0.012
+   },
+   "basis": "seat S04 (tools/seats.json): the 27 mm cap, 13 mm high, held in the cap jaws with its bottom centre at (180, 600, 186) mm (probe radius 12 mm leaves the jaw liners that touch it)"
+  },
+  {
+   "name": "S04 cap room (cap_jaw_1)",
+   "body": "cap_jaw_1",
+   "kind": "void",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.18,
+     0.6,
+     0.1925
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.012,
+    "length_m": 0.012
+   },
+   "basis": "seat S04 (tools/seats.json): the 27 mm cap, 13 mm high, held in the cap jaws with its bottom centre at (180, 600, 186) mm (probe radius 12 mm leaves the jaw liners that touch it)"
+  },
+  {
+   "name": "S04 cap room (cap_jaw_2)",
+   "body": "cap_jaw_2",
+   "kind": "void",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.18,
+     0.6,
+     0.1925
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.012,
+    "length_m": 0.012
+   },
+   "basis": "seat S04 (tools/seats.json): the 27 mm cap, 13 mm high, held in the cap jaws with its bottom centre at (180, 600, 186) mm (probe radius 12 mm leaves the jaw liners that touch it)"
+  }
+ ],
+ "collision": {
+  "default": "convex_decomposition",
+  "omit_select": [
+   {
+    "name": "24 V cable W02"
+   },
+   {
+    "name": "Cap motor cable W05 (carriage)"
+   },
+   {
+    "name": "Cap motor cable W05 (fixed)"
+   },
+   {
+    "name": "Cap motor cable W05 (head chain)"
+   },
+   {
+    "name": "Cap motor cable W05 (head)"
+   },
+   {
+    "name": "Cap motor cable W05 (in chain)"
+   },
+   {
+    "name": "Chuck air tube W08-A (carriage)"
+   },
+   {
+    "name": "Chuck air tube W08-A (fixed)"
+   },
+   {
+    "name": "Chuck air tube W08-A (head chain)"
+   },
+   {
+    "name": "Chuck air tube W08-A (head)"
+   },
+   {
+    "name": "Chuck air tube W08-A (in chain)"
+   },
+   {
+    "name": "Chuck air tube W08-A (rotating)"
+   },
+   {
+    "name": "Chuck air tube W08-B (carriage)"
+   },
+   {
+    "name": "Chuck air tube W08-B (fixed)"
+   },
+   {
+    "name": "Chuck air tube W08-B (head chain)"
+   },
+   {
+    "name": "Chuck air tube W08-B (head)"
+   },
+   {
+    "name": "Chuck air tube W08-B (in chain)"
+   },
+   {
+    "name": "Chuck air tube W08-B (rotating)"
+   },
+   {
+    "name": "Clamp air tube W07-A"
+   },
+   {
+    "name": "Clamp air tube W07-B"
+   },
+   {
+    "name": "Distributor O-ring 1"
+   },
+   {
+    "name": "Distributor O-ring 2"
+   },
+   {
+    "name": "Distributor O-ring 3"
+   },
+   {
+    "name": "Drag chain"
+   },
+   {
+    "name": "Ethanol line (carriage)"
+   },
+   {
+    "name": "Ethanol line (fixed)"
+   },
+   {
+    "name": "Ethanol line (head chain)"
+   },
+   {
+    "name": "Ethanol line (head)"
+   },
+   {
+    "name": "Ethanol line (in chain)"
+   },
+   {
+    "name": "Head drag chain"
+   },
+   {
+    "name": "Horizontal axis cable W03"
+   },
+   {
+    "name": "Pump power cable"
+   },
+   {
+    "name": "RS-232 cable W06"
+   },
+   {
+    "name": "Reservoir line"
+   },
+   {
+    "name": "Vertical axis cable W04 (carriage)"
+   },
+   {
+    "name": "Vertical axis cable W04 (fixed)"
+   },
+   {
+    "name": "Vertical axis cable W04 (in chain)"
+   },
+   {
+    "name": "Waste line"
+   }
+  ],
+  "omit_below_extent_m": null,
+  "max_hull_vertices": 64
+ },
+ "defaults": {
+  "density_kg_m3": null
+ },
+ "visual": {
+  "linear_deflection_m": 0.0002,
+  "relative_deflection": 0.002,
+  "angular_deflection_rad": 0.35
+ },
+ "budget": {
+  "max_collision_elements": null
+ },
+ "draft_notes": {
+  "leaf_occurrences": 117,
+  "structure": "assembly",
+  "top_level": [
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:1",
+    "name": "Base plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:2",
+    "name": "Splash wall",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:3",
+    "name": "Rear cable duct",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:4",
+    "name": "Cable exit plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:5",
+    "name": "Left cable bridge",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:6",
+    "name": "Right cable bridge",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:7",
+    "name": "Horizontal axis body",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:8",
+    "name": "Horizontal axis slider",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:9",
+    "name": "Drag chain",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:10",
+    "name": "Chain fixed-end bracket",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:11",
+    "name": "Column foot plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:12",
+    "name": "Column",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:13",
+    "name": "Column angle bracket left",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:14",
+    "name": "Column angle bracket right",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:15",
+    "name": "Vertical axis mounting plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:16",
+    "name": "Vertical axis body",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:17",
+    "name": "Vertical axis slider",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:18",
+    "name": "Chain moving-end bracket",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:19",
+    "name": "Head chain fixed-end bracket",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:20",
+    "name": "Chuck bracket back plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:21",
+    "name": "Chuck bracket arm",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:22",
+    "name": "Chuck bracket rib 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:23",
+    "name": "Chuck bracket rib 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:24",
+    "name": "Head chain post",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:25",
+    "name": "Cap rotation motor",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:26",
+    "name": "Spindle housing",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:27",
+    "name": "Spindle lower bushing",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:28",
+    "name": "Spindle upper bushing",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:29",
+    "name": "Distributor O-ring 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:30",
+    "name": "Distributor O-ring 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:31",
+    "name": "Distributor O-ring 3",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:32",
+    "name": "Housing air fitting 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:33",
+    "name": "Housing air fitting 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:34",
+    "name": "Spindle",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:35",
+    "name": "Spindle retaining collar",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:36",
+    "name": "Spindle air fitting 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:37",
+    "name": "Spindle air fitting 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:38",
+    "name": "Float guide pin 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:39",
+    "name": "Float spring 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:40",
+    "name": "Float guide pin 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:41",
+    "name": "Float spring 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:42",
+    "name": "Float plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:43",
+    "name": "Cap chuck gripper body",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:44",
+    "name": "Chuck gripper air fitting 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:45",
+    "name": "Chuck gripper air fitting 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:46",
+    "name": "Cap chuck finger 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:47",
+    "name": "Cap jaw 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:48",
+    "name": "Cap jaw liner 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:49",
+    "name": "Cap chuck finger 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:50",
+    "name": "Cap jaw 2",
+    "leaves": 1
+   }
+  ],
+  "units": [
+   "millimetre"
+  ]
+ },
+ "motions": {
+  "steps": [
+   {
+    "joint": "vial_clamp",
+    "to": 0.009,
+    "operation": "O02",
+    "start_s": 0.0,
+    "speed": 0.009
+   },
+   {
+    "joint": "carriage",
+    "to": 0.3,
+    "operation": "O03",
+    "after": 0,
+    "speed": 0.1
+   },
+   {
+    "joint": "cap_jaws",
+    "to": -0.009,
+    "operation": "O03",
+    "after": 1,
+    "speed": 0.009
+   },
+   {
+    "joint": "head_lift",
+    "to": 0.1,
+    "operation": "O03",
+    "after": 2,
+    "speed": 0.0333
+   },
+   {
+    "joint": "cap_jaws",
+    "to": 0.0,
+    "operation": "O03",
+    "after": 3,
+    "speed": 0.009
+   },
+   {
+    "joint": "cap_rotation",
+    "to": 12.566371,
+    "operation": "O03",
+    "after": 4,
+    "speed": 2.0944
+   },
+   {
+    "joint": "head_lift",
+    "to": 0.0,
+    "operation": "O03",
+    "after": 5,
+    "speed": 0.0333
+   },
+   {
+    "joint": "carriage",
+    "to": 0.0,
+    "operation": "O03",
+    "after": 6,
+    "speed": 0.1
+   },
+   {
+    "joint": "syringe_stroke",
+    "to": 0.06,
+    "operation": "O04",
+    "after": 7,
+    "speed": 0.006
+   },
+   {
+    "joint": "carriage",
+    "to": 0.248,
+    "operation": "O04",
+    "after": 8,
+    "speed": 0.0827
+   },
+   {
+    "joint": "head_lift",
+    "to": 0.081,
+    "operation": "O04",
+    "after": 9,
+    "speed": 0.027
+   },
+   {
+    "joint": "syringe_stroke",
+    "to": 0.0,
+    "operation": "O04",
+    "after": 10,
+    "speed": 0.012
+   },
+   {
+    "joint": "head_lift",
+    "to": 0.0,
+    "operation": "O04",
+    "after": 11,
+    "wait_s": 3.0,
+    "speed": 0.027
+   },
+   {
+    "joint": "carriage",
+    "to": 0.0,
+    "operation": "O04",
+    "after": 12,
+    "speed": 0.0827
+   },
+   {
+    "joint": "carriage",
+    "to": 0.3,
+    "operation": "O11",
+    "after": 13,
+    "speed": 0.1
+   },
+   {
+    "joint": "head_lift",
+    "to": 0.1,
+    "operation": "O11",
+    "after": 14,
+    "speed": 0.0333
+   },
+   {
+    "joint": "cap_rotation",
+    "to": -1.570796,
+    "operation": "O11",
+    "after": 15,
+    "speed": 1.7671
+   },
+   {
+    "joint": "cap_jaws",
+    "to": -0.009,
+    "operation": "O11",
+    "after": 16,
+    "speed": 0.009
+   },
+   {
+    "joint": "head_lift",
+    "to": 0.0,
+    "operation": "O11",
+    "after": 17,
+    "speed": 0.0333
+   },
+   {
+    "joint": "cap_rotation",
+    "to": 0.0,
+    "operation": "O11",
+    "after": 18,
+    "speed": 0.5236
+   },
+   {
+    "joint": "carriage",
+    "to": 0.0,
+    "operation": "O11",
+    "after": 19,
+    "speed": 0.075
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.0,
+    "operation": "O12",
+    "after": 20,
+    "speed": 0.009
+   }
+  ],
+  "status": "inferred",
+  "evidence": [
+   {
+    "kind": "document",
+    "ref": "explain.steps",
+    "text": "One use of the station in order (work/documents.json steps 1-26): clamp closes (O02), cap off and parked (O03), 10 mL dispensed (O04), arm pours, cap on to 1.2 N m (O11), clamp opens (O12); speeds from the step times; the 3 s wait for the last drop is the wait before the head goes up.",
+    "basis": "estimate"
+   }
+  ]
+ },
+ "interview": [
+  {
+   "question_id": "up_axis",
+   "answer": "+Z",
+   "kept": true,
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[carriage].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'carriage'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[head].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'head'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[chuck].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'chuck'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[cap_jaw_1].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'cap_jaw_1'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[cap_jaw_2].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'cap_jaw_2'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[vial_jaw_1].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'vial_jaw_1'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[vial_jaw_2].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'vial_jaw_2'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[syringe_plunger].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'syringe_plunger'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "default_body",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do all remaining parts stay fixed together as 'base' (none of them moves on its own)?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[carriage].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'carriage' right: 'carriage' slides on 'base' (prismatic) along/about axis [1, 0, 0] through [0.196, 0.78, 0.062] m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[head_lift].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'head_lift' right: 'head' slides on 'carriage' (prismatic) along/about axis [0, 0, -1] through [0.196, 0.702, 0.408] m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[cap_rotation].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'cap_rotation' right: 'chuck' turns on 'head' (revolute) along/about axis [0, 0, 1] through [0.18, 0.6, 0.3] m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[cap_jaws].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'cap_jaws' right: 'cap_jaw_1' slides on 'chuck' (prismatic) along/about axis [0, 1, 0] through [0.18, 0.585, 0.193] m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[cap_jaws_jaw_2].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'cap_jaws_jaw_2' right: 'cap_jaw_2' slides on 'chuck' (prismatic) along/about axis [0, -1, 0] through [0.18, 0.615, 0.193] m? It always moves together with 'cap_jaws' (x 1).",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[vial_clamp].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'vial_clamp' right: 'vial_jaw_1' slides on 'base' (prismatic) along/about axis [1, 0, 0] through [0.457, 0.6, 0.05] m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[vial_clamp_jaw_2].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'vial_clamp_jaw_2' right: 'vial_jaw_2' slides on 'base' (prismatic) along/about axis [-1, 0, 0] through [0.503, 0.6, 0.05] m? It always moves together with 'vial_clamp' (x 1).",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[syringe_stroke].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'syringe_stroke' right: 'syringe_plunger' slides on 'base' (prismatic) along/about axis [0, 0, -1] through [0.17, 0.348, 0.17] m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "agent_chuck_float",
+   "question": "Should the cap gripper with its float plate slide up 10 mm on its springs as a free joint of its own, or stay rigid with the turning spindle?",
+   "answer": "stay rigid with the spindle",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "motions",
+   "answer": [
+    {
+     "joint": "vial_clamp",
+     "to": 0.009,
+     "operation": "O02",
+     "start_s": 0.0,
+     "speed": 0.009
+    },
+    {
+     "joint": "carriage",
+     "to": 0.3,
+     "operation": "O03",
+     "after": 0,
+     "speed": 0.1
+    },
+    {
+     "joint": "cap_jaws",
+     "to": -0.009,
+     "operation": "O03",
+     "after": 1,
+     "speed": 0.009
+    },
+    {
+     "joint": "head_lift",
+     "to": 0.1,
+     "operation": "O03",
+     "after": 2,
+     "speed": 0.0333
+    },
+    {
+     "joint": "cap_jaws",
+     "to": 0.0,
+     "operation": "O03",
+     "after": 3,
+     "speed": 0.009
+    },
+    {
+     "joint": "cap_rotation",
+     "to": 12.566371,
+     "operation": "O03",
+     "after": 4,
+     "speed": 2.0944
+    },
+    {
+     "joint": "head_lift",
+     "to": 0.0,
+     "operation": "O03",
+     "after": 5,
+     "speed": 0.0333
+    },
+    {
+     "joint": "carriage",
+     "to": 0.0,
+     "operation": "O03",
+     "after": 6,
+     "speed": 0.1
+    },
+    {
+     "joint": "syringe_stroke",
+     "to": 0.06,
+     "operation": "O04",
+     "after": 7,
+     "speed": 0.006
+    },
+    {
+     "joint": "carriage",
+     "to": 0.248,
+     "operation": "O04",
+     "after": 8,
+     "speed": 0.0827
+    },
+    {
+     "joint": "head_lift",
+     "to": 0.081,
+     "operation": "O04",
+     "after": 9,
+     "speed": 0.027
+    },
+    {
+     "joint": "syringe_stroke",
+     "to": 0.0,
+     "operation": "O04",
+     "after": 10,
+     "speed": 0.012
+    },
+    {
+     "joint": "head_lift",
+     "to": 0.0,
+     "operation": "O04",
+     "after": 11,
+     "wait_s": 3.0,
+     "speed": 0.027
+    },
+    {
+     "joint": "carriage",
+     "to": 0.0,
+     "operation": "O04",
+     "after": 12,
+     "speed": 0.0827
+    },
+    {
+     "joint": "carriage",
+     "to": 0.3,
+     "operation": "O11",
+     "after": 13,
+     "speed": 0.1
+    },
+    {
+     "joint": "head_lift",
+     "to": 0.1,
+     "operation": "O11",
+     "after": 14,
+     "speed": 0.0333
+    },
+    {
+     "joint": "cap_rotation",
+     "to": -1.570796,
+     "operation": "O11",
+     "after": 15,
+     "speed": 1.7671
+    },
+    {
+     "joint": "cap_jaws",
+     "to": -0.009,
+     "operation": "O11",
+     "after": 16,
+     "speed": 0.009
+    },
+    {
+     "joint": "head_lift",
+     "to": 0.0,
+     "operation": "O11",
+     "after": 17,
+     "speed": 0.0333
+    },
+    {
+     "joint": "cap_rotation",
+     "to": 0.0,
+     "operation": "O11",
+     "after": 18,
+     "speed": 0.5236
+    },
+    {
+     "joint": "carriage",
+     "to": 0.0,
+     "operation": "O11",
+     "after": 19,
+     "speed": 0.075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.0,
+     "operation": "O12",
+     "after": 20,
+     "speed": 0.009
+    }
+   ],
+   "kept": true,
+   "question": "In what order do the actuated joints move when the device runs (one cycle, or a run you watched)? List the steps: joint, target position (to, in the joint's unit from the CAD pose), when each starts (start_s from the start, or after an earlier step's index plus wait_s) and, if known, the speed of that move, the operation of the workflow it belongs to, and a wave when the joint swings about that position.",
+   "text": "the proposal, left as it was without a look"
+  }
+ ]
+}

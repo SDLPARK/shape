@@ -1,0 +1,30 @@
+{
+ "time": "2026-11-18T21:58:34+09:00",
+ "contract_sha256": "a57b76beb2722f4352ff4eff7cb4970a65c9b416c0f3960b90cfdbd86d40f368",
+ "build": {
+  "label": "final result",
+  "contract": "<project>\\modules\\M04_weighing_station\\opus\\work\\contract_final.json",
+  "contract_sha256": "a57b76beb2722f4352ff4eff7cb4970a65c9b416c0f3960b90cfdbd86d40f368",
+  "output_dir": "<project>\\modules\\M04_weighing_station\\opus\\work\\final_build",
+  "wall_sec": 279.1,
+  "returncode": 0,
+  "ok": true,
+  "package_written": true,
+  "checks_failed": [],
+  "result": "{\"ok\": true}",
+  "stderr_tail": "",
+  "coacd_workers": "3",
+  "end": "2026-11-18T21:58:34+09:00",
+  "inventory": "<project>\\modules\\M04_weighing_station\\opus\\work\\inventory\\inventory.json",
+  "inventory_note": null,
+  "build_slot": 1
+ },
+ "cad": {
+  "base": "M04_weighing_station_revised.step",
+  "base_sha256": "67aefc462866298f34d527550834ef490600d5b50d4e4184c5e7e28cd1b0de9f",
+  "revised": true,
+  "revised_log": true,
+  "inventory_sha256": "67aefc462866298f34d527550834ef490600d5b50d4e4184c5e7e28cd1b0de9f",
+  "inventory_matches_base": true
+ }
+}

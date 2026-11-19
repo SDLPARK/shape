@@ -1,0 +1,36 @@
+{
+ "time": "2026-11-18T09:23:42+09:00",
+ "contract_sha256": "97315b0c0d14de035af1b052c3d206a0b1f1f9e2f4ff8f44e1f93604e2dcd8b1",
+ "build": {
+  "label": "final result",
+  "contract": "<runs>/main\\modules\\M02_storage_rack\\opus\\work\\contract_final.json",
+  "contract_sha256": "97315b0c0d14de035af1b052c3d206a0b1f1f9e2f4ff8f44e1f93604e2dcd8b1",
+  "output_dir": "<runs>/main\\modules\\M02_storage_rack\\opus\\work\\final_build",
+  "wall_sec": 5.3,
+  "returncode": 0,
+  "ok": true,
+  "package_written": true,
+  "checks_failed": [],
+  "result": "{\"ok\": true}",
+  "stderr_tail": "",
+  "coacd_workers": "3",
+  "end": "2026-11-18T09:23:42+09:00",
+  "inventory": "<runs>/main\\modules\\M02_storage_rack\\opus\\work\\inventory\\inventory.json",
+  "inventory_note": null,
+  "reused_review_build": {
+   "record": "build_review_2.json",
+   "label": "review page 2",
+   "output_dir": "<runs>/main\\modules\\M02_storage_rack\\opus\\work\\review_build_2\\package",
+   "end": "2026-11-18T09:22:04+09:00",
+   "wall_sec": 17.5
+  }
+ },
+ "cad": {
+  "base": "M02_storage_rack_revised.step",
+  "base_sha256": "ade8e87bb30672ca6ac1692eeef769bba3f1ae1ede85e76a68d7549ad63a2364",
+  "revised": true,
+  "revised_log": true,
+  "inventory_sha256": "ade8e87bb30672ca6ac1692eeef769bba3f1ae1ede85e76a68d7549ad63a2364",
+  "inventory_matches_base": true
+ }
+}

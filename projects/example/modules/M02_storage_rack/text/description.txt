@@ -1,0 +1,113 @@
+Module M02: Storage rack for 4 vials and 4 weighing vessels in a nest
+Kind: new (a CAD model is needed)
+
+Purpose
+Holds the 4 capped vials where a batch starts and ends, each in its own place, and the 4 weighing vessels, one per vial.
+
+Working principle
+A machined aluminium rack with two rows of 4 pockets (vials in front, weighing vessels behind) sits in a nest fixed to the bench: two stop edges and a locating pin put every pocket where the arm expects it. The operator lifts the rack out at the front to load and unload it while the system is stopped.
+
+Chosen way of working
+The concept compared several ways of doing each task and took these. Keep them: when the drawing shows that one cannot work as described, do not draw another principle; say so in the record. The record names the parts that carry each of them out (`ways` of the trace).
+- F09-A, for F09 (Hold the 4 vials in their own rack places before and after the batch): Storage rack with 4 places, set in a fixed nest on the bench. A rack with 4 pockets stands in a nest with stops and a locating pin, so that every place lies where the arm expects it; the operator loads and unloads the rack at the front. Applies when: the rack locates in the nest.
+- F10-A, for F10 (Hold the weighing vessels, one per vial, before and after use): Rack row for 4 weighing vessels beside the vials. A second row of pockets in the storage rack holds the 4 empty weighing vessels; each used vessel goes back into its own pocket. Applies when: vessels loaded by the operator before the batch.
+
+Method and conditions
+Storage in located pockets: each item stands upright in its own pocket with a lead-in, so that the arm finds it and puts it back in the same place.
+- pocket clearance: 1.5 mm on every side of the item (vial pocket 31 mm, vessel pocket 20 mm), 2 mm x 45° lead-in, 10 mm deep [estimate]
+- place repeatability of the rack in its nest: ±0.2 mm (pin and two stop edges) [estimate]
+Quality targets
+- each vial back in its own place: 4 of 4 vials in the place they started on; checked by the batch record against the rack places (R14) [estimate]
+
+Equipment
+custom: built here. No device is needed: a located rack is the usual way to give a robot fixed places (built here).
+- open: Whether the person's own rack is used instead (U08).
+
+Requirements of this module
+- M02-R01: 4 vial pockets Ø31 mm (28 mm vial + 1.5 mm each side) in a row along x at 40 mm pitch, centres at x 0.41 to 0.53, y 0.10, floor at z 0.010. (from R17, R18, R19)
+- M02-R02: 4 weighing-vessel pockets Ø20 mm at the same x, y 0.16, floor at z 0.010. (from R32)
+- M02-R03: the room the xArm Gripper needs around every seat the arm serves, as the description of this module lists it, is free of every part of this module; the rack stays below 10 mm under the item tops so that the gripper closes along y at every pocket. (from R36)
+- M02-R04: The rack can be lifted out at the front with one hand and located again within ±0.2 mm. (from R22, R38)
+
+Main components (a bought one is a candidate until the CAD stage fixes maker and part number)
+- C01 nest plate: fixes the rack's place on the bench: two stop edges and a locating pin [make] aluminium plate, box 200 x 160 x 5 mm, the centre of its bottom at x 470, y 130, z 0 mm in the space [estimate]
+- C02 rack: two rows of 4 pockets, vials in front (y 0.10), weighing vessels behind (y 0.16), 40 mm pitch; handle at the front [make] machined aluminium block, box 190 x 150 x 20 mm, the centre of its bottom at x 470, y 130, z 5 mm in the space [estimate]. pockets 10 mm deep with 2 mm lead-in; vial pocket Ø31, vessel pocket Ø20; floor at z 0.010
+
+What moves
+- none
+
+One use, step by step
+1. Before the batch (system stopped) the operator sets the rack with 4 empty capped vials and 4 empty weighing vessels into the nest.
+2. During the batch the arm takes vial k and vessel k from their pockets and brings them back to the same pockets.
+3. After the batch (system stopped) the operator lifts the rack out with the 4 filled capped vials and the 4 used vessels.
+
+State of the item
+Arrives: Empty capped vials and empty weighing vessels, upright in their pockets; later each filled capped vial and each used vessel back in its own pocket.
+Leaves: A capped empty vial or an empty weighing vessel taken from its pocket by the arm.
+
+Hand-over with the other modules
+- receives used weighing vessel back to its rack place from Weighing station: weigh module with a powder feeder on a slide (M04), brought by M01
+- receives vial capped, powder dissolved, back to its own place from Stirring and inspection station: orbital shaker with a vial holder, camera and backlight (M05), brought by M01
+- gives vial, empty and capped, upright to Capping and filling station (uncap, add ethanol, receive powder, recap) (M03), taken by M01
+- gives weighing vessel, empty and open to Weighing station: weigh module with a powder feeder on a slide (M04), taken by M01
+
+Operations
+What happens in and around this module in one batch, in order. An operation of this module itself is carried out by the steps of your explanation, each naming its id.
+- O01 (step 1, once per sample): the arm of M01 moves one I01 from seat S01 to seat S03. The arm takes vial k from its rack place and sets it on the support block of the capping station.
+- O05 (step 3, once per sample): the arm of M01 moves one I03 from seat S02 to seat S05. The arm takes weighing vessel k from its rack place and sets it in the holder on the pan.
+- O10 (step 4, once per sample): the arm of M01 moves one I03 from seat S05 to seat S02. The arm takes the used vessel back to its rack place.
+- O16 (step 7, once per sample): the arm of M01 moves one I01 from seat S06 to seat S01. The arm takes the vial back to the rack place it came from.
+While another module or the operator takes an item from a seat of this module, sets one on it or holds one over it, nothing of this module moves: O01 (after the start of the batch, the parts as drawn, before the end of the batch); O05 (after the start of the batch, the parts as drawn, before the end of the batch); O10 (after the start of the batch, the parts as drawn, before the end of the batch); O16 (after the start of the batch, the parts as drawn, before the end of the batch). The seat and the room of the gripper are then free as this module's last operation before it leaves its parts. A part that must open before such a hand-over or close after it (a clamp, a lid, a door, a cover) does so as a step of an operation of this module, naming that operation's id; a motion that belongs to no operation is never played. When the description gives this module no operation at that moment, do not add such a motion: make the seat free without one, or write the operation that is missing under `unresolved` (the concept must add it).
+
+Items and their seats
+- 20 mL glass vial (I01): cylinder, diameter 28 mm, height 61 mm, 30 g; it carries seat S20 (cap on the vial) for one I02, whose bottom centre is 0, 0, 51 mm from the centre of its own bottom, there when a batch starts
+- 8 mL glass weighing vessel (vial without cap) (I03): cylinder, diameter 17 mm, height 61 mm, 8 g
+- seat S01.1 (vial places in the rack): one I01 stands upright with the centre of its bottom at x 410 mm, y 100 mm, z 10 mm in the space, there when a batch starts; at some moment of the batch I02 stands on it: together they are 64 mm high, and that whole height is the item's room
+- seat S01.2 (vial places in the rack): one I01 stands upright with the centre of its bottom at x 450 mm, y 100 mm, z 10 mm in the space, there when a batch starts; at some moment of the batch I02 stands on it: together they are 64 mm high, and that whole height is the item's room
+- seat S01.3 (vial places in the rack): one I01 stands upright with the centre of its bottom at x 490 mm, y 100 mm, z 10 mm in the space, there when a batch starts; at some moment of the batch I02 stands on it: together they are 64 mm high, and that whole height is the item's room
+- seat S01.4 (vial places in the rack): one I01 stands upright with the centre of its bottom at x 530 mm, y 100 mm, z 10 mm in the space, there when a batch starts; at some moment of the batch I02 stands on it: together they are 64 mm high, and that whole height is the item's room
+- seat S02.1 (weighing-vessel places in the rack): one I03 stands upright with the centre of its bottom at x 410 mm, y 160 mm, z 10 mm in the space, there when a batch starts
+- seat S02.2 (weighing-vessel places in the rack): one I03 stands upright with the centre of its bottom at x 450 mm, y 160 mm, z 10 mm in the space, there when a batch starts
+- seat S02.3 (weighing-vessel places in the rack): one I03 stands upright with the centre of its bottom at x 490 mm, y 160 mm, z 10 mm in the space, there when a batch starts
+- seat S02.4 (weighing-vessel places in the rack): one I03 stands upright with the centre of its bottom at x 530 mm, y 160 mm, z 10 mm in the space, there when a batch starts
+The items are not drawn: the system stage sets them on these seats. The CAD carries each item at its seat and leaves its volume, and the room the requirements name above and around it, free.
+Clearance: a moving part that passes an item it does not hold, or what stands on that item, stays at least 5 mm from it. Set the travel heights and the shapes of the moving bodies accordingly, and count an item with what stands on it.
+Placing allowance: an item is put into its place up to 1.5 mm off. A place leaves the item that much room on every side and has a lead-in at its mouth; jaws and clamps open that much wider than the item on each side. Where an operation needs the item more exactly, a part that moves centres or clamps it.
+- seat S01.1: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along y of the space. Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 34 mm below the item's top to 0 mm above it (the fingers), and 158 x 77 mm from 0 mm to 165 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S01.2: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along y of the space. Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 34 mm below the item's top to 0 mm above it (the fingers), and 158 x 77 mm from 0 mm to 165 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S01.3: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along y of the space. Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 34 mm below the item's top to 0 mm above it (the fingers), and 158 x 77 mm from 0 mm to 165 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S01.4: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along y of the space. Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 34 mm below the item's top to 0 mm above it (the fingers), and 158 x 77 mm from 0 mm to 165 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S02.1: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along y of the space. Keep free, centred on the item's axis: 70 mm along the closing direction x 34 mm across from 34 mm below the item's top to 0 mm above it (the fingers), and 153 x 77 mm from 0 mm to 165 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S02.2: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along y of the space. Keep free, centred on the item's axis: 70 mm along the closing direction x 34 mm across from 34 mm below the item's top to 0 mm above it (the fingers), and 153 x 77 mm from 0 mm to 165 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S02.3: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along y of the space. Keep free, centred on the item's axis: 70 mm along the closing direction x 34 mm across from 34 mm below the item's top to 0 mm above it (the fingers), and 153 x 77 mm from 0 mm to 165 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S02.4: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along y of the space. Keep free, centred on the item's axis: 70 mm along the closing direction x 34 mm across from 34 mm below the item's top to 0 mm above it (the fingers), and 153 x 77 mm from 0 mm to 165 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+
+Neighbours (read only)
+What stands next to this module in the space. No part of this module reaches into these envelopes in any position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour.
+- M01 Robot arm (existing xArm 6 with its gripper) on a base plate: envelope x 600 to 900 mm, y 300 to 600 mm, up to 700 mm; 90 mm away on the +y side
+- M03 Capping and filling station (uncap, add ethanol, receive powder, recap): envelope x 20 to 570 mm, y 320 to 880 mm, up to 600 mm; 110 mm away on the +y side
+
+Size and place
+Envelope 200 x 160 x 100 mm (width x depth x height). Centre of the footprint at x 470 mm, y 130 mm in the space, turned 0 deg. Height limit of the space 900 mm. Surface: flat, level bench top, 1500 mm wide (x, from the left edge) and 900 mm deep (y, from the front edge, y = 0.9 m at the wall); heights z from the bench top.
+
+Power and cost
+0 W. Cost 500,000 to 1,500,000 (two machined aluminium parts (estimate)).
+
+Safety and environment to take up in the design
+Each note is answered in the record of the CAD (`safety` of the trace), by the parts that take it up or by a caution that names it.
+- M02-N1: The operator handles the rack only while the system is stopped (R34).
+- M02-N2: Used weighing vessels keep their powder residue in the rack until the operator removes them (R35); the rack has no openings below the pockets.
+
+Open values this module rests on
+A value below is not fixed. Where one is taken for now, design with it, mark what rests on it as an estimate and name its id; do not treat it as confirmed.
+- U03: Vial and cap sizes the request does not give: neck finish, cap diameter and height, where the cap sits.; needed for the vial clamp, the cap jaws, the seat heights and the travel heights; taken as 24-400 neck; cap 27 mm diameter, 13 mm high, its bottom 51 mm above the vial bottom (capped height 64 mm) for now; supplier decides; a device choice or a main dimension hangs on it
+- U08: Who provides the storage rack the vials arrive in, and its size.; needed for the storage module and the rack places the arm serves; taken as the system's own rack with 4 places, set in a fixed nest; the operator loads it at the bench for now; person decides; a device choice or a main dimension hangs on it
+
+Sources
+- none
+
+Assumptions
+- The system supplies the rack (U08).
+
+Not decided yet
+- Whether the person's own rack must be used (person).

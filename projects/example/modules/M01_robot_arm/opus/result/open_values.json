@@ -1,0 +1,18 @@
+{
+ "schema": "cadtwin.open_values.v1",
+ "values": [
+  {
+   "what": "up_axis",
+   "field": "up axis",
+   "state": "never_asked",
+   "value": "+Z",
+   "used": "+Z",
+   "text": null,
+   "question": null,
+   "why": null
+  }
+ ],
+ "counts": {
+  "never_asked": 1
+ }
+}

@@ -1,0 +1,128 @@
+[
+ {
+  "file": "work/vendor/wms_datasheet.pdf",
+  "url": "https://uk.mt.com/dam/product_organizations/industry/apw/product_specific/wms/datasheet/30242883_A_MAR_DS_WMS_en.pdf",
+  "from": "https://www.mt.com/dam/product_organizations/industry/apw/product_specific/wms/datasheet/30242883_A_MAR_DS_WMS_en.pdf",
+  "bytes": 544067,
+  "sha256": "96dce4c232d5153e3b1337a3d173e3dc8cb7f07f76ab42c20ff7f3c59f1617c9",
+  "time": "2026-11-18T04:48:50",
+  "text": "work/vendor/wms_datasheet.txt",
+  "pages": 8,
+  "pages_in_text": 8,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/rcp6_sa4c.pdf",
+  "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+  "from": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+  "bytes": 668579,
+  "sha256": "330f635c9ba4cf3e629a2ca49f041a880df72221f21174d0efd53acf1590a695",
+  "time": "2026-11-18T04:48:52",
+  "text": "work/vendor/rcp6_sa4c.txt",
+  "pages": 2,
+  "pages_in_text": 2,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/wms_manual.pdf",
+  "url": "https://b2b.wagnermunz.com/download/Mettler-Toledo%20GmbH/Benutzerhandbuch%20W%C3%A4gemodule%20WMS_WMS.pdf",
+  "from": "https://b2b.wagnermunz.com/download/Mettler-Toledo%20GmbH/Benutzerhandbuch%20W%C3%A4gemodule%20WMS_WMS.pdf",
+  "bytes": 1437531,
+  "sha256": "67a9d7bce548d920bb1a75db75e995f59056765a5a72998c3900fe02023cbe65",
+  "time": "2026-11-18T04:49:58",
+  "text": "work/vendor/wms_manual.txt",
+  "pages": 78,
+  "pages_in_text": 78,
+  "pages_without_text": 2
+ },
+ {
+  "file": "work/vendor/wms_install.pdf",
+  "url": "https://www.mt.com/dam/product_organizations/industry/apw/product_specific/wms/installationmanual/11781358_J_MAN_IM_WMS_en.pdf",
+  "from": "https://www.mt.com/dam/product_organizations/industry/apw/product_specific/wms/installationmanual/11781358_J_MAN_IM_WMS_en.pdf",
+  "bytes": 1932150,
+  "sha256": "f2da57d985a796ab838b93809a7b53ef3d992d4fd35d3f3b0ddae8782b4b2024",
+  "time": "2026-11-18T04:50:31",
+  "text": null,
+  "note": "the text could not be taken out (DependencyError)"
+ },
+ {
+  "file": "work/vendor/wmf_datasheet.pdf",
+  "url": "https://atlanticscale.com/wp-content/uploads/2016/07/30259932_DS_WMF_Slim_Weigh_Module_EN.pdf",
+  "from": "https://atlanticscale.com/wp-content/uploads/2016/07/30259932_DS_WMF_Slim_Weigh_Module_EN.pdf",
+  "bytes": 376863,
+  "sha256": "029223a2033fedf30681b8f85124fad97b600c5d4eaa7058ba66051868da5453",
+  "time": "2026-11-18T04:52:30",
+  "text": "work/vendor/wmf_datasheet.txt",
+  "pages": 4,
+  "pages_in_text": 4,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/wkc_datasheet.pdf",
+  "url": "https://antibus.com/wp-content/uploads/2023/12/WKC204-WKC603-WKC6002-Weigh-Modules.pdf",
+  "from": "https://antibus.com/wp-content/uploads/2023/12/WKC204-WKC603-WKC6002-Weigh-Modules.pdf",
+  "bytes": 595087,
+  "sha256": "5e461e9c31ff65a3a83eb7f4adf2309f533813998554f19492680fa32d1b657a",
+  "time": "2026-11-18T04:52:50",
+  "text": "work/vendor/wkc_datasheet.txt",
+  "pages": 4,
+  "pages_in_text": 4,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/pkp_catalog.pdf",
+  "url": "https://www.orientalmotor.com/products/pdfs/2018-2019/549%20PKP%20Series%20Catalog.pdf",
+  "from": "https://www.orientalmotor.com/products/pdfs/2018-2019/549%20PKP%20Series%20Catalog.pdf",
+  "bytes": 5025220,
+  "sha256": "8fac004b3cab9fb9ce3a2525d5a3ea8a7af1f05f09cdfa2540794ae56a1dca40",
+  "time": "2026-11-18T04:56:52",
+  "text": null,
+  "note": "the text could not be taken out (DependencyError)"
+ },
+ {
+  "file": "work/vendor/pkp_series.pdf",
+  "url": "https://www.orientalmotor.com/products/pdfs/2018-2019/A/PKP-Series-2-Phase-5-Phase-Stepper-Motors-Drivers.pdf",
+  "from": "https://www.orientalmotor.com/products/pdfs/2018-2019/A/PKP-Series-2-Phase-5-Phase-Stepper-Motors-Drivers.pdf",
+  "bytes": 2856850,
+  "sha256": "897fc141b876ca36e7235caabd2733dc53f9533de1af8d80f5d8a00616b041bf",
+  "time": "2026-11-18T04:57:02",
+  "text": null,
+  "note": "the text could not be taken out (DependencyError)"
+ },
+ {
+  "file": "work/vendor/ledex_195204_ds.pdf",
+  "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/4137/195204-xxx_DS.pdf",
+  "from": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/4137/195204-xxx_DS.pdf",
+  "bytes": 280687,
+  "sha256": "bcaa3aef04974a6dcca66e57f96d9634d49e6fb69241133bd7580383fec66f7c",
+  "time": "2026-11-18T05:01:54",
+  "text": "work/vendor/ledex_195204_ds.txt",
+  "pages": 4,
+  "pages_in_text": 4,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/paulstra_radiaflex.pdf",
+  "url": "https://assets.rs-online.com/v1698977111/Datasheets/59d8a28f1aa4cd19a3e6f852c13513b5.pdf",
+  "from": "https://assets.rs-online.com/v1698977111/Datasheets/59d8a28f1aa4cd19a3e6f852c13513b5.pdf",
+  "bytes": 243774,
+  "sha256": "6934f98c9d7fdc3a496df953333d7f4395134c1a44643b638cb74d9a566c1778",
+  "time": "2026-11-18T05:11:14",
+  "text": "work/vendor/paulstra_radiaflex.txt",
+  "pages": 4,
+  "pages_in_text": 4,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/phx_3046032b.pdf",
+  "url": "https://media.distrelec.com/Web/Downloads/48/_e/mf504548_e.pdf",
+  "from": "https://media.distrelec.com/Web/Downloads/48/_e/mf504548_e.pdf",
+  "bytes": 180411,
+  "sha256": "461da21e3d8fa5ae856ed0fd91214cf47fba79e76bfeedd4b26eba941a787fc6",
+  "time": "2026-11-18T21:47:59",
+  "text": "work/vendor/phx_3046032b.txt",
+  "pages": 11,
+  "pages_in_text": 11,
+  "pages_without_text": 0
+ }
+]

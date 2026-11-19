@@ -1,0 +1,183 @@
+{
+ "create_from": "text",
+ "extra_rounds": false,
+ "envelope_mm": [
+  300.0,
+  300.0,
+  700.0,
+  750.0,
+  450.0
+ ],
+ "seats": [],
+ "static": true,
+ "web": true,
+ "question_cap": 0,
+ "motions": [],
+ "handovers": [],
+ "operations": [
+  {
+   "id": "O01",
+   "step": 1,
+   "kind": "transfer",
+   "item": "I01",
+   "from": "S01",
+   "to": "S03",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "The arm takes vial k from its rack place and sets it on the support block of the capping station."
+  },
+  {
+   "id": "O05",
+   "step": 3,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S02",
+   "to": "S05",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "The arm takes weighing vessel k from its rack place and sets it in the holder on the pan."
+  },
+  {
+   "id": "O08",
+   "step": 4,
+   "kind": "present",
+   "item": "I03",
+   "from": "S05",
+   "to": "S05",
+   "by": "M01",
+   "motions": null,
+   "at": {
+    "seat": "S03",
+    "above_mm": 8,
+    "tilt_deg": 120,
+    "hold_s": 6
+   },
+   "text": "The arm takes the vessel from the side, holds it tilted 120° with its top 8 mm above the rim of the open vial for 6 s, and sets it back in the holder.",
+   "repeat": "X01"
+  },
+  {
+   "id": "O10",
+   "step": 4,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S05",
+   "to": "S02",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "The arm takes the used vessel back to its rack place."
+  },
+  {
+   "id": "O13",
+   "step": 6,
+   "kind": "transfer",
+   "item": "I01",
+   "from": "S03",
+   "to": "S06",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "The arm takes the capped vial to the shaker holder and pushes it into the pocket."
+  },
+  {
+   "id": "O16",
+   "step": 7,
+   "kind": "transfer",
+   "item": "I01",
+   "from": "S06",
+   "to": "S01",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "The arm takes the vial back to the rack place it came from."
+  }
+ ],
+ "repeats": [
+  {
+   "id": "X01",
+   "operations": [
+    "O07",
+    "O08",
+    "O09"
+   ],
+   "until": "the mass delivered into the vial (weighed before minus after the pour) lies within ±1 % of the target or ±2 mg",
+   "decided_by": "O09",
+   "max": 2,
+   "expect": 1
+  }
+ ],
+ "clearance_mm": 5.0,
+ "components": [
+  "C03"
+ ],
+ "components_from_asset": [
+  {
+   "id": "C01",
+   "name": "xArm 6 arm",
+   "robot": "ufactory_xarm6",
+   "part": "arm",
+   "tool": null
+  },
+  {
+   "id": "C02",
+   "name": "xArm Gripper",
+   "robot": "ufactory_xarm6",
+   "part": "tool",
+   "tool": "xArm Gripper"
+  }
+ ],
+ "safety": [
+  {
+   "id": "M01-N1",
+   "text": "The arm's safety boundary in its controller keeps the arm inside the bench area and below 0.85 m (R21, R23); set at commissioning."
+  },
+  {
+   "id": "M01-N2",
+   "text": "The arm's stop input is wired to the emergency-stop relay in M06 (R33)."
+  },
+  {
+   "id": "M01-N3",
+   "text": "During the pour the open vessel passes over the bench only between M04 and M03; its way stays over the catch trays where possible (R31)."
+  }
+ ],
+ "unknowns": [],
+ "ways": [
+  {
+   "id": "F08-A",
+   "function": "F08",
+   "text": "Move a vial or a weighing vessel between two places",
+   "name": "xArm 6 with its two-finger gripper",
+   "principle": "The six-axis arm takes each item from above (or from the side for the pour) with its two-finger gripper and sets it on the next seat.",
+   "conditions": [
+    "every seat within 700 mm of the base and free from above"
+   ]
+  },
+  {
+   "id": "F04-A",
+   "function": "F04",
+   "text": "Transfer all of the weighed powder into the open vial that already holds the solvent",
+   "name": "The arm pours from the weighing vessel held from the side and tilted over the vial mouth; the vessel is weighed back",
+   "principle": "The arm takes the weighing vessel from the side, tilts it to about 120° with its lip over the mouth of the clamped vial and holds it while the powder slides out; it puts the vessel back on the weigh module, which weighs what stayed in it.",
+   "conditions": [
+    "free-flowing powder",
+    "weighing vessel narrower than the vial mouth"
+   ]
+  }
+ ],
+ "connections": [
+  "W01",
+  "W16"
+ ],
+ "asset": {
+  "robot": "ufactory_xarm6",
+  "at": {
+   "x": 0.75,
+   "y": 0.45,
+   "z": 0.015,
+   "yaw_deg": 0
+  },
+  "name": "UFACTORY xArm 6"
+ }
+}

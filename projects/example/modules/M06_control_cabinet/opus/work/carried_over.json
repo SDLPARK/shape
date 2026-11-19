@@ -1,0 +1,14 @@
+{
+ "time": "2026-11-18T21:25:57+09:00",
+ "step_before": "8b147d0e3a0f",
+ "step_after": "3d4920c49e01",
+ "parts": [
+  "Cable W18 24 V to M04",
+  "Cable entry frame low 2"
+ ],
+ "bodies": [
+  "base"
+ ],
+ "joints": [],
+ "spaces": []
+}

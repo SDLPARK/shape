@@ -1,0 +1,335 @@
+{
+ "schema": "cadtwin.requests.v1",
+ "requests": [
+  {
+   "key": "M04:Q01",
+   "from": "M04",
+   "of": "M06",
+   "connection": "W09",
+   "what": "W09 and W10 arrive as one Mettler Cable WM M12-open leads (302 958 21) from the WKC204C instead of a Binder 423 cable: land its supply leads on 24 V terminal X2 (12-24 V DC) and its RS232 leads on RS232 port 2 (e.g. a terminal-to-DB9 adapter), per the WKC pin assignment.",
+   "why": "the weigh module is a WKC204C (the WMS404C is too tall for the vessel seat at z 125).",
+   "part": "P42",
+   "caution": "K01",
+   "seen": {
+    "time": "2026-11-18T08:54:39+09:00",
+    "concept": "917f95c71adf",
+    "connection": "3a962f246f7a",
+    "between": [
+     "W09",
+     "W10",
+     "W11",
+     "W12"
+    ],
+    "cad": {
+     "M04": "82661a5b5b6b",
+     "M06": "fcdc809b3103"
+    }
+   },
+   "now": {
+    "concept": true,
+    "of": true,
+    "from": true,
+    "of_changed": true
+   },
+   "answer": "W09",
+   "at": {
+    "connection": "8cfb1a8d2662",
+    "cad": {
+     "M04": "67aefc462866",
+     "M06": "3d4920c49e01"
+    }
+   },
+   "status": "closed",
+   "reason": "answered in the concept and in both modules, and the connection is drawn in both"
+  },
+  {
+   "key": "M04:Q02",
+   "from": "M04",
+   "of": "M06",
+   "connection": "W12",
+   "what": "The stepper driver must drive an Oriental PKP243D23A2 (bipolar, 2.3 A/phase); the solenoid output must switch 24 V, about 1.2 A pulses (28 W) at <= 25 % duty with a flyback diode; two cables (4-core motor, 2-core tapper) arrive at exit holes X3 and X4.",
+   "why": "screw motor and tapper solenoid chosen here.",
+   "part": "P30",
+   "caution": "K06",
+   "seen": {
+    "time": "2026-11-18T08:54:39+09:00",
+    "concept": "917f95c71adf",
+    "connection": "e7e29f993324",
+    "between": [
+     "W09",
+     "W10",
+     "W11",
+     "W12"
+    ],
+    "cad": {
+     "M04": "82661a5b5b6b",
+     "M06": "fcdc809b3103"
+    }
+   },
+   "now": {
+    "concept": true,
+    "of": true,
+    "from": true,
+    "of_changed": true
+   },
+   "answer": "W12",
+   "at": {
+    "connection": "40979fb11732",
+    "cad": {
+     "M04": "67aefc462866",
+     "M06": "3d4920c49e01"
+    }
+   },
+   "status": "closed",
+   "reason": "answered in the concept and in both modules, and the connection is drawn in both"
+  },
+  {
+   "key": "M04:Q03",
+   "from": "M04",
+   "of": "M06",
+   "connection": "W18",
+   "what": "W18 ends at M04 on fuse terminal F1 (Phoenix UT 4-HESI, fuse 5 x 20 T 2 A, +24 V) and a 0 V terminal on a DIN rail at the front-right edge facing M06; the cable enters through exit hole X5. Load: the tapper solenoid only (Ledex STA 195205, 20.7 ohm), 24 V, 1.16 A while on (28 W), pulses at <= 25 % duty, mean <= 0.3 A. The solenoid's return comes back on W12 (exit hole X4): the solenoid output in M06 must switch the return to 0 V (low-side, sinking), with the flyback diode across the coil.",
+   "why": "M06 asked for the M04 end of W18, its fuse, its loads and their current.",
+   "part": "P50",
+   "caution": "K06",
+   "seen": {
+    "time": "2026-11-18T21:53:10+09:00",
+    "concept": "4cd2366a6862",
+    "connection": "7173d9044ace",
+    "between": [
+     "W09",
+     "W10",
+     "W11",
+     "W12",
+     "W18"
+    ],
+    "cad": {
+     "M04": "67aefc462866",
+     "M06": "3d4920c49e01"
+    }
+   },
+   "now": {
+    "concept": false,
+    "of": false,
+    "from": false,
+    "of_changed": false
+   },
+   "answer": null,
+   "at": {
+    "connection": null,
+    "cad": {
+     "M04": "67aefc462866",
+     "M06": "3d4920c49e01"
+    }
+   },
+   "status": "open",
+   "reason": "the concept still has connection W18 as it was"
+  },
+  {
+   "key": "M05:Q01",
+   "from": "M05",
+   "of": "M06",
+   "connection": "W15",
+   "what": "The 3 m USB3 camera cable is the Basler 2000035994 (Micro-B 90 deg screw lock, ace downwards, to A); it leaves M05 at x 1250, y 55, z 75 heading +x and needs its 125 mm minimum bend radius on the M06 side.",
+   "why": "With its 125 mm bend radius the cable cannot bend inside M05, and a feed-through at the edge would need a second cable that bends.",
+   "part": "P35",
+   "caution": null,
+   "seen": {
+    "time": "2026-11-18T15:23:17+09:00",
+    "concept": "4ae7e1b3e0f6",
+    "connection": "0fa3d698cc8e",
+    "between": [
+     "W13",
+     "W14",
+     "W15",
+     "W17"
+    ],
+    "cad": {
+     "M05": "2d72b3904d1c",
+     "M06": null
+    }
+   },
+   "now": {
+    "concept": true,
+    "of": true,
+    "from": true,
+    "of_changed": true
+   },
+   "answer": "W15",
+   "at": {
+    "connection": "02301effb407",
+    "cad": {
+     "M05": "552e404a1e7c",
+     "M06": "3d4920c49e01"
+    }
+   },
+   "status": "closed",
+   "reason": "answered in the concept and in both modules, and the connection is drawn in both"
+  },
+  {
+   "key": "M05:Q02",
+   "from": "M05",
+   "of": "M06",
+   "connection": "W13",
+   "what": "The 24 V line from terminal X3 ends at M05 in a Neutrik NC4FX (XLR 4-pole female) cable plug at X13: contacts 1/2 shaker (3.1 A), 3/4 backlight (0.4 A).",
+   "why": "X13 on the M05 connector panel is an NC4MD-L-1 receptacle.",
+   "part": "P33",
+   "caution": null,
+   "seen": {
+    "time": "2026-11-18T15:23:17+09:00",
+    "concept": "4ae7e1b3e0f6",
+    "connection": "67bf2bf6f73f",
+    "between": [
+     "W13",
+     "W14",
+     "W15",
+     "W17"
+    ],
+    "cad": {
+     "M05": "2d72b3904d1c",
+     "M06": null
+    }
+   },
+   "now": {
+    "concept": true,
+    "of": true,
+    "from": true,
+    "of_changed": true
+   },
+   "answer": "W13",
+   "at": {
+    "connection": "2909dc46ed28",
+    "cad": {
+     "M05": "552e404a1e7c",
+     "M06": "3d4920c49e01"
+    }
+   },
+   "status": "closed",
+   "reason": "answered in the concept and in both modules, and the connection is drawn in both"
+  },
+  {
+   "key": "M05:Q03",
+   "from": "M05",
+   "of": "M06",
+   "connection": "W14",
+   "what": "The RS232 line from port 3 ends at M05 in a D-sub 9 male cable plug at X14, wired 1:1 to the shaker.",
+   "why": "X14 is a female-female D-sub feed-through.",
+   "part": "P32",
+   "caution": null,
+   "seen": {
+    "time": "2026-11-18T15:23:17+09:00",
+    "concept": "4ae7e1b3e0f6",
+    "connection": "79c194262804",
+    "between": [
+     "W13",
+     "W14",
+     "W15",
+     "W17"
+    ],
+    "cad": {
+     "M05": "2d72b3904d1c",
+     "M06": null
+    }
+   },
+   "now": {
+    "concept": true,
+    "of": true,
+    "from": true,
+    "of_changed": true
+   },
+   "answer": "W14",
+   "at": {
+    "connection": "54a2b48d65da",
+    "cad": {
+     "M05": "552e404a1e7c",
+     "M06": "3d4920c49e01"
+    }
+   },
+   "status": "closed",
+   "reason": "answered in the concept and in both modules, and the connection is drawn in both"
+  },
+  {
+   "key": "M05:Q04",
+   "from": "M05",
+   "of": "M06",
+   "connection": "W17",
+   "what": "The 4 mm air tube from valve 3 port A pushes into the bulkhead union X17 at y 76, z 22 on the +x edge of M05.",
+   "why": "The air line ends at the M06 side at X17.",
+   "part": "P34",
+   "caution": null,
+   "seen": {
+    "time": "2026-11-18T15:23:17+09:00",
+    "concept": "4ae7e1b3e0f6",
+    "connection": "02cab34bcbad",
+    "between": [
+     "W13",
+     "W14",
+     "W15",
+     "W17"
+    ],
+    "cad": {
+     "M05": "2d72b3904d1c",
+     "M06": null
+    }
+   },
+   "now": {
+    "concept": true,
+    "of": true,
+    "from": true,
+    "of_changed": true
+   },
+   "answer": "W17",
+   "at": {
+    "connection": "f62f5070b843",
+    "cad": {
+     "M05": "552e404a1e7c",
+     "M06": "3d4920c49e01"
+    }
+   },
+   "status": "closed",
+   "reason": "answered in the concept and in both modules, and the connection is drawn in both"
+  },
+  {
+   "key": "M06:Q01",
+   "from": "M06",
+   "of": "M04",
+   "connection": "W18",
+   "what": "Provide the M04 end of W18: a 24 V DC input terminal (with its fuse) on the back of the weighing station where the cable from the M06 back wall arrives, and state which M04 loads it feeds and their current.",
+   "why": "The concept gives W18 as a power line from M06 to M04 but names no ports; M06 now draws it from its 24 V terminal X4 (on the switched actuator rail) to the back edge on the M04 side, and its other end and its load are not known here.",
+   "part": "P101",
+   "caution": null,
+   "seen": {
+    "time": "2026-11-18T21:24:20+09:00",
+    "concept": "3862d5dc191e",
+    "connection": "8b605d9d02f8",
+    "between": [
+     "W09",
+     "W10",
+     "W11",
+     "W12",
+     "W18"
+    ],
+    "cad": {
+     "M06": "3d4920c49e01",
+     "M04": "ee9750e2fea0"
+    }
+   },
+   "now": {
+    "concept": true,
+    "of": true,
+    "from": true,
+    "of_changed": true
+   },
+   "answer": "W18",
+   "at": {
+    "connection": "7173d9044ace",
+    "cad": {
+     "M06": "3d4920c49e01",
+     "M04": "67aefc462866"
+    }
+   },
+   "status": "closed",
+   "reason": "answered in the concept and in both modules, and the connection is drawn in both"
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+[
+ {
+  "file": "work/vendor/smc_cq2_single.pdf",
+  "url": "https://www.ocpneumatics.com/content/smcdigitalcat3/docs/actuator/compact/cq2-s-s.pdf",
+  "from": "https://ocpneumatics.com/content/smcdigitalcat3/docs/actuator/compact/cq2-s-s.pdf",
+  "bytes": 1138033,
+  "sha256": "f0773176ec37595ee39a1e588cb8e62ae7e1389c65d534220c30b9974a403beb",
+  "time": "2026-11-18T14:46:05",
+  "text": "work/vendor/smc_cq2_single.txt",
+  "pages": 19,
+  "pages_in_text": 19,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/smc_cuj.pdf",
+  "url": "https://static.smc.eu/pdf/CUJ.pdf",
+  "from": "https://static.smc.eu/pdf/CUJ.pdf",
+  "bytes": 5688169,
+  "sha256": "dc2374c7f4c99a8291704badf694e5a0695e932e689a26d0b92a7ac2e12ced9d",
+  "time": "2026-11-18T14:46:40",
+  "text": "work/vendor/smc_cuj.txt",
+  "pages": 40,
+  "pages_in_text": 40,
+  "pages_without_text": 2
+ },
+ {
+  "file": "work/vendor/smc_cqs.pdf",
+  "url": "https://content2.smcetech.com/pdf/CQS_EU.pdf",
+  "from": "https://content2.smcetech.com/pdf/CQS_EU.pdf",
+  "bytes": 5360918,
+  "sha256": "907119a7a48f97ac9e3f220204fd38b7a4bde28f973feee8d9c5aab8b4aad266",
+  "time": "2026-11-18T14:47:40",
+  "text": "work/vendor/smc_cqs.txt",
+  "pages": 50,
+  "pages_in_text": 50,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/neutrik_nc4md.pdf",
+  "url": "https://www.neutrik.com/en/product/nc4md-l-1.pdf",
+  "from": "https://www.neutrik.com/en/product/nc4md-l-1.pdf",
+  "bytes": 83847,
+  "sha256": "9da8d583998dbe8355e5ea62d1d6af166456b47689669090239bbae71e1df9e3",
+  "time": "2026-11-18T14:55:15",
+  "text": "work/vendor/neutrik_nc4md.txt",
+  "pages": 3,
+  "pages_in_text": 3,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/fujinon_hf16xa5m.pdf",
+  "url": "https://asset.fujifilm.com/www/my/files/2022-11/26606be934011daeb07de22044b9a58b/hf16xa-5m.pdf",
+  "from": "https://asset.fujifilm.com/www/my/files/2022-11/26606be934011daeb07de22044b9a58b/hf16xa-5m.pdf",
+  "bytes": 165213,
+  "sha256": "45e1e373f9f0614d68c7996ea19609aac8744ef887b8058e76e715bc8684783a",
+  "time": "2026-11-18T14:55:17",
+  "text": null,
+  "note": "the text could not be taken out (DependencyError)"
+ },
+ {
+  "file": "work/vendor/smc_kq2.pdf",
+  "url": "https://content2.smcetech.com/files/Slate_Automotive/Tube_Fittings/KQ2%20fittings%20G%20port%20Unifit%20Metric%20Tube.pdf",
+  "from": "https://content2.smcetech.com/files/Slate_Automotive/Tube_Fittings/KQ2%20fittings%20G%20port%20Unifit%20Metric%20Tube.pdf",
+  "bytes": 7776877,
+  "sha256": "60b33efa257254ee41a31cb4d8f963e9e811efed1b850b72028d022c27c6d6fe",
+  "time": "2026-11-18T14:55:20",
+  "text": "work/vendor/smc_kq2.txt",
+  "pages": 34,
+  "pages_in_text": 34,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/basler_cable_usb3_angled.pdf",
+  "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6165/DG00158902000TechSpecforSAP200003599420000359952000036369.pdf",
+  "from": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6165/DG00158902000TechSpecforSAP200003599420000359952000036369.pdf",
+  "bytes": 151099,
+  "sha256": "381413d8f859f694cb6e8d360b1175ed6dae792645939e5a4a550c1759a90b6e",
+  "time": "2026-11-18T15:09:21",
+  "text": "work/vendor/basler_cable_usb3_angled.txt",
+  "pages": 6,
+  "pages_in_text": 6,
+  "pages_without_text": 0
+ }
+]

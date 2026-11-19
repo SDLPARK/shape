@@ -1,0 +1,1441 @@
+{
+ "schema": "cadtwin.trace.v3",
+ "module": "M02",
+ "parts": [
+  {
+   "id": "P01",
+   "name": "Nest plate",
+   "source": "make",
+   "model": "designed",
+   "function": "Fixed to the bench, it carries the locating pin, the two stop edges and the plunger block, so that the rack always comes back to the same place.",
+   "label": "nest plate",
+   "requirements": [
+    "M02-R01",
+    "M02-R02",
+    "M02-R04"
+   ],
+   "reason": "Description C01: aluminium plate 200 x 160 x 5 mm, centre of its bottom at x 470, y 130; it fills the whole envelope footprint. Tapped M4 holes for the stop edges and the plunger block, a 6 mm press hole for the pin, four countersunk M6 holes for fixing to the bench. Its thickness puts the rack bottom at z 5 and the pocket floors at z 10. Rests on U08 (system's own rack and nest).",
+   "method": "machined plate (6082 aluminium plate, milled and drilled)",
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/lab_automation_parts/pub_jubilee_6x_well_plate_bed.step (a bed plate that locates labware)",
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 427.1,
+   "material": "aluminium EN AW-6082, anodised",
+   "box_m": [
+    [
+     0.37,
+     0.05,
+     0.0
+    ],
+    [
+     0.57,
+     0.21,
+     0.005
+    ]
+   ]
+  },
+  {
+   "id": "P02",
+   "name": "Left stop edge",
+   "source": "make",
+   "model": "designed",
+   "function": "Guides the rack in x as it is lowered (2 mm lead-in chamfer) and carries the 0.5 mm contact land near the back on which the plunger presses the rack's left face; this sets the turn of the rack about the pin.",
+   "label": "stop edge",
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "One of the two stop edges of the working principle. 12 x 97 x 10 mm bar, inner face 0.5 mm off the rack except at the land (y 160 to 180), so only the land touches. The land is 74 to 94 mm behind the pin, which makes the turn error small.",
+   "method": "machined bar (6082 aluminium flat bar, milled)",
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/lab_automation_parts/jubilee_tool_dowel_fixture_40mm.step (dowel fixture)",
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 29.4,
+   "material": "aluminium EN AW-6082, anodised",
+   "box_m": [
+    [
+     0.3715,
+     0.096,
+     0.005
+    ],
+    [
+     0.384,
+     0.193,
+     0.015
+    ]
+   ]
+  },
+  {
+   "id": "P03",
+   "name": "Back stop edge",
+   "source": "make",
+   "model": "designed",
+   "function": "Stops the rack when the operator pushes it back into the corner, 1 mm before the pin takes it, and guides it down with a 2 mm lead-in chamfer.",
+   "label": "stop edge",
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "The second stop edge of the working principle. 164.5 x 12 x 10 mm bar, 1 mm behind the rack's back face so that it never fights the pin.",
+   "method": "machined bar (6082 aluminium flat bar, milled)",
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/lab_automation_parts/jubilee_tool_dowel_fixture_40mm.step",
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 50.7,
+   "material": "aluminium EN AW-6082, anodised",
+   "box_m": [
+    [
+     0.3835,
+     0.181,
+     0.005
+    ],
+    [
+     0.548,
+     0.193,
+     0.015
+    ]
+   ]
+  },
+  {
+   "id": "P04",
+   "name": "Locating pin",
+   "source": "buy",
+   "function": "Hardened pin with a domed end that enters the bore under the front-left corner of the rack and sets the rack's x and y there.",
+   "label": null,
+   "requirements": [
+    "M02-R01",
+    "M02-R02",
+    "M02-R04"
+   ],
+   "reason": "The locating pin of the working principle. 6 mm m6 x 10 mm, pressed through the 5 mm plate (with retaining compound, as the press length is under one diameter) so that 5 mm stands up; the domed end leads the rack bore in. It is near the front so that the pin comes free when the operator lifts the rack at the front handle.",
+   "method": null,
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/lab_automation_parts/jubilee_tool_dowel_fixture_40mm.step",
+   "component": "C01",
+   "simplified": "centering step at the lower end not drawn",
+   "mass_g": 2.1,
+   "material": null,
+   "maker": "Otto Ganter GmbH & Co. KG (sold by J.W. Winco)",
+   "product": "DIN 6325 dowel pin, steel, hardened",
+   "part_number": "6325-6M6-10-ST",
+   "url": "https://www.jwwinco.com/en-us/products/3.2-Mounting-positioning-levelling-with-screws-clamping-and-supporting-elements/Positioning-elements-Clamping-pads/DIN-6325-Steel-Dowel-Pins",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "d 6 mm m6",
+    "l1 10 mm (from the part number)",
+    "hardened HRC 60 +-2, fit diameter ground",
+    "transition fit with an H7 hole"
+   ],
+   "estimated": [
+    "domed end drawn with radius 6 mm (page lists r 0.24 in)",
+    "mass from the drawn volume"
+   ],
+   "evidence": [
+    "M02-E02"
+   ],
+   "box_m": [
+    [
+     0.389,
+     0.083,
+     0.0
+    ],
+    [
+     0.395,
+     0.089,
+     0.01
+    ]
+   ]
+  },
+  {
+   "id": "P05",
+   "name": "Plunger block",
+   "source": "make",
+   "model": "designed",
+   "function": "Holds the ball spring plunger on the right of the rack, at the height of the rack's right face.",
+   "label": "plunger block",
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "13 x 30 x 16 mm block with an M5 thread along x; it stands 1 mm right of the rack so the rack drops in freely, and its outer face is at the envelope edge x 570.",
+   "method": "machined block (6082 aluminium, milled, drilled and tapped)",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 13.9,
+   "material": "aluminium EN AW-6082, anodised",
+   "box_m": [
+    [
+     0.557,
+     0.135,
+     0.005
+    ],
+    [
+     0.57,
+     0.165,
+     0.021
+    ]
+   ]
+  },
+  {
+   "id": "P06",
+   "name": "Ball spring plunger body",
+   "source": "buy",
+   "function": "Threaded body of the ball spring plunger that pushes the rack to -x onto the land of the left stop edge, so that pin and land both stay in contact.",
+   "label": null,
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "M5 plunger, preload 8 N, against about 3.4 N of sliding friction of the loaded rack. Its line (y 150) lies between the pin (y 86) and the land (y 160 to 180), so both carry part of its force. Set from outside with a screwdriver through the block.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": "spring inside not drawn; thread drawn as a plain 5 mm cylinder",
+   "mass_g": 3.9,
+   "material": null,
+   "maker": "Otto Ganter GmbH & Co. KG / Elesa",
+   "product": "GN 615 ball spring plunger, steel, slotted, normal end force",
+   "part_number": "GN 615-M5-K (GN.33111)",
+   "url": "https://www.elesa.com/siteassets/PDF/PDF_US/GN%20615.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "thread d1 M5",
+    "ball d2 3 mm",
+    "length l 12 mm",
+    "w 0.9 mm",
+    "spring preload 8 N",
+    "spring max load 14 N",
+    "4 g (last column of the table)"
+   ],
+   "estimated": [
+    "w read as the ball's travel",
+    "slot 0.8 x 1.2 mm",
+    "ball drawn 0.5 mm out of the body face, pushed in 0.4 mm by the rack",
+    "mass of body = 4 g less the ball"
+   ],
+   "evidence": [
+    "M02-E01"
+   ],
+   "box_m": [
+    [
+     0.5565,
+     0.1475,
+     0.0105
+    ],
+    [
+     0.5685,
+     0.1525,
+     0.0155
+    ]
+   ]
+  },
+  {
+   "id": "P07",
+   "name": "Ball spring plunger ball",
+   "source": "buy",
+   "function": "Hardened 3 mm ball of the plunger that rides on the rack's right face and moves on its spring.",
+   "label": null,
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "Drawn as its own solid because it moves in the plunger body; it touches the rack face.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 0.1,
+   "material": null,
+   "maker": "Otto Ganter GmbH & Co. KG / Elesa",
+   "product": "GN 615 ball spring plunger (ball)",
+   "part_number": "GN 615-M5-K (GN.33111)",
+   "url": "https://www.elesa.com/siteassets/PDF/PDF_US/GN%20615.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "ball d2 3 mm"
+   ],
+   "estimated": [
+    "mass from the drawn volume"
+   ],
+   "evidence": [
+    "M02-E01"
+   ],
+   "box_m": [
+    [
+     0.556,
+     0.1485,
+     0.0115
+    ],
+    [
+     0.559,
+     0.1515,
+     0.0145
+    ]
+   ]
+  },
+  {
+   "id": "P08",
+   "name": "Storage rack",
+   "source": "make",
+   "model": "designed",
+   "function": "Holds the 4 capped vials in front and the 4 weighing vessels behind, each upright in its own blind pocket with a lead-in, where the arm takes it and puts it back.",
+   "label": "storage rack",
+   "requirements": [
+    "M02-R01",
+    "M02-R02",
+    "M02-R03"
+   ],
+   "reason": "Description C02. Vial pockets 31 mm, vessel pockets 20 mm (1.5 mm room per side), 2 mm x 45 deg lead-in, floors at z 10, 40 mm pitch at x 410 to 530, rows at y 100 and 160. Block 172 x 104 x 20 mm (z 5 to 25): narrower and shallower than the 190 x 150 of the description so the handle fits in front within the envelope; the pockets are 15 mm deep (description 10) so a vial stands steadier, and the top stays 46 mm under the lowest item top (needs 10). Blind pockets, no opening below (M02-N2). A 6.3 mm bore with 1 mm lead-in takes the pin. Rests on U08 and on U03 (capped height 64 mm).",
+   "method": "machined block (6082 aluminium plate 25 mm, milled), hard anodised",
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/labware/pub_chroma_vial_holder.step (vial holder plate), components/labware/oslabware_pcrtubeholder_sbs_lasercutter.step (tube holder)",
+   "component": "C02",
+   "simplified": null,
+   "mass_g": 787.2,
+   "material": "aluminium EN AW-6082, hard anodised",
+   "box_m": [
+    [
+     0.384,
+     0.076,
+     0.005
+    ],
+    [
+     0.556,
+     0.18,
+     0.025
+    ]
+   ]
+  },
+  {
+   "id": "P09",
+   "name": "Rack handle",
+   "source": "make",
+   "model": "designed",
+   "function": "Hand-hole plate at the front of the rack: four fingers go through the slot and hold the rounded bar above it, so the operator lifts the rack out and sets it in with one hand.",
+   "label": "handle",
+   "requirements": [
+    "M02-R04",
+    "M02-R03"
+   ],
+   "reason": "Only 26 mm are free in front of the rack inside the envelope, too little for a bought bridge handle (GN 565 stands 49 mm out). 140 x 7.5 mm plate, 57 mm high, with a 100 x 22 mm slot and a 2 mm rounded grip bar; it stays 2 mm in front of the gripper finger rooms of the vial seats and 10 mm below their linkage rooms. Screwed to the rack front face with two M4 screws between the vial pockets.",
+   "method": "machined part (6082 aluminium plate 30 mm, milled)",
+   "reference": null,
+   "component": "C02",
+   "simplified": null,
+   "mass_g": 194.3,
+   "material": "aluminium EN AW-6082, anodised",
+   "box_m": [
+    [
+     0.4,
+     0.05,
+     0.007
+    ],
+    [
+     0.54,
+     0.076,
+     0.064
+    ]
+   ]
+  },
+  {
+   "id": "P10",
+   "name": "Handle screw 1",
+   "source": "buy",
+   "function": "Holds the handle to the rack front face.",
+   "label": null,
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "ISO 4762 M4x35 A2 in a counterbore, turned with a 3 mm hex key; length gives at least 5 mm of thread in aluminium.",
+   "method": null,
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/fasteners/fc_screw_m4x10_iso4762_8_8_a2k.step, components/fasteners/fc_iso4762_hex_socket_head_cap_screw_m4x20.step",
+   "component": "C02",
+   "simplified": "thread not drawn (plain 4 mm shank); hex socket drawn 2 mm deep",
+   "mass_g": 4.6,
+   "material": null,
+   "maker": "Westfield Fasteners Ltd",
+   "product": "Socket head cap screw DIN 912 / ISO 4762 M4x35, A2 stainless",
+   "part_number": "WF2363",
+   "url": "https://www.westfieldfasteners.co.uk/A2-ScrewBolt-SHCap-M4.html",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "head diameter 7.0 mm",
+    "head height 4.0 mm",
+    "hex socket 3",
+    "recess depth 2.0 mm",
+    "pitch 0.7 mm",
+    "length 35 mm (code WF2363)"
+   ],
+   "estimated": [
+    "mass from the drawn volume (A2, 7.9 g/cm3)"
+   ],
+   "evidence": [
+    "M02-E03"
+   ],
+   "box_m": [
+    [
+     0.4265,
+     0.0505,
+     0.0115
+    ],
+    [
+     0.4335,
+     0.0895,
+     0.0185
+    ]
+   ]
+  },
+  {
+   "id": "P11",
+   "name": "Handle screw 2",
+   "source": "buy",
+   "function": "Holds the handle to the rack front face.",
+   "label": null,
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "ISO 4762 M4x35 A2 in a counterbore, turned with a 3 mm hex key; length gives at least 5 mm of thread in aluminium.",
+   "method": null,
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/fasteners/fc_screw_m4x10_iso4762_8_8_a2k.step, components/fasteners/fc_iso4762_hex_socket_head_cap_screw_m4x20.step",
+   "component": "C02",
+   "simplified": "thread not drawn (plain 4 mm shank); hex socket drawn 2 mm deep",
+   "mass_g": 4.6,
+   "material": null,
+   "maker": "Westfield Fasteners Ltd",
+   "product": "Socket head cap screw DIN 912 / ISO 4762 M4x35, A2 stainless",
+   "part_number": "WF2363",
+   "url": "https://www.westfieldfasteners.co.uk/A2-ScrewBolt-SHCap-M4.html",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "head diameter 7.0 mm",
+    "head height 4.0 mm",
+    "hex socket 3",
+    "recess depth 2.0 mm",
+    "pitch 0.7 mm",
+    "length 35 mm (code WF2363)"
+   ],
+   "estimated": [
+    "mass from the drawn volume (A2, 7.9 g/cm3)"
+   ],
+   "evidence": [
+    "M02-E03"
+   ],
+   "box_m": [
+    [
+     0.5065,
+     0.0505,
+     0.0115
+    ],
+    [
+     0.5135,
+     0.0895,
+     0.0185
+    ]
+   ]
+  },
+  {
+   "id": "P12",
+   "name": "Left stop edge screw 1",
+   "source": "buy",
+   "function": "Holds the left stop edge on the nest plate.",
+   "label": null,
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "ISO 4762 M4x10 A2 in a counterbore, turned with a 3 mm hex key; length gives at least 5 mm of thread in aluminium.",
+   "method": null,
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/fasteners/fc_screw_m4x10_iso4762_8_8_a2k.step, components/fasteners/fc_iso4762_hex_socket_head_cap_screw_m4x20.step",
+   "component": "C01",
+   "simplified": "thread not drawn (plain 4 mm shank); hex socket drawn 2 mm deep",
+   "mass_g": 2.1,
+   "material": null,
+   "maker": "Westfield Fasteners Ltd",
+   "product": "Socket head cap screw DIN 912 / ISO 4762 M4x10, A2 stainless",
+   "part_number": "WF2357",
+   "url": "https://www.westfieldfasteners.co.uk/A2-ScrewBolt-SHCap-M4.html",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "head diameter 7.0 mm",
+    "head height 4.0 mm",
+    "hex socket 3",
+    "recess depth 2.0 mm",
+    "pitch 0.7 mm",
+    "length 10 mm (code WF2357)"
+   ],
+   "estimated": [
+    "mass from the drawn volume (A2, 7.9 g/cm3)"
+   ],
+   "evidence": [
+    "M02-E03"
+   ],
+   "box_m": [
+    [
+     0.374,
+     0.1115,
+     0.0005
+    ],
+    [
+     0.381,
+     0.1185,
+     0.0145
+    ]
+   ]
+  },
+  {
+   "id": "P13",
+   "name": "Left stop edge screw 2",
+   "source": "buy",
+   "function": "Holds the left stop edge on the nest plate.",
+   "label": null,
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "ISO 4762 M4x10 A2 in a counterbore, turned with a 3 mm hex key; length gives at least 5 mm of thread in aluminium.",
+   "method": null,
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/fasteners/fc_screw_m4x10_iso4762_8_8_a2k.step, components/fasteners/fc_iso4762_hex_socket_head_cap_screw_m4x20.step",
+   "component": "C01",
+   "simplified": "thread not drawn (plain 4 mm shank); hex socket drawn 2 mm deep",
+   "mass_g": 2.1,
+   "material": null,
+   "maker": "Westfield Fasteners Ltd",
+   "product": "Socket head cap screw DIN 912 / ISO 4762 M4x10, A2 stainless",
+   "part_number": "WF2357",
+   "url": "https://www.westfieldfasteners.co.uk/A2-ScrewBolt-SHCap-M4.html",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "head diameter 7.0 mm",
+    "head height 4.0 mm",
+    "hex socket 3",
+    "recess depth 2.0 mm",
+    "pitch 0.7 mm",
+    "length 10 mm (code WF2357)"
+   ],
+   "estimated": [
+    "mass from the drawn volume (A2, 7.9 g/cm3)"
+   ],
+   "evidence": [
+    "M02-E03"
+   ],
+   "box_m": [
+    [
+     0.374,
+     0.1665,
+     0.0005
+    ],
+    [
+     0.381,
+     0.1735,
+     0.0145
+    ]
+   ]
+  },
+  {
+   "id": "P14",
+   "name": "Back stop edge screw 1",
+   "source": "buy",
+   "function": "Holds the back stop edge on the nest plate.",
+   "label": null,
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "ISO 4762 M4x10 A2 in a counterbore, turned with a 3 mm hex key; length gives at least 5 mm of thread in aluminium.",
+   "method": null,
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/fasteners/fc_screw_m4x10_iso4762_8_8_a2k.step, components/fasteners/fc_iso4762_hex_socket_head_cap_screw_m4x20.step",
+   "component": "C01",
+   "simplified": "thread not drawn (plain 4 mm shank); hex socket drawn 2 mm deep",
+   "mass_g": 2.1,
+   "material": null,
+   "maker": "Westfield Fasteners Ltd",
+   "product": "Socket head cap screw DIN 912 / ISO 4762 M4x10, A2 stainless",
+   "part_number": "WF2357",
+   "url": "https://www.westfieldfasteners.co.uk/A2-ScrewBolt-SHCap-M4.html",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "head diameter 7.0 mm",
+    "head height 4.0 mm",
+    "hex socket 3",
+    "recess depth 2.0 mm",
+    "pitch 0.7 mm",
+    "length 10 mm (code WF2357)"
+   ],
+   "estimated": [
+    "mass from the drawn volume (A2, 7.9 g/cm3)"
+   ],
+   "evidence": [
+    "M02-E03"
+   ],
+   "box_m": [
+    [
+     0.4165,
+     0.1835,
+     0.0005
+    ],
+    [
+     0.4235,
+     0.1905,
+     0.0145
+    ]
+   ]
+  },
+  {
+   "id": "P15",
+   "name": "Back stop edge screw 2",
+   "source": "buy",
+   "function": "Holds the back stop edge on the nest plate.",
+   "label": null,
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "ISO 4762 M4x10 A2 in a counterbore, turned with a 3 mm hex key; length gives at least 5 mm of thread in aluminium.",
+   "method": null,
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/fasteners/fc_screw_m4x10_iso4762_8_8_a2k.step, components/fasteners/fc_iso4762_hex_socket_head_cap_screw_m4x20.step",
+   "component": "C01",
+   "simplified": "thread not drawn (plain 4 mm shank); hex socket drawn 2 mm deep",
+   "mass_g": 2.1,
+   "material": null,
+   "maker": "Westfield Fasteners Ltd",
+   "product": "Socket head cap screw DIN 912 / ISO 4762 M4x10, A2 stainless",
+   "part_number": "WF2357",
+   "url": "https://www.westfieldfasteners.co.uk/A2-ScrewBolt-SHCap-M4.html",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "head diameter 7.0 mm",
+    "head height 4.0 mm",
+    "hex socket 3",
+    "recess depth 2.0 mm",
+    "pitch 0.7 mm",
+    "length 10 mm (code WF2357)"
+   ],
+   "estimated": [
+    "mass from the drawn volume (A2, 7.9 g/cm3)"
+   ],
+   "evidence": [
+    "M02-E03"
+   ],
+   "box_m": [
+    [
+     0.5085,
+     0.1835,
+     0.0005
+    ],
+    [
+     0.5155,
+     0.1905,
+     0.0145
+    ]
+   ]
+  },
+  {
+   "id": "P16",
+   "name": "Plunger block screw 1",
+   "source": "buy",
+   "function": "Holds the plunger block on the nest plate.",
+   "label": null,
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "ISO 4762 M4x16 A2 in a counterbore, turned with a 3 mm hex key; length gives at least 5 mm of thread in aluminium.",
+   "method": null,
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/fasteners/fc_screw_m4x10_iso4762_8_8_a2k.step, components/fasteners/fc_iso4762_hex_socket_head_cap_screw_m4x20.step",
+   "component": "C01",
+   "simplified": "thread not drawn (plain 4 mm shank); hex socket drawn 2 mm deep",
+   "mass_g": 2.7,
+   "material": null,
+   "maker": "Westfield Fasteners Ltd",
+   "product": "Socket head cap screw DIN 912 / ISO 4762 M4x16, A2 stainless",
+   "part_number": "WF2359",
+   "url": "https://www.westfieldfasteners.co.uk/A2-ScrewBolt-SHCap-M4.html",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "head diameter 7.0 mm",
+    "head height 4.0 mm",
+    "hex socket 3",
+    "recess depth 2.0 mm",
+    "pitch 0.7 mm",
+    "length 16 mm (code WF2359)"
+   ],
+   "estimated": [
+    "mass from the drawn volume (A2, 7.9 g/cm3)"
+   ],
+   "evidence": [
+    "M02-E03"
+   ],
+   "box_m": [
+    [
+     0.56,
+     0.1375,
+     0.0005
+    ],
+    [
+     0.567,
+     0.1445,
+     0.0205
+    ]
+   ]
+  },
+  {
+   "id": "P17",
+   "name": "Plunger block screw 2",
+   "source": "buy",
+   "function": "Holds the plunger block on the nest plate.",
+   "label": null,
+   "requirements": [
+    "M02-R04"
+   ],
+   "reason": "ISO 4762 M4x16 A2 in a counterbore, turned with a 3 mm hex key; length gives at least 5 mm of thread in aluminium.",
+   "method": null,
+   "reference": "library index lines only (the STEP files are not in this copy of the library, so none was opened or brought in): components/fasteners/fc_screw_m4x10_iso4762_8_8_a2k.step, components/fasteners/fc_iso4762_hex_socket_head_cap_screw_m4x20.step",
+   "component": "C01",
+   "simplified": "thread not drawn (plain 4 mm shank); hex socket drawn 2 mm deep",
+   "mass_g": 2.7,
+   "material": null,
+   "maker": "Westfield Fasteners Ltd",
+   "product": "Socket head cap screw DIN 912 / ISO 4762 M4x16, A2 stainless",
+   "part_number": "WF2359",
+   "url": "https://www.westfieldfasteners.co.uk/A2-ScrewBolt-SHCap-M4.html",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "head diameter 7.0 mm",
+    "head height 4.0 mm",
+    "hex socket 3",
+    "recess depth 2.0 mm",
+    "pitch 0.7 mm",
+    "length 16 mm (code WF2359)"
+   ],
+   "estimated": [
+    "mass from the drawn volume (A2, 7.9 g/cm3)"
+   ],
+   "evidence": [
+    "M02-E03"
+   ],
+   "box_m": [
+    [
+     0.56,
+     0.1555,
+     0.0005
+    ],
+    [
+     0.567,
+     0.1625,
+     0.0205
+    ]
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "id": "M02-E01",
+   "kind": "catalogue",
+   "title": "Elesa+Ganter GN 615 Ball spring plungers, steel (data sheet 11/2025)",
+   "url": "https://www.elesa.com/siteassets/PDF/PDF_US/GN%20615.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "GN 615-M5-K: M5, ball 3, l 12, w 0.9, preload 8 N, max 14 N, last column 4 (read as g); the drawing itself could not be viewed, only the table text."
+  },
+  {
+   "id": "M02-E02",
+   "kind": "page",
+   "title": "DIN 6325 Dowel Pins, Steel (Ganter, J.W. Winco page)",
+   "url": "https://www.jwwinco.com/en-us/products/3.2-Mounting-positioning-levelling-with-screws-clamping-and-supporting-elements/Positioning-elements-Clamping-pads/DIN-6325-Steel-Dowel-Pins",
+   "read": "page",
+   "checked": "2026-11-18",
+   "note": "6325-6M6-10-ST: d 6 m6, l1 10, hardened HRC 60 +-2, ground; r 0.24 in; transition fit with H7."
+  },
+  {
+   "id": "M02-E03",
+   "kind": "page",
+   "title": "Westfield Fasteners: A2 socket head cap screws M4 (DIN 912 / ISO 4762)",
+   "url": "https://www.westfieldfasteners.co.uk/A2-ScrewBolt-SHCap-M4.html",
+   "read": "page",
+   "checked": "2026-11-18",
+   "note": "head 7.0 x 4.0, hex 3, recess 2.0; codes WF2357 (M4x10), WF2359 (M4x16), WF2363 (M4x35, to be confirmed: its link name differs)."
+  },
+  {
+   "id": "M02-E04",
+   "kind": "catalogue",
+   "title": "Elesa+Ganter GN 565 Bridge handles, aluminium (data sheet 5/2026)",
+   "url": "https://www.elesa.com/siteassets/PDF/PDF_US/GN%20565.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "Looked at for the rack handle: the smallest size (b 20, M6, l 100) stands h 49 mm out, more than the 26 mm in front of the rack; not used, the handle is made."
+  }
+ ],
+ "routes": [],
+ "explain": {
+  "summary": "A machined aluminium rack with 4 blind vial pockets in front and 4 weighing-vessel pockets behind stands in a nest plate fixed to the bench. A domed locating pin under the front-left corner, the land of the left stop edge and a ball spring plunger on the right put the rack back in the same place within about 0.15 mm every time the operator sets it in; the back and left stop edges guide it in. The arm takes and returns every item straight from above; nothing in the module moves during the batch.",
+  "steps": [
+   {
+    "n": 1,
+    "text": "Before the batch, with the system stopped, the operator fills the rack (4 empty capped vials in front, 4 empty weighing vessels behind), holds it by the handle, pushes it into the corner of the two stop edges and lowers it: the domed pin enters the bore under the front-left corner and the ball plunger presses the rack onto the land of the left stop edge.",
+    "parts": [
+     "P08",
+     "P09",
+     "P01",
+     "P02",
+     "P03",
+     "P04",
+     "P05",
+     "P06",
+     "P07"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 2,
+    "text": "The arm takes vial k straight up out of its pocket (seat S01.k) and carries it to the capping station; nothing of this module moves.",
+    "parts": [
+     "P08"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O01"
+   },
+   {
+    "n": 3,
+    "text": "The arm takes weighing vessel k straight up out of its pocket (seat S02.k) and carries it to the balance.",
+    "parts": [
+     "P08"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O05"
+   },
+   {
+    "n": 4,
+    "text": "The arm sets the used weighing vessel back down into its own pocket; the lead-in centres it and its powder residue stays in the blind pocket.",
+    "parts": [
+     "P08"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O10"
+   },
+   {
+    "n": 5,
+    "text": "After stirring, the arm sets the capped vial back down into the pocket it came from.",
+    "parts": [
+     "P08"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O16"
+   },
+   {
+    "n": 6,
+    "text": "After the batch, with the system stopped, the operator puts four fingers through the hand hole, lifts the rack straight up off the pin and out at the front with the 4 filled vials and the 4 used vessels; the nest stays fixed for the next batch.",
+    "parts": [
+     "P08",
+     "P09",
+     "P04",
+     "P06",
+     "P07"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   }
+  ],
+  "motions": []
+ },
+ "openings": [
+  {
+   "id": "H01",
+   "what": "vial 1 into its pocket, set down and taken straight from above by the gripper",
+   "part": "P08",
+   "from_mm": [
+    410,
+    100,
+    100
+   ],
+   "to_mm": [
+    410,
+    100,
+    10.5
+   ],
+   "diameter_mm": 31,
+   "closed_by": [],
+   "from_m": [
+    0.41,
+    0.1,
+    0.1
+   ],
+   "to_m": [
+    0.41,
+    0.1,
+    0.0105
+   ],
+   "diameter_m": 0.031
+  },
+  {
+   "id": "H02",
+   "what": "vial 2 into its pocket, set down and taken straight from above by the gripper",
+   "part": "P08",
+   "from_mm": [
+    450,
+    100,
+    100
+   ],
+   "to_mm": [
+    450,
+    100,
+    10.5
+   ],
+   "diameter_mm": 31,
+   "closed_by": [],
+   "from_m": [
+    0.45,
+    0.1,
+    0.1
+   ],
+   "to_m": [
+    0.45,
+    0.1,
+    0.0105
+   ],
+   "diameter_m": 0.031
+  },
+  {
+   "id": "H03",
+   "what": "vial 3 into its pocket, set down and taken straight from above by the gripper",
+   "part": "P08",
+   "from_mm": [
+    490,
+    100,
+    100
+   ],
+   "to_mm": [
+    490,
+    100,
+    10.5
+   ],
+   "diameter_mm": 31,
+   "closed_by": [],
+   "from_m": [
+    0.49,
+    0.1,
+    0.1
+   ],
+   "to_m": [
+    0.49,
+    0.1,
+    0.0105
+   ],
+   "diameter_m": 0.031
+  },
+  {
+   "id": "H04",
+   "what": "vial 4 into its pocket, set down and taken straight from above by the gripper",
+   "part": "P08",
+   "from_mm": [
+    530,
+    100,
+    100
+   ],
+   "to_mm": [
+    530,
+    100,
+    10.5
+   ],
+   "diameter_mm": 31,
+   "closed_by": [],
+   "from_m": [
+    0.53,
+    0.1,
+    0.1
+   ],
+   "to_m": [
+    0.53,
+    0.1,
+    0.0105
+   ],
+   "diameter_m": 0.031
+  },
+  {
+   "id": "H05",
+   "what": "weighing vessel 1 into its pocket, straight from above",
+   "part": "P08",
+   "from_mm": [
+    410,
+    160,
+    100
+   ],
+   "to_mm": [
+    410,
+    160,
+    10.5
+   ],
+   "diameter_mm": 20,
+   "closed_by": [],
+   "from_m": [
+    0.41,
+    0.16,
+    0.1
+   ],
+   "to_m": [
+    0.41,
+    0.16,
+    0.0105
+   ],
+   "diameter_m": 0.02
+  },
+  {
+   "id": "H06",
+   "what": "weighing vessel 2 into its pocket, straight from above",
+   "part": "P08",
+   "from_mm": [
+    450,
+    160,
+    100
+   ],
+   "to_mm": [
+    450,
+    160,
+    10.5
+   ],
+   "diameter_mm": 20,
+   "closed_by": [],
+   "from_m": [
+    0.45,
+    0.16,
+    0.1
+   ],
+   "to_m": [
+    0.45,
+    0.16,
+    0.0105
+   ],
+   "diameter_m": 0.02
+  },
+  {
+   "id": "H07",
+   "what": "weighing vessel 3 into its pocket, straight from above",
+   "part": "P08",
+   "from_mm": [
+    490,
+    160,
+    100
+   ],
+   "to_mm": [
+    490,
+    160,
+    10.5
+   ],
+   "diameter_mm": 20,
+   "closed_by": [],
+   "from_m": [
+    0.49,
+    0.16,
+    0.1
+   ],
+   "to_m": [
+    0.49,
+    0.16,
+    0.0105
+   ],
+   "diameter_m": 0.02
+  },
+  {
+   "id": "H08",
+   "what": "weighing vessel 4 into its pocket, straight from above",
+   "part": "P08",
+   "from_mm": [
+    530,
+    160,
+    100
+   ],
+   "to_mm": [
+    530,
+    160,
+    10.5
+   ],
+   "diameter_mm": 20,
+   "closed_by": [],
+   "from_m": [
+    0.53,
+    0.16,
+    0.1
+   ],
+   "to_m": [
+    0.53,
+    0.16,
+    0.0105
+   ],
+   "diameter_m": 0.02
+  },
+  {
+   "id": "H09",
+   "what": "the operator's fingers through the hand hole of the handle",
+   "part": "P09",
+   "from_mm": [
+    470,
+    49,
+    43
+   ],
+   "to_mm": [
+    470,
+    75,
+    43
+   ],
+   "diameter_mm": 20,
+   "closed_by": [],
+   "from_m": [
+    0.47,
+    0.049,
+    0.043
+   ],
+   "to_m": [
+    0.47,
+    0.075,
+    0.043
+   ],
+   "diameter_m": 0.02
+  }
+ ],
+ "fits": [
+  {
+   "seat": "S01.1",
+   "parts": [
+    "P08"
+   ],
+   "closes": [],
+   "room_mm": 1.5,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the capped vial straight down into the 31 mm pocket; the 2 mm x 45 deg mouth leads it in from up to 3.5 mm off, it stands on the flat floor at z 10 with 1.5 mm on every side, and its place then depends on the arm's set-down and the rack's +-0.15 mm location on the pin."
+  },
+  {
+   "seat": "S01.2",
+   "parts": [
+    "P08"
+   ],
+   "closes": [],
+   "room_mm": 1.5,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the capped vial straight down into the 31 mm pocket; the 2 mm x 45 deg mouth leads it in from up to 3.5 mm off, it stands on the flat floor at z 10 with 1.5 mm on every side, and its place then depends on the arm's set-down and the rack's +-0.15 mm location on the pin."
+  },
+  {
+   "seat": "S01.3",
+   "parts": [
+    "P08"
+   ],
+   "closes": [],
+   "room_mm": 1.5,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the capped vial straight down into the 31 mm pocket; the 2 mm x 45 deg mouth leads it in from up to 3.5 mm off, it stands on the flat floor at z 10 with 1.5 mm on every side, and its place then depends on the arm's set-down and the rack's +-0.15 mm location on the pin."
+  },
+  {
+   "seat": "S01.4",
+   "parts": [
+    "P08"
+   ],
+   "closes": [],
+   "room_mm": 1.5,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the capped vial straight down into the 31 mm pocket; the 2 mm x 45 deg mouth leads it in from up to 3.5 mm off, it stands on the flat floor at z 10 with 1.5 mm on every side, and its place then depends on the arm's set-down and the rack's +-0.15 mm location on the pin."
+  },
+  {
+   "seat": "S02.1",
+   "parts": [
+    "P08"
+   ],
+   "closes": [],
+   "room_mm": 1.5,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the weighing vessel straight down into the 20 mm pocket; the 2 mm x 45 deg mouth leads it in, it stands on the flat floor at z 10 with 1.5 mm on every side, and its place depends on the arm's set-down and the rack's location on the pin."
+  },
+  {
+   "seat": "S02.2",
+   "parts": [
+    "P08"
+   ],
+   "closes": [],
+   "room_mm": 1.5,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the weighing vessel straight down into the 20 mm pocket; the 2 mm x 45 deg mouth leads it in, it stands on the flat floor at z 10 with 1.5 mm on every side, and its place depends on the arm's set-down and the rack's location on the pin."
+  },
+  {
+   "seat": "S02.3",
+   "parts": [
+    "P08"
+   ],
+   "closes": [],
+   "room_mm": 1.5,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the weighing vessel straight down into the 20 mm pocket; the 2 mm x 45 deg mouth leads it in, it stands on the flat floor at z 10 with 1.5 mm on every side, and its place depends on the arm's set-down and the rack's location on the pin."
+  },
+  {
+   "seat": "S02.4",
+   "parts": [
+    "P08"
+   ],
+   "closes": [],
+   "room_mm": 1.5,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the weighing vessel straight down into the 20 mm pocket; the 2 mm x 45 deg mouth leads it in, it stands on the flat floor at z 10 with 1.5 mm on every side, and its place depends on the arm's set-down and the rack's location on the pin."
+  }
+ ],
+ "margins": [
+  {
+   "requirement": "M02-R01",
+   "what": "room beside the vial in its pocket, each side (31 mm pocket, 28 mm vial)",
+   "needs": 1.5,
+   "has": 1.5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P08"
+  },
+  {
+   "requirement": "M02-R01",
+   "what": "lead-in at the vial pocket mouth, each side",
+   "needs": 1.5,
+   "has": 2.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P08"
+  },
+  {
+   "requirement": "M02-R02",
+   "what": "room beside the weighing vessel in its pocket, each side (20 mm pocket, 17 mm vessel)",
+   "needs": 1.5,
+   "has": 1.5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P08"
+  },
+  {
+   "requirement": "M02-R02",
+   "what": "lead-in at the vessel pocket mouth, each side",
+   "needs": 1.5,
+   "has": 2.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P08"
+  },
+  {
+   "requirement": "M02-R03",
+   "what": "rack top below the lowest item top (vessel top z 71, rack top z 25)",
+   "needs": 10,
+   "has": 46,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P08"
+  },
+  {
+   "requirement": "M02-R03",
+   "what": "smallest gap of any part to the gripper rooms of the 8 seats (handle to the finger rooms of the vial seats)",
+   "needs": 0,
+   "has": 2.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P09"
+  },
+  {
+   "requirement": "M02-R04",
+   "what": "place error of a pocket from the play of the pin in its bore (6.3 mm bore, 6 m6 pin; x play taken up by the plunger, turn set by the land)",
+   "needs": 0.2,
+   "has": 0.15,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [
+    "M02-E02"
+   ],
+   "part": "P04"
+  },
+  {
+   "requirement": "M02-R04",
+   "what": "plunger preload against the sliding friction of the loaded rack (1.14 kg, friction 0.3 estimated)",
+   "needs": 3.4,
+   "has": 8.0,
+   "unit": "N",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M02-E01"
+   ],
+   "part": "P06"
+  },
+  {
+   "requirement": "M02-R04",
+   "what": "turning moment of the plunger about the pin (8 N x 64 mm) against the friction moment of the rack about the pin (3.4 N x about 100 mm)",
+   "needs": 0.34,
+   "has": 0.51,
+   "unit": "N*m",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M02-E01"
+   ],
+   "part": "P06"
+  },
+  {
+   "requirement": "M02-R04",
+   "what": "tilt the bore may take on the pin (0.29 mm play over 3.2 mm of straight pin) against the tilt when the front is lifted by 3.2 mm about the back edge 94 mm behind the pin",
+   "needs": 1.95,
+   "has": 5.1,
+   "unit": "deg",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M02-E02"
+   ],
+   "part": "P04"
+  },
+  {
+   "requirement": "M02-R04",
+   "what": "mass lifted with one hand: rack, handle, screws, 4 vials and 4 vessels",
+   "needs": 2.0,
+   "has": 1.14,
+   "unit": "kg",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P09"
+  }
+ ],
+ "cautions": [
+  {
+   "id": "K01",
+   "part": "P08",
+   "kind": "safety",
+   "condition": "The operator lifts the rack out or sets it in.",
+   "problem": "Nothing in this module tells the controller that the rack is out or that a hand is in the nest; the module relies on the system being stopped (R34).",
+   "action": "Decide whether the stop procedure is enough or whether a rack-present sensor under the rack, wired to the controller, is wanted.",
+   "basis": "safety note M02-N1 of the description",
+   "status": "unreviewed",
+   "position_m": [
+    0.47,
+    0.128,
+    0.015
+   ]
+  },
+  {
+   "id": "K02",
+   "part": "P01",
+   "kind": "access",
+   "condition": "Fixing the nest plate to the bench, and after anyone moves it.",
+   "problem": "The bench top material is not known; four countersunk M6 holes are drawn but the screws are not (they go into the bench). The arm's taught rack places hang on the plate not moving.",
+   "action": "Choose wood screws, threaded inserts or bench clamps for the four holes, and teach the arm's rack places again whenever the plate has been moved.",
+   "basis": "working principle: 'a nest fixed to the bench'",
+   "status": "unreviewed",
+   "position_m": [
+    0.47,
+    0.13,
+    0.0025
+   ]
+  }
+ ],
+ "requests": [],
+ "safety": [
+  {
+   "note": "M02-N1",
+   "parts": [
+    "P09"
+   ],
+   "caution": "K01",
+   "how": "The handle lets the operator take the rack out at the front with one hand, away from the arm's side; that it is done only while the system is stopped is left to the procedure (K01)."
+  },
+  {
+   "note": "M02-N2",
+   "parts": [
+    "P08",
+    "P01"
+   ],
+   "caution": null,
+   "how": "All pockets of the rack are blind, with no hole below any pocket, so a used vessel's powder residue stays in the rack until the operator takes the rack out; the nest plate has no opening under the rack either."
+  }
+ ],
+ "ways": [
+  {
+   "id": "F09-A",
+   "parts": [
+    "P01",
+    "P02",
+    "P03",
+    "P04",
+    "P05",
+    "P06",
+    "P07",
+    "P08",
+    "P09"
+   ],
+   "how": "The rack's 4 vial pockets stand in the nest plate, located by the pin, the land of the left stop edge and the ball plunger, guided in by the two stop edges; the operator loads and unloads it at the front with the handle."
+  },
+  {
+   "id": "F10-A",
+   "parts": [
+    "P08"
+   ],
+   "how": "The second row of 4 blind pockets, 60 mm behind the vial row at the same x, holds the empty weighing vessels and takes each used one back into its own pocket."
+  }
+ ],
+ "access": {
+  "assembly": "Press the locating pin into the nest plate from above with an arbor press (retaining compound, flush with the plate bottom). Screw the two stop edges and the plunger block to the plate from above with M4 screws and a 3 mm hex key, then turn the ball plunger into its block from the right with a small screwdriver until its body stands 0.5 mm out of the block, so that the free ball reaches 0.4 mm into the rack's place. Fix the plate to the bench through its four countersunk holes with the rack out. Screw the handle to the rack's front face from the front (3 mm hex key) and set the rack in.",
+  "maintenance": [
+   {
+    "what": "pockets cleaned of powder residue and glass",
+    "part": "P08",
+    "how": "Rack lifted out at the front by the handle, no tool; pockets blown or wiped out."
+   },
+   {
+    "what": "ball plunger set or replaced",
+    "part": "P06",
+    "how": "From the right side with a screwdriver through the block's thread; the rack may stay in."
+   },
+   {
+    "what": "stop edges set or replaced",
+    "part": "P02",
+    "how": "Rack out; two M4 screws each from above with a 3 mm hex key."
+   },
+   {
+    "what": "locating pin replaced when worn",
+    "part": "P04",
+    "how": "Rack out and plate off the bench; pin pressed out from below; then the arm's rack places taught again."
+   }
+  ],
+  "not_looked_at": [
+   "whether a large or gloved hand fits the 100 x 22 mm hand hole",
+   "the real friction between rack and plate",
+   "the hold of the pin with only 5 mm press length",
+   "wear of the anodised bore on the steel pin over many batches",
+   "the bench top and its fixing"
+  ]
+ },
+ "unresolved": [],
+ "parts_not_in_cad": []
+}

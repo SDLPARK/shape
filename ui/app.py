@@ -1,0 +1,542 @@
+r"""SDLForma UI: a local web page over project folders. Standard library only.
+
+    3_sim\.venv\Scripts\python.exe ui\app.py --projects <folder that holds project folders>
+
+The page reads a project's project.json and the files it names, and starts the flow's commands
+(python flow\run.py new <project> ..., and <project> concept | cad | sim | system | isaac). It imports nothing from the flow.
+The commands run with the interpreter that runs this file (or --python), so it has to be the one of the flow's environment.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import mimetypes
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import webbrowser
+from collections import deque
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
+
+UI = Path(__file__).resolve().parent
+WEB = UI / "web"
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")
+FILE_NAME = re.compile(r"[^\\/:*?\"<>|\x00-\x1f]{1,120}")
+STAGES = ("concept", "cad", "sim", "system", "isaac")
+MODELS = ("opus", "sonnet", "gpt")
+ENTRIES = {"workflow": None, "description": "--description", "cad": "--step", "photos": "--photos"}
+OPTIONS = ("--reply", "--proceed", "--note", "--retry", "--restart", "--yes", "--no", "--submit", "--select", "--problem")
+SECTIONS = (("workflow", "workflow", "## 1. Experimental workflow (required)"),
+            ("space", "space", "## 2. Installation space (required)"), ("budget", "budget", "## 3. Budget (required)"),
+            ("power", "power", "## 4. Power (required)"),
+            ("safety", "safety", "## 5. Environment and safety constraints (required)"),
+            ("parts", "parts", "## 6. Parts handled (optional)"), ("optional", "optional", "## Optional inputs"))
+MAX_UPLOAD = 50 * 1024 * 1024
+TYPES = {".js": "text/javascript", ".json": "application/json", ".md": "text/markdown", ".txt": "text/plain",
+         ".html": "text/html", ".css": "text/css", ".urdf": "text/xml", ".mp4": "video/mp4", ".svg": "image/svg+xml",
+         ".csv": "text/csv", ".log": "text/plain"}
+TEXT = ("text/", "application/json")
+POPEN = {"stdin": subprocess.DEVNULL, "text": True, "encoding": "utf-8", "errors": "replace",
+         "env": {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
+         "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
+
+
+class Config:
+    projects: Path
+    runner: Path
+    python: str
+    assets: Path
+    incoming: Path
+    read_only: bool
+    lane: int
+    by: str | None = None
+
+
+CFG = Config()
+PROBE = """import os, subprocess, sys
+sys.path.insert(0, sys.argv[1])
+import paths
+py, src = paths.CFG["python"], paths.CFG["code"] / "src"
+r = subprocess.run([str(py), "-c", "import cadtwin.rigid.server"], capture_output=True, text=True, errors="replace",
+                   env=dict(os.environ, PYTHONPATH=str(src)))
+if r.returncode:
+    sys.exit(f"{py}: {(r.stderr.strip().splitlines() or ['cannot import cadtwin.rigid.server'])[-1]}")
+"""
+
+
+def tool_server_fault() -> str:
+    if not (CFG.runner.parent / "paths.py").is_file():
+        return ""
+    try:
+        r = subprocess.run([CFG.python, "-c", PROBE, str(CFG.runner.parent)], capture_output=True, timeout=180, **POPEN)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"{CFG.python}: {e}"
+    return "" if r.returncode == 0 else (r.stderr.strip().splitlines() or [f"{CFG.python}: the check did not run"])[-1]
+
+
+class Job:
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.proc: subprocess.Popen | None = None
+        self.info: dict = {}
+        self.lines: deque[str] = deque(maxlen=400)
+
+    def state(self) -> dict:
+        with self.lock:
+            running = self.proc is not None and self.proc.poll() is None
+            exit_code = None if running or self.proc is None else self.proc.returncode
+            lines = list(self.lines)
+            result = None
+            if not running and lines and lines[-1].startswith("{"):
+                try:
+                    result = json.loads(lines[-1])
+                except ValueError:
+                    pass
+            return {**self.info, "running": running, "exit": exit_code, "result": result, "tail": lines[-120:]}
+
+    def start(self, project: Path, stage: str, module: str | None, extra: list[str]) -> dict:
+        with self.lock:
+            if self.proc is not None and self.proc.poll() is None:
+                raise RuntimeError("another command is running")
+            cmd = [CFG.python, str(CFG.runner), str(project), stage] + ([module] if module else []) + extra + (["--by", CFG.by] if CFG.by else []) + ["--lane", str(CFG.lane), "--json"]
+            self.lines.clear()
+            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **POPEN)
+            self.info = {"project": project.name, "stage": stage, "module": module,
+                         "since": datetime.now().astimezone().isoformat(timespec="seconds")}
+            threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()
+        return self.state()
+
+    def _read(self, proc: subprocess.Popen) -> None:
+        for line in proc.stdout:  # type: ignore[union-attr]
+            self.lines.append(line.rstrip("\n"))
+        proc.wait()
+
+    def stop(self) -> None:
+        with self.lock:
+            if self.proc is None or self.proc.poll() is not None:
+                return
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True)
+            else:
+                self.proc.terminate()
+
+
+JOB = Job()
+
+
+def project_dir(name: str) -> Path:
+    if not NAME.fullmatch(name):
+        raise ValueError("bad project name")
+    return CFG.projects / name
+
+
+def inside(root: Path, rel: str) -> Path:
+    path = (root / rel).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise ValueError("path outside the project")
+    return path
+
+
+def read_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        time.sleep(0.2)
+        return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_atomic(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def picked_name(query: dict) -> str:
+    name = Path(query.get("name") or "").name
+    if not FILE_NAME.fullmatch(name) or name.startswith("."):
+        raise ValueError("bad file name")
+    return name
+
+
+def list_projects() -> list[dict]:
+    out = []
+    for d in sorted(CFG.projects.iterdir()) if CFG.projects.is_dir() else []:
+        index = d / "project.json"
+        if not d.is_dir() or not NAME.fullmatch(d.name) or not index.exists():
+            continue
+        row = {"name": d.name, "modified": index.stat().st_mtime}
+        try:
+            p = read_json(index)
+            row["stages"] = {k: v.get("status") for k, v in (p.get("stages") or {}).items()}
+            row["todo"] = bool(p.get("todo"))
+        except (OSError, ValueError, AttributeError) as e:
+            row["error"] = str(e)
+        out.append(row)
+    return out
+
+
+def remove_project(root: Path) -> str:
+    dest = CFG.projects / "_deleted" / f"{root.name}_{datetime.now():%Y%m%d_%H%M%S}"
+    dest.parent.mkdir(exist_ok=True)
+    os.rename(root, dest)
+    stack = [dest]
+    while stack:
+        try:
+            with os.scandir(stack.pop()) as entries:
+                for e in entries:
+                    if e.is_junction() or e.is_symlink():
+                        if e.is_dir():
+                            os.unlink(e.path)
+                    elif e.is_dir():
+                        stack.append(e.path)
+        except OSError:
+            pass
+    return str(dest)
+
+
+def new_project(data: dict) -> dict:
+    root = project_dir(str(data.get("name") or ""))
+    model, entry, goal = data.get("model"), data.get("entry") or "workflow", data.get("goal")
+    if root.exists():
+        raise ValueError("a project of this name exists")
+    if model not in MODELS or entry not in ENTRIES or goal not in (None, "build", "twin"):
+        raise ValueError("bad model, entry or goal")
+    cmd = [CFG.python, str(CFG.runner), "new", str(root), "--model", model] + (["--goal", goal] if goal else [])
+    if ENTRIES[entry]:
+        picked = [inside(CFG.incoming, Path(str(n)).name) for n in data.get("files") or [data.get("file") or "-"]]
+        module, text = str(data.get("module_name") or ""), str(data.get("text") or "").strip()
+        if text and entry == "photos":
+            raise ValueError("photos and a description cannot be given together yet")
+        if text:
+            write_atomic(CFG.incoming / "description.txt", text.encode("utf-8"))
+            picked = [CFG.incoming / "description.txt"] if entry == "description" else picked
+        if not picked or not all(f.is_file() for f in picked) or not NAME.fullmatch(module):
+            raise ValueError("a file and a module name are needed")
+        cmd += [ENTRIES[entry]] + [str(f) for f in picked]
+        cmd += ["--name", module]
+    done = subprocess.run(cmd + ["--json"], capture_output=True, timeout=120, **POPEN)
+    if done.returncode != 0 or not (root / "project.json").is_file():
+        raise ValueError((done.stdout + done.stderr).strip()[-600:] or "the flow did not make the project")
+    return {"name": root.name}
+
+
+def fresh_status(root: Path) -> None:
+    if CFG.runner.is_file():
+        try:
+            subprocess.run([CFG.python, str(CFG.runner), str(root), "status", "--json"], capture_output=True, timeout=60, **POPEN)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+
+def split_input(text: str) -> tuple[str, dict, dict]:
+    lines = text.splitlines()
+    level = "##" if any(x.startswith("## ") for x in lines) else "#"
+    title, key, fields, heads = "", "workflow", {k: [] for k, _, _ in SECTIONS}, {}
+    for line in lines:
+        m = re.fullmatch(r"(#+)\s+(.+?)\s*", line)
+        if m and m.group(1) == "#" and level == "##" and not title:
+            title = line
+            continue
+        hit = next((k for k, word, _ in SECTIONS[1:] + SECTIONS[:1] if m and word in m.group(2).lower()), None)
+        if m and m.group(1) == level and hit:
+            key, heads[hit] = hit, line
+            continue
+        fields[key].append(line)
+    return title, {k: "\n".join(v).strip() for k, v in fields.items()}, heads
+
+
+def read_input(root: Path) -> dict:
+    f = root / "input" / "workflow.md"
+    fields = split_input(f.read_text(encoding="utf-8") if f.exists() else "")[1]
+    files = sorted(p.name for p in (root / "input" / "files").iterdir()) if (root / "input" / "files").is_dir() else []
+    return {"fields": fields, "files": files}
+
+
+def write_input(root: Path, fields: dict) -> None:
+    f = root / "input" / "workflow.md"
+    title, _, heads = split_input(f.read_text(encoding="utf-8") if f.exists() else "")
+    one = any(h.startswith("# ") for h in heads.values())
+    parts = ["" if one else title or (f"# Workflow input: {root.name}" if not heads else "")]
+    for key, _, heading in SECTIONS:
+        text = str(fields.get(key) or "").strip()
+        if text or key not in ("parts", "optional"):
+            parts.append(f"{heads.get(key, heading[one:])}\n\n{text}".rstrip())
+    write_atomic(f, ("\n\n".join(p for p in parts if p) + "\n").encode("utf-8"))
+    (root / "input" / "files").mkdir(parents=True, exist_ok=True)
+
+
+def write_fix(root: Path, module: str, items) -> Path:
+    cad = next((m.get("cad") or {} for m in read_json(root / "project.json").get("modules") or [] if m.get("id") == module), {})
+    if not cad.get("trace"):
+        raise ValueError("this module has no CAD to fix")
+    rows = [{k: str(it.get(k) or "").strip() for k in ("caution", "part", "check", "how") if k == "how" or it.get(k)}
+            for it in (items if isinstance(items, list) else []) if isinstance(it, dict)]
+    if not rows or any(len(r) != 2 or ("part" in r and not r["how"]) for r in rows):
+        raise ValueError("each item names one caution, one part or one finding of the check, and a part needs a text")
+    path = inside(root, cad["trace"]).with_name("fix_request.json")
+    write_atomic(path, json.dumps({"items": rows}, ensure_ascii=False, indent=1).encode("utf-8"))
+    return path
+
+
+EDIT_KEYS = ("accept", "verify", "rationale", "assumptions", "source", "parent", "binding")
+
+
+def write_edit(root: Path, edit) -> Path:
+    rows = []
+    for it in (edit.get("requirements") if isinstance(edit, dict) else None) or []:
+        if not isinstance(it, dict) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,31}", str(it.get("id") or "")):
+            raise ValueError("each change names one requirement by its id")
+        row = {"id": str(it["id"]), **{k: it[k] for k in EDIT_KEYS if k in it}}
+        if len(row) == 1 or set(it) - set(row):
+            raise ValueError("a change holds the id and at least one of: " + ", ".join(EDIT_KEYS))
+        rows.append(row)
+    if not rows:
+        raise ValueError("nothing to change")
+    path = root / "concept" / "edit_request.json"
+    if not path.parent.is_dir():
+        raise ValueError("this project has no concept yet")
+    write_atomic(path, json.dumps({"requirements": rows}, ensure_ascii=False, indent=1).encode("utf-8"))
+    return path
+
+
+def write_answers(root: Path, files: dict) -> dict:
+    written = {}
+    for rel, rows in files.items():
+        path = inside(root, rel)
+        doc = read_json(path)
+        if not str(doc.get("schema", "")).startswith("rigid_interview"):
+            raise ValueError(f"{rel} is not a questionnaire")
+        by_id = {q.get("id"): q for q in doc.get("questions") or []}
+        for row in rows:
+            q = by_id.get(row.get("id"))
+            if q is None:
+                raise ValueError(f"{rel} has no question {row.get('id')}")
+            q["answer"], q["text"] = row.get("answer", ""), str(row.get("text") or "")
+            if "seen" in row:
+                q["seen"] = bool(row["seen"])
+            if row.get("answered_by") in ("person", "proposal"):
+                q["answered_by"] = row["answered_by"]
+        write_atomic(path, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+        written[rel] = len(rows)
+    return written
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "sdlforma-ui"
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt: str, *args) -> None:
+        pass
+
+    def local(self) -> bool:
+        host = (self.headers.get("Host") or "").split(":")[0]
+        origin = self.headers.get("Origin")
+        return host in ("127.0.0.1", "localhost") and (origin is None or urlsplit(origin).hostname in ("127.0.0.1", "localhost"))
+
+    def send(self, status: int, body: bytes, ctype: str, extra: dict | None = None) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", ctype + ("; charset=utf-8" if ctype.startswith(TEXT) else ""))
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def json(self, data, status: int = 200) -> None:
+        self.send(status, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json")
+
+    def fail(self, status: int, message: str) -> None:
+        self.json({"error": message}, status)
+
+    def body(self, limit: int = 4 * 1024 * 1024) -> bytes:
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > limit:
+            raise ValueError("request too large")
+        return self.rfile.read(n)
+
+    def file(self, path: Path) -> None:
+        if not path.is_file():
+            return self.fail(404, "no such file")
+        ctype = TYPES.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        size = path.stat().st_size
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+        if m and (m.group(1) or m.group(2)):
+            start = int(m.group(1)) if m.group(1) else max(0, size - int(m.group(2)))
+            end = min(int(m.group(2)), size - 1) if m.group(1) and m.group(2) else size - 1
+            if start > end:
+                return self.send(416, b"", ctype, {"Content-Range": f"bytes */{size}"})
+            with open(path, "rb") as fh:
+                fh.seek(start)
+                data = fh.read(end - start + 1)
+            return self.send(206, data, ctype, {"Content-Range": f"bytes {start}-{end}/{size}", "Accept-Ranges": "bytes"})
+        self.send(200, path.read_bytes(), ctype, {"Accept-Ranges": "bytes"})
+
+    def get(self, parts: list[str], query: dict) -> None:
+        if not parts:
+            return self.file(WEB / "index.html")
+        if parts[0] == "web" and len(parts) > 1:
+            return self.file(inside(WEB, "/".join(parts[1:])))
+        if parts[0] == "vendor" and len(parts) == 2:
+            return self.file(inside(CFG.assets, parts[1]))
+        if parts[0] == "f" and len(parts) > 2:
+            path = inside(project_dir(parts[1]), "/".join(parts[2:]))
+            if "tail" in query and path.is_file():
+                with open(path, "rb") as fh:
+                    fh.seek(max(0, path.stat().st_size - 65536))
+                    lines = fh.read().decode("utf-8", "replace").splitlines()
+                return self.json({"lines": lines[-int(query["tail"] or 100):]})
+            return self.file(path)
+        if parts == ["api", "projects"]:
+            return self.json({"projects": list_projects(), "root": str(CFG.projects), "job": JOB.state(),
+                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by)})
+        if parts == ["api", "job"]:
+            return self.json(JOB.state())
+        if len(parts) == 3 and parts[:2] == ["api", "p"]:
+            root = project_dir(parts[2])
+            index = root / "project.json"
+            if not index.is_file():
+                return self.fail(404, "no such project")
+            if "fresh" in query and not CFG.read_only:
+                fresh_status(root)
+            return self.json({"name": root.name, "project": read_json(index), "input": read_input(root), "job": JOB.state()})
+        self.fail(404, "not found")
+
+    def change(self, method: str, parts: list[str], query: dict) -> None:
+        if CFG.read_only:
+            return self.fail(403, "this page is read-only")
+        if method == "POST" and parts == ["api", "projects"]:
+            if not CFG.runner.is_file():
+                return self.fail(503, f"flow runner not found: {CFG.runner}")
+            return self.json(new_project(json.loads(self.body() or b"{}")))
+        if method == "POST" and parts == ["api", "incoming"]:
+            name = picked_name(query)
+            write_atomic(CFG.incoming / name, self.body(MAX_UPLOAD))
+            return self.json({"file": name})
+        if method == "POST" and parts == ["api", "stop"]:
+            JOB.stop()
+            return self.json(JOB.state())
+        if method == "DELETE" and len(parts) == 3 and parts[:2] == ["api", "p"]:
+            root, job = project_dir(parts[2]), JOB.state()
+            if CFG.by:
+                return self.fail(403, "only the person deletes a project")
+            if not (root / "project.json").is_file():
+                return self.fail(404, "no such project")
+            fresh_status(root)
+            if (job["running"] and job.get("project") == root.name) or read_json(root / "project.json").get("running"):
+                return self.fail(409, "a command is running in this project")
+            try:
+                return self.json({"moved": remove_project(root)})
+            except PermissionError:
+                return self.fail(409, "a file of this project is open in another program: close it and try again")
+        if len(parts) != 4 or parts[:2] != ["api", "p"]:
+            return self.fail(404, "not found")
+        root, what = project_dir(parts[2]), parts[3]
+        if not root.is_dir():
+            return self.fail(404, "no such project")
+        if method == "PUT" and what == "input":
+            write_input(root, json.loads(self.body()))
+            return self.json(read_input(root))
+        if method == "POST" and what == "file":
+            write_atomic(root / "input" / "files" / picked_name(query), self.body(MAX_UPLOAD))
+            return self.json(read_input(root))
+        if method == "DELETE" and what == "file":
+            target = root / "input" / "files" / picked_name(query)
+            if target.is_file():
+                target.unlink()
+            return self.json(read_input(root))
+        if method == "PUT" and what == "answers":
+            return self.json({"written": write_answers(root, json.loads(self.body()).get("files") or {})})
+        if method == "POST" and what == "run":
+            data = json.loads(self.body() or b"{}")
+            stage, module = data.get("stage"), data.get("module")
+            extra = [str(a) for a in data.get("args") or []]
+            if stage not in STAGES or (module is not None and not NAME.fullmatch(str(module))):
+                return self.fail(400, "bad stage or module")
+            edit = data.get("edit")
+            if any(a.startswith("--") and a not in OPTIONS and not (a == "--edit" and edit is not None) for a in extra):
+                return self.fail(400, "unknown option")
+            if not CFG.runner.is_file():
+                return self.fail(503, f"flow runner not found: {CFG.runner}")
+            if data.get("fix") is not None:
+                if stage != "cad" or not module:
+                    return self.fail(400, "a fix belongs to the CAD of one module")
+                extra += ["--fix", str(write_fix(root, str(module), data["fix"]))]
+            if edit is not None:
+                if stage != "concept" or module or extra != ["--edit"]:
+                    return self.fail(400, "an edit of the requirements belongs to the concept alone")
+                extra = ["--edit", str(write_edit(root, edit))]
+            try:
+                return self.json(JOB.start(root, stage, module, extra))
+            except RuntimeError as e:
+                return self.fail(409, str(e))
+        self.fail(404, "not found")
+
+    def route(self) -> None:
+        if not self.local():
+            return self.fail(403, "local use only")
+        url = urlsplit(self.path)
+        parts = [unquote(p) for p in url.path.split("/") if p]
+        query = {k: v[-1] for k, v in parse_qs(url.query, keep_blank_values=True).items()}
+        try:
+            if self.command in ("GET", "HEAD"):
+                self.get(parts, query)
+            else:
+                self.change(self.command, parts, query)
+        except (ValueError, KeyError, subprocess.TimeoutExpired) as e:
+            self.fail(400, str(e))
+        except OSError as e:
+            self.fail(500, str(e))
+
+    do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = route
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--projects", type=Path, default=Path.cwd(), help="folder that holds the project folders")
+    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--runner", type=Path, default=UI.parent / "flow" / "run.py", help="the flow's run.py")
+    ap.add_argument("--python", default=sys.executable, help="interpreter that runs the flow")
+    ap.add_argument("--assets", type=Path, default=UI.parent / "3_sim" / "src" / "cadtwin" / "rigid" / "review_assets",
+                    help="folder with three.min.js and OrbitControls.js")
+    ap.add_argument("--lane", type=int, choices=range(1, 17), metavar="1-16", default=1, help="the lane of the flow that the commands run in")
+    ap.add_argument("--read-only", action="store_true", help="show the projects; run nothing and write nothing")
+    ap.add_argument("--by", help="the page is used by someone in the person's place (a run without a person): every command is recorded with this name")
+    ap.add_argument("--no-browser", action="store_true")
+    a = ap.parse_args()
+    CFG.projects, CFG.runner, CFG.python, CFG.assets = a.projects.resolve(), a.runner.resolve(), a.python, a.assets.resolve()
+    fault = "" if a.read_only else tool_server_fault()
+    if fault:
+        sys.exit(f"Not started: the flow's tool server does not start, so every stage would fail at once.\n  {fault}\n"
+                 "Start the page with the interpreter of the environment the flow is installed in "
+                 r"(3_sim\.venv\Scripts\python.exe ui\app.py ...), name that interpreter with --python, or add --read-only to look only.")
+    CFG.incoming, CFG.read_only, CFG.lane = Path(tempfile.mkdtemp(prefix="sdlforma_ui_")), a.read_only, a.lane
+    CFG.by = a.by
+    if not (CFG.assets / "three.min.js").is_file():
+        print(f"three.min.js not found in {CFG.assets}: name its folder with --assets (the 3D views need it)")
+    server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
+    url = f"http://127.0.0.1:{a.port}/"
+    print(f"SDLForma UI {url}\nprojects    {CFG.projects}\nflow        {CFG.runner}", flush=True)
+    if not a.no_browser:
+        threading.Timer(0.4, webbrowser.open, args=(url,)).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        JOB.stop()
+        time.sleep(0.1)
+
+
+if __name__ == "__main__":
+    main()

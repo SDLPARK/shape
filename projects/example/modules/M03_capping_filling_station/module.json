@@ -1,0 +1,378 @@
+{
+ "create_from": "text",
+ "extra_rounds": false,
+ "envelope_mm": [
+  550.0,
+  560.0,
+  600.0,
+  295.0,
+  600.0
+ ],
+ "seats": [
+  {
+   "id": "S03",
+   "item": "I01",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    480.0,
+    600.0,
+    35.0
+   ],
+   "stack_mm": 64.0,
+   "riders": [
+    {
+     "item": "I02",
+     "shape": "cylinder",
+     "size_mm": [
+      27,
+      13
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 1.5
+  },
+  {
+   "id": "S04",
+   "item": "I02",
+   "shape": "cylinder",
+   "size_mm": [
+    27,
+    13
+   ],
+   "at_mm": [
+    180.0,
+    600.0,
+    186.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 1.5
+  }
+ ],
+ "static": false,
+ "web": true,
+ "question_cap": 0,
+ "motions": [
+  {
+   "name": "vial clamp",
+   "type": "prismatic",
+   "axis": "along x, the two jaws towards the vial",
+   "range": "11 mm per jaw (22 mm stroke, E12)",
+   "radius_mm": null
+  },
+  {
+   "name": "carriage",
+   "type": "prismatic",
+   "axis": "along x (width)",
+   "range": "0.30 m: chuck axis from x 0.18 (park) to 0.42 (nozzle over the vial) and 0.48 (chuck over the vial)",
+   "radius_mm": null
+  },
+  {
+   "name": "head lift",
+   "type": "prismatic",
+   "axis": "vertical",
+   "range": "0.10 m (cap bottom from 0.186 to 0.086 m)",
+   "radius_mm": null
+  },
+  {
+   "name": "cap jaws",
+   "type": "prismatic",
+   "axis": "horizontal, across the cap",
+   "range": "11 mm per jaw (opens 49 mm, closes on 27 mm)",
+   "radius_mm": null
+  },
+  {
+   "name": "cap rotation",
+   "type": "revolute",
+   "axis": "about the vertical chuck axis",
+   "range": "±900° (2.5 turns either way)",
+   "radius_mm": null
+  },
+  {
+   "name": "syringe stroke",
+   "type": "other",
+   "axis": "inside the pump",
+   "range": null,
+   "radius_mm": null
+  }
+ ],
+ "handovers": [
+  {
+   "id": "O01",
+   "step": 1,
+   "by": "M01",
+   "item": "I01",
+   "seat": "S03",
+   "does": "sets",
+   "grip": "top",
+   "after": null,
+   "before": "O02"
+  },
+  {
+   "id": "O08",
+   "step": 4,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S03",
+   "does": "shows",
+   "grip": "side",
+   "after": "O04",
+   "before": "O11"
+  },
+  {
+   "id": "O13",
+   "step": 6,
+   "by": "M01",
+   "item": "I01",
+   "seat": "S03",
+   "does": "takes",
+   "grip": "top",
+   "after": "O12",
+   "before": null
+  }
+ ],
+ "operations": [
+  {
+   "id": "O02",
+   "step": 1,
+   "kind": "act",
+   "item": "I01",
+   "from": "S03",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "The clamp closes on the vial body.",
+   "seconds": 1
+  },
+  {
+   "id": "O03",
+   "step": 1,
+   "kind": "transfer",
+   "item": "I02",
+   "from": "S20",
+   "to": "S04",
+   "by": "M03",
+   "motions": [
+    "carriage",
+    "head lift",
+    "cap jaws",
+    "cap rotation",
+    "head lift",
+    "carriage"
+   ],
+   "at": null,
+   "text": "The chuck comes over the vial, goes down, grips the cap, turns it 2 turns off, goes up and parks with the cap at x 0.18.",
+   "seconds": 20
+  },
+  {
+   "id": "O04",
+   "step": 2,
+   "kind": "act",
+   "item": "I01",
+   "from": "S03",
+   "to": null,
+   "by": null,
+   "motions": [
+    "carriage",
+    "head lift",
+    "syringe stroke",
+    "head lift",
+    "carriage"
+   ],
+   "at": null,
+   "text": "The nozzle comes over the vial and down to 9 mm above the rim; the pump dispenses 10.0 mL in 5 s; the bracket goes up and parks.",
+   "seconds": 30
+  },
+  {
+   "id": "O11",
+   "step": 5,
+   "kind": "transfer",
+   "item": "I02",
+   "from": "S04",
+   "to": "S20",
+   "by": "M03",
+   "motions": [
+    "carriage",
+    "head lift",
+    "cap rotation",
+    "cap jaws",
+    "head lift",
+    "carriage"
+   ],
+   "at": null,
+   "text": "The chuck brings the cap over the vial, goes down, screws it on to 1.2 N·m, opens, goes up and parks.",
+   "seconds": 25
+  },
+  {
+   "id": "O12",
+   "step": 5,
+   "kind": "act",
+   "item": "I01",
+   "from": "S03",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "The clamp opens.",
+   "seconds": 1
+  }
+ ],
+ "repeats": [],
+ "clearance_mm": 5.0,
+ "components": [
+  "C01",
+  "C02",
+  "C03",
+  "C04",
+  "C05",
+  "C06",
+  "C07",
+  "C08",
+  "C09",
+  "C10",
+  "C11",
+  "C12",
+  "C13",
+  "C14",
+  "C15",
+  "C16",
+  "C17",
+  "C18",
+  "C19"
+ ],
+ "components_from_asset": [],
+ "safety": [
+  {
+   "id": "M03-N1",
+   "text": "Ethanol: only the PTFE line and nozzle, the pneumatic grippers and the brushless stepper motors come near the open vial; the pump stands 0.36 m away, the valves in the cabinet (R29)."
+  },
+  {
+   "id": "M03-N2",
+   "text": "The open vial never moves; the catch tray under it and the bottle tray catch drips (R31); the pump's priming goes into the capped waste bottle (R35)."
+  },
+  {
+   "id": "M03-N3",
+   "text": "Pinch points: the clamp jaws and the cap jaws (pneumatic, up to 158 N); the carriage at the back. The operator reaches in only while the system is stopped (R34)."
+  },
+  {
+   "id": "M03-N4",
+   "text": "Second look: the ethanol line and the motor cable move with the carriage in the drag chain; the line must not pass over the motor; at the cap position the column stands 0.175 m behind the vial."
+  }
+ ],
+ "unknowns": [
+  {
+   "id": "U02",
+   "what": "The cap and its liner, and the torque the arriving vials are closed with.",
+   "needed_for": "the torque range of the capper and the closing torque",
+   "modules": [
+    "M03"
+   ],
+   "requirements": [
+    "R03",
+    "R10",
+    "R11"
+   ],
+   "assumed": "24-400 polypropylene cap with a PTFE-faced liner, arriving closed at no more than 1.7 N·m (15 in-lb, top of the range for 24 mm caps on glass, E06)",
+   "decided_by": "person",
+   "critical": true
+  },
+  {
+   "id": "U03",
+   "what": "Vial and cap sizes the request does not give: neck finish, cap diameter and height, where the cap sits.",
+   "needed_for": "the vial clamp, the cap jaws, the seat heights and the travel heights",
+   "modules": [
+    "M02",
+    "M03",
+    "M05"
+   ],
+   "requirements": [
+    "R17"
+   ],
+   "assumed": "24-400 neck; cap 27 mm diameter, 13 mm high, its bottom 51 mm above the vial bottom (capped height 64 mm)",
+   "decided_by": "supplier",
+   "critical": true
+  },
+  {
+   "id": "U07",
+   "what": "Accuracy of the syringe pump with ethanol (its data sheet states it for water).",
+   "needed_for": "whether 10.0 mL ±1 % is met without a gravimetric check per vial",
+   "modules": [
+    "M03"
+   ],
+   "requirements": [
+    "R05"
+   ],
+   "assumed": "within ±0.5 % after a gravimetric calibration with ethanol (data sheet ≤ 0.5 % for water, E04)",
+   "decided_by": "test",
+   "critical": false
+  }
+ ],
+ "ways": [
+  {
+   "id": "F01-A",
+   "function": "F01",
+   "text": "Remove the screw cap from the capped vial and keep it apart for the same vial, with the vial held upright and still",
+   "name": "Capping station: vial clamp and torque-limited rotary cap chuck",
+   "principle": "The vial body is clamped upright between V-jaws so that it cannot turn; a chuck closes on the cap from above and a motor with a current (torque) limit turns it off while a compliant lift follows the thread; the chuck keeps the cap, lifted and moved aside, until the same vial is closed.",
+   "conditions": [
+    "screw caps up to about 2 N·m",
+    "dry air 0.6 MPa for the jaws"
+   ]
+  },
+  {
+   "id": "F02-A",
+   "function": "F02",
+   "text": "Add 10.0 mL of ethanol to the open vial",
+   "name": "Syringe pump with a 10 mL syringe, one full stroke through a fixed nozzle above the vial mouth",
+   "principle": "A stepper-driven syringe draws ethanol from a reservoir through its valve and pushes one full 10 mL stroke through a PTFE line to a nozzle held above the mouth of the clamped vial (positive displacement).",
+   "conditions": [
+    "ethanol-resistant valve and seal (PTFE, polymer valve)",
+    "reservoir loaded by the operator before the batch"
+   ]
+  },
+  {
+   "id": "F05-A",
+   "function": "F05",
+   "text": "Screw the same cap back onto the vial to a set closing torque",
+   "name": "The rotary cap chuck of the capping station screws the cap on to a torque limit of 1.2 N·m",
+   "principle": "The chuck that holds the cap comes back over the clamped vial, lowers the cap onto the thread and turns it on until the motor current reaches the limit set for 1.2 N·m, then opens.",
+   "conditions": [
+    "24-400 cap with liner"
+   ]
+  },
+  {
+   "id": "F11-A",
+   "function": "F11",
+   "text": "Collect waste liquid and spilled powder in closed containers",
+   "name": "Capped waste bottle on the pump's waste port and lidded catch trays under the dispensing, the pour and the doser",
+   "principle": "The pump's priming goes through a line into a capped bottle; trays with lids that are closed when the operator takes them out catch what misses a vessel.",
+   "conditions": [
+    "the operator empties them after the batch"
+   ]
+  }
+ ],
+ "connections": [
+  "W02",
+  "W03",
+  "W04",
+  "W05",
+  "W06",
+  "W07",
+  "W08"
+ ],
+ "asset": null
+}

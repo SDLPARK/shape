@@ -1,0 +1,672 @@
+{
+ "schema": "cadtwin.review_record.v2",
+ "questions": [
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "up_axis",
+   "rule": "up_axis",
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "targets": [],
+   "proposed": "+Z",
+   "basis": "estimate",
+   "final": "+Z",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[feeder].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'feeder'?",
+   "targets": [
+    "feeder"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[auger].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'auger'?",
+   "targets": [
+    "auger"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[tapper_plunger].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'tapper_plunger'?",
+   "targets": [
+    "tapper_plunger"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[cable_chain].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'cable_chain'?",
+   "targets": [
+    "cable_chain"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "default_body",
+   "rule": "default_body",
+   "question": "Do all remaining parts stay fixed together as 'base' (none of them moves on its own)?",
+   "targets": [
+    "base"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[feeder_slide].status",
+   "rule": "joint",
+   "question": "Is joint 'feeder_slide' right: 'feeder' slides on 'base' (prismatic) along/about axis [1, 0, 0] through [1.26, 0.73, 0.302] m?",
+   "targets": [
+    "feeder_slide"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[feeder_slide].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'feeder_slide', measured from the CAD pose? Positive slides along axis [1, 0, 0].",
+   "targets": [
+    "feeder_slide"
+   ],
+   "proposed": [
+    -0.2,
+    0.0
+   ],
+   "basis": "source",
+   "final": [
+    -0.2,
+    0.0
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[feeder_slide].home",
+   "rule": "home",
+   "question": "Where does joint 'feeder_slide' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [1, 0, 0].",
+   "targets": [
+    "feeder_slide"
+   ],
+   "proposed": 0.0,
+   "basis": "source",
+   "final": 0.0,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[screw].status",
+   "rule": "joint",
+   "question": "Is joint 'screw' right: 'auger' turns on 'feeder' (continuous) along/about axis [0, 0, 1] through [1.26, 0.58, 0.0] m?",
+   "targets": [
+    "screw"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[screw].home",
+   "rule": "home",
+   "question": "Where does joint 'screw' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [0, 0, 1] (thumb along the axis).",
+   "targets": [
+    "screw"
+   ],
+   "proposed": 0.0,
+   "basis": "source",
+   "final": 0.0,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[tapper].status",
+   "rule": "joint",
+   "question": "Is joint 'tapper' right: 'tapper_plunger' turns on 'feeder' (fixed) along/about axis [1, 0, 0] through [1.27, 0.58, 0.2135] m?",
+   "targets": [
+    "tapper"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[cable_chain].status",
+   "rule": "joint",
+   "question": "Is joint 'cable_chain' right: 'cable_chain' slides on 'base' (prismatic) along/about axis [1, 0, 0] through [1.23, 0.777, 0.08] m? It always moves together with 'feeder_slide' (x 0.5).",
+   "targets": [
+    "cable_chain"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "agent.tapper_plunger_motion",
+   "rule": null,
+   "question": "Should the tapper plunger stay fixed on the feeder in the model, or slide its 2 mm against the outlet tube?",
+   "targets": [
+    "tapper_plunger"
+   ],
+   "proposed": "stay fixed",
+   "basis": "estimate",
+   "final": "stay fixed",
+   "text": "The documents call the tap a vibration of about 2 mm, too small and fast to matter for the arm's planning, so it is kept as a fixed part of the feeder.",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "agent.catch_tray_removed",
+   "rule": null,
+   "question": "Is the catch tray with its lid taken out only by the operator to empty it after the batch, so it stays fixed in the model?",
+   "targets": [
+    "base"
+   ],
+   "proposed": "only for emptying, keep it fixed",
+   "basis": "source",
+   "final": "only for emptying, keep it fixed",
+   "text": "The description has the operator empty the lidded tray after the batch (R35, R38); nothing in a batch takes it out.",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[feeder].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'feeder'?",
+   "targets": [
+    "feeder"
+   ],
+   "proposed": 1.975,
+   "basis": "estimate",
+   "final": 1.975,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[auger].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'auger'?",
+   "targets": [
+    "auger"
+   ],
+   "proposed": 0.01725,
+   "basis": "estimate",
+   "final": 0.01725,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[tapper_plunger].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'tapper_plunger'?",
+   "targets": [
+    "tapper_plunger"
+   ],
+   "proposed": 0.0152,
+   "basis": "source",
+   "final": 0.0152,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[cable_chain].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'cable_chain'?",
+   "targets": [
+    "cable_chain"
+   ],
+   "proposed": 0.1822,
+   "basis": "estimate",
+   "final": 0.1822,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[feeder_slide].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'feeder_slide' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "feeder_slide"
+   ],
+   "proposed": "actuated",
+   "basis": "source",
+   "final": "actuated",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[feeder_slide].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'feeder_slide' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "feeder_slide"
+   ],
+   "proposed": [
+    35.0,
+    0.785
+   ],
+   "basis": "source",
+   "final": [
+    35.0,
+    0.785
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[feeder_slide].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'feeder_slide' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "feeder_slide"
+   ],
+   "proposed": 9.81,
+   "basis": "source",
+   "final": 9.81,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[screw].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'screw' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "screw"
+   ],
+   "proposed": "actuated",
+   "basis": "source",
+   "final": "actuated",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[screw].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'screw' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "screw"
+   ],
+   "proposed": [
+    0.56,
+    9.424778
+   ],
+   "basis": "source",
+   "final": [
+    0.56,
+    9.424778
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[screw].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'screw' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "screw"
+   ],
+   "proposed": 5042000.0,
+   "basis": "estimate",
+   "final": 5042000.0,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "motions",
+   "rule": "motions",
+   "question": "In what order do the actuated joints move when the device runs (one cycle, or a run you watched)? List the steps: joint, target position (to, in the joint's unit from the CAD pose), when each starts (start_s from the start, or after an earlier step's index plus wait_s) and, if known, the speed of that move, the operation of the workflow it belongs to, and a wave when the joint swings about that position.",
+   "targets": [],
+   "proposed": [
+    {
+     "joint": "feeder_slide",
+     "to": -0.2,
+     "start_s": 0.0,
+     "operation": "O06"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": 0.0,
+     "after": 0,
+     "wait_s": 5.0,
+     "operation": "O06"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": -0.2,
+     "after": 1,
+     "operation": "O07"
+    },
+    {
+     "joint": "screw",
+     "to": 471.24,
+     "after": 2,
+     "operation": "O07"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": 0.0,
+     "after": 3,
+     "wait_s": 37.0,
+     "operation": "O07"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": -0.2,
+     "after": 4,
+     "operation": "O09"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": 0.0,
+     "after": 5,
+     "wait_s": 5.0,
+     "operation": "O09"
+    }
+   ],
+   "basis": "estimate",
+   "final": [
+    {
+     "joint": "feeder_slide",
+     "to": -0.2,
+     "start_s": 0.0,
+     "operation": "O06"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": 0.0,
+     "after": 0,
+     "wait_s": 5.0,
+     "operation": "O06"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": -0.2,
+     "after": 1,
+     "operation": "O07"
+    },
+    {
+     "joint": "screw",
+     "to": 471.24,
+     "after": 2,
+     "operation": "O07"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": 0.0,
+     "after": 3,
+     "wait_s": 37.0,
+     "operation": "O07"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": -0.2,
+     "after": 4,
+     "operation": "O09"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": 0.0,
+     "after": 5,
+     "wait_s": 5.0,
+     "operation": "O09"
+    }
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "targets": [],
+   "proposed": null,
+   "basis": "open",
+   "final": "",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "unattended",
+   "by_person": false,
+   "status": "skipped",
+   "why": null
+  }
+ ],
+ "submitted": [
+  {
+   "round": "1",
+   "by": "claude_proxy",
+   "time": "2026-11-18T09:21:38+09:00"
+  }
+ ],
+ "demoted": [],
+ "counts": {
+  "questions": 27,
+  "proposed": 26,
+  "seen": 0,
+  "changed": 0,
+  "left_without_a_look": 26,
+  "by_person": 0,
+  "unattended": 1,
+  "kept": 11,
+  "unknown": 0,
+  "skipped": 1,
+  "rejected": 0,
+  "conflict": 0,
+  "demoted": 0
+ }
+}

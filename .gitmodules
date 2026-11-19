@@ -1,0 +1,3 @@
+[submodule "3_sim"]
+	path = 3_sim
+	url = https://github.com/SDLPARK/cadtwin-mcp.git

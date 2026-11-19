@@ -1,0 +1,148 @@
+Module M04: Weighing station: weigh module with a powder feeder on a slide
+Kind: new (a CAD model is needed)
+
+Purpose
+Weighs out each vial's powder into its own weighing vessel, records the mass, and weighs the vessel back after the pour.
+
+Working principle
+The weighing vessel stands in a shallow holder on the pan of a 0.1 mg weigh module, inside a low draft ring. A feeder (hopper with a small screw and a tapper at the outlet, under a cover disc) rides on an electric slider: forward over the vessel it feeds powder, coarse then fine, until the weight reaches the target; parked to the right it leaves the vessel free from above for the arm. The same closed loop as a Quantos dosing head (E08), with the head built here.
+
+Chosen way of working
+The concept compared several ways of doing each task and took these. Keep them: when the drawing shows that one cannot work as described, do not draw another principle; say so in the record. The record names the parts that carry each of them out (`ways` of the trace).
+- F03-B, for F03 (Weigh out the target mass of powder (0.10 to 1.50 g) into a weighing vessel and record it): Weigh module with a dosing feeder built here: hopper with a small screw and a tapper on a slide. The vessel stands on a 0.1 mg weigh module; a feeder (hopper, small screw and a tapping vibrator at the outlet) slides over the vessel and feeds coarse then fine, stopped by the weight reading, as the Quantos does with its head (E08); then it slides back so that the arm reaches the vessel from above. Applies when: free-flowing powder; draft shield around the pan; feeder hopper loaded by the operator before the batch.
+- F04-A, for F04 (Transfer all of the weighed powder into the open vial that already holds the solvent): The arm pours from the weighing vessel held from the side and tilted over the vial mouth; the vessel is weighed back. The arm takes the weighing vessel from the side, tilts it to about 120° with its lip over the mouth of the clamped vial and holds it while the powder slides out; it puts the vessel back on the weigh module, which weighs what stayed in it. Applies when: free-flowing powder; weighing vessel narrower than the vial mouth.
+
+Method and conditions
+Gravimetric dosing in a closed loop: tare the vessel, feed with the screw until 80 % of the target, then tap the outlet in fine steps until the target minus the expected in-flight mass; settle and record. After the pour the vessel is weighed back and the residue taken off; a second (top-up) dose follows when the delivered mass is short.
+- target mass: 0.10 to 1.50 g per vial (from the request, R07) [estimate]
+- coarse to fine switch: at 80 % of the target [estimate]
+- fine feed rate: about 2-5 mg per tap [estimate]
+- settling before reading: 2 s (module settles in 0.8 s, E05) [source] [E05]
+- readability and repeatability: 0.1 mg, ≤ 0.1 mg (WMS404C) [source] [E05]
+- dose time: at most 90 s per dose (U09) [estimate]
+- powder: methylparaben, crystalline (U01) [source] [E01, E02]
+Quality targets
+- delivered mass: within ±1 % of the target or ±2 mg, whichever is larger (R07); checked by vessel weighed before and after the pour [estimate]
+- residue in the vessel: at most 2 mg (U06); checked by back-weighing [estimate]
+
+Equipment
+custom: Mettler Toledo (weigh module); built here (feeder) WMS404C weigh module; feeder on the Quantos principle [E05, E07, E08, E11]. A Quantos must be loaded under its head from the side (E07), which this flow cannot plan; the weigh module (0.1 mg, RS232, made for automation, E05) with a feeder built here keeps the vessel free from above.
+- added to run it without a person: feeder on an electric slider
+- added to run it without a person: screw drive and tapper
+- added to run it without a person: RS232 reading to the control PC
+- open: Dosing accuracy and time for the powder are shown only by a test (U05, U09).
+- open: Weighing in open room air: the cover disc and the draft ring shelter the vessel; whether the reading stays within 0.5 mg in the lab's air is tested (if not, a pneumatic draft door is added).
+
+Requirements of this module
+- M04-R01: Vessel seat: holder bottom at z 0.125, centre x 1.06, y 0.58; nothing of the holder, ring or module above z 0.130 within 80 mm of the vessel axis, so that the arm can hold the vessel from the side. (from R36, R08)
+- M04-R02: Feeder travel 0.20 m along x; parked, every part of the feeder stands at least 0.15 m to the right of the vessel axis; the slider and its riser stand 0.13 m or more behind it; over the vessel the outlet tip is 5 mm above the vessel mouth and passes 5 mm over its rim. (from R06, R36)
+- M04-R03: the room the xArm Gripper needs around every seat the arm serves, as the description of this module lists it, is free of every part of this module, with the feeder parked. (from R36)
+- M04-R04: The hopper can be taken off and filled at the front, within 0.60 m of the front edge. (from R22, R38)
+- M04-R05: Lidded catch tray under the parked outlet; no electrical part below the outlet. (from R31, R35)
+
+Main components (a bought one is a candidate until the CAD stage fixes maker and part number)
+- C01 base slab: stiff base on vibration pads for the weigh module [make] aluminium plate 20 mm on rubber pads, box 500 x 400 x 20 mm, the centre of its bottom at x 1220, y 600, z 0 mm in the space [estimate]
+- C02 weigh module: weighs the vessel; pan at its front end [buy] precision weigh module, Mettler Toledo WMS404C-L/10 with 58 x 58 mm pan adapter (candidate), box 52 x 165 x 100 mm, the centre of its bottom at x 1060, y 625, z 20 mm in the space [estimate] [E05]. outer size estimated (the data sheet's drawings are images)
+- C03 vessel holder: shallow cup on the pan, 20 mm bore, 5 mm deep [make] PTFE cup, cylinder diameter 30 x 10 mm along z, the centre of its bottom at x 1060, y 580, z 120 mm in the space [estimate]
+- C04 draft ring: low ring round the pan, top at the vessel's bottom [make] aluminium ring, cylinder diameter 100 x 105 mm along z, the centre of its bottom at x 1060, y 580, z 20 mm in the space [estimate]
+- C05 feeder slider: moves the feeder along x between park (x 1.26) and over the vessel (x 1.06), 0.16 m behind the vessel [buy] electric slider, IAI RCP6-SA4C, 200 mm stroke, lead 10 (candidate), box 447 x 40 x 52 mm, the centre of its bottom at x 1243.5, y 740, z 250 mm in the space [source] [E11]
+- C06 slider riser: wall that holds the slider 0.25 m high [make] aluminium profile, box 447 x 60 x 230 mm, the centre of its bottom at x 1243.5, y 740, z 20 mm in the space [estimate]
+- C07 feeder carriage arm: plate from the slider forward to the feeder [make] aluminium plate, box 60 x 170 x 15 mm, the centre of its bottom at x 1260, y 655, z 302 mm in the space, at the end of feeder slide at x 1060, y 655, z 302 mm [estimate]
+- C08 cover disc: Ø110 mm disc 10 mm above the vessel top while dosing and weighing; the outlet passes through its centre [make] aluminium disc, cylinder diameter 110 x 5 mm along z, the centre of its bottom at x 1260, y 580, z 196 mm in the space, at the end of feeder slide at x 1060, y 580, z 196 mm [estimate]
+- C09 hopper with screw: 100 mL hopper, 6 mm screw, outlet tube ending 5 mm above the vessel mouth; loaded by the operator [make] machined hopper and screw, cylinder diameter 60 x 130 mm along z, the centre of its bottom at x 1260, y 580, z 201 mm in the space, at the end of feeder slide at x 1060, y 580, z 201 mm [estimate]
+- C10 screw motor: turns the screw [buy] stepper motor with gear, Oriental Motor PKP243 with 10:1 gear (candidate) (candidate), box 42 x 42 x 60 mm, the centre of its bottom at x 1260, y 580, z 331 mm in the space, at the end of feeder slide at x 1060, y 580, z 331 mm [estimate]
+- C11 tapper: taps the outlet tube in fine pulses [buy] solenoid tapper, Takaha CB-0838 push solenoid (candidate) (candidate), box 25 x 25 x 30 mm, the centre of its bottom at x 1305, y 580, z 215 mm in the space, at the end of feeder slide at x 1105, y 580, z 215 mm [estimate]
+- C12 powder catch tray with lid: under the parked feeder outlet [make] aluminium tray, box 100 x 100 x 15 mm, the centre of its bottom at x 1260, y 580, z 20 mm in the space [estimate]
+
+Connections (power, signal, air, vacuum, liquid, dust)
+- W09: power from M06 (24 V DC terminal X2) to M04 (weigh module connector). Binder 423 cable (E05)
+- W10: signal from M06 (RS232 port 2) to M04 (weigh module RS232)
+- W11: power from M06 (IAI controller 3 motor/encoder cable) to M04 (feeder slider)
+- W12: power from M06 (stepper driver and solenoid output) to M04 (screw motor and tapper)
+
+What moves
+- feeder slide: prismatic, axis along x (width), range 0.20 m: feeder outlet from x 1.26 (park) to 1.06 (over the vessel)
+- screw: continuous, axis the screw's own axis, vertical
+- tapper: other, axis horizontal against the outlet tube. a solenoid plunger taps the outlet tube, stroke about 2 mm
+
+One use, step by step
+1. The arm sets the empty weighing vessel in the holder on the pan (feeder parked to the right).
+2. The feeder slides over the vessel, the module tares, the feeder slides back (tare with the cover over the vessel).
+3. The feeder slides over, feeds coarse then fine until the target, the mass is recorded, the feeder slides back.
+4. The arm takes the vessel from the side, pours it into the open vial in M03 and sets it back in the holder.
+5. The feeder slides over, the module weighs the vessel back, the feeder slides back; if the delivered mass is short, a top-up dose and a second pour follow.
+6. The arm takes the vessel back to its rack place.
+
+State of the item
+Arrives: Empty, open 8 mL glass weighing vessel, upright, set in the holder by the arm.
+Leaves: The vessel with the weighed powder, open, taken from the side by the arm; after the pour the emptied vessel back on the pan, then to the rack.
+
+Hand-over with the other modules
+- receives weighing vessel, empty and open from Storage rack for 4 vials and 4 weighing vessels in a nest (M02), brought by M01
+- receives emptied weighing vessel back to the pan for back-weighing from Capping and filling station (uncap, add ethanol, receive powder, recap) (M03), brought by M01
+- gives weighing vessel with the weighed powder, held from the side and tilted over the open vial to Capping and filling station (uncap, add ethanol, receive powder, recap) (M03), taken by M01
+- gives used weighing vessel back to its rack place to Storage rack for 4 vials and 4 weighing vessels in a nest (M02), taken by M01
+
+Operations
+What happens in and around this module in one batch, in order. An operation of this module itself is carried out by the steps of your explanation, each naming its id.
+- O05 (step 3, once per sample): the arm of M01 moves one I03 from seat S02 to seat S05. The arm takes weighing vessel k from its rack place and sets it in the holder on the pan.
+- O06 (step 3, once per sample): M04 works on the I03 on seat S05 with feeder slide, then feeder slide. The feeder slides over the vessel, the module tares, the feeder slides back. Fixed duration: 8 s.
+- O07 (step 3, once per sample): M04 works on the I03 on seat S05 with feeder slide, then screw, then tapper, then feeder slide. The feeder slides over, feeds coarse then fine until the target (in a second round: the missing mass), the mass is recorded, the feeder slides back. Fixed duration: 90 s. Part of repeat X01.
+- O08 (step 4, once per sample): the arm of M01 takes one I03 from seat S05, holding it from the side, holds it over seat S03 with the centre of its top 8 mm above what stands there, turned 120 deg from upright, for 6 s, and sets it on seat S05. The arm takes the vessel from the side, holds it tilted 120° with its top 8 mm above the rim of the open vial for 6 s, and sets it back in the holder. Part of repeat X01.
+- O09 (step 4, once per sample): M04 works on the I03 on seat S05 with feeder slide, then feeder slide. The feeder slides over, the module weighs the vessel back and the delivered mass is recorded, the feeder slides back. Fixed duration: 8 s. Part of repeat X01.
+- O10 (step 4, once per sample): the arm of M01 moves one I03 from seat S05 to seat S02. The arm takes the used vessel back to its rack place.
+While another module or the operator takes an item from a seat of this module, sets one on it or holds one over it, nothing of this module moves: O05 (after the start of the batch, the parts as drawn, before O06); O08 (after O07, before O09); O10 (after O09, before the end of the batch). The seat and the room of the gripper are then free as this module's last operation before it leaves its parts. A part that must open before such a hand-over or close after it (a clamp, a lid, a door, a cover) does so as a step of an operation of this module, naming that operation's id; a motion that belongs to no operation is never played. When the description gives this module no operation at that moment, do not add such a motion: make the seat free without one, or write the operation that is missing under `unresolved` (the concept must add it).
+- repeat X01: O07, O08, O09 are done again, in this order, until "the mass delivered into the vial (weighed before minus after the pour) lies within ±1 % of the target or ±2 mg" (O09 decides), at most 2 rounds in all. The control carries the repeat out: explain the steps of each of these operations once, with the times given, and do not write a further round as extra steps.
+
+Items and their seats
+- 8 mL glass weighing vessel (vial without cap) (I03): cylinder, diameter 17 mm, height 61 mm, 8 g
+- seat S05 (weighing vessel on the pan): one I03 stands upright with the centre of its bottom at x 1060 mm, y 580 mm, z 125 mm in the space
+The items are not drawn: the system stage sets them on these seats. The CAD carries each item at its seat and leaves its volume, and the room the requirements name above and around it, free.
+Clearance: a moving part that passes an item it does not hold, or what stands on that item, stays at least 5 mm from it. Set the travel heights and the shapes of the moving bodies accordingly, and count an item with what stands on it.
+Placing allowance: an item is put into its place up to 1.5 mm off. A place leaves the item that much room on every side and has a lead-in at its mouth; jaws and clamps open that much wider than the item on each side. Where an operation needs the item more exactly, a part that moves centres or clamps it.
+- seat S05: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 70 mm along the closing direction x 34 mm across from 34 mm below the item's top to 0 mm above it (the fingers), and 153 x 77 mm from 0 mm to 165 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S05: the arm of M01 (xArm Gripper) also holds the item from the side, 15 mm below its top: the gripper lies level with its fingers on both sides of the item and its body beside it, toward 150 deg from +x of the space (counter-clockwise seen from above). It comes straight down like that and leaves straight up. Keep free on that side: 153 mm wide across that direction, from 19 mm past the item's axis to 180 mm on the body's side, from 39 mm below the grasp line upward, with nothing over it.
+
+Neighbours (read only)
+What stands next to this module in the space. No part of this module reaches into these envelopes in any position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour.
+- M01 Robot arm (existing xArm 6 with its gripper) on a base plate: envelope x 600 to 900 mm, y 300 to 600 mm, up to 700 mm; 70 mm away on the -x side
+- M05 Stirring and inspection station: orbital shaker with a vial holder, camera and backlight: envelope x 950 to 1250 mm, y 40 to 300 mm, up to 200 mm; 100 mm away on the -y side
+- M06 Control cabinet with emergency stop: envelope x 1260 to 1480 mm, y 30 to 370 mm, up to 600 mm; 30 mm away on the -y side
+
+Size and place
+Envelope 500 x 400 x 550 mm (width x depth x height). Centre of the footprint at x 1220 mm, y 600 mm in the space, turned 0 deg. Height limit of the space 900 mm. Surface: flat, level bench top, 1500 mm wide (x, from the left edge) and 900 mm deep (y, from the front edge, y = 0.9 m at the wall); heights z from the bench top.
+
+Power and cost
+100 W. Cost 12,000,000 to 22,000,000 (WMS404C with pan adapter KRW 8-14 M, IAI axis with controller 1.5-2.5 M, feeder motor, solenoid and driver 0.5-1 M, machined hopper, screw and frame 2-4.5 M (estimates)).
+
+Safety and environment to take up in the design
+Each note is answered in the record of the CAD (`safety` of the trace), by the parts that take it up or by a caution that names it.
+- M04-N1: Powder: the parked outlet stands over a lidded tray; the pour happens in M03 over its catch tray (R31, R35).
+- M04-N2: No ethanol comes into this station; the weighing vessel is dry.
+- M04-N3: Pinch point between the feeder carriage and the slider riser; the operator fills the hopper only while the system is stopped (R34).
+- M04-N4: Second look: air movement at an open bench disturbs a 0.1 mg reading; keep the station out of draughts.
+
+Open values this module rests on
+A value below is not fixed. Where one is taken for now, design with it, mark what rests on it as an estimate and name its id; do not treat it as confirmed.
+- U01: The powder (the request leaves it to the design).; needed for the doser's feed (flowability, bulk density), the dissolution time and the check of dissolution; taken as methyl 4-hydroxybenzoate (methylparaben), crystalline powder, 52 g/100 g soluble in ethanol at 25 °C (E01) for now; person decides; a device choice or a main dimension hangs on it
+- U05: Dosing accuracy of the doser for the chosen powder over 0.10 to 1.50 g.; needed for whether one dose meets R07 or a top-up round is needed; taken as within the R07 tolerance after at most one top-up dose (gravimetric closed loop with a fine-feed phase, as in E07 and E08) for now; test decides; a device choice or a main dimension hangs on it
+- U06: Powder left in the weighing vessel after the pour.; needed for whether the back-weighing correction stays small; taken as at most 2 mg for a free-flowing crystalline powder for now; test decides
+- U09: Time of one gravimetric dose of the chosen powder at 0.10 to 1.50 g.; needed for the batch time; taken as at most 90 s (Quantos 31 to 40 s for sodium nitrite at 0.2 to 1 g, E08, taken about twice for a feeder built here) for now; test decides
+
+Sources
+- none
+
+Evidence
+- E01: PubChem, methylparaben (CID 7456): Solubility (HSDB; Ullmann's Encyclopedia of Industrial Chemistry table) (page, read: page) https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/7456/JSON?heading=Solubility. Methylparaben dissolves 52 g/100 g in ethanol at 25 °C (Ullmann's, via HSDB) and is 'very soluble in ethanol' (CRC Handbook).
+- E02: PubChem, methylparaben (CID 7456): GHS Classification (page, read: page) https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/7456/JSON?heading=GHS+Classification. No harmonised classification: of 3,282 ECHA notifications 31.5 % say it meets no GHS criteria, about 54 % notify H315/H319 and 50.5 % H335 (Warning); NITE 2021 adds aquatic hazards.
+- E05: Mettler Toledo, WMS Precision Weigh Modules, datasheet 30242883 A (12/2018) (catalogue, read: full text) https://uk.mt.com/dam/product_organizations/industry/apw/product_specific/wms/datasheet/30242883_A_MAR_DS_WMS_en.pdf. WMS404C: max 410 g, readability 0.1 mg, repeatability ≤ 0.1 mg (typ. 0.08 mg), linearity ≤ 0.4 mg, settling 0.8 s, internal adjustment, 10-29 V DC, RS232/RS422, IP54; pans and adapters are accessories.
+- E07: Axel Semrau, CHRONECT Quantos product information (04/2018) (catalogue, read: full text) https://labrulez.com/pdf/papers/PI_CHRONECT-Quantos_USen.pdf. A robot puts one of up to 32 dosing heads into a Quantos dosing module on a Mettler Toledo balance and places the target vial below the dosing head inside the balance; the powder is weighed in automatically.
+- E08: Jiang Y. et al., Autonomous biomimetic solid dispensing using a dual-arm robotic manipulator, Digital Discovery 2 (2023) 1733-1744 (paper, read: full text) https://livrepository.liverpool.ac.uk/3177837/1/d3dd00075c.pdf. Quantos doses with spiral impellers and a rotary tapping motion into a container on the balance; with 2 mg tolerance sodium nitrite took 31-40 s on the Quantos at 0.2-1 g and 381-552 s by a dual-arm robot tapping a spatula; errors below 2 % at 200 mg for non-challenging solids; failures by blocked heads, hygroscopic and compressible solids.
+- E11: IAI, ROBO Cylinder RCP6(S)-SA4C slider type, body width 40 mm (datasheet) (catalogue, read: full text) https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf. Stepper-driven ball-screw slider, body 40 mm wide, strokes 50-500 mm, length 297 mm at 50 mm stroke to 547 mm at 300 mm stroke (RCP6 without brake), 1.1-1.6 kg; leads 10/5/2.5 mm; acceleration up to 1 G horizontal, 0.5 G vertical; 0-40 °C.
+
+Assumptions
+- Weighing vessel: 8 mL glass vial without cap, 17 x 61 mm (estimate), one per vial.
+
+Not decided yet
+- Dosing accuracy and time with the powder (test, U05, U09).
+- Whether a draft door is needed (test).

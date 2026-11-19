@@ -1,0 +1,52 @@
+{
+ "schema": "cadtwin.open_values.v1",
+ "values": [
+  {
+   "what": "bodies[storage_rack]",
+   "body": "storage_rack",
+   "field": "body",
+   "state": "kept",
+   "value": "one body",
+   "used": "its parts move together as one body",
+   "text": "Do these parts move together as one rigid body 'storage_rack'?",
+   "question": "bodies[storage_rack].status",
+   "why": null
+  },
+  {
+   "what": "bodies[storage_rack].mass_kg",
+   "body": "storage_rack",
+   "field": "mass",
+   "state": "unseen_proposal",
+   "value": 0.9846,
+   "used": "0.9846 kg",
+   "text": "What is the total mass of body 'storage_rack'?",
+   "question": "bodies[storage_rack].mass_kg",
+   "why": null
+  },
+  {
+   "what": "up_axis",
+   "field": "up axis",
+   "state": "kept",
+   "value": "+Z",
+   "used": "+Z",
+   "text": "Which axis of the CAD model points up (against gravity)?",
+   "question": "up_axis",
+   "why": null
+  },
+  {
+   "what": "agent.plunger_ball",
+   "field": "question",
+   "value": "fixed with the nest",
+   "used": "fixed with the nest",
+   "state": "unseen_proposal",
+   "text": "Should the small ball of the ball spring plunger, which presses on the right side of the rack, stay fixed with the nest or move on its spring?",
+   "question": "agent.plunger_ball",
+   "why": null,
+   "body": "base"
+  }
+ ],
+ "counts": {
+  "kept": 2,
+  "unseen_proposal": 2
+ }
+}

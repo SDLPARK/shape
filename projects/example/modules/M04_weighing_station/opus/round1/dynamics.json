@@ -1,0 +1,777 @@
+{
+ "schema": "rigid_interview.v1",
+ "part": "dynamics",
+ "round": 0,
+ "contract_path": "<runs>/main\\modules\\M04_weighing_station\\opus\\work\\contract.json",
+ "contract_sha256": "aee864ca055b26931bc074fa1b216a509ddacc86f604c040b5460d0e236d4e9e",
+ "note": "For each question write the value in `answer`; `text` is your own words, optional but recommended (kept as evidence). choice: one of `options`; confirm: \"yes\" or \"no\"; number: one number in `unit`; numbers: a list in the order of `fields` (effort_velocity: null for a value you do not know); text: free text (`text` alone is enough); steps: a list of {joint, to, start_s or after, wait_s, speed}. \"unknown\" leaves the value unknown and it is not asked again. Leave `answer` and `text` empty to skip. answered_by: user, or measurement / document when the value comes from one (say which in `text`). Return kinematics.json and dynamics.json together.",
+ "questions": [
+  {
+   "id": "bodies[feeder].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/0/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'feeder'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 15,
+    "leaf_names": [
+     "Chain drop bracket",
+     "Cover disc",
+     "Cover disc standoff 1",
+     "Cover disc standoff 2",
+     "Feeder carriage arm",
+     "Feeder hopper",
+     "Feeder slider table",
+     "Hopper fill cap",
+     "Hopper lid",
+     "Screw motor PKP243D23A2-SG10",
+     "Screw motor cable moving",
+     "Tapper bracket"
+    ],
+    "bbox_size_m": [
+     0.118,
+     0.278786,
+     0.33035
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "feeder",
+   "asked_by": "mcp",
+   "answer": 1.975,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 1.975,
+    "text": "",
+    "basis": "estimate",
+    "label": "assumed",
+    "from": "the package (assumed): 1.58 kg: the mass the CAD record gives; 0.309 kg: volume at 2700 kg/m^3, a density nobody gave; 0.0873 kg: the mass the CAD record gives from the part's page; and 1 more",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[auger].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/1/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'auger'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Auger",
+     "Screw motor shaft"
+    ],
+    "bbox_size_m": [
+     0.01,
+     0.01,
+     0.174
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "auger",
+   "asked_by": "mcp",
+   "answer": 0.01725,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.01725,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.0163 kg: the mass the CAD record gives; 0.000954 kg: volume at 2700 kg/m^3, a density nobody gave",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[tapper_plunger].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/2/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'tapper_plunger'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Tapper plunger",
+     "Tapper striker"
+    ],
+    "bbox_size_m": [
+     0.0502,
+     0.00782,
+     0.00782
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "tapper_plunger",
+   "asked_by": "mcp",
+   "answer": 0.0152,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0152,
+    "text": "",
+    "basis": "source",
+    "label": "source",
+    "from": "the package (source): 0.015 kg: the mass the CAD record gives from the part's page; 0.0002 kg: the mass the CAD record gives",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[cable_chain].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/3/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'cable_chain'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Cable chain E2 micro 08"
+    ],
+    "bbox_size_m": [
+     0.14038,
+     0.021,
+     0.0693
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "cable_chain",
+   "asked_by": "mcp",
+   "answer": 0.1822,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.1822,
+    "text": "",
+    "basis": "estimate",
+    "label": "assumed",
+    "from": "the package (assumed): 0.182 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part)",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "joints[feeder_slide].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/0/actuated",
+   "kind": "choice",
+   "question": "Is joint 'feeder_slide' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "feeder",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": [
+     1.26,
+     0.73,
+     0.302
+    ]
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "feeder_slide",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "source",
+    "from": "document E11, document M04-R02, document feeder slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic along +x; range -0.200 to 0 m from the drawn pose (0 = parked over the catch tray, -0.2 = outlet over the vessel)",
+      "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Feeder travel 0.20 m along x; parked to the right of the vessel axis (drawn pose = parked = rest)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": "E11",
+      "title": "IAI, ROBO Cylinder RCP6(S)-SA4C slider type, body width 40 mm (datasheet)",
+      "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+      "page": null
+     }
+    ]
+   },
+   "joint": "feeder_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[feeder_slide].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/0/limits",
+   "kind": "numbers",
+   "question": "If joint 'feeder_slide' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     35.0,
+     0.785
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "feeder",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": [
+     1.26,
+     0.73,
+     0.302
+    ]
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "feeder_slide",
+   "asked_by": "mcp",
+   "answer": [
+    35.0,
+    0.785
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     35.0,
+     0.785
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document E11, document M04-R02, document feeder slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic along +x; range -0.200 to 0 m from the drawn pose (0 = parked over the catch tray, -0.2 = outlet over the vessel)",
+      "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Feeder travel 0.20 m along x; parked to the right of the vessel axis (drawn pose = parked = rest)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": "E11",
+      "title": "IAI, ROBO Cylinder RCP6(S)-SA4C slider type, body width 40 mm (datasheet)",
+      "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+      "page": null
+     }
+    ]
+   },
+   "joint": "feeder_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[feeder_slide].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/0/limits",
+   "kind": "number",
+   "question": "If joint 'feeder_slide' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": 9.81,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "feeder",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": [
+     1.26,
+     0.73,
+     0.302
+    ]
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "feeder_slide",
+   "asked_by": "mcp",
+   "answer": 9.81,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 9.81,
+    "text": "",
+    "basis": "source",
+    "from": "document E11, document M04-R02, document feeder slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic along +x; range -0.200 to 0 m from the drawn pose (0 = parked over the catch tray, -0.2 = outlet over the vessel)",
+      "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Feeder travel 0.20 m along x; parked to the right of the vessel axis (drawn pose = parked = rest)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": "E11",
+      "title": "IAI, ROBO Cylinder RCP6(S)-SA4C slider type, body width 40 mm (datasheet)",
+      "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+      "page": null
+     }
+    ]
+   },
+   "joint": "feeder_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[screw].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/1/actuated",
+   "kind": "choice",
+   "question": "Is joint 'screw' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "continuous",
+    "parent": "feeder",
+    "child": "auger",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     1.26,
+     0.58,
+     0.0
+    ]
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "screw",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "source",
+    "from": "document M04-E04, document screw",
+    "evidence": [
+     {
+      "id": null,
+      "title": "continuous rotation about the vertical outlet axis through x 1.26, y 0.58 (drawn pose)",
+      "url": "https://catalog.orientalmotor.com/item/42mm-frame-stepper-motors/42mm-pkp-series-2-phase-bipolar-stepper-motors/pkp243d23a2-sg10",
+      "page": null
+     },
+     {
+      "id": "M04-E04",
+      "title": "Oriental Motor PKP243D23A2-SG10 product page",
+      "url": "https://catalog.orientalmotor.com/item/42mm-frame-stepper-motors/42mm-pkp-series-2-phase-bipolar-stepper-motors/pkp243d23a2-sg10",
+      "page": null
+     }
+    ]
+   },
+   "joint": "screw",
+   "seen": false
+  },
+  {
+   "id": "joints[screw].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/1/limits",
+   "kind": "numbers",
+   "question": "If joint 'screw' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N*m, rad/s",
+   "current": {
+    "value": [
+     0.56,
+     9.424778
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "continuous",
+    "parent": "feeder",
+    "child": "auger",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     1.26,
+     0.58,
+     0.0
+    ]
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "screw",
+   "asked_by": "mcp",
+   "answer": [
+    0.56,
+    9.424778
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.56,
+     9.424778
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document M04-E04, document screw",
+    "evidence": [
+     {
+      "id": null,
+      "title": "continuous rotation about the vertical outlet axis through x 1.26, y 0.58 (drawn pose)",
+      "url": "https://catalog.orientalmotor.com/item/42mm-frame-stepper-motors/42mm-pkp-series-2-phase-bipolar-stepper-motors/pkp243d23a2-sg10",
+      "page": null
+     },
+     {
+      "id": "M04-E04",
+      "title": "Oriental Motor PKP243D23A2-SG10 product page",
+      "url": "https://catalog.orientalmotor.com/item/42mm-frame-stepper-motors/42mm-pkp-series-2-phase-bipolar-stepper-motors/pkp243d23a2-sg10",
+      "page": null
+     }
+    ]
+   },
+   "joint": "screw",
+   "seen": false
+  },
+  {
+   "id": "joints[screw].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/1/limits",
+   "kind": "number",
+   "question": "If joint 'screw' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "rad/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "continuous",
+    "parent": "feeder",
+    "child": "auger",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     1.26,
+     0.58,
+     0.0
+    ]
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "screw",
+   "asked_by": "mcp",
+   "answer": 5042000.0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 5042000.0,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 0.56 N*m / moved inertia about the axis 1.11e-07 kg*m^2, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "screw",
+   "seen": false
+  },
+  {
+   "id": "motions",
+   "rule": "motions",
+   "part": "dynamics",
+   "path": "/motions",
+   "kind": "steps",
+   "question": "In what order do the actuated joints move when the device runs (one cycle, or a run you watched)? List the steps: joint, target position (to, in the joint's unit from the CAD pose), when each starts (start_s from the start, or after an earlier step's index plus wait_s) and, if known, the speed of that move, the operation of the workflow it belongs to, and a wave when the joint swings about that position.",
+   "fields": [
+    "joint",
+    "to",
+    "start_s",
+    "after",
+    "wait_s",
+    "speed",
+    "operation",
+    "wave"
+   ],
+   "current": {
+    "value": [
+     {
+      "joint": "feeder_slide",
+      "to": -0.2,
+      "start_s": 0.0,
+      "operation": "O06"
+     },
+     {
+      "joint": "feeder_slide",
+      "to": 0.0,
+      "after": 0,
+      "wait_s": 5.0,
+      "operation": "O06"
+     },
+     {
+      "joint": "feeder_slide",
+      "to": -0.2,
+      "after": 1,
+      "operation": "O07"
+     },
+     {
+      "joint": "screw",
+      "to": 471.24,
+      "after": 2,
+      "operation": "O07"
+     },
+     {
+      "joint": "feeder_slide",
+      "to": 0.0,
+      "after": 3,
+      "wait_s": 37.0,
+      "operation": "O07"
+     },
+     {
+      "joint": "feeder_slide",
+      "to": -0.2,
+      "after": 4,
+      "operation": "O09"
+     },
+     {
+      "joint": "feeder_slide",
+      "to": 0.0,
+      "after": 5,
+      "wait_s": 5.0,
+      "operation": "O09"
+     }
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "joints": [
+     "feeder_slide",
+     "screw"
+    ],
+    "count": 2
+   },
+   "why": "The steps become the motion sequence of the package; a simulator plays each at its speed (else the velocity limit) and the acceleration limit. Unknown leaves no sequence.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": [
+    {
+     "joint": "feeder_slide",
+     "to": -0.2,
+     "start_s": 0.0,
+     "operation": "O06"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": 0.0,
+     "after": 0,
+     "wait_s": 5.0,
+     "operation": "O06"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": -0.2,
+     "after": 1,
+     "operation": "O07"
+    },
+    {
+     "joint": "screw",
+     "to": 471.24,
+     "after": 2,
+     "operation": "O07"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": 0.0,
+     "after": 3,
+     "wait_s": 37.0,
+     "operation": "O07"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": -0.2,
+     "after": 4,
+     "operation": "O09"
+    },
+    {
+     "joint": "feeder_slide",
+     "to": 0.0,
+     "after": 5,
+     "wait_s": 5.0,
+     "operation": "O09"
+    }
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     {
+      "joint": "feeder_slide",
+      "to": -0.2,
+      "start_s": 0.0,
+      "operation": "O06"
+     },
+     {
+      "joint": "feeder_slide",
+      "to": 0.0,
+      "after": 0,
+      "wait_s": 5.0,
+      "operation": "O06"
+     },
+     {
+      "joint": "feeder_slide",
+      "to": -0.2,
+      "after": 1,
+      "operation": "O07"
+     },
+     {
+      "joint": "screw",
+      "to": 471.24,
+      "after": 2,
+      "operation": "O07"
+     },
+     {
+      "joint": "feeder_slide",
+      "to": 0.0,
+      "after": 3,
+      "wait_s": 37.0,
+      "operation": "O07"
+     },
+     {
+      "joint": "feeder_slide",
+      "to": -0.2,
+      "after": 4,
+      "operation": "O09"
+     },
+     {
+      "joint": "feeder_slide",
+      "to": 0.0,
+      "after": 5,
+      "wait_s": 5.0,
+      "operation": "O09"
+     }
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document explain.steps",
+    "evidence": [
+     {
+      "id": null,
+      "title": "steps 2-13 of one use: O06 tare, O07 dose (screw, tapper), O09 back-weighing; hand-overs O05, O08, O10 move nothing of M04",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": false
+  },
+  {
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "part": "dynamics",
+   "path": "/defaults/density_kg_m3",
+   "kind": "number",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "unit": "kg/m^3",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "bodies": [
+     "feeder",
+     "auger",
+     "tapper_plunger",
+     "cable_chain",
+     "base"
+    ]
+   },
+   "why": "Masses and inertias are volume x density; without an answer 2700 kg/m^3 (aluminium) is assumed.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": "",
+   "text": "",
+   "answered_by": "unattended",
+   "proposed": {
+    "answer": null,
+    "text": "",
+    "basis": "open",
+    "from": "the contract",
+    "evidence": []
+   },
+   "seen": false
+  }
+ ]
+}

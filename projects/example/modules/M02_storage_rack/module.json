@@ -1,0 +1,329 @@
+{
+ "create_from": "text",
+ "extra_rounds": false,
+ "envelope_mm": [
+  200.0,
+  160.0,
+  100.0,
+  470.0,
+  130.0
+ ],
+ "seats": [
+  {
+   "id": "S01.1",
+   "item": "I01",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    410.0,
+    100.0,
+    10.0
+   ],
+   "stack_mm": 64.0,
+   "riders": [
+    {
+     "item": "I02",
+     "shape": "cylinder",
+     "size_mm": [
+      27,
+      13
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 1.5
+  },
+  {
+   "id": "S01.2",
+   "item": "I01",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    450.0,
+    100.0,
+    10.0
+   ],
+   "stack_mm": 64.0,
+   "riders": [
+    {
+     "item": "I02",
+     "shape": "cylinder",
+     "size_mm": [
+      27,
+      13
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 1.5
+  },
+  {
+   "id": "S01.3",
+   "item": "I01",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    490.0,
+    100.0,
+    10.0
+   ],
+   "stack_mm": 64.0,
+   "riders": [
+    {
+     "item": "I02",
+     "shape": "cylinder",
+     "size_mm": [
+      27,
+      13
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 1.5
+  },
+  {
+   "id": "S01.4",
+   "item": "I01",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    530.0,
+    100.0,
+    10.0
+   ],
+   "stack_mm": 64.0,
+   "riders": [
+    {
+     "item": "I02",
+     "shape": "cylinder",
+     "size_mm": [
+      27,
+      13
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 1.5
+  },
+  {
+   "id": "S02.1",
+   "item": "I03",
+   "shape": "cylinder",
+   "size_mm": [
+    17,
+    61
+   ],
+   "at_mm": [
+    410.0,
+    160.0,
+    10.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 1.5
+  },
+  {
+   "id": "S02.2",
+   "item": "I03",
+   "shape": "cylinder",
+   "size_mm": [
+    17,
+    61
+   ],
+   "at_mm": [
+    450.0,
+    160.0,
+    10.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 1.5
+  },
+  {
+   "id": "S02.3",
+   "item": "I03",
+   "shape": "cylinder",
+   "size_mm": [
+    17,
+    61
+   ],
+   "at_mm": [
+    490.0,
+    160.0,
+    10.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 1.5
+  },
+  {
+   "id": "S02.4",
+   "item": "I03",
+   "shape": "cylinder",
+   "size_mm": [
+    17,
+    61
+   ],
+   "at_mm": [
+    530.0,
+    160.0,
+    10.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 1.5
+  }
+ ],
+ "static": true,
+ "web": true,
+ "question_cap": 0,
+ "motions": [],
+ "handovers": [
+  {
+   "id": "O01",
+   "step": 1,
+   "by": "M01",
+   "item": "I01",
+   "seat": "S01",
+   "does": "takes",
+   "grip": "top",
+   "after": null,
+   "before": null
+  },
+  {
+   "id": "O05",
+   "step": 3,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S02",
+   "does": "takes",
+   "grip": "top",
+   "after": null,
+   "before": null
+  },
+  {
+   "id": "O10",
+   "step": 4,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S02",
+   "does": "sets",
+   "grip": "top",
+   "after": null,
+   "before": null
+  },
+  {
+   "id": "O16",
+   "step": 7,
+   "by": "M01",
+   "item": "I01",
+   "seat": "S01",
+   "does": "sets",
+   "grip": "top",
+   "after": null,
+   "before": null
+  }
+ ],
+ "operations": [],
+ "repeats": [],
+ "clearance_mm": 5.0,
+ "components": [
+  "C01",
+  "C02"
+ ],
+ "components_from_asset": [],
+ "safety": [
+  {
+   "id": "M02-N1",
+   "text": "The operator handles the rack only while the system is stopped (R34)."
+  },
+  {
+   "id": "M02-N2",
+   "text": "Used weighing vessels keep their powder residue in the rack until the operator removes them (R35); the rack has no openings below the pockets."
+  }
+ ],
+ "unknowns": [
+  {
+   "id": "U03",
+   "what": "Vial and cap sizes the request does not give: neck finish, cap diameter and height, where the cap sits.",
+   "needed_for": "the vial clamp, the cap jaws, the seat heights and the travel heights",
+   "modules": [
+    "M02",
+    "M03",
+    "M05"
+   ],
+   "requirements": [
+    "R17"
+   ],
+   "assumed": "24-400 neck; cap 27 mm diameter, 13 mm high, its bottom 51 mm above the vial bottom (capped height 64 mm)",
+   "decided_by": "supplier",
+   "critical": true
+  },
+  {
+   "id": "U08",
+   "what": "Who provides the storage rack the vials arrive in, and its size.",
+   "needed_for": "the storage module and the rack places the arm serves",
+   "modules": [
+    "M02"
+   ],
+   "requirements": [
+    "R18"
+   ],
+   "assumed": "the system's own rack with 4 places, set in a fixed nest; the operator loads it at the bench",
+   "decided_by": "person",
+   "critical": true
+  }
+ ],
+ "ways": [
+  {
+   "id": "F09-A",
+   "function": "F09",
+   "text": "Hold the 4 vials in their own rack places before and after the batch",
+   "name": "Storage rack with 4 places, set in a fixed nest on the bench",
+   "principle": "A rack with 4 pockets stands in a nest with stops and a locating pin, so that every place lies where the arm expects it; the operator loads and unloads the rack at the front.",
+   "conditions": [
+    "the rack locates in the nest"
+   ]
+  },
+  {
+   "id": "F10-A",
+   "function": "F10",
+   "text": "Hold the weighing vessels, one per vial, before and after use",
+   "name": "Rack row for 4 weighing vessels beside the vials",
+   "principle": "A second row of pockets in the storage rack holds the 4 empty weighing vessels; each used vessel goes back into its own pocket.",
+   "conditions": [
+    "vessels loaded by the operator before the batch"
+   ]
+  }
+ ],
+ "connections": [],
+ "asset": null
+}

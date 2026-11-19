@@ -1,0 +1,14 @@
+[
+ {
+  "file": "work/vendor/keller_iso2338_5x14.pdf",
+  "url": "https://www.keller-kalmbach.de/p/I2338TABGAA514/pdf",
+  "from": "https://www.keller-kalmbach.de/p/I2338TABGAA514/pdf",
+  "bytes": 69259,
+  "sha256": "9363fc7a71490b8b211e83b8679319c9fbe683233358f60e0fe7b2a09f879bfc",
+  "time": "2026-11-18T04:57:07",
+  "text": "work/vendor/keller_iso2338_5x14.txt",
+  "pages": 1,
+  "pages_in_text": 1,
+  "pages_without_text": 0
+ }
+]

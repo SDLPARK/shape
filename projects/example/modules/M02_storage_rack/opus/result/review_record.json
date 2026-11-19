@@ -1,0 +1,183 @@
+{
+ "schema": "cadtwin.review_record.v2",
+ "questions": [
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "up_axis",
+   "rule": "up_axis",
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "targets": [],
+   "proposed": "+Z",
+   "basis": "estimate",
+   "final": "+Z",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[storage_rack].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'storage_rack'?",
+   "targets": [
+    "storage_rack"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[storage_rack].detachable",
+   "rule": "detachable",
+   "question": "Is 'storage_rack' taken out or lifted off in use (a free object)?",
+   "targets": [
+    "storage_rack"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "default_body",
+   "rule": "default_body",
+   "question": "Do all remaining parts stay fixed together as 'base' (none of them moves on its own)?",
+   "targets": [
+    "base"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints",
+   "rule": "open",
+   "question": "Does any part of this model move, open, slide or come out? Which parts, and how?",
+   "targets": [],
+   "proposed": "No. Nothing moves or comes out: every part stays fixed.",
+   "basis": "estimate",
+   "final": "No. Nothing moves or comes out: every part stays fixed.",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "agent.plunger_ball",
+   "rule": null,
+   "question": "Should the small ball of the ball spring plunger, which presses on the right side of the rack, stay fixed with the nest or move on its spring?",
+   "targets": [
+    "base",
+    "Ball spring plunger ball"
+   ],
+   "proposed": "fixed with the nest",
+   "basis": "estimate",
+   "final": "fixed with the nest",
+   "text": "The ball only gives way by under a millimetre when the rack is set in by hand, which the simulation of the batch does not need; it holds the rack against the left stop edge as drawn.",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[storage_rack].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'storage_rack'?",
+   "targets": [
+    "storage_rack"
+   ],
+   "proposed": 0.9846,
+   "basis": "estimate",
+   "final": 0.9846,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "targets": [],
+   "proposed": null,
+   "basis": "open",
+   "final": "",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "unattended",
+   "by_person": false,
+   "status": "skipped",
+   "why": null
+  }
+ ],
+ "submitted": [
+  {
+   "round": "1",
+   "by": "claude_proxy",
+   "time": "2026-11-18T09:21:38+09:00"
+  }
+ ],
+ "demoted": [],
+ "counts": {
+  "questions": 8,
+  "proposed": 7,
+  "seen": 0,
+  "changed": 0,
+  "left_without_a_look": 7,
+  "by_person": 0,
+  "unattended": 1,
+  "kept": 3,
+  "unknown": 0,
+  "skipped": 1,
+  "rejected": 0,
+  "conflict": 0,
+  "demoted": 0
+ }
+}
