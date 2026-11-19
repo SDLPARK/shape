@@ -29,16 +29,15 @@ from pathlib import Path
 SCHEMA = "cadtwin.cad_parts.v1"
 
 
-# ---- shapes ----
 def _shape(x):
     """An OCP shape of what was given (OCP shape, CadQuery Workplane, Shape or Assembly)."""
     from OCP.TopoDS import TopoDS_Shape
 
     if isinstance(x, TopoDS_Shape):
         return x
-    if hasattr(x, "toCompound"):  # cadquery.Assembly
+    if hasattr(x, "toCompound"):
         x = x.toCompound()
-    if hasattr(x, "vals") and hasattr(x, "val"):  # cadquery.Workplane
+    if hasattr(x, "vals") and hasattr(x, "val"):
         got = [v for v in x.vals() if hasattr(v, "wrapped")]
         if len(got) == 1:
             x = got[0]
@@ -198,7 +197,7 @@ def tube(points, d, bend_r=None, inner_d=None):
         ang = math.acos(cos)
         cut_len = bend_r * math.tan(ang / 2) if ang > 1e-6 else 0.0
         room = min(math.dist(here, corner), math.dist(corner, P[i + 1]) / (1 if i + 1 == len(P) - 1 else 2))
-        if ang < 1e-3 or abs(ang - math.pi) < 1e-3 or cut_len > room - 1e-6:  # straight on, a turn back, or no room: a sharp corner
+        if ang < 1e-3 or abs(ang - math.pi) < 1e-3 or cut_len > room - 1e-6:
             if math.dist(here, corner) > 1e-6:
                 wire.Add(BRepBuilderAPI_MakeEdge(gp_Pnt(*here), gp_Pnt(*corner)).Edge())
             here = corner
@@ -303,7 +302,6 @@ def chamfer(shape, d, where=None):
     return f.Shape()
 
 
-# ---- measures ----
 def volume(shape) -> float:
     from OCP.BRepGProp import BRepGProp
     from OCP.GProp import GProp_GProps
@@ -349,7 +347,7 @@ def measure(shape) -> dict:
     moments = sorted(pm.Moments())
     counts = {"solids": _count(s, TopAbs_SOLID), "faces": _count(s, TopAbs_FACE), "edges": _count(s, TopAbs_EDGE)}
 
-    def sig(x, digits=4):  # numbers rounded to a few significant figures, so that noise of the kernel does not change a hash
+    def sig(x, digits=4):
         return float(f"{x:.{digits}g}") if x else 0.0
 
     own = [sig(gv.Mass()), sig(ga.Mass()), *[sig(v) for v in moments], counts["solids"], counts["faces"], counts["edges"]]
@@ -361,7 +359,6 @@ def measure(shape) -> dict:
             "valid": bool(BRepCheck_Analyzer(s).IsValid()), "shape": h(own), "placed": h([own, place])}
 
 
-# ---- reading a STEP ----
 def read_step(path) -> list:
     """[(name, shape in the file's own frame, colour or None)] of the leaves of a STEP file, in millimetres."""
     from OCP.IFSelect import IFSelect_RetDone
@@ -378,7 +375,7 @@ def read_step(path) -> list:
         attr = TDataStd_Name()
         return attr.Get().ToExtString() if label.FindAttribute(TDataStd_Name.GetID_s(), attr) else ""
 
-    own = os.environ.get("CADKIT_OWN_STEP")  # the tool makes the CAD again from its code: the code may not read what it writes
+    own = os.environ.get("CADKIT_OWN_STEP")
     if own and Path(path).resolve() == Path(own).resolve():
         raise ValueError(f"{Path(path).name} is the STEP this code writes: a CAD is made from its code (and from work/cad/base.step when it "
                          "came as a file), never from the STEP of an earlier run")
@@ -421,7 +418,6 @@ def read_step(path) -> list:
     return out
 
 
-# ---- the module ----
 class Module:
     """The named parts of one module, in the order they were added."""
 
@@ -467,7 +463,7 @@ class Module:
                 continue
             base = new = (rename or {}).get(name) or f"{prefix}{name}"
             k = 1
-            while new in self.parts:  # a name used more than once (in the file, or here already): each part keeps its own
+            while new in self.parts:
                 k += 1
                 new = f"{base} ({k})"
             if at is not None:
@@ -538,7 +534,7 @@ class Module:
         if bad and strict:
             raise ValueError("not saved: " + "; ".join(bad))
         path, t_save = Path(path), time.time()
-        if os.environ.get("CADKIT_DIR"):  # the tool runs the code again into a folder of its own and compares
+        if os.environ.get("CADKIT_DIR"):
             path = Path(os.environ["CADKIT_DIR"]) / path.name
             manifest = path.parent / "cad_parts.json"
         doc = TDocStd_Document(TCollection_ExtendedString("BinXCAF"))
@@ -550,7 +546,7 @@ class Module:
             label = tool.AddShape(p["shape"], False)
             TDataStd_Name.Set_s(label, TCollection_ExtendedString(n))
             comp = tool.AddComponent(root, label, TopLoc_Location())
-            TDataStd_Name.Set_s(comp, TCollection_ExtendedString(n))  # product and instance carry the same name
+            TDataStd_Name.Set_s(comp, TCollection_ExtendedString(n))
             if p["color"]:
                 colors.SetColor(label, Quantity_Color(*map(float, p["color"]), Quantity_TOC_RGB), XCAFDoc_ColorGen)
         tool.UpdateAssemblies()
@@ -570,8 +566,7 @@ class Module:
         return out
 
 
-# ---- which part is which after the CAD was made again ----
-TOL, TOL_MM = 1e-6, 1e-4  # how far two solids may be apart and still be the same: of a volume, an area or a length; of a place
+TOL, TOL_MM = 1e-6, 1e-4
 
 
 def _marks(shape) -> dict:
@@ -620,7 +615,7 @@ def differ(a, b) -> bool | None:
         return True
     for k, rows in A.items():
         left = list(B[k])
-        for m, *p in rows:  # sorted by size on both sides: the match of a piece lies among those of its size
+        for m, *p in rows:
             lo = bisect.bisect_left(left, (m - TOL * abs(m) - 1e-9,))
             hit = next((j for j in range(lo, len(left)) if left[j][0] <= m + TOL * abs(m) + 1e-9
                         and all(abs(u - v) <= TOL_MM for u, v in zip(p, left[j][1:], strict=True))), None)
@@ -685,7 +680,7 @@ def identity(old: dict | None, new: dict, shapes: tuple | None = None) -> dict:
     A, B = shapes or ({}, {})
     out = {"same": [], "moved": [], "changed": [], "renamed": [], "added": [], "removed": [], "unsure": [], "ambiguous": []}
 
-    def alike(n, m, placed):  # True, False, or None with the reason
+    def alike(n, m, placed):
         if n not in A or m not in B:
             return None, "the solids were not compared (no shape of the CAD before or after)"
         got = (None if (d := differ(A[n], B[m])) is None else not d) if placed else carried(A[n], B[m])
@@ -704,7 +699,7 @@ def identity(old: dict | None, new: dict, shapes: tuple | None = None) -> dict:
             else:
                 out["same" if got and placed else "moved" if got else "changed"].append(n)
     gone, new_ = [n for n in a if n not in b], [n for n in b if n not in a]
-    for kind in ("placed", "shape"):  # first the ones that stand where they stood, then those that are the only one of their solid
+    for kind in ("placed", "shape"):
         for n in list(gone):
             hit = [m for m in new_ if b[m][kind] == a[n][kind]]
             if len(hit) == 1 and sum(1 for g in gone if a[g][kind] == a[n][kind]) == 1:
@@ -715,7 +710,7 @@ def identity(old: dict | None, new: dict, shapes: tuple | None = None) -> dict:
                     new_.remove(hit[0])
                 elif got is None and not any(u.get("from") == n for u in out["unsure"]):
                     out["unsure"].append({"from": n, "to": hit[0], "like": "renamed", "why": why})
-    for n in gone:  # equal solids under other names: not guessed, and said
+    for n in gone:
         twins, hit = [g for g in gone if a[g]["shape"] == a[n]["shape"]], [m for m in new_ if b[m]["shape"] == a[n]["shape"]]
         if hit and len(twins) + len(hit) > 2 and not any(n in x["from"] for x in out["ambiguous"]):
             out["ambiguous"].append({"from": twins, "to": hit, "why": "equal solids: which of them is which cannot be told"})

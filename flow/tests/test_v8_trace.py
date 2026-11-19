@@ -53,7 +53,6 @@ def probs(p, rep, checks=(), steps=STEPS, d=D):
     return SY.problems(p, d, {}, list(checks), steps, LINKS, rep, {}, [], FLOW.digest)
 
 
-# ---- 1. the module of a row is what the job says, never a piece of a name
 mim = {"urdf": "base", "joint": "chain", "leader": "slide", "by": "job", "expected": 0.07, "moved": 0.01, "ok": False, "why": "it went +0.01 m for +0.07"}
 JOB = {"of": {"system": "v1", "job": "j1"}, "entries": [
     {"name": "M03__module", "model": "M03", "variant": "module", "urdfs": [{"name": "base"}]},
@@ -93,7 +92,6 @@ check("problems: a finding that names a module the design does not have gets no 
       len(P) == 3 and all(q["fix"] is None and q["back_to"]["stage"] is None and q["no_fix"] for q in P)
       and sorted(q["kind"] for q in P) == ["moving_clear", "seat_room", "unmapped"], P)
 
-# ---- 2. failures that do not follow from each other are problems of their own
 def gone(item, t, row=None, kind="expect", **kv):
     return {"what": f"system: row {row}: {item} after it is set down", "kind": kind, "item": item, "t": t, "row": row, "why": "9 mm from its place", **kv}
 
@@ -114,7 +112,6 @@ rider = items({"failed": [gone("I01.1", 10.0, 1), gone("I02.1", 11.0, 2), gone("
 check("problems: an item that goes with the one that failed follows from it (a reason); another item that merely fails later does not (an order in time)",
       rider == [(10.0, "I01.1", "set_down", 1), (11.0, "I02.1", "set_down", 0)], rider)
 
-# ---- 3. a part of what was asked does not pass the whole
 def turn(to=3.0, of=30.0):
     return {"n": 1, "step": 1, "operation": "O01", "module": "M03", "state": "shown", "start_s": 0.0, "seconds": 20.0,
             "moves": [{"module": "M03", "joint": "stir", "from": 0.0, "to": to, **({"turn_of": of} if of else {}), "start_s": 0.0, "seconds": 20.0}]}
@@ -190,7 +187,6 @@ check("report: the part that ran is listed as run, and the turn as run in part o
       rep["current"] and not rep["failed"] and [(x["kind"], x["module"], x["row"], x["asked"], x["ran"]) for x in rep["skipped"]] == [("partial", "M03", 1, 30.0, 3.0)]
       and "1 reached their targets" in rep["ran"][0]["result"], rep["skipped"])
 
-# ---- the job itself says these things (the package builder is stood in for: two modules, each with an articulation `base`)
 def bench_job(packages, out):
     out.mkdir(parents=True, exist_ok=True)
     RI.write_json(out / "job.json", {"entries": [{"name": f"{x['model']}__module", "model": x["model"], "variant": "module", "urdfs": [
@@ -223,12 +219,11 @@ check("job: every entry says which module each articulation belongs to; a move s
       and (sysj["waves"][0]["urdf"], sysj["waves"][0]["module"], sysj["waves"][0]["row"]) == ("M03_base", "M03", 4)
       and J["of"]["runner"] == RUN and J["of"]["system"] == "v1", (said_j, sysj.get("moves"), J.get("of")))
 
-# ---- 4. a follower is judged against what its leader went (the joint test of one module)
 SLOW = {"U/slide": {"type": "prismatic", "parent": "base", "child": "slide", "axis": [1, 0, 0], "velocity": 0.07, "mimic": None},
         "U/chain": {"type": "prismatic", "parent": "base", "child": "chain", "axis": [1, 0, 0], "velocity": 0.035, "mimic": {"joint": "slide", "multiplier": 0.5}}}
 
 
-def lead(x):  # asked for 0.147 m in 1 s, it goes at its limit of 0.07 m/s
+def lead(x):
     return min(max(0.07 * x, 0.0), 0.147)
 
 
@@ -244,7 +239,7 @@ def chain(follows=0.5, leader=True, joints=SLOW):
 a, b, c = chain(), chain(leader=False), chain(follows=0.2)
 check("mimic: in the joint test a leader driven within its model's speed does not go as far as the test asks in its second; a follower that goes "
       "half of what the leader went is coupled as it should be",
-      a["ok"] and a["leader_moved"] == 0.07933 and (a["expected"], a["moved"]) == (0.03967, 0.03967), a)  # read at the last of 30 samples a second by 1.15 s
+      a["ok"] and a["leader_moved"] == 0.07933 and (a["expected"], a["moved"]) == (0.03967, 0.03967), a)
 check("mimic: without a recording of the leader such a row cannot tell (it is not called failed); a follower that does not go with its leader fails",
       b["ok"] is None and "cannot be judged" in b["why"] and c["ok"] is False and c["why"].startswith("it went"), (b, c))
 fast = chain(leader=False, joints={**SLOW, "U/slide": {**SLOW["U/slide"], "velocity": 1.0}})
@@ -256,7 +251,6 @@ if (REAL / "results" / "M03__module_timeline.json").is_file() and (REAL / "job" 
     check("mimic: the stored run of 2026-11-17 (main6, M03 drag chain loop) is not a failed coupling: its leader was asked for 3.3 times its speed "
           "limit and not recorded", m6["ok"] is None and m6["moved"] == 0.03488, m6)
 
-# ---- 5. a result made by other tools does not stand; a person's values stay while an acceptance must be looked at again
 root = TMP / "tools"
 for name in SY.TOOLS:
     (root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -309,7 +303,6 @@ check("acceptance: it stands for the version it was made on and for what the per
       and stand([acc, put], "m3") == ("person", False, MET) and stand([acc, put], "m2", stale=True) == ("person", False, MET)
       and stand([acc, {**put, "by": "9e_test"}], "m2") == ("9e_test", True, MET))
 
-# ---- a part of another module in the arm's way: the action that moves it is what is missing, and the process owns that
 def way(blocked):
     ck = {"id": "S10", "check": "transfer", "status": "fail", "modules": ["M04"], "blocked_by": blocked,
           "reason": "row 2 (O02, I01.1 from seat S01 to seat S04): the way meets clamp of M04",
@@ -319,7 +312,7 @@ def way(blocked):
 
 clamp = {"module": "M04", "body": "clamp", "joint": "clamp", "how": "driven", "operations": [], "unbound": 4, "at": 0.0}
 none, late_, lone = way([clamp]), way([{**clamp, "operations": ["O01"], "unbound": 0}]), way([{**clamp, "how": "passive"}])
-other = way([{**clamp, "body": "lid", "joint": "lid"}])  # the way shown meets the clamp; the part no operation moves is met on another way
+other = way([{**clamp, "body": "lid", "joint": "lid"}])
 check("problems: when what the way shown meets is a part that only its own joint moves and no operation moves, the process lacks an action "
       "(stage 1, confirmed, with the CAD of that module as the other way); a part an operation does move, one met on another way only, and one "
       "that moves by contact only stay a question of layout and order",

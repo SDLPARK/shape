@@ -134,9 +134,6 @@ def run_out(root, *args, **kw):
     return rc, buf.getvalue()
 
 
-# the settings of this machine do not reach the test: the repository as the code root, locks, pause file and model
-# order in the temporary folder. The CAD a fake session leaves is a few bytes, not a STEP: making it again from its code and
-# listing its parts are switched off here and tested with real code further down (part 7)
 REAL_SESSION, REAL_BUILD = RI.run_session, RI.build
 CODE = TOOL.parent / "3_sim"
 RI.CODE = RI.CODE_M = CODE
@@ -150,9 +147,8 @@ RI.build, AF.mcp = fake_build, fake_mcp
 REAL_PARTS, AF.part_meshes = AF.part_meshes, (lambda md, R: None)
 ASK.ask_line = lambda prompt: FEED.pop(0) if FEED else None
 N = iter(range(10 ** 6))
-AF.stamp = lambda: f"t{next(N):06d}"  # fake turns end within one second
+AF.stamp = lambda: f"t{next(N):06d}"
 
-# ---------------- part 1: a module made from a text ----------------
 root = TMP / "from_text"
 SEEN = []
 
@@ -267,7 +263,6 @@ check("a module in which nothing moves: no questionnaire and no session; the too
       and RI.read_json(ms / "work" / "contract.json")["up_axis"]["axis"] == "+Z" and RI.read_json(ms / "logs" / "prep1_run.json")["static"]
       and (ms / "result" / "package").is_dir() and not (ms / "result" / "review_record.json").exists(), AF.state(ms))
 
-# while kinematics questions were never shown, the next questionnaire follows (up to 1_2), also without a change
 KIN = {"A75": [30, 30, 30], "A74": [30, 3]}
 
 
@@ -329,7 +324,6 @@ check("nothing left after the second questionnaire: the usual rule, round 1 ends
       "If the answers call for a change the person should confirm" in p2 and "were not shown" not in p2
       and AF.state(m4) == "chat2", AF.state(m4))
 
-# ---------------- part 2: a module with a STEP file and photos, and the rest of the flow ----------------
 root = TMP / "from_step"
 TAGS, BY, CALLS = [], {}, {}
 SQUEEZE = {"A89": {"x1": 27, "x2": 2}, "A88": {"x1": 3}, "A87": {"x1": 0}, "A86": {"x1": 4}}
@@ -733,7 +727,6 @@ s3.release()
 with open("NUL") as nul:
     check("NUL is not a terminal", nul.isatty() and not RI.console(nul) and not RI.console(None))
 
-# ---------------- part 3: settings ----------------
 env = Path(sys.executable).parent.parent
 d = P.load(TMP / "no_such_paths.json")
 check("without paths.json: the repository, this interpreter and its environment, the CLIs by name, empty lists",
@@ -815,7 +808,7 @@ check("the session record names the tool's files", {"run_interview.py", "aflow.p
                                                     "answer_guide_en.md"} <= set(hashes) and len(hashes["aflow.py"]) == 64)
 (TMP / "archive").mkdir()
 (TMP / "archive" / "COMMIT.txt").write_text("abc1234\n", encoding="utf-8")
-head = RI.code_commit(TOOL.parent)  # the repository
+head = RI.code_commit(TOOL.parent)
 check("the code root's commit is read from COMMIT.txt or from the checkout", RI.code_commit(TMP / "archive") == "abc1234"
       and (head is None or re.fullmatch(r"[0-9a-f]{40}", head)) and RI.code_commit(TMP / "no_such_code") is None, head)
 
@@ -976,7 +969,6 @@ check("path audit: the model folder and the agent's environment pass, a refused 
 check("path audit: a forbidden word in a call or in a result, or an outside path that was read, contaminates",
       a3["contaminated"] and a4["contaminated"] and a4["results_showing_reference"] and a5["contaminated"]
       and "outside" in a5["flagged"][0]["why"][0] and not a6["contaminated"], (a3, a4, a5, a6))
-# round 0 that stops at the turn limit goes on in the same session
 root = TMP / "more"
 
 
@@ -1067,7 +1059,7 @@ check("status asks whether a CAD session that stopped at its time limit goes on 
 
 def session_cut(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None):
     SEEN.append(("A79", tag, prompt))
-    first_run = tag == "round0"  # the process of the first session is killed from outside: no turn ended, no error of its own
+    first_run = tag == "round0"
     meta = {"tag": tag, "session_id": "thread-3", "problems": [], "exit": 1 if first_run else 0, "timed_out": False, "interrupted": False,
             "result": {"num_turns": 0 if first_run else 1, "subtype": "success"}}
     if not first_run:
@@ -1085,7 +1077,7 @@ mc = text_module("A79_cut", reference=False) / "gpt"
 main(root, "A79", "--prepare")
 st_c, lim_c = AF.state(mc), AF.at_limit(mc)
 RI.write_json(mc / "logs" / "round0_run.json", {**RI.read_json(mc / "logs" / "round0_run.json"), "result": {"num_turns": 0, "subtype": "error"}})
-err_c = AF.at_limit(mc)  # a session that ended with an error of its own is not gone on with
+err_c = AF.at_limit(mc)
 RI.write_json(mc / "logs" / "round0_run.json", {**RI.read_json(mc / "logs" / "round0_run.json"), "result": {"num_turns": 0, "subtype": "success"}})
 main(root, "A79", "--prepare", "--retry")
 check("round 0 whose process was cut off (stopped by hand, lost) goes on in the same session; one that ended with its own error does not",
@@ -1168,7 +1160,6 @@ check("a session that draws the CAD gets its own turn and cost limits, one that 
       and [c2[c2.index(k) + 1] for k in ("--max-turns", "--max-budget-usd")] == ["120", "15.0"]
       and [c3[c3.index(k) + 1] for k in ("--max-turns", "--max-budget-usd")] == ["150", "15.0"] and RI.LIMITS["timeout_min_fix"] == 20, c1)
 
-# ---------------- part 4: a project from a workflow to the system files (run.py, system.py) ----------------
 proj, LIB = TMP / "project", TMP / "library"
 LIB.mkdir()
 (LIB / "LIBRARY.md").write_text("# index\nmotor 42 x 42 x 40 mm\n", encoding="utf-8")
@@ -1207,7 +1198,7 @@ def session_4(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=
     if tag == "concept" or tag.startswith("reply_"):
         d = json.loads(json.dumps(DESIGN))
         d["modules"][0]["size_m"][2] = {"concept": 0.4, "reply_4": 0.25}.get(tag, 0.3)
-        if tag == "reply_3":  # only the words of the description change: the room, the seats and the motions of the module stay
+        if tag == "reply_3":
             d["modules"][0]["purpose"] = "Doses powder slowly."
         if MODE4.get("reply") == "broken":
             d = {"schema": d["schema"], "requirements": "none"}
@@ -1260,14 +1251,13 @@ def box6(lo, hi):
 
 def build_4(md, contract, out, label, log, extras=None):
     rec = fake_build(md, contract, out, label, log, extras)
-    # a block up to the seat S01 and a lid 150 mm over it that swings up about an edge along y
     (out / "contract" / "review" / "review_data.js").write_text("window.CADTWIN_REVIEW = " + json.dumps({
         "bodies": [{"name": "base", "visual": box6([0.0, 0.0, 0.0], [0.2, 0.1, 0.05])}, {"name": "lid", "visual": box6([0.05, 0.0, 0.2], [0.15, 0.1, 0.205])}],
         "joints": [{"name": "lid", "type": "revolute", "parent": "base", "child": "lid", "axis": [0, 1, 0], "origin": [0.2, 0, 0.2]}]}) + ";\n", encoding="utf-8")
     RI.write_json(out / "contract" / "report.json", {"joints": [
         {"name": "lid", "type": "revolute", "limits": {"lower": 0.0, "upper": 1.5}, "home": 0.0, "actuated": True},
         {"name": "free", "type": "revolute", "limits": {}, "home": 0.0}], "counts": {},
-        "seats": [{"id": "S01", "passed": True}]})  # as the build writes it when it is given the seats of the module
+        "seats": [{"id": "S01", "passed": True}]})
     RI.write_json(out / "contract" / "scene.json", {"up_axis": {"axis": "+Z"}, "articulations": [
         {"name": "robot", "urdf": "robot.urdf", "fixed_base": True, "bodies": ["base", "lid"],
          "pose_m": [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0.01], [0, 0, 0, 1]]}],
@@ -1498,7 +1488,7 @@ check("with every package made, the scene, the workflow and the assets bundle ar
       and doc["modules"][0]["cad"]["version"] == RI.sha256(RI.revised_path(g4))[:12] and not doc["modules"][0]["cad"]["stale"], y4)
 rc, last, doc = flow(proj, "system")
 sc, wk = RI.read_json(proj / "system" / "scene.json"), RI.read_json(proj / "system" / "workflow.json")
-shutil.copytree(proj / doc["modules"][0]["sim"]["package"], TMP / "package_kept")  # for part 5
+shutil.copytree(proj / doc["modules"][0]["sim"]["package"], TMP / "package_kept")
 a4, b4 = sc["modules"]
 check("system: every module stands at its place, with its package or as a box",
       doc["stages"]["system"]["status"] == "done" and a4["package"].endswith("result/package") and a4["urdf"] == ["robot.urdf"]
@@ -1710,7 +1700,7 @@ t8["openings"] = [{"id": "G01", "what": "powder falls on the stop", "from_mm": [
                   {"id": "G03", "what": "no line"}]
 t8["margins"] = [{"requirement": "M01-R01", "what": "stroke", "needs": 60, "has": 50, "unit": "mm", "sense": "at_least", "part": "P02"},
                  {"requirement": "M01-R02", "what": "mass", "needs": 2, "has": 1.5, "unit": "kg", "sense": "at_most"}, {"requirement": "M01-R03", "what": "torque"}]
-AF.to_view(t8, AF.UP["+Z"])  # as the tool leaves the trace for the viewer: metres, with what the agent wrote kept under `cad`
+AF.to_view(t8, AF.UP["+Z"])
 RI.write_json(c7 / "trace8.json", t8)
 o8 = cc.check(c7 / "m.step", c7 / "trace8.json", [100, 100, 100], None, {"motions": ["slide"], "connections": [], "components": ["C01", "C02"], "operations": [
     {"id": "O01", "kind": "act", "motions": ["slide"]}, {"id": "O02", "kind": "act", "motions": ["slide"]}]})
@@ -1837,7 +1827,7 @@ ROOM4 = {"approach_wider": 20, "grasp_below_top": 15, "fingers": {"along_plus_op
 kn4 = {"r1": {"reach_mm": 600, "name": "Arm 1", "tools": [{"name": "Grip", "opening_mm": [0, 85], "room_mm": ROOM4}]}}
 
 
-def room4(grid, pitch):  # the arm takes the vial from the rack S02, and the cup S01 stands away from it
+def room4(grid, pitch):
     def change(d):
         d["modules"][0]["seats"][0].update(x=0.36)
         d["modules"][0]["seats"][1].update(grid=grid, pitch_mm=pitch)
@@ -1958,19 +1948,18 @@ check("stage 2: chosen cautions and parts are fixed in one short session that ch
       (bad4, tag4, p4[:300], doc["modules"][0]["cad"]))
 
 
-# ---- a decision is written after its step, with what it was made on and what came of it; an acceptance stands for exact versions
 def said4():
     return [json.loads(x) for x in (proj / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
 
 
 fix4 = said4()[-1]
-MODE4["chat0"] = "stopped"  # the session is cut off and leaves the CAD as it was
+MODE4["chat0"] = "stopped"
 rc_b, last_b, doc_b = flow(proj, "cad", "M01", "--reply", "make it wider")
 row_b = said4()[-1]
-MODE4["chat0"] = "same"     # the session runs to its end and changes nothing
+MODE4["chat0"] = "same"
 rc_s, last_s, doc_s = flow(proj, "cad", "M01", "--reply", "make it wider")
 row_s = said4()[-1]
-MODE4["chat0"] = "record"   # the session leaves the CAD and changes its record only: what holds the item at its place
+MODE4["chat0"] = "record"
 rc_w, last_w, doc_w = flow(proj, "cad", "M01", "--reply", "say what holds the vial at its place")
 row_w = said4()[-1]
 MODE4.clear()
@@ -1989,14 +1978,14 @@ check("decisions: an acceptance keeps the version it was made on and what counte
       (acc4["action"], acc4["result"]) == ("accept", "applied") and acc4["of"]["cad"] == doc["modules"][0]["cad"]["version"]
       and acc4["requirements"] == FLOW.stands(proj, "M01") and set(acc4["requirements"]) >= {"R01", "M01-R01"}
       and doc["modules"][0]["cad"]["accepted"] == {"by": "person", "time": acc4["time"], "current": True}, (acc4, doc["modules"][0]["cad"]))
-flow(proj, "sim")  # stage 3 starts over on the fixed CAD: its questionnaire waits
+flow(proj, "sim")
 answer_all(g4, "1")
 sub4 = flow(proj, "sim", "--submit", "--note", "memo")
 rc, last, doc = flow(proj, "sim", "--proceed")
 ok4a = doc["modules"][0]["sim"]["accepted"]
 mf4 = g4 / "result" / "package" / "manifest.json"
 mf4.parent.mkdir(parents=True, exist_ok=True)
-RI.write_json(mf4, {**(RI.read_json(mf4) if mf4.exists() else {}), "built_again": True})  # the tool built the package again: no decision stands for it
+RI.write_json(mf4, {**(RI.read_json(mf4) if mf4.exists() else {}), "built_again": True})
 doc = flow(proj, "status")[2]
 sim4 = doc["modules"][0]["sim"]
 look4 = [t for t in doc["todos"] if t["kind"] == "review"]
@@ -2025,7 +2014,7 @@ check("versions: a result of the simulator that names another version of the sys
       and is4["from"]["system"] == "an earlier one" and any(t["kind"] == "isaac" and "another version of the assets" in t["text"] for t in doc["todos"]),
       (rc_i, last_i, is4, doc["todos"]))
 cv4, d4b = doc["stages"]["concept"]["version"], (proj / "concept" / "design.json").read_bytes()
-MODE4["reply"] = "broken"  # the session leaves a design the tool does not accept
+MODE4["reply"] = "broken"
 rc_r, last_r, doc = flow(proj, "concept", "--reply", "turn it upside down")
 MODE4.clear()
 row_r = said4()[-1]
@@ -2062,7 +2051,6 @@ check("a project that starts from photos of a device the person has: stage 1 is 
       and [m["folder"] for m in doc["modules"]] == ["modules/M01_hot_plate"] and doc["modules"][0]["cad"]["status"] == "idle"
       and RI.create_from(proj3 / "modules" / "M01_hot_plate") == {"kind": "photos"}
       and [q.name for q in RI.pictures(proj3 / "modules" / "M01_hot_plate")] == ["front.jpg", "side.png"] and refused, doc)
-# ---------------- part 5: the arm a maker provides (arm.py), on a copy of the xArm 6 kinematics ----------------
 PI2, GB, MESH = 2 * math.pi, "xarm_gripper_base_link", "urdf/xarm_description/meshes"
 ARM6 = [([0, 0, 0.267], 0, -PI2, PI2, 163.2), ([0, 0, 0], -1.5708, -2.059, 2.0944, 163.2), ([0.0535, -0.2845, 0], 0, -3.927, 0.19198, 81.6),
         ([0.0775, 0.3425, 0], -1.5708, -PI2, PI2, 81.6), ([0, 0, 0], 1.5708, -1.69297, math.pi, 30.6), ([0.076, 0.097, 0], -1.5708, -PI2, PI2, 30.6)]
@@ -2070,8 +2058,6 @@ GRIP6 = [("drive_joint", GB, "left_outer_knuckle", [0, 0.035, 0.059098], 1), ("l
          ("left_inner_knuckle_joint", GB, "left_inner_knuckle", [0, 0.02, 0.074098], 1), ("right_outer_knuckle_joint", GB, "right_outer_knuckle", [0, -0.035, 0.059098], -1),
          ("right_finger_joint", "right_outer_knuckle", "right_finger", [0, -0.035465, 0.042039], 1),
          ("right_inner_knuckle_joint", GB, "right_inner_knuckle", [0, -0.02, 0.074098], -1)]
-# the Isaac 6.1 asset of the same arm (arm_261104/isaac_assets_61/inspect_usd.json): where its links are at the zero pose, and its joint
-# frames (localPos0, and the sign of the quarter turn about X in localRot0)
 USD_AT = {"link1": [0, 0, 0.267], "link2": [0, 0, 0.267], "link3": [0.0535, 0, 0.5515], "link4": [0.131, 0, 0.209], "link5": [0.131, 0, 0.209],
           "link6": [0.207, 0, 0.112], GB: [0.207, 0, 0.112], "left_outer_knuckle": [0.207, -0.035, 0.0529], "left_finger": [0.207, -0.07046, 0.01086],
           "left_inner_knuckle": [0.207, -0.02, 0.0379], "right_inner_knuckle": [0.207, 0.02, 0.0379], "right_outer_knuckle": [0.207, 0.035, 0.0529],
@@ -2126,7 +2112,7 @@ check("arm: no kinematics, no arm; at the zero pose every link is where the Isaa
       and np.allclose(z6["tcp"], [[1, 0, 0, 0.207], [0, -1, 0, 0], [0, 0, -1, -0.06], [0, 0, 0, 1]], atol=1e-5)
       and d0 < 0.02 and dp < 0.01 and dr < 1e-5 and df < 1e-12, {"zero_mm": d0, "poses_mm": dp, "poses_rotation": dr, "fingers": df})
 rng6, lo6, hi6, e6 = np.random.default_rng(6), arm6["lower"], arm6["upper"], []
-for _ in range(25):  # where the arm works: 0.25 to 0.55 m from its axis, 0.05 to 0.30 m above its base, any turn about the vertical
+for _ in range(25):
     r, a, z, turn = rng6.uniform([0.25, -math.pi, 0.05, -math.pi], [0.55, math.pi, 0.30, math.pi])
     T = np.array([[math.cos(turn), math.sin(turn), 0, r * math.cos(a)], [math.sin(turn), -math.cos(turn), 0, r * math.sin(a)], [0, 0, -1, z], [0, 0, 0, 1]])
     q = ARM.ik(arm6, T, [a, *arm6["home"][1:]])
@@ -2135,7 +2121,7 @@ for _ in range(25):  # where the arm works: 0.25 to 0.55 m from its axis, 0.05 t
     e6.append([float(np.linalg.norm(G[:3, 3] - T[:3, 3])) * 1000, math.degrees(math.acos(min(1.0, (np.trace(G[:3, :3].T @ T[:3, :3]) - 1) / 2))),
                float(np.abs(np.subtract(back, q)).max()), float(max((lo6 - q).max(), (q - hi6).max()))])
 e6 = np.array(e6).max(axis=0).tolist()
-over6 = ARM.ik(arm6, ARM.fk(arm6, [0, 0.3, 0.25, 0, -0.55, 0])["tcp"], [0, 0.3, 0.19, 0, -0.55, 0])  # joint 3 would have to pass its limit
+over6 = ARM.ik(arm6, ARM.fk(arm6, [0, 0.3, 0.25, 0, -0.55, 0])["tcp"], [0, 0.3, 0.19, 0, -0.55, 0])
 one = ARM.load({"id": "one", "kinematics": {"base": "b", "flange": "tip", "joints": [
     {"name": "j", "type": "revolute", "parent": "b", "child": "l", "xyz": [0, 0, 0.1], "rpy": [0, 0, 0], "axis": [0, 0, 1], "lower": -3, "upper": 3},
     {"name": "f", "type": "fixed", "parent": "l", "child": "tip", "xyz": [0.3, 0, 0], "rpy": [0, 0, 0]}]}})
@@ -2285,7 +2271,7 @@ from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder  # noqa: E402
 from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt  # noqa: E402
 from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer  # noqa: E402
 
-wr6 = STEPControl_Writer()  # the drawing of the vial: a cylinder 28 x 61 mm that stands somewhere else
+wr6 = STEPControl_Writer()
 wr6.Transfer(BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(100, 50, 20), gp_Dir(0, 0, 1)), 14, 61).Shape(), STEPControl_AsIs)
 wr6.Write(str(pa / "input" / "files" / "vial.step"))
 dj["modules"][0]["seats"] = [{"id": "S01", "name": "cup", "item": "I01", "x": 0.45, "y": 0.1, "z": 0.04, "filled": True},
@@ -2294,7 +2280,7 @@ dj["modules"][0]["seats"] = [{"id": "S01", "name": "cup", "item": "I01", "x": 0.
                              {"id": "S09", "name": "far", "item": "I01", "x": 3.0, "y": 3.0, "z": 0.0}]
 dj["modules"][1]["seats"] = []
 dj["batch"] = {"item": "I01", "count": 1, "ends": [{"item": "I01", "seat": "S01"}]}
-dj["operations"] = [  # the lid opens, there and back, the lid shuts, there again under the shut lid, too far, the operator, an empty seat, no step
+dj["operations"] = [
     {"id": "O01", "step": 1, "kind": "act", "text": "The lid opens.", "module": "M01", "motions": ["lid"]},
     {"id": "O02", "step": 1, "kind": "transfer", "text": "The arm sets the vial on the pad.", "item": "I01", "from": "S01", "to": "S02", "by": "M02"},
     {"id": "O03", "step": 1, "kind": "transfer", "text": "The arm sets it back into the cup.", "item": "I01", "from": "S02", "to": "S01", "by": "M02"},
@@ -2308,7 +2294,6 @@ dj["links"] = [{"id": "L07", "from": "M01", "to": "M02", "item": "powder", "by":
 shutil.copytree(TMP / "package_kept", pa / "pkg")
 
 
-# the package of M01 (it stands at x 0.3, y 0.2): a block up to seat S01 and a lid 100 mm over that seat, which slides 0.2 m along y
 (pa / "pkg" / "review").mkdir(exist_ok=True)
 (pa / "pkg" / "review" / "review_data.js").write_text("window.CADTWIN_REVIEW = " + json.dumps({
     "bodies": [{"name": "base", "visual": box6([0.05, -0.2, 0.0], [0.25, 0.0, 0.04])}, {"name": "lid", "visual": box6([0.1, -0.15, 0.14], [0.2, -0.05, 0.145])}],
@@ -2446,7 +2431,7 @@ def at9(x, z):
 
 
 ring9 = np.array([[0.014 * math.cos(a), 0.014 * math.sin(a), h] for a in np.linspace(0, 6.2, 12) for h in (0.02, 0.03)])
-way9 = [(0.0, 0.05), (0.0, 0.0), (0.0, 0.05), (0.1, 0.05), (0.1, 0.0), (0.1, 0.05)]  # the hand: over the item, down, up, across, down, up
+way9 = [(0.0, 0.05), (0.0, 0.0), (0.0, 0.05), (0.1, 0.05), (0.1, 0.0), (0.1, 0.05)]
 F9 = [{"hand": at9(x, z), "rail": at9(x, 0.0)} for x, z in way9]
 A9, D9, T9 = [at9(0.0, 0.0)] * 6, [at9(0.1, 0.0)] * 6, [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
 bo9 = {"hand": ring9, "rail": np.array([[0.0, 0.0, 0.2]])}
@@ -2462,8 +2447,6 @@ check("system: a body carries an item to a seat when it stands to the item at on
       and SY.inside_item(np.array([[0.45, 0.1, 0.1005], [0.45, 0.1, 0.099]]), np.array(SY.spot(0.45, 0.1, 0.04)), [0.028, 0.061]).tolist() == [False, True],
       (got9, far9))
 
-# a module that hands an item on by itself: a base with the seats S01 and S02 on it and S03 in the air, a carriage along x, a hand that
-# lifts along z, two fingers that close on the item (the second one moves with the first). It stands at x 0.3, y 0.2.
 pb, db = TMP / "project_hand", json.loads(json.dumps(DESIGN))
 shutil.copytree(TMP / "package_kept", pb / "pkg")
 (pb / "pkg" / "review").mkdir(exist_ok=True)
@@ -2483,10 +2466,10 @@ RI.write_json(pb / "pkg" / "report.json", {**RI.read_json(pb / "pkg" / "report.j
     {"name": "jaws_r", "type": "prismatic", "limits": {"lower": 0.0, "upper": 0.008}, "home": 0.008}]})
 RI.write_json(pb / "pkg" / "scene.json", {**RI.read_json(pb / "pkg" / "scene.json"), "motions": [
     {"joint": j, "to": x, "operation": op} for op, steps in (
-        ("O01", [("lift", 0.0), ("jaws", 0.0), ("lift", 0.08), ("travel", 0.1), ("lift", 0.0), ("jaws", 0.008), ("lift", 0.08)]),  # takes it, sets it on S02
-        ("O02", [("lift", 0.0), ("lift", 0.08), ("travel", 0.0), ("lift", 0.0), ("lift", 0.08)]),  # goes back without closing its fingers
-        ("O03", [("lift", 0.0), ("jaws", 0.0), ("lift", 0.06), ("travel", 0.05)]),  # takes it and holds it in the air
-        ("O04", [("travel", 0.1), ("lift", 0.0), ("jaws", 0.008), ("lift", 0.08)])) for j, x in steps]})  # sets it down from its hold
+        ("O01", [("lift", 0.0), ("jaws", 0.0), ("lift", 0.08), ("travel", 0.1), ("lift", 0.0), ("jaws", 0.008), ("lift", 0.08)]),
+        ("O02", [("lift", 0.0), ("lift", 0.08), ("travel", 0.0), ("lift", 0.0), ("lift", 0.08)]),
+        ("O03", [("lift", 0.0), ("jaws", 0.0), ("lift", 0.06), ("travel", 0.05)]),
+        ("O04", [("travel", 0.1), ("lift", 0.0), ("jaws", 0.008), ("lift", 0.08)])) for j, x in steps]})
 RI.write_json(pb / "mb" / "gpt" / "work" / "trace.json", {"explain": {"steps": [], "motions": [
     {"name": "jaws", "type": "prismatic"}, {"name": "jaws_r", "type": "prismatic", "with": "jaws"}]}})
 db["modules"][0]["motions"] = [{"name": n, "type": "prismatic"} for n in ("travel", "lift", "jaws", "jaws_r")]

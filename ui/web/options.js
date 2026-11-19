@@ -1,12 +1,6 @@
-/* SDLForma UI: the chart of candidates of the concept (design.json: functions, combinations, selection, morph).
- * For each function the workflow needs, the candidates that were looked at and how each stands; the combinations that were
- * examined and the one that is recommended, with a short reason; what is left to confirm. The grounds open on a click.
- * The person can take another combination or other candidates: that is one command (concept --select), which starts a
- * design session. Nothing here is scored or ranked. */
 (function () {
   "use strict";
   const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S;
-  // how a candidate stands (screen.status), and a combination (state.status): the word shown, and what it means
   const STANDS = { kept: ["Stands", "Nothing speaks against it."], open: ["Not decided", "Something is missing to decide it."],
     needs_person: ["Needs your agreement", "It changes the way the request writes a step: only the person can allow that."],
     dropped: ["Dropped", "It does not meet a requirement that must hold."] };
@@ -21,13 +15,11 @@
   const stChip = (map, s) => (s ? A.chip((map[s] || [s])[0], "st " + s, { title: (map[s] || [])[1] || null }) : null);
   const who = (by) => (by === "agent" ? "the agent" : by === "person" ? "the person" : by + " in the person's place");
 
-  // opts: cite(id) (a source of the design as a node), toRequirement(id), onPick(module ids | null) (what a candidate is carried out by),
-  //   cand, combo (ids that start open)
   function pane(opts) {
     opts = opts || {};
     const node = h("div", { class: "opts" });
     const open = {};
-    let D = null, choice = null, note = ""; // choice: {combo: "K03"} or {picks: {F01: "F01-C"}}, what the person is about to take
+    let D = null, choice = null, note = "";
     if (opts.cand) open[opts.cand] = true;
     if (opts.combo) open[opts.combo] = true;
     const cands = () => [].concat.apply([], (D.functions || []).map((f) => (f.candidates || []).map((c) => Object.assign({ fn: f.id }, c))));
@@ -37,13 +29,13 @@
     const reqChip = (id) => h("button", { class: "chip id", type: "button", text: id, title: "Open this requirement",
       onclick: (e) => { e.stopPropagation(); if (opts.toRequirement) opts.toRequirement(id); } });
     const cite = (id) => (opts.cite ? opts.cite(id) : A.chip(id, "id"));
-    const taken = () => (!choice ? {} : choice.combo ? (combo(choice.combo) || {}).picks || {} : choice.picks); // the person's pending picks, by function
+    const taken = () => (!choice ? {} : choice.combo ? (combo(choice.combo) || {}).picks || {} : choice.picks);
     function toggle(id, modules) {
       open[id] = !open[id];
       draw();
       if (opts.onPick) opts.onPick(open[id] && modules ? modules : null);
     }
-    function take(f, c) { // a candidate for its function (and for those it also does); taking the recommended one again drops the pick
+    function take(f, c) {
       const mine = choice && choice.picks ? choice.picks : {}, now = picksNow();
       [f.id].concat(c.merges || []).forEach((F) => { if (now[F] === c.id) delete mine[F]; else mine[F] = c.id; });
       choice = Object.keys(mine).length ? { picks: mine } : null;
@@ -55,7 +47,7 @@
         "Start", () => A.run("concept", null, ["--select"].concat(words, note.trim() ? ["--reply", note.trim()] : [])).then((ok) => { if (ok) { choice = null; note = ""; draw(); } }));
     }
 
-    function refused(st, X) { // what the person asked for (--select) and the design does not follow: it was examined and not taken
+    function refused(st, X) {
       const asked = st.asked || null, now = picksNow(), off = asked ? Object.keys(asked).filter((F) => asked[F] !== now[F]) : [];
       if (!off.length || st.chosen_by === "person") return null;
       const ids = off.map((F) => asked[F]), k = (D.combinations || []).filter((c) => Object.keys(asked).every((F) => (c.picks || {})[F] === asked[F]))[0];
@@ -124,7 +116,7 @@
             now ? null : h("button", { type: "button", text: mine ? "Do not take it" : "Take this combination", disabled: s === "infeasible" || A.busy(),
               onclick: () => { choice = mine ? null : { combo: k.id }; draw(); } }))) : null);
     }
-    function comparison() { // the combinations side by side, criterion by criterion: words and numbers with units, no sum
+    function comparison() {
       const X = D.selection || {}, crit = X.criteria || [], ks = (D.combinations || []).filter((k) => (k.compare || []).length);
       if (!crit.length || !ks.length) return null;
       const says = (k, id) => (k.compare || []).filter((c) => c.criterion === id)[0];
@@ -133,9 +125,9 @@
           ks.map((k) => { const x = says(k, c.id); return h("td", {}, x ? [x.says + " ", A.basis(x.basis), (x.evidence || []).map(cite)] : h("span", { class: "sub", text: "not compared" })); }))))),
       h("p", { class: "sub", text: "No score and no rank: the combinations are compared in words and numbers." })];
     }
-    function bar() { // what the person is about to take, with words for the agent
+    function bar() {
       if (!choice) return null;
-      const got = taken(), asks = Object.keys(got).map((F) => got[F]).filter((id, i, all) => all.indexOf(id) === i).map(cand) // one candidate may be taken for two functions
+      const got = taken(), asks = Object.keys(got).map((F) => got[F]).filter((id, i, all) => all.indexOf(id) === i).map(cand)
         .filter((c) => c && (c.screen || {}).status === "needs_person");
       const box = h("textarea", { rows: 2, placeholder: "Words for the agent (optional)", value: note, oninput: (e) => { note = e.target.value; } });
       return h("div", { class: "choice" }, h("div", { class: "row wrap" }, h("b", { text: "Your choice" }),

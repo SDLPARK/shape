@@ -22,14 +22,14 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-RI = None  # run_interview sets it
-STAGES = ("1_concept", "2_cad", "3_sim")  # the prompts of a stage are in <repository>/<stage>/prompts
+RI = None
+STAGES = ("1_concept", "2_cad", "3_sim")
 PROMPT_DIRS = [Path(__file__).resolve().parents[1] / s / "prompts" for s in STAGES]
-CHECK_CAD = Path(__file__).resolve().parents[1] / "2_cad" / "check_cad.py"  # the geometry check of stage 2
-CADKIT = CHECK_CAD.with_name("cadkit.py")  # the CAD of a module as Python code: a session writes work/cad/build.py with it
-BUILD, BASE_STEP = Path("work") / "cad" / "build.py", Path("work") / "cad" / "base.step"  # the code, and a CAD that came as a file for it to load
-CAD_PARTS, CAD_BEFORE, CAD_IDENTITY = "cad_parts.json", "cad_parts_before.json", "cad_identity.json"  # in work/
-CAD_BEFORE_STEP = "cad_before.step"  # in work/: the CAD as it stood before the session, for the solids to be compared afterwards
+CHECK_CAD = Path(__file__).resolve().parents[1] / "2_cad" / "check_cad.py"
+CADKIT = CHECK_CAD.with_name("cadkit.py")
+BUILD, BASE_STEP = Path("work") / "cad" / "build.py", Path("work") / "cad" / "base.step"
+CAD_PARTS, CAD_BEFORE, CAD_IDENTITY = "cad_parts.json", "cad_parts_before.json", "cad_identity.json"
+CAD_BEFORE_STEP = "cad_before.step"
 FLOW = "a-live-261031"
 QUESTIONNAIRES = ("1", "1_1", "1_2")
 CAP, CHAT_TURNS, FIXES = 25, 8, 2
@@ -208,7 +208,7 @@ def start_measure(md: Path, table_path: Path, log) -> str:
     inv, note = RI.build_inventory(md, contract)
     old = md / f"result_before_{m}"
     env = dict(RI.clean_env(), PYTHONPATH=str(RI.CODE_M / "src"))
-    change = bool(table.get("change"))  # values a person changes: asked although they are there, and each must find its place
+    change = bool(table.get("change"))
     asked = _mcp(MCP_QUESTIONS, [inv, contract, rd, ",".join(("=" if change else "") + r for r in table.get("reopen") or [])], env)
     if asked.get("status") == "error" or "files" not in asked:
         raise SystemExit(f"rigid_questions failed: {asked}")
@@ -221,7 +221,7 @@ def start_measure(md: Path, table_path: Path, log) -> str:
             + (" Whether a joint is driven or passive (`actuated`) is not a value --set changes: ask for it with `sim <module> --reply \"<joint> is "
                "passive\"` (a session changes the model and builds it again)." if any(e.get("rule") == "actuated" for e in lost) else ""))
     refused = []
-    if change:  # a trial on a copy: values a person changes go in whole or not at all; a table the tool made leaves out what cannot go in
+    if change:
         trial = md / "work" / f"measure_trial_{m}"
         shutil.rmtree(trial, ignore_errors=True)
         shutil.copytree(rd, trial / "round")
@@ -436,7 +436,7 @@ CAD_HOW = ("The CAD is written as Python code; no CAD program is used. `work/cad
            "part, a library model, a CAD that exists) and saving. Its kernel is OpenCascade (the `OCP` package), which you may use "
            "directly for any other shape.{CADQUERY} Run `work/cad/build.py` from the working directory with the Python interpreter above.")
 CADQUERY = " CadQuery is installed too (`import cadquery as cq`): a solid made with it is given to `Module.add` as it is."
-HAS = {}  # what an agent's interpreter can import, asked once
+HAS = {}
 
 
 def agent_python(md: Path) -> Path:
@@ -593,7 +593,7 @@ def cad_built(md: Path, tag: str, log) -> bool | None:
         except (OSError, subprocess.TimeoutExpired) as e:
             said, rc = f"{type(e).__name__}: {e}", 1
         secs = round(time.time() - t0, 1)
-        base_kept(md)  # code that writes over the file that came does so in the tool's run too
+        base_kept(md)
         (L / f"{tag}_build.log").write_text(said, encoding="utf-8")
         made = out / step.name
         try:
@@ -604,7 +604,7 @@ def cad_built(md: Path, tag: str, log) -> bool | None:
         if not ok:
             log(f"work\\cad\\build.py did not make {step.name} when the tool ran it (logs\\{tag}_build.log): the STEP the session left stays, "
                 "and the next change of the CAD has no code to start from.")
-        elif (same := kit_says(out / "same.json", "same", made, step, out / "same.json") or {}).get("same") is not True:  # the solids of the two
+        elif (same := kit_says(out / "same.json", "same", made, step, out / "same.json") or {}).get("same") is not True:
             shutil.copy2(made, step)
             now, took = parts_of(md, step, W / CAD_PARTS) or code, True
             log("The STEP the session left is not what work\\cad\\build.py makes ("
@@ -621,7 +621,7 @@ def cad_built(md: Path, tag: str, log) -> bool | None:
     except (OSError, ValueError):
         before = None
     idn = (kit_says(W / "tmp_identity.json", "identity", W / CAD_BEFORE, W / CAD_PARTS, W / "tmp_identity.json", W / CAD_BEFORE_STEP, step)
-           if before and (W / CAD_BEFORE_STEP).exists() else None) or K.identity(before, now)  # without the solids nothing counts as the same
+           if before and (W / CAD_BEFORE_STEP).exists() else None) or K.identity(before, now)
     note = {"time": RI.now(), "tag": tag, "from": (before or {}).get("step_sha256"), "to": now.get("step_sha256"), "code": ok,
             "code_step_taken": took, "seconds": now.get("seconds"), "parts": len(now["parts"]), **idn}
     RI.write_json(W / CAD_IDENTITY, note)
@@ -757,7 +757,7 @@ def message(md: Path, tag: str) -> str:
 
 
 def first(mdir: Path, md: Path, model: str, log, photo: dict | None) -> None:
-    create = RI.create_from(mdir)  # no CAD: round 0 makes it from the photos or the text
+    create = RI.create_from(mdir)
     text = mdir / "text" / RI.TEXT_FILE if create and create["kind"] == "text" else None
     if text and not (text.exists() and text.read_text(encoding="utf-8").strip()):
         raise SystemExit(f"{mdir.name}: write the description first in {text}.")
@@ -769,14 +769,14 @@ def first(mdir: Path, md: Path, model: str, log, photo: dict | None) -> None:
         raise SystemExit(f"The sha256 of {step.name} differs from {info.name}.")
     for sub in ("work", "logs", "result"):
         (md / sub).mkdir(parents=True, exist_ok=True)
-    link = md / (step.name if step else f"{mdir.name}.step")  # (create) round 0 writes <name>_revised.step; <name>.step never exists
+    link = md / (step.name if step else f"{mdir.name}.step")
     if step and not link.exists():
         try:
             RI.os.link(step, link)
         except OSError:
             shutil.copy2(step, link)
     guidelines(md)
-    if create:  # the agent checks its own CAD with the same tool the flow runs afterwards
+    if create:
         (md / "tools").mkdir(exist_ok=True)
         shutil.copy2(CHECK_CAD, md / "tools" / CHECK_CAD.name)
         if RI.module_facts(mdir).get("seats"):
@@ -788,7 +788,7 @@ def first(mdir: Path, md: Path, model: str, log, photo: dict | None) -> None:
         raise SystemExit("The photo question of this run was not answered (--photo-revise).")
     use = pics if photo and photo["answer"] == "yes" else []
     if text:
-        use = []  # a run made from text sees no photos
+        use = []
         (md / "input").mkdir(exist_ok=True)
         shutil.copy2(text, md / "input" / text.name)
     if use or create:
@@ -879,7 +879,7 @@ def ready0(mdir: Path, md: Path, model: str, log, tag: str) -> None:
         (r0 / "READY").rename(r0 / f"READY_rejected_{stamp()}")
         log("Round 0 is not accepted: the revised STEP or revised_log.txt is missing (--retry).")
         return
-    if cad_built(md, tag, log) is not True:  # the CAD is code: one that cannot be made again from its code cannot be changed later
+    if cad_built(md, tag, log) is not True:
         (r0 / "READY").rename(r0 / f"READY_rejected_{stamp()}")
         log(f"Round 0 is not accepted: {BUILD.as_posix()} "
             + ("does not make the STEP when the tool runs it" if (md / BUILD).exists() else "is missing: the CAD was not written as code") + " (--retry).")
@@ -933,7 +933,7 @@ def reference(mdir: Path, md: Path) -> list[dict]:
                     ignore=lambda d, names: ["library"] if Path(d) == src and (lib / LIB_LIST.split("/")[1]).exists() else [])
     out = [{"name": q.relative_to(src).as_posix(), "sha256": RI.sha256(q)}
            for q in sorted(src.iterdir() if (lib / "LIBRARY.md").exists() else src.rglob("*")) if q.is_file()]
-    if (lib / "LIBRARY.md").exists():  # thousands of STEP files: linked, not copied; recorded by the two files that list them
+    if (lib / "LIBRARY.md").exists():
         link_tree(lib.resolve(), md / "reference" / "library")
         out += [{"name": f"library/{n}", "sha256": RI.sha256(lib / n)} for n in ("LIBRARY.md", "SNAPSHOT.json") if (lib / n).exists()]
     return out
@@ -969,7 +969,7 @@ def guidelines(md: Path) -> None:
     (md / "guidelines.md").write_bytes(RI.guidelines_text(RI.code_for(md)).encode("utf-8"))
 
 
-DIGEST = "documents.json"  # in work/: what the documents of the earlier stages give, in the units of the contract
+DIGEST = "documents.json"
 
 
 def digest(mdir: Path, md: Path) -> bool:
@@ -992,7 +992,7 @@ def digest(mdir: Path, md: Path) -> bool:
     for m in ex["motions"]:
         if not isinstance(m, dict):
             continue
-        raw, turn = m.get("cad") or {}, m.get("unit") == "rad" or m.get("type") == "orbit"  # an orbit is driven by a motor
+        raw, turn = m.get("cad") or {}, m.get("unit") == "rad" or m.get("type") == "orbit"
         k, d = (math.pi / 180 if turn else 0.001), m.get("drive") if isinstance(m.get("drive"), dict) else None
         motions.append({
             "name": m.get("name"), "type": m.get("type"), "parts": [name.get(i, i) for i in m.get("parts") or []], "with": m.get("with"),
@@ -1040,7 +1040,7 @@ def documents(md: Path) -> str:
     return DOCUMENTS.replace("{TEXT}", text.name).replace("{TRACE}", trace)
 
 
-ROBOTS = Path(__file__).resolve().parents[1] / "robots"  # models of robots as their makers provide them
+ROBOTS = Path(__file__).resolve().parents[1] / "robots"
 PROVIDED = (" The module is built around a device its maker provides ({NAME}); the device is not drawn. `reference/robots/{ID}/` "
             "holds the maker's files: `robot.json` with its sizes and mounting, and its CAD or meshes where there are any. "
             "Take the mounting face, the bolt pattern and the room the device needs from them and draw only the new parts. "
@@ -1064,8 +1064,8 @@ def robot_files(mdir: Path, md: Path) -> list[dict]:
     return [{"name": f"robots/{a['robot']}/robot.json", "sha256": RI.sha256(src / "robot.json")}]
 
 
-SEATS = "seats.json"  # in tools/ of a module's CAD session: the items that stand in the module and are not drawn
-CONCEPT = "concept.json"  # there too: the motions and the connections stage 1 gave the module
+SEATS = "seats.json"
+CONCEPT = "concept.json"
 
 
 def concept_facts(mdir: Path) -> dict | None:
@@ -1075,8 +1075,8 @@ def concept_facts(mdir: Path) -> dict | None:
                            **{k: o[k] for k in ("seconds", "wait_s", "repeat") if k in o}} for o in f.get("operations") or []],
            "components": f.get("components") or []}
     out |= {k: f[k] for k in ("repeats", "components_from_asset", "handovers") if f.get(k)}
-    out |= {"safety": f["safety"]} if "safety" in f else {}  # with it the check holds the CAD against the review criteria
-    out |= {"ways": f["ways"]} if f.get("ways") else {}  # the candidates of the concept's chart that this module carries out
+    out |= {"safety": f["safety"]} if "safety" in f else {}
+    out |= {"ways": f["ways"]} if f.get("ways") else {}
     return out if any(out.values()) or "safety" in out else None
 
 
@@ -1130,7 +1130,7 @@ CHANGED = ("import json,sys; from cadtwin.jsonio import read_json; from cadtwin.
            "joints = sorted(str(j.get('name')) for j in doc.get('joints') or [] if j.get('parent') in bodies or j.get('child') in bodies)\n"
            "spaces = sorted(str(s.get('name')) for s in doc.get('functional_spaces') or [] if s.get('body') in bodies)\n"
            "print(json.dumps({'ok': True, 'parts': parts, 'bodies': bodies, 'joints': joints, 'spaces': spaces}))")
-CARRIED = "carried_over.json"  # in work/: what of the stage 3 model sits on parts a fix of the CAD changed
+CARRIED = "carried_over.json"
 
 
 def carried_note(md: Path, was: str, log) -> dict:
@@ -1204,7 +1204,7 @@ def carry_over(md: Path, log) -> bool | None:
     if not contract.exists():
         return None
     gaps = record_gaps(md)
-    if gaps:  # also when the CAD file is the same and only its record changed
+    if gaps:
         log("The model of stage 3 is not taken over to the fixed CAD by itself: the record of the CAD now explains steps the model does not hold ("
             + "; ".join(gaps[:3]) + (" ..." if len(gaps) > 3 else "") + "). Stage 3 makes the model again from the record.")
         return False
@@ -1257,14 +1257,14 @@ def record_table(md: Path, by: str, log) -> Path | None:
             continue
         lim = joints[j].get("limits") or {}
         if near(lim.get("lower"), rng[0]) and near(lim.get("upper"), rng[1]):
-            continue  # the model holds it already
+            continue
         if near(lim.get("lower"), old[0]) and near(lim.get("upper"), old[1]):
             rows.append({"rule": "limits", "joints": [j], "answer": rng, "text": f"the record of the CAD changed the range in {note.get('round')}"})
             took.append(f"limits of {j}: {old} to {rng}")
             held[j] = rng
         else:
             left.append(f"limits of {j}: the record now says {rng}, the model holds [{lim.get('lower')}, {lim.get('upper')}]")
-    change = {}  # (motion, operation) -> {target before: target now}, where every step that went to the one now goes to the other
+    change = {}
     for n, (to, _, motion, op) in now["steps"].items():
         old = (before.get("steps") or {}).get(n)
         if old and old[2] == motion and old[3] == op and isinstance(to, (int, float)) and isinstance(old[0], (int, float)):
@@ -1279,13 +1279,13 @@ def record_table(md: Path, by: str, log) -> Path | None:
                 continue
             mine = [s for s in steps if s.get("joint") == j and s.get("operation") == op and near(s.get("to"), old)]
             if j is not None and len(new) == 1 and not mine and any(s.get("joint") == j and s.get("operation") == op and near(s.get("to"), next(iter(new))) for s in steps):
-                continue  # the model holds it already
+                continue
             if j is None or len(new) != 1 or not mine:
                 left.append(f"steps of {motion} in {op}: the record changed {old} to {sorted(new)}, the model has no step of it that goes to {old}")
                 continue
             v, lim = next(iter(new)), joints[j].get("limits") or {}
             lo, hi = held.get(j) or [lim.get("lower"), lim.get("upper")]
-            if None not in (lo, hi) and not lo - 1e-9 <= v <= hi + 1e-9:  # outside the limits the model holds: they stay, and so does the target
+            if None not in (lo, hi) and not lo - 1e-9 <= v <= hi + 1e-9:
                 left.append(f"steps of {motion} in {op}: the record changed {old} to {v}, " + (
                     f"outside the limits [{lo}, {hi}] the model holds; neither is changed: set the range (sim --set) or correct the target"
                     if rng and rng[0] - 1e-9 <= v <= rng[1] + 1e-9 else f"which lies outside its own range {rng}"))
@@ -1298,14 +1298,14 @@ def record_table(md: Path, by: str, log) -> Path | None:
         rows.append({"rule": "motions", "answer": steps, "text": f"the record of the CAD changed these targets in {note.get('round')}"})
     for line in left:
         log(f"Note: not taken over from the CAD record ({line}). Change it with sim --set if the model should follow.")
-    if not rows:  # nothing to apply: the note is closed here; else `took_over` closes it once the values are in the model
+    if not rows:
         RI.write_json(notes[-1], {**note, "taken_over": {"time": RI.now(), "took": took, "left": left}})
         return None
     log(f"The CAD record changed {len(took)} values in {note.get('round')}; the model takes them over: " + "; ".join(took[:6]))
     out = md / "logs" / f"set_{stamp()}.json"
     RI.write_json(out, {"schema": MEASURE_SCHEMA, "module": md.parent.name, "source": f"values the record of the CAD changed in {note.get('round')}, accepted by {by}",
                         "reopen": sorted({r["rule"] for r in rows}), "change": True, "leave_out": True, "took": took, "left": left,
-                        "answers": [{**r, "answered_by": "document"} for r in rows]})  # from the record: it never replaces a value a person gave
+                        "answers": [{**r, "answered_by": "document"} for r in rows]})
     return out
 
 
@@ -1398,7 +1398,7 @@ def geometry_check(md: Path) -> None:
         extra += ["--concept", str(md / "tools" / CONCEPT)] if (md / "tools" / CONCEPT).exists() else []
         subprocess.run([str(RI.PY), "-I", str(CHECK_CAD), str(step), str(md / "work" / "trace.json"), *extra, "--json", str(out)],
                        env=RI.clean_env(), capture_output=True, timeout=1200, stdin=subprocess.DEVNULL)
-        text = md.parent / "text" / RI.TEXT_FILE  # the description the module has now: what this check was made against
+        text = md.parent / "text" / RI.TEXT_FILE
         RI.write_json(md / "work" / "cad_check_for.json", {"description": RI.sha256(text)[:12] if text.is_file() else None, "time": RI.now()})
     except (OSError, subprocess.TimeoutExpired) as e:
         RI.write_json(out, {"reads": None, "problems": [f"the check did not finish: {e}"]})
@@ -1415,7 +1415,7 @@ def turned(R, v, scale: float = 1.0) -> list:
     return [round(scale * sum(R[i][k] * v[k] for k in range(3)), 6) for i in range(3)]
 
 
-VIEWED = "trace_view.json"  # in work/: the ranges and step targets of the trace as the last finish left them
+VIEWED = "trace_view.json"
 
 
 def viewed(t: dict) -> dict:
@@ -1457,7 +1457,7 @@ def to_view(t: dict, R, was: dict | None = None) -> None:
         if isinstance(r, dict) and isinstance(r.get("path_mm"), list):
             r["path_m"] = [turned(R, p, 0.001) for p in r["path_mm"] if isinstance(p, list) and len(p) == 3]
     unit = {m.get("name"): m.get("unit") for m in ex.get("motions") or [] if isinstance(m, dict)}
-    for s in ex.get("steps") or []:  # where a step leaves its motion, in the unit the viewer shows the range in
+    for s in ex.get("steps") or []:
         if isinstance(s, dict) and ("to_cad" in s or s.get("to") is not None):
             k = math.pi / 180 if unit.get(s.get("motion")) == "rad" else 0.001
             raw = s["to_cad"] if "to_cad" in s else s["to"]
@@ -1548,7 +1548,7 @@ def trace_finish(md: Path) -> None:
     check_view(md, R)
     part_meshes(md, R)
     at = {p.get("id"): p["box_m"] for p in t["parts"] if isinstance(p, dict) and p.get("box_m")}
-    for c in t.get("cautions") or []:  # a caution marks its part: the middle of the part's box unless a place is given
+    for c in t.get("cautions") or []:
         if isinstance(c, dict) and not c.get("position_m"):
             b = at.get(c.get("part"))
             c["position_m"] = [round((b[0][i] + b[1][i]) / 2, 5) for i in range(3)] if b else None
@@ -1562,7 +1562,6 @@ def trace_finish(md: Path) -> None:
                             for v in (part.get(k) for k in BOM)])
 
 
-# ---- stage 3 as a review: every question comes with the system's own answer ----
 BASES = ("source", "estimate", "open")
 JOINT_RULES = ("joint", "limits", "home", "actuated", "effort_velocity", "acceleration")
 BODY_RULES = ("body", "default_body", "detachable", "mass", "broken", "floating", "support")
@@ -1605,7 +1604,7 @@ def proposal(q: dict, doc: dict, known: dict, still: bool, dyn: dict | None = No
     """The system's own answer to one question, from what the contract already holds, in the form of `answer`; None
     when the contract holds nothing (the person must say it). `basis` says how far to trust it."""
     own = q.get("proposed") if isinstance(q.get("proposed"), dict) else None
-    if own and "basis" in own and "from" in own:  # written by an earlier call
+    if own and "basis" in own and "from" in own:
         return own
     if (q.get("current") or {}).get("value") is None and (found := worked_out(q, dyn or {})):
         return found
@@ -1617,7 +1616,7 @@ def proposal(q: dict, doc: dict, known: dict, still: bool, dyn: dict | None = No
         [doc.get(rule) or {}] if rule in ("up_axis", "motions") and isinstance(doc.get(rule), dict) else []
     ev = [e for r in rows for e in r.get("evidence") or [] if isinstance(e, dict)]
     answer, text = None, ""
-    if own:  # the agent's own question with its proposal
+    if own:
         answer, text = own.get("answer"), own.get("text") or ""
         ev = [*(own.get("evidence") or []), *ev]
     elif rule in ("body", "joint", "default_body", "split"):
@@ -1654,11 +1653,11 @@ def propose(md: Path, t: str) -> int:
     except (OSError, ValueError, AttributeError):
         doc, still = (RI.read_json(md / "work" / "contract.json") if (md / "work" / "contract.json").exists() else {}), False
     known, n, earlier = known_evidence(md), 0, {}
-    try:  # the package of this round's review page: the masses and accelerations it worked out
+    try:
         dyn = RI.read_json(md / "work" / f"review_build_{t}" / "package" / "contract" / "report.json").get("dynamics") or {}
     except (OSError, ValueError):
         dyn = {}
-    for a in sorted((md / "logs").glob("answers_round*")):  # what became of a question that was shown before
+    for a in sorted((md / "logs").glob("answers_round*")):
         k = a.name[len("answers_round"):]
         try:
             said = {q.get("id"): q for part in RI.PARTS for q in RI.read_json(a / f"{part}.json").get("questions") or []}
@@ -1808,7 +1807,7 @@ def open_values(md: Path) -> None:
 
     def add(what, field, rule, target, value, used, default, worked=None, unit="", **where):
         r, worked = last.get((rule, target)), worked if isinstance(worked, dict) and value is None else None
-        if worked:  # what the package works with in place of the missing value
+        if worked:
             x = worked.get("mass_kg", worked.get("used"))
             default = f"{'no limit' if x is None else f'{x:.4g} {unit}'.strip()} ({worked.get('basis')}: {worked.get('from')})"
             where = {**where, "basis": worked.get("basis")}
@@ -1836,7 +1835,7 @@ def open_values(md: Path) -> None:
         add(f"joints[{n}]", "joint", "joint", n, kind, f"{kind}, axis {j.get('axis')}, {j.get('parent')} -> {j.get('child')}"
             + (f", follows {lead.get('joint')} x {lead.get('multiplier', 1):g}" if lead else "")
             + (f", radius {ring.get('radius_m')} m at {ring.get('frequency_hz')} Hz" if kind == "orbit" else ""), None, joint=n)
-        if lead or kind == "orbit":  # a follower's values are its leader's; an orbit is played from its radius and frequency
+        if lead or kind == "orbit":
             continue
         if kind != "continuous":
             for key in ("lower", "upper"):
@@ -1864,7 +1863,7 @@ def open_values(md: Path) -> None:
     if any(j.get("type") in ("revolute", "prismatic", "continuous") and j.get("actuated") is not False for j in doc.get("joints") or []):
         add("motions", "motion sequence", "motions", None, len(cycle["steps"]) if cycle and cycle.get("steps") else None,
             f"{len((cycle or {}).get('steps') or [])} steps", "no sequence: the package has none, and the workflow cannot be replayed from it")
-    for r in record:  # the agent's own questions that are still open
+    for r in record:
         if r.get("rule") is None and not r.get("by_person"):
             out.append({"what": r.get("id"), "field": "question", "value": r.get("final"), "used": "the contract as it was" if r.get("status") != "applied" else str(r.get("final")),
                         "state": "rejected" if r.get("status") in ("rejected", "conflict") else "unknown" if r.get("final") in (None, "", "unknown") else "unseen_proposal",
@@ -1937,7 +1936,7 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
     people = sum(x["who"] == "person" for x in rows)
     fixes = sum(1 for x in rows if x.get("fix"))
     left = CHAT_TURNS - people
-    items = rows[-1].get("items") if rows else None  # chosen cautions and parts: a short session that changes only those
+    items = rows[-1].get("items") if rows else None
     tag = f"chat{r}fix_{people}" if items else f"chat{r}_{people}"
     page_html = md / f"round{r}" / "review" / "review.html"
     words = {"{REPLY}": reply, "{PAGE}": str(page_html), "{REVISED_NAME}": RI.revised_path(md).name,
@@ -1950,12 +1949,12 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
     if extra:
         words |= {"{K}": r[1:r.index("_")], "{QDIR}": f"round{r.split('_')[0]}", "{DIR}": f"round{r}"}
     words["{R}"] = r
-    if items or r == "0":  # whatever asks for a change of the CAD: the session works with the check the flow runs afterwards
+    if items or r == "0":
         tools_now(md)
     if items:
         words |= {"{ITEMS}": reply, "{ENVELOPE}": envelope(mdir, md)[0]}
         old = md / f"round{r}" / "review"
-        if old.is_dir():  # the page as it was, for a look at before and after
+        if old.is_dir():
             shutil.rmtree(old.with_name("review_before"), ignore_errors=True)
             shutil.copytree(old, old.with_name("review_before"))
     before, code0 = cad_key(md), code_key(md)
@@ -1964,7 +1963,6 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
         fill("fix0.md" if items else "chat_extra.md" if extra else "chat_correct.md" if corr else f"chat{r}.md", words), tag, log)
     if (md / "logs" / "CONTAMINATED.json").exists():
         return
-    # a session that changed the code and left the STEP as it was is caught here too: the CAD is what the code makes
     code = cad_built(md, tag, log) if RI.cad_edit(md, tag) and (cad_key(md)[0] != before[0] or code_key(md) != code0) else None
     changed = cad_key(md) != before
     note = {} if code is None else {"cad_code": "made again by the tool" if code else "the code did not make the CAD when the tool ran it"}
@@ -2013,7 +2011,7 @@ def fix_log(md: Path, items: list, before: dict, by: str) -> None:
         after, t = {}, {}
     cautions = {c.get("id"): c for c in t.get("cautions") or [] if isinstance(c, dict)}
 
-    def rows(c):  # every row of the check that counts as a problem, by list and name
+    def rows(c):
         return {f"{k}:{check_id(r)}" for k, v in c.items() if isinstance(v, list) and k not in ("problems", "scope", "not_checked", "motion_checks")
                 and not k.endswith("_unreadable") for r in v if isinstance(r, (dict, str))}
     step = RI.revised_path(md)
@@ -2040,7 +2038,7 @@ def fix_words(md: Path, items: list) -> str:
     cautions = {c.get("id"): c for c in t.get("cautions") or [] if isinstance(c, dict)}
     out = []
 
-    def stop(s) -> str:  # a sentence of the trace, ended
+    def stop(s) -> str:
         s = " ".join(str(s or "").split())
         return s if not s or s[-1] in ".!?" else s + "."
     try:
@@ -2154,12 +2152,12 @@ def prep1(mdir: Path, md: Path, model: str, log) -> None:
         return
     cap = RI.cap_round(md, "1")
     shown = page(md, md / "work" / "contract.json", "1", log, interview="1")
-    filled = propose(md, "1")  # after the page: its package gives the masses and accelerations to propose
+    filled = propose(md, "1")
     more = f"; {len(cap['deferred'])} more come later" if cap["deferred"] else ""
     log(f"\nThe round 1 questionnaire is ready ({cap['asked']} questions{more}; {filled} come with a proposed answer).\n  Review page: {shown}")
 
 
-NEEDS_WORDS = ("open", "split", "broken", "floating", "support")  # rules whose answer a session must turn into a change
+NEEDS_WORDS = ("open", "split", "broken", "floating", "support")
 
 
 def needs_session(q: dict) -> str | None:
@@ -2191,7 +2189,7 @@ def apply_by_tool(md: Path, t: str, tag: str, log) -> bool:
         asked = [q for h in heads for q in h.get("questions") or []]
         doc = RI.read_json(W / "contract.json")
         if doc.get("schema") != "rigid_contract.v2" or {h.get("contract_sha256") for h in heads} != {RI.sha256(W / "contract.json")}:
-            return False  # not the contract the questions were written for: nothing the tool can apply
+            return False
         failed = RI.read_json(L / f"build_review_{t}.json").get("checks_failed") if (L / f"build_review_{t}.json").exists() else []
         left = RI.read_json(rd / "deferred.json").get("deferred") if (rd / "deferred.json").exists() else []
         inv = next((W / "inventory").rglob("inventory.json"))
@@ -2290,7 +2288,7 @@ def apply(mdir: Path, md: Path, model: str, t: str, note: str | None, log, retry
         return
     RI.restore_answers(md, t, tag, log)
     demote(md, t, log)
-    if not any((md / f"round{x}" / "READY").exists() for x in after(t)):  # a new questionnaire is bound to the contract as it is
+    if not any((md / f"round{x}" / "READY").exists() for x in after(t)):
         couple(md, log)
     review_record(md)
     changed = RI.sha256(RI.base_step(md)) != before
@@ -2447,7 +2445,7 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
         if st == seen:
             return 1
         if getattr(a, "until", None) == "cad" and st not in ("new", "failed0", "chat0", "old", "contaminated", "done"):
-            return 0  # the CAD stage is over; the next call (without --until) starts the interview
+            return 0
         seen = st
         log(f"command: {' '.join(RI.sys.argv[1:])} | state {st}", show=False)
         if st == "old":
@@ -2510,7 +2508,7 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
                 page(md, md / "work" / "contract.json", t, log, interview=t)
             if a.prepare:
                 return 0
-            sent = getattr(a, "submit", False) and getattr(a, "by", None)  # in the person's place: what is empty goes as unknown
+            sent = getattr(a, "submit", False) and getattr(a, "by", None)
             if empty and interactive and not sent:
                 lock.release()
                 if not RI.ASK.ask_round(md, t, f"{mdir.name} / {a.model}"):
@@ -2526,11 +2524,11 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
                       f"then submit: {RI.again(mdir, a.model)} --submit")
                 return 0
             apply(mdir, md, a.model, t, a.note, log, by=getattr(a, "by", None))
-            a.note, a.submit = None, False  # one submit, one questionnaire: a sub-round written now waits for the person
+            a.note, a.submit = None, False
         elif st == "open2" or st.startswith("openx"):
             open2(md, log, st[4:])
         elif st == "build":
             if RI.final_build(md, log):
                 log(f"\nDone. Result: {md / 'result'}")
                 return 0
-            return 1  # the package was not built: nothing is done
+            return 1

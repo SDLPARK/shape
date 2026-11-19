@@ -16,7 +16,7 @@ h2{font-size:12px;font-weight:600;color:var(--sub);letter-spacing:.02em;text-tra
 .num{font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
 
-/* ---- controls ---- */
+
 button{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 12px;cursor:pointer;white-space:nowrap;
   transition:transform 120ms var(--ease-out),background-color 120ms ease}
 button:hover{background:var(--soft)}
@@ -31,7 +31,7 @@ select,input[type=text],input[type=number],textarea{border:1px solid var(--line)
 textarea{resize:vertical;line-height:1.5;width:100%}
 select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 
-/* ---- top bar and stage rail ---- */
+
 #top{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .brand{font-weight:700;font-size:15px;letter-spacing:-.02em;margin-right:6px}
 #job{display:inline-flex;align-items:center;gap:8px;color:var(--blue);font-weight:600}
@@ -56,7 +56,7 @@ select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-vis
   animation:spin .9s linear infinite;display:inline-block;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* ---- layout of a view ---- */
+
 #view{min-height:0;padding:12px 16px;display:grid;gap:12px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:0;min-width:0;display:flex;flex-direction:column}
 .box>header{display:flex;align-items:center;gap:8px;padding:9px 12px 0;flex:none}
@@ -68,7 +68,7 @@ select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-vis
 .row{display:flex;align-items:center;gap:8px}
 .wrap{flex-wrap:wrap}
 
-/* ---- chips, dots ---- */
+
 .chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:99px;padding:0 8px;font-size:12px;
   line-height:20px;background:var(--panel);white-space:nowrap}
 button.chip{cursor:pointer}
@@ -83,7 +83,7 @@ button.chip{cursor:pointer}
 .dot.running{background:var(--blue)}
 .dot.made{background:transparent;box-shadow:inset 0 0 0 2px var(--green)}
 
-/* ---- lists ---- */
+
 .list{list-style:none;margin:0;padding:0}
 .list>li{padding:7px 8px;border-radius:7px;display:grid;gap:2px;cursor:default}
 .list>li+li{margin-top:1px}
@@ -114,7 +114,7 @@ button.hide:hover{color:var(--ink);border-color:var(--ink)}
 button.hide.on{color:var(--blue);border-color:var(--blue)}
 .caption3d button.hide{margin-left:4px;vertical-align:middle}
 
-/* ---- input view ---- */
+
 .v-input{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
 .field{display:grid;gap:5px;position:relative}
 .field>.ph{display:none;position:absolute;grid-area:2/1/3/2;inset:0;margin:0;padding:6px 9px;line-height:1.5;color:#757575;pointer-events:none;overflow:hidden}
@@ -146,7 +146,7 @@ button.hide.on{color:var(--blue);border-color:var(--blue)}
 .infeasible{max-width:620px;gap:10px;text-align:left}
 .infeasible p{font-size:17px;line-height:1.45;margin:0;color:var(--ink)}
 
-/* ---- concept view ---- */
+
 .v-concept{grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);grid-template-rows:minmax(0,1fr)}
 svg.plan{width:100%;height:100%;display:block}
 svg.plan .floor{fill:var(--soft);stroke:#8b9099;stroke-width:calc(var(--u)*.3px)}
@@ -194,7 +194,7 @@ td.proof{white-space:nowrap;text-align:right}
 td.proof>*{margin-left:3px}
 .meter{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline}
 
-/* ---- 3D ---- */
+
 .stage3d{position:relative;overflow:hidden;border-radius:9px;background:var(--soft);min-height:240px;flex:1}
 .stage3d canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
 .stage3d .overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -217,7 +217,7 @@ td.proof>*{margin-left:3px}
 .tag3d.part{font-weight:500;font-size:11px;padding:0 5px;border-radius:4px;background:rgba(255,255,255,.9);box-shadow:none;color:#374151}
 .crumbs button{padding:2px 8px}
 
-/* ---- cad and sim views ---- */
+
 .v-cad{grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr);grid-template-rows:minmax(0,1fr)}
 .v-sim{grid-template-columns:200px minmax(0,1fr) minmax(320px,400px);grid-template-rows:minmax(0,1fr)}
 .v-sim.wide{grid-template-columns:200px minmax(0,1fr)}
@@ -270,7 +270,7 @@ table.t.phys td{font-size:12px}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--blue);color:#fff}
 
-/* made is not verified; who answered; what no person confirmed */
+
 .verdict{border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:8px;padding:7px 10px;margin-bottom:10px;display:grid;gap:4px}
 .verdict.ok{border-left-color:var(--green)}
 .verdict ul{margin:0;padding-left:18px;color:var(--sub);font-size:12.5px}
@@ -290,7 +290,7 @@ table.t.phys td{font-size:12px}
 .explain summary .dot{vertical-align:middle}
 .verdict+.explain,.explain+.verdict{margin-top:8px}
 
-/* ---- system view ---- */
+
 .v-system{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}
 .levels{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .level{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;gap:2px;align-content:start}
@@ -306,7 +306,7 @@ a.button:hover{background:var(--soft)}
 video.clip{width:100%;max-height:74vh;border-radius:9px;background:#000;display:block}
 dialog:has(video){width:min(1100px,calc(100vw - 32px))}
 
-/* the rows of the workflow by sample; a row the replay does not show; how far a check looked */
+
 .list>li.sum{display:block;padding:2px 8px 8px;font-size:12.5px}
 .list>li.group{padding:0;display:block}
 .group summary{cursor:pointer;padding:6px 8px;border-radius:7px;background:var(--soft)}
@@ -318,7 +318,7 @@ dialog:has(video){width:min(1100px,calc(100vw - 32px))}
 table.scopes td{border-top:0;padding:1px 10px 1px 0;white-space:nowrap}
 table.scopes{width:auto;align-self:flex-start}
 
-/* ---- log drawer, dialog ---- */
+
 #log{position:fixed;right:16px;bottom:16px;width:min(560px,calc(100vw - 32px));max-height:50vh;background:var(--panel);
   border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(16,20,24,.16);display:flex;flex-direction:column;z-index:5}
 #log header{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-bottom:1px solid var(--line)}
@@ -331,7 +331,7 @@ dialog form{display:grid;gap:12px}
 dialog h3{font-size:15px;letter-spacing:-.01em}
 .err{color:var(--red)}
 
-/* ?figure=1: the panes alone */
+
 .figure body{grid-template-rows:minmax(0,1fr)}
 .figure #top,.figure #rail,.figure .extra,.figure .v-cad .box>footer{display:none}
 
@@ -344,7 +344,7 @@ dialog h3{font-size:15px;letter-spacing:-.01em}
 }
 @media (prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
 
-/* ---- the requirement record: where a requirement is in the CAD (blue, never green) and, apart from it, whether it is met ---- */
+
 .chip.lk,.chip.rs{font-size:11.5px;line-height:18px;white-space:nowrap;flex:none}
 .chip.lk.linked{background:var(--blue-soft);border-color:#b9cdf7;color:#1d4ed8}
 .chip.lk.partly_linked{background:var(--panel);border-color:#7ea2ee;border-style:dashed;color:#1d4ed8}
@@ -387,7 +387,7 @@ label.field .hint{font-size:12px}
 table.t.crit td:first-child{padding-right:10px}
 table.t.crit tr.fail b{color:var(--red)}
 
-/* ---- the chart of candidates: functions, candidates, combinations ---- */
+
 .v-concept.wide{grid-template-columns:minmax(0,.62fr) minmax(320px,1.38fr)}
 .opts{display:grid;gap:10px}
 .optsum{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
@@ -425,7 +425,7 @@ table.t.compare th,table.t.compare td{font-size:12.5px;vertical-align:top}
 .choice textarea{width:100%;box-sizing:border-box}
 .chain{gap:6px;align-items:center}
 
-/* ---- the problems of the verification: the way back through the design, and the fix to send ---- */
+
 .probs{display:grid;gap:8px}
 .probs p{margin:0}
 .chip.back{font-size:11.5px;line-height:18px;white-space:nowrap;flex:none;border-color:#7ea2ee;color:#1d4ed8}

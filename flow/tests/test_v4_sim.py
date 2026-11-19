@@ -55,7 +55,6 @@ def module(name):
     return mdir, md
 
 
-# ---- 1. the record the runner writes from the trace
 mdir, md = module("A01_gripper")
 RI.write_json(mdir / "module.json", {
     "operations": [{"id": "O01", "kind": "act", "motions": ["shake"], "text": "shake", "seconds": 600, "wait_s": 60,
@@ -89,7 +88,6 @@ check("the times and repeats stage 1 gives an operation, and the components an a
                                "repeat": {"until": "clear", "max": 6}}]
       and facts["repeats"] == [{"operations": ["O01"], "max": 6}] and facts["components_from_asset"] == ["C02"] and "clearance_mm" not in facts, facts)
 
-# ---- 2. the tool itself writes into the contract what the record decides
 joints = [{"name": "jaws", "type": "prismatic", "parent": "base", "child": "jaw_a", "axis": [1, 0, 0], "limits": {"lower": 0.0, "upper": 0.004},
            "evidence": [{"kind": "document", "ref": "jaws", "text": "x"}]},
           {"name": "second jaw", "type": "prismatic", "parent": "base", "child": "jaw_b", "axis": [1, 0, 0], "limits": {"lower": -0.004, "upper": 0.0},
@@ -112,7 +110,6 @@ check("it says what it wrote, records it as a version of its own, and writes not
       and len(said) == n and RI.read_json(md / "work" / "contract.json") == doc, said)
 check("the review-page build is given the record", AF.extras(md, "1")["documents_path"] == str(md / "work" / AF.DIGEST), AF.extras(md, "1"))
 
-# ---- 3. proposals for masses and accelerations come from what the package worked out
 dyn = {"bodies": {"lid": {"mass_kg": 0.522341, "basis": "source", "from": "0.5 kg: the mass the CAD record gives from the part's page"},
                   "base": {"mass_kg": 4.2, "basis": "assumed", "from": "4.2 kg: volume at 2700 kg/m^3, a density nobody gave"}},
        "joints": {"jaws": {"effort": {"value": 20.0, "used": 20.0, "basis": "source", "from": "the drive of 'jaws' in the CAD record"},
@@ -146,7 +143,6 @@ check("an acceleration is proposed where it could be calculated; where nothing g
       and d["joints[lift].acceleration"]["proposed"]["answer"] is None and d["joints[lift].acceleration"]["proposed"]["basis"] == "open"
       and d["joints[jaws].effort_velocity"]["proposed"]["answer"] is None, (d["joints[jaws].acceleration"], d["joints[lift].acceleration"]))
 
-# ---- 4. the open values say what the model uses and how it got it
 res = md / "result"
 (res / "package").mkdir()
 RI.write_json(res / "contract.json", {"schema": "rigid_contract.v2", "bodies": [{"name": "lid"}, {"name": "base"}], "joints": [
@@ -172,7 +168,6 @@ check("open values: a mass says how it came about; a follower and an orbit have 
       and [r["what"] for r in ov if "shake" in r["what"]] == ["joints[shake]"] and "radius 0.002 m at 25.0 Hz" in row["joints[shake]"]["used"],
       [r["what"] for r in ov])
 
-# ---- 5. which answers need a session
 P = {"proposed": {"answer": [0.0, 1.9], "text": "from the data sheet"}}
 cases = [({"kind": "numbers", "rule": "limits", "answer": [0.0, 1.5], "text": "from the data sheet", **P}, None),
          ({"kind": "numbers", "rule": "limits", "answer": [0.0, 1.5], "text": "also make the lid longer", **P}, "the person wrote words of their own"),
@@ -190,7 +185,6 @@ got = [AF.needs_session(c) for c, _ in cases]
 check("answers that only give or confirm a value need no session; a no, words of the person's own and answers in words do",
       got == [w for _, w in cases], got)
 
-# ---- 6. such answers are applied by the tool: the rigid tools for real, on the hinged box
 mdir2, md2 = module("A02_box")
 with quiet():
     step = write_hinged_box(md2 / "box.step")

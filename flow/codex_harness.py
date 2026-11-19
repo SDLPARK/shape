@@ -15,18 +15,14 @@ from pathlib import Path
 from paths import CFG
 
 CODEX_BIN = CFG["codex_bin"]
-CODEX_VERSION = CFG["codex_version"]  # recorded with each session
+CODEX_VERSION = CFG["codex_version"]
 CODEX_EFFORT = "high"
 PROFILE = "cadtwin_interview"
-# Codex features that would give the agent more than the shell, file edits and the MCP servers
 FEATURES_OFF = ("apps", "browser_use", "browser_use_external", "computer_use", "image_generation", "multi_agent", "plugins",
                 "remote_plugin", "goals", "skill_search", "skill_mcp_dependency_install", "tool_suggest", "hooks", "fast_mode",
                 "ultrafast_mode", "workspace_dependencies", "in_app_browser", "multi_agent_v2", "sleep_tool")
-# kept on: code_mode_host (a code_mode_only model makes its tool calls through the code-mode host; off = no tools)
 MCP_ENV_VARS = ("PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "USERPROFILE", "APPDATA",
                 "LOCALAPPDATA", "PROGRAMDATA", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE")
-# the agent's Python for Codex: the sandbox user cannot read the user profile, so this environment and its base
-# interpreter must lie outside it
 AGENT_ENV_CODEX = CFG["agent_env_codex"]
 
 
@@ -40,19 +36,14 @@ def codex_prompt(text: str) -> str:
 
 
 def toml_str(s: str) -> str:
-    return json.dumps(s)  # a JSON string is a valid TOML basic string
+    return json.dumps(s)
 
 
 def config_overrides(md: Path, py: Path, code: Path, state_dir: Path, workers: str, web: bool = False) -> list[str]:
-    # The elevated Windows sandbox needs read access to the whole disk (":root"), and it enforces "deny" entries by
-    # adding lasting NTFS deny entries to those folders, so none are used: reads outside the model folder are kept out
-    # by the prompt and found afterwards by the path audit, as for Claude Code's Bash.
     fs = {":root": "read", ":workspace_roots": "write"}
     fs_toml = "{" + ", ".join(f"{toml_str(k)} = {toml_str(v)}" for k, v in fs.items()) + "}"
     env = {"CADTWIN_STATE_DIR": str(state_dir), "PYTHONPATH": str(code / "src"), "CADTWIN_COACD_WORKERS": workers, "CADTWIN_REVIEW": "1"}
     env_toml = "{" + ", ".join(f"{k} = {toml_str(v)}" for k, v in env.items()) + "}"
-    # required: Codex waits for the server before the first turn. An optional server that is still starting is left
-    # out without a word; a required one that cannot start stops the session with an error.
     mcp = ("{command = " + toml_str(str(py)) + ', args = ["-u", "-m", "cadtwin.rigid.server"], env = ' + env_toml +
            ", env_vars = [" + ", ".join(toml_str(v) for v in MCP_ENV_VARS) + "], startup_timeout_sec = 120, tool_timeout_sec = 3600"
            ', required = true, default_tools_approval_mode = "approve"}')
@@ -60,7 +51,7 @@ def config_overrides(md: Path, py: Path, code: Path, state_dir: Path, workers: s
           f"default_permissions={toml_str(PROFILE)}", f"permissions.{PROFILE}.filesystem={fs_toml}",
           f'web_search="{"live" if web else "disabled"}"', "project_doc_max_bytes=0", 'history.persistence="none"',
           "skills.bundled.enabled=false", "skills.include_instructions=false",
-          "agents.enabled=false",  # no sub-agents
+          "agents.enabled=false",
           f"mcp_servers.cadtwin-rigid={mcp}"]
     return [x for k in kv for x in ("-c", k)] + [x for f in FEATURES_OFF for x in ("--disable", f)]
 
@@ -70,7 +61,7 @@ def session_cmd(md: Path, model_id: str, thread_id: str | None, last_msg: Path, 
     attached to the prompt; they come before the other options, as --image takes several values."""
     common = [*(x for im in images for x in ("--image", str(im))), "--json", "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules", "-m", model_id,
               "-o", str(last_msg), *config_overrides(md, **cfg)]
-    if thread_id:  # `exec resume` takes no -C: it goes to `exec` before the subcommand
+    if thread_id:
         return [str(CODEX_BIN), "exec", "-C", str(md), "resume", *common, thread_id, "-"]
     return [str(CODEX_BIN), "exec", "-C", str(md), *common, "-"]
 
@@ -98,7 +89,6 @@ def inner_command(cmd: str | None) -> str:
     s = SHELL_WRAP.sub("", cmd or "", count=1)
     if len(s) >= 2 and s[0] == s[-1] and s[0] in "'\"":
         s = s[1:-1]
-    # the launcher line doubles every backslash of the script; undo it so that paths inside the model folder match it
     return re.sub(r"\\{2,}", lambda m: "\\" * (len(m.group(0)) // 2), s)
 
 

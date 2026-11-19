@@ -17,7 +17,7 @@ import numpy as np
 RUNNER = Path(__file__).resolve().parents[2] / "3_sim" / "simulator" / "isaac_motion.py"
 spec = importlib.util.spec_from_file_location("isaac_motion", RUNNER)
 IM = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(IM)  # imported: its functions only, no job and no run
+spec.loader.exec_module(IM)
 TMP = Path(tempfile.mkdtemp(prefix="cadtwin_isaac_test_")).resolve()
 FPS = 30
 ok = []
@@ -86,7 +86,6 @@ def moved(joint, a, b, path):
     return IM.judge(*run({"j": joint}, {"j": path}, moves=[move("j", a, b)]))["drives"]["moves"][0]
 
 
-# ---- 1. a move is judged on the signed travel of its joint, turn after turn
 r = moved(SLIDE, 0.0, -0.24, lambda tp: ease(tp, 0.5, 2.0, 0.0, -0.24))
 check("move: a slide that goes where it is sent is reached, with its signed travel", r["reached"] and r["ok"] and r["travel"] == -0.24 and r["error"] == 0.0 and "why" not in r, r)
 r = moved(SPIN, 0.0, TWO, lambda tp: ease(tp, 0.5, 2.0, 0.0, TWO))
@@ -108,7 +107,6 @@ check("move: a joint that turns 2.8 rad from one sample to the next cannot be fo
 e, rec = run({"j": SLIDE}, {"j": lambda tp: ease(tp, 0.5, 1.0, 0.0, 0.1) + ease(tp, 1.5, 1.0, 0.0, 0.1)}, moves=[move("j", 0.0, 0.1, 1.0), move("j", 0.1, 0.2, 1.0, 1.5)])
 check("move: a move is read until the next move of its joint starts", [m["reached"] for m in IM.judge(e, rec)["drives"]["moves"]] == [True, True])
 
-# ---- 6. what the plan has and the run did not play
 joints = {"j": SLIDE, "stuck": {**SLIDE, "range": False}, "gone": {**SLIDE, "range": False}, "f": {**SLIDE, "mimic": {"joint": "j", "multiplier": 1.0}}}
 e, rec = run(joints, {"j": lambda tp: ease(tp, 0.5, 2.0, 0.0, 0.1), "f": lambda tp: ease(tp, 0.5, 2.0, 0.0, 0.1)}, lost=["U/gone"],
              moves=[move("j", 0.0, 0.1), move("stuck", 0.0, 0.1), move("gone", 0.0, 0.1), move("f", 0.0, 0.1), move("ghost", 0.0, 0.1), move("j", 0.1, 0.2, 0.0, 3.0)],
@@ -123,7 +121,6 @@ T = IM.tally({"drives": D})
 check("not run: such rows count as failed", T["verdicts"]["move"] == {"passed": 1, "failed": 5} and T["verdicts"]["wave"] == {"passed": 0, "failed": 1}
       and T["failed_rows"] == 7 and T["verdicts"]["joint"] == {"passed": 0, "failed": 1}, T)
 
-# ---- 7. a follower is judged with its sign
 JAWS = {"jaw": {"type": "prismatic", "axis": [-1, 0, 0]}, "jaw2": {"type": "prismatic", "axis": [1, 0, 0], "mimic": {"joint": "jaw", "multiplier": 1.0}}}
 
 
@@ -139,13 +136,11 @@ check("mimic: a follower that goes along is ok; one that goes the other way fail
 r, r2 = followed(-1, -1.0), followed(1, -1.0)
 check("mimic: with a negative multiplier the other way is the right one", r["ok"] and r["expected"] == -0.005 and r2["ok"] is False, (r, r2))
 
-# ---- 9. the level is that of the row's own joint
 e, rec = run({"a": SLIDE, "b": {**SLIDE, "limit": "test"}}, {n: lambda tp: ease(tp, 0.5, 2.0, 0.0, 0.1) for n in "ab"}, moves=[move("a", 0.0, 0.1), move("b", 0.0, 0.1)])
 D = IM.judge(e, rec)["drives"]
 check("level: a joint without an effort limit makes its own rows kinematic, not those of the others",
       [m["level"] for m in D["moves"]] == ["dynamic", "kinematic"] and D["limits"] == {"model": 1, "test": 1} and D["level"] == "kinematic", D)
 
-# ---- 10. a command no drive can follow is a failed row of its own
 e, rec = run({"j": SLIDE}, {"j": lambda tp: ease(tp, 0.5, 1.0, 0.0, 1.0) - ease(tp, 2.0, 1.6, 0.0, 1.0)}, moves=[move("j", 0.0, 1.0, 1.0), move("j", 1.0, 0.0, 1.6, 2.0)],
              waves=[{"urdf": "U", "joint": "j", "amplitude": 0.04, "frequency_hz": 5.0, "start_s": 4.0, "seconds": 1.0}])
 D = IM.judge(e, rec)["drives"]
@@ -155,7 +150,6 @@ check("command: a move whose peak speed (pi/2 times its mean) or a wave whose pe
       and IM.tally({"drives": D})["verdicts"]["command"] == {"passed": 0, "failed": 2}, D["infeasible"])
 check("command: the plan test names them before a run", len(IM.plantest({**e, "urdfs": [{"name": "U", "drive_hold_targets": [{"name": "j", "type": "prismatic", "velocity": 1.0}]}]})["over_speed"]) == 2)
 
-# ---- 2. a wave over its whole time; two slides a quarter period apart as one circle
 WU = {"urdf": "U", "joint": "u", "amplitude": 0.002, "frequency_hz": 5.0, "phase_deg": 90, "ramp_s": 0.5, "start_s": 1.0, "seconds": 6.0}
 WV = {**WU, "joint": "v", "phase_deg": 0}
 PAIR = {"u": {"type": "prismatic", "axis": [1, 0, 0], "parent": "base", "child": "mid"}, "v": {"type": "prismatic", "axis": [0, 1, 0], "parent": "mid", "child": "top"}}
@@ -206,7 +200,6 @@ fast = {**slow, "frequency_hz": 25.0}
 check("wave: without the runner's probe a wave is read from the samples of the recording when they are 8 a period; when they are fewer it is not "
       "judged, and the row says so", a["ok"] and a["achieved_hz"] == 1.0 and b["ok"] is None and "cannot be counted" in b["why"], (a, b))
 
-# ---- 3. a hold by the arm: the pose of the item in the frame of the link that holds it, and where it is set down
 tp = np.round(np.arange(-1.0, 12.0, 1 / FPS), 4)
 LINK = [at(float(np.interp(u, [4, 6], [0.0, 0.3])), 0.0, 0.3 + float(np.interp(u, [3, 4, 6, 7], [0.0, 0.1, 0.1, 0.0]))) for u in tp]
 IN_HAND, START, GOAL = at(0.0, 0.0, -0.1), at(0.0, 0.0, 0.2), at(0.3, 0.0, 0.2)
@@ -246,7 +239,6 @@ check("hold: an item that stays behind is not gripped", h["result"] == "not grip
 check("hold: a hold of a link the run does not have is a failed row", IM.transfer_report({"items": ITEMS[:1], "holds": [{"item": "item", "link": "none", "t0": 2.0, "t1": 7.2, "pose": GOAL.tolist()}]},
                                                                                     tp, {"item:item": [START] * len(tp)})["holds"][0]["ok"] is False)
 
-# ---- 4. an item fixed to what carries it: where it is at t0 against where the plan has it
 FINGER = {"urdf": "U", "link": "finger"}
 LYING = at(0.3, 0.13, 0.21, roll=90.0)
 
@@ -276,7 +268,6 @@ check("attach: the pose the runner noted at the step it fixed the item is what i
       and IM.attach_rows({"items": ITEMS, "attach": []}, tp, {"item:item": [GOAL] * len(tp)}, [{"item": "item", "to": FINGER, "t0": 3.0, "t1": 5.0, "at": GOAL.tolist(),
                                                                                              "pose": LYING.tolist()}])[0]["result"] == "not where the plan has it", x)
 
-# ---- 5. an item once it was set down
 def expected(pose, item="item", attach=(), goal=GOAL):
     entry = {"items": ITEMS, "attach": list(attach), "expect": [{"row": 7, "item": item, "t": 3.0, "pose": goal.tolist()}]}
     return IM.expect_rows(entry, tp, {f"item:{i['id']}": [pose(u) if callable(pose) else pose for u in tp] for i in ITEMS})[0]
@@ -300,7 +291,6 @@ x, x2, x3 = expected(GOAL @ at(yaw=30.0), "box"), expected(GOAL @ at(yaw=180.0),
 check("expect: a box that stands turned about its upright fails, half a turn round it stands as planned; a cylinder has no such turn",
       x["ok"] is False and x["yaw_deg"] == 30.0 and x2["ok"] and x2["yaw_deg"] == 0.0 and x3["ok"] and "yaw_deg" not in x3, (x, x2, x3))
 
-# ---- 8. a failed row is seen in the entry, in failed_entries and in the exit code
 check("report: an entry that ran to its end with a failed row is a failed entry; one without is not; one that did not end is",
       IM.failed_entries({"a": {"status": "complete", "failed_rows": 2}, "b": {"status": "complete", "failed_rows": 0}, "c": {"status": "incomplete", "failed_rows": 0}}) == ["a", "c"])
 T = IM.tally({"transfer": {"holds": [held(), held(gripped=False)]}, "carries": {"attach": [fixed(GOAL, GOAL)], "expect": [expected(GOAL), expected(LYING)]}})
@@ -325,10 +315,9 @@ rc2, out2 = rejudge("bad", lambda tp: ease(tp, 0.5, 2.0, 0.0, TWO / 2), with_nam
 check("rejudge: a stored recording is judged again by the runner itself, without Isaac Sim; the exit code is 0 when every row passed and 1 when one failed",
       rc == 0 and out["entry"] == "system" and out["failed_rows"] == 0 and out["verdicts"] == {"move": {"passed": 1, "failed": 0}, "mimic": {"passed": 1, "failed": 0}}
       and "notes" not in out and rc2 == 1 and out2["failed_rows"] == 1 and out2["drives"]["moves"][0]["reached"] is False
-      and out2["drives"]["mimic"][0]["ok"] and out2["drives"]["mimic"][0]["leader_moved"] == 6.28319  # it went with its leader, which stopped short: one failure, the leader's
+      and out2["drives"]["mimic"][0]["ok"] and out2["drives"]["mimic"][0]["leader_moved"] == 6.28319
       and out2["drives"]["mimic"][0]["expected"] == -6.28319, (rc, out, rc2, out2))
 
-# ---- the run of 2026-11-16 (check_261116d), judged again from its stored timeline
 REAL = Path(__file__).resolve().parents[4] / "archive" / "flow" / "isaac_try"
 files = [REAL / "check_261116d_out" / "out" / "out" / "system_timeline.json", REAL / "check_261116d_job" / "job.json"]
 if all(f.is_file() for f in files):

@@ -68,7 +68,7 @@ def design(change=None):
     d = copy.deepcopy(BASE)
     if change:
         change(d)
-    CT.bind(d)  # as stage 1 does when it takes a design in: the plans are stated for what counts as met as it stands
+    CT.bind(d)
     return CT.check(d)
 
 
@@ -76,7 +76,6 @@ def rows(d, **want):
     return [c for c in d["checks"] if all(c.get(k) == v for k, v in want.items())]
 
 
-# ---- stage 1: what counts as met, open values, the ways not taken, the fit of the device
 d = design()
 check("v5: a design whose must requirements all say where they come from, why they stand, what counts as met and how it is shown has that as one "
       "passed check", any("what counts as met" in c["reason"] and c["status"] == "pass" for c in d["checks"]), [c["reason"][:80] for c in d["checks"]])
@@ -168,7 +167,6 @@ check("v5: system.md has the records of the requirements, the open values, the w
                               "R01: why: the content dissolves at 60 C within 2 min. assumes: tubes are closed. conditions: one batch of 2 tubes")), page[:1500])
 check("v4: a description of the earlier format keeps its safety lines as they were", "- the block is hot" in CT.description(old, old["modules"][0]))
 
-# ---- stage 2: the safety notes, the access and the review criteria
 CC = importlib.util.spec_from_file_location("check_cad", FLOW.REPO / "2_cad" / "check_cad.py")
 CAD = importlib.util.module_from_spec(CC)
 CC.loader.exec_module(CAD)
@@ -202,7 +200,6 @@ check("review: a finding under a criterion fails it", {r["id"]: r["status"] for 
 check("review: the CAD says what it covers and what it leaves to a manufacturing design",
       "material and way of making for 1 of 1 made parts" in scope["covered"][3] and "tolerance classes of made parts" in scope["not_covered"])
 
-# ---- the system stage: every requirement against its checks, and who accepted what
 p = TMP / "proj"
 (p / "system").mkdir(parents=True)
 (p / "modules" / "M01_station" / "opus" / "work").mkdir(parents=True)
@@ -359,7 +356,7 @@ check("verification: after what counts as met was changed the checks chosen for 
       and judged()["R01"]["bound"] is False, judged()["R01"]["why"])
 CT.bind(d_n)
 check("verification: a plan that keeps the mark of the earlier wording is not marked again by the tool", judged()["R01"]["bound"] is False)
-d_n["requirements"][0]["verify"].pop("for")  # written again for the new wording
+d_n["requirements"][0]["verify"].pop("for")
 CT.bind(d_n)
 check("verification: stated again for the new wording, they decide again, against an acceptance of the CAD that knows the new wording",
       judged()["R01"]["result"] == "inconclusive" and "worked out before what counts as met" in str(judged()["R01"]["evidence"]))
@@ -404,7 +401,6 @@ check("verification: a requirement that rests on an open value is inconclusive, 
       judged()["R01"]["result"] == "inconclusive" and "unknown" in judged()["R01"]["why"])
 d = keep
 
-# ---- the list of the requirements and what must be judged again
 judged()
 state = SY.requirement_states(p, d, doc)
 by_id = {x["id"]: x for x in state["rows"]}
@@ -432,7 +428,6 @@ check("list: before the system stage has run the links are worked out and what i
       live["file"] is None and {x["id"]: x for x in live["rows"]}["R01"]["link"] == "linked"
       and {x["id"]: x for x in live["rows"]}["R01"]["result"] == "not_run" and not (p / "system" / "verification.json").exists(), live["rows"][0])
 
-# ---- concept --edit: the person changes records without a session
 import types  # noqa: E402
 
 q = TMP / "edit"

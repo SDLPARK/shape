@@ -62,7 +62,7 @@ def meshes(step: Path) -> dict | None:
 
 
 def main(argv: list[str]) -> int:
-    from cadtwin.rigid.review import (  # one mesh form and one budget for every page
+    from cadtwin.rigid.review import (
         VISUAL_BUDGET,
         _decimate,
         _mesh,

@@ -29,7 +29,7 @@ import urllib.request
 from pathlib import Path
 
 MAX_BYTES, TIMEOUT_S, HOPS = 40 * 1024 * 1024, 60, 5
-MAX_PAGES, TEXT_S = 400, 90  # the text of at most this many pages, within this time
+MAX_PAGES, TEXT_S = 400, 90
 OUT = Path("work") / "vendor"
 AGENT = "Mozilla/5.0 (compatible; cadtwin-fetch)"
 
@@ -58,7 +58,7 @@ def public(url: str, allow_private: bool = False) -> str:
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *a, **k):  # every hop is checked by fetch() before it is followed
+    def redirect_request(self, *a, **k):
         return None
 
 

@@ -14,7 +14,7 @@ TOOL = Path(__file__).resolve().parent
 FILE = TOOL / "paths.json"
 KEYS = ("code", "code_measure", "python", "agent_env", "agent_env_codex", "claude_bin", "claude_version", "codex_dir",
         "codex_version", "isaac_runner", "forbidden_places", "forbidden_words", "parallel")
-GONE = ("solidedge_mcp", "cad_in_stage3")  # keys of the time a CAD program drew the CAD: read and left out, so an old file still loads
+GONE = ("solidedge_mcp", "cad_in_stage3")
 
 
 def read(file: Path = FILE) -> dict:
@@ -43,7 +43,7 @@ def command(value, name: str) -> Path:
 
 def load(file: Path = FILE) -> dict:
     raw = read(file)
-    env = Path(sys.executable).parent.parent  # <environment>\Scripts\python.exe
+    env = Path(sys.executable).parent.parent
     code = folder(raw.get("code") or TOOL.parent / "3_sim")
     agent_env = folder(raw.get("agent_env") or env)
     codex_dir = folder(raw["codex_dir"]) if raw.get("codex_dir") else None
@@ -58,9 +58,7 @@ def load(file: Path = FILE) -> dict:
         "claude_version": raw.get("claude_version"),
         "codex_bin": codex_dir / "bin" / "codex.exe" if codex_dir else command(None, "codex"),
         "codex_version": raw.get("codex_version"),
-        # how many modules of a stage run at once (each its own process, session and files); 1 = one after the other
         "parallel": max(1, int(raw.get("parallel") or 4)),
-        # a command (list) that runs an Isaac job and brings back what it writes; {job} and {results} are folders
         "isaac_runner": [str(x) for x in raw["isaac_runner"]] if raw.get("isaac_runner") else None,
         "forbidden_places": [folder(p) for p in raw.get("forbidden_places") or []],
         "forbidden_words": [str(w) for w in raw.get("forbidden_words") or []],

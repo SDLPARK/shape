@@ -96,7 +96,7 @@ class MemCap:
                 "mem_cap_hits": self.hits, "mem_cap_hit": self.hits > 0}
 
 
-if __name__ == "__main__":  # self-test: python memcap.py <limit GB> <GB a child allocates>
+if __name__ == "__main__":
     import subprocess
     cap = MemCap(float(sys.argv[1]))
     cap.assign_self()

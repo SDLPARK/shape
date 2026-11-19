@@ -92,7 +92,7 @@ if __name__ == "__main__":
     paths = sys.argv[1:]
     if paths and paths[0] == "--faces":
         WITH_FACES, paths = True, paths[1:]
-    if len(paths) == 1 and paths[0].startswith("@"):  # a file with one path per line
+    if len(paths) == 1 and paths[0].startswith("@"):
         paths = [x for x in open(paths[0][1:], encoding="utf-8").read().splitlines() if x.strip()]
     for path in paths:
         try:

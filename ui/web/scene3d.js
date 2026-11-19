@@ -1,11 +1,8 @@
-/* SDLForma UI: the 3D stage of the CAD, simulation and system views (three.js r147).
- * A module's geometry is review data (the shape of window.CADTWIN_REVIEW): one mesh per body in the package
- * coordinates of the zero pose (+Z up, metres). One 4x4 pose puts a module into the space. */
 (function () {
   "use strict";
   const THREE = window.THREE;
   const BODY = 0xc6ccd5, BLUE = 0x2563eb, SAMPLE = 0x0891b2, FLOOR = 0xeef0f4, BLOCKED = 0xd5d9e0, EDGE = 0x8b9099, JOINT = 0xea580c;
-  const TONES = [0xc6ccd5, 0x8fb3e8, 0xe8c27a, 0x9fd3a8, 0xd4a5d9, 0xe8a79a, 0x8fd1d1, 0xcfcf80]; // one per rigid body (options.palette)
+  const TONES = [0xc6ccd5, 0x8fb3e8, 0xe8c27a, 0x9fd3a8, 0xd4a5d9, 0xe8a79a, 0x8fd1d1, 0xcfcf80];
   const AXES = [["X", [1, 0, 0], "#E0202A"], ["Y", [0, 1, 0], "#16a34a"], ["Z", [0, 0, 1], "#2563eb"]];
   const VIEW_DIR = [1.1, -1.4, 0.9];
   const svg = (tag, attrs) => {
@@ -51,8 +48,6 @@
     return JSON.parse(text.slice(text.indexOf("{")).replace(/;\s*$/, ""));
   }
   function ease(x) { x = Math.min(Math.max(x, 0), 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
-  // The connected pieces of a mesh (corners that lie on one spot are one corner): the index is put in their order, so that each
-  // piece is one run of it, with its box. A body of a package is one mesh of many parts; a housing is one piece of it.
   function pieces(g) {
     const pos = g.attributes.position.array, idx = g.index.array, weld = new Uint32Array(pos.length / 3), ids = new Map();
     for (let i = 0; i < weld.length; i++) {
@@ -86,7 +81,6 @@
     g.index.needsUpdate = true;
     return out;
   }
-  // Whether a ray from o along d meets a triangle of one piece within `far` (all in the frame of the mesh).
   function meets(g, piece, o, d, far) {
     const pos = g.attributes.position.array, idx = g.index.array;
     for (let t = piece.start, end = piece.start + piece.count; t < end; t += 3) {
@@ -105,8 +99,6 @@
   }
 
   class Stage3D {
-    // options: onPick(hit | null), onHover(same), samples (colour detachable bodies), palette (a tone per body),
-    // dir (view direction), background, axes: false (no X/Y/Z mark in the corner)
     constructor(host, options) {
       this.host = host;
       this.options = options || {};
@@ -144,7 +136,7 @@
       this.axisMark = new THREE.Group();
       this.axisMark.matrixAutoUpdate = false;
       this.scene.add(this.floor, this.reach, this.routes, this.axisMark);
-      if (this.options.axes !== false) { // the axes of the space, which are those of the assets: they turn with the camera
+      if (this.options.axes !== false) {
         this.axes = svg("svg", { class: "axes3d", viewBox: "-40 -40 80 80", role: "img", "aria-label": "Axes X, Y, Z" });
         this.axes.appendChild(svg("title")).textContent = "Axes of the space (the same as in the assets)";
         this.axisNodes = AXES.map(([name, , colour]) => {
@@ -158,7 +150,7 @@
       this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
       this.controls.enableDamping = false;
       this.controls.addEventListener("change", () => { this.flight = null; this.dirty = true; });
-      this.controls.addEventListener("start", () => { this.held = true; }); // the person took the view: a new size no longer frames it anew
+      this.controls.addEventListener("start", () => { this.held = true; });
       this.raycaster = new THREE.Raycaster();
       this._listen();
       this._resize();
@@ -214,7 +206,6 @@
       this.dirty = true;
     }
 
-    // ---- content ----
     setSpace(space) {
       while (this.floor.children.length) this.floor.remove(this.floor.children[0]);
       if (!space || !space.outline_m) return;
@@ -231,8 +222,6 @@
       this.dirty = true;
     }
 
-    // where: {pose: 4x4 rows}, or {place: {x, y, yaw_deg}, size: [w, d, h]} placed by the rule of flow/system.py, or nothing;
-    // where.owner: the module this one belongs to (the arm of a robot module), which then has no label of its own
     addModule(id, data, where, label) {
       const mod = { id: id, owner: (where && where.owner) || id, data: data, label: label || id, pose: new THREE.Matrix4(), bodies: {}, values: {},
         local: new THREE.Box3(), box: new THREE.Box3(), marks: new THREE.Group() };
@@ -248,10 +237,9 @@
         group.add(mesh);
         mesh.userData = { module: id, body: b.name };
         this.scene.add(group);
-        // standin: a box that stands for a part while a motion is tried (shown only while state.show is one of its `only`)
         const body = mod.bodies[b.name] = { group: group, mesh: mesh, material: material, sample: !!b.detachable, ghost: !!b.ghost,
           tone: TONES[n % TONES.length], standin: !!b.standin, only: b.only || null };
-        if (b.collision) { // the collision shape of the body, as lines over it
+        if (b.collision) {
           body.hull = new THREE.LineSegments(new THREE.WireframeGeometry(geometry(b.collision)), new THREE.LineBasicMaterial({ color: JOINT }));
           body.hull.visible = false;
           group.add(body.hull);
@@ -262,8 +250,6 @@
       else if (where && where.place && !mod.local.isEmpty()) {
         const c = mod.local.getCenter(new THREE.Vector3()), p = where.place, s = where.size, a = (p.yaw_deg || 0) * Math.PI / 180;
         const dx = c.x - p.x, dy = c.y - p.y, cos = Math.cos(a), sin = Math.sin(a);
-        // a CAD drawn in the coordinates of the space (its middle lies inside the declared footprint) keeps them;
-        // any other stands with the middle of its box on the place and its lowest point on the floor
         if (!(s && Math.abs(cos * dx + sin * dy) <= s[0] / 2 && Math.abs(cos * dy - sin * dx) <= s[1] / 2))
           mod.pose.makeTranslation(p.x, p.y, 0).multiply(new THREE.Matrix4().makeRotationZ(a))
             .multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -mod.local.min.z));
@@ -276,15 +262,12 @@
       this._paint();
       return mod;
     }
-    // A module without CAD yet: its envelope from the concept, as a box.
     addPlaceholder(id, size, place, label) {
       const g = new THREE.BoxGeometry(size[0], size[1], size[2]);
       g.translate(0, 0, size[2] / 2);
       g.computeBoundingBox();
       return this.addModule(id, { joints: [], bodies: [{ name: "envelope", geometry: g, ghost: true }] }, { place: place }, label);
     }
-    // A thing the system handles, at a 4x4 pose of the space; its origin is the middle of its bottom face.
-    // type: {shape: "cylinder" | "box", size_mm} or {visual} (review data of one body); opts: {module, ghost, warn}
     addItem(id, type, pose, opts) {
       const s = (type.size_mm || []).map((v) => v / 1000);
       let g = type.visual ? geometry(type.visual) : null;
@@ -299,18 +282,17 @@
       this.items[id] = Object.assign({ mesh: mesh, material: material, rest: mesh.matrix.clone(), middle: g.boundingBox.getCenter(new THREE.Vector3()) }, opts);
       this._paint();
     }
-    setItem(id, matrix) { // where an item is now; nothing puts it back where it stood at the start
+    setItem(id, matrix) {
       const it = this.items[id];
       if (!it) return;
       it.mesh.matrix.copy(matrix || it.rest);
       it.mesh.matrixWorldNeedsUpdate = true;
       this.dirty = true;
     }
-    bodyMatrix(id, name) { // where a body of a module stands in the space with the joint values of now
+    bodyMatrix(id, name) {
       const mod = this.modules[id];
       return mod ? new THREE.Matrix4().multiplyMatrices(mod.pose, this.poses(mod)[name] || new THREE.Matrix4()) : null;
     }
-    // The reach of a robot: a dashed ring of that radius around its base (pose: 4x4 rows), at the height of the base.
     addReach(pose, radius) {
       const pts = [];
       for (let i = 0; i <= 96; i++) pts.push(new THREE.Vector3(radius * Math.cos(i * Math.PI / 48), radius * Math.sin(i * Math.PI / 48), 0));
@@ -320,7 +302,6 @@
       this.reach.add(ring);
       this.dirty = true;
     }
-    // Wires, hoses and pipes: [{id, points: [[x, y, z], ...] in the space, diameter_mm, color, moving}], each a tube along its points.
     setRoutes(list) {
       while (this.routes.children.length) {
         const child = this.routes.children[0];
@@ -329,7 +310,7 @@
         child.material.dispose();
       }
       (list || []).forEach((r) => {
-        const pose = r.module && this.modules[r.module] ? this.modules[r.module].pose : null; // points of a module are in its frame
+        const pose = r.module && this.modules[r.module] ? this.modules[r.module].pose : null;
         const pts = (r.points || []).map((p) => (pose ? new THREE.Vector3(p[0], p[1], p[2]).applyMatrix4(pose) : new THREE.Vector3(p[0], p[1], p[2])));
         if (pts.length < 2) return;
         const path = new THREE.CurvePath();
@@ -339,7 +320,7 @@
         const mesh = new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(pts.length * 12, 24), radius, 8, false), material);
         mesh.userData = { route: r.id, color: r.color };
         this.routes.add(mesh);
-        [pts[0], pts[pts.length - 1]].forEach((p) => { // its two ends: the ports
+        [pts[0], pts[pts.length - 1]].forEach((p) => {
           const end = new THREE.Mesh(new THREE.SphereGeometry(Math.min(radius * 1.7, radius + 0.004), 12, 8), material.clone());
           end.position.copy(p);
           end.userData = { route: r.id, color: r.color, end: true };
@@ -349,7 +330,7 @@
       this.routeOn = null;
       this.dirty = true;
     }
-    selectRoute(id) { // the picked one stays, the others fade
+    selectRoute(id) {
       this.routeOn = id || null;
       this.routes.children.forEach((c) => {
         const on = !id || c.userData.route === id;
@@ -361,8 +342,6 @@
       this.dirty = true;
     }
     showRoutes(on) { this.routes.visible = !!on; this.dirty = true; }
-    // The axis of a joint, to tell from the X/Y/Z of the space: an orange dashed line through `origin` along `axis`
-    // (both in the module's frame) with an arrow at its positive end; null clears it.
     showAxis(mark) {
       while (this.axisMark.children.length) {
         const child = this.axisMark.children[0];
@@ -390,7 +369,6 @@
       Object.values(this.modules).forEach((mod) => Object.values(mod.bodies).forEach((b) => { if (b.hull) b.hull.visible = !!on; }));
       this.dirty = true;
     }
-    // Boxes in a module's frame ([[min], [max]] in metres), drawn over its CAD; an empty list clears them.
     showBoxes(id, boxes) {
       const mod = this.modules[id];
       if (!mod) return;
@@ -421,14 +399,12 @@
       Object.values(this.modules).forEach((mod) => { Object.keys(mod.values).forEach((k) => { mod.values[k] = 0; }); mod.shifts = null; });
       this.dirty = true;
     }
-    // Bodies moved aside without a joint: {body: [dx, dy, dz]} in the module's frame (an orbit the asset has no joint for); what hangs on them goes along.
     setShifts(id, shifts) {
       if (this.modules[id]) this.modules[id].shifts = shifts || null;
       this.dirty = true;
     }
     joint(id, name) { return (this.modules[id] ? this.modules[id].data.joints : []).filter((j) => j.name === name)[0]; }
 
-    // Pose of every body of a module in its own package frame.
     poses(mod) {
       const byChild = {}, body = {}, out = {};
       mod.data.joints.forEach((j) => { byChild[j.child] = j; });
@@ -447,7 +423,6 @@
       mod.data.bodies.forEach((b) => visit(b.name, 0));
       return out;
     }
-    // Hand-overs under way: [{from, to, phase}] between module ids; a dashed arc and a dot on it.
     showTransfers(list) {
       if (!this.transfers) { this.transfers = new THREE.Group(); this.scene.add(this.transfers); }
       const top = (id) => { const m = this.modules[id]; return m ? new THREE.Vector3((m.box.min.x + m.box.max.x) / 2, (m.box.min.y + m.box.max.y) / 2, m.box.max.z) : null; };
@@ -481,10 +456,6 @@
       this.dirty = true;
     }
 
-    // ---- seeing into a housing ----
-    // An item inside a housing cannot be seen. A piece of a body that is over an item and on at least three of its four sides
-    // (one connected piece: a box around a place, not the fingers or a cup that hold the item) is drawn see-through for as long
-    // as the item is in there. Called after the joints and the items are set; it looks every 120 ms at most, and once after the last call.
     seeInside() {
       if (!this.renderer) return;
       const now = performance.now();
@@ -524,7 +495,7 @@
         g.clearGroups();
         if (!clear.some(Boolean)) { b.mesh.material = b.material; return; }
         if (!b.clear) { b.clear = b.material.clone(); b.clear.transparent = true; b.clear.depthWrite = false; }
-        b.pieces.forEach((piece, n) => { // one run of the index for each stretch of pieces drawn alike
+        b.pieces.forEach((piece, n) => {
           const last = g.groups[g.groups.length - 1], which = clear[n] ? 1 : 0;
           if (last && last.materialIndex === which && last.start + last.count === piece.start) last.count += piece.count;
           else g.addGroup(piece.start, piece.count, which);
@@ -534,12 +505,6 @@
       this._paint();
     }
 
-    // ---- emphasis ----
-    // focus: [{module, body}] drawn blue, the rest dimmed (no body: the whole module); active: module id, the other modules dimmed;
-    // tint: module ids drawn light blue; warn: module ids drawn light red; hover: {module, body};
-    // hide: [{module, body}] not drawn at all (and not picked), so that what stands behind them shows;
-    // bad: [{module, body}] drawn red and never dimmed, the rest see-through (what a failed check points at); items: item ids drawn red
-    // (with a red item, a red body is see-through too: the item may stand inside it)
     emphasise(change) {
       Object.assign(this.state, change);
       this._paint();
@@ -550,7 +515,7 @@
       const among = (set, mod, name) => !!set && (set.has(mod.id + "/" + name) || set.has(mod.id + "/*"));
       const focus = keys(s.focus), bad = keys(s.bad), marked = s.items && s.items.length ? s.items : null;
       const has = (ids, id) => [].concat(ids || []).indexOf(id) >= 0;
-      const MARK = s.mark === "unknown" ? 0xe8590c : s.mark === "pass" ? 0x2f9e44 : 0xe0202a; // what `bad` and `items` are painted in: red unless the check they belong to did not fail
+      const MARK = s.mark === "unknown" ? 0xe8590c : s.mark === "pass" ? 0x2f9e44 : 0xe0202a;
       const gone = s.hide && s.hide.length ? new Set(s.hide.map((f) => f.module + "/" + f.body)) : null;
       Object.values(this.modules).forEach((mod) => Object.keys(mod.bodies).forEach((name) => {
         const b = mod.bodies[name], m = b.material, key = mod.id + "/" + name;
@@ -566,13 +531,13 @@
         const hover = s.hover && s.hover.module === mod.id && (!s.hover.body || s.hover.body === name);
         m.emissive.setHex(hover ? 0x1c2430 : 0x000000);
         m.needsUpdate = true;
-        if (b.clear) { // the pieces of it that an item stands inside
+        if (b.clear) {
           b.clear.color.copy(m.color);
           b.clear.emissive.copy(m.emissive);
           b.clear.opacity = Math.min(m.opacity, 0.1);
         }
       }));
-      Object.keys(this.items).forEach((id) => { // an item belongs to the module of its seat
+      Object.keys(this.items).forEach((id) => {
         const it = this.items[id], hot = !!marked && marked.indexOf(id) >= 0;
         const away = s.active && it.module && s.active !== it.module, dim = !hot && (away || it.ghost || !!marked || !!bad);
         it.mesh.visible = !(s.active && this.options.alone && it.module !== s.active);
@@ -586,8 +551,6 @@
       this.dirty = true;
     }
 
-    // ---- overlay: module labels, part tags and caution markers ----
-    // tags: [{id, module, position: [x, y, z] in the module's frame, text, title}]: a short word on a part that is a plain box
     setTags(tags, onClick) {
       this.tags = tags || [];
       this.onTag = onClick;
@@ -597,7 +560,6 @@
       this.labels = !!on && this.options.labels !== false;
       this._overlay();
     }
-    // markers: [{id, module, position: [x, y, z] in the module's package frame, status, title}]
     setMarkers(markers, onClick) {
       this.markers = markers || [];
       this.onMarker = onClick;
@@ -618,7 +580,7 @@
         node.textContent = mod.label;
         node.addEventListener("click", () => this.options.onPick && this.options.onPick({ module: mod.id, body: null }));
         this.overlay.appendChild(node);
-        const box = mod.box.clone(); // with what belongs to it: the label of a robot module stands over its arm
+        const box = mod.box.clone();
         Object.values(this.modules).forEach((x) => { if (x.owner === mod.id) box.union(x.box); });
         const c = box.getCenter(new THREE.Vector3());
         this.pins.push({ node: node, at: new THREE.Vector3(c.x, c.y, box.max.z) });
@@ -634,7 +596,7 @@
         this.overlay.appendChild(node);
         this.pins.push({ node: node, part: true, at: new THREE.Vector3(tag.position[0], tag.position[1], tag.position[2]).applyMatrix4(mod.pose) });
       });
-      this.markers.forEach((mk) => { // a marker without a module stands at a point of the space
+      this.markers.forEach((mk) => {
         const mod = this.modules[mk.module];
         if (mk.module && !mod) return;
         const node = document.createElement("button");
@@ -650,31 +612,27 @@
       this.dirty = true;
     }
 
-    // ---- camera ----
-    // Frames a module (id), or everything (null). The move is short; with reduced motion it jumps.
     frame(id, jump) {
       this.framedId = id || null;
       this.held = false;
       const box = new THREE.Box3();
-      if (id && this.modules[id]) Object.values(this.modules).forEach((mod) => { if (mod.owner === id) box.union(mod.box); }); // with its arm
+      if (id && this.modules[id]) Object.values(this.modules).forEach((mod) => { if (mod.owner === id) box.union(mod.box); });
       else {
         Object.values(this.modules).forEach((mod) => box.union(mod.box));
         this.floor.children.forEach((c) => box.expandByObject(c));
       }
       this._frameBox(box, jump);
     }
-    // Goes near a point: of the space ([x, y, z]), or of a module's frame (module given); `reach` is how far around it stays in view.
     focusOn(point, reach, module) {
       const mod = module && this.modules[module], at = new THREE.Vector3(point[0], point[1], point[2]);
       if (mod) at.applyMatrix4(mod.pose);
-      this.held = true; // a new size of the view does not frame everything again
+      this.held = true;
       this._frameBox(new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(1, 1, 1).multiplyScalar(2 * (reach || 0.15))), false, true);
     }
     _frameBox(box, jump, near) {
       if (box.isEmpty()) return;
       const centre = box.getCenter(new THREE.Vector3());
       const size = Math.max(box.getSize(new THREE.Vector3()).length(), 1e-3);
-      // the nearest distance along the viewing direction at which all eight corners are inside the view
       const dir = this.options.dir || VIEW_DIR;
       const back = new THREE.Vector3(dir[0], dir[1], dir[2]).normalize(), forward = back.clone().negate();
       const side = new THREE.Vector3().crossVectors(forward, this.camera.up).normalize(), up = new THREE.Vector3().crossVectors(side, forward);
@@ -685,7 +643,7 @@
         distance = Math.max(distance, Math.abs(r.dot(side)) / tanH - r.dot(forward), Math.abs(r.dot(up)) / tanV - r.dot(forward));
       }
       const position = centre.clone().addScaledVector(back, distance * 1.12 / (this.options.zoom || 1));
-      if (!near) { // the planes of the whole view stay when the camera goes near one spot
+      if (!near) {
         this.camera.near = size / 400;
         this.camera.far = size * 60 + 20;
         this.camera.updateProjectionMatrix();
@@ -711,7 +669,6 @@
       this.dirty = true;
     }
 
-    // ---- frame ----
     _render() {
       Object.values(this.modules).forEach((mod) => {
         const poses = this.poses(mod);
@@ -723,7 +680,7 @@
       });
       this.renderer.render(this.scene, this.camera);
       const w = this.host.clientWidth, h = this.host.clientHeight;
-      const taken = []; // part tags give way to one another: of two that overlap, the first of the list stays
+      const taken = [];
       (this.pins || []).forEach((pin) => {
         const p = pin.at.clone().project(this.camera), x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h - 6;
         let show = p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05;
@@ -736,7 +693,7 @@
         pin.node.style.display = show ? "" : "none";
         if (show) pin.node.style.transform = "translate(-50%,-100%) translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
       });
-      if (this.axes) { // X, Y, Z as the camera sees them; the one that points at the viewer is drawn last
+      if (this.axes) {
         const seen = AXES.map(([, dir], k) => ({ k: k, v: new THREE.Vector3(dir[0], dir[1], dir[2]).transformDirection(this.camera.matrixWorldInverse) }));
         seen.sort((a, b) => a.v.z - b.v.z).forEach((s) => {
           const n = this.axisNodes[s.k];
@@ -760,7 +717,7 @@
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.dirty = true;
-      if ((first || !this.held) && this.framedId !== undefined) this.frame(this.framedId, true); // framed before the view had this size
+      if ((first || !this.held) && this.framedId !== undefined) this.frame(this.framedId, true);
     }
     _hit(e) {
       const rect = this.renderer.domElement.getBoundingClientRect();
@@ -774,7 +731,7 @@
       if (!hit) return null;
       if (hit.object.userData.route) return { route: hit.object.userData.route };
       const mod = this.modules[hit.object.userData.module];
-      const local = hit.point.clone().applyMatrix4(mod.pose.clone().invert()); // in the module's frame (zero pose)
+      const local = hit.point.clone().applyMatrix4(mod.pose.clone().invert());
       return { module: mod.id, body: hit.object.userData.body, point: [local.x, local.y, local.z] };
     }
     _listen() {
@@ -794,17 +751,6 @@
     }
   }
 
-  /* Replay of system/workflow.json. A move runs from step.start_s + move.start_s for move.seconds. With `arm` the
-   * joints of the arm follow its frames ([t, q...], straight lines between them) and an item goes with the body that
-   * holds it from t0 to t1, then stands at the hold's pose. A transfer step without a hold (an operator, a carrier
-   * without joints) takes the item from its seat to the next along an arc. A carry (something without a named item)
-   * is a dot travelling between two modules. seats: {id: [x, y, z]} in the space.
-   * An item that stands on a seat goes with the body the seat sits on: more.start {item: seat} says where each item
-   * stands at first, more.rides {seat: {module, body}} (scene.seats) which body carries a seat.
-   * workflow v2: `tracks` alone says where each item is. {item: [{t, on, pose}]}: from t the item keeps the pose it has
-   * at t (`pose`, in the space) relative to `on`: the space ({world}), a body of a module ({module, body}), a body of the
-   * arm ({arm, body}) or another item ({item}). A move may be a `wave` (the joint swings around its value) or an `orbit`
-   * (a body goes round a small circle without turning; the asset has no joint for it). */
   class Replay {
     constructor(stage, workflow, seats, more) {
       this.stage = stage;
@@ -814,7 +760,7 @@
       const arm = workflow.arm;
       this.arm = arm && (arm.frames || []).length ? Object.assign({ id: arm.module + "/arm" }, arm) : null;
       this.holds = (workflow.holds || []).slice().sort((a, b) => a.t0 - b.t0);
-      this.grips = (workflow.carries || []).slice().sort((a, b) => a.t0 - b.t0); // v3: every taking and setting down, with what held the item
+      this.grips = (workflow.carries || []).slice().sort((a, b) => a.t0 - b.t0);
       this.seats = seats || {};
       let t = 0;
       this.steps = (workflow.steps || []).map((s) => {
@@ -834,10 +780,10 @@
       const held = (s) => this.holds.some((h) => h.item === s.item && h.t0 < s.t1 && h.t1 > s.t0);
       this.hops = this.steps.filter((s) => s.kind === "transfer" && this.seats[s.from_seat] && this.seats[s.to_seat] && !held(s));
     }
-    heldAt(t) { // what holds which item at time t (workflow.carries): [{item, by, t0, t1, ...}]
+    heldAt(t) {
       return this.grips.filter((c) => t >= c.t0 && (c.t1 == null || t < c.t1));
     }
-    armAt(t) { // the joints of the arm at time t
+    armAt(t) {
       const f = this.arm.frames, out = {};
       let lo = 0, hi = f.length - 1;
       while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (f[mid][0] <= t) lo = mid; else hi = mid; }
@@ -845,27 +791,27 @@
       this.arm.joints.forEach((name, k) => { out[name] = a[k + 1] + (b[k + 1] - a[k + 1]) * x; });
       return out;
     }
-    jointsAt(t) { // the joint values of the modules at time t: {module: {joint: value}}
+    jointsAt(t) {
       const out = {}, seen = {};
       this.moves.forEach((m) => {
         const mod = this.stage.modules[m.module], key = m.module + "/" + m.joint;
         if (!mod || !(m.joint in mod.values)) return;
         const mine = out[m.module] = out[m.module] || {};
-        if (m.wave) { // swings around the value it has: amplitude · env · sin(2π f τ + phase), env rising and falling over ramp_s
+        if (m.wave) {
           const tau = t - m.t0, ramp = m.wave.ramp_s || 0, env = ramp > 0 ? Math.min(1, tau / ramp, (m.dt - tau) / ramp) : 1;
           if (tau > 0 && tau < m.dt) mine[m.joint] = (mine[m.joint] || 0) + (m.wave.amplitude || 0) * env
             * Math.sin(2 * Math.PI * (m.wave.frequency_hz || 1) * tau + (m.wave.phase_deg || 0) * Math.PI / 180);
           return;
         }
         const from = typeof m.from === "number" ? m.from : mine[m.joint] || 0;
-        if (!seen[key]) mine[m.joint] = from; // a joint rests at the start of its first move
+        if (!seen[key]) mine[m.joint] = from;
         seen[key] = true;
         const x = ease((t - m.t0) / m.dt);
         if (x > 0) mine[m.joint] = from + (m.to - from) * x;
       });
       return out;
     }
-    shiftsAt(t) { // the bodies an orbit carries at time t: {module: {body: [dx, dy, dz]}}; the circle starts and ends where the body stands
+    shiftsAt(t) {
       const out = {};
       this.moves.forEach((m) => {
         if (!m.orbit || !m.body || !(t > m.t0 && t < m.t0 + m.dt)) return;
@@ -876,11 +822,11 @@
       });
       return out;
     }
-    at(t) { // joints and shifts at time t, kept for the items that ask for the same time
+    at(t) {
       if (!this.now || this.now.t !== t) this.now = { t: t, joints: this.jointsAt(t), shifts: this.shiftsAt(t) };
       return this.now;
     }
-    frameOf(on, t) { // where what carries an item stands at time t, whatever the stage shows now
+    frameOf(on, t) {
       const stage = this.stage, arm = on.arm !== undefined, id = arm ? (this.arm || {}).id : on.module, mod = stage.modules[id];
       if (on.item) return this.itemAt(on.item, t, (on.depth || 0) + 1);
       if (!mod) return new THREE.Matrix4();
@@ -893,16 +839,16 @@
       mod.shifts = keep[1];
       return m;
     }
-    itemAt(id, t, depth) { // an item of `tracks` at time t
+    itemAt(id, t, depth) {
       const rows = this.tracks[id], it = this.stage.items[id];
       if (!rows || !rows.length || depth > 8) return it ? it.rest.clone() : new THREE.Matrix4();
       let e = rows[0];
       rows.forEach((r) => { if (r.t <= t) e = r; });
       const on = Object.assign({ depth: depth || 0 }, e.on || {});
-      if (!e.inv) e.inv = this.frameOf(on, e.t).invert().multiply(fromRows(e.pose)); // the item as its carrier sees it from e.t on
+      if (!e.inv) e.inv = this.frameOf(on, e.t).invert().multiply(fromRows(e.pose));
       return this.frameOf(on, Math.max(t, e.t)).multiply(e.inv);
     }
-    ride(seat, t) { // how far the body under a seat has moved at time t from where it was drawn (all joints at zero)
+    ride(seat, t) {
       const r = this.rides[seat], mod = r && this.stage.modules[r.module];
       if (!mod) return null;
       const keep = mod.values, zero = {};
@@ -914,20 +860,20 @@
       mod.values = keep;
       return there.multiply(drawn.invert());
     }
-    place(t) { // every item where it is at time t
+    place(t) {
       if (this.tracks) {
         Object.keys(this.stage.items).forEach((id) => this.stage.setItem(id, this.tracks[id] ? this.itemAt(id, t, 0) : null));
         if (this.arm) this.stage.setValues(this.arm.id, this.armAt(t));
         return;
       }
-      const stage = this.stage, now = {}, seat = {}; // seat: where an item stands (none while it is carried)
+      const stage = this.stage, now = {}, seat = {};
       Object.keys(stage.items).forEach((id) => { seat[id] = this.start[id] || null; });
       const grip = (h, at) => { stage.setValues(this.arm.id, this.armAt(at)); return stage.bodyMatrix(this.arm.id, h.body); };
       const events = this.holds.map((h) => ({ t0: h.t0, hold: h })).concat(this.hops.map((s) => ({ t0: s.t0, hop: s }))).sort((a, b) => a.t0 - b.t0);
       events.forEach((e) => {
         const h = e.hold, s = e.hop, id = (h || s).item, it = stage.items[id];
         if (!it || t < e.t0) return;
-        const moved = seat[id] && this.ride(seat[id], e.t0); // the body under it may have moved by the time it is taken
+        const moved = seat[id] && this.ride(seat[id], e.t0);
         const before = moved ? moved.multiply(now[id] || it.rest) : now[id] || it.rest;
         const step = h ? this.steps.filter((x) => x.kind === "transfer" && x.item === h.item && h.t0 < x.t1 && h.t1 > x.t0)[0] : s;
         seat[id] = t >= (h ? h.t1 : s.t1) ? (step && step.to_seat) || null : null;
@@ -948,10 +894,9 @@
     }
     stepAt(t) {
       for (let i = 0; i < this.steps.length; i++) if (t < this.steps[i].t1) return i;
-      for (let i = this.steps.length - 1; i >= 0; i--) if (this.steps[i].t1 > this.steps[i].t0) return i; // at the end: the last step that took time
+      for (let i = this.steps.length - 1; i >= 0; i--) if (this.steps[i].t1 > this.steps[i].t0) return i;
       return this.steps.length - 1;
     }
-    // Sets the joints for time t and returns the carries under way.
     apply(t) {
       const stage = this.stage, values = this.at(t).joints, shifts = this.at(t).shifts;
       stage.resetValues();

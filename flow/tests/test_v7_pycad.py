@@ -73,7 +73,7 @@ RI.CODE = RI.CODE_M = TOOL.parent / "3_sim"
 RI.LOCKS, RI.PAUSE, RI.ORDER_FILE = TMP / "locks", TMP / "PAUSE.json", TMP / "model_order.json"
 RI.USAGE, RI.USAGE_SEEN = TMP / "USAGE.json", TMP / "usage_seen.json"
 RI.FORBIDDEN_PLACES, RI.FORBIDDEN_WORDS = [], []
-RI.AGENT_ENV = TMP / "no_such_env"  # the tool then runs the code with its own interpreter, which has the kernel
+RI.AGENT_ENV = TMP / "no_such_env"
 RI.MemCap, RI.below_normal, RI.wait_free = NoCap, (lambda: None), (lambda log: 99.0)
 RI.build, AF.mcp = fake_build, fake_mcp
 AF.part_meshes = lambda md, R: None
@@ -95,8 +95,6 @@ m.add("Cable W01", tube([(10, 90, 12), (10, 90, 40), (150, 90, 40)], 6, bend_r=1
 m.add("Stop block", box(20, 20, 15, (160, 40, 10)))
 m.save("P01_plate_revised.step")
 '''
-# the list the code writes of its own solids is not always the list a reader makes of the STEP it saved (the kernel writes some
-# solids a little differently): here the code's own list names another place for its first part
 V2_OWN = V2 + '''import json, os, pathlib
 if os.environ.get("CADKIT_DIR"):
     f = pathlib.Path(os.environ["CADKIT_DIR"]) / "cad_parts.json"
@@ -121,10 +119,10 @@ def session(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=No
     W = md / "work"
     if tag == "round0":
         how = MODE.get("round0", "code")
-        if how == "no code":  # a STEP from somewhere, and no code that makes it
+        if how == "no code":
             runs(md, V1)
             (W / "cad" / "build.py").unlink()
-        elif how == "breaks":  # the code ran once for the session and cannot run again
+        elif how == "breaks":
             runs(md, V1)
             (W / "cad" / "build.py").write_text(V1 + "raise SystemExit('a file the session deleted is missing')\n", encoding="utf-8")
         else:
@@ -133,9 +131,9 @@ def session(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=No
         RI.write_json(W / "cad_revisions.json", {"up_axis": "+Z", "changes": [{"name": "plate", "change": "added", "parts": ["Base plate"], "note": "s1"}]})
         (md / "round0" / "READY").write_text("")
     elif tag.startswith("chat0"):
-        if MODE.get("chat0") == "own list":  # the same CAD; only the list the code keeps of it reads differently
+        if MODE.get("chat0") == "own list":
             runs(md, V2_OWN)
-        elif MODE.get("chat0") == "other step":  # the session leaves a STEP its code does not make
+        elif MODE.get("chat0") == "other step":
             runs(md, V2)
             (W / "cad" / "build.py").write_text(V1, encoding="utf-8")
         else:
@@ -156,7 +154,6 @@ def text_module(root, name):
 
 RI.run_session = session
 
-# ---------------- part 1: a CAD made from a text, as code ----------------
 root = TMP / "made"
 (root / "reference_r0").mkdir(parents=True)
 (root / "reference_r0" / "README.md").write_text("notes\n", encoding="utf-8")
@@ -194,7 +191,7 @@ check("the STEP of the session and the STEP of the code are compared as a reader
       and len(idn["same"]) == 4 and not idn["changed"], idn)
 MODE["chat0"] = "other step"
 v2 = RI.sha256(RI.revised_path(md))
-runs(md, V1)  # the folder as a session left it before: the STEP of the first code
+runs(md, V1)
 rc, out = main(root, "P01", "--reply", "take the hole out again")
 idn = RI.read_json(md / "work" / AF.CAD_IDENTITY)
 check("a session that leaves another STEP than its code makes: the STEP of the code is taken, and it is said",
@@ -211,7 +208,6 @@ for how, word in (("no code", "is missing: the CAD was not written as code"), ("
     check(f"round 0 is not accepted when the code {word.split(':')[0]}", AF.state(m2) != "chat0" and word in out and list((m2 / "round0").glob("READY_rejected_*")), out[-400:])
 MODE.pop("round0")
 
-# ---------------- part 2: a CAD that came as a file is changed by code that loads it ----------------
 given = TMP / "given" / "G01_rack" / "gpt"
 (given / "logs").mkdir(parents=True)
 (given / "work").mkdir()
@@ -251,7 +247,6 @@ plain = TMP / "given" / "G02_plain" / "gpt"
 RI.write_json(plain / "logs" / "session.json", {"step": str(plain / "G02_plain.step"), "harness": "claude", "revision_mode": {}})
 check("a CAD nobody changed has no code and needs none", AF.cad_built(plain, "chat2_1", RI.Log(plain)) is None)
 
-# ---------------- part 3: the model follows a part that got another name ----------------
 AF.mcp = REAL_MCP
 contract = TMP / "contract.json"
 RI.write_json(contract, {"schema": "rigid_contract.v2", "bodies": [{"name": "post", "select": [{"name": "Post"}, {"name": "Base plate"}]}],
@@ -263,7 +258,6 @@ check("selectors of the model take the new name of a part; nothing else that hap
       and doc["joints"] == [{"name": "Post"}] and doc["bodies"][0]["name"] == "post", (res, doc))
 AF.mcp = fake_mcp
 
-# ---------------- part 4: the modules of a stage side by side ----------------
 proj = TMP / "project"
 (proj / "modules").mkdir(parents=True)
 for i in range(1, 6):

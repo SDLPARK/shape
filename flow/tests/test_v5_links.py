@@ -101,7 +101,6 @@ def table(checks, steps, design=D):
     return SY.verification(p, design, doc, checks, steps, "v1", write=False)
 
 
-# ---- the links of a requirement through the stages
 L = SY.links(p, D, doc, rows())
 r1 = L["requirements"][0]
 check("links: the function of a requirement and the candidate taken for it, with its principle and the module that carries it out",
@@ -135,7 +134,6 @@ check("links: links.json is written for the project and left alone while nothing
       name == "links.json" and RI.read_json(p / "links.json")["schema"] == "cadtwin.links.v1" and (p / "links.json").stat().st_mtime_ns == first
       and RI.read_json(p / "links.json")["of"] == {"concept": "c1", "cad": {"M01": "k1"}, "sim": {"M01": "s1"}, "system": "v1"})
 
-# ---- a problem of the system, followed back
 check("problems: none while every check passes", table([chk("S01", "operation", "pass", row=1)], rows())["problems"] == [])
 hit = {"state": "collides", "why": "I01.1 would be met by lift_body"}
 V = table([chk("S01", "operation", reason="row 1 (O01): I01.1 would be met by lift_body of M01 1.0 s into the operation", row=1, module="M01", body="lift_body", item="I01.1"),
@@ -235,7 +233,6 @@ q7 = table([], rows(), Dc)["problems"][0]
 check("problems: a failed check of the concept goes back to the concept", (q7["found_at"], q7["back_to"]["stage"], q7["requirements"], q7["fix"]["args"]) == (
     "concept", "concept", ["R01"], ["--reply"]) and q7["back_to"]["module"] is None)
 
-# ---- a problem the simulator found
 RI.write_json(p / "system" / "isaac" / "report.json", {"of": "v1", "ran": [{"what": "x"}], "skipped": [], "failed": [
     {"what": "system: M01_base/lift_z to 0.08", "level": "dynamic", "kind": "move", "module": "M01", "joint": "lift_z", "why": "ended 0.02 from its target"},
     {"what": "system: row 1: I01.1 after it is set down", "level": "dynamic", "kind": "expect", "row": 1, "item": "I01.1", "why": "12 mm from where the replay puts it"},
@@ -344,7 +341,6 @@ for d in ("job", "results"):
     (p / "system" / "isaac" / d).rmdir()
 (p / "system" / "isaac" / "report.json").unlink(missing_ok=True)
 
-# ---- sending a fix for a problem
 a = types.SimpleNamespace(by=None, problem=q["key"])
 FLOW.decide(p, "cad", "M01", "reply", a, {"cad": "k1"}, {"cad": "k1"}, "failed")
 one = [chk("S01", "operation", reason="row 1 (O01): I01.1 would be met by lift_body of M01", row=1, module="M01", body="lift_body", item="I01.1")]
@@ -363,7 +359,6 @@ check("fix: a change sent for a problem is recorded after its step with the key 
 FLOW.decide(p, "cad", "M01", "accept", types.SimpleNamespace(by=None), None)
 check("fix: a decision without a problem carries none", "problem" not in json.loads((p / "decisions.jsonl").read_text(encoding="utf-8").splitlines()[-1]))
 
-# ---- a fix that changes the record of an accepted CAD reaches the model
 AF = FLOW.AF
 t9 = copy.deepcopy(T)
 AF.to_view(t9, AF.UP["+Z"])
@@ -375,8 +370,8 @@ check("fix: the finished record keeps the range and the step targets in the view
 lost = copy.deepcopy(t9)
 lost["explain"]["steps"][0]["to"] = 0.095
 AF.to_view(lost, AF.UP["+Z"])
-s9[0]["to"], m9["range"] = 0.095, [0.0, 0.12]  # a later session changes them as the record shows them, in metres
-s9[2]["to_cad"] = 90                              # and one as it was written for the CAD
+s9[0]["to"], m9["range"] = 0.095, [0.0, 0.12]
+s9[2]["to_cad"] = 90
 AF.to_view(t9, AF.UP["+Z"], seen9)
 check("fix: a target or a range a later session changed in the viewer's unit is the new value; without what the last finish left it would be written over",
       (s9[0]["to"], s9[0]["to_cad"]) == (0.095, 95.0) and (m9["range"], m9["cad"]["range"]) == ([0.0, 0.12], [0.0, 120.0])

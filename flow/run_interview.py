@@ -52,37 +52,36 @@ from paths import CFG  # noqa: E402
 
 AF.RI = sys.modules[__name__]
 
-# ---- settings (the same for every module; recorded in every run file) ----
-CODE = CFG["code"]  # the cadtwin code root: its src is on PYTHONPATH of the MCP server and the builds
-CODE_M = CFG["code_measure"]  # the code root a module stays on after a measurement round
-PY = CFG["python"]  # runs the MCP server and the builds
-AGENT_ENV = CFG["agent_env"]  # the agent's Python environment (named in the prompt)
+CODE = CFG["code"]
+CODE_M = CFG["code_measure"]
+PY = CFG["python"]
+AGENT_ENV = CFG["agent_env"]
 CLAUDE_BIN = CFG["claude_bin"]
-CLI_VERSION = CFG["claude_version"]  # when set, a session of another CLI version is recorded as a problem
+CLI_VERSION = CFG["claude_version"]
 LOCKS, PAUSE, ORDER_FILE = TOOL, TOOL / "PAUSE.json", TOOL / "model_order.json"
 MODELS = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5", "gpt": "gpt-6.1-sol"}
 HARNESS = {"opus": "claude", "sonnet": "claude", "gpt": "codex"}
 EFFORT = "high"
 BASE_TOOLS = ["Bash", "Edit", "Glob", "Grep", "Read", "Write"]
-WEB_TOOLS = ["WebFetch", "WebSearch"]  # a session that designs looks things up: papers, devices, catalogue parts
+WEB_TOOLS = ["WebFetch", "WebSearch"]
 WEB_TAGS = ("concept", "reply_", "round0", "chat0")
 KILL_GUARD = "Bash(taskkill:*) Bash(Stop-Process:*) Bash(pkill:*) Bash(killall:*)"
 LIMITS = {"max_turns": 120, "budget_usd": 15.0, "timeout_min": 120,
-          "max_turns_cad": 600, "budget_usd_cad": 40.0,  # _cad: a session that draws the CAD (round 0 and its changes)
-          "max_turns_fix": 150, "budget_usd_fix": 15.0, "timeout_min_fix": 20,  # _fix: one that fixes chosen parts of it
-          "max_turns_concept": 300, "budget_usd_concept": 30.0}  # _concept: stage 1, which looks up methods, devices and parts
+          "max_turns_cad": 600, "budget_usd_cad": 40.0,
+          "max_turns_fix": 150, "budget_usd_fix": 15.0, "timeout_min_fix": 20,
+          "max_turns_concept": 300, "budget_usd_concept": 30.0}
 FREE_GB, MEM_CAP_GB, COACD_WORKERS, BUILD_TIMEOUT_H = 7.0, 10.0, "3", 12
-BUILD_SLOTS, POLL_S = 2, 20  # review-page and final builds at once over the machine (COACD_WORKERS each)
-LANES = 16  # lanes a command may name; how many modules run at once is `parallel` in paths.json
+BUILD_SLOTS, POLL_S = 2, 20
+LANES = 16
 PARTS = ("kinematics", "dynamics")
-ID_RE = re.compile(r"^([A-Za-z]+\d+)(?:_.*)?$")  # a module folder is <ID>_<name>; the id is letters, then digits
+ID_RE = re.compile(r"^([A-Za-z]+\d+)(?:_.*)?$")
 SUBS = 2
 SEQ = AF.QUESTIONNAIRES
 PICTURE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 QUESTION_CAP = AF.CAP
 PHOTO_Q = "Revise the CAD from the photos before round 0?"
 CREATE_Q = "Make the CAD from the input in round 0 (no CAD is given)?"
-TEXT_FILE = "description.txt"  # the written input of a module made from text: <module>\text\description.txt
+TEXT_FILE = "description.txt"
 ON_BEHALF = "claude_on_behalf_of_user (test setup: the user looked at the photos and approved)"
 
 
@@ -121,11 +120,11 @@ def free_gb() -> float:
 
 def below_normal() -> None:
     k = ctypes.windll.kernel32
-    k.SetPriorityClass(k.GetCurrentProcess(), 0x00004000)  # BELOW_NORMAL_PRIORITY_CLASS; children inherit it
+    k.SetPriorityClass(k.GetCurrentProcess(), 0x00004000)
 
 
 def console(stream) -> bool:
-    mode = ctypes.c_uint32()  # NUL passes isatty() but is not a console
+    mode = ctypes.c_uint32()
     return bool(stream and stream.isatty()
                 and ctypes.windll.kernel32.GetConsoleMode(msvcrt.get_osfhandle(stream.fileno()), ctypes.byref(mode)))
 
@@ -139,7 +138,7 @@ def code_commit(code: Path) -> str | None:
     f = code / "COMMIT.txt"
     if f.exists():
         return f.read_text(encoding="utf-8").strip()
-    if not any((d / ".git").exists() for d in (code, code.parent)):  # the repository is this folder or the one above
+    if not any((d / ".git").exists() for d in (code, code.parent)):
         return None
     try:
         p = subprocess.run(["git", "-C", str(code), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=30,
@@ -184,18 +183,16 @@ def clean_env(harness: str = "claude") -> dict:
     env = {k: v for k, v in os.environ.items()
            if not (k.upper().startswith("CLAUDE") or k.upper().startswith("MCP_") or k.upper() == "VIRTUAL_ENV")}
     env.update({"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "DISABLE_AUTOUPDATER": "1",
-                # no cross-session messaging: the session neither lists other sessions nor takes their messages
                 "CLAUDE_CODE_HARBOR_KITE": "0"})
     if harness == "codex":
         env = {k: v for k, v in env.items() if not k.upper().startswith("CODEX_")}
-        env["CODEX_MANAGED_BY_NPM"] = "1"  # what the npm launcher sets for this binary
+        env["CODEX_MANAGED_BY_NPM"] = "1"
         env["PATH"] = str(CX.AGENT_ENV_CODEX / "Scripts") + os.pathsep + env.get("PATH", "")
         return env
     env["PATH"] = str(AGENT_ENV / "Scripts") + os.pathsep + env.get("PATH", "")
     return env
 
 
-# ---- module and model folders ----
 def module_id(mdir: Path) -> str:
     return mdir.name.split("_")[0]
 
@@ -379,7 +376,6 @@ def count_q(path: Path) -> int:
     return len(read_json(path).get("questions") or []) if path.exists() else 0
 
 
-# ---- agent session ----
 def guidelines_text(code: Path) -> str:
     server = (code / "src" / "cadtwin" / "rigid" / "server.py").read_text(encoding="utf-8")
     instructions = re.search(r'INSTRUCTIONS = """(.*?)"""', server, re.S).group(1).strip()
@@ -392,10 +388,9 @@ def guidelines_text(code: Path) -> str:
 
 
 def kill_tree(pid: int) -> None:
-    subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)  # by PID only (our own child)
+    subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
 
 
-# What the agent must not see besides the other modules: the places and words of paths.json, and other sessions' records.
 FORBIDDEN_PLACES, FORBIDDEN_WORDS = CFG["forbidden_places"], CFG["forbidden_words"]
 CLAUDE_HOME = Path.home() / ".claude"
 
@@ -418,13 +413,11 @@ def isolation_rules(md: Path) -> list[str]:
             posix(CLAUDE_HOME), posix(CLAUDE_HOME) + "/**", "~/.claude", "~/.claude/**"] + [r for p in others + siblings for r in (posix(p), posix(p) + "/**")]
     bash = ["*../*", "*/..*", "*cd ..*", "*ls ..*", "*claude*", "*Claude*", "*CLAUDE*", "*run_interview*", "*path_audit*",
             "*module.json*", *(f"*{w}*" for w in FORBIDDEN_WORDS)]
-    # a sibling of the session's folder is named as a path below the module (<module>/cad), so that the session's own files whose
-    # path merely holds the same word further down (<module>/<model>/work/cad/build.py, the code of the CAD) stay runnable
     bash += [f"*{p.name}*" for p in others if ID_RE.match(p.name)] + [f"*{module.name}{sep}{p.name}*" for p in siblings for sep in ("/", "\\")]
     return [f"Read({r})" for r in read] + [f"Bash({b})" for b in bash]
 
 
-FETCH = TOOL / "fetch.py"  # saves a PDF from the web into the session's folder; only where the web is on
+FETCH = TOOL / "fetch.py"
 
 
 def fetch_tool(md: Path, tag: str | None) -> None:
@@ -497,7 +490,7 @@ def codex_cmd(md: Path, model: str, sid: str | None, resume: bool, rnd: int | st
                           state_dir=md / "work" / "_jobs", workers=COACD_WORKERS, web=web_on(md, tag))
 
 
-MODEL_ID_OVERRIDE: dict[str, str] = {}  # only for the fixture test of the tool (--test-model-id), never for an interview
+MODEL_ID_OVERRIDE: dict[str, str] = {}
 
 
 def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str | None, resume: bool, log: Log,
@@ -581,7 +574,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
             log(f"The session was stopped at its time limit ({timeout_min} min). What it made is kept.")
     meta.update(wall_sec=round(time.time() - t0, 1), exit=p.returncode, timed_out=timed_out, interrupted=interrupted, end=now())
     cx = None
-    if harness == "codex":  # raw Codex events -> the Claude Code stream shape, so the audits below are the same
+    if harness == "codex":
         raw_events = []
         for line in raw.read_text(encoding="utf-8").splitlines():
             try:
@@ -603,7 +596,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     tools, inputs = Counter(), []
     for e in events:
         if e.get("type") == "assistant":
-            for blk in ((e.get("message") if isinstance(e.get("message"), dict) else {}).get("content") or []):  # a permission_denied event carries a string
+            for blk in ((e.get("message") if isinstance(e.get("message"), dict) else {}).get("content") or []):
                 if blk.get("type") == "tool_use":
                     tools[blk.get("name")] += 1
                     inputs.append({"name": blk.get("name"), "input": blk.get("input")})
@@ -615,20 +608,19 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
                   "mcp_connected": {s["name"] for s in init.get("mcp_servers") or []} == {"cadtwin-rigid"}
                   and all(s.get("status") == "connected" for s in init.get("mcp_servers") or []),
                   "no_skills": not init.get("skills"), "model": init.get("model") == MODEL_ID_OVERRIDE.get(model, MODELS[model])}
-    if cx is not None:  # Codex prints no tool list or model; these are what its events can show
+    if cx is not None:
         items = cx["items"]
         checks = {"thread_started": bool(cx["thread_id"]), "same_thread": (cx["thread_id"] == sid) if resume else True,
                   **({"mcp_used": any(k.startswith("mcp__cadtwin-rigid__") for k in items)} if needs_server(tg) else {}),
                   "no_subagents_or_web": not any(k in items for k in ("collab_tool_call", *(() if web_on(md, tg) else ("web_search",)))),
                   "no_turn_errors": not cx["errors"]}
-    # path audit: attempts outside the model folder, and whether one reached anything (then the run is contaminated)
     pa = audit_stream(stream, md)
     hits = [f for f in pa["flagged"] if f["outcome"] == "reached"] + pa["results_showing_reference"]
     if pa["contaminated"]:
         write_json(L / "CONTAMINATED.json", {"round": rnd, "tag": tg, "time": now(), "reached": hits[:20],
                                               "note": "the session reached material outside its folder; start over with --restart"})
     limit = any(e.get("type") == "rate_limit_event" and (e.get("rate_limit_info") or {}).get("status") == "rejected"
-                and not (e["rate_limit_info"].get("isUsingOverage") or e["rate_limit_info"].get("overageInUse"))  # went on, on overage
+                and not (e["rate_limit_info"].get("isUsingOverage") or e["rate_limit_info"].get("overageInUse"))
                 for e in events) or any("hit your session limit" in str(r.get("result", "")).lower() for r in results) \
         or bool(meta.get("usage_stop"))
     prev = L / f"{prev_tag or f'round{rnd - 1}'}_run.json"
@@ -641,18 +633,18 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
                      "features_off": list(CX.FEATURES_OFF), "agents": "off", "web_search": "live" if web_on(md, tg) else "disabled", "skills": "off",
                      "user_config": "ignored", "rules": "ignored", "agents_md": "off"}
         result = {"num_turns": cx["turns"], "subtype": "error" if cx["errors"] else "success",
-                  "total_cost_usd": None, "round_cost_usd": None,  # Codex on a ChatGPT plan reports tokens only
+                  "total_cost_usd": None, "round_cost_usd": None,
                   "usage": cx["usage"], "errors": cx["errors"]}
     else:
         isolation = {"restricted": True, "rules": isolation_rules(md), "web": WEB_TOOLS if web_on(md, tg) else []}
         result = {"num_turns": sum(r.get("num_turns") or 0 for r in results), "subtype": results[-1].get("subtype") if results else None,
-                  "total_cost_usd": total,  # cumulative over resumed sessions (Claude Code); this round = the difference
+                  "total_cost_usd": total,
                   "round_cost_usd": round(total - prev_cost, 4) if total is not None else None,
                   "usage": {k: sum(((r.get("usage") or {}).get(k) or 0) for r in results)
                             for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")}}
     web = [{"search": (x["input"] or {}).get("query")} if x["name"] == "WebSearch" else {"page": (x["input"] or {}).get("url")}
            for x in inputs if x["name"] in WEB_TOOLS and isinstance(x["input"], dict)]
-    web += [{"file": u} for x in inputs if isinstance(x["input"], dict)  # PDFs saved with tools/fetch.py
+    web += [{"file": u} for x in inputs if isinstance(x["input"], dict)
             for u in re.findall(r"fetch\.py[\"']?\s+[\"']?(https?://[^\s\"']+)", str(x["input"].get("command") or ""))]
     if web:
         write_json(L / f"{tg}_web.json", web)
@@ -663,11 +655,11 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
                 (["contaminated_outside_paths"] if pa["contaminated"] else []) + (["usage_limit"] if limit else []) +
                 (["timed_out"] if timed_out else []) + (["interrupted"] if interrupted else []))
     write_json(L / f"{tg}_run.json", meta)
-    if cx is not None:  # this session's tokens and API-price cost from the Codex rollout (api_cost.py)
+    if cx is not None:
         try:
             AC.add_to_run(L / f"{tg}_run.json")
             meta = read_json(L / f"{tg}_run.json")
-        except Exception as e:  # the cost is bookkeeping; it never stops the interview
+        except Exception as e:
             log(f"API cost not computed: {e}", show=False)
     u = meta["result"].get("usage_round") or (cx or {}).get("usage") or {}
     cost = (f"this round cost ${meta['result']['round_cost_usd']}" if harness == "claude"
@@ -682,7 +674,6 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     return meta
 
 
-# ---- builds (run by this tool, not by the agent; no time limit of the session) ----
 BUILD_CODE = ("import json,sys; from cadtwin.rigid.build import run_job\n"
               "try:\n r=run_job({'inventory_path':sys.argv[1],'contract_path':sys.argv[2],'output_dir':sys.argv[3],'review':True},"
               " lambda m: None); print(json.dumps({'ok':True}))\n"
@@ -806,8 +797,6 @@ def _build(md: Path, contract: Path, out: Path, label: str, log: Log, extras: di
     except json.JSONDecodeError:
         r = {}
     ok = r.get("ok") is True
-    # rigid_build writes the package and then reports failed checks (e.g. a functional space blocked) as an error:
-    # the package and its review page exist, report.json lists the failures. That is a result, not a failed build.
     written = (out / "contract" / "report.json").exists()
     failed = re.findall(r"'([^']+)'", (re.search(r"checks failed: \[(.*?)\]", r.get("error", "")) or [None, ""])[1]) \
         if not ok and written else []
@@ -933,7 +922,7 @@ def reuse_review_build(md: Path, contract: Path, out: Path, log: Log, seats: Pat
         used = read_json(src / "report.json")["provenance"]["inputs"]
         if not (rec.get("ok") is True and rec["contract_sha256"] == sha256(contract) == used["contract"]["sha256"]
                 and Path(rec["inventory"]) == inv and used["inventory"]["sha256"] == sha256(inv)
-                and (used.get("seats") or {}).get("sha256") == (sha256(seats) if seats else None)):  # a package built without these seats is not taken
+                and (used.get("seats") or {}).get("sha256") == (sha256(seats) if seats else None)):
             return None
         files = read_json(src / "manifest.json")["files"]
         if not files or any(sha256(src / f["path"]) != f["sha256"] for f in files if f["path"] != "manifest.json"):
@@ -966,7 +955,7 @@ def final_build(md: Path, log: Log) -> bool:
     tmp = W / "final_build"
     if tmp.exists():
         shutil.move(str(tmp), str(W / f"final_build_failed_{datetime.now():%Y%m%dT%H%M%S}"))
-    AF.couple(md, log)  # the contract carries what the CAD record decides before it is built for good
+    AF.couple(md, log)
     shutil.copy2(W / "contract.json", W / "contract_final.json")
     seats = AF.seats_file(md)
     rec = reuse_review_build(md, W / "contract_final.json", tmp, log, seats) \
@@ -986,8 +975,8 @@ def final_build(md: Path, log: Log) -> bool:
             shutil.copytree(src, res / extra, dirs_exist_ok=True)
         elif src.exists():
             shutil.copy2(src, res / extra)
-    xr = AF.xrecord(md)  # extra rounds x1..x3
-    ms = AF.measure_record(md)  # measurement rounds m1, m2 ...
+    xr = AF.xrecord(md)
+    ms = AF.measure_record(md)
     for k in SEQ + tuple(x["round"] for x in xr) + tuple(m["round"] for m in ms):
         a = md / f"round{k}" / "applied.json"
         if a.exists():
@@ -1002,7 +991,7 @@ def final_build(md: Path, log: Log) -> bool:
     if not cad["inventory_matches_base"]:
         log(f"Note: the build inventory is not the inventory of {cad['base']} (logs\\build_result.json).")
     never = None
-    if ready_dirs(md):  # questions over the limit that no questionnaire showed: still open
+    if ready_dirs(md):
         last = md / f"round{AF.last_shown(md)}" / "deferred.json"
         if last.exists():
             never = {"file": str(last.relative_to(md)), "count": len(read_json(last).get("deferred") or [])}
@@ -1011,7 +1000,7 @@ def final_build(md: Path, log: Log) -> bool:
                 "(result\\never_asked.json).")
     AF.review_record(md)
     AF.open_values(md)
-    corr = AF.correction_record(md)  # correction rounds after the simulation check
+    corr = AF.correction_record(md)
     write_json(res / "DONE", {"time": now(), "contract_sha256": sha256(res / "contract.json"), "build": rec,
                               "cad": cad, **({"never_asked": never} if never else {}),
                               **({"extra_rounds": xr} if xr else {}), **({"corrections": corr} if corr else {}),
@@ -1021,7 +1010,6 @@ def final_build(md: Path, log: Log) -> bool:
     return True
 
 
-# ---- steps ----
 def picture_note(md: Path, harness: str) -> str:
     pics = pictures(md)
     if not pics:
@@ -1191,7 +1179,6 @@ def rename_logs(md: Path, tag: str) -> None:
             f.rename(f.with_name(f"{tag}_failed_{stamp}_" + f.name[len(tag) + 1:]))
 
 
-# ---- optional: an order of the models per module (model_order.json next to the tool) ----
 def model_order(mid: str) -> list[str]:
     """{"order": {<module id>: [<model>, ...]}}: a model of that module starts only after the ones before it are done.
     Without the file, or for a module it does not list, there is no order and any model may run."""
@@ -1237,7 +1224,6 @@ class RunLock:
     next session."""
 
     def __init__(self, who: str, lane: str = "", folder: Path | None = None):
-        # lane "" = lane 1, ".2", ".3" ... = the other lanes, ".build1/2" = the build slots
         self.who, self.fh, self.lane, self.dir = who, None, lane, folder or LOCKS
 
     @property
@@ -1299,7 +1285,7 @@ class RunLock:
         self.fh = None
 
 
-HELD: list[RunLock] = []  # locks held for the whole run (the model lock), let go when main ends
+HELD: list[RunLock] = []
 
 
 def main() -> int:
@@ -1325,10 +1311,10 @@ def _main() -> int:
     ap.add_argument("--restart", action="store_true", help="start this model over; the old folder is moved to <module>\\_old\\")
     ap.add_argument("--yes", action="store_true", help="do not ask before --restart")
     ap.add_argument("--out-of-order", action="store_true", help="start this model before the ones before it in model_order.json")
-    ap.add_argument("--test-model-id", help=argparse.SUPPRESS)  # fixture test of the tool only (a cheap model), never an interview
+    ap.add_argument("--test-model-id", help=argparse.SUPPRESS)
     ap.add_argument("--prepare", action="store_true",
                     help="only the steps that need no person: agent sessions and review pages, no questions")
-    ap.add_argument("--test-tty", action="store_true", help=argparse.SUPPRESS)  # fixture test: piped answers count as a terminal
+    ap.add_argument("--test-tty", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--photo-revise", choices=("yes", "no"),
                     help="a module with a STEP file and photos: revise the CAD from them in round 0 (otherwise the tool asks)")
     ap.add_argument("--answered-by", choices=("user", "claude"), default="user",
@@ -1345,7 +1331,7 @@ def _main() -> int:
                                       "correction round (the old result is kept as result_before_c<k>)")
     ap.add_argument("--measure", help="a finished run: a measure_table.v1 file (values measured from a video or a "
                                       "datasheet) opens a measurement round m<k> through the MCP (old result: result_before_m<k>)")
-    ap.add_argument("--until", choices=("cad",), help=argparse.SUPPRESS)  # run.py: stop when the CAD stage ends
+    ap.add_argument("--until", choices=("cad",), help=argparse.SUPPRESS)
     ap.add_argument("--lane", type=int, choices=range(1, LANES + 1), default=1, metavar=f"1-{LANES}",
                     help="one run at a time in a lane; --lane 2 or 3 runs next to lane 1")
     a = ap.parse_args()
@@ -1361,7 +1347,7 @@ def _main() -> int:
         MODEL_ID_OVERRIDE[a.model] = a.test_model_id
     mdir = find_module(root, a.target)
     if a.test_model_id:
-        FREE_GB = 6.0  # the fixture is tiny
+        FREE_GB = 6.0
     md = mdir / a.model
     deviation = None
     if a.prepare:
@@ -1382,14 +1368,13 @@ def _main() -> int:
                              f"  To start out of order add --out-of-order (it is recorded in logs\\order_deviation.json).")
         deviation = {"time": now(), "order": order, "not_done_before": blockers}
     mlock = RunLock(f"{mdir.name} {a.model} lane {a.lane}", f".{mdir.name}.{a.model}", LOCKS / ".model_locks")
-    if not mlock.take():  # one run of a model at a time over windows and lanes
+    if not mlock.take():
         raise SystemExit(f"Another run is in progress for {mdir.name} / {a.model} (another window or lane): {mlock.holder()}\n"
                          "  Run the same command again after it ends.")
     HELD.append(mlock)
     interactive = console(sys.stdin) or bool(sys.stdin and a.test_tty and a.test_model_id)
     lock = RunLock(f"{mdir.name} {a.model}", lane(a.lane))
     who = f"{mdir.name} / {a.model}"
-    # answers first, without the lock: the person answers in this window while another module may run in another one
     st0 = state(md) if md.exists() else "new"
     if st0.startswith("answer") and not (a.restart or a.retry) and interactive:
         k = st0[6:]
@@ -1402,7 +1387,6 @@ def _main() -> int:
             if not ASK.ask_round(md, k, who):
                 return 0
             lock.take(wait=True)
-    # the photo question of a module: asked before round 0 starts, outside the lock
     photo = photo_answers(mdir, a, interactive) if a.restart or st0 == "new" or (st0 == "failed0" and a.retry) else None
     if not lock.held and not lock.take():
         raise SystemExit(f"Another run is in progress (only one at a time in lane {a.lane}): {lock.holder()}\n  Run the same command again after it ends. "

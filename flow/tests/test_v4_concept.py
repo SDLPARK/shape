@@ -89,7 +89,6 @@ def first(d):
     return d["checks"][0]["status"], d["checks"][0]["reason"]
 
 
-# ---- an old design (v3): nothing changes but what the checker now adds
 d3 = design(v4=False)
 r3 = d3["process"]["rows"]
 check("v3 is still read: the same rows as before (one per operation and sample), no loop, no time; the checker adds the default "
@@ -102,7 +101,6 @@ check("v3 is still read: the same rows as before (one per operation and sample),
       and not any("repeat" in c["reason"] or "state a time" in c["reason"] for c in d3["checks"])
       and "wait (s)" not in CT.system(d3) and "Fixed duration" not in CT.description(d3, d3["modules"][0]), (first(d3), len(r3), d3["totals"]))
 
-# ---- times and repeats
 d4 = design()
 r4, lp = d4["process"]["rows"], {x["id"]: x for x in d4["process"]["loops"]}
 check("v4: an operation carries its seconds and its wait into its rows; a repeat is played the rounds the design expects (1 when it names "
@@ -170,7 +168,6 @@ check("stage 1 writes the times and the repeats into the description of the modu
       and "at most 4 rounds, 2 expected; if it is still not met the batch stops as failed" in s4
       and "Stated times of one normal batch: 1380 s of fixed durations and waits, 2820 s with every repeat at its limit." in s4, t1[-1500:])
 
-# ---- the clearance, and an item with what stands on it
 st = d4["process"]["seats"]
 check("stage 1: a seat on whose item another item stands at some moment of the batch carries the height of both and what stands there; "
       "a seat the item only stands on alone does not",
@@ -211,7 +208,6 @@ check("the placing allowance: how far off an item may be when it is put into a p
       and "placing_mm is a number of mm above 0" in (wrong(lambda d: d["clearances"].update(placing_mm=0)) or "")
       and first(design(lambda d: d["clearances"].update(placing_mm=0.5)))[0] == "pass", CT.description(d5, d5["modules"][0])[-600:])
 
-# ---- components that come with the robot asset of a module
 home = TMP / "concept"
 rb = home / "reference" / "robots" / "r1"
 (rb / "m").mkdir(parents=True)
@@ -265,7 +261,6 @@ check("stage 1 tells stage 2 which components come with the robot: they are not 
       "C01 (arm) comes with it (the arm itself): no part of the CAD is drawn for it. C02 (gripper) comes with it (its tool Grip 1): no part of the CAD is drawn for it." in ta
       and "- C02 gripper:  [existing, part of r1, not drawn]" in ta and "- C03 base plate:  [make]" in ta, ta[:900])
 
-# ---- stage 2: the explanation against the times and the repeats, and the components of the asset
 CC = importlib.util.spec_from_file_location("check_cad", FLOW.REPO / "2_cad" / "check_cad.py")
 cc = importlib.util.module_from_spec(CC)
 CC.loader.exec_module(cc)
@@ -313,11 +308,11 @@ cad = TMP / "cad"
 cad.mkdir()
 doc = TDocStd_Document(TCollection_ExtendedString("t"))
 shapes = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
-BOXES = {"base": (0, 0, 0, 200, 100, 10),      # both items stand on it
-         "guard": (30, 30, 66, 40, 40, 5),     # stays 1 mm over the lid on the first jar
-         "slide": (66, 40, 20, 20, 20, 20),    # moves; 1 mm beside the first jar
-         "plate": (40, 40, 61, 20, 20, 3),     # stays in the room of the lid
-         "post": (166, 40, 10, 10, 20, 30)}    # stays 1 mm beside the second jar
+BOXES = {"base": (0, 0, 0, 200, 100, 10),
+         "guard": (30, 30, 66, 40, 40, 5),
+         "slide": (66, 40, 20, 20, 20, 20),
+         "plate": (40, 40, 61, 20, 20, 3),
+         "post": (166, 40, 10, 10, 20, 30)}
 for nm, (x, y, z, w, dp, h) in BOXES.items():
     TDataStd_Name.Set_s(shapes.AddShape(BRepPrimAPI_MakeBox(gp_Pnt(x, y, z), w, dp, h).Shape(), False), TCollection_ExtendedString(nm))
 wr = STEPCAFControl_Writer()
@@ -373,7 +368,6 @@ check("stage 2 check: a seat that states no allowance gets 1 mm, the same number
       and o3["seats_snug"] == [] and "seats_without_fit" not in o3
       and [(x["seat"], x["part"]) for x in fitted([{**s, "fit_mm": 1.5} for s in SEATS])["seats_snug"]] == [("S02", "post")], o1.get("seats_snug"))
 
-# ---- a module that stands outside the space
 def away(d, **more):
     m = d["modules"][1]
     m.pop("place")

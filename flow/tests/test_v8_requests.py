@@ -74,19 +74,17 @@ t = REQ.todos(p)
 check("what was accepted is to be looked at again: a todo of the concept that names the request", len(t) == 1 and t[0]["kind"] == "review"
       and t[0]["stage"] == "concept" and t[0]["module"] is None and t[0]["request"] == "M03:Q01", t)
 
-# ---- one side only: the module that is asked changes its CAD on its own
 traces["M05"]["routes"].append({"connection": "W09", "kind": "air", "name": "door valve tubes"})
 write(cad=["M05"])
 r = state()[0]
 check("the asked module changed alone: still open, and it is said that this alone does not answer it", r["status"] == "open" and r["now"]["of_changed"]
       and not r["now"]["of"] and "on its own" in r["reason"], r)
 
-# ---- the concept alone
 was = copy.deepcopy(design)
 W09["to"]["port"] = "hood cylinder and door cylinder"
 W09["note"] = "two valves, four tubes"
 write()
-(p / REQ.FILE).unlink()  # as if the request were first seen before M05 changed
+(p / REQ.FILE).unlink()
 design_now, design["connections"][0] = copy.deepcopy(design), was["connections"][0]
 write()
 state()
@@ -99,7 +97,6 @@ check("the connection of the concept changed and the asked module did not: open,
       r["status"] == "open" and r["now"] == {"concept": True, "of": False, "from": True, "of_changed": False} and r["answer"] == "W09"
       and out[-1]["redo"] == ["M05"] and REQ.problem(out[-1])["back"] == ("cad", "M05") and REQ.todos(p)[0]["stage"] == "cad" and REQ.todos(p)[0]["module"] == "M05", (r, out))
 
-# ---- the concept and both modules
 write(cad=["M05"])
 r = state()[0]
 out = [{"id": "S01", "check": "connection_ends", "status": "pass", "connection": "W09", "modules": ["M05", "M03"]}]
@@ -111,7 +108,6 @@ check("the concept, the asked module and the asking module have followed: ready;
 check("a module no request names keeps what it has: its CAD and its record are as they were, and no todo names it",
       RI.sha256(p / "modules" / "M01_x" / "opus" / "M01_revised.step") == m01 and REQ.todos(p) == [] and all("M01" not in str(x.get("modules")) for x in out[1:]))
 
-# ---- a request that needs a new connection; one that cannot be read; one that left its record
 traces["M03"]["requests"] = [Q, {"id": "Q02", "of": "M01", "connection": None, "what": "a 24 V outlet for the door switch", "why": "the switch is new"},
                              {"id": "Q03", "of": "M77", "what": "something"}, {"id": "Q04", "of": "M05", "connection": "W99", "what": "x"}]
 write()

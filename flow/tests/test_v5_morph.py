@@ -117,7 +117,6 @@ def combo(d, i):
     return next(k for k in d["combinations"] if k["id"] == i)
 
 
-# ---- the candidates of each function, and how they stand
 d = design()
 check("chart: a candidate with grounds for every must requirement of its function stands; one that does not meet a must requirement is dropped; one "
       "that does two steps of the request as one needs the person",
@@ -173,7 +172,6 @@ d9 = design(lambda x: x.pop("functions") and x.pop("combinations") and x.pop("se
 check("chart: a design without a chart says that its choices cannot be followed, and has no summary",
       found(d9, "no chart of functions and candidates", "unknown") and "morph" not in d9)
 
-# ---- the combinations
 check("combinations: one whose candidates stand and that was examined on the five points can be designed; one with a dropped candidate cannot; one "
       "with a candidate that changes the request waits for the person",
       [combo(d, i)["state"]["status"] for i in ("K01", "K02", "K03")] == ["feasible", "infeasible", "needs_person"]
@@ -197,7 +195,6 @@ check("combinations: picks name one candidate for every function, of that functi
       "picks names one candidate for every function" in design(lambda x: combo(x, "K01").update(picks={"F01": "F01-A"}))["checks"][0]["reason"]
       and "picks names one candidate" in design(lambda x: combo(x, "K01").update(picks={"F01": "F01-A", "F02": "F01-A"}))["checks"][0]["reason"])
 
-# ---- the comparison and the recommendation
 check("selection: the recommended combination stands, the others have their verdict, and the comparison has no sum",
       found(d, "recommended: K01 (F01: F01-A, F02: F02-A)", "pass") and found(d, "are compared on 2 criteria (bench area, parts to buy)", "pass")
       and (d["morph"]["recommended"], d["morph"]["picks"], d["morph"]["states"], d["morph"]["realized_by"]) == (
@@ -231,11 +228,10 @@ check("selection: a module that names its candidates has its choice in the chart
 check("selection: what the tool writes does not change the mark of the design; another recommendation does",
       CT.core_hash(d) == CT.core_hash(design(folder=TMP)) and CT.core_hash(df) != CT.core_hash(d))
 
-# ---- the order of the work, as the tool records it
 f1 = TMP / "ordered"
 f1.mkdir()
 early = {k: copy.deepcopy(v) for k, v in BASE.items() if k in ("schema", "requirements", "evidence", "unknowns", "functions")}
-bare = [{k: copy.deepcopy(v) for k, v in c.items() if k in ("id", "name", "picks", "checks")} for c in COMBOS]  # as they are before the comparison
+bare = [{k: copy.deepcopy(v) for k, v in c.items() if k in ("id", "name", "picks", "checks")} for c in COMBOS]
 g1 = CT.gate(early, "chart", f1)
 g2 = CT.gate({**early, "combinations": [{**bare[0], "checks": FIVE[:3]}]}, "combine", f1)
 g3 = CT.gate({**early, "combinations": bare}, "combine", f1)
@@ -276,7 +272,6 @@ check("order: the command prints how each candidate stands and what is to do bef
       rc == 1 and "kept         F01-A dry block heater" in out.getvalue() and "to do before going on:" in out.getvalue()
       and "function F01" in out.getvalue().split("to do before going on:")[1], out.getvalue())
 
-# ---- from the chosen candidate to the CAD and to the verification table
 text, page = CT.description(d, d["modules"][0]), CT.system(d)
 check("trace: the description takes the chosen ways to stage 2, to be drawn and not replaced",
       "Chosen way of working" in text and "F01-A, for F01 (bring the content of a tube to 60 C and keep it there): dry block heater. the tube stands in a "
@@ -325,7 +320,6 @@ check("trace: a combination the person took is theirs, and their acceptance of t
       s2["chosen_by"] == "person" and s2["accepted"] == {"by": "person", "time": "t9"} and SY.selection_state(p, d, "c2")["accepted"] is None
       and SY.selection_state(p, df, "c1")["chosen_by"] == "agent", s2)
 
-# ---- concept --select: the person's choice as words for the concept session
 (p / "concept").mkdir()
 CT.write(p / "concept" / "design.json", d)
 w1, c1 = FLOW.select_words(p, types.SimpleNamespace(select=["K03"]))

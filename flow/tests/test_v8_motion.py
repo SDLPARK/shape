@@ -31,9 +31,8 @@ def check(name, cond, extra=""):
     print(("PASS " if cond else "FAIL ") + name + (f"  [{extra}]" if extra and not cond else ""))
 
 
-# ---------------- part 1: the pad faces of the tool hold the item on its axis, from the grip to the set-down ----------------
 ROBOT = json.loads((ROOT / "robots" / "ufactory_xarm6" / "robot.json").read_text(encoding="utf-8"))
-BARE = {k: v for k, v in ROBOT.items() if k != "tools"}  # the same arm, its tool without stated pads: the TCP itself holds
+BARE = {k: v for k, v in ROBOT.items() if k != "tools"}
 GRIPPER = ROBOT["tools"][0]
 arm, bare = ARM.load(ROBOT), ARM.load(BARE)
 check("tool: the middle of the pad faces comes from the tool's entry in the list (room_mm.pads), behind the TCP along the tool axis; a tool that "
@@ -53,9 +52,9 @@ for side in (False, True):
     for turn in (0, 30, 135, 270):
         G = ARM._hand(turn, 0.045, side, arm["pad"])
         T = ARM._down(np.eye(4), [0.3, -0.1, 0.2], turn, side, arm["pad"])
-        lean = ARM._lean(np.eye(4), G, [0.4, 0.0, 0.3], 0.06, math.radians(turn), math.radians(120))  # turned as for a pour
+        lean = ARM._lean(np.eye(4), G, [0.4, 0.0, 0.3], 0.06, math.radians(turn), math.radians(120))
         off[(side, turn)] = [pad_in_item(X, G, arm["pad"]) for X in (T, lean)]
-        off[(side, turn)].append((T @ G)[:3, 3] - [0.3, -0.1, 0.2 - 0.045])  # the item stands under the grasp point
+        off[(side, turn)].append((T @ G)[:3, 3] - [0.3, -0.1, 0.2 - 0.045])
 check("frames: in a grip from above and in one from the side, at every turn, the middle of the pad faces is on the item's axis at the height "
       "it is gripped, the same when the item is carried and when it is turned for a pour, and the item stands where the grasp point says",
       all(np.hypot(*v[0][:2]) < 1e-9 and np.hypot(*v[1][:2]) < 1e-9 and np.abs(v[2]).max() < 1e-9 for v in off.values())
@@ -85,8 +84,8 @@ def carried(model, move):
     end = P1["tcp"] @ rel
     u = np.array([math.cos(math.radians(mv["turn_deg"])), math.sin(math.radians(mv["turn_deg"])), 0.0])
     v, wide = np.cross([0, 0, 1.0], u), ARM.grip_value(model, min(move["size_m"][:-1]) + 0.02)
-    X = np.vstack([(lo + (hi - lo) * corners) @ P[ln][:3, :3].T + P[ln][:3, 3] for P in (P0, at_time(model, got, h["t0"], wide))  # closed on the item,
-                   for ln in LINKS for lo, hi in BOXES.get(ln, [])]) - (item0[:3, 3] + [0, 0, g])                                 # and as wide as it comes down
+    X = np.vstack([(lo + (hi - lo) * corners) @ P[ln][:3, :3].T + P[ln][:3, 3] for P in (P0, at_time(model, got, h["t0"], wide))
+                   for ln in LINKS for lo, hi in BOXES.get(ln, [])]) - (item0[:3, 3] + [0, 0, g])
     out = {"pad": (np.linalg.inv(item0) @ P0["tcp"] @ [0, 0, -model["pad"], 1])[:3] - [0, 0, g], "end": end[:3, 3] - np.array(move["to"]),
            "upright": float(end[2, 2]), "past": float((X @ u).max()) * 1000, "back": float(-(X @ u).min()) * 1000, "low": float(-X[:, 2].min()) * 1000,
            "wide": float(np.abs(X @ v).max()) * 2000, "got": got, "hold": h, "rel": rel, "turn": mv["turn_deg"]}
@@ -126,7 +125,6 @@ check("room: what the concept keeps free beside an item held from the side holds
       and C.side_room({**GRIPPER, "room_mm": {k: v for k, v in GRIPPER["room_mm"].items() if k != "pads"}}, {"shape": "cylinder", "size_mm": [30, 60]})["past"] == 4
       and old["past"] <= 4, ({k: round(side_[k], 1) for k in ("past", "back", "low", "wide")}, room))
 
-# the grip from above: the pad middle at the grasp point too (the first vial of job 779 turned in the fingers: the pads held its top edge)
 CAP = {"item": "I02.1", "shape": "cylinder", "size_m": [0.026, 0.013], "from": [0.35, 0.10, 0.02], "to": [0.30, -0.20, 0.05], "grip": "top"}
 cap, top_bare = carried(arm, CAP), carried(bare, {**VESSEL, "grip": "top"})
 room_top, room_cap = (C.tool_room(GRIPPER, {"shape": "cylinder", "size_mm": s}) for s in ([30, 60], [26, 13]))
@@ -164,7 +162,6 @@ check("runner: the pads the simulator gives the fingers are those of the tool, a
       and abs(s_old["grips"][0]["off_axis_mm"] - 15) < 0.5 and any("off the item's axis" in w for w in s_old["problems"]),
       (s_side["grips"], s_side["problems"], s_old["grips"], s_old["problems"]))
 
-# ---------------- part 2: the actions a hand-over needs from the module that owns the seat ----------------
 MODS = [{"id": "M01", "name": "station", "needs_cad": True, "seats": [{"id": "S01", "item": "I01"}, {"id": "S02", "item": "I01"}]},
         {"id": "M02", "name": "arm", "asset": {"robot": "ufactory_xarm6", "at": {"x": 0.0, "y": 0.0, "z": 0.0}}, "seats": [{"id": "S09", "item": "I01"}]}]
 
@@ -186,7 +183,6 @@ check("contract: open, transfer, close, work, open, retrieve: the module that ow
       and [(h["id"], h["after"], h["before"]) for h in hb] == [("O02", None, "O04"), ("O06", "O04", None)]
       and [h["id"] for h in FLOW.handovers_of(d_whole, "M02")] == [] and FLOW.handovers_of({"modules": MODS, "operations": [WHOLE[3]]}, "M01") == [], (hw, hb))
 
-# stage 1: a clamp beside the seat, a cover over it and the holder the seat lies in, all of them parts that move
 PLACED = {"modules": [{"id": "M01", "components": [
     {"id": "C01", "name": "holder", "shape": "box", "size_mm": [80, 80, 40], "at": {"x": 0.40, "y": 0.10, "z": 0.0}, "motion": "shake"},
     {"id": "C02", "name": "clamp jaw", "shape": "box", "size_mm": [10, 30, 30], "at": {"x": 0.40, "y": 0.135, "z": 0.04}, "motion": "clamp"},
@@ -209,7 +205,6 @@ check("stage 1: the planner says for every row which moving parts it took as mov
       and C.unfreed({"operations": [*WHOLE, op(7, "act", module="M01", motions=["cover slide", "hood slide"])]}, ways) == {}
       and len(C.unfreed({"operations": [*WHOLE, op(7, "act", module="M09", motions=["cover slide", "hood slide"])]}, ways)) == 2, (got["rows"], got["away"]))
 
-# the system level: a body in the arm's way that only a joint of its own module moves (the joints of a model as the replay holds them)
 MODEL = {"joints": {"clamp_rod": {"name": "clamp release", "type": "prismatic", "parent": "base", "child": "clamp_rod"},
                     "vial_clamp": {"name": "vial clamp", "type": "prismatic", "parent": "table", "child": "vial_clamp"},
                     "pin": {"name": "pin slide", "type": "prismatic", "parent": "table", "child": "pin"},
@@ -217,7 +212,7 @@ MODEL = {"joints": {"clamp_rod": {"name": "clamp release", "type": "prismatic", 
                     "pad": {"name": "pad mount", "type": "fixed", "parent": "vial_clamp", "child": "pad"}}}
 KNOWN = {"clamp release": {"actuated": True}, "vial clamp": {"actuated": True, "mimic": {"joint": "clamp release", "multiplier": 0.39}},
          "pin slide": {"actuated": False}}
-LOOSE = [{"joint": "clamp release", "to": 0.0155, "start_s": 0.0}, {"joint": "clamp release", "to": 0.0, "after": 0}]  # steps that name no operation
+LOOSE = [{"joint": "clamp release", "to": 0.0155, "start_s": 0.0}, {"joint": "clamp release", "to": 0.0, "after": 0}]
 BOUND = [{"joint": "clamp release", "to": 0.0155, "operation": "O01"}, {"joint": "clamp release", "to": 0.0, "operation": "O03"}]
 g_loose, g_bound = SY.gives_way(MODEL, KNOWN, LOOSE, "vial_clamp"), SY.gives_way(MODEL, KNOWN, BOUND, "pad")
 g_pin, g_rod = SY.gives_way(MODEL, KNOWN, BOUND, "pin"), SY.gives_way(MODEL, KNOWN, BOUND, "clamp_rod")
@@ -237,7 +232,6 @@ check("system: of a body in the way of another module's operation the replay say
       and "the batch moves in O01, O03" in w_bound and "must come before O14" in w_bound
       and "moves by contact only" in w_pin and "not supported" in w_pin, (g_loose, g_bound, g_pin, g_rod, w_loose))
 
-# ---------------- part 3: a value `sim --set` cannot change is refused with the way that can, and is no decision ----------------
 import tempfile  # noqa: E402
 
 AF, RI = FLOW.AF, FLOW.RI
@@ -250,7 +244,7 @@ RI.write_json(table, {"schema": AF.MEASURE_SCHEMA, "module": "M01_clamp", "reope
                       "answers": [{"rule": "actuated", "joints": ["pin slide"], "answer": "passive", "text": "", "answered_by": "person"}]})
 
 
-def asked(code, args, env):  # the questionnaire asks about the drive of the joints together: no question is about one joint alone
+def asked(code, args, env):
     for part in ("kinematics", "dynamics"):
         RI.write_json(Path(args[2]) / f"{part}.json", {"questions": [{"id": "D01", "rule": "actuated", "targets": ["pin slide", "lid"]}] if part == "dynamics" else []})
     return {"files": []}
@@ -270,7 +264,6 @@ check("set: whether a joint is driven is not a value `sim --set` changes; the co
       and "sim <module> --reply" in said and AF.measurements(md) == [] and not (md / "roundm1").exists()
       and len(list((md / "work").glob("roundm1_not_applied_*"))) == 1, said)
 
-# ---------------- the CAD check: a motion that only steps without an operation move, where others hand items over ----------------
 spec = importlib.util.spec_from_file_location("check_cad", ROOT / "2_cad" / "check_cad.py")
 CC = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(CC)

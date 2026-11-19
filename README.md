@@ -100,7 +100,7 @@ The same steps run from the command line. Each command runs until user input is 
 
 Projects can also start at later stages. `new <project> --description FILE` starts at stage 2 with a single module, `--step FILE` starts at stage 3 with existing CAD, and `--photos A.jpg B.jpg` generates CAD for an existing device from photographs. Decisions made during unattended runs (`--by NAME`) are recorded separately and are not counted as human review.
 
-See [flow/README.md](flow/README.md) for commands, project structure and file formats; [2_cad/README.md](2_cad/README.md) for Python-based CAD generation; and [CADTwin MCP](https://github.com/SDLPARK/cadtwin-mcp), included as `3_sim/`, for simulation asset generation.
+See [flow/README.md](flow/README.md) for commands, project structure and file formats, and [CADTwin MCP](https://github.com/SDLPARK/cadtwin-mcp), included as `3_sim/`, for simulation asset generation.
 
 ## Repository Layout
 

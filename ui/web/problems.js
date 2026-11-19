@@ -1,8 +1,3 @@
-/* SDLForma UI: the problems the verification found (system/verification.json `problems`), each followed back through the
- * design: from the requirement over the function, the way taken, the module, what it needs, the operation, the joint, the
- * body and the part, to the item. For each: which stage to go back to and why, the fix recommended as words the person can
- * change, and other ways. Sending is one command of the flow at that stage, marked with the key of the problem.
- * The same list form shows how a requirement is carried out (links.json): by function, by structure and by behaviour. */
 (function () {
   "use strict";
   const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S;
@@ -17,16 +12,13 @@
   const sentFor = (p) => { const now = (((A.stage("system") || {}).problems || {}).sent || {})[p.key]; return now && now.length ? now : p.sent || []; };
   const place = (x) => (x && x.stage ? (x.name || STAGE[x.stage] || x.stage) + (x.module ? " of " + x.module : "") : "");
   const few = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
-  // words with `commands` in them: the commands in the letters of code
   const rich = (text) => String(text || "").split("`").map((part, i) => (i % 2 ? h("code", { text: part }) : part));
-  // a command of the flow as words: "cad M02 --proceed" → "accept the CAD of M02"
   function said(command) {
     const w = String(command).split(/\s+/), mod = w.filter((x) => /^M\d+$/.test(x))[0], of = mod ? " of " + mod : "", go = w.indexOf("--proceed") >= 0;
     return w[0] === "concept" ? (go ? "accept the concept" : "the concept is made again") : w[0] === "cad" ? (go ? "accept the CAD" + of : "the CAD" + of + " is made again")
       : w[0] === "sim" ? "the model" + of + " is built again" : w[0] === "system" ? "the system is made again" : w[0] === "isaac" ? "the Isaac Sim run" : command;
   }
 
-  // Where a link of the chain is in the views. `module` is the module the chain passed last: parts and bodies are counted inside it.
   function follow(x, module, opts) {
     opts = opts || {};
     const go = (view, mod, query) => { S.query = query || {}; A.go(view, mod || null, true); };
@@ -47,7 +39,6 @@
   const leads = (x, module) => ["requirement", "function", "candidate", "module", "step", "operation", "row", "check"].indexOf(x.kind) >= 0
     || (["need", "part", "body", "joint", "cadsteps"].indexOf(x.kind) >= 0 && !!(x.module || module));
 
-  // The rows of a chain as a list. o: tree (the rows say how far in they stand: `depth`), opts (the places of the view)
   function chain(rows, o) {
     o = o || {};
     let module = null;
@@ -55,12 +46,12 @@
     const one = (x) => {
       if (x.kind === "module") module = x.id;
       const at = x.module || module, can = leads(x, at), indent = o.tree && x.depth ? "margin-left:" + x.depth * 14 + "px" : null;
-      if (x.kind === "more") { // the rest of a long run of rows, shown when asked for
+      if (x.kind === "more") {
         const li = h("li", { class: "more", style: indent }, h("button", { class: "chip", type: "button", text: "+ " + x.label,
           onclick: (e) => { e.stopPropagation(); x.rows.map(one).forEach((n) => list.insertBefore(n, li)); li.remove(); } }));
         return li;
       }
-      if (x.kind === "rows") return h("li", { class: "link", style: indent }, h("span", { class: "sub kind", text: KIND.rows }), // the rows of the replay that play it
+      if (x.kind === "rows") return h("li", { class: "link", style: indent }, h("span", { class: "sub kind", text: KIND.rows }),
         x.rows.map((r) => h("button", { class: "chip id rowchip " + (r.state === "collides" ? "bad" : r.state === "missing" ? "lost" : ""), type: "button", text: String(r.n),
           title: A.join([r.sample != null ? "sample " + r.sample : "", { shown: "shown", collides: "runs into something", missing: "not shown" }[r.state] || r.state, r.why, r.check]),
           onclick: (e) => { e.stopPropagation(); follow({ kind: "row", id: r.n }, null, o.opts); } })));
@@ -73,7 +64,6 @@
     return list;
   }
 
-  // links.json, one requirement: its three chains as rows. function → way taken; module → what it needs → part (with its body); step → operation → joint, CAD steps, replay rows
   function linkRows(L) {
     const fn = [], st = [], bh = [], count = { needs: 0, parts: 0, operations: 0, rows: 0 };
     (L.function || []).forEach((f) => {
@@ -114,7 +104,6 @@
     return { function: fn, structure: st, behaviour: bh, count: count };
   }
 
-  // The problems that go back to one stage (and module): a line each, with the way to the Problems tab. Shown at that stage.
   function hint(list, stage, module) {
     const mine = (list || []).filter((p) => p.back_to && p.back_to.stage === stage && (!module || !p.back_to.module || p.back_to.module === module));
     if (!mine.length) return null;
@@ -124,10 +113,9 @@
         h("span", { class: "text clamp", text: p.reason || "", title: p.reason || null }), sentFor(p).length ? A.chip("fix sent", "stale") : null)));
   }
 
-  // opts: toRequirement(id), toRow(n), toCheck(id) (places of this view), onOpen(problem | null) (what the view lights up), problem (a key or an id that starts open)
   function pane(opts) {
     opts = opts || {};
-    const node = h("div", { class: "probs" }), words = {}, all = {}; // words: what the person wrote for a problem, by its key; all: the long lists that were opened
+    const node = h("div", { class: "probs" }), words = {}, all = {};
     let list = null, open = opts.problem || null;
     const shown = () => (list || []).filter((p) => idOf(p) === open || p.id === open)[0] || null;
     function send(p, text) {
@@ -135,7 +123,6 @@
       A.confirmThen((f.paid === false ? "This is applied at once, without an agent session: " : "This starts an agent session: ") + place(f) + " takes these words as its change.",
         "Send", () => A.run(f.stage, f.module || null, extra).then((ok) => { if (ok) { delete words[idOf(p)]; draw(); } }));
     }
-    // a run of ids as chips, the first ones shown and the rest on request
     function chips(p, name, ids, max, click, title) {
       if (!(ids || []).length) return null;
       const k = idOf(p) + name, cut = all[k] || ids.length <= max + 1 ? ids.length : max;

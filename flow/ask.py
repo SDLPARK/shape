@@ -36,7 +36,6 @@ CTX_TEXT = {"model": "whole model", "leaves": "part count", "leaf_names": "part 
           "bbox_size_m": "size", "count": "how many", "names": "names", "type": "joint type", "parent": "parent body",
           "child": "child body", "children": "child bodies", "axis": "axis (STEP frame)", "origin_m": "point on the axis (m)",
           "origins_m": "point on the axis (m)", "bodies": "bodies"}
-# the question's unit -> {unit typed after a number: factor}
 CONV = {"m": {"m": 1.0, "mm": 1e-3, "cm": 1e-2},
         "rad": {"rad": 1.0, "deg": math.pi / 180, "°": math.pi / 180},
         "kg": {"kg": 1.0, "g": 1e-3},
@@ -107,9 +106,8 @@ def targets(q: dict) -> list:
     return list(q.get("targets") or ([q["target"]] if q.get("target") else []))
 
 
-# ---------------- showing a question ----------------
 def context_rows(ctx: dict) -> list[tuple[str, str]]:
-    if not isinstance(ctx, dict):  # an agent question may give its context as a list: show item by item
+    if not isinstance(ctx, dict):
         rows = []
         for i, val in enumerate(ctx if isinstance(ctx, list) else [ctx], 1):
             rows.append((f"item {i}", "" if isinstance(val, dict) else fmt(val)))
@@ -187,7 +185,6 @@ def show(q: dict, n: int, total: int, part: str) -> None:
             print("  " + " " * lw + more)
 
 
-# ---------------- reading an answer ----------------
 def numbers(raw: str, unit: str | None, n: int, names: list[str]) -> tuple[list[float], bool]:
     s = raw.replace("−", "-").replace("~", " ").replace("–", " ")
     units = [u.strip() for u in (unit or "").split(",")] if unit else [""]
@@ -207,7 +204,7 @@ def numbers(raw: str, unit: str | None, n: int, names: list[str]) -> tuple[list[
         what = f"{n} numbers ({', '.join(names)})" if n > 1 else "one number"
         raise ValueError(f"{what} needed; got {len(vals)}.")
     if n > 1 and used[-1] and not any(used[:-1]) and len(set(units)) == 1:
-        used = [used[-1]] * n  # "0 200 mm": the unit after the last number counts for all
+        used = [used[-1]] * n
     out, converted = [], False
     for v, u, want in zip(vals, used, units, strict=False):
         if u and u != want:
@@ -285,7 +282,6 @@ def doubt(q: dict, value) -> str | None:
     return None
 
 
-# ---------------- the round ----------------
 class Round:
     def __init__(self, md: Path, k: int):
         self.md, self.k = md, k
@@ -294,8 +290,6 @@ class Round:
         self.docs = {p: json.loads(f.read_text(encoding="utf-8")) for p, f in self.files.items()}
         self.items = [(p, q) for p in PARTS for q in self.docs[p].get("questions") or []]
         self.logf = md / "logs" / f"terminal_round{k}.jsonl"
-        # a sub-round reuses what is unchanged: dynamics questions the person left empty in an earlier interview of this
-        # model, asked again with the same words, stay empty here (run_interview writes carried_skips.json)
         cf = self.rd / "carried_skips.json"
         self.carried = set(json.loads(cf.read_text(encoding="utf-8")).get("ids") or []) if cf.exists() else set()
 

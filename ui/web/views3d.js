@@ -1,14 +1,8 @@
-/* SDLForma UI: the CAD and System views.
- * CAD: the modules in the space with the robot arm, wires and hoses; in one module, how it works (its motions can be
- * tried), the parts with where each comes from, and cautions at their places.
- * System: the scene of all modules and the workflow as a replay; what was checked at which level; the question whether
- * to test the assets in Isaac Sim. */
 (function () {
   "use strict";
   const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S, THREE = window.THREE;
   const dataOf = (review) => review.replace(/review\.html$/, "review_data.js");
-  const beforeOf = (review) => review.replace(/review\/review\.html$/, "review_before/review_data.js"); // the CAD before its last fix
-  // The last small fix of a module (logs/chat_round0.jsonl): what the person picked, and the agent's line for each item.
+  const beforeOf = (review) => review.replace(/review\/review\.html$/, "review_before/review_data.js");
   const lastFix = (trace) => A.readText(trace.replace(/work\/trace\.json$/, "logs/chat_round0.jsonl")).then((text) => {
     const rows = text.split(/\r?\n/).filter(Boolean).map((line) => { try { return JSON.parse(line); } catch (e) { return {}; } });
     const at = rows.map((r) => String(r.tag || "").indexOf("chat0fix") === 0).lastIndexOf(true);
@@ -22,7 +16,6 @@
   };
   const no3d = () => h("div", { class: "empty", text: "three.js was not found: start the UI with --assets <folder of three.min.js>." });
   const hex = (kind) => parseInt((A.KINDS[kind] || "#6b7280").slice(1), 16);
-  // where the model of a part comes from: the word shown, and what it means
   const MODEL = { official: ["maker's CAD", "The maker's own CAD, used under its licence."],
     generated: ["drawn from data", "An unofficial simplified model, drawn from the published dimensions."],
     library: ["CAD library", "A model of the reference CAD library."], designed: ["designed here", "A part designed for this module."] };
@@ -40,21 +33,17 @@
     const query = new URLSearchParams(S.query).toString();
     history.replaceState(null, "", "#/" + [S.name, S.view, S.module].filter(Boolean).join("/") + (query ? "?" + query : ""));
   }
-  // The sources of a project by id: those of the concept (E01) and those stage 2 added in a module's trace (M02-E01).
   function sourcesOf(design, traces) {
     const out = {};
     ((design || {}).evidence || []).forEach((e) => { out[e.id] = e; });
     Object.keys(traces || {}).forEach((k) => ((traces[k] || {}).evidence || []).forEach((e) => { out[e.id] = e; }));
     return out;
   }
-  function sourceChip(sources, id) { // a source: its id, with its title on hover and its address behind the click
+  function sourceChip(sources, id) {
     const e = sources[id];
     return e && e.url ? h("a", { class: "chip id", href: e.url, target: "_blank", rel: "noopener", text: id, title: A.join([e.title, e.read ? "read: " + e.read : ""]),
       onclick: (ev) => ev.stopPropagation() }) : A.chip(id, "id", { title: e ? e.title : "not in the list of sources" });
   }
-  // The motions of a trace that the view can try. One that turns freely has no range: one turn stands in for it.
-  // lead: the motion it moves together with (`with`), which then stands for both in the list.
-  // A slide needs no point: its axis is then shown through the middle of what it moves.
   function motionsIn(trace) {
     const box = {};
     ((trace || {}).parts || []).forEach((p) => { box[p.id] = p.box_m; });
@@ -67,9 +56,6 @@
     const leads = (m) => all.some((o) => o !== m && o.name === m.with && !o.with);
     return all.map((m) => Object.assign({}, m, { lead: leads(m) ? m.with : null, point_m: m.point_m || middle(m) }, m.range ? {} : { range: [0, 2 * Math.PI], free: true }));
   }
-  // The CAD of a module for the stage. With the meshes of its parts (work/parts_data.js) each part is a body; without them the
-  // bodies of the page stay and a box stands in for each part that a motion moves. The motions of `explain` become joints:
-  // a motion inside another (its parts are among the other's) hangs on it.
   function cadData(review, trace, meshes) {
     const motions = motionsIn(trace);
     const byId = {}, hung = {}, whole = !!(meshes && meshes.length);
@@ -95,13 +81,12 @@
         name = "~" + p.name;
         bodies.push({ name: name, geometry: g, standin: true, only: moved[id].map((m) => m.name).concat(moved[id].map((m) => m.lead).filter(Boolean)) });
       }
-      if (hung[name]) return; // parts of one name share a mesh: it hangs on the first
+      if (hung[name]) return;
       hung[name] = true;
       joints.push({ name: "@" + id, type: "fixed", parent: "@" + inner.name, child: name });
     });
     return { bodies: bodies, joints: joints, whole: whole };
   }
-  // One motion as a slider with a play button. set(value) moves it in the view; the returned node has .show(value).
   function motionControl(m, value, set) {
     const deg = m.unit === "rad", k = deg ? 180 / Math.PI : 1000, lo = m.range[0], hi = m.range[1];
     const word = (v) => (v * k).toFixed(deg ? 0 : 1) + (deg ? "°" : " mm");
@@ -114,7 +99,6 @@
     read.textContent = word(parseFloat(slider.value));
     return node;
   }
-  // Plays one joint through its range and back (a joint without limits: one turn). stage.onFrame is taken.
   function player(stage) {
     let run = null;
     stage.onFrame = (now) => {
@@ -135,7 +119,6 @@
   U.helpers = { dataOf: dataOf, titleOf: titleOf, no3d: no3d, showVideo: showVideo, setHash: setHash, sourcesOf: sourcesOf, sourceChip: sourceChip,
     motionControl: motionControl, player: player };
 
-  // ================= CAD =================
   A.views.cad = function (host) {
     host.className = "cols v-cad";
     const mods = A.modules();
@@ -143,14 +126,13 @@
     const loaded = sig();
     let design = null, scene = null, stage3d = null, play = null, tab = "requirements", sel = {}, sources = {}, nearby = false;
     let active = S.module && A.moduleOf(S.module) ? S.module : null;
-    let M = null, otab = !active && S.query.tab === "requirements" ? "requirements" : "modules"; // the requirements of the project; the tab of the space
-    // the requirements over the whole space: a picked one lights up the parts of every module that carry it
+    let M = null, otab = !active && S.query.tab === "requirements" ? "requirements" : "modules";
     const reqs = U.reqs.pane({ mode: "cad", edit: true, picked: !active ? S.query.req || null : null, onPick: (r) => litAll(r),
       toModule: (q) => { setActive(q.module); if (q.id && (traces[q.module] || {}).parts) { tab = "requirements"; choose({ requirement: q.id }); } } });
     const traces = {}, texts = {}, checks = {}, fixes = {}, fixlogs = {}, picks = {}, had = {}, whole = {}, slides = {}, pdfs = {};
     const show = { labels: S.query.labels !== "0", routes: S.query.routes !== "0" };
-    const hidden = {}; // the parts the person took out of the view, by module: {part name: true} (parts of one name share a mesh)
-    let spots = {}; // the seats of the design by id // picks: what the person ticked for a fix; had: a CAD before the last fix
+    const hidden = {};
+    let spots = {};
     const crumbs = h("div", { class: "crumbs" }), tools = h("div", { class: "row" }), view = h("div"), caption = h("div", { class: "caption3d" });
     const left = h("section", { class: "box" }, h("header", {}, crumbs, h("span", { class: "grow" }), tools), h("div", { class: "body", style: "display:flex;padding:8px" }, view));
     const right = h("section", { class: "box" });
@@ -159,7 +141,6 @@
     const partsOf = (id) => (traces[id] || {}).parts || [];
     const motionsOf = (id) => motionsIn(traces[id]);
     const endName = (e) => (!e ? "" : e.module ? e.module + (e.port ? " " + e.port : "") : A.join([e.part, e.port]).replace(" · ", " "));
-    // The wires and hoses of the whole space: the scene has them in the coordinates of the space; before there is a scene, each module's own
     const spaceRoutes = () => (((scene || {}).routes || []).length ? scene.routes.map((r) => Object.assign({}, r, { key: A.join([r.module, r.id]).replace(" · ", "/"), pose: null }))
       : [].concat.apply([], Object.keys(traces).map((id) => ((traces[id] || {}).routes || []).map((r) => Object.assign({}, r, { key: id + "/" + r.id, module: id, pose: id })))));
     if (!U.available) { view.replaceWith(no3d()); }
@@ -176,7 +157,7 @@
           if (!active) { if (hit) setActive(stage3d.modules[hit.module].owner); return; }
           if (!hit || hit.module !== active) return;
           let part = whole[active] ? partsOf(active).filter((p) => p.name === hit.body)[0] : null;
-          if (!part) { // without a mesh per part: the smallest part whose box holds the point
+          if (!part) {
             const volume = (p) => [0, 1, 2].reduce((s, k) => s * Math.max(p.box_m[1][k] - p.box_m[0][k], 1e-4), 1);
             part = partsOf(active).filter((p) => p.box_m && hit.point.every((v, k) => v >= p.box_m[0][k] - 0.002 && v <= p.box_m[1][k] + 0.002))
               .sort((a, b) => volume(a) - volume(b))[0];
@@ -198,10 +179,10 @@
     };
     const off = (p, id) => !!(hidden[id || active] || {})[p.name];
     const hiddenIn = (id) => Object.keys(hidden[id] || {}).length;
-    function veil() { // the hidden parts of every module leave the view
+    function veil() {
       if (stage3d) stage3d.emphasise({ hide: [].concat.apply([], Object.keys(hidden).map((id) => Object.keys(hidden[id]).map((n) => ({ module: id, body: n })))) });
     }
-    function hide(p, on) { // takes a part out of the view, or puts it back; only the view changes
+    function hide(p, on) {
       const mine = hidden[active] = hidden[active] || {};
       if (on) mine[p.name] = true; else delete mine[p.name];
       veil();
@@ -209,7 +190,7 @@
       mark();
       panel();
     }
-    function showAll(id) { // id: one module, or none for all
+    function showAll(id) {
       Object.keys(hidden).forEach((k) => { if (!id || k === id) delete hidden[k]; });
       veil();
       dress();
@@ -219,13 +200,13 @@
     const hideButton = (p) => (whole[active] ? h("button", { class: "hide" + (off(p) ? " on" : ""), type: "button", text: off(p) ? "+" : "\u2212",
       title: off(p) ? "Show it again" : "Hide it in the view, to see what is behind it", "aria-label": (off(p) ? "Show " : "Hide ") + p.name,
       onclick: (e) => { e.stopPropagation(); hide(p, !off(p)); } }) : null);
-    function litAll(row) { // the parts of every module that carry a requirement, lit in the space
+    function litAll(row) {
       if (!stage3d || active) return;
       const focus = [], told = [], by = {};
       (row ? row.derived : []).forEach((q) => { (by[q.module] = by[q.module] || []).push(q); });
       Object.keys(stage3d.modules).forEach((k) => stage3d.showBoxes(k, []));
       Object.keys(traces).forEach((id) => {
-        const ways = !row ? [] : [].concat.apply([], (row.functions || []).filter((f) => f.chosen).map((f) => // the parts that carry out the candidate taken for its function
+        const ways = !row ? [] : [].concat.apply([], (row.functions || []).filter((f) => f.chosen).map((f) =>
           ((traces[id] || {}).ways || []).filter((w) => w.id === f.chosen.id).map((w) => w.parts || [])));
         const mine = !row ? [] : partsOf(id).filter((p) => (p.requirements || []).indexOf(row.id) >= 0 || [].concat.apply([], ways).indexOf(p.id) >= 0
           || (by[id] || []).some((q) => (q.parts ? q.parts.indexOf(p.id) >= 0 : (p.requirements || []).indexOf(q.id) >= 0)));
@@ -237,7 +218,7 @@
       stage3d.emphasise({ focus: focus.length ? focus : null, tint: row && !focus.length ? row.modules : null });
       caption.textContent = !row ? "" : told.length ? row.id + " \u2192 " + told.join(", ") : row.id + ": no part of a CAD carries it";
     }
-    function lit() { // the parts the selection points at
+    function lit() {
       const t = traces[active] || {}, parts = t.parts || [];
       const named = (list) => parts.filter((p) => (list || []).indexOf(p.id) >= 0 || (list || []).indexOf(p.name) >= 0);
       if (sel.part) return parts.filter((p) => p.id === sel.part);
@@ -258,7 +239,7 @@
       if (sel.motion) return named([].concat.apply([], ((t.explain || {}).motions || []).filter((x) => x.name === sel.motion || x.with === sel.motion).map((x) => x.parts || [])));
       return [];
     }
-    function mark() { // the selection in the 3D view
+    function mark() {
       if (!stage3d || !active) return;
       const parts = lit(), r = sel.route && ((traces[active] || {}).routes || []).filter((x) => x.id === sel.route)[0];
       if (whole[active]) stage3d.emphasise({ focus: parts.length ? parts.map((p) => ({ module: active, body: p.name })) : null });
@@ -268,12 +249,12 @@
       caption.textContent = r ? A.join([r.id + " " + r.kind, endName(r.from) + " → " + endName(r.to)])
         : sel.requirement || sel.way ? (sel.requirement || sel.way) + " → " + (parts.map((p) => p.id).join(", ") || "no part")
           : parts.length > 4 ? parts.length + " parts" : parts.map((p) => p.id + " " + p.name).join(", ");
-      if (sel.part && parts.length === 1 && whole[active]) { // the part picked in the view can be taken out of it right there
+      if (sel.part && parts.length === 1 && whole[active]) {
         caption.appendChild(document.createTextNode(off(parts[0]) ? " (hidden) " : " "));
         caption.appendChild(hideButton(parts[0]));
       }
     }
-    function near(point, reach) { // the view goes to a spot the check names (the module's frame, metres); without one it goes back
+    function near(point, reach) {
       if (!stage3d) return;
       if (point) stage3d.focusOn(point, reach, active);
       else if (nearby) stage3d.frame(active);
@@ -284,16 +265,15 @@
       sel = same ? {} : change;
       if (!sel.motion && !sel.step) move(null);
       near(null);
-      if (was !== (sel.opening || null)) dress(); // the line of the opening comes and goes with it
+      if (was !== (sel.opening || null)) dress();
       mark();
       panel();
     }
-    function toOpening(o) { // a passage that is closed by solid: its part lit, the view near the spot
+    function toOpening(o) {
       tab = "cautions";
       choose({ opening: o.opening });
       if (sel.opening) near(o.at_m, 0.05);
     }
-    // Tries a motion of `explain` in the view: a value sets it, null plays it through its range, no name puts all back.
     function move(name, value) {
       if (!stage3d || !active) return;
       const m = name && motionsOf(active).filter((x) => x.name === name)[0];
@@ -305,19 +285,19 @@
         stage3d.showAxis(m ? { module: active, origin: m.point_m, axis: m.axis } : null);
       }
       if (!m) return;
-      const set = (v) => { // with what moves together with it, at the same share of its range
+      const set = (v) => {
         const k = m.range[1] === m.range[0] ? 0 : (v - m.range[0]) / (m.range[1] - m.range[0]), values = { [m.name]: v };
         motionsOf(active).forEach((o) => { if (o.lead === m.name) values[o.name] = o.range[0] + k * (o.range[1] - o.range[0]); });
         stage3d.setValues(active, values);
         if (slides[m.name] && slides[m.name].isConnected) slides[m.name].show(v);
       };
       const home = Math.min(Math.max(0, m.range[0]), m.range[1]), far = Math.abs(m.range[1] - home) >= Math.abs(m.range[0] - home) ? m.range[1] : m.range[0];
-      if (value === null || value === undefined) play.play(active, m.name, [home, far], m.type === "continuous", set); // from the drawn pose to the far end and back
+      if (value === null || value === undefined) play.play(active, m.name, [home, far], m.type === "continuous", set);
       else set(value);
     }
-    function dress() { // labels, part tags, caution markers and routes for what is shown
+    function dress() {
       if (!stage3d) return;
-      const t = traces[active] || {}, spot = (c) => { // a caution sits at its own point, or in the middle of its part
+      const t = traces[active] || {}, spot = (c) => {
         const p = (t.parts || []).filter((x) => x.id === c.part)[0];
         return c.position_m || (p && p.box_m ? p.box_m[0].map((v, i) => (v + p.box_m[1][i]) / 2) : null);
       };
@@ -325,8 +305,8 @@
       stage3d.setTags(active && show.labels ? (t.parts || []).filter((p) => p.label && p.box_m && !off(p)).map((p) => ({ id: p.id, module: active, text: p.label,
         title: A.join([p.id + " " + p.name, p.function]), position: [(p.box_m[0][0] + p.box_m[1][0]) / 2, (p.box_m[0][1] + p.box_m[1][1]) / 2, p.box_m[1][2]] })) : [],
       (tag) => { tab = "parts"; choose({ part: tag.id }); });
-      const shut = active ? ((checks[active] || {}).openings_blocked || []).filter((o) => o.at_m) : []; // openings the check found closed, at the spot
-      const way = active && sel.opening ? (t.openings || []).filter((o) => o.id === sel.opening && o.from_m && o.to_m) : []; // the line that must be free
+      const shut = active ? ((checks[active] || {}).openings_blocked || []).filter((o) => o.at_m) : [];
+      const way = active && sel.opening ? (t.openings || []).filter((o) => o.id === sel.opening && o.from_m && o.to_m) : [];
       stage3d.setMarkers(active ? (t.cautions || []).map((c) =>
         ({ id: c.id, module: active, position: spot(c), status: c.status, title: c.id + " " + c.problem })).filter((m) => m.position)
         .concat(shut.map((o) => ({ id: o.opening, module: active, position: o.at_m, status: "needs_change", title: o.opening + " is closed here" }))) : [],
@@ -379,14 +359,13 @@
           if (!v) delete S.query.before;
           A.go("cad", active, true);
         } }))));
-      // a waiting CAD can be changed in place: ticked cautions (how is optional) and ticked parts (how is needed)
       const fixable = cad.status === "waiting" && !!trace.parts, mine = picks[active] = picks[active] || {};
       const tick = (key) => h("input", { type: "checkbox", checked: key in mine, title: "Pick it for a fix", onclick: (e) => e.stopPropagation(),
         onchange: (e) => { if (e.target.checked) mine[key] = mine[key] || ""; else delete mine[key]; panel(); } });
       const how = (key, hint) => key in mine ? h("input", { type: "text", class: "how", placeholder: hint, value: mine[key],
         onclick: (e) => e.stopPropagation(), oninput: (e) => { mine[key] = e.target.value; fixState(); } }) : null;
       const fixButton = fixable ? h("button", { onclick: () => {
-        const items = Object.keys(mine).map((k) => !k.indexOf("part:") ? { part: k.slice(5), how: mine[k].trim() } // a caution, a part, or a finding of the CAD check
+        const items = Object.keys(mine).map((k) => !k.indexOf("part:") ? { part: k.slice(5), how: mine[k].trim() }
           : !k.indexOf("check:") ? Object.assign({ check: k.slice(6) }, mine[k].trim() ? { how: mine[k].trim() } : {}) : { caution: k, how: mine[k].trim() });
         A.run("cad", m.id, [], { fix: items }).then((started) => { if (started) { picks[m.id] = {}; panel(); } });
       } }) : null;
@@ -417,12 +396,11 @@
       if (back) right.appendChild(h("div", { class: "hintwrap" }, back));
       const body = h("div", { class: "body" });
       right.appendChild(body);
-      const openReq = {}; // what the CAD leaves open, by the id of what the module needs
+      const openReq = {};
       (trace.unresolved || []).forEach((u) => { openReq[u.requirement] = u.why; });
-      // where a thing the module needs is in the CAD that is there now: parts name it, the CAD leaves it open, or nothing names it
       const found = (id) => (!trace.parts ? null : parts.some((p) => (p.requirements || []).indexOf(id) >= 0) ? "linked" : openReq[id] ? "unresolved" : "not_linked");
-      const states = (id) => U.reqs.needChips(M, id, found(id), openReq[id]); // that, and apart from it the result of each requirement it comes from
-      const described = () => { // the input of stage 2; a line that names a requirement lights up its parts
+      const states = (id) => U.reqs.needChips(M, id, found(id), openReq[id]);
+      const described = () => {
         const known = requiresOf(active).map((r) => r.id);
         return texts[active] ? h("div", {}, texts[active].split(/\r?\n/).map((line) => {
           const id = (line.match(/\bM\d+-R\d+\b/g) || []).filter((x) => known.indexOf(x) >= 0)[0];
@@ -430,11 +408,11 @@
             onclick: id ? () => choose({ requirement: id }) : null }, line || " ", id ? h("span", { class: "states" }, states(id)) : null);
         })) : h("div", { class: "empty", text: m.description ? "" : "This module has no description file." });
       };
-      if (tab === "explain" && ex) { // how the module works, step by step; what moves can be tried in the view
+      if (tab === "explain" && ex) {
         const ms = motionsOf(active), now = stage3d ? (stage3d.modules[active] || { values: {} }).values : {};
-        const told = (ex.motions || []).filter((x) => !ms.some((o) => o.name === x.name)); // not one slide or one turn (an orbit, type other): its note says what it is
-        const drive = (x) => { // the force or torque and the speed of its drive, with where they are from: what stage 3 takes for the joint
-          const d = x.drive, per = x.unit === "rad" ? " deg/s" : " mm/s"; // the trace keeps the speed in the CAD's units
+        const told = (ex.motions || []).filter((x) => !ms.some((o) => o.name === x.name));
+        const drive = (x) => {
+          const d = x.drive, per = x.unit === "rad" ? " deg/s" : " mm/s";
           return d ? h("div", { class: "note sub" }, "Drive: " + (A.join([d.force_n != null ? d.force_n + " N" : "", d.torque_nm != null ? d.torque_nm + " N m" : "", d.speed != null ? d.speed + per : ""]) || "not known") + " ",
             A.basis(d.basis), (d.evidence || []).map(source)) : null;
         };
@@ -463,7 +441,7 @@
             drive(x), x.note ? h("div", { class: "note sub", text: x.note }) : null))));
       } else if (tab === "description" || tab === "explain") {
         body.appendChild(described());
-      } else if (tab === "sources") { // what the CAD rests on (while the CAD is drawn: what was read so far); a click lights up the parts that name it
+      } else if (tab === "sources") {
         const read = pdfs[active] || [], cited = {};
         body.appendChild(h("ul", { class: "list" }, (trace.evidence || []).map((e) => {
           const open = sel.source === e.id, pdf = A.pdfOf(read, e.url);
@@ -476,7 +454,7 @@
               h("div", { class: "note" }, e.url ? h("a", { href: e.url, target: "_blank", rel: "noopener", text: e.url, onclick: (ev) => ev.stopPropagation() }) : null,
                 e.checked ? "  ·  checked " + e.checked : ""), pdf ? A.pdfLine(pdf) : null] : null);
         })));
-        const rest = read.filter((r) => !cited[r.file]); // fetched, yet no source of the trace has its address
+        const rest = read.filter((r) => !cited[r.file]);
         if (rest.length) body.appendChild(h("div", { class: "stack", style: "gap:2px;margin-top:10px" }, h("h2", { text: (trace.evidence || []).length ? "Read as PDF, named by no source" : "Read as PDF so far" }),
           rest.map((r) => h("div", {}, h("div", { class: "one", title: r.url, text: String(r.file).split("/").pop() }), A.pdfLine(r)))));
       } else if (!trace.parts) {
@@ -486,7 +464,7 @@
           m.needs_cad ? A.runButton("cad", m.id, cad.status, "Design the CAD") : null)));
       } else if (tab === "requirements") {
         const open = openReq;
-        const named = {}; // the candidates of the concept by id, with their function
+        const named = {};
         ((design || {}).functions || []).forEach((f) => (f.candidates || []).forEach((c) => { named[c.id] = Object.assign({ of: f }, c); }));
         const ways = trace.ways || [];
         const silent = (check || {}).ways_not_answered || [];
@@ -502,7 +480,7 @@
             h("span", { class: "text", text: ((named[id] || {}).name || "") + ": the record of the CAD does not say which parts carry it out" }))))))));
         body.appendChild(h("ul", { class: "list" }, requiresOf(active).map((r) => {
           const own = parts.filter((p) => (p.requirements || []).indexOf(r.id) >= 0), v = r.verify || {};
-          const from = M ? (r.from || []).map((id) => M.row(id)).filter(Boolean) : []; // the requirements of the concept it comes from
+          const from = M ? (r.from || []).map((id) => M.row(id)).filter(Boolean) : [];
           return h("li", { class: "pick" + (sel.requirement === r.id ? " on" : ""), onclick: () => choose({ requirement: r.id }) },
             h("div", { class: "head req" }, A.chip(r.id, "id"), h("span", { class: "sub num", text: own.length + (own.length === 1 ? " part" : " parts") }),
               h("span", { class: "states" }, states(r.id))),
@@ -521,10 +499,10 @@
                 onclick: (e) => { e.stopPropagation(); S.query = { tab: "requirements", req: p.id }; A.go("concept", null, true); } }),
               U.reqs.linkChip(M, p.link), U.reqs.resultChips(M, p), h("div", { class: "sub", style: "flex-basis:100%", text: p.text })))) : null] : null);
         })));
-        const rest = (trace.unresolved || []).filter((u) => !requiresOf(active).some((r) => r.id === u.requirement)); // named by another id (one of the system)
+        const rest = (trace.unresolved || []).filter((u) => !requiresOf(active).some((r) => r.id === u.requirement));
         if (rest.length) body.appendChild(h("div", { class: "stack", style: "gap:6px;margin-top:10px" }, h("h2", { text: "Not in the CAD yet" }),
           rest.map((u) => h("div", { class: "row", style: "align-items:baseline" }, A.dot("unknown"), A.chip(u.requirement, "id"), h("span", { class: "sub", text: u.why })))));
-      } else if (tab === "parts") { // what each part is, whether it is bought or made, and where its model comes from
+      } else if (tab === "parts") {
         const list = (title, items, word) => items && items.length ? [h("dt", { text: title }), h("dd", {}, A.basis(word), " ", items.join("; "))] : null;
         body.appendChild(h("table", { class: "t" }, h("thead", {}, h("tr", {}, ["", "Part", "From", "Product or method"].map((t) => h("th", { text: t })))),
           h("tbody", {}, parts.map((p) => {
@@ -551,7 +529,7 @@
               (p.requirements || []).map((r) =>
                 h("button", { class: "chip id", text: r, onclick: (e) => { e.stopPropagation(); tab = "requirements"; choose({ requirement: r }); } }))))) : null];
           }))));
-      } else if (tab === "routes") { // wires, hoses and pipes from port to port
+      } else if (tab === "routes") {
         body.appendChild(h("ul", { class: "list" }, routes.map((r) =>
           h("li", { class: "pick" + (sel.route === r.id ? " on" : ""), onclick: () => choose({ route: r.id }) },
             h("div", { class: "head" }, h("i", { class: "swatch", style: "background:" + (A.KINDS[r.kind] || "#6b7280") }), A.chip(r.id, "id"), h("span", { text: r.kind }),
@@ -567,29 +545,29 @@
       } else {
         const note = A.verdictNote(cad.verdict);
         if (note) body.appendChild(note);
-        if (check) { // what the tool found in the CAD; a part name lights the part up
+        if (check) {
           const name = (n) => h("button", { class: "chip" + (sel.names && sel.names.indexOf(n) >= 0 ? " on" : ""), text: n,
             onclick: () => choose({ names: [n] }) });
           const seats = Object.keys(spots).filter((k) => spots[k].module === active).length;
-          const problems = check.problems || [], out = {}; // parts that leave the module's place, by how far
+          const problems = check.problems || [], out = {};
           const far = (by) => (by && typeof by === "object" ? Object.keys(by).map((k) => ({ "-z": "below", "+z": "above" }[k] || k) + " " + by[k] + " mm").join(", ") : by + " mm");
           (check.outside_envelope || []).forEach((o) => { const by = far(o.by_mm || {}); (out[by] = out[by] || []).push(o.part); });
-          const place = (o) => { // a motion at the place the check names: metres or radians on the page, mm or degrees in the CAD
+          const place = (o) => {
             const mo = motionsOf(active).filter((x) => x.name === o.motion)[0], turn = mo && mo.unit === "rad", lo = mo ? mo.range[0] : 0, hi = mo ? mo.range[1] : 0;
             let at = Number(o.at) || 0;
-            if (!mo) return { at: at, text: "at " + at + ((((ex || {}).motions || []).filter((x) => x.name === o.motion)[0] || {}).type === "orbit" ? "° of its circle" : "") }; // a motion the view cannot play
+            if (!mo) return { at: at, text: "at " + at + ((((ex || {}).motions || []).filter((x) => x.name === o.motion)[0] || {}).type === "orbit" ? "° of its circle" : "") };
             const was = mo && mo.cad && Array.isArray(mo.cad.range) && mo.cad.range.length === 2 && mo.cad.range[1] !== mo.cad.range[0] ? mo.cad.range : null;
             if (was) at = lo + (at - was[0]) / (was[1] - was[0]) * (hi - lo);
             else if (mo && (mo.free || at < Math.min(lo, hi) - 1e-9 || at > Math.max(lo, hi) + 1e-9)) at = turn ? at * Math.PI / 180 : at / 1000;
             return { at: at, text: "at " + Math.round(at * (turn ? 180 / Math.PI : 1000)) + (turn ? "\u00b0" : " mm") };
           };
-          const ids = (title, rows, hint, parts, list) => ((rows || []).length ? [h("div", { class: "row wrap", title: hint }, h("span", { class: "sub", text: title }), // with `list`, each can be picked for a fix
+          const ids = (title, rows, hint, parts, list) => ((rows || []).length ? [h("div", { class: "row wrap", title: hint }, h("span", { class: "sub", text: title }),
             rows.map((x) => [list ? pick(key(list, x)) : null, parts && typeof x === "string" ? name(x) : A.chip(typeof x === "string" ? x : x.id || x.name || x.part || JSON.stringify(x), "id")])),
           list ? rows.map((x) => ask(key(list, x), "How to solve it (empty: the agent decides)")) : null] : null);
-          const meets = {}; // parts that meet while a motion runs, by motion and by the place of its range
+          const meets = {};
           (check.motion_overlaps || []).forEach((o) => (meets[o.motion] = meets[o.motion] || []).push(o));
-          const moved = check.motion_checks || [], still = moved.filter((x) => x.status !== "checked"); // which motions the check moved, and which it could not
-          const key = (list, x) => { // a finding as an item of a fix: its list and what the row is about
+          const moved = check.motion_checks || [], still = moved.filter((x) => x.status !== "checked");
+          const key = (list, x) => {
             const id = typeof x === "string" ? x : x.opening || x.requirement || x.motion || x.seat || x.operation || x.part || x.a;
             return id ? "check:" + list + ":" + id : null;
           };
@@ -607,7 +585,7 @@
               scope.length ? null : h("span", { class: "sub", text: check.motion_overlaps ? "drawn pose, and each motion at its ends" : "drawn pose only" })),
             problems.length ? h("ul", { style: "margin:0;padding-left:18px" }, problems.map((t) => h("li", { text: t })))
               : grade("fail") ? null : h("span", { class: "sub", text: "No problem found" + (still.length ? " in what was looked at." : ".") }),
-            crit.length ? h("table", { class: "t tight crit" }, h("tbody", {}, crit.map((c) => h("tr", { class: c.status || "" }, // the criteria of the CAD: what each asks, and what the check found
+            crit.length ? h("table", { class: "t tight crit" }, h("tbody", {}, crit.map((c) => h("tr", { class: c.status || "" },
               h("td", { style: "white-space:nowrap", title: CRIT_SAID[c.status] || null }, h("span", { class: "dot " + (c.status || "") }), " " + (CRIT_WORD[c.status] || c.status || "")),
               h("td", {}, h("b", { text: CRIT[c.id] || c.id || "" }), c.asks ? h("div", { class: "sub", text: c.asks }) : null,
                 c.found && typeof c.found === "object" && Object.keys(c.found).length ? h("div", { class: "num", text: "Found: " + Object.keys(c.found).map((k) => k.replace(/_/g, " ") + " " + c.found[k]).join(" \u00b7 ") }) : null,
@@ -620,17 +598,17 @@
               A.dot(still.length ? "unknown" : "pass"), h("span", { class: "sub", text: (moved.length - still.length) + " of " + moved.length + " motions moved by the check" }),
               still.map((x) => [pick(key("motions_not_checked", x)), h("button", { class: "chip", title: x.why || "not moved", text: x.motion + ": not moved", onclick: () => { tab = "explain"; choose({ motion: x.motion }); } })])) : null,
             still.map((x) => ask(key("motions_not_checked", x), "How to make it checkable (empty: the agent decides)")),
-            check.openings && !(check.openings_blocked || []).length ? h("div", { class: "row wrap" }, A.dot("pass"), // what else the check went through, when nothing was found there
+            check.openings && !(check.openings_blocked || []).length ? h("div", { class: "row wrap" }, A.dot("pass"),
               h("span", { class: "sub", text: check.openings + (check.openings === 1 ? " opening is" : " openings are") + " free along " + (check.openings === 1 ? "its" : "their") + " line" })) : null,
             check.margins && !(check.margins_short || []).length ? h("div", { class: "row wrap" }, A.dot("pass"),
               h("span", { class: "sub", text: check.margins + (check.margins === 1 ? " number reaches" : " numbers reach") + " what the requirement needs (as the trace states them)" })) : null,
-            (check.openings_blocked || []).map((o) => { // a passage the function needs, closed by solid: a click goes to the place
+            (check.openings_blocked || []).map((o) => {
               const op = (trace.openings || []).filter((x) => x.id === o.opening)[0] || {};
               return [h("div", { class: "row wrap" }, pick(key("openings_blocked", o)), A.dot("fail"), h("span", { class: "sub", text: "opening closed" }),
                 h("button", { class: "chip" + (sel.opening === o.opening ? " on" : ""), text: A.join([o.opening, op.what]), title: op.diameter_mm ? op.diameter_mm + " mm across" : "", onclick: () => toOpening(o) }),
                 h("span", { class: "sub", text: "solid in" }), name(partOf(o.part))), ask(key("openings_blocked", o), "How to open it (empty: the agent decides)")];
             }),
-            (check.margins_short || []).map((x) => { // a number of the design against what its requirement needs
+            (check.margins_short || []).map((x) => {
               const k = key("margins_short", x);
               return [h("div", { class: "row wrap", title: "A number the requirement needs, against what the design has" }, pick(k), A.dot("fail"),
                 h("span", { class: "sub", text: "falls short" }), x.requirement ? h("button", { class: "chip id", text: x.requirement, onclick: () => { tab = "requirements"; choose({ requirement: x.requirement }); } }) : null,
@@ -646,7 +624,7 @@
             trace.unresolved.map((u) => ask(key("unresolved_requirements", u), "How to meet it (empty: the agent decides)"))] : null,
             (check.overlaps || []).map((o) => h("div", { class: "row wrap" }, h("span", { class: "sub", text: "overlap" }), name(o.a), name(o.b),
               h("span", { class: "sub num", text: o.volume_mm3 != null ? Number(o.volume_mm3).toFixed(1) + " mm³" : "" }))),
-            Object.keys(meets).map((mo) => { // parts that meet while a motion runs: a click shows them at that place of its range
+            Object.keys(meets).map((mo) => {
               const rows = meets[mo], k = key("motion_overlaps", rows[0]), at = {};
               rows.forEach((o) => { const p = place(o); (at[p.text] = at[p.text] || { p: p, rows: [] }).rows.push(o); });
               const spots = Object.keys(at).map((t) => at[t]);
@@ -663,7 +641,7 @@
               spots.length > 3 ? h("details", { class: "explain", open: sel.motion === mo }, h("summary", { text: "The " + spots.length + " places" }), spots.map(line)) : spots.map(line),
               ask(k, "How to clear it (empty: the agent decides)")];
             }),
-            (check.motion_outside_envelope || []).map((o) => { // a part that leaves the module's place while a motion runs
+            (check.motion_outside_envelope || []).map((o) => {
               const p = place(o);
               return h("div", { class: "row wrap" }, h("span", { class: "sub", text: "leaves its place while moving" }),
                 h("button", { class: "chip" + (sel.motion === o.motion && sel.at === p.at ? " on" : ""), text: o.motion + " " + p.text,
@@ -697,16 +675,15 @@
             seats ? h("div", { class: "sub", text: seats + (seats === 1 ? " seat" : " seats") + ": the items stand on them in cyan and are not part of the CAD." }) : null));
         }
         const fix = fixes[active], log = ((fixlogs[active] || {}).fixes || []).slice().reverse();
-        // every fix: what was picked and how, what came of each item, the check before and after, and what is out of date now
         if (log.length) body.appendChild(h("div", { class: "stack", style: "gap:6px;margin-bottom:10px" }, h("h2", { text: "Fixes " + log.length }), log.map((f, k) => {
           const b = (f.check_before || {}).problems, a = (f.check_after || {}).problems, left = (f.check_after || {}).list || [];
-          const fresh = ((f.check_after || {}).new || []).filter((x) => !/^(box_mm|envelope_mm):/.test(x)); // a size that changed is not a finding
+          const fresh = ((f.check_after || {}).new || []).filter((x) => !/^(box_mm|envelope_mm):/.test(x));
           const state = (x) => ({ resolved: "pass", needs_check: "unknown" }[x] || "fail");
           const word = { sim: "model", system: "scene", cad: "CAD", isaac: "Isaac run" };
           const found = { openings_blocked: "opening closed", margins_short: "falls short", motion_overlaps: "meet while moving", seats_blocked: "in the room of an item",
             operations_without_step: "operation without a step", components_without_part: "concept part without a part", made_parts_simplified: "drawn simplified",
             motions_not_checked: "not moved by the check", unresolved_requirements: "not in the CAD yet", outside_envelope: "outside its place" };
-          const told = (it) => { // an item of a fix: a caution, a part, or a finding of the check ("<its list>:<what it is about>")
+          const told = (it) => {
             const c = String(it.check || ""), cut = c.indexOf(":");
             return it.check ? { id: cut > 0 ? c.slice(cut + 1) : c, kind: cut > 0 ? found[c.slice(0, cut)] || c.slice(0, cut).replace(/_/g, " ") : "CAD check" } : { id: it.caution || it.part, kind: "" };
           };
@@ -726,14 +703,14 @@
             if (!S.query.before) delete S.query.before;
             A.go("cad", active, true);
           } }) : null, (f.stale || []).length && k === 0 ? [h("span", { class: "sub", text: "made from the CAD before it:" }),
-            f.stale.map((s) => { // the record says what was out of date when the fix was made; the project says whether it still is
+            f.stale.map((s) => {
               const now = s === "sim" ? ((A.moduleOf(active) || {}).sim || {}).stale : s === "isaac" ? ((A.stage("system") || {}).isaac || {}).stale : (A.stage(s) || {}).stale;
               return now === false ? h("span", { class: "chip", title: "It was out of date after this fix and has been made again since", text: (word[s] || s) + " made again since" })
                 : h("button", { class: "chip stale", title: "Out of date: it was made from the CAD before this fix", text: (word[s] || s) + " out of date",
                   onclick: () => A.go(s === "system" || s === "isaac" ? "system" : s, s === "sim" ? active : null) });
             })] : null));
         })));
-        else if (fix) body.appendChild(h("details", { style: "margin-bottom:10px" }, // the agent's own words, as written
+        else if (fix) body.appendChild(h("details", { style: "margin-bottom:10px" },
           h("summary", { style: "cursor:pointer;font-weight:600", text: "Last fix · " + fix.items.map((it) => it.caution || it.part).join(", ") }),
           fix.lines.map((t) => h("div", { class: "sub", style: "margin-top:4px", text: t.replace(/\*\*/g, "") }))));
         body.appendChild(cautions.length ? h("ul", { class: "list" }, cautions.map((c) =>
@@ -791,7 +768,7 @@
       M = await U.reqs.load(design).catch(() => null);
       if (M) reqs.set(M);
       panel();
-      const sys = A.stage("system"), placed = {}; // system/scene.json: the poses, the arm its maker provides and the routes between the modules
+      const sys = A.stage("system"), placed = {};
       if (sys.scene) scene = await A.readJson(sys.scene).catch(() => null);
       ((scene || {}).modules || []).forEach((r) => {
         placed[r.id] = r;
@@ -804,7 +781,7 @@
           if (at && r && r.reach_mm) stage3d.addReach([[1, 0, 0, at.x], [0, 1, 0, at.y], [0, 0, 1, at.z || 0], [0, 0, 0, 1]], r.reach_mm / 1000);
         });
       }
-      let x = 0; // without a concept the modules stand in a row
+      let x = 0;
       for (const m of mods) {
         const d = design && (design.modules || []).filter((q) => q.id === m.id)[0], label = m.id + " " + titleOf(m, design);
         const rel = (m.cad && m.cad.review) || (m.sim && m.sim.review);
@@ -819,16 +796,16 @@
           if (rel) {
             if (m.cad && m.cad.review) had[m.id] = await exists(beforeOf(m.cad.review));
             const review = await U.loadReview(A.fileUrl(had[m.id] && S.query.before === "1" && m.id === active ? beforeOf(m.cad.review) : dataOf(rel)));
-            const before = had[m.id] && S.query.before === "1" && m.id === active; // the meshes of the parts are those of the CAD as it is now
+            const before = had[m.id] && S.query.before === "1" && m.id === active;
             const meshes = m.cad && m.cad.parts && !before ? ((await U.loadReview(A.fileUrl(m.cad.parts)).catch(() => ({}))).parts || []).filter((p) => p && p.visual) : review.parts;
             const data = m.cad && m.cad.review && (traces[m.id] || {}).parts ? cadData(review, traces[m.id], meshes) : review;
             whole[m.id] = !!data.whole;
-            const row = placed[m.id]; // the pose of the scene holds only when the scene was made with this module's CAD (it then has its box)
+            const row = placed[m.id];
             const mod = stage3d.addModule(m.id, data, row && row.pose && row.box_m ? { pose: row.pose } : d && d.place ? { place: d.place, size: d.size_m }
               : { place: { x: x, y: 0 } }, label);
             x += mod.local.max.x - mod.local.min.x + 0.08;
           } else if (d && d.place && d.size_m) stage3d.addPlaceholder(m.id, d.size_m, d.place, label);
-          const robot = (placed[m.id] || {}).asset; // the arm its maker provides stands in the CAD views too
+          const robot = (placed[m.id] || {}).asset;
           if (robot && robot.review_data && robot.pose) {
             const arm = await U.loadReview(A.fileUrl(robot.review_data));
             if (!stage3d.renderer) return;
@@ -840,7 +817,7 @@
         stage3d.frame(active && stage3d.modules[active] ? active : null, true);
         panel();
       }
-      if (stage3d && design) { // the items of the concept on their seats: they are not drawn in any CAD
+      if (stage3d && design) {
         const kinds = {}, bad = {};
         (design.items || []).forEach((k) => { kinds[k.id] = k; });
         Object.keys(checks).forEach((id) => ((checks[id] || {}).seats_blocked || []).map((o) => o.seat)
@@ -852,9 +829,8 @@
             { module: s.module, ghost: true, warn: !!(bad[id] || bad[s.seat]) });
         });
       }
-      // a state named in the address: ?tab=, ?req=M01-R02 | ?part=P03 | ?caution=K01 | ?route=W01 | ?step=2 | ?motion=lid_slide&at=0.5 (of its range)
       const q = Object.assign({}, S.query);
-      if (active && q.hide) { // ?hide=P03,P07: parts of the module in view that start hidden
+      if (active && q.hide) {
         const names = String(q.hide).split(",").map((x) => x.trim());
         partsOf(active).forEach((p) => { if (names.indexOf(p.id) >= 0 || names.indexOf(p.name) >= 0) (hidden[active] = hidden[active] || {})[p.name] = true; });
         veil();
@@ -867,7 +843,7 @@
         const mo = q.motion && motionsOf(active).filter((m) => m.name === q.motion)[0];
         if (mo) move(mo.name, mo.range[0] + (mo.range[1] - mo.range[0]) * Math.min(Math.max(parseFloat(q.at === undefined ? 1 : q.at), 0), 1));
       }
-      const shut = active && q.opening ? ((checks[active] || {}).openings_blocked || []).filter((o) => o.opening === q.opening)[0] : null; // ?opening=H01
+      const shut = active && q.opening ? ((checks[active] || {}).openings_blocked || []).filter((o) => o.opening === q.opening)[0] : null;
       if (shut) toOpening(shut);
       if (active && had[active] && q.before === "1") caption.textContent = "Before the last fix";
       A.ready();
@@ -876,19 +852,18 @@
     return {
       update: () => {
         if (sig() === loaded) return U.reqs.load().then((m) => { M = m; design = m.design || design; reqs.set(m); panel(); }).catch(() => panel());
-        if (active) S.query = Object.assign({}, S.query, { tab: tab }); // new files: load again, on the same tab
+        if (active) S.query = Object.assign({}, S.query, { tab: tab });
         A.go("cad", active, true);
       },
       dispose: () => { if (stage3d) stage3d.dispose(); },
     };
   };
 
-  // ================= System =================
   A.views.system = function (host) {
     const st = A.stage("system");
     if (!st.scene || !st.workflow) {
       const need = A.modules().filter((m) => m.needs_cad !== false), have = need.filter((m) => (m.sim || {}).status === "done").length;
-      const ready = have > 0, own = st.assets !== undefined; // a flow that keeps the scene itself: nothing to press
+      const ready = have > 0, own = st.assets !== undefined;
       const box = h("div", { class: "stack", style: "align-items:center" },
         h("p", { text: st.status === "running" ? "Placing the modules and timing the workflow."
           : own && st.scene ? "The scene is a draft: " + have + " of " + need.length + " modules have their simulation model."
@@ -897,7 +872,7 @@
         st.scene ? h("p", { class: "sub" }, "The modules, the arm and the wiring stand in the ", h("a", { href: "#/" + S.name + "/cad", text: "CAD view" }), " already.") : null,
         ready && !own ? A.runButton("system", null, st.status, "Build the scene") : null);
       host.appendChild(h("div", { class: "empty" }, box));
-      if (st.scene) A.readJson(st.scene).then((scene) => { // what the draft already checks: the placed boxes, the motions, the transfers
+      if (st.scene) A.readJson(st.scene).then((scene) => {
         const all = (scene || {}).checks || [], open = all.filter((c) => c.status !== "pass");
         if (!all.length || !box.isConnected) return;
         box.appendChild(h("p", { class: "sub" }, A.dot(open.some((c) => c.status === "fail") ? "fail" : open.length ? "unknown" : "pass"),
@@ -918,14 +893,13 @@
     const left = h("section", { class: "box" }, h("div", { class: "body", style: "display:flex;padding:8px" }, view),
       h("div", { class: "player" }, play, slider, clock));
     let replay = null, t = 0, playing = false, last = 0, at = -1, checks = [], tab = S.query.tab || "workflow", check = S.query.check || null;
-    let wf = {}, pinned = null; // pinned: the row the person picked (a row that takes no time is never the row of a time)
-    let M = null; // the requirements: what came of each after the run, with its evidence
-    // the problems the verification found: each followed back through the design, with the stage to go back to and the fix to send
+    let wf = {}, pinned = null;
+    let M = null;
     const probs = U.problems.pane({ problem: S.query.problem || null,
       toRequirement: (id) => { tab = "requirements"; check = null; reqs.pick(id, true); side(); },
       toRow: (n) => { const i = rowAt(n); tab = "workflow"; check = null; side(); if (i >= 0) toRow(i); },
       toCheck: (id) => { if (checks.some((c) => c.id === id)) { tab = "checks"; check = id; side(); } },
-      onOpen: (p) => { // the body and the module it names, and the first row it was found in
+      onOpen: (p) => {
         if (tab !== "problems" || !replay) return;
         const e = (p || {}).elements || {}, i = ((p || {}).rows || []).length ? rowAt(p.rows[0]) : -1;
         if (i >= 0) toRow(i);
@@ -935,12 +909,12 @@
       toProblem: (p) => { tab = "problems"; check = null; side(); probs.open(U.problems.idOf(p)); },
       toRow: (n) => { const i = rowAt(n); if (i >= 0) toRow(i); },
       onPick: (r) => { if (tab === "requirements") stage3d.emphasise({ bad: null, items: null, focus: null, warn: null, tint: r ? r.modules : null }); },
-      toEvidence: (e, row) => { // a check of the scene, or the rows of the replay, are on this page
+      toEvidence: (e, row) => {
         if (e.stage === "system" && checks.some((c) => c.id === e.check)) { tab = "checks"; check = e.check; side(); }
         else if (e.stage === "system") { tab = "workflow"; check = null; side(); }
         else U.reqs.toEvidence(e, row);
       },
-      head: (m) => { // whether the system serves what the person wants is the person's judgement: who accepted the stages
+      head: (m) => {
         const v = (m.record || {}).validation, s = (m.record || {}).selection;
         const by = (x) => (x === "agent" ? "the agent" : x === "person" ? "the person" : x + " in the person's place");
         return v || s ? h("div", { class: "note valid" }, v ? [A.dot(v.validated ? "pass" : "unknown"), h("b", { text: " Validation: " }), v.validated ? "accepted by a person" : "not judged by a person",
@@ -951,8 +925,7 @@
           A.chip(s.accepted ? "accepted by " + by(s.accepted.by) : "not accepted by a person yet", s.accepted && s.accepted.by === "person" ? "" : "stale"),
           s.remaining ? A.chip(s.remaining + " left to confirm", "stale") : null) : null) : null;
       } });
-    let clearance = null; // scene.clearance_mm: the room a passing body must leave to an item
-    // another run of the same assets (system --scenario): the address names it, project.json says where its workflow is
+    let clearance = null;
     const runs = st.scenarios || [], run = runs.filter((x) => x.tag === S.query.scenario)[0] || null;
     const LEVEL = { kinematic: ["motion only", "Paths, poses and shapes. No force, torque, friction or weight was looked at."],
       dynamic: ["with force and weight", "Run with contact, gravity, friction and the drives of the joints."] };
@@ -963,25 +936,22 @@
     host.appendChild(right);
     const stage3d = new U.Stage3D(view, Object.assign(A.stageOptions(), { samples: true }));
     view.appendChild(caption);
-    const arms = {}; // robot module -> the name of its arm on the stage
+    const arms = {};
     const fmt = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
-    // a check that looked at nothing has not passed, whatever it says
     const told = (c) => (c.checked === 0 && c.status === "pass" ? "unknown" : c.status);
     const rank = (c) => ["fail", "unknown"].indexOf(told(c)) + 1 || 3;
-    // how far a check looked: the word shown, and what it means
     const SCOPE = { record: ["written down", "Only that it is written in the files was looked at; nothing was measured or moved."],
       static: ["shapes at rest", "The shapes as they are drawn; nothing moves."],
       poses: ["some poses", "Each motion at a few places of its range, not all the way through."],
       path: ["planned path", "The way of the arm as it was planned, against the shapes."],
       physics: ["physics run", "Run in the simulator, with contact and gravity."] };
     const scopeChip = (c) => (c.scope ? A.chip((SCOPE[c.scope] || [c.scope])[0], "scope " + c.scope, { title: (SCOPE[c.scope] || [])[1] || null }) : null);
-    // What the Isaac run did at each level: a motion that was only played says nothing of force or weight.
     function ranAt() {
       const slot = h("div");
       if (isaac && /\.json$/i.test(isaac.report || "")) A.readJson(isaac.report).then((r) => {
         const kinds = ["ran", "failed", "skipped"], by = {};
         kinds.forEach((k) => (r[k] || []).forEach((x) => { const L = x.level || ""; (by[L] = by[L] || { ran: [], failed: [], skipped: [] })[k].push(x); }));
-        if (!Object.keys(by).some(Boolean)) return; // a report from before the levels
+        if (!Object.keys(by).some(Boolean)) return;
         const names = Object.keys(by).sort((a, b) => (a === "kinematic" ? -1 : b === "kinematic" ? 1 : a.localeCompare(b)));
         slot.appendChild(h("table", { class: "t tight scopes" }, h("tbody", {}, names.map((L) => h("tr", { title: (LEVEL[L] || [])[1] || null },
           h("td", {}, A.chip(L ? L + " · " + ((LEVEL[L] || [""])[0] || L) : "no level", "scope")),
@@ -995,13 +965,12 @@
       }).catch(() => {});
       return slot;
     }
-    // The assets, and the question that comes once they are made: test them in Isaac Sim or take them as they are.
     function assets() {
       const s = isaac ? isaac.status || "idle" : null, made = st.status === "done", wait = A.busy();
       const yes = (text, cls) => h("button", { class: cls || "", text: text, disabled: wait, onclick: () => A.run("isaac", null, ["--yes"]) });
       const film = isaac && isaac.video ? [h("button", { class: "primary", text: "Play the recording", onclick: () => showVideo(isaac.video, isaac.note) }),
         h("a", { href: A.fileUrl(isaac.video), download: "", text: "Download the video" })] : null;
-      const rows = !isaac ? [st.video ? h("div", { class: "row" }, h("button", { text: "Isaac Sim video", onclick: () => showVideo(st.video) })) : null] // a project from before the question
+      const rows = !isaac ? [st.video ? h("div", { class: "row" }, h("button", { text: "Isaac Sim video", onclick: () => showVideo(st.video) })) : null]
         : s === "running" ? [h("div", { class: "row" }, h("span", { class: "spin" }), h("b", { text: "Isaac Sim is running the assets." }))]
           : s === "done" ? [h("div", { class: "row wrap" }, A.dot("pass"), h("b", { text: "Tested in Isaac Sim" }), A.staleChip(isaac), h("span", { class: "grow" }),
             isaac.report ? h("a", { href: A.fileUrl(isaac.report), target: "_blank", rel: "noopener", text: "report" }) : null),
@@ -1016,7 +985,7 @@
                     h("div", { class: "row" }, h("span", { class: "grow sub", text: A.waitNote() }),
                       h("button", { text: "No, assets only", disabled: wait, onclick: () => A.run("isaac", null, ["--no"]) }), yes("Yes, test", "primary"))]
                     : [h("p", { class: "sub", text: "The Isaac Sim test is offered once every asset is made." })];
-      const todo = A.todoFor("system"); // failed checks come before the question
+      const todo = A.todoFor("system");
       return h("section", { class: "box isaac" }, h("div", { class: "body stack", style: "gap:8px" }, A.verdictNote(st.verdict),
         todo && todo.kind === "checks" ? h("div", { class: "stack", style: "gap:4px" }, h("div", { class: "row", style: "align-items:baseline" }, A.dot("fail"), h("span", { text: todo.text })),
           (todo.failed || []).length > 8 ? h("div", {}, h("button", { class: "chip", type: "button", text: "Show the " + todo.failed.length + " checks", onclick: () => { tab = "checks"; check = null; side(); } }))
@@ -1026,13 +995,11 @@
           h("span", { class: "grow sub", text: st.assets ? "Packages of all modules, the scene and the workflow." : "The assets are bundled once every package is made." }),
           st.assets ? h("a", { class: "button", href: A.fileUrl(st.assets), download: "", text: "Download the assets (.zip)" }) : null) : null));
     }
-    // What was checked, at which level. A recording shows motion; it does not show that the experiment gives its result.
     function band(design, cads, records, said) {
       const conds = [].concat.apply([], ((design || {}).modules || []).map((m) => ((m.method || {}).conditions || []).concat((m.method || {}).quality || [])));
       const count = (b) => conds.filter((c) => c.basis === b).length, cited = ((design || {}).evidence || []).length;
       const problems = cads.reduce((s, c) => s + ((c || {}).problems || []).length, 0), bad = checks.filter((c) => told(c) === "fail").length;
       const dark = checks.filter((c) => told(c) === "unknown").length, gaps = (wf.missing || []).length;
-      // who answered the questions of the review: a proposal that went in without a look is not a person's review
       const tallies = records.map((r) => A.tally(r)), answers = tallies.reduce((n, T) => n + T.rows.length, 0);
       const byPerson = tallies.reduce((n, T) => n + T.set.length + T.looked.length, 0), names = A.standIns(said, "sim", null, "submit");
       const s = isaac ? isaac.status : st.video ? "done" : "idle";
@@ -1051,7 +1018,7 @@
       levels.textContent = "";
       cells.forEach(([name, state, text]) => levels.appendChild(h("div", { class: "level" }, h("h2", {}, A.dot(state), name), h("p", { text: text }))));
     }
-    function versions() { // which request, concept, CAD and model each result was made from
+    function versions() {
       const P = S.P, row = (name, x, id) => x && x.version ? h("tr", {}, h("td", { text: name }), h("td", { class: "mono", text: A.short(x.version) }),
         h("td", { class: "sub", text: Object.keys(x.from || {}).map((k) => k + " " + A.short(x.from[k])).join(", ") }),
         h("td", {}, x.stale ? A.staleChip(x, id) : h("span", { class: "sub", text: "current" }))) : null;
@@ -1060,9 +1027,8 @@
         row("Concept", A.stage("concept")), A.modules().map((m) => [row(m.id + " CAD", m.cad, m.id), row(m.id + " model", m.sim, m.id)]),
         row("Scene", st), row("Isaac Sim run", isaac)));
     }
-    // The right pane: the steps, the checks of scene.json (the placed boxes against the space and each other), or the versions.
-    function rowAt(n) { return replay ? replay.steps.map((s) => String(s.n)).indexOf(String(n)) : -1; } // a row by the number written on it
-    function toRow(i, time) { // the replay at a row (and a time inside it), the row marked
+    function rowAt(n) { return replay ? replay.steps.map((s) => String(s.n)).indexOf(String(n)) : -1; }
+    function toRow(i, time) {
       const s = replay.steps[i];
       setPlaying(false);
       pinned = i;
@@ -1070,7 +1036,6 @@
       at = -1;
       show();
     }
-    // A check at its place: the time and the row it names, the body it points at in red, its item in red, the rest see-through, seen from near.
     function look(c) {
       const sel = (c && c.select) || null;
       stage3d.setMarkers(c && c.at_m ? [{ id: c.id, position: c.at_m, status: told(c) === "fail" ? "needs_change" : "", title: c.id + " " + c.reason }] : []);
@@ -1078,14 +1043,14 @@
       if (!sel && !c.at_m) return stage3d.emphasise(Object.assign({ bad: null, items: null, focus: null }, told(c) === "fail" ? { warn: c.modules, tint: null } : { warn: null, tint: c.modules }));
       const i = sel && sel.row != null ? rowAt(sel.row) : -1;
       if (sel && (i >= 0 || typeof sel.t === "number")) toRow(i >= 0 ? i : replay.stepAt(sel.t), typeof sel.t === "number" ? sel.t : undefined);
-      const arm = sel && sel.item && (!sel.module || arms[sel.module]) && Object.keys(arms).map((k) => arms[k])[0]; // the arm stays solid where it carries the item
-      stage3d.emphasise({ warn: null, tint: null, items: sel && sel.item ? [sel.item] : null, mark: told(c), // red only for a check that failed
+      const arm = sel && sel.item && (!sel.module || arms[sel.module]) && Object.keys(arms).map((k) => arms[k])[0];
+      stage3d.emphasise({ warn: null, tint: null, items: sel && sel.item ? [sel.item] : null, mark: told(c),
         bad: sel && sel.module ? [{ module: sel.module, body: sel.body || null }].concat(arms[sel.module] && arms[sel.module] !== sel.module ? [{ module: arms[sel.module], body: sel.body || null }] : []) : null,
         focus: arm ? [{ module: arm, body: null }] : null });
       if (c.at_m) stage3d.focusOn(c.at_m, 0.22);
       else if (sel && sel.module && stage3d.modules[sel.module]) stage3d.frame(sel.module);
     }
-    function gaps() { // what the replay does not show, and where each item is when the batch ends
+    function gaps() {
       const by = {}, order = [];
       (wf.missing || []).forEach((m) => {
         const i = rowAt(m.row), s = replay.steps[i] || {}, key = (m.operation || m.row) + "|" + (m.why || "");
@@ -1107,11 +1072,11 @@
               e.ok && e.at && e.at !== e.wanted ? h("span", { class: "sub", text: "wanted " + e.wanted }) : null))))] : null);
     }
     function side() {
-      host.classList.toggle("wide", tab === "problems"); // a problem is read as a chain with words to send: the side takes more room
+      host.classList.toggle("wide", tab === "problems");
       const bad = checks.filter((c) => told(c) === "fail"), picked = checks.filter((c) => c.id === check)[0];
       const lost = (wf.missing || []).length, off = (wf.end_state || []).filter((e) => !e.ok).length;
       tabs.textContent = "";
-      const rq = M ? M.rows : [], has = (k) => rq.some((r) => r.result === k); // the requirements: one that fails, one that is not settled, or all pass
+      const rq = M ? M.rows : [], has = (k) => rq.some((r) => r.result === k);
       [["workflow", "Workflow"], lost || (wf.end_state || []).length ? ["gaps", lost ? "Not shown " + lost : "End state"] : null, ["checks", "Checks"],
         M && M.problems ? ["problems", "Problems" + (M.problems.length ? " " + M.problems.length : "")] : null,
         rq.length ? ["requirements", "Requirements"] : null,
@@ -1127,9 +1092,9 @@
           : checks.some((c) => c.check === "transfer") ? "The placed boxes, and for each transfer the motion of the arm; each line says what was checked."
             : "Boxes only: reach and motion are not checked." }),
         run && wf.checks ? h("div", { class: "row", style: "gap:6px" }, A.chip("run " + run.tag), h("span", { class: "sub", text: "The checks of this run, not of the run as expected." })) : null,
-        (() => { // at which level the checks looked: motion only, or with force and weight
+        (() => {
           const lv = checks.map((c) => c.level).filter((x, i, all) => x && all.indexOf(x) === i), one = lv.length === 1 ? LEVEL[lv[0]] || [lv[0], ""] : null;
-          const note = (wf.verification || {}).note, vals = (wf.verification || {}).values || {}; // values: per module, how many physical values are from where
+          const note = (wf.verification || {}).note, vals = (wf.verification || {}).values || {};
           const mods = Object.keys(vals).filter((k) => Object.keys(vals[k] || {}).some((b) => vals[k][b]));
           return lv.length || clearance != null ? h("div", { class: "sub" }, h("span", { title: one ? one[1] : null, text: A.join([one ? "Level: " + lv[0] + " (" + one[0] + ")" : lv.length ? "Levels: " + lv.join(", ") : "",
             clearance != null ? "a passing body must leave " + clearance + " mm to an item" : ""]) }),
@@ -1138,7 +1103,7 @@
                 h("table", { class: "t tight" }, h("tbody", {}, mods.map((k) => h("tr", {}, h("td", {}, A.chip(k, "id")),
                   h("td", {}, ["assumed", "calculated", "estimate", "source"].filter((b) => vals[k][b]).map((b) => [A.basis(b), " " + vals[k][b] + "  "]))))))] : null) : null) : null;
         })(),
-        scopes.length ? h("table", { class: "t tight scopes" }, h("tbody", {}, scopes.map((k) => { // what was looked at how far, and how it went
+        scopes.length ? h("table", { class: "t tight scopes" }, h("tbody", {}, scopes.map((k) => {
           const mine = checks.filter((c) => c.scope === k), n = (s) => mine.filter((c) => told(c) === s).length;
           return h("tr", { title: SCOPE[k][1] }, h("td", {}, A.chip(SCOPE[k][0], "scope " + k)), h("td", { class: "num" }, n("pass") ? [A.dot("pass"), " " + n("pass")] : ""),
             h("td", { class: "num" }, n("fail") ? [A.dot("fail"), " " + n("fail")] : ""), h("td", { class: "num sub" }, n("unknown") ? [A.dot("unknown"), " " + n("unknown") + " not told"] : ""));
@@ -1146,7 +1111,7 @@
         h("ul", { class: "list" }, checks.slice().sort((a, b) => rank(a) - rank(b)).map((c) =>
           h("li", { class: "pick" + (check === c.id ? " on" : ""), onclick: () => { check = check === c.id ? null : c.id; if (!check) stage3d.frame(null); side(); } },
             h("div", { class: "head" }, A.dot(told(c)), A.chip(c.id, "id"), h("span", { text: String(c.check).replace(/_/g, " ") }), scopeChip(c),
-              c.level && checks.some((x) => x.level && x.level !== c.level) ? A.chip(c.level, "scope", { title: (LEVEL[c.level] || [])[1] || null }) : null, // only where the levels differ
+              c.level && checks.some((x) => x.level && x.level !== c.level) ? A.chip(c.level, "scope", { title: (LEVEL[c.level] || [])[1] || null }) : null,
               h("span", { class: "grow" }), (c.modules || []).map((id) => A.chip(id, "id"))),
             h("div", { class: "note" + (check === c.id ? "" : " one"), text: c.reason }),
             c.checked != null && (check === c.id || c.checked === 0) ? h("div", { class: "note" + (c.checked === 0 ? " bad" : ""),
@@ -1165,7 +1130,7 @@
       slider.value = String(t);
       clock.textContent = fmt(t) + " / " + fmt(replay.total);
       const i = pinned !== null ? pinned : replay.stepAt(t), step = replay.steps[i], lost = !!step && step.state === "missing";
-      const held = replay.heldAt(t).filter((c) => !(c.by && c.by.set)).map((c) => c.item + " held by " + who(c.by)).join(", "); // what holds an item now
+      const held = replay.heldAt(t).filter((c) => !(c.by && c.by.set)).map((c) => c.item + " held by " + who(c.by)).join(", ");
       caption.textContent = step ? (step.label ? step.label + ": " : step.n + ". ") + step.text + (step.kind === "transfer" && step.from_seat && step.to_seat ? "  ·  " + step.from_seat + " → " + step.to_seat : "")
         + (held ? "  ·  " + held : "") + (carried ? "  ·  " + carried : "") + (step.meets ? "  ·  meets " + step.meets : "")
         + (lost ? "  ·  not shown" + (step.why ? ": " + step.why : "") : "") : "";
@@ -1175,7 +1140,7 @@
       if (!check && !(tab === "requirements" && reqs.row()) && !(tab === "problems" && probs.shown())) stage3d.emphasise({ tint: step && !lost ? step.module : null });
       steps.querySelectorAll("li[data-i]").forEach((li) => li.classList.toggle("on", li.dataset.i === String(i)));
       const row = steps.querySelector('li[data-i="' + i + '"]');
-      if (row && row.parentNode.parentNode.tagName === "DETAILS" && (playing || pinned !== null)) row.parentNode.parentNode.open = true; // the group of the row opens
+      if (row && row.parentNode.parentNode.tagName === "DETAILS" && (playing || pinned !== null)) row.parentNode.parentNode.open = true;
       if (row && playing) row.scrollIntoView({ block: "nearest" });
     }
     function setPlaying(on) {
@@ -1207,19 +1172,19 @@
           Promise.all(A.modules().filter((m) => (m.sim || {}).record).map((m) => A.readJson(m.sim.record).catch(() => null))), A.decisions()])
           .then(([cads, records, said]) => band(design, cads, records, said));
         stage3d.setSpace(scene.space);
-        stage3d.options.samples = !(scene.items || []).length; // with items in the scene, cyan is theirs alone
-        const lost = []; // modules whose model cannot be read (it is being made again): the rest is shown without them
+        stage3d.options.samples = !(scene.items || []).length;
+        const lost = [];
         for (const mod of scene.modules || []) {
           const robot = mod.asset || {};
           const label = mod.id + " " + titleOf(A.moduleOf(mod.id) || { id: mod.id, name: mod.name || mod.id }, design) + (robot.robot ? " · " + (robot.name || robot.robot) : "");
           if (robot.pose && robot.reach_m) stage3d.addReach(robot.pose, robot.reach_m);
-          if (mod.review_data) { // the package, or before stage 3 the CAD of the newest review page
+          if (mod.review_data) {
             const data = await U.loadReview(A.fileUrl(mod.review_data)).catch(() => null);
             if (!stage3d.renderer) return;
             if (data) stage3d.addModule(mod.id, data, { pose: mod.pose }, label);
             else lost.push(mod.id);
           } else if (mod.size_m && mod.place && !robot.review_data) stage3d.addPlaceholder(mod.id, mod.size_m, mod.place, label);
-          if (robot.review_data && robot.pose) { // the arm its maker provides, with its gripper: it carries the label when nothing was built around it
+          if (robot.review_data && robot.pose) {
             const data = await U.loadReview(A.fileUrl(robot.review_data));
             if (!stage3d.renderer) return;
             stage3d.addModule(mod.review_data ? mod.id + "/arm" : mod.id, data, { pose: robot.pose, owner: mod.id }, label);
@@ -1229,7 +1194,7 @@
         }
         const kinds = {}, shapes = {}, spots = A.seatsOf(design), seats = {};
         (scene.item_types || []).forEach((k) => { kinds[k.id] = k; });
-        for (const it of scene.items || []) { // the things the system handles, each where it stands at the start
+        for (const it of scene.items || []) {
           const k = kinds[it.type];
           if (!k || !it.pose) continue;
           if (k.review_data && !shapes[k.id]) shapes[k.id] = ((await U.loadReview(A.fileUrl(k.review_data)).catch(() => ({}))).bodies || [])[0] || {};
@@ -1241,12 +1206,11 @@
         stage3d.showRoutes(S.query.routes !== "0");
         stage3d.setLabels(true);
         if (workflow.arm && arms[workflow.arm.module]) workflow.arm = Object.assign({}, workflow.arm, { id: arms[workflow.arm.module] });
-        const start = {}; // where each item stands at first; scene.seats says which body carries a seat
+        const start = {};
         (scene.items || []).forEach((it) => { if (it.seat) start[it.id] = it.seat; });
         replay = new U.Replay(stage3d, workflow, seats, { start: start, rides: scene.seats || {} });
         slider.max = String(replay.total);
         slider.step = String(Math.max(replay.total / 1000, 0.01));
-        // A row is shown (its joints, the arm and the items move), collides (shown, and its check fails) or missing (nothing in the assets does it).
         const secs = (v) => (v >= 120 ? fmt(v) + " min" : Math.round(v * 10) / 10 + " s");
         const TIMED = { stated: ["time as designed", "The design says how long this takes."], moves: ["time of its moves", "As long as its moves take."],
           default: ["no time given", "No time is stated and nothing moves: a stand-in time."] };
@@ -1256,7 +1220,7 @@
           h("div", { class: "head" }, h("b", { class: "sub num", text: s.n + "." }), h("span", { text: s.text }), h("span", { class: "grow" }),
             s.loop ? A.chip(s.loop + (s.round ? " · round " + s.round : ""), "", { title: "A row of the repeat " + s.loop }) : null,
             s.operation ? A.chip(s.operation, "id") : null, s.module ? A.chip(s.module, "id") : null),
-          s.timed || s.wait_s ? h("div", { class: "note", title: (TIMED[s.timed] || [])[1] || null, // how long, where that time is from, and the wait before it
+          s.timed || s.wait_s ? h("div", { class: "note", title: (TIMED[s.timed] || [])[1] || null,
             text: A.join([s.seconds != null ? secs(s.seconds) : "", (TIMED[s.timed] || [s.timed || ""])[0], s.wait_s ? "waits " + secs(s.wait_s) + " first" : ""]) }) : null,
           s.decides ? h("div", { class: "note" + (s.decides.met ? "" : " bad"), title: s.decides.assumed ? "The replay does not measure this: the run assumes the answer" : null },
             A.dot(!s.decides.met ? "fail" : s.decides.assumed ? "unknown" : "pass"), " decides " + s.decides.loop + ": " + (s.decides.met ? "met" : "not met") + (s.decides.assumed ? " (assumed)" : "")) : null,
@@ -1264,17 +1228,17 @@
             " less room than the clearance" + (clearance != null ? " (" + clearance + " mm)" : ""), near(s, "fail").map((c) => [" ", toCheck(c)])) : null,
           near(s, "unknown").length ? h("div", { class: "note", title: "A body works close to an item taken as its simple shape: only the drawn shape of the item can decide" }, A.dot("unknown"),
             " close to an item, not decided", near(s, "unknown").map((c) => [" ", toCheck(c)])) : null,
-          replay.grips.filter((c) => String(c.row) === String(s.n)).map((c) => h("div", { class: "note", title: "What held the item, from when to when, and where it was set down" }, // every taking and setting down of the row
+          replay.grips.filter((c) => String(c.row) === String(s.n)).map((c) => h("div", { class: "note", title: "What held the item, from when to when, and where it was set down" },
             h("button", { class: "chip", type: "button", text: fmt(c.t0), onclick: (e) => { e.stopPropagation(); toRow(i, c.t0 + 1e-3); } }),
             " " + c.item + (c.by && c.by.set ? " set down" : " held by " + who(c.by)) + (c.t1 != null ? " until " + fmt(c.t1) : " to the end") + (c.to_seat ? ", then on " + c.to_seat : ""))),
           s.meets || s.state === "collides" ? h("div", { class: "note bad", title: s.why || "No way without a collision was found; the motion shown is the first one tried" }, A.dot("fail"),
             " meets " + (s.meets || "something"), s.check ? [" ", h("button", { class: "chip id", type: "button", text: s.check, onclick: (e) => { e.stopPropagation(); tab = "checks"; check = s.check; side(); } })] : null) : null,
           s.state === "missing" ? h("div", { class: "note" }, h("span", { class: "tagx", text: "not shown" }), " " + (s.why || "")) : s.state === "shown" && s.why ? h("div", { class: "note", text: s.why }) : null,
           s.arm && (s.arm.approach || s.arm.grip === "side") ? h("div", { class: "note", text: "arm: " + A.join([s.arm.path, s.arm.approach ? "comes " + s.arm.approach : "", s.arm.grip === "side" ? "holds it from the side" : ""]) }) : null,
-          s.nearest ? h("div", { class: "note", title: "Not a failure: a body that only passes came within 10 mm of an item. A click shows that moment." }, // how close a passing body came to an item
+          s.nearest ? h("div", { class: "note", title: "Not a failure: a body that only passes came within 10 mm of an item. A click shows that moment." },
             h("button", { class: "chip", type: "button", text: "passes at " + s.nearest.mm + " mm", onclick: (e) => { e.stopPropagation(); toRow(i, s.nearest.t); } }),
             " " + A.join([s.nearest.item, A.join([s.nearest.module, s.nearest.body]).replace(" · ", " ")])) : null);
-        const groups = []; // rows of one sample stand together; a workflow without samples is one plain list
+        const groups = [];
         replay.steps.forEach((s, i) => {
           const key = s.sample === undefined ? "" : s.sample === null ? "batch" : "sample " + s.sample, last = groups[groups.length - 1];
           if (last && last.key === key) last.rows.push([s, i]);
@@ -1283,12 +1247,12 @@
         steps.textContent = "";
         if (lost.length) steps.appendChild(h("li", { class: "sum" }, h("div", { class: "note bad" }, A.dot("fail"), " " + lost.join(", ") + (lost.length === 1 ? " is" : " are")
           + " not drawn: the model this system was made from is no longer there (it is being made again). The rows and checks below are those of the system as it was made.")));
-        if (runs.length) steps.appendChild(h("li", { class: "sum" }, h("label", { class: "row", style: "gap:6px" }, h("span", { class: "sub", text: "Run" }), // the run as expected, or another one of the same assets
+        if (runs.length) steps.appendChild(h("li", { class: "sum" }, h("label", { class: "row", style: "gap:6px" }, h("span", { class: "sub", text: "Run" }),
           h("select", { "aria-label": "Run", style: "min-width:130px", onchange: (e) => { if (e.target.value) S.query.scenario = e.target.value; else delete S.query.scenario; delete S.query.t; delete S.query.step; delete S.query.check; A.go("system", null, true); } },
             [h("option", { value: "", text: "as expected", selected: !run })].concat(runs.map((x) => h("option", { value: x.tag, text: x.tag, selected: x === run })))),
           run && !wf.checks ? h("span", { class: "sub", text: "The checks of the page belong to the run as expected." }) : null)));
         if (wf.stopped) steps.appendChild(h("li", { class: "sum" }, h("div", { class: "note bad" }, A.dot("fail"), " Stopped at row " + wf.stopped.row + ": " + (wf.stopped.why || ""))));
-        (wf.loops || []).forEach((x) => { // a repeat: what is repeated until what, who decides, how often at most, and how this run went
+        (wf.loops || []).forEach((x) => {
           const guess = replay.steps.some((s) => s.decides && s.decides.loop === x.id && s.decides.assumed), as = (wf.scenario || {})[x.id];
           steps.appendChild(h("li", { class: "sum" }, h("div", { class: "note" + (x.met ? "" : " bad"), title: guess ? "The replay does not measure the condition: this run assumes when it is met" : null },
             A.dot(!x.met ? "fail" : guess ? "unknown" : "pass"), " ", A.chip(x.id, "id"), " " + A.join([(x.operations || []).join(", ") + " repeat until " + (x.until || "?"),
@@ -1311,7 +1275,7 @@
             h("ol", { class: "list" }, g.rows.map(([s, i]) => rowOf(s, i))))));
         });
         if (!replay.steps.length) steps.appendChild(h("li", { class: "sub", text: "The workflow has no step." }));
-        const q = S.query, named = replay.steps.filter((s) => String(s.n) === q.step)[0]; // ?t=seconds, or ?step=n&at=0..1, ?check=S24 (with tab=checks)
+        const q = S.query, named = replay.steps.filter((s) => String(s.n) === q.step)[0];
         if (q.t) t = Math.min(Math.max(parseFloat(q.t) || 0, 0), replay.total);
         else if (named) t = named.t0 + (named.t1 - named.t0) * Math.min(Math.max(q.at ? parseFloat(q.at) : 1, 0), 1) - 1e-3;
         if (named && named.t1 === named.t0) pinned = replay.steps.indexOf(named);

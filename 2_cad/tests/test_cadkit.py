@@ -32,7 +32,6 @@ def raises(fn, word):
     return False, "nothing raised"
 
 
-# ---- solids ----
 b = K.box(100, 50, 10)
 check("box: volume", abs(K.volume(b) - 50000) < 1e-6)
 check("box centred: its box", K.bbox(K.box(100, 50, 10, at=(0, 0, 5), centered=True)) == [-50.0, -25.0, 5.0, 50.0, 25.0, 15.0])
@@ -64,13 +63,11 @@ check("fillet on chosen edges: less volume, still valid", K.volume(f) < 50000 an
 ch = K.chamfer(b, 1, lambda p, q: p[2] > 9 and q[2] > 9)
 check("chamfer on chosen edges", K.volume(ch) < 50000 and K.measure(ch)["valid"])
 
-# ---- what tells parts apart ----
 m1, m2, m3 = K.measure(b), K.measure(K.moved(b, 30, 0, 0, rz=37)), K.measure(h)
 check("measure: the same solid elsewhere has the same shape hash and another placed hash", m1["shape"] == m2["shape"] and m1["placed"] != m2["placed"])
 check("measure: another solid has another shape hash", m1["shape"] != m3["shape"])
 check("measure: counts and validity", m1["solids"] == 1 and m1["faces"] == 6 and m1["valid"])
 
-# ---- a module: add, save, read again ----
 mod = K.Module("M01_test")
 mod.add("Base plate", h, color=(0.7, 0.7, 0.72)).add("Post 1", K.cylinder(12, 80, (10, 10, 10))).add("Post 2", K.cylinder(12, 80, (90, 10, 10)))
 mod.add("Cable W01", bent)
@@ -99,7 +96,6 @@ flat = K.Module("M03_flat").add("Sheet", BRepBuilderAPI_MakeFace(gp_Pln(), 0, 10
 check("a part without a solid stops the save", raises(lambda: flat.save(TMP / "f.step"), "Sheet: no solid")[0] and not (TMP / "f.step").exists())
 check("... and is listed when the save is not strict", flat.save(TMP / "f.step", strict=False)["problems"] == ["Sheet: no solid"])
 
-# ---- the checks of the flow read what was saved ----
 spec = importlib.util.spec_from_file_location("check_cad", next(d / "check_cad.py" for d in (ROOT, ROOT / "2_cad", *ROOT.parents) if (d / "check_cad.py").exists())) \
     if any((d / "check_cad.py").exists() for d in (ROOT, ROOT / "2_cad", *ROOT.parents)) else None
 if spec:
@@ -110,7 +106,6 @@ if spec:
 else:
     check("check_cad reads the same part names (check_cad.py not found beside this test)", False)
 
-# ---- an existing CAD as input, changed and saved again ----
 m2_ = K.Module("M01_test")
 got = m2_.load(step)
 check("load: every part of the file with its name", got == mod.names())
@@ -120,7 +115,7 @@ m2_.rename("Cable W01", "Cable W01 power")
 m2_.remove("Post 1")
 m2_.add("Stop block", K.box(20, 20, 15, (40, 15, 10)))
 man2 = m2_.save(TMP / "m2" / "M01_test_revised.step")
-def ident(x, y):  # two modules, compared solid by solid
+def ident(x, y):
     return K.identity(x.manifest(), y.manifest(), (x.shapes(), y.shapes()))
 
 
@@ -150,7 +145,6 @@ one = K.Module("t").add("Pin A", K.cylinder(4, 10)).add("Plate", b)
 one2 = K.Module("t").add("Dowel", K.cylinder(4, 10, (7, 0, 0))).add("Plate", b)
 check("identity: the only one of its solid is found again although it moved", ident(one, one2)["renamed"] == [{"from": "Pin A", "to": "Dowel", "by": "solid"}])
 
-# ---- a change the hashes do not see: two holes on the other diagonal of a plate ----
 plate = K.box(300, 200, 10)
 d1 = K.hole(K.hole(plate, 20, (50, 50, 10)), 20, (250, 150, 10))
 d2 = K.hole(K.hole(plate, 20, (50, 150, 10)), 20, (250, 50, 10))
@@ -192,7 +186,6 @@ try:
 except ImportError:
     print("SKIP a CadQuery object is taken as it is (CadQuery is not installed here)")
 
-# ---- the modules together ----
 I4 = [[1.0, 0, 0, 0], [0, 1.0, 0, 0], [0, 0, 1.0, 0], [0, 0, 0, 1.0]]
 
 
@@ -224,7 +217,7 @@ check("together: a connection drawn in both", by[("connection_ends", "W01")]["st
 check("together: a connection one module does not draw names that module", by[("connection_ends", "W02")]["status"] == "fail" and by[("connection_ends", "W02")]["redo"] == ["MB"]
       and far["modules_to_look_at"] == ["MB"])
 check("together: a connection to a module that is not here is left out", ("connection_ends", "W03") not in by)
-near = integ(shifted(105, 30))  # the boxes meet (the arm of MA reaches over MB), the solids do not
+near = integ(shifted(105, 30))
 c0 = next(c for c in near["checks"] if c["check"] == "solids_clear")
 check("together: boxes meet, solids do not", c0["status"] == "pass" and c0["reason"].endswith("share no volume"), c0)
 hit = IG.run({"modules": [{"id": "MA", "step": str(a_step), "pose": I4, "trace": str(ta)},

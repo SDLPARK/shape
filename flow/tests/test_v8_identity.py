@@ -148,7 +148,6 @@ v1, K = step_sha(), AF.kit()
 check("round 0: the CAD is made from its code", AF.state(md) == "chat0" and idn()["code"] is True and idn()["added"] == ["Plate", "Post", "Pin A", "Pin B"], out[-400:])
 parts_a = RI.read_json(W / AF.CAD_PARTS)
 
-# ---- a real change the hashes do not see
 PLAN.append(lambda md: runs(md, VB))
 main(root, "P01", "--reply", "the two holes on the other diagonal")
 i, parts_b = idn(), RI.read_json(W / AF.CAD_PARTS)
@@ -157,14 +156,12 @@ check("holes on the other diagonal: the lists of parts carry the same hashes for
       and i["changed"] == ["Plate"] and i["same"] == ["Post", "Pin A", "Pin B"] and i["compared"] == "solids" and not i["unsure"] and step_sha() != v1, i)
 check("the CAD before the session is kept for that comparison", (W / AF.CAD_BEFORE_STEP).exists() and RI.sha256(W / AF.CAD_BEFORE_STEP) == v1)
 
-# ---- a session that leaves a STEP its code does not make, although the hashes of the two are equal
 PLAN.append(lambda md: (runs(md, VA), runs(md, VB, run=False)))
 main(root, "P01", "--reply", "leave it")
 i = idn()
 check("the STEP of the session (holes on one diagonal) is not what its code makes (the other): told by the solids, the STEP of the code is taken",
       i["code"] is True and i["code_step_taken"] is True and "1 parts differ: Plate" in said() and len(i["same"]) == 4 and not i["changed"], i)
 
-# ---- a session that changes the code and leaves the STEP as it was
 before = step_sha()
 PLAN.append(lambda md: runs(md, VC, run=False))
 main(root, "P01", "--reply", "call the post a guide post")
@@ -173,7 +170,6 @@ check("the code was changed and not run: the tool runs it, takes its STEP, and t
       step_sha() != before and i["code_step_taken"] is True and i["renamed"] == [{"from": "Post", "to": "Guide post", "by": "place and solid"}]
       and AF.chat_rows(md, "0")[-1].get("cad_code") == "made again by the tool", i)
 
-# ---- names followed through two changes; what changed since a version, under the names of now
 PLAN.append(lambda md: runs(md, VD))
 main(root, "P01", "--reply", "call it a stud")
 t = AF.touched_since(md, v1)
@@ -199,7 +195,6 @@ check("a model whose motion sequence has no step for an operation the record of 
       "a step without a target (an orbit) or without an operation asks for none, and a model that has the step is not stopped",
       took is False and len(log) == 1 and "step 1: slide in O07" in log[0] and "O08" not in log[0] and gaps == [], (took, log, gaps))
 
-# ---- the same CAD saved again
 AF.cad_ready(md)
 runs(md)
 AF.cad_built(md, "saved_again", lambda *a, **k: None)
@@ -207,7 +202,6 @@ i = idn()
 check("the same code run again: every part is the same, whatever the file says about itself", i["same"] == ["Plate", "Stud", "Pin A", "Pin B"]
       and not (i["changed"] or i["moved"] or i["renamed"] or i["added"] or i["removed"] or i["unsure"] or i["ambiguous"]) and i["code_step_taken"] is False, i)
 
-# ---- equal solids under other names at other places: not guessed, said, and the model is not taken over by itself
 PLAN.append(lambda md: runs(md, VE))
 main(root, "P01", "--reply", "dowels instead of the pins, 5 mm further")
 i = idn()
@@ -220,7 +214,6 @@ check("two equal pins that left and two equal dowels that came: `ambiguous`, not
 check("the model is not taken over by a guess: carry_over stops and names the parts", took is False and len(log) == 1
       and "cannot be followed for certain" in log[0] and "Pin A, Pin B -> Dowel 1, Dowel 2" in log[0] and (W / "contract.json").exists(), (took, log))
 
-# ---- a removed part, and a CAD whose earlier solids are not there to compare
 AF.cad_ready(md)
 (W / AF.CAD_BEFORE_STEP).unlink()
 runs(md, VF)
@@ -230,7 +223,6 @@ check("a removed part is named; without the solids of the CAD before, no part co
       i["removed"] == ["Stud", "Dowel 1", "Dowel 2"] and i["same"] == [] and i["compared"] == "hashes" and [u["name"] for u in i["unsure"]] == ["Plate"]
       and i["added"] == ["Pin A", "Pin B"] and "Plate" in AF.touched_since(md, i["from"])["parts"], i)
 
-# ---- a CAD that came as a file: the code loads work/cad/base.step, the file stays as it came, and the code does not read what it writes
 import shutil  # noqa: E402
 
 GIVEN = ('import sys\nsys.path.insert(0, "tools")\nfrom cadkit import Module, box, hole\nm = Module("P01_plate")\nm.load("work/cad/base.step")\n'

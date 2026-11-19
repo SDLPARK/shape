@@ -1,17 +1,10 @@
-/* SDLForma UI: the requirement record, shared by the Concept, CAD and System views.
- * A requirement is one row of the design (what it says, where it comes from, why, how it is verified), one row of
- * project.json `requirements` (where it is in the CAD, whether it is shown to be met, whether that must be judged again) and
- * one row of the verification file (the links part by part, the result with its evidence and the versions it was judged on).
- * Where it is in the CAD and whether it is met are two things: a linked requirement has not passed. */
 (function () {
   "use strict";
   const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S;
-  // where a requirement is in the CAD
   const LINK = { linked: ["Linked", "every thing its modules need for it is carried by parts of their CAD"],
     partly_linked: ["Partly linked", "some of what its modules need for it is carried by parts of their CAD, some is not yet"],
     not_linked: ["Not linked", "no part of a CAD names it, or the CAD is not made yet"],
     no_cad: ["No CAD", "no module that needs a CAD carries it"] };
-  // whether it is shown to be met: not run, failed and a run that did not finish are three things
   const RESULT = { pass: ["Pass", "every check that speaks to it passed, or a person accepted it"], fail: ["Fail", "a check that speaks to it failed"],
     error: ["Run error", "a check or a run that speaks to it did not finish: it says nothing either way"],
     not_run: ["Not run", "nothing has looked at it yet"], inconclusive: ["Inconclusive", "it was looked at and could not be decided"] };
@@ -28,12 +21,11 @@
   const none = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
   const when = (t) => String(t || "").slice(0, 16).replace("T", " ");
   const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : "");
-  const planned = (v) => (v && (v.by || v.at) ? A.join([word(BY, v.by), v.at ? "at: " + word(AT, v.at) : ""]) : ""); // how a requirement is verified, and at which stage
+  const planned = (v) => (v && (v.by || v.at) ? A.join([word(BY, v.by), v.at ? "at: " + word(AT, v.at) : ""]) : "");
 
-  // The requirements of the project as the views use them. `design` may be handed in by a view that has read it already.
   async function load(design) {
     const P = S.P || {}, R = P.requirements || null, st = A.stage("concept");
-    const lf = R && typeof R.links === "string" ? R.links : null; // links.json: every requirement through the stages
+    const lf = R && typeof R.links === "string" ? R.links : null;
     const [D, V, L] = await Promise.all([design || (st.design ? A.readJson(st.design).catch(() => null) : null), R && R.file ? A.readJson(R.file).catch(() => null) : null,
       lf ? A.readJson(lf).catch(() => null) : null]);
     const links = {};
@@ -43,7 +35,7 @@
     add((D || {}).requirements, byD);
     add((R || {}).rows, byP);
     add((V || {}).requirements, byV);
-    ((D || {}).modules || []).forEach((m) => (m.requires || []).forEach((q) => { needs[q.id] = Object.assign({}, q, { module: m.id }); })); // what a module needs for a requirement (M01-R2)
+    ((D || {}).modules || []).forEach((m) => (m.requires || []).forEach((q) => { needs[q.id] = Object.assign({}, q, { module: m.id }); }));
     const rows = ids.map((id) => {
       const d = byD[id] || {}, p = byP[id] || {}, v = byV[id] || {}, of = (k) => (d[k] != null ? d[k] : v[k] != null ? v[k] : p[k] != null ? p[k] : null);
       const owners = ((D || {}).modules || []).filter((m) => (m.requirements || []).indexOf(id) >= 0).map((m) => m.id);
@@ -54,7 +46,7 @@
         link: p.link || (v.link || {}).status || null, modules: (v.link || {}).modules || owners, owners: owners, derived: derived,
         result: p.result || v.result || null, stale: !!p.stale, stale_why: p.stale_why || null,
         how: v.how, checked: v.checked, outside: v.outside, why: v.why, judged: v.judged, written: !!byD[id],
-        functions: v.functions || ((D || {}).functions || []).filter((f) => (f.requirements || []).indexOf(id) >= 0).map((f) => { // the function it asks for, and the candidate taken
+        functions: v.functions || ((D || {}).functions || []).filter((f) => (f.requirements || []).indexOf(id) >= 0).map((f) => {
           const rec = ((D || {}).combinations || []).filter((k) => k.id === ((D || {}).selection || {}).recommended)[0];
           const got = (((D || {}).morph || {}).picks || (rec || {}).picks || {})[f.id], c = (f.candidates || []).filter((x) => x.id === got)[0];
           return { id: f.id, text: f.text, candidates: (f.candidates || []).length, chosen: c ? { id: c.id, name: c.name, stands: (c.screen || {}).status } : null,
@@ -62,22 +54,20 @@
         }),
         evidence: v.evidence || ((D || {}).checks || []).filter((c) => c.requirement === id).map((c) => ({ stage: "concept", check: c.id, kind: c.kind, status: c.status, reason: c.reason })) };
     });
-    const linkOf = {}; // a module requirement in the CAD: its state there, and the requirements it comes from
+    const linkOf = {};
     rows.forEach((r) => r.derived.forEach((q) => {
       const x = linkOf[q.id] = linkOf[q.id] || { status: q.status, why: q.why, parts: q.parts, parents: [] };
       if (x.parents.indexOf(r) < 0) x.parents.push(r);
     }));
     return { judged: !!(R && R.rows), rows: rows, row: (id) => rows.filter((r) => r.id === id)[0] || null, needs: needs, linkOf: linkOf, design: D, record: V,
-      problems: Array.isArray((V || {}).problems) ? V.problems : null, // what the verification found, each followed back to a stage
-      links: L ? links : null, index: (L || {}).index || null, // by requirement: {function, structure, behaviour}; index: from a row, a body or a joint back to them
+      problems: Array.isArray((V || {}).problems) ? V.problems : null,
+      links: L ? links : null, index: (L || {}).index || null,
       said: { link: (V || {}).links || {}, result: (V || {}).results || {} } };
   }
 
-  // ---- the two states of a requirement, as chips ----
   function linkChip(M, status) {
     return status ? A.chip(word(LINK, status), "lk " + status, { title: "In the CAD: " + (((M || {}).said || {}).link || {})[status] || "In the CAD: " + (LINK[status] || [0, ""])[1] }) : null;
   }
-  // The result; before it, a notice when it was judged on something that has changed since (the old result stays, dimmed).
   function resultChips(M, row, id) {
     if (!row || !row.result) return null;
     const said = ((M || {}).said || {}).result || {}, pre = id ? row.id + " " : "";
@@ -87,8 +77,6 @@
       + (id ? "\nJudged before the change: " + word(RESULT, row.result) : "") });
     return row.stale ? (id ? again : [again, chip]) : chip;
   }
-  // A module requirement (M01-R2): its place in the CAD, and apart from it the result of each requirement it comes from.
-  // found, why: its state in the CAD as the view reads it from the trace that is there now (it goes before the record)
   function needChips(M, id, found, why) {
     const x = (M && M.linkOf[id]) || null, status = found || (x && x.status) || null, parents = x ? x.parents.filter((r) => r.result) : [];
     return [status ? A.chip(word(NEED, status), "lk " + (status === "unresolved" ? "partly_linked" : status),
@@ -97,7 +85,6 @@
     parents.length > 3 ? A.chip("+" + (parents.length - 3), "", { title: parents.slice(3).map((r) => r.id + " " + word(RESULT, r.result)).join(", ") }) : null];
   }
 
-  // ---- where a piece of evidence is in the views ----
   function toEvidence(e) {
     if (e.stage === "concept") { S.query = /^C\d+/.test(e.check || "") ? { tab: "checks", check: e.check } : { tab: "requirements" }; A.go("concept", null, true); }
     else if (e.stage === "cad" && e.module) { S.query = { tab: e.check === "parts" || e.check === "unresolved" ? "requirements" : "cautions" }; A.go("cad", e.module, true); }
@@ -106,11 +93,6 @@
   }
   const reachable = (e) => e.stage === "concept" || e.stage === "system" || e.stage === "isaac" || ((e.stage === "cad" || e.stage === "sim") && !!e.module && !!A.moduleOf(e.module));
 
-  // ---- one requirement in full ----
-  // opts: mode "plan" (written and planned: Concept) | "cad" (where it is in the design, before the simulation) | "result" (after the run),
-  //   edit (the plan can be changed here), pick(id) (another requirement), toModule(q) (a module requirement in its CAD), toEvidence(e)
-  // How the requirement is carried out, as the tool recorded it when a stage ended: by function, by structure and by behaviour.
-  // Every row is an id with what it does; a click shows it where it lives.
   function carried(M, row, mode, opts) {
     const L = (M.links || {})[row.id];
     if (!L) return null;
@@ -134,7 +116,6 @@
       onclick: (e) => { e.stopPropagation(); if (r && opts.pick) opts.pick(id); } }); };
     const v = row.verify || {}, kids = M.rows.filter((r) => r.parent === row.id), j = row.judged;
 
-    // 3, 4: where it comes from and why
     const source = sect("Source and rationale", mode === "plan", kv([
       ["Source", none(row.source) ? blank() : row.source],
       row.parent ? ["Parent", [other(row.parent), " ", h("span", { class: "sub", text: (M.row(row.parent) || {}).text || "" })]] : null,
@@ -145,7 +126,6 @@
       row.binding ? ["Binding", [word(BINDING, row.binding), (BINDING[row.binding] || [])[1] ? h("div", { class: "sub", text: BINDING[row.binding][1] }) : null]] : null,
       row.level ? ["Level", row.level] : null]));
 
-    // 5: how it is verified, and what counts as met
     const canEdit = !!opts.edit && row.written;
     const plan = sect("Verification plan", mode !== "result" || row.result === "not_run", [kv([
       ["Acceptance", none(row.accept) ? blank() : row.accept],
@@ -158,7 +138,6 @@
       h("button", { class: "ghost", type: "button", text: "Change the statement", disabled: A.busy(), title: "The wording, the level or the limit: the concept is opened again for it",
         onclick: (e) => { e.stopPropagation(); A.changeConcept(row.id + ": ", "Change the statement of " + row.id); } })) : null]);
 
-    // where the design carries it
     const need = (q) => h("li", { class: opts.toModule && q.module ? "pick" : "", onclick: opts.toModule && q.module ? (e) => { e.stopPropagation(); opts.toModule(q); } : null },
       h("div", { class: "head" }, A.chip(q.id, "id"), q.status ? A.chip(word(NEED, q.status), "lk " + (q.status === "unresolved" ? "partly_linked" : q.status)) : null,
         h("span", { class: "grow" }), q.parts ? h("span", { class: "sub num", text: q.parts.length + (q.parts.length === 1 ? " part" : " parts") }) : null,
@@ -167,7 +146,7 @@
       !none(q.accept) ? h("div", { class: "note", text: "Acceptance: " + q.accept }) : null);
     const toFunction = opts.toFunction || ((f) => { S.query = Object.assign({ tab: "options" }, f.chosen ? { cand: f.chosen.id } : {}); A.go("concept", null, true); });
     const STANDS = (U.options || {}).STANDS || {};
-    const chain = (f) => h("li", { class: "pick", title: "Open the candidates of this function", onclick: (e) => { e.stopPropagation(); toFunction(f); } }, // function, candidate taken, modules, parts
+    const chain = (f) => h("li", { class: "pick", title: "Open the candidates of this function", onclick: (e) => { e.stopPropagation(); toFunction(f); } },
       h("div", { class: "head" }, A.chip(f.id, "id"), h("span", { class: "text", text: f.text || "" }), h("span", { class: "grow" }),
         h("span", { class: "sub", style: "white-space:nowrap", text: f.candidates != null ? f.candidates + (f.candidates === 1 ? " candidate ›" : " candidates ›") : "" })),
       f.chosen ? h("div", { class: "row wrap chain" }, h("span", { class: "sub", text: "taken" }), A.chip(f.chosen.id, "id"), h("b", { text: f.chosen.name || "" }),
@@ -185,7 +164,6 @@
         : row.modules.length ? h("span", { class: "sub", text: "No module states what it needs for it." }) : null,
       carried(M, row, mode, opts)]);
 
-    // 6: what came of it, with the evidence
     const ev = row.evidence, worst = (e) => ["fail", "error", "unknown", "stated"].indexOf(e.status) + 1 || 9;
     const line = (e) => h("li", {}, h("div", { class: "head" }, h("span", { class: "dot " + (e.status || ""), title: STATE[e.status] || e.status || "" }),
       A.chip(A.join([word(AT, e.stage), e.module]), "scope", { title: e.version ? "Made from version " + A.short(e.version) : null }),
@@ -216,7 +194,6 @@
         rest.length ? h("details", { class: "more" }, h("summary", { text: rest.length + " more that pass" }), h("ul", { class: "list ev" }, rest.map(line))) : null]
         : row.result && row.result !== "not_run" ? h("span", { class: "sub", text: "No evidence is recorded." }) : null]);
 
-    // 7: its revisions
     const record = sect("Record", false, [h("div", { class: "sub", text: row.rev != null ? "Revision " + row.rev : "No revision is recorded for it." }),
       row.history.length ? h("table", { class: "t tight" }, h("tbody", {}, row.history.slice().reverse().map((x) => h("tr", {}, h("td", { class: "num", text: "rev " + x.rev }),
         h("td", { class: "sub", style: "white-space:nowrap", text: when(x.time) }), h("td", { text: x.by || "" }), h("td", { text: x.change || "" }))))) : null]);
@@ -225,8 +202,6 @@
     return h("div", { class: "reqdetail", onclick: (e) => e.stopPropagation() }, order);
   }
 
-  // ---- the plan of a requirement, changed in place (concept --edit): no agent session, nothing is designed again ----
-  // need: the row is what a module needs for a requirement (M01-R2), which has a rationale, an acceptance and a way to verify only
   function editPlan(M, row, need) {
     const dialog = document.getElementById("dialog"), v = row.verify || {}, assumed = row.assumptions || [];
     const area = (value, rows) => h("textarea", { rows: rows || 2, value: value || "" }), text = (value) => h("input", { type: "text", value: value || "" });
@@ -238,7 +213,7 @@
       assumptions: area(assumed.join("\n"), 3), source: text(row.source), parent: select(others, row.parent, "none"),
       binding: select(BINDING, row.binding) };
     const field = (label, node, hint) => h("label", { class: "field" }, h("span", { class: "sub", text: label }), node, hint ? h("span", { class: "sub hint", text: hint }) : null);
-    const send = () => { // only what changed is sent
+    const send = () => {
       const out = { id: row.id }, same = (a, b) => (a || "") === (b || ""), val = (k) => f[k].value.trim();
       if (!same(val("accept"), row.accept)) out.accept = val("accept");
       if (!same(val("by"), v.by) || !same(val("at"), v.at) || !same(val("conditions"), v.conditions) || !same(val("method"), v.method)) {
@@ -251,7 +226,7 @@
       if (!need && !same(val("parent"), row.parent)) out.parent = val("parent") || null;
       if (!need && !same(val("binding"), row.binding) && val("binding")) out.binding = val("binding");
       dialog.close();
-      if (Object.keys(out).length > 1) A.run("concept", null, ["--edit"], { edit: { requirements: [out] } }); // a server from before this refuses the option
+      if (Object.keys(out).length > 1) A.run("concept", null, ["--edit"], { edit: { requirements: [out] } });
     };
     dialog.textContent = "";
     dialog.className = "wide";
@@ -269,8 +244,6 @@
     dialog.showModal();
   }
 
-  // ---- the list: id, sentence and the two states; the picked sentence opens in full under its row ----
-  // opts: those of detail(), and picked (an id to start with), onPick(row | null), head(M) (a node above the list)
   function pane(opts) {
     opts = opts || {};
     const node = h("div", { class: "reqs" });

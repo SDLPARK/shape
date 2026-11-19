@@ -1,21 +1,17 @@
-/* SDLForma UI: the Simulation view, a review of the model the system proposes.
- * How the CAD works is said first. Every question then comes with the proposed answer, where that answer is from
- * (a source, an estimate, or nothing yet), and for a joint a slider that moves it in the view. The person changes
- * what is wrong; a changed value shows in the view at once; approving sends the answers as they stand. */
 (function () {
   "use strict";
   const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S, H = U.helpers;
   const CONV = { m: { mm: 1e-3, cm: 1e-2, m: 1 }, rad: { deg: Math.PI / 180, rad: 1 }, kg: { kg: 1, g: 1e-3 },
     "kg/m^3": { "kg/m^3": 1, "g/cm^3": 1000 }, N: { N: 1 }, "N*m": { "N*m": 1 }, "m/s": { "mm/s": 1e-3, "m/s": 1 },
     "rad/s": { "deg/s": Math.PI / 180, "rad/s": 1 } };
-  let openFirst = false; // the order of the questions on the page, kept from module to module
+  let openFirst = false;
   const empty = (a) => a === null || a === undefined || (typeof a === "string" && !a.trim()) || (Array.isArray(a) && !a.length);
   const answered = (q) => !empty(q.answer) || (q.kind === "text" && !!String(q.text || "").trim());
   const tidy = (v) => { const r = Math.round(v * 1e10) / 1e10; return Object.is(r, -0) ? 0 : r; };
-  const same = (a, b) => { // an answer against the proposed one
+  const same = (a, b) => {
     if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => same(v, b[i]));
     if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
-    if (a && b && typeof a === "object" && typeof b === "object") return Object.keys(Object.assign({}, a, b)).every((k) => same(a[k], b[k])); // a row of moves
+    if (a && b && typeof a === "object" && typeof b === "object") return Object.keys(Object.assign({}, a, b)).every((k) => same(a[k], b[k]));
     return (empty(a) && empty(b)) || a === b;
   };
   const unitsOf = (q) => {
@@ -24,7 +20,7 @@
     if (units.length === 1) units = fields.map(() => units[0]);
     return units;
   };
-  function words(q, value) { // a value as a person reads it: 0.06 m is 60 mm
+  function words(q, value) {
     if (empty(value)) return "";
     if (typeof value === "string") return value;
     if (Array.isArray(value) && value.some((v) => v && typeof v === "object")) return value.length + (value.length === 1 ? " move" : " moves");
@@ -35,7 +31,6 @@
     return Array.isArray(value) ? value.map(one).join(q.rule === "limits" ? " to " : ", ") : typeof value === "number" ? one(value, 0) : JSON.stringify(value);
   }
 
-  // A value of the model that no person confirmed, by how it came to be open: the worst first. The last two are closed at first.
   const OPEN = [["rejected", "not applied", "The answer was sent and the tool did not take it into the model."],
     ["never_asked", "never asked", "The question was written and put to nobody."],
     ["unknown", "no value given", "Asked, and nobody gave a value: left empty or answered unknown."],
@@ -46,21 +41,19 @@
     actuated: "driven or pushed", limits: "range", home: "start position", density_kg_m3: "density of the material", motions: "order of the motions",
     up_axis: "which way is up", default_body: "the fixed body", joint: "the joint as proposed", body: "one rigid body", lower: "lower limit", upper: "upper limit",
     mass: "mass", velocity_limit: "top speed", effort_limit: "force or torque", question: "question of the agent" };
-  function openTarget(x) { // the joint or the body an open value belongs to, and what of it is open
+  function openTarget(x) {
     const m = /^(joints|bodies)\[(.+?)\]\.?(.*)$/.exec(x.what || ""), joint = x.joint || (m && m[1] === "joints" ? m[2] : null);
     const field = x.field || (m ? m[3] : x.what || ""), last = String(field).split(".").pop();
     return { joint: joint, body: x.body || (m && m[1] === "bodies" ? m[2] : null),
       field: last === "status" ? (joint ? "is a joint" : "moves as one body") : FIELD[last] || field };
   }
 
-  // The questions of one module (kinematics.json and dynamics.json) as a form; an answer is written to its file at once.
-  // model: what the view offers (joint(name), look(bodies, joint), value(name), move(name, value), play(name, range, turns, each)).
   function questionnaire(sim, model, onState) {
     const node = h("div", {}), items = [], pending = {};
     let timer = null, opened = null;
     const changed = (q) => !!q.proposed && !same(q.answer, q.proposed.answer);
     const jointOf = (q) => q.joint || (typeof q.target === "string" && model.joint(q.target) ? q.target : null);
-    const lead = (joint) => { const k = joint && (model.joint(joint) || {}).mimic; return k && model.joint(k.joint) ? k.joint : null; }; // the joint it follows, if it follows one
+    const lead = (joint) => { const k = joint && (model.joint(joint) || {}).mimic; return k && model.joint(k.joint) ? k.joint : null; };
     const driven = (q) => { const j = jointOf(q); return lead(j) || j; };
     async function flush(all) {
       clearTimeout(timer);
@@ -84,10 +77,10 @@
       const need = items.filter((it) => it.part === "kinematics");
       onState({ total: items.length, required: need.length, left: need.filter((it) => !answered(it.q) || it.error).length,
         open: items.filter((it) => !answered(it.q)).length, errors: items.filter((it) => it.error).length,
-        changed: items.filter((it) => changed(it.q) && answered(it.q) && !empty(it.q.proposed.answer)).length, // a proposal that was changed
-        filled: items.filter((it) => changed(it.q) && answered(it.q) && empty(it.q.proposed.answer)).length, // an answer where nothing was proposed
+        changed: items.filter((it) => changed(it.q) && answered(it.q) && !empty(it.q.proposed.answer)).length,
+        filled: items.filter((it) => changed(it.q) && answered(it.q) && empty(it.q.proposed.answer)).length,
         seen: items.filter((it) => it.q.seen).length,
-        bare: items.filter((it) => it.q.proposed && empty(it.q.proposed.answer)), // asked without a proposed answer
+        bare: items.filter((it) => it.q.proposed && empty(it.q.proposed.answer)),
         proposed: items.filter((it) => it.q.proposed).length, flush: flush });
       items.forEach((it) => {
         if (!it.node) return;
@@ -96,20 +89,20 @@
         if (it.mark) it.mark();
       });
     }
-    function range(joint) { // the limits answered here for a joint, else those of the model as it stands
+    function range(joint) {
       const j = model.joint(joint) || {}, it = items.filter((x) => x.q.rule === "limits" && jointOf(x.q) === joint)[0];
       const a = it && it.q.answer;
       if (Array.isArray(a) && a.length === 2 && a.every((v) => typeof v === "number") && a[0] < a[1]) return a;
       return j.type === "continuous" ? [-Math.PI, Math.PI] : typeof j.lower === "number" && typeof j.upper === "number" && j.lower < j.upper ? [j.lower, j.upper] : null;
     }
-    function look(it) { // the bodies and the joint of a question in the view; looking at a question counts as having seen it
+    function look(it) {
       opened = it;
       items.forEach((x) => x.node.classList.toggle("on", x === it));
       const q = it.q, joint = jointOf(q);
       model.look([].concat(q.targets || (typeof q.target === "string" ? [q.target] : [])), joint);
       if (!q.seen) { q.seen = true; keep(it); }
     }
-    function follow(it) { // an answer that changed: the view follows it
+    function follow(it) {
       const q = it.q, joint = jointOf(q), r = joint && range(joint);
       if (!joint || !r || lead(joint)) return;
       if (q.rule === "limits") items.forEach((x) => { if (x.slide && driven(x.q) === joint) x.slide.range(r[0], r[1]); });
@@ -135,7 +128,7 @@
       }
       if (kind === "choice" || kind === "confirm") {
         const options = q.options || ["yes", "no"];
-        const asIs = (o) => q.patches && Array.isArray(q.patches[o]) && !q.patches[o].length; // this answer changes nothing in the model
+        const asIs = (o) => q.patches && Array.isArray(q.patches[o]) && !q.patches[o].length;
         const buttons = options.map((o) => h("button", { type: "button", class: (q.answer === o ? "on" : "") + (asIs(o) ? " asis" : ""), text: o, title: asIs(o) ? "Leaves the model as it is now" : null, onclick: () => {
           buttons.forEach((b) => b.classList.toggle("on", b.textContent === o));
           set(o);
@@ -172,13 +165,13 @@
           if (x.unit.tagName === "SELECT") x.unit.addEventListener("change", read);
         });
         unknown.addEventListener("click", () => { inputs.forEach((x) => { x.input.value = ""; }); set("unknown"); });
-      } else if (kind === "steps") { // the order of the motions: a row is one move (joint, where to, when, how fast); what the form does not show stays in its row
+      } else if (kind === "steps") {
         const offered = (q.context || {}).joints || [], names = offered.filter((x) => !lead(x)), tiedTo = offered.filter((x) => lead(x));
         let rows = Array.isArray(q.answer) ? q.answer.filter((r) => r && typeof r === "object").map((r) => Object.assign({}, r)) : [];
         const table = h("div", { class: "steps" });
         const unit = (joint) => ((model.joint(joint) || {}).type === "prismatic" ? ["mm", 1e-3] : ["deg", Math.PI / 180]);
         const num = (text) => (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(String(text).trim()) ? parseFloat(text) : NaN);
-        const wrong = () => { // the first thing that is wrong with the rows
+        const wrong = () => {
           for (let i = 0; i < rows.length; i++) {
             const r = rows[i], lim = r.joint ? range(r.joint) : null, u = unit(r.joint), at = "Move " + (i + 1);
             if (!r.joint) return at + " needs a joint.";
@@ -199,12 +192,12 @@
           x.addEventListener("change", () => { onValue(x.value.trim() ? num(x.value) : null); save(); });
           return x;
         };
-        const show = (r) => { // the joint of a row in the view, where the row leaves it
+        const show = (r) => {
           if (!r.joint || !model.joint(r.joint)) return;
           model.look([], r.joint);
           if (!r.wave && typeof r.to === "number") model.move(r.joint, r.to);
         };
-        const drop = (i) => { // what followed the row taken out follows what that row followed
+        const drop = (i) => {
           const gone = rows[i];
           rows.splice(i, 1);
           rows.forEach((r) => {
@@ -263,12 +256,11 @@
       }
       ans.appendChild(unknown);
       if (note) { note.addEventListener("change", () => { if (answered(q)) { q.text = note.value.trim(); keep(it); } }); ans.appendChild(note); }
-      // where the answer in the form comes from: the proposal with its basis and sources, or (an older questionnaire) the present value
       let from = null;
       if (p) {
         from = h("div", { class: "why" + (p.basis === "assumed" ? " assumed" : "") }, p.basis === "open" ? "No proposal: the sources do not say. "
           : ({ assumed: "Assumed, no source: ", calculated: "Worked out: " }[p.basis] || "Proposed: ") + (words(q, p.answer) || "none") + ". ",
-          p.text ? h("span", { class: "said", text: p.text + " " }) : null, // the words that came with the proposal: a note field is too short to read them
+          p.text ? h("span", { class: "said", text: p.text + " " }) : null,
           p.from ? h("span", { text: "From " + p.from + ". " }) : null,
           (p.evidence || []).map((e, k) => [k ? " · " : null, e.url ? h("a", { href: e.url, target: "_blank", rel: "noopener", title: e.title || null, text: A.join([e.id || "source", e.page]) })
             : A.join([e.id || e.title, e.page])]));
@@ -326,7 +318,7 @@
       items.forEach((it, k) => { it.n = k + 1; });
       const rank = (it) => { const pr = it.q.proposed; return !pr || pr.basis === "open" || empty(pr.answer) ? 0 : it.q.asked_before ? 1 : pr.basis === "estimate" ? 2 : 3; };
       const mixed = items.some((it) => rank(it) !== rank(items[0]));
-      const list = () => { // as asked, or what needs a person first: no proposal, asked before, estimate, source (the numbers stay)
+      const list = () => {
         node.textContent = "";
         if (mixed) node.appendChild(h("div", { class: "row", style: "gap:6px" }, h("span", { class: "sub", text: "Order" }), h("div", { class: "seg" }, [[false, "as asked"], [true, "open first"]].map(([v, name]) =>
           h("button", { type: "button", class: openFirst === v ? "on" : "", text: name, title: v ? "Without a proposal, then asked before, then estimates, then values from a source" : null, onclick: () => { openFirst = v; list(); } })))));
@@ -344,7 +336,7 @@
   }
 
   A.views.sim = function (host) {
-    const mods = () => A.modules().filter((m) => m.sim); // equipment that gets no CAD has no model either
+    const mods = () => A.modules().filter((m) => m.sim);
     const first = () => {
       const t = A.todoFor("sim");
       return (t && t.module) || (mods().filter((m) => m.sim.status !== "done")[0] || mods()[0] || {}).id || null;
@@ -363,14 +355,14 @@
     host.appendChild(page);
     host.appendChild(side);
     const stateOf = (m) => (A.waits("sim", m.id) ? "waiting" : (m.sim || {}).status || "idle");
-    const still = (m) => !!m.static && !((m.sim || {}).record || (m.sim || {}).kinematics); // the concept said nothing moves, and stage 3 asked nothing
-    const model = { // what the questions use of the 3D view
+    const still = (m) => !!m.static && !((m.sim || {}).record || (m.sim || {}).kinematics);
+    const model = {
       joint: (name) => ((review || {}).joints || []).filter((j) => j.name === name)[0] || null,
       body: (name) => ((review || {}).bodies || []).filter((b) => b.name === name)[0] || null,
       value: (name) => (stage3d && stage3d.modules[active] ? stage3d.modules[active].values[name] || 0 : 0),
       move: (name, v) => { if (stage3d) { play.stop(); stage3d.setValues(active, { [name]: v }); } },
       play: (name, range, turns, each) => { if (stage3d) play.play(active, name, range, turns, each); },
-      look: (bodies, joint) => { // lights up bodies; for a joint, the body it moves and its axis
+      look: (bodies, joint) => {
         if (!stage3d || !review) return;
         const j = joint && model.joint(joint), names = (bodies || []).filter((n) => model.body(n));
         if (j && names.indexOf(j.child) < 0 && model.body(j.child)) names.push(j.child);
@@ -389,7 +381,7 @@
       view.appendChild(caption);
     } else view.replaceWith(H.no3d());
 
-    async function stage(m, sim) { // the model of the module in the view: the newest page of stage 3, else its CAD
+    async function stage(m, sim) {
       const rel = sim.review || (m.cad || {}).review, key = [m.id, rel, sim.status].join("|");
       holder.hidden = !rel;
       blank.hidden = !!rel;
@@ -417,10 +409,10 @@
         caption.textContent = "";
       } catch (e) { A.notify(e.message); }
     }
-    function explain(m, closed) { // how the CAD works, before anything is asked about it; closed once the model is made
+    function explain(m, closed) {
       const ex = (traces[m.id] || {}).explain, parts = (traces[m.id] || {}).parts || [];
       if (!ex) return null;
-      const bodies = (ids) => { // the bodies that hold the parts of a step
+      const bodies = (ids) => {
         const names = parts.filter((p) => (ids || []).indexOf(p.id) >= 0).map((p) => p.name);
         return ((review || {}).bodies || []).filter((b) => (b.leaf_names || []).some((n) => names.indexOf(n) >= 0)).map((b) => b.name);
       };
@@ -432,7 +424,7 @@
           if (j) model.play(j.name, j.type === "continuous" ? [0, 0] : [j.lower, j.upper], j.type === "continuous");
         } }, s.text, s.motion ? A.chip("moves") : null)))) : null);
     }
-    function checks() { // what the tool's own checks found in the model in the view: the functional spaces that are not free
+    function checks() {
       const r = review || {}, names = r.checks_passed === false ? r.checks_failed || [] : [];
       if (!names.length) return null;
       const rows = names.map((n) => (r.spaces || []).filter((s) => s.name === n)[0] || { name: n });
@@ -447,14 +439,12 @@
       if (stage3d) stage3d.setMarkers(rows.filter((s) => (s.bad_points || []).length).map((s) => ({ id: s.name, module: active, position: at(s), status: "needs_change", title: s.name })), pick);
       return h("details", { class: "explain", style: "margin-top:8px" }, h("summary", {}, A.dot("fail"), " " + names.length + (names.length === 1 ? " check" : " checks") + " of this model fail"), list);
     }
-    function seek(x) { // an open value or a question in the view: its joint with the body it moves, or its bodies
+    function seek(x) {
       const t = openTarget(x), bodies = (t.body ? [t.body] : []).concat((x.targets || []).filter((n) => typeof n === "string"));
       if (!t.joint && !bodies.length) return false;
       model.look(bodies, t.joint);
       return true;
     }
-    // What no person confirmed, in one place: each value with the joint or body it belongs to and what the model holds for it.
-    // live: the questions of the form that have no proposal, while the review is open (a click goes to the question).
     function openBlock(rows, live) {
       const box = h("div", { class: "openvals" }), n = rows.length + (live || []).length;
       const line = (x, more) => {
@@ -469,7 +459,7 @@
           x.used != null && x.used !== "" ? h("span", { class: "used", title: "What the model holds in its place", text: x.used }) : null));
         return li;
       };
-      const grouped = (list) => { // the values of one joint or body stand together under its name
+      const grouped = (list) => {
         const out = [];
         list.map((x) => ({ x: x, t: openTarget(x) })).sort((a, b) => (a.t.joint || a.t.body || "~").localeCompare(b.t.joint || b.t.body || "~")).forEach((r) => {
           const key = r.t.joint ? "joint " + r.t.joint : r.t.body ? "body " + r.t.body : null, last = out[out.length - 1];
@@ -504,11 +494,10 @@
         });
       return box;
     }
-    // Who answered: a person, or nobody. An answer sent in the person's place is not a person's review.
     function reviewBlock(rec, by) {
       const T = A.tally(rec), all = T.rows.length, box = h("div", { class: "tally" }), lists = h("div");
       const word = (v) => (v === undefined ? "" : typeof v === "string" ? v : JSON.stringify(v));
-      const show = (rows, why) => { // the questions behind a number
+      const show = (rows, why) => {
         lists.textContent = "";
         lists.appendChild(h("ul", { class: "list", style: "margin:4px 0 0" }, rows.map((x) => {
           const li = h("li", { class: "pick", title: x.id || x.row || "", onclick: () => { lists.querySelectorAll("li.on").forEach((o) => o.classList.remove("on")); li.classList.add("on"); seek({ what: x.id || x.row, targets: x.targets }); } },
@@ -517,7 +506,7 @@
           return li;
         })));
       };
-      const row = (rows, text, hint, bad) => { // a number with what it counts; a click lists its questions
+      const row = (rows, text, hint, bad) => {
         const li = h("li", { class: (rows.length ? "pick" : "none") + (bad && rows.length ? " bad" : ""), title: hint, onclick: rows.length ? () => {
           const on = li.classList.contains("on");
           box.querySelectorAll("li.on").forEach((o) => o.classList.remove("on"));
@@ -546,12 +535,12 @@
       box.appendChild(lists);
       return box;
     }
-    function physical(d, joints) { // mass, force, speed and acceleration of the model, each with where it is from: a result on force or weight is as good as these
+    function physical(d, joints) {
       const KINDS = ["assumed", "calculated", "estimate", "source"], rows = [], type = {};
-      (Array.isArray(joints) ? joints : []).forEach((j) => { if (j && j.name) type[j.name] = j.type; }); // the report names the type of each joint; the view may not have loaded yet
+      (Array.isArray(joints) ? joints : []).forEach((j) => { if (j && j.name) type[j.name] = j.type; });
       Object.keys(d.bodies || {}).forEach((name) => { const x = d.bodies[name]; rows.push({ body: name, what: "mass", value: x.mass_kg, used: x.used, unit: " kg", basis: x.basis, from: x.from }); });
       Object.keys(d.joints || {}).forEach((name) => {
-        const t = type[name] || (model.joint(name) || {}).type, lin = t === "prismatic", turn = t === "revolute" || t === "continuous"; // no unit rather than a wrong one
+        const t = type[name] || (model.joint(name) || {}).type, lin = t === "prismatic", turn = t === "revolute" || t === "continuous";
         const unit = { effort: lin ? " N" : turn ? " N m" : "", velocity: lin ? " m/s" : turn ? " rad/s" : "", acceleration: lin ? " m/s\u00b2" : turn ? " rad/s\u00b2" : "" };
         ["effort", "velocity", "acceleration"].forEach((k) => { const x = d.joints[name][k]; if (x) rows.push({ joint: name, what: FIELD[k], value: x.value, used: x.used, unit: unit[k], basis: x.basis, from: x.from }); });
       });
@@ -575,10 +564,10 @@
       draw();
       return box;
     }
-    function summary(body, sim, m) { // the model that was made, and how its values came about
+    function summary(body, sim, m) {
       const mine = turn;
       if (sim.report) A.readJson(sim.report).then((r) => {
-        const c = r.counts || {}, bad = Array.isArray(r.checks_failed) ? r.checks_failed : []; // a list of names, or only their number
+        const c = r.counts || {}, bad = Array.isArray(r.checks_failed) ? r.checks_failed : [];
         body.appendChild(h("dl", { class: "kv" },
           h("dt", { text: "Checks" }), h("dd", {}, A.dot(r.checks_passed ? "pass" : "fail"), " ", h("span", { title: bad.join(", ") || null, text: r.checks_passed ? "passed" : bad.length && bad.length < 3 ? bad.join(", ") : ((bad.length || r.checks_failed || "") + " fail").trim() })),
           h("dt", { text: "Bodies" }), h("dd", { class: "num", text: c.bodies }),
@@ -591,16 +580,16 @@
       }).catch(() => {}).then(record);
       else if (sim.record || sim.open) record();
       else body.appendChild(h("div", { class: "empty", text: still(m) ? "" : sim.status === "running" ? "The questions appear here." : "Bodies, joints and what is still open appear here." }));
-      function record() { // who answered, then every value that no person confirmed
+      function record() {
         Promise.all([sim.record ? A.readJson(sim.record).catch(() => null) : null, A.decisions(), A.openValues(sim).catch(() => [])]).then(([rec, said, open]) => {
           if (mine !== turn) return;
-          const sent = ((rec || {}).submitted || []).map((x) => x.by).filter((by, i, all) => by && by !== "person" && all.indexOf(by) === i); // who sent each round
+          const sent = ((rec || {}).submitted || []).map((x) => x.by).filter((by, i, all) => by && by !== "person" && all.indexOf(by) === i);
           if (rec) body.appendChild(reviewBlock(rec, sent.length ? sent : A.standIns(said, "sim", m.id, "submit")));
           if (open.length || rec) body.appendChild(openBlock(open));
         });
       }
     }
-    let problems = null; // read once, when the system says that some go back to a stage
+    let problems = null;
     const found = ((A.stage("system") || {}).problems || {}).count, record = ((S.P || {}).requirements || {}).file;
     if (found && record) A.readJson(record).then((v) => { problems = (v || {}).problems || null; if (problems) draw(); }).catch(() => {});
     function draw() {
@@ -623,11 +612,10 @@
       side.textContent = "";
       const mine = ++turn;
       if (!m) { holder.hidden = true; blank.hidden = false; blank.textContent = "No module yet."; return; }
-      const back = U.problems.hint(problems, "sim", m.id); // the problems of the verification that go back to this model
+      const back = U.problems.hint(problems, "sim", m.id);
       if (back) side.appendChild(h("div", { class: "hintwrap" }, back));
       const todo = A.todoFor("sim", m.id), st = stateOf(m);
-      const made = st === "done" && A.unverified(m.sim); // the package is there; its checks or open values are not settled
-      // the questionnaire that is waiting is named by the request itself
+      const made = st === "done" && A.unverified(m.sim);
       const sim = Object.assign({}, m.sim || {}, todo && todo.kind === "answers" ? todo.files || {} : {});
       head.appendChild(h("b", { text: m.id + " " + H.titleOf(m, design) }));
       if (sim.round) head.appendChild(A.chip("round " + sim.round));
@@ -639,12 +627,12 @@
         sim.review ? h("a", { href: A.fileUrl(sim.review), target: "_blank", rel: "noopener", title: "The page of the tool, with the functional spaces", text: "full page" }) : null]
         .forEach((n) => { if (n) head.appendChild(n); });
       const drawn = stage(m, sim);
-      const failing = () => { // the checks of the model in the view, once it has loaded
+      const failing = () => {
         const slot = h("div");
         drawn.then(() => { const node = mine === turn && checks(); if (node) slot.appendChild(node); });
         return slot;
       };
-      if (still(m) && !(todo && todo.kind === "answers")) { // nothing moves: one fixed body, nothing to ask
+      if (still(m) && !(todo && todo.kind === "answers")) {
         side.appendChild(h("header", {}, h("h2", { text: "Model" }), h("span", { class: "grow" }), A.dot(made ? "made" : st), h("span", { class: "sub", text: made ? "made, not verified" : st })));
         const body = h("div", { class: "body" }, A.verdictNote(sim.verdict), h("p", { text: "Nothing in this module moves. It becomes one fixed body, so there are no questions." }), explain(m, sim.status === "done"), failing());
         side.appendChild(body);
@@ -660,7 +648,7 @@
         const lead = h("p", { class: "sub", style: "margin:8px 0" }), body = h("div", { class: "body" }, explain(m), failing(), lead);
         side.appendChild(body);
         const openSlot = h("div");
-        let held = [], openKey = null; // what is open before the review ends: the questions without a proposal, and those not asked here
+        let held = [], openKey = null;
         const openNow = (bare) => {
           const key = JSON.stringify([held.length, bare.map((it) => [it.q.id, it.q.answer === "unknown" ? 2 : answered(it.q) ? 1 : 0])]);
           if (key === openKey) return;
@@ -672,7 +660,7 @@
           held = ((d || {}).deferred || []).map((q) => ({ what: q.id, text: q.question, state: "never_asked", used: "not asked in this review" }));
           openNow([]);
         }).catch(() => {});
-        drawn.then(() => { // the questions need the joints of the model that the view has loaded
+        drawn.then(() => {
           if (mine === turn) body.appendChild(openSlot);
           if (mine === turn) body.insertBefore(questionnaire(sim, model, (s) => {
             flush = s.flush;
@@ -688,7 +676,7 @@
         submit.addEventListener("click", async () => {
           submit.disabled = true;
           try { if (flush) await flush(true); await A.run("sim", m.id, ["--submit"].concat(memo.value.trim() ? ["--note", memo.value.trim()] : [])); } catch (e) { A.notify(e.message); }
-          submit.disabled = A.busy(); // a command that did not start leaves the button to press again
+          submit.disabled = A.busy();
         });
         side.appendChild(h("footer", {}, memo, submit));
       } else if (todo) {

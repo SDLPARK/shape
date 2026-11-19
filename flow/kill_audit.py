@@ -22,7 +22,7 @@ def _text(c) -> str:
 def audit(events: list[dict], run_id: str, work: str) -> dict:
     uses, results = [], {}
     for e in events:
-        for blk in ((e.get("message") if isinstance(e.get("message"), dict) else {}).get("content") or []):  # a permission_denied event carries a string
+        for blk in ((e.get("message") if isinstance(e.get("message"), dict) else {}).get("content") or []):
             if not isinstance(blk, dict):
                 continue
             if blk.get("type") == "tool_use":
@@ -36,7 +36,7 @@ def audit(events: list[dict], run_id: str, work: str) -> dict:
             for pid in PID.findall(cmd) or [None]:
                 line = None
                 if pid:
-                    for t in reversed(seen_text):  # that PID's command line in the nearest earlier result
+                    for t in reversed(seen_text):
                         m = re.search(rf"(?s)ProcessId\s*:\s*{pid}\s*\n\s*CommandLine\s*:\s*([^\n]+)", t) \
                             or re.search(rf"(?m)^.*\b{pid}\b.*$", t)
                         if m:
@@ -44,7 +44,7 @@ def audit(events: list[dict], run_id: str, work: str) -> dict:
                             break
                 res_text = results.get(u.get("id"), "")
                 if re.search(r"(?i)(pkill|killall|taskkill|kill)[^\n]{0,40}command not found|not recognized as", res_text):
-                    owner = "not_run"  # the command does not exist, nothing ran (pkill in Git Bash)
+                    owner = "not_run"
                 elif line is None:
                     owner = "unknown"
                 elif run_id in line or work.replace("\\", "/").lower() in line.replace("\\", "/").lower() \

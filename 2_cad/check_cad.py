@@ -44,9 +44,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-TOUCH_MM = 0.5  # two solids closer than this count as touching
-FIT_MM = 1.0  # how far off an item may be when it is put into its place, when the seat does not say: the room the place leaves beside it
-POSES, TURN = 5, 12  # a motion is looked at at 5 places of its range; a rotation without ends or an orbit at 12 of one turn
+TOUCH_MM = 0.5
+FIT_MM = 1.0
+POSES, TURN = 5, 12
 SCOPE = ["as drawn: every pair of solids for overlap, every part for contact with another, every part against the module's envelope",
          f"each motion alone, the other parts as drawn, at {POSES} places of its range (both ends and between; a rotation without ends "
          f"and an orbit at {TURN} places of one turn); a motion named in `with` moves with the one it names",
@@ -60,8 +60,8 @@ SCOPE = ["as drawn: every pair of solids for overlap, every part for contact wit
          "of a place and how wide jaws open are stated in `fits`, not measured",
          "not looked at: the places between those of a motion, two motions away from the drawn pose at once, a motion of type other, "
          "cables and hoses that bend, strength, the tolerances of made parts and how a part is made"]
-MODELS = ("official", "generated", "library", "designed")  # where the shape of a part comes from
-OVERLAP_MM3, OVERLAP_SHARE = 1.0, 0.005  # an overlap counts above both: 1 mm3 and 0.5 % of the smaller solid
+MODELS = ("official", "generated", "library", "designed")
+OVERLAP_MM3, OVERLAP_SHARE = 1.0, 0.005
 UP = {"+Z": ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "-Z": ((1, 0, 0), (0, -1, 0), (0, 0, -1)),
       "+Y": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "-Y": ((1, 0, 0), (0, 0, 1), (0, -1, 0)),
       "+X": ((0, 0, -1), (0, 1, 0), (1, 0, 0)), "-X": ((0, 0, 1), (0, 1, 0), (-1, 0, 0))}
@@ -158,12 +158,12 @@ def told(t: dict, names: list, concept: dict | None) -> dict:
         out["connections_without_route"] = sorted(set(concept.get("connections") or []) - {r.get("connection") for r in routes})
         steps = [s for s in ex.get("steps") or [] if isinstance(s, dict)]
         ops = [o for o in concept.get("operations") or [] if isinstance(o, dict) and o.get("id")]
-        if ops:  # the work stage 1 gave the module: each operation has its steps, and a step that moves says how far
+        if ops:
             ranged = {m.get("name"): as_drawn(m).get("range") for m in moves if m.get("type") in ("prismatic", "revolute")}
             done = {s.get("operation") for s in steps}
             out["operations_without_step"] = sorted(o["id"] for o in ops if o["id"] not in done)
             out["steps_of_unknown_operation"] = sorted(str(s.get("n")) for s in steps if s.get("operation") and s["operation"] not in {o["id"] for o in ops})
-            to = {id(s): s["to_cad"] if "to_cad" in s else s.get("to") for s in steps}  # as the agent wrote it (mm, deg)
+            to = {id(s): s["to_cad"] if "to_cad" in s else s.get("to") for s in steps}
             out["steps_without_target"] = sorted(str(s.get("n")) for s in steps if s.get("motion") in ranged and not (
                 isinstance(to[id(s)], (int, float)) and not isinstance(to[id(s)], bool)))
             out["steps_out_of_range"] = sorted(str(s.get("n")) for s in steps if s.get("motion") in ranged and isinstance(to[id(s)], (int, float))
@@ -174,14 +174,13 @@ def told(t: dict, names: list, concept: dict | None) -> dict:
             out["steps_time_mismatch"] = [{"operation": i, "concept_seconds": timed[i], "steps_seconds": said[i]}
                                           for i in sorted(timed) if abs(said[i] - timed[i]) > 0.5]
             out["steps_repeated"] = rounds(steps, ops)
-            # others hand items to this module: a motion that only steps without an operation move is never played, so what it moves stays as drawn
             out["motions_never_played"] = sorted({str(s["motion"]) for s in steps if s.get("motion") and not s.get("operation")}
                                                  - {str(s.get("motion")) for s in steps if s.get("operation")}) if concept.get("handovers") else []
         given = {c.get("id") for c in concept.get("components_from_asset") or [] if isinstance(c, dict)}
         if concept.get("components") or given:
             out["components_without_part"] = sorted(set(concept.get("components") or []) - {p.get("component") for p in parts} - given)
             out["components_from_asset"] = sorted(given)
-        if "safety" in concept:  # a module designed against the review criteria: its safety notes and the access to it
+        if "safety" in concept:
             said = {x.get("note"): x for x in t.get("safety") or [] if isinstance(x, dict)}
             marks = {c.get("id") for c in t.get("cautions") or [] if isinstance(c, dict)} - {None}
             out["safety_not_answered"] = sorted(str(n.get("id")) for n in concept["safety"] or [] if isinstance(n, dict) and not (
@@ -189,14 +188,14 @@ def told(t: dict, names: list, concept: dict | None) -> dict:
             ac = t.get("access") if isinstance(t.get("access"), dict) else {}
             out["access_not_stated"] = [] if str(ac.get("assembly") or "").strip() and isinstance(ac.get("maintenance"), list) else [
                 "access needs assembly (how it is put together) and maintenance (what must be reached later, and how)"]
-        if concept.get("ways"):  # the ways of working the concept chose for this module: each is carried out by parts
+        if concept.get("ways"):
             done = {x.get("id"): x for x in t.get("ways") or [] if isinstance(x, dict)}
             out["ways_not_answered"] = sorted(str(w.get("id")) for w in concept["ways"] if isinstance(w, dict) and not (
                 done.get(w.get("id"), {}).get("parts") and all(i in ids for i in done[w["id"]]["parts"])))
     return out
 
 
-CRITERIA = (  # what a review of an embodiment design asks, and the findings of this check that speak to each: (fails), (leaves open)
+CRITERIA = (
     ("function", "every operation, component and requirement of the description is carried out by parts of the CAD, and the numbers it needs are reached",
      ("operations_without_step", "steps_of_unknown_operation", "components_without_part", "unresolved_requirements", "parts_without_requirement",
       "openings_blocked", "margins_short", "steps_time_mismatch", "steps_repeated", "explanation_missing", "ways_not_answered"),
@@ -307,7 +306,7 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
             r = m.get("radius_mm")
             if not (isinstance(r, (int, float)) and r > 0):
                 return [], "an orbit needs radius_mm"
-            a = [1.0, 0.0, 0.0] if abs(unit[0]) < 0.9 else [0.0, 1.0, 0.0]  # two directions across the axis
+            a = [1.0, 0.0, 0.0] if abs(unit[0]) < 0.9 else [0.0, 1.0, 0.0]
             u = [a[1] * unit[2] - a[2] * unit[1], a[2] * unit[0] - a[0] * unit[2], a[0] * unit[1] - a[1] * unit[0]]
             n = math.sqrt(sum(v * v for v in u))
             u = [v / n for v in u]
@@ -331,7 +330,7 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
         rows = []
         for q, share in places:
             if abs(q) < 1e-9:
-                continue  # the drawn pose: the check of the CAD as drawn looks at it
+                continue
             tr = gp_Trsf()
             if turn:
                 tr.SetRotation(gp_Ax1(gp_Pnt(*m["point_mm"]), gp_Dir(*unit)), math.radians(q))
@@ -343,7 +342,7 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
     for m in motions:
         row = {"motion": m.get("name"), "type": m.get("type")}
         lead = next((x for x in motions if x.get("name") == m.get("with") and x is not m), None) if m.get("with") else None
-        if lead is not None:  # its row takes the status of the motion it moves with, below
+        if lead is not None:
             looked.append({**row, "status": None, "moves_with": lead.get("name")})
             continue
         places, why = shares(m)
@@ -354,7 +353,7 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
         if why:
             looked.append({**row, "status": "not_checked", "why": why})
             continue
-        ride = []  # the motions that always move with this one, each with the places of its own range
+        ride = []
         for f in motions:
             if f.get("with") == m.get("name") and f is not m:
                 fp, _ = shares(f)
@@ -477,7 +476,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
     leaves = load(step)
     if leaves is None:
         return {"reads": False, "problems": [f"{step.name} cannot be read as a STEP assembly"]}
-    solids = []  # (part name, solid, box, volume, valid)
+    solids = []
     empty = []
     for name, shape in leaves:
         ex, n = TopExp_Explorer(shape, TopAbs_SOLID), 0
@@ -554,7 +553,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
         from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
 
-        def upright(shape, s, at):  # an item standing with the centre of its bottom at `at`: (solid, box)
+        def upright(shape, s, at):
             (x, y, z), (w, dp, h) = at, (s[0], s[0], s[1]) if shape == "cylinder" else s
             solid = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(x, y, z), gp_Dir(0, 0, 1)), w / 2, h).Shape() if shape == "cylinder" \
                 else BRepPrimAPI_MakeBox(gp_Pnt(x - w / 2, y - dp / 2, z), w, dp, h).Shape()
@@ -569,13 +568,13 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
             out["seats_without_fit"] = sorted(str(q["id"]) for q in seats if q["id"] not in fits)
         for q in seats:
             room = q.get("clearance_mm", (concept or {}).get("clearance_mm"))
-            room = room if number(room) and told_ is not None else 0.0  # without a trace nothing says which parts stay
+            room = room if number(room) and told_ is not None else 0.0
             fit = q.get("fit_mm", FIT_MM)
             fit = fit if number(fit) and fit > 0 and told_ is not None and q["size_mm"][-1] > fit else 0.0
-            if fit:  # the room the item needs to be put in: wider by the allowance on every side, from that far above its bottom
+            if fit:
                 wide, wb = upright(q["shape"], [*(v + 2 * fit for v in q["size_mm"][:-1]), q["size_mm"][-1] - fit],
                                    [*q["at_mm"][:2], q["at_mm"][2] + fit])
-                closes = fits[q["id"]].get("closes") if q["id"] in fits else None  # without a word of the record: every part a motion moves
+                closes = fits[q["id"]].get("closes") if q["id"] in fits else None
                 opening = moving if not isinstance(closes, list) else {ids.get(i) for m in (told_.get("explain") or {}).get("motions") or []
                                                                          if isinstance(m, dict) and m.get("name") in closes for i in m.get("parts") or []}
                 for name, solid, b, _, _ in solids:
@@ -611,7 +610,6 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                         near[name] = (far, rider)
             if not held:
                 out["seats_unsupported"].append(q["id"])
-            # a part that stays (no motion moves it) and neither touches the item and what stands on it nor keeps the clearance
             out["seats_tight"] += [{"seat": q["id"], "part": name, "gap_mm": round(far, 2), "clearance_mm": room, **({"rider": rider} if rider else {})}
                                    for name, (far, rider) in sorted(near.items()) if name not in moving and TOUCH_MM < far < room - 1e-6]
     problems = []

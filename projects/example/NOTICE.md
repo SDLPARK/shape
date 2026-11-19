@@ -1,13 +1,4 @@
-# Example: the vial-preparation cell
-
-The main run behind the paper and the film, made with Claude Opus from [`examples/vial_solution/workflow.md`](../../examples/vial_solution/workflow.md). Open it in the interface to see every stage, then start your own project with **New**.
-
-- Kept: the files the interface and `flow/run.py status` read (245 files).
-- Left out: agent session streams and prompts, earlier versions, the Isaac Sim job and its USD output, vendor datasheets and the reference library.
-- Paths of the machine it ran on are replaced by `<project>`, `<repo>`, `<home>` and similar.
-- Decisions were made by a stand-in (`claude_proxy`), not by a person.
-
-## Third-party files
+# Third-party files
 
 The xArm 6 and gripper meshes in `modules/M01_robot_arm` and `system/` come from [xarm_ros2](https://github.com/xArm-Developer/xarm_ros2) (commit ac736c92), under this licence:
 

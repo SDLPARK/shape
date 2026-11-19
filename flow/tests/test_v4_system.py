@@ -26,7 +26,6 @@ def check(name, cond, extra=""):
     print(("PASS " if cond else "FAIL ") + name + (f"  [{extra}]" if extra and not cond else ""))
 
 
-# ---- a CAD drawn in the coordinates of the space goes along when the person moves its module
 box, size = [[0.85, 0.465, 0.0], [1.15, 0.865, 0.2]], [0.3, 0.4, 0.25]
 was, now = {"x": 1.0, "y": 0.665, "yaw_deg": 0}, {"x": 1.0, "y": 0.625, "yaw_deg": 0}
 P = SY.moved(now, was, box, size)
@@ -37,7 +36,6 @@ check("system: a CAD drawn for one place stands at the new place, shifted by the
       and [round(v, 6) for v in (lambda M: [M[0][0], M[0][1], M[0][3], M[1][3]])(SY.moved({"x": 0.5, "y": 0.5, "yaw_deg": 90}, was, box, size))]
       == [0.0, -1.0, 1.165, -0.5], P)
 
-# ---- the seats and the envelope where the CAD was drawn
 md = TMP / "M01_box" / "opus"
 (md / "work").mkdir(parents=True)
 RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
@@ -46,7 +44,6 @@ RI.write_json(md / "work" / "drawn_at.json", {"place": was})
 check("stage 2: what the concept says in the coordinates of the space is taken to the place the CAD was drawn for before it is checked",
       none == (0.0, 0.0) and AF.drawn_shift(md) == (0.0, 40.0) and AF.seats_drawn(md)[0]["at_mm"] == [932.5, 620.0, 141], AF.seats_drawn(md))
 
-# ---- the values a person changes on a finished model
 vals = TMP / "set.json"
 RI.write_json(vals, {"values": [{"rule": "limits", "joint": "lift", "answer": [0, 0.05], "text": "more stroke"}, {"rule": "mass", "body": "arm", "answer": 1.2},
                                {"rule": "motions", "answer": [{"joint": "lift", "to": 0.05, "start_s": 0}]}]})
@@ -67,14 +64,12 @@ check("sim --set: the person's values become the table the module runner applies
       == [("limits", ["lift"], None, "person"), ("mass", None, ["arm"], "person"), ("motions", None, None, "person")]
       and {r["answered_by"] for r in t2["answers"]} == {"unattended"} and t3["answers"] == [] and t3["reopen"] == [] and bad and "rule" in bad, (t1, bad))
 
-# ---- what a simulator needs to drive a joint as the model says
 check("Isaac job: a drive target carries the limits of its model, how far each is to be trusted, and the joint it follows",
       SY.drive_of({"limits": {"effort": 42.0, "velocity": 0.05}, "mimic": {"joint": "jaws", "multiplier": 1.0, "offset": 0.0}},
                   {"effort": {"basis": "source"}, "velocity": {"basis": "calculated"}})
       == {"effort": 42.0, "velocity": 0.05, "basis": {"effort": "source", "velocity": "calculated"}, "mimic": {"joint": "jaws", "multiplier": 1.0, "offset": 0.0}}
       and SY.drive_of({}, {}) == {"effort": None, "velocity": None, "basis": {"effort": None, "velocity": None}})
 
-# ---- the plan of an Isaac job, read by the runner itself without Isaac Sim
 job = TMP / "job"
 job.mkdir()
 shutil.copy2(TOOL.parent / "3_sim" / "simulator" / "isaac_motion.py", job / "isaac_motion.py")
@@ -109,7 +104,6 @@ check("Isaac job: the runner reads its own plan without Isaac Sim: the moves and
                                               plan["expect"], plan["items"], plan["seconds"]) == (1, 2, 1, 1, 3, 2, 1, 2, 20.0)
       and rc2 == 1 and len(plan2["problems"]) == 2 and "must not be driven" in plan2["problems"][0] and "I09.1" in plan2["problems"][1], (rc, plan, rc2, plan2))
 
-# a seat against the collision pieces of its package: a cup whose pieces narrow it keeps the item out
 pk = TMP / "proj" / "pkg"
 (pk / "meshes").mkdir(parents=True)
 
@@ -120,9 +114,9 @@ def box_obj(name, lo, hi):
     (pk / "meshes" / name).write_text("".join(f"v {a} {b} {c}\n" for a, b, c in v) + "".join(f"f {a} {b} {c}\n" for a, b, c in f), encoding="utf-8")
 
 
-box_obj("base_c000.obj", (-0.05, -0.05, 0.0), (0.05, 0.05, 0.01))       # the floor of the cup
-box_obj("base_c001.obj", (0.013, -0.05, 0.01), (0.05, 0.05, 0.02))      # a wall that stands 1 mm inside a 28 mm item
-box_obj("base_c002.obj", (-0.05, -0.05, 0.01), (-0.0145, 0.05, 0.02))   # a wall half a millimetre clear of it
+box_obj("base_c000.obj", (-0.05, -0.05, 0.0), (0.05, 0.05, 0.01))
+box_obj("base_c001.obj", (0.013, -0.05, 0.01), (0.05, 0.05, 0.02))
+box_obj("base_c002.obj", (-0.05, -0.05, 0.01), (-0.0145, 0.05, 0.02))
 (pk / "base.urdf").write_text('<robot name="x"><link name="base">' + "".join(
     f'<collision><origin xyz="0 0 0"/><geometry><mesh filename="meshes/base_c00{k}.obj"/></geometry></collision>' for k in range(3)) + "</link></robot>", encoding="utf-8")
 import numpy as np  # noqa: E402
@@ -141,7 +135,6 @@ old = SY.seat_room(TMP / "proj", [{"id": "M01", "package": "pkg"}], {"M01": mod}
 check("system: a package whose report does not say what its build did at the seats was built by a tool that did not keep them free: the "
       "module is listed with those seats, so that it is built again", [(x["module"], x["unkept"], x["body"]) for x in old] == [("M01", ["S01"], None)], old)
 
-# ---- how long a joint move takes in the replay
 import math  # noqa: E402
 
 share, sec = SY.move_time(112.0, 1.047, 1.047, True)
@@ -154,7 +147,6 @@ slow = SY.move_time(10.0, 0.1, 0.1, False)
 check("replay: a long slide, or a long turn of a joint with ends, is not cut and not squeezed: it takes the time it needs",
       slow[0] == 1.0 and abs(slow[1] - math.pi / 2 * 100.0) < 1e-9 and SY.move_time(40.0, 1.0, None, False) == (1.0, 40.0), slow)
 
-# ---- the CADs of the modules together (2_cad/integrate.py, with real STEP files written by 2_cad/cadkit.py)
 sys.path.insert(0, str(TOOL.parent / "2_cad"))
 import cadkit as CK  # noqa: E402
 
@@ -189,7 +181,7 @@ def together(x2):
 
 
 (tp / "system").mkdir()
-near, all_near = together(0.25)  # the arm of M02 reaches 50 mm back into the post of M01
+near, all_near = together(0.25)
 far, _ = together(0.40)
 check("system: the CADs of the modules are set together at their places: a solid of one module that shares volume with a solid of another is "
       "found with the two parts and the module to look at; a connection of the concept that one of its two modules does not draw is found with "

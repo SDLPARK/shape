@@ -33,7 +33,6 @@ STAGES = ("concept", "cad", "sim", "system", "isaac")
 MODELS = ("opus", "sonnet", "gpt")
 ENTRIES = {"workflow": None, "description": "--description", "cad": "--step", "photos": "--photos"}
 OPTIONS = ("--reply", "--proceed", "--note", "--retry", "--restart", "--yes", "--no", "--submit", "--select", "--problem")
-# the sections of input\workflow.md: key, a word that marks its heading, the heading written for a new file
 SECTIONS = (("workflow", "workflow", "## 1. Experimental workflow (required)"),
             ("space", "space", "## 2. Installation space (required)"), ("budget", "budget", "## 3. Budget (required)"),
             ("power", "power", "## 4. Power (required)"),
@@ -54,14 +53,13 @@ class Config:
     runner: Path
     python: str
     assets: Path
-    incoming: Path  # a file picked for a new project waits here until the flow copies it
+    incoming: Path
     read_only: bool
-    lane: int  # the lane of the flow that the commands run in (one agent session at a time in a lane)
-    by: str | None = None  # who uses the page when it is not the person: every command carries --by <name>
+    lane: int
+    by: str | None = None
 
 
 CFG = Config()
-# run by the flow's interpreter: can the interpreter the flow hands to its tool server import that server?
 PROBE = """import os, subprocess, sys
 sys.path.insert(0, sys.argv[1])
 import paths
@@ -75,7 +73,7 @@ if r.returncode:
 
 def tool_server_fault() -> str:
     """Why every agent session would stop at once: the flow's tool server does not start ("" when it does)."""
-    if not (CFG.runner.parent / "paths.py").is_file():  # another runner: what it starts is not known
+    if not (CFG.runner.parent / "paths.py").is_file():
         return ""
     try:
         r = subprocess.run([CFG.python, "-c", PROBE, str(CFG.runner.parent)], capture_output=True, timeout=180, **POPEN)
@@ -99,7 +97,7 @@ class Job:
             exit_code = None if running or self.proc is None else self.proc.returncode
             lines = list(self.lines)
             result = None
-            if not running and lines and lines[-1].startswith("{"):  # --json: the last line is the result
+            if not running and lines and lines[-1].startswith("{"):
                 try:
                     result = json.loads(lines[-1])
                 except ValueError:
@@ -127,7 +125,7 @@ class Job:
         with self.lock:
             if self.proc is None or self.proc.poll() is not None:
                 return
-            if os.name == "nt":  # the agent session is a child of run.py and must end with it
+            if os.name == "nt":
                 subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True)
             else:
                 self.proc.terminate()
@@ -152,7 +150,7 @@ def inside(root: Path, rel: str) -> Path:
 def read_json(path: Path):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except ValueError:  # caught while the flow was writing it
+    except ValueError:
         time.sleep(0.2)
         return json.loads(path.read_text(encoding="utf-8"))
 
@@ -275,7 +273,7 @@ def read_input(root: Path) -> dict:
 def write_input(root: Path, fields: dict) -> None:
     f = root / "input" / "workflow.md"
     title, _, heads = split_input(f.read_text(encoding="utf-8") if f.exists() else "")
-    one = any(h.startswith("# ") for h in heads.values())  # a file with `#` sections keeps them
+    one = any(h.startswith("# ") for h in heads.values())
     parts = ["" if one else title or (f"# Workflow input: {root.name}" if not heads else "")]
     for key, _, heading in SECTIONS:
         text = str(fields.get(key) or "").strip()
@@ -352,10 +350,9 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "sdlforma-ui"
     protocol_version = "HTTP/1.1"
 
-    def log_message(self, fmt: str, *args) -> None:  # quiet
+    def log_message(self, fmt: str, *args) -> None:
         pass
 
-    # ---- plumbing ----
     def local(self) -> bool:
         host = (self.headers.get("Host") or "").split(":")[0]
         origin = self.headers.get("Origin")
@@ -390,7 +387,7 @@ class Handler(BaseHTTPRequestHandler):
         ctype = TYPES.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         size = path.stat().st_size
         m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
-        if m and (m.group(1) or m.group(2)):  # a video is fetched in ranges
+        if m and (m.group(1) or m.group(2)):
             start = int(m.group(1)) if m.group(1) else max(0, size - int(m.group(2)))
             end = min(int(m.group(2)), size - 1) if m.group(1) and m.group(2) else size - 1
             if start > end:
@@ -401,7 +398,6 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(206, data, ctype, {"Content-Range": f"bytes {start}-{end}/{size}", "Accept-Ranges": "bytes"})
         self.send(200, path.read_bytes(), ctype, {"Accept-Ranges": "bytes"})
 
-    # ---- routes ----
     def get(self, parts: list[str], query: dict) -> None:
         if not parts:
             return self.file(WEB / "index.html")
@@ -411,7 +407,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(inside(CFG.assets, parts[1]))
         if parts[0] == "f" and len(parts) > 2:
             path = inside(project_dir(parts[1]), "/".join(parts[2:]))
-            if "tail" in query and path.is_file():  # the end of a log
+            if "tail" in query and path.is_file():
                 with open(path, "rb") as fh:
                     fh.seek(max(0, path.stat().st_size - 65536))
                     lines = fh.read().decode("utf-8", "replace").splitlines()
@@ -446,7 +442,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and parts == ["api", "stop"]:
             JOB.stop()
             return self.json(JOB.state())
-        if method == "DELETE" and len(parts) == 3 and parts[:2] == ["api", "p"]:  # another project's command keeps running
+        if method == "DELETE" and len(parts) == 3 and parts[:2] == ["api", "p"]:
             root, job = project_dir(parts[2]), JOB.state()
             if CFG.by:
                 return self.fail(403, "only the person deletes a project")
@@ -483,12 +479,12 @@ class Handler(BaseHTTPRequestHandler):
             extra = [str(a) for a in data.get("args") or []]
             if stage not in STAGES or (module is not None and not NAME.fullmatch(str(module))):
                 return self.fail(400, "bad stage or module")
-            edit = data.get("edit")  # concept --edit <file>: the record of requirements, changed without a session
+            edit = data.get("edit")
             if any(a.startswith("--") and a not in OPTIONS and not (a == "--edit" and edit is not None) for a in extra):
                 return self.fail(400, "unknown option")
             if not CFG.runner.is_file():
                 return self.fail(503, f"flow runner not found: {CFG.runner}")
-            if data.get("fix") is not None:  # cad <module> --fix <file>: a small change of the CAD that is there
+            if data.get("fix") is not None:
                 if stage != "cad" or not module:
                     return self.fail(400, "a fix belongs to the CAD of one module")
                 extra += ["--fix", str(write_fix(root, str(module), data["fix"]))]
