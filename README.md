@@ -120,7 +120,7 @@ The repository does not include the robot makers' files (see `robots/ROBOTS.md`;
 
 ## Limitations
 
-The output is a design for review, not a verified physical system. Stage 1 checks its own statements, including tasks, footprints, cost and power sums. Stage 2 checks the drawn pose and specified motions. The `system` stage checks robot-arm clearance at module seats and along each transfer. Only Isaac Sim evaluates the assets through physics simulation.
+Simulation of liquid and powder behaviour is outside the scope of the current implementation.
 
 CAD is generated as Python code using the OpenCASCADE kernel, without a CAD program. Free-form surfaces, drawing sheets and native CAD files are outside the supported input and output formats. The command lines correspond to Claude Code 2.1.301 and Codex CLI 0.164.0.
 
