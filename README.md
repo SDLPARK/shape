@@ -122,7 +122,7 @@ The repository does not include the robot makers' files (see `robots/ROBOTS.md`;
 
 Simulation of liquid and powder behaviour is outside the scope of the current implementation.
 
-CAD is generated as Python code using the OpenCASCADE kernel, without a CAD program. Free-form surfaces, drawing sheets and native CAD files are outside the supported input and output formats. The command lines correspond to Claude Code 2.1.301 and Codex CLI 0.164.0.
+CAD geometry is generated through Python scripts using OpenCASCADE, without operating a separate CAD application. The current implementation does not support free-form surface modelling, engineering drawings or application-specific native CAD files. Command-line instructions are based on Claude Code 2.1.301 and Codex CLI 0.164.0.
 
 ## Citation
 
