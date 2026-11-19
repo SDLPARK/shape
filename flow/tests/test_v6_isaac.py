@@ -1,9 +1,3 @@
-"""How the Isaac runner (3_sim/simulator/isaac_motion.py) judges a run, without Isaac Sim: joint moves by their signed
-travel turn after turn, waves and orbits over their whole time, a grip by the pose of the item in the holding link,
-attached items and set-downs against where the plan has them, what was not run, and the exit code. Every rule is fed
-a made-up recording; the stored run of 2026-11-16 is judged again when its files are there. Temporary folders only.
-
-    python -I flow/tests/test_v6_isaac.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import importlib.util
 import json
 import math
@@ -29,7 +23,6 @@ def check(name, cond, extra=""):
 
 
 def at(x=0.0, y=0.0, z=0.0, yaw=0.0, roll=0.0):
-    """A 4x4 at x, y, z, turned `yaw` degrees about z and then `roll` about its x."""
     c, s, cr, sr = (f(math.radians(a)) for a in (yaw, roll) for f in (math.cos, math.sin))
     M = np.eye(4)
     M[:3, :3] = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) @ np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]])
@@ -42,7 +35,6 @@ def ease(tp, start, sec, a, b):
 
 
 def joint_poses(q, axis, turning):
-    """The relative poses of a joint (child in parent) at its values q, behind an origin that is set off and turned."""
     a, out = np.asarray(axis, float), []
     K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
     for v in q:
@@ -56,8 +48,6 @@ def joint_poses(q, axis, turning):
 
 
 def run(joints, paths, moves=(), waves=(), swings=None, seconds=6.0, lost=()):
-    """An entry of a job and the recording of its run: `joints` {name: {type, axis, ..}} of one model U, `paths` {name:
-    the joint's values at the plan times, as a function of them}."""
     t = np.round(np.arange(0.0, seconds + IM.REST, 1 / FPS), 4)
     key = "U/{}".format
     rec = {"t": t.tolist(), "poses": {}, "attach": [], "swings": swings or {}, "not_found": list(lost),
@@ -82,7 +72,6 @@ TWO = 4 * math.pi
 
 
 def moved(joint, a, b, path):
-    """The row of one move from a to b (2 s from 0.5 s on) of a joint that went as `path` says."""
     return IM.judge(*run({"j": joint}, {"j": path}, moves=[move("j", a, b)]))["drives"]["moves"][0]
 
 
@@ -161,7 +150,6 @@ def cmd(w, f=None):
 
 
 def waved(x, y=None, joints=PAIR, wu=WU):
-    """The rows of the wave(s) whose joints went x (and y), probed 16 times a period."""
     probe = {str(n): {"t0": 1.0, "dt": 1 / 80, "x": v.tolist()} for n, v in enumerate([x] if y is None else [x, y])}
     return IM.judge(*run(joints, {}, waves=[wu] if y is None else [wu, WV], swings=probe, seconds=8.0))["drives"]["waves"]
 
@@ -207,7 +195,6 @@ ITEMS = [{"id": "item", "shape": "cylinder", "size_m": [0.02, 0.05], "pose_m": S
 
 
 def held(in_hand=lambda u: IN_HAND, goal=GOAL, after=lambda u, P: P, gripped=True):
-    """The row of a hold from 2.0 to 7.2 s: the item stands `in_hand(t)` in the link while held and goes on as `after` says."""
     item, last = [], START
     for u, L in zip(tp, LINK, strict=True):
         last = L @ in_hand(u) if gripped and 2.0 <= u <= 7.2 else last
@@ -244,7 +231,6 @@ LYING = at(0.3, 0.13, 0.21, roll=90.0)
 
 
 def fixed(pose, planned=None, log=None, more=()):
-    """The row of an attach at 3.0 s of an item that stands at `pose` (a 4x4, or a function of the plan time)."""
     row = {"item": "item", "to": FINGER, "t0": 3.0, "t1": 5.0, **({"at": planned.tolist()} if planned is not None else {})}
     poses = {"item:item": [pose(u) if callable(pose) else pose for u in tp]}
     return IM.attach_rows({"items": ITEMS, "attach": [*more, row]}, tp, poses, log)[-1]
@@ -299,7 +285,6 @@ check("report: the rows of an entry are counted per kind", T == {"verdicts": {"a
 
 
 def rejudge(tag, path, with_name=True):
-    """The runner's own --rejudge on a recording written as its timeline: (exit code, what it printed)."""
     e, rec = run({"j": SPIN, "f": {**SPIN, "mimic": {"joint": "j", "multiplier": -1.0}}}, {"j": path, "f": lambda tp: -path(tp)}, moves=[move("j", 0.0, TWO)])
     home = TMP / tag
     home.mkdir()

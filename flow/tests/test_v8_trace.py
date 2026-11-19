@@ -1,8 +1,3 @@
-"""What a failed run is traced to, and what a result still stands for, without agents and without Isaac Sim: the module a
-row of the simulator belongs to (said by the job, never read from a name), failures that do not follow from each other,
-a run that covers a part of what was asked, and results made by other tools. The fixture is a temporary folder.
-
-    python -I flow/tests/test_v8_trace.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import importlib.util
 import shutil
 import sys
@@ -161,7 +156,6 @@ check("verification: a result that is not that of the job and the runner as they
 
 
 def turned(path, seconds=24.0, joint="stir", kind="continuous", axis=(0, 0, 1)):
-    """The recording of one joint of a model U that went as `path` says (its values at the plan times)."""
     t = np.round(np.arange(0.0, seconds + IM.REST, 1 / 30), 4)
     q, M = np.array([path(x - IM.REST) for x in t]), np.tile(np.eye(4), (len(t), 1, 1))
     if kind == "prismatic":

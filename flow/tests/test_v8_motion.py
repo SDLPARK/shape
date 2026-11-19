@@ -1,8 +1,3 @@
-"""One place of the item in the tool from the grip to the set-down (arm.py, concept.side_room, the Isaac runner's pads),
-and the actions a hand-over needs from the module that owns the seat (concept.check, run.times_of, the replay of
-system.py). No agents, no Isaac Sim.
-
-    python -I flow/tests/test_v8_motion.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import importlib.util
 import json
 import math
@@ -43,7 +38,6 @@ check("tool: the middle of the pad faces comes from the tool's entry in the list
 
 
 def pad_in_item(T, G, pad):
-    """The middle of the pad faces in the frame of the item (its bottom centre, its axis along z), the TCP at pose T."""
     return (np.linalg.inv(T @ G) @ T @ [0, 0, -pad, 1])[:3]
 
 
@@ -72,8 +66,6 @@ def at_time(model, got, t, grip=None):
 
 
 def carried(model, move):
-    """One planned move: where the pad middle is in the item when it is gripped, where the item is when it is let go (as
-    if fixed to the tool from the grip on), and the room the tool takes beside the item's axis at the grip."""
     got = ARM.plan(model, np.eye(4), [move])
     if got["problems"]:
         return {"problems": got["problems"]}
@@ -143,7 +135,6 @@ check("from above: the TCP lies the pad's half length below the grasp point, so 
 
 
 def self_test(model, robot, x, move):
-    """The Isaac runner's own test of an arm entry without Isaac Sim, on a planned move."""
     kin = robot["kinematics"]
     kin = {**kin, "tool": {**kin["tool"], "pads_mm": model["pads"]}} if model["pads"] else kin
     entry = {"name": "system", "arm": {"kinematics": kin, "joints": x["got"]["joints"], "frames": x["got"]["frames"], "pose_m": np.eye(4).tolist()},

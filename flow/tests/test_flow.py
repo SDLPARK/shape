@@ -1,14 +1,3 @@
-"""The three rounds without agents: sessions, builds and inventories are fakes; the fixture is a temporary folder.
-
-    python -I flow/tests/test_flow.py        (from the repository root, no arguments; exit code 0 = all passed)
-
-Part 1: a module made from a text. Round 0 makes the CAD with the reference folder and changes it on request without
-a turn limit; Enter or --proceed goes on; round 2 is optional. Part 2: a module with a STEP file and photos through
-the whole flow (question cap, sub-round, fix, extra rounds, retries), then the pause file, locks, lanes and build
-slots. Part 3: the settings (paths.json, prompts, model order, module file, permission rules, path audit). Part 4: a project
-through run.py, from a workflow to the system files. Part 5: the arm a maker provides (arm.py), on a copy of the
-xArm 6 kinematics: where its links are, the joint values for a pose, a pick-and-place plan, its URDF, and the system
-files of a design whose arm carries an item from seat to seat."""
 import argparse
 import base64
 import contextlib
@@ -887,7 +876,6 @@ check("path audit: the summary Claude Code writes when a long session goes on is
 
 
 def tiny_pdf(text: str) -> bytes:
-    """A one-page PDF that says `text`."""
     stream = f"BT /F1 12 Tf 20 100 Td ({text}) Tj ET".encode()
     objs = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
@@ -1243,7 +1231,6 @@ def session_4(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=
 
 
 def box6(lo, hi):
-    """A box as the visual of a body in the data of a review page."""
     V = np.array([[x, y, z] for z in (lo[2], hi[2]) for y in (lo[1], hi[1]) for x in (lo[0], hi[0])], "<f4")
     F = np.array([[0, 2, 1], [1, 2, 3], [4, 5, 6], [5, 7, 6], [0, 1, 4], [1, 5, 4], [2, 6, 3], [3, 6, 7], [0, 4, 2], [2, 4, 6], [1, 3, 5], [3, 7, 5]], "<u2")
     return {"p": base64.b64encode(V.tobytes()).decode(), "i": base64.b64encode(F.tobytes()).decode(), "it": "u16", "n": 12}
@@ -1294,7 +1281,6 @@ RI.run_session, RI.build, AF.mcp = session_4, build_4, mcp_4
 
 
 def checked_4(md):
-    """The geometry check as the tool leaves it: its result, and the description it was made against."""
     RI.write_json(md / "work" / "cad_check.json", {"problems": []})
     text = md.parent / "text" / RI.TEXT_FILE
     RI.write_json(md / "work" / "cad_check_for.json", {"description": RI.sha256(text)[:12] if text.is_file() else None})
@@ -2067,7 +2053,6 @@ USD_JOINTS = [([0, 0, 0.2669999897480011], 0), ([0, 0, 0], -1), ([0.053500000387
 
 
 def kin6():
-    """A copy of `kinematics` in robots/ufactory_xarm6/robot.json: the xArm 6 with the xArm Gripper."""
     links = ["link_base", *(f"link{i}" for i in range(1, 7))]
 
     def mesh(path):
@@ -2088,7 +2073,6 @@ def kin6():
 
 
 def usd_fk(q):
-    """The arm's links and TCP from the asset's joint frames: body1 = body0 * (localPos0, localRot0) * Rz(q), the maths of arm_261104/tools/xarm_fk.py."""
     T, out, quarter = np.eye(4), {}, 2 * math.atan2(0.7071080803871155, 0.7071055173873901)
     for i, ((pos, sign), v) in enumerate(zip(USD_JOINTS, q, strict=True), 1):
         c, s, cq, sq = math.cos(sign * quarter), math.sin(sign * quarter), math.cos(v), math.sin(v)
@@ -2128,7 +2112,6 @@ one = ARM.load({"id": "one", "kinematics": {"base": "b", "flange": "tip", "joint
 
 
 def missed(mm, deg):
-    """Whether an arm of one joint finds no joint value for a pose that lies mm outside its circle, turned by deg about its radius."""
     T, c, s = np.array(ARM.fk(one, [0.5])["tcp"]), math.cos(math.radians(deg)), math.sin(math.radians(deg))
     T[:3, 3] += T[:3, 0] * mm / 1000
     T[:3, :3] = T[:3, :3] @ [[1, 0, 0], [0, c, -s], [0, s, c]]
@@ -2148,7 +2131,6 @@ M6 = [{"item": "I01.1", **VIAL, "from": [0.30, 0.45, 0.03], "to": [0.25, 0.30, 0
 
 
 def carried(p, moves, grasps=(0.046, 0.046)):
-    """What the rows of a plan show for each move it holds: distances and heights in mm, the gripper around closing and opening."""
     F, out = np.array(p["frames"]), []
     for m, grasp in zip(moves, grasps, strict=True):
         h, mv = (next((x for x in p[k] if x["item"] == m["item"]), None) for k in ("holds", "moves"))

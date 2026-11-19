@@ -1,13 +1,3 @@
-"""The parts of a CAD as meshes for a viewer.
-
-    python part_mesh.py <step file> <3x3 rotation as JSON> <out.js>
-
-One mesh per part name of the STEP file (the leaves of the assembly, read as 2_cad/check_cad.py reads them), in the
-coordinates of the review page: metres, turned by the rotation so that the up axis is +Z. The file holds
-`window.CADTWIN_PARTS = {"parts": [{"name": ..., "visual": {"p", "i", "it", "n"}}]}`, the mesh form of review_data.js
-(base64 float32 points and u16 or u32 triangles). Meshes are thinned to the triangle budget of a review page.
-Run it as its own process with a time limit: meshing a broken solid can hang.
-"""
 from __future__ import annotations
 
 import importlib.util
@@ -20,7 +10,6 @@ import numpy as np
 
 
 def meshes(step: Path) -> dict | None:
-    """{part name: (points in mm, triangles)} of the leaves of the assembly; None when the file cannot be read."""
     spec = importlib.util.spec_from_file_location("check_cad", Path(__file__).resolve().parents[1] / "2_cad" / "check_cad.py")
     cc = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cc)

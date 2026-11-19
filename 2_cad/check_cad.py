@@ -68,9 +68,6 @@ UP = {"+Z": ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "-Z": ((1, 0, 0), (0, -1, 0), (0,
 
 
 def outside(boxes: list, env: list, up: str = "+Z", room: list | None = None) -> tuple[list, list]:
-    """(room, parts that reach out of it). boxes: (part name, (x0, y0, z0, x1, y1, z1)) in mm. The room is W x D x H:
-    with X, Y and a CAD drawn around that point it stands there on z = 0 (the coordinates of the space), otherwise it
-    is centred on the CAD and stands on its lowest point. A room that is given is taken as it is."""
     m = UP.get(up, UP["+Z"])
     turned = []
     for name, b in boxes:
@@ -92,7 +89,6 @@ def outside(boxes: list, env: list, up: str = "+Z", room: list | None = None) ->
 
 
 def load(path: Path):
-    """[(part name, located shape)] of the leaves of the assembly, or None when the file cannot be read."""
     from OCP.IFSelect import IFSelect_RetDone
     from OCP.STEPCAFControl import STEPCAFControl_Reader
     from OCP.TCollection import TCollection_ExtendedString
@@ -136,7 +132,6 @@ def load(path: Path):
 
 
 def told(t: dict, names: list, concept: dict | None) -> dict:
-    """What the trace says beyond the list of parts: bought parts, routes and the explanation."""
     parts = [p for p in t.get("parts") or [] if isinstance(p, dict)]
     ids = {p.get("id") for p in parts}
     out = {"bought_without_source": sorted(p.get("name") or "" for p in parts if p.get("source") == "buy" and not (
@@ -218,9 +213,6 @@ NOT_DETAILED = ["tolerance classes of made parts", "surface finish and treatment
 
 
 def review(out: dict, t: dict | None) -> tuple[list, dict]:
-    """The findings of the check under the criteria of an embodiment review, one row each, and what the CAD covers as a
-    detailed CAD for review and simulation and what it leaves to a manufacturing design. A criterion fails when a finding
-    under it is a problem, is open when the check could not decide one, and is only `stated` when no tool looks at it."""
     t = t if isinstance(t, dict) else {}
     parts = [p for p in t.get("parts") or [] if isinstance(p, dict)]
     moves = [as_drawn(m) for m in (t.get("explain") or {}).get("motions") or [] if isinstance(m, dict)] if isinstance(t.get("explain"), dict) else []
@@ -251,9 +243,6 @@ def number(v) -> bool:
 
 
 def rounds(steps: list, ops: list) -> list:
-    """The operations of a repeat that the explanation carries out more than once: their steps come back after a step of
-    another operation, or their moves are one run of moves twice or more. The repeat is the concept's: its operations
-    are explained once. [{repeat, operation, steps}]."""
     out = []
     for o in ops:
         at = [k for k, s in enumerate(steps) if s.get("operation") == o["id"]] if o.get("repeat") else []
@@ -266,8 +255,6 @@ def rounds(steps: list, ops: list) -> list:
 
 
 def as_drawn(m) -> dict:
-    """A motion with its axis, point, range and unit as the agent gave them, in the coordinates of the STEP file. The
-    tool rewrites a trace for the viewer and keeps those four under `cad`; the parts, the name and the type stay outside."""
     return {**m, **(m.get("cad") or {})} if isinstance(m, dict) else {}
 
 
@@ -276,11 +263,6 @@ def num3(v) -> bool:
 
 
 def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -> tuple[list, list, list]:
-    """Each motion of the trace alone, the other parts as drawn, at POSES places of its range (a rotation without ends
-    at TURN places of one turn, an orbit at TURN places of its circle): (overlaps with the parts that stay, parts out
-    of the room, what was looked at). A motion that names another in `with` moves with it over the same share of its
-    range. The third list has one row per motion: `checked` with the places and the number of solids moved, or
-    `not_checked` with the reason; a motion none of whose parts is in the CAD is never a pass."""
     from OCP.Bnd import Bnd_Box
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
     from OCP.BRepBndLib import BRepBndLib
@@ -294,7 +276,6 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
     hits, out, looked = [], [], []
 
     def shares(m) -> tuple[list, str | None]:
-        """The places of a motion as (share of its range, transform); else why it cannot be looked at."""
         ax, rng, kind = m.get("axis"), m.get("range"), m.get("type")
         if kind == "other":
             return [], "a motion of type other has no axis and no range: the room it sweeps is not looked at"
@@ -401,9 +382,6 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
 
 
 def passages(solids: list, t: dict) -> tuple[list, list]:
-    """Every opening of the trace (a way that powder, liquid, an item or a tool takes through the module): points along
-    its line and on a ring at 0.35 of its diameter around it, every 2 mm; the first place where a point lies inside a
-    solid other than the parts that close it. (blocked: [{opening, at_mm, part}], openings the check cannot read)."""
     from OCP.BRepClass3d import BRepClass3d_SolidClassifier
     from OCP.gp import gp_Pnt
     from OCP.TopAbs import TopAbs_IN
@@ -445,8 +423,6 @@ def passages(solids: list, t: dict) -> tuple[list, list]:
 
 
 def numbers(t: dict) -> tuple[list, list]:
-    """The margins of the trace (a requirement with a number, and what the design reaches): (those the design falls
-    short of, those without two numbers and a sense)."""
     short, unread = [], []
     for m in t.get("margins") or []:
         need, has, sense = (m.get("needs"), m.get("has"), m.get("sense")) if isinstance(m, dict) else (None, None, None)

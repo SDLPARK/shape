@@ -1,18 +1,3 @@
-"""A robot arm its maker provides, moved from the `kinematics` of its robot.json. No agent, no simulator.
-
-load      robot.json -> the arm as the functions below take it
-fk, ik    joint values -> where every link is; a pose of the tool centre point (TCP) -> joint values
-plan      the pick-and-place motion for a list of moves, as joint values over time
-urdf      the arm with its tool as a plain URDF text
-
-Poses are 4x4, in metres, as row lists. A joint follows the URDF convention: the child's origin in the parent frame,
-then the turn about (or the slide along) `axis` in the child frame.
-
-The home pose is `home` in the kinematics, else HOME. For the xArm 6 it is joints 2, 3 and 5 at -45, -45 and 90 deg:
-the tool points straight down, its TCP 0.26 m in front of the base axis and 0.31 m above the base plane. On the
-maker's meshes the whole arm is then within 0.30 m of the base axis, and its gripper is 0.31 m above the base
-plane and 0.19 m or more from the base and the first three links.
-"""
 from __future__ import annotations
 
 import html
@@ -26,7 +11,6 @@ STEP, ROW_S, MIN_S, GRIP_S, DWELL_S, RISE = 0.01, 0.05, 0.5, 0.8, 0.3, 0.02
 
 
 def _pose(xyz, rpy) -> np.ndarray:
-    """A position and roll, pitch, yaw as a 4x4 pose."""
     (sr, sp, sy), (cr, cp, cy) = np.sin(rpy), np.cos(rpy)
     T = np.eye(4)
     T[:3, :3] = [[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
@@ -37,7 +21,6 @@ def _pose(xyz, rpy) -> np.ndarray:
 
 
 def _motion(axis: np.ndarray, kind: str, value: float) -> np.ndarray:
-    """The 4x4 motion of a joint at a value."""
     T = np.eye(4)
     if kind == "prismatic":
         T[:3, 3] = axis * value
@@ -48,7 +31,6 @@ def _motion(axis: np.ndarray, kind: str, value: float) -> np.ndarray:
 
 
 def _joints(k: dict) -> list[dict]:
-    """Every joint of the arm and its tool; the tool's mount and the TCP are fixed joints."""
     tool = k.get("tool") or {}
     mount = [{"name": "tool_mount", "type": "fixed", **tool["mount"]}] if tool.get("mount") else []
     tcp = {"name": "tcp_fixed", "type": "fixed", "child": "tcp", **(tool.get("tcp") or {"parent": k["flange"]})}
@@ -56,22 +38,15 @@ def _joints(k: dict) -> list[dict]:
 
 
 def pads_of(robot: dict) -> dict:
-    """The faces of the gripper that hold a part, in mm, as the tool's entry in `tools` states them (`room_mm.pads`:
-    `above_grasp`, how far they reach up the fingers from the grasp line, which is the TCP; `across`, their width);
-    {} when it states none."""
     return _room(robot).get("pads") or {}
 
 
 def _room(robot: dict) -> dict:
-    """`room_mm` of the tool in `tools` that the kinematics name; {} when there is none."""
     name = ((robot.get("kinematics") or {}).get("tool") or {}).get("name")
     return next((t.get("room_mm") or {} for t in robot.get("tools") or [] if isinstance(t, dict) and name and t.get("name") == name), {})
 
 
 def load(robot: dict) -> dict | None:
-    """robot.json content -> the arm as the functions here take it; None without kinematics. `pad` is how far behind
-    the TCP, along the tool axis, the middle of the pad faces lies (m): the point of the tool that holds a part.
-    `tip` is how far the finger tips reach beyond the TCP (m; `room_mm.fingers.below_grasp`)."""
     k = robot.get("kinematics")
     if not k:
         return None
@@ -86,7 +61,7 @@ def load(robot: dict) -> dict | None:
         link = path[0]["parent"]
     own = {j["name"] for j in k["joints"] if j["type"] != "fixed"}
     moving, chain, T = [], [], np.eye(4)
-    for j in path:  # the way from the base to the TCP: each moving joint with the fixed poses before it
+    for j in path:
         T = T @ j["origin"]
         if j["name"] in own:
             moving.append(j)
@@ -105,8 +80,6 @@ def load(robot: dict) -> dict | None:
 
 
 def fk(arm: dict, q, grip=None) -> dict[str, list]:
-    """Joint values of the arm (rad, in order) and the gripper drive value (fully open when not given) -> the 4x4 pose
-    of every link in the arm's base frame, tool links included, plus `tcp`."""
     value = {**dict(zip(arm["names"], q, strict=True)), arm["drive"]: arm["open"] if grip is None else grip}
     T = {arm["base"]: np.eye(4)}
 
@@ -122,7 +95,6 @@ def fk(arm: dict, q, grip=None) -> dict[str, list]:
 
 
 def _miss(arm: dict, target: np.ndarray, q) -> tuple:
-    """How far the TCP is from the target at joint values q (position, then rotation vector), and the Jacobian."""
     T, axes, at = np.eye(4), [], []
     for (origin, axis, kind), value in zip(arm["chain"], q, strict=True):
         T = T @ origin
@@ -137,15 +109,13 @@ def _miss(arm: dict, target: np.ndarray, q) -> tuple:
     s, c = np.linalg.norm(w), (np.trace(E) - 1) / 2
     if s > 1e-9:
         w *= math.atan2(s, c) / s
-    elif c < 0:  # half a turn: E + 1 = 2 x axis x axis
+    elif c < 0:
         w = (E + np.eye(3))[:, np.argmax(np.diag(E))]
         w *= math.pi / np.linalg.norm(w)
     return np.concatenate([target[:3, 3] - T[:3, 3], w]), np.vstack([np.where(turns, cross, a), a * turns])
 
 
 def ik(arm: dict, target, seed) -> list | None:
-    """A 4x4 TCP pose in the base frame -> joint values within the limits, found by small steps from the seed (then
-    from three seeds near it); None when the pose is missed by more than 0.5 mm or 0.5 deg."""
     target, lo, hi = np.asarray(target, float), arm["lower"], arm["upper"]
     rng = np.random.default_rng(0)
     for n in range(4):
@@ -163,35 +133,21 @@ def ik(arm: dict, target, seed) -> list | None:
 
 
 def grip_value(arm: dict, width_m: float) -> float:
-    """The gripper drive value at which the fingers are width_m apart: linear between open and closed, clamped."""
     w0, w1 = arm["opening_m"]
     part = min(1.0, max(0.0, (width_m - w0) / (w1 - w0))) if w1 != w0 else 0.0
     return arm["open"] + (arm["closed"] - arm["open"]) * part
 
 
 def grasp_height(m: dict) -> float:
-    """How far above the bottom of its item a move grips it: `grip_below_top` under its top (15 mm when the move
-    names none), at half height when the item is not twice as high as that."""
     below, h = m.get("grip_below_top") or 0.015, m["size_m"][-1]
     return h - below if h > 2 * below else h / 2
 
 
 def top_pad(arm: dict, grasp: float) -> float:
-    """How far below the grasp point the TCP lies when an item is held from above (m): the middle of the pad faces
-    (`pad` behind the TCP) is then at the grasp point, as it is from the side. Less for a low item: the finger tips
-    (`tip` beyond the TCP) do not pass the bottom of the item, which stands `grasp` under the grasp point."""
     return min(arm.get("pad") or 0.0, max(0.0, grasp - (arm.get("tip") or 0.0)))
 
 
 def _down(Bi: np.ndarray, p, turn_deg: float, side: bool = False, pad: float = 0.0) -> np.ndarray:
-    """The TCP pose in the base frame that holds an upright item whose grasp point (on its axis, at the height it is
-    gripped) is at world point p. From above: the tool points straight down along the item's axis, its x axis turned
-    from the world's x, the TCP `pad` below p; the pad faces lie along that axis, their middle (`pad` behind the TCP)
-    at p. With `side`: the tool points level along that
-    direction, its x axis up, the TCP `pad` beyond p, so that the middle of the pad faces (`pad` behind the TCP) is on
-    the item's axis. The fingers close along the same level line. Every pose of a move comes from here (`_hand`,
-    `_line`), so the item has one place in the tool from the grip to the moment it is let go. `pad` of a move is the
-    arm's from the side and `top_pad` from above (`_move`)."""
     c, s = math.cos(math.radians(turn_deg)), math.sin(math.radians(turn_deg))
     if side:
         return Bi @ np.array([[0, s, c, p[0] + pad * c], [0, -c, s, p[1] + pad * s], [1, 0, 0, p[2]], [0, 0, 0, 1]])
@@ -199,21 +155,17 @@ def _down(Bi: np.ndarray, p, turn_deg: float, side: bool = False, pad: float = 0
 
 
 def _toward(arm: dict, Bi: np.ndarray, p) -> list:
-    """The home pose with the first joint turned so that the tool is on the side of world point p."""
     q, (x, y), at = list(arm["home"]), (Bi @ [*p, 1])[:2], fk(arm, arm["home"])["tcp"]
     q[0] += (math.atan2(y, x) - math.atan2(at[1][3], at[0][3]) + math.pi) % (2 * math.pi) - math.pi
     return q
 
 
 def _straight(p0: np.ndarray, p1: np.ndarray) -> list:
-    """Points every 10 mm from p0 to p1."""
     n = max(1, math.ceil(np.linalg.norm(p1 - p0) / STEP))
     return [p0 + (p1 - p0) * i / n for i in range(n + 1)]
 
 
 def _follow(arm: dict, targets: list, q: list, jump: float = 0.1) -> list | None:
-    """Joint values along TCP poses in the base frame, each found from the one before, the first being where the arm
-    is. None when a pose is missed or a joint would move more than `jump` rad between two of them."""
     out = [q]
     for T in targets:
         q = ik(arm, T, out[-1])
@@ -224,14 +176,10 @@ def _follow(arm: dict, targets: list, q: list, jump: float = 0.1) -> list | None
 
 
 def _line(arm: dict, Bi: np.ndarray, points: list, turn_deg: float, q: list, side: bool = False) -> list | None:
-    """Joint values along world points with the tool held as `_down` says, the first point being where the arm is."""
     return _follow(arm, [_down(Bi, p, turn_deg, side, arm["pad"]) for p in points[1:]], q)
 
 
 def _across(arm: dict, Bi: np.ndarray, p0: np.ndarray, p1: np.ndarray, turn_deg: float, q: list, side: bool = False):
-    """The ways from p0 to p1 at one height that can be solved, one after the other as (joint values, name): straight,
-    then around the vertical through the arm's base with the distance from it changing evenly (the short way, then the
-    long way)."""
     c = np.linalg.inv(Bi)[:2, 3]
     (r0, a0), (r1, a1) = ((math.hypot(*(p[:2] - c)), math.atan2(p[1] - c[1], p[0] - c[0])) for p in (p0, p1))
     short = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
@@ -245,13 +193,10 @@ def _across(arm: dict, Bi: np.ndarray, p0: np.ndarray, p1: np.ndarray, turn_deg:
 
 
 def _hand(turn_deg: float, grasp: float, side: bool = False, pad: float = 0.0) -> np.ndarray:
-    """The item in the frame of the TCP: gripped upright, `grasp` over its bottom, by the tool held as `_down` says."""
     return np.linalg.inv(_down(np.eye(4), [0, 0, grasp], turn_deg, side, pad))
 
 
 def _lean(Bi: np.ndarray, G: np.ndarray, top, height: float, toward: float, angle: float) -> np.ndarray:
-    """The TCP pose in the base frame when the item in the gripper has the centre of its top at world point `top` and
-    its axis turned `angle` from upright toward the horizontal direction `toward` (both rad)."""
     k = np.array([-math.sin(toward), math.cos(toward), 0.0])
     K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
     T = np.eye(4)
@@ -261,8 +206,6 @@ def _lean(Bi: np.ndarray, G: np.ndarray, top, height: float, toward: float, angl
 
 
 def _met(arm: dict, B: np.ndarray, hits, q: list, grip: float, m: dict, G) -> str | None:
-    """What the arm, its tool or the item in it (G: the item in the TCP's frame; None when the gripper is empty) meets
-    at joint values q, as `hits` names it."""
     P = {k: B @ np.asarray(v) for k, v in fk(arm, q, grip).items()}
     return hits(P, None if G is None else P["tcp"] @ G, m)
 
@@ -272,18 +215,12 @@ def _first(arm: dict, B: np.ndarray, hits, qs: list, grip: float, m: dict, G) ->
 
 
 def _joint_way(q0, q1) -> list:
-    """Joint values from q0 to q1, straight in joint space, no joint more than 0.05 rad from one to the next."""
     d = np.subtract(q1, q0)
     n = max(1, math.ceil(np.abs(d).max() / 0.05))
     return [(np.asarray(q0, float) + d * i / n).tolist() for i in range(n + 1)]
 
 
 def _transit(arm: dict, B: np.ndarray, hits, q0, q1, grip: float, m: dict, turns=()) -> tuple[list, list, str]:
-    """The way of the empty arm between two poses as (way points, what every way met when none is free, its name):
-    straight in joint space; when that meets something, folded to the home pose at the turn of the first joint it has,
-    turned, and out again; when that meets something too, the same with the first joint going round the other way to
-    the same pose a full turn apart (`turns`: the full turns its limits allow; the way then ends on that turn); when
-    every way meets something, the straight way."""
     def first(way):
         return next((w for a, b in zip(way, way[1:], strict=False) for w in [_first(arm, B, hits, _joint_way(a, b)[1:-1], grip, m, None)] if w), None)
 
@@ -302,9 +239,6 @@ def _transit(arm: dict, B: np.ndarray, hits, q0, q1, grip: float, m: dict, turns
 
 def _shows(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, grasp: float, up: np.ndarray, over_a: np.ndarray, q: list,
            side: bool):
-    """For a move that shows the item over a place (`at`): the ways from over the pick that can be solved, one after
-    the other as (joint values across, straight down, through the turn, name). The item leans away from the arm first
-    (its body on the arm's side), then to the directions 45 deg apart on both sides."""
     at, height = m["at"], m["size_m"][-1]
     o, angle = np.array(at["over"], float), math.radians(at.get("tilt_deg") or 0)
     c = np.linalg.inv(Bi)[:2, 3]
@@ -322,8 +256,6 @@ def _shows(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, grasp
 
 
 def _carries(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, grasp: float, z: float, q: list, side: bool):
-    """The ways of the item from over its place to its target that can be solved, one after the other as (the segments
-    with the item in the gripper [(name, joint values | seconds)], joint values down to the target, name)."""
     a, b = np.array(m["from"], float), np.array(m["to"], float)
     over_a, over_b, place = np.array([a[0], a[1], z]), np.array([b[0], b[1], z]), b + [0, 0, grasp + 0.001]
     if not m.get("at"):
@@ -344,23 +276,20 @@ def _carries(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, gra
 
 WHERE = {"across": "on the way across", "down": "on the way down over the place it is shown at", "turn": "while it is turned"}
 NO_PADS = ("where the pad faces hold an item taken from the side: the tool's entry in `tools` states none (`room_mm.pads`), so its TCP is put on the item's axis")
-TRIES = 120  # ways of one move that can be solved but meet something, before the first of them is taken as it is
+TRIES = 120
 
 
 def met_words(mv: dict) -> str:
-    """What a planned move runs into, in words: every way that was tried, with what it met first."""
     rows = mv.get("meets_all") or [[mv["meets"], mv.get("meets_at") or "on the way"]]
     return ("the arm, its tool or the item in it would meet something on every way that was tried: "
             + "; ".join(f"{a} {b}" for a, b in rows[:6]) + (f"; and {len(rows) - 6} more" if len(rows) > 6 else ""))
 
 
 def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, hits=None) -> dict | str:
-    """One move as {turn, z, way, down, carry, drop}, or why it cannot be made. When every way that can be solved meets
-    something, the first of them comes back with `meets` and `meets_at`: the motion can then be shown where it fails."""
     a, b, size, at, side = np.array(m["from"], float), np.array(m["to"], float), m["size_m"], m.get("at"), m.get("grip") == "side"
     B, wide, shown, tried, seen = np.linalg.inv(Bi), grip_value(arm, min(size[:-1]) + 0.02), None, 0, {}
     grasp = grasp_height(m)
-    arm = {**arm, "pad": arm["pad"] if side else top_pad(arm, grasp)}  # the place of the grasp point in the tool, for this move
+    arm = {**arm, "pad": arm["pad"] if side else top_pad(arm, grasp)}
     turns = range(0, 360, 90 if at and not side else 30) if m["shape"] == "cylinder" else [
         t for t in (0, 90, 180, 270) if size[0] == size[1] or (t % 180 == 90) == (size[0] < size[1])]
     turns = [t for t in turns if t in (m.get("turns") or turns)] or list(turns)
@@ -372,7 +301,7 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
     z0 = top + size[-1] + 0.12 if clear_z is None else clear_z
     low = min(z0, top + grasp + 0.02)
     heights = [*np.arange(z0, low - 1e-9, -0.01)]
-    if hits and clear_z is None:  # when every way at the first height meets something: higher first, then lower
+    if hits and clear_z is None:
         heights = [z0, *(z0 + 0.05 * k for k in range(1, 5)), *heights[1:]]
     for z in heights:
         over_a, best = np.array([a[0], a[1], z]), None
@@ -383,7 +312,7 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
             if not down:
                 continue
             at_pick = _first(arm, B, hits, [*down[::2], down[-1]], wide, m, G)
-            for carry, drop, way in _carries(arm, Bi, m, t, G, grasp, z, start, side):  # the first way that meets nothing
+            for carry, drop, way in _carries(arm, Bi, m, t, G, grasp, z, start, side):
                 found = (at_pick, "on the way down to the item") if at_pick else next(
                     ((w, WHERE[name]) for name, qs in carry if name != "hold"
                      for w in [_first(arm, B, hits, [*qs[::5 if name == "across" else 2], qs[-1]], wide, m, G)] if w), None)
@@ -394,7 +323,7 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
                     shown, tried = shown or {**got, "meets": found[0], "meets_at": found[1]}, tried + 1
                     seen.setdefault(found, None)
                     if at_pick or tried >= TRIES:
-                        break  # the other ways start with the same way down
+                        break
                     continue
                 cost = sum(np.abs(np.diff(s, axis=0)).sum()
                            for s in ([q0, start], down, down, drop, drop, *(qs for name, qs in carry if name != "hold")))
@@ -413,8 +342,6 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
 
 
 def _go(rows: list, qs: list, speed: np.ndarray, grip: float | None = None) -> None:
-    """Adds the rows of one segment through the joint values qs (the first is where the arm is). It starts and stops
-    smoothly and is as short as the speed limits allow, 0.5 s at least. The gripper goes to `grip` on the way."""
     t0, g0 = rows[-1][0], rows[-1][-1]
     qs, n = np.asarray(qs, float), len(qs) - 1
     k = math.ceil(max(MIN_S, (np.abs(np.diff(qs, axis=0)) / speed).max() * n * math.pi / 2) / ROW_S - 1e-9)
@@ -425,7 +352,6 @@ def _go(rows: list, qs: list, speed: np.ndarray, grip: float | None = None) -> N
 
 
 def _grip(rows: list, grip: float) -> float:
-    """Adds the rows of the gripper going to a value with the arm still, then the dwell; the time it got there."""
     t0, *q, g0 = rows[-1]
     k = round(GRIP_S / ROW_S)
     rows.extend([t0 + ROW_S * i, *q, g0 + (grip - g0) * i / k] for i in range(1, k + 1))
@@ -434,67 +360,8 @@ def _grip(rows: list, grip: float) -> float:
 
 
 def plan(arm: dict, base, moves: list, clear_z: float | None = None, hits=None) -> dict:
-    """The motion that carries the item of every move from its place to its target, one move after the other.
-
-    `base` is the pose of the arm's base in the world (Z up). A move is {"item", "shape": "cylinder" | "box",
-    "size_m": [diameter, height] | [w, d, h], "from", "to"}: the centre of the item's bottom face in the world, the
-    item upright, a box with its sides along the world's x and y. The arm starts at home with the gripper fully
-    open, goes over the item, straight down with the gripper 20 mm wider than the item, grips (the diameter, or the
-    smaller side of a box) 15 mm below the item's top, or `grip_below_top` of the move (at half height when the item
-    is not twice as high as that), goes straight up,
-    across at the clear height, straight down until the item is 1 mm above its target, lets go, straight up, on to
-    the next move, and home after the last. A move that cannot be solved is left out and named in `problems`; `moves`
-    in the result has the ones that were solved, each with its place `n` in the list given.
-
-    A move with `grip` "side" holds the item from the side: the tool lies level, pointing along `turn_deg`, the
-    fingers on both sides of the item at the same height as from above; it comes down over the item, and goes up
-    from it, like that. The body of the gripper is then beside the item, not over it. The middle of the pad faces
-    (`pad` of the arm, from `room_mm.pads` of the tool) is on the item's axis, so the TCP at the finger tips lies that
-    far beyond it; from above the pad faces lie along the item's axis with their middle at the grasp height too, so the
-    TCP lies that far below it (`top_pad`: less for a low item, whose bottom the finger tips do not pass). The item
-    keeps that place in the tool while it is carried, turned and set down.
-
-    A move with `at` {"over": [x, y, z], "above", "tilt_deg", "hold_s"} shows the item on the way (a pour, a look by a
-    camera): across to over the world point `over` (the top of what stands there), straight down until the item's
-    bottom is 20 mm above it, then the item turns about a horizontal axis by `tilt_deg` while the centre of its top
-    comes down along the vertical through `over` to `above` over it, stays `hold_s`, goes back the same way and on to
-    its target (which may be the place it came from). The side it leans to is the first that can be solved and meets
-    nothing: away from the arm, then every 45 deg on both sides. The entry of the move carries `t_at`, the start and
-    the end of the stay.
-
-    - The tool points straight down except in that turn. `turn_deg` is the angle of the TCP's x axis from the world's
-      x axis about the vertical, the same from pick to place; the fingers are taken to close along the TCP's y axis.
-      Of the turns that can be solved (every 30 deg for a cylinder, every 90 deg when it is shown on the way, or those
-      a move names in `turns`), the one with the least joint motion is taken.
-    - `clear_z` is the world height of the grasp point on the way across: by default 0.12 m above the item's top at the
-      higher of its places. When that is out of reach it is lowered in steps of 10 mm, as long as the item's
-      bottom stays 20 mm above the higher place. With `hits`, when every way at the first height meets something,
-      heights up to 0.2 m above it are tried first, 50 mm apart.
-    - The way across is a straight line. When that cannot be solved (it passes too near the arm's base, where a
-      joint would have to turn more than 0.1 rad per 10 mm) or, with `hits`, meets something on the way or at the
-      place, it goes around the base at the same height, the short way, then the long way (`path`).
-    - The ways to and from home and from one move to the next are straight in joint space, so the tool's height
-      and direction are not held there. With `hits`, a way that meets something is replaced by one that folds the
-      arm to its home pose first, turns it and reaches out again; when that meets something too on the way to an
-      item, by one that turns the first joint round the other way (the same pose a full turn apart, when the limits
-      of the joint allow it over the whole move; the move then carries `approach`).
-    - No joint turns faster than 60 deg/s or its own limit; every segment starts and stops smoothly; closing and
-      opening take 0.8 s, then 0.3 s of rest. Rows are 0.05 s apart while something moves, linear in between.
-    - A hold says which link carries the item from `t0` (the gripper has closed) to `t1` (it starts to open), and
-      `pose` is where the item's bottom centre stands in the world after that.
-
-    Collisions are not checked here. With `hits` the caller checks them: `hits(poses, item, move)` is asked along
-    every way (every 20 mm, across every 50 mm, every 0.05 rad between moves) with the world pose of every link, the
-    gripper as wide as on the approach, and the world pose of the item as if it were in the gripper (4x4: the centre of
-    its bottom face, its axis along z; None on the ways of the empty arm), and names what the arm, the tool or the item
-    meets, or None. A way that meets something is not taken while another is free. When every way meets something, the
-    move is still planned along the first way that could be solved and its entry in `moves` carries `meets` (what it
-    runs into), `meets_at` (on which part of the way) and `meets_all` (the same for every way that was tried, each
-    pair once), so that a viewer can show where it fails. The arm against
-    itself is never checked (`not_checked`). A tool whose entry states no pad faces holds an item from the side with
-    its TCP on the item's axis; `not_checked` then says so (NO_PADS): nothing stands for the measurement."""
     B = np.asarray(base, float)
-    Bi, speed = np.linalg.inv(B), 0.999 * arm["speed"]  # the rows are rounded
+    Bi, speed = np.linalg.inv(B), 0.999 * arm["speed"]
     rows, holds, done, problems = [[0.0, *arm["home"], arm["open"]]], [], [], []
     arm = {"pad": 0.0, **arm}
 
@@ -505,7 +372,6 @@ def plan(arm: dict, base, moves: list, clear_z: float | None = None, hits=None) 
         return met, how
 
     def turned(got):
-        """The full turns of the first joint that keep every pose of a move inside its limits."""
         first = [q[0] for qs in (got["down"], got["drop"], *(qs for name, qs in got["carry"] if name != "hold")) for q in qs]
         return [k for k in (-2 * math.pi, 2 * math.pi) if arm["lower"][0] <= min(first) + k and max(first) + k <= arm["upper"][0]]
 
@@ -518,7 +384,7 @@ def plan(arm: dict, base, moves: list, clear_z: float | None = None, hits=None) 
         wide = grip_value(arm, width + 0.02)
         met, how = reach(got["down"][0], wide, m, turned(got) if hits else ())
         off = rows[-1][1] - got["down"][0][0]
-        if abs(off) > 1e-9:  # it came round the other way: the rest of the move on that turn of the first joint
+        if abs(off) > 1e-9:
             got = {**got, **{k: [[q[0] + off, *q[1:]] for q in got[k]] for k in ("down", "drop")},
                    "carry": [(name, qs if name == "hold" else [[q[0] + off, *q[1:]] for q in qs]) for name, qs in got["carry"]]}
         _go(rows, got["down"], speed)
@@ -553,9 +419,6 @@ def plan(arm: dict, base, moves: list, clear_z: float | None = None, hits=None) 
 
 
 def urdf(robot: dict, folder: str) -> str:
-    """The arm with its tool as URDF text, written from the kinematics only: links with their visual meshes, joints
-    with limits and mimic tags, and a fixed link `tcp`. A mesh is named `folder` (the robot's folder as the reader
-    of the URDF sees it) + its path in robot.json. There is no collision shape, and the inertia is a placeholder."""
     k = robot["kinematics"]
     meshes, joints = {**(k.get("meshes") or {}), **((k.get("tool") or {}).get("meshes") or {})}, _joints(k)
 

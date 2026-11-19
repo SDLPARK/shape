@@ -1,12 +1,3 @@
-r"""Terminal questionnaire: the questions of kinematics.json and dynamics.json, one by one, in this window.
-
-- The files keep their shape (rigid_interview.v1). Only `answer` and `text` of a question are written, right after each
-  answer, so an interrupted interview goes on where it stopped. A file filled by hand is read the same way.
-- Numbers are written as JSON numbers: the MCP rejects "0" or "[0, 0.2]" written as strings.
-- A value may carry a unit (mm, cm, deg, °, g ...); it is turned into the question's unit and shown before it is kept.
-- Numbering runs 1, 2, 3 ... over the round: kinematics first (all needed), then dynamics (optional).
-- What was typed and the time on each question go to logs\terminal_round<k>.jsonl (not into the questionnaire).
-"""
 from __future__ import annotations
 
 import json
@@ -60,7 +51,6 @@ def width() -> int:
 
 
 def dw(s: str) -> int:
-    """display width in a console (wide characters take two columns)"""
     return sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in s)
 
 
@@ -69,7 +59,6 @@ def pad(s: str, w: int) -> str:
 
 
 def ask_line(prompt: str) -> str | None:
-    """input(); None when the input ends (closed window, no console) or on Ctrl+C"""
     try:
         return input(prompt)
     except (EOFError, KeyboardInterrupt):
@@ -219,7 +208,6 @@ def numbers(raw: str, unit: str | None, n: int, names: list[str]) -> tuple[list[
 
 
 def parse(q: dict, raw: str, items: list[tuple[str, dict]]):
-    """(value to write into `answer`, how it is shown); ValueError with an English message when it cannot be used"""
     r = raw.strip()
     kind, rule, unit = q.get("kind"), q.get("rule"), q.get("unit")
     if r.lower() in UNKNOWN_WORDS or r == "?":
@@ -260,7 +248,6 @@ def parse(q: dict, raw: str, items: list[tuple[str, dict]]):
 
 
 def limits_answer(q: dict, items: list[tuple[str, dict]]):
-    """the numeric limits answered in this round for the same joints as this home question, if any"""
     tg = set(targets(q))
     for _, o in items:
         if o.get("rule") == "limits" and set(targets(o)) == tg and isinstance(o.get("answer"), list) and len(o["answer"]) == 2 \
@@ -270,7 +257,6 @@ def limits_answer(q: dict, items: list[tuple[str, dict]]):
 
 
 def doubt(q: dict, value) -> str | None:
-    """a value that is allowed but often a slip of the unit"""
     vals = value if isinstance(value, list) else [value]
     if not all(isinstance(x, (int, float)) for x in vals):
         return None
@@ -314,7 +300,6 @@ class Round:
                 and not (p == "dynamics" and q.get("id") in self.carried)]
 
     def one(self, i: int, edit: bool) -> str:
-        """ask question i; 'ok', 'back' or 'quit'"""
         part, q = self.items[i]
         total = len(self.items)
         show(q, i + 1, total, part)
@@ -383,7 +368,6 @@ class Round:
         return "ok"
 
     def walk(self, ids: list[int], edit: bool = False) -> bool:
-        """ask the questions in ids in order (b goes back); False when the person stops"""
         j = 0
         while j < len(ids):
             res = self.one(ids[j], edit)
@@ -409,7 +393,6 @@ class Round:
 
 
 def pick(raw: str, total: int) -> list[int]:
-    """'3', '3,5', '3-5' -> zero-based indices; ValueError otherwise"""
     out = []
     for part in re.split(r"[,\s]+", raw.strip()):
         if not part:
@@ -425,8 +408,6 @@ def pick(raw: str, total: int) -> list[int]:
 
 
 def ask_round(md: Path, k: int, who: str) -> bool:
-    """The terminal interview of round k. True when the person submits (every kinematics question has an answer);
-    False when they stop (answers so far are saved in the files) or a file cannot be read."""
     try:
         R = Round(md, k)
     except json.JSONDecodeError as e:
@@ -501,7 +482,6 @@ def ask_round(md: Path, k: int, who: str) -> bool:
 
 
 def terminal_seconds(md: Path, k: int) -> dict | None:
-    """what the terminal log says about round k (for logs\\answers_round<k>\\received.json)"""
     f = md / "logs" / f"terminal_round{k}.jsonl"
     if not f.exists():
         return None

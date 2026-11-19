@@ -72,7 +72,6 @@ if r.returncode:
 
 
 def tool_server_fault() -> str:
-    """Why every agent session would stop at once: the flow's tool server does not start ("" when it does)."""
     if not (CFG.runner.parent / "paths.py").is_file():
         return ""
     try:
@@ -83,7 +82,6 @@ def tool_server_fault() -> str:
 
 
 class Job:
-    """The one command that runs at a time (agent sessions and CAD work are heavy)."""
 
     def __init__(self) -> None:
         self.lock = threading.Lock()
@@ -187,8 +185,6 @@ def list_projects() -> list[dict]:
 
 
 def remove_project(root: Path) -> str:
-    r"""Delete: the folder moves to _deleted\<name>_<time> in the projects folder and nothing is erased. The directory
-    links in it (the CAD library) are taken off, so that erasing the moved folder later cannot reach what they point to."""
     dest = CFG.projects / "_deleted" / f"{root.name}_{datetime.now():%Y%m%d_%H%M%S}"
     dest.parent.mkdir(exist_ok=True)
     os.rename(root, dest)
@@ -208,8 +204,6 @@ def remove_project(root: Path) -> str:
 
 
 def new_project(data: dict) -> dict:
-    r"""python flow\run.py new <project> --model M [--goal build|twin] [--description FILE | --step FILE | --photos A B ...] [--name NAME]
-    `text`, what the person wrote about equipment they own, goes in as a description file; the flow takes photos or a description, not both."""
     root = project_dir(str(data.get("name") or ""))
     model, entry, goal = data.get("model"), data.get("entry") or "workflow", data.get("goal")
     if root.exists():
@@ -236,7 +230,6 @@ def new_project(data: dict) -> dict:
 
 
 def fresh_status(root: Path) -> None:
-    """project.json is rewritten by every command of the flow; `status` brings it up to date with the folders."""
     if CFG.runner.is_file():
         try:
             subprocess.run([CFG.python, str(CFG.runner), str(root), "status", "--json"], capture_output=True, timeout=60, **POPEN)
@@ -245,8 +238,6 @@ def fresh_status(root: Path) -> None:
 
 
 def split_input(text: str) -> tuple[str, dict, dict]:
-    """(title, text of each section, heading of each section). Sections are the `##` headings, or the `#` ones in a
-    file without `##`; a heading belongs to the section whose word it holds, other headings stay in the text."""
     lines = text.splitlines()
     level = "##" if any(x.startswith("## ") for x in lines) else "#"
     title, key, fields, heads = "", "workflow", {k: [] for k, _, _ in SECTIONS}, {}
@@ -284,8 +275,6 @@ def write_input(root: Path, fields: dict) -> None:
 
 
 def write_fix(root: Path, module: str, items) -> Path:
-    """The request of `cad <module> --fix`, written beside the module's trace: the cautions, parts and findings of the CAD
-    check the person picked, each with how to change it (a caution or a finding may leave that to the agent, a part may not)."""
     cad = next((m.get("cad") or {} for m in read_json(root / "project.json").get("modules") or [] if m.get("id") == module), {})
     if not cad.get("trace"):
         raise ValueError("this module has no CAD to fix")
@@ -302,9 +291,6 @@ EDIT_KEYS = ("accept", "verify", "rationale", "assumptions", "source", "parent",
 
 
 def write_edit(root: Path, edit) -> Path:
-    """The request of `concept --edit`: for each named requirement the fields of its record that change (where it comes from,
-    why, what counts as met, how it is verified). The flow applies it without an agent session and refuses a change of the
-    wording, the level or the limit; those go through `concept --reply`."""
     rows = []
     for it in (edit.get("requirements") if isinstance(edit, dict) else None) or []:
         if not isinstance(it, dict) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,31}", str(it.get("id") or "")):
@@ -323,8 +309,6 @@ def write_edit(root: Path, edit) -> Path:
 
 
 def write_answers(root: Path, files: dict) -> dict:
-    """Sets `answer` and `text` of the named questions in the questionnaire files, and what the review adds to them:
-    `seen` (the person looked at it) and `answered_by` ("person" for a changed value, "proposal" for one left as proposed)."""
     written = {}
     for rel, rows in files.items():
         path = inside(root, rel)

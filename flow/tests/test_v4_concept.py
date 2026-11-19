@@ -1,7 +1,3 @@
-"""Stage 1 and stage 2 checks of concept v4, without agents: times and repeats of operations, the clearance and the
-item stacks, and the components a robot asset brings along. The fixture is a temporary folder.
-
-    python -I flow/tests/test_v4_concept.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import copy
 import importlib.util
@@ -27,7 +23,6 @@ def check(name, cond, extra=""):
 
 @contextlib.contextmanager
 def quiet():
-    """The STEP writer prints from C: its output goes nowhere."""
     sys.stdout.flush()
     keep, null = os.dup(1), os.open(os.devnull, os.O_WRONLY)
     os.dup2(null, 1)

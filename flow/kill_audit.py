@@ -1,9 +1,3 @@
-"""Audit of process-kill commands in one agent session, after the session (nothing is blocked while it runs).
-
-For each kill command: the command, the target PID, that PID's command line (looked up in the tool results the agent
-saw before) and whose process it was. "own": the command line names the run or its work folder, or is a python started
-with a relative work/... path. "unknown": no command line was found. "other": a process of another session.
-"""
 from __future__ import annotations
 
 import json

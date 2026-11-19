@@ -1,28 +1,3 @@
-r"""Path audit of one agent session: did the agent try to reach anything outside its own model folder, and did it
-succeed? run_interview.py runs it after every session; by hand:
-
-    python -I path_audit.py <model folder> <tag>        (the session's tag: round0, prep1, apply_round1, chat2_1 ...)
-
-Every tool call input (file paths, Bash commands, code written with Write/Edit, MCP tool arguments) is checked after
-normalising slashes and drive letters. A call is flagged when it names a forbidden word ("forbidden_words" in
-paths.json) or another session's records, a parent step (..), or an absolute path that is not inside the model folder
-(the agent's Python environments and, when "claude_bin" is set, the folder of the CLI are allowed; these folders and
-the model folder may have blanks in their paths). A flagged call whose
-tool result is an error (refused by the permission rules) or empty is "blocked"; otherwise it is "reached" and the
-session is treated as contaminated. Tool results that show a forbidden word (for example a listing) count as "reached"
-too.
-
-Not flagged:
-- a relative path with ".." that resolves inside the model folder: from the folder of the file being written, from the
-  model folder, or from any folder inside it when it lands on something that exists there;
-- the session's own large tool results, which Claude Code saves under %TEMP%\claude\<slug of the model folder>\ and the
-  agent reads back;
-- text Claude Code itself puts into the session (`isSynthetic`): the summary a long session goes on from when its
-  record no longer fits. It is the session's own earlier work, not a word from outside;
-- a drive path ("/c/...") that does not start where a path starts or names a drive this machine does not have: text
-  such as "Y/Z/X cylinder" or the regex "[\s\S]" is not a path.
-Paths escaped in JSON that the agent writes ("C:\\work\\...") are read as paths: a run of "/" counts as one.
-"""
 from __future__ import annotations
 
 import json
@@ -78,7 +53,6 @@ def inside(target: str, own: str) -> bool:
 
 
 def leaves(rel: str, bases: list[str], own: str) -> bool:
-    """True when the relative path `rel` (with ..) resolves outside `own` from every base it could be relative to"""
     if any(inside(posixpath.normpath(posixpath.join(b, rel)), own) for b in bases):
         return False
     for root, dirs, _ in os.walk(re.sub(r"^/([a-z])/", r"\1:/", own)):

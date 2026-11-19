@@ -1,11 +1,3 @@
-"""Memory cap over a process tree (Windows job object).
-
-job = MemCap(limit_gb)          # makes a job object with a limit on the committed memory of the whole tree
-job.assign_self()               # puts this process into the job; every child started afterwards inherits it
-job.report()                    # {"mem_cap_gb", "peak_job_memory_gb", "peak_process_memory_gb", "mem_cap_hits", "mem_cap_hit"}
-An allocation over the limit fails (MemoryError in Python). The attempts are counted from the completion port
-(JOB_OBJECT_MSG_JOB_MEMORY_LIMIT): one large failed allocation does not raise the peak, so the peak alone does not show it.
-"""
 import ctypes
 import ctypes.wintypes as wt
 import json

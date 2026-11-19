@@ -1,10 +1,3 @@
-"""Render a STEP file to PNG from fixed directions (same camera rule for every file, so results can be compared).
-
-    python render_step.py <in.step> <out_prefix> [--up Z|Y] [--views iso,front,side,top] [--size 1400] [--keep name,name]
-
-One colour per leaf part (repeated in order), white background, parallel projection. Run with the OCP + VTK interpreter.
---keep draws only leaves whose name contains one of the given strings (case-insensitive); the rest are left out.
-"""
 import argparse
 import sys
 

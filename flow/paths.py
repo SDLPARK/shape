@@ -1,8 +1,3 @@
-"""Machine-specific settings of the harness, read from `paths.json` next to this file.
-
-`paths.example.json` lists the keys. A key that is missing or null, or a missing file, takes the default:
-the code in `3_sim` next to this folder, the interpreter that runs the tool, the CLIs found on PATH, empty lists.
-"""
 from __future__ import annotations
 
 import json
@@ -36,8 +31,6 @@ def folder(value) -> Path:
 
 
 def command(value, name: str) -> Path:
-    """A CLI: the configured file, else the one PATH finds (the .exe before a .cmd shim, which would mangle a prompt
-    given as an argument), else its bare name."""
     return folder(value) if value else Path(shutil.which(name + ".exe") or shutil.which(name) or name)
 
 

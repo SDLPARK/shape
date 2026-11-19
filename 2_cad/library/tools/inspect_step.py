@@ -1,7 +1,3 @@
-"""Read one STEP file and print facts for the catalogue as JSON: solids, part names, overall box in mm.
-
-Run in its own process (OCC can hang or use a lot of memory on a bad file): inspect_many.py does that with a time limit.
-"""
 import json
 import sys
 from collections import Counter
@@ -97,7 +93,7 @@ if __name__ == "__main__":
     for path in paths:
         try:
             res = main(path)
-        except Exception as e:  # noqa: BLE001 - report any reader failure as data
+        except Exception as e:  # noqa: BLE001
             res = {"ok": False, "error": f"{type(e).__name__}: {e}"}
         if len(paths) > 1:
             res["path"] = path

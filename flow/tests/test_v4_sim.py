@@ -1,8 +1,3 @@
-"""Stage 3 of the v4 changes, without agents: what the runner takes from the CAD record (followers, orbits, drives,
-masses), the proposals and open values it writes from the package's dynamics, and answers that only give values
-applied by the tool itself. The fixture is a temporary folder; the rigid tools run for real on a small STEP file.
-
-    python -I flow/tests/test_v4_sim.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import copy
 import json
@@ -35,7 +30,6 @@ def log(msg, show=True):
 
 @contextlib.contextmanager
 def quiet():
-    """The STEP writer prints from C: its output goes nowhere."""
     sys.stdout.flush()
     keep, null = os.dup(1), os.open(os.devnull, os.O_WRONLY)
     os.dup2(null, 1)
@@ -201,7 +195,6 @@ AF.propose(md2, "1")
 
 
 def answers(change):
-    """The questionnaire as the person sends it: the proposals as they stand, what has none as unknown, and `change`."""
     for part in RI.PARTS:
         f = md2 / "round1" / f"{part}.json"
         data = RI.read_json(f)

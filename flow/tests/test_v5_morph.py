@@ -1,8 +1,3 @@
-"""The chart of candidates of concept v5, without agents: the functions the workflow needs, the candidates for each and
-how they stand against the requirements, the combinations and their examination, the recommendation, the record of the
-order of the work, and the way from a chosen candidate to the CAD and the verification table. Temporary folders only.
-
-    python -I flow/tests/test_v5_morph.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import copy
 import importlib.util

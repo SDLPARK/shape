@@ -1,27 +1,3 @@
-r"""cadtwin interview harness: drive one coding agent through the three rounds for one module, one step per call.
-
-    python run_interview.py <ID> --model opus|sonnet|gpt    the next step of that module and model
-    python run_interview.py status                          progress of every module and model
-    ... <ID> --model opus --retry      run the last failed step again
-    ... <ID> --model opus --restart    start that model over (the old folder is moved to <module>\_old\, not deleted)
-    ... <ID> --model opus --prepare    only the steps that need no person (agent sessions, review pages)
-
-<ID> is the module id (the folder name up to the first "_", for example A01) or the folder name. The module folders
-are in the current folder, or in --root. The flow is in aflow.py:
-  round 0  the agent makes or revises the CAD from one request (a text, photos, or a STEP file with photos) and asks
-           nothing; the person may then ask for changes; an empty line or --proceed goes on. A module with a STEP file
-           and no photos starts at round 1.
-  round 1  the agent drafts the rigid-body contract and writes a questionnaire; the tool shows at most 25 questions,
-           the person answers them in this window (ask.py) and the same session applies the answers. Sub-rounds 1_1
-           and 1_2 follow when the answers change the model.
-  round 2  optional: the person looks at the review page and asks for fixes, or goes on. Then the tool builds the
-           final package into result\.
-A call does the steps it can and stops where the person is needed; the same command goes on from there. The run lock
-is free while the person answers, and the window can be closed at any question. Sessions run at BelowNormal priority,
-one at a time in a lane (lock), each after FREE_GB of memory are free, with a time limit and a memory cap over the
-process tree. opus and sonnet run through Claude Code, gpt through the Codex CLI (codex_harness.py): the same prompts,
-MCP server and limits. Paths of this machine come from paths.json (paths.py).
-"""
 from __future__ import annotations
 
 import argparse
@@ -134,7 +110,6 @@ def code_for(md: Path) -> Path:
 
 
 def code_commit(code: Path) -> str | None:
-    """The commit of a code root: COMMIT.txt of a `git archive` copy, else the HEAD of a checkout."""
     f = code / "COMMIT.txt"
     if f.exists():
         return f.read_text(encoding="utf-8").strip()
@@ -149,7 +124,6 @@ def code_commit(code: Path) -> str | None:
 
 
 def lane(n: int = 1) -> str:
-    """The lock name of a lane (--lane): one run at a time in each."""
     return "" if n == 1 else f".{n}"
 
 
@@ -198,7 +172,6 @@ def module_id(mdir: Path) -> str:
 
 
 def again(mdir: Path, model: str) -> str:
-    """The command that goes on with a run, as shown to the person."""
     return f"run_interview.py {module_id(mdir)} --model {model}"
 
 
@@ -213,7 +186,6 @@ def find_module(root: Path, key: str) -> Path:
 
 
 def module_info(mdir: Path) -> Path:
-    """The module file. Its keys are all optional: step_file, step_sha256, create_from, reference, extra_rounds."""
     return mdir / "module.json"
 
 
@@ -223,8 +195,6 @@ def module_facts(mdir: Path) -> dict:
 
 
 def create_from(mdir: Path) -> dict | None:
-    """A module without CAD: round 0 makes the CAD from its photos (picture\\) or from its text (text\\description.txt),
-    as set by "create_from" in the module file."""
     m = module_facts(mdir)
     return {"kind": m["create_from"]} if m.get("create_from") in ("photos", "text") else None
 
@@ -248,7 +218,6 @@ def pictures(mdir: Path) -> list[Path]:
 
 
 def cad_made_here(md: Path) -> bool:
-    """Round 0 of this run makes the CAD or revises it (from text, from photos, or a STEP file revised from photos)."""
     try:
         return bool((read_json(md / "logs" / "session.json").get("revision_mode") or {}).get("cad_revision_before_round0"))
     except (OSError, ValueError):
@@ -256,10 +225,6 @@ def cad_made_here(md: Path) -> bool:
 
 
 def cad_edit(md: Path, tag: str | None = None) -> bool:
-    """Whether a session may change the CAD. The CAD is Python code (work/cad/build.py, written with tools/cadkit.py), so
-    no program has to be started and sessions of different modules change their CADs side by side. Every session of a
-    run whose round 0 makes or revises the CAD may, and so may the sessions of the later rounds that can fix a CAD part
-    that is wrong (FIX_TAGS)."""
     return cad_made_here(md) or str(tag or "").startswith(FIX_TAGS)
 
 
@@ -267,8 +232,6 @@ FIX_TAGS = ("apply_round", "chat2", "chatx")
 
 
 def photo_answers(mdir: Path, a, interactive: bool) -> dict | None:
-    """Asked when a module with photos starts: revise the CAD from them? Options answer without a terminal;
-    --answered-by claude = an assistant session that answers for the person (test setup)."""
     pics = pictures(mdir)
     c = create_from(mdir)
     if c:
@@ -301,7 +264,6 @@ def revised_path(md: Path) -> Path:
 
 
 def base_step(md: Path) -> Path:
-    """The CAD the model is made from now: <stem>_revised.step once it exists, else the module's STEP."""
     r = revised_path(md)
     return r if r.exists() else step_link(md)
 
@@ -314,7 +276,6 @@ def inventory_sha(md: Path) -> str | None:
 
 
 def cad_check(md: Path) -> dict:
-    """Is the inventory in work/inventory the inventory of the CAD the model is made from now?"""
     b = base_step(md)
     rec = {"base": b.name, "base_sha256": sha256(b), "revised": revised_path(md).exists(),
            "revised_log": (md / "revised_log.txt").exists(), "inventory_sha256": inventory_sha(md)}
@@ -323,7 +284,6 @@ def cad_check(md: Path) -> dict:
 
 
 def move_aside(src: Path, dst: Path) -> None:
-    """Rename only: a half-copied folder is worse than stopping (a file open in another program blocks it)."""
     dst.parent.mkdir(parents=True, exist_ok=True)
     try:
         os.rename(src, dst)
@@ -356,7 +316,6 @@ def state_text(st: str) -> str:
 
 
 def blanks(path: Path) -> tuple[list[str], str | None]:
-    """Questions without an answer (`answer` empty; for a text question `text` alone also counts)."""
     try:
         doc = read_json(path)
     except json.JSONDecodeError as e:
@@ -396,16 +355,11 @@ CLAUDE_HOME = Path.home() / ".claude"
 
 
 def posix(p: Path) -> str:
-    """Claude Code permission rules use POSIX paths on Windows: C:\\work\\x -> //c/work/x."""
     s = str(p).replace("\\", "/")
     return "//" + s[0].lower() + s[2:] if len(s) > 1 and s[1] == ":" else s
 
 
 def isolation_rules(md: Path) -> list[str]:
-    """Deny rules for one Claude Code session, on top of --restricted (which confines Read/Edit/Write/Glob/Grep to the
-    working folder). The agent must not see the forbidden places, the other items of the root folder (other modules,
-    reference material), the other models' folders of its module or this tool. Bash cannot be fully confined on Windows
-    (no sandbox); these rules stop the plain ways and the path audit records the rest."""
     root, module = md.parent.parent, md.parent
     others = [p for p in root.iterdir() if p.name != module.name] if root.is_dir() else []
     siblings = [p for p in module.iterdir() if p.name != md.name] if module.is_dir() else []
@@ -421,7 +375,6 @@ FETCH = TOOL / "fetch.py"
 
 
 def fetch_tool(md: Path, tag: str | None) -> None:
-    """tools/fetch.py is in the session's folder for a session that may use the web, and in no other."""
     f = md / "tools" / FETCH.name
     if web_on(md, tag):
         f.parent.mkdir(exist_ok=True)
@@ -431,13 +384,10 @@ def fetch_tool(md: Path, tag: str | None) -> None:
 
 
 def needs_server(tag: str | None) -> bool:
-    """Whether a session has to call a tool of the cadtwin-rigid server: all but those of stage 1 and those that write the CAD code."""
     return not str(tag or "").startswith(WEB_TAGS)
 
 
 def web_on(md: Path, tag: str | None) -> bool:
-    """A session of stage 1, or one that draws or changes the CAD, may search the web, unless `"web": false` stands in
-    its session.json (stage 1) or in the module file."""
     if not str(tag or "").startswith(WEB_TAGS):
         return False
     for f in (md / "logs" / "session.json", module_info(md.parent)):
@@ -450,14 +400,12 @@ def web_on(md: Path, tag: str | None) -> bool:
 
 
 def claude_prompt(text: str) -> str:
-    """The shell and the agent's interpreter of a prompt, for Claude Code (codex_harness.codex_prompt does it for Codex)."""
     py = CX.python_exe(AGENT_ENV)
     bash = "/" + py[0].lower() + py[2:] if py[1:2] == ":" else py
     return text.replace("{SHELL}", "Bash").replace("{PYTHON}", f"`{py}` (in Bash: `{bash}`)")
 
 
 def session_cmd(md: Path, model: str, prompt: str, sid: str, resume: bool, tag: str | None = None) -> list[str]:
-    """The exact command of a Claude Code session."""
     cfg = md / "logs" / "mcp.json"
     servers = {"cadtwin-rigid": {
         "type": "stdio", "command": str(PY), "args": ["-u", "-m", "cadtwin.rigid.server"],
@@ -478,12 +426,10 @@ def session_cmd(md: Path, model: str, prompt: str, sid: str, resume: bool, tag: 
 
 
 def session_pictures(md: Path, tag: str = "") -> list[Path]:
-    """Photos go with the round 0 sessions only."""
     return pictures(md) if tag == "round0" or tag.startswith("chat0") else []
 
 
 def codex_cmd(md: Path, model: str, sid: str | None, resume: bool, rnd: int | str) -> list[str]:
-    """The exact command of a Codex session (the prompt goes to stdin). rnd: the session's tag, or a round number."""
     tag = rnd if isinstance(rnd, str) else f"round{rnd}"
     return CX.session_cmd(md, MODEL_ID_OVERRIDE.get(model, MODELS[model]), sid if resume else None,
                           md / "logs" / f"{tag}_last_message.txt", images=session_pictures(md, tag), py=PY, code=code_for(md),
@@ -495,7 +441,6 @@ MODEL_ID_OVERRIDE: dict[str, str] = {}
 
 def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str | None, resume: bool, log: Log,
                 tag: str | None = None, prev_tag: str | None = None) -> dict:
-    """rnd = the session's number; tag names its log files (default round<rnd>)."""
     L = md / "logs"
     tg = tag or f"round{rnd}"
     if HARNESS[model] == "claude":
@@ -682,7 +627,6 @@ BUILD_CODE_X = BUILD_CODE.replace("'review':True}", "'review':True,**json.loads(
 
 
 def occurrence_ids(doc) -> set[str]:
-    """Every selector id ("occ:...") a contract names, wherever it sits (bodies, excluded, collision omits)."""
     out = set()
     if isinstance(doc, dict):
         for k, v in doc.items():
@@ -711,9 +655,6 @@ def split_inventory(contract: Path, official: Path, md: Path) -> Path | None:
 
 
 def build_inventory(md: Path, contract: Path) -> tuple[Path, str | None]:
-    """The inventory to build with: the MCP's own (work\\inventory\\inventory.json), unless the contract names occurrences
-    only an inventory the agent made in the same folder has (same STEP, inventory.v1; for example one in which the agent
-    split a part into its solids and validated the contract against it). Then that one, noted."""
     official = next((md / "work" / "inventory").rglob("inventory.json"))
     cut = split_inventory(contract, official, md)
     if cut:
@@ -815,8 +756,6 @@ def _build(md: Path, contract: Path, out: Path, label: str, log: Log, extras: di
 
 
 def check_pause(now: datetime | None = None) -> None:
-    """No new agent session, answer step or final build inside the window of PAUSE.json next to the tool:
-    {"from": <ISO time>, "until": <ISO time>, "why": <text>}."""
     try:
         p = read_json(PAUSE)
         start, end = datetime.fromisoformat(p["from"]), datetime.fromisoformat(p["until"])
@@ -831,9 +770,6 @@ USAGE, USAGE_SEEN, USAGE_POLL_S = TOOL / "USAGE.json", TOOL / "usage_seen.json",
 
 
 def usage_rule() -> dict | None:
-    """USAGE.json next to the tool, {"stop_at": 0.9, "start_below": 0.8}: no Claude Code session runs beyond the plan.
-    A session is stopped when a window of the plan (five hours, seven days) is used to stop_at or the service bills
-    extra usage, and none starts while the last reading (usage_seen.json) stands at start_below or more. No file: no rule."""
     try:
         r = read_json(USAGE)
         return {"stop_at": float(r["stop_at"]), "start_below": float(r.get("start_below", r["stop_at"]))}
@@ -842,7 +778,6 @@ def usage_rule() -> dict | None:
 
 
 def usage_reading(info: dict) -> dict:
-    """What one rate_limit_event says of the plan's windows."""
     w = info.get("unifiedWindows") or {}
     if not w and info.get("rateLimitType") in ("five_hour", "seven_day") and info.get("utilization") is not None:
         w = {info["rateLimitType"]: info}
@@ -852,7 +787,6 @@ def usage_reading(info: dict) -> dict:
 
 
 def usage_over(u: dict | None, at: float, when: float | None = None) -> str | None:
-    """Why nothing runs on this reading, or None. With `when`, a window that has reset since is not counted."""
     if not u:
         return None
     live = {k: w for k, w in (u.get("windows") or {}).items() if when is None or not w.get("resets") or w["resets"] > when}
@@ -879,7 +813,6 @@ def check_usage() -> None:
 
 
 class UsageWatch:
-    """Reads the rate_limit_events of a running session's record as they come."""
 
     def __init__(self, stream: Path):
         self.stream, self.pos, self.rest, self.last = stream, 0, b"", None
@@ -909,9 +842,6 @@ RENDER_CODE = "import sys; from cadtwin.rigid.review import render_package; rend
 
 
 def reuse_review_build(md: Path, contract: Path, out: Path, log: Log, seats: Path | None = None) -> dict | None:
-    """When the last review page was built from this very contract and inventory, the final
-    result takes that package (every file checked against its manifest) and only writes the review page again, as
-    a final build does (no interview or CAD-change lists). Anything else: None, and the package is built as before."""
     recs = sorted((md / "logs").glob("build_review_*.json"), key=lambda p: p.stat().st_mtime)
     if not recs:
         return None
@@ -1029,12 +959,10 @@ def is_cad_question(q: dict) -> bool:
 
 
 def question_cap(md: Path) -> int | None:
-    """How many questions one questionnaire shows: `question_cap` of module.json (0: all of them), else QUESTION_CAP."""
     return module_facts(md.parent).get("question_cap", QUESTION_CAP) or None
 
 
 def cap_round(md: Path, t: str, carried=()) -> dict:
-    """At most question_cap(md) questions: CAD and stability first, then kinematics, then dynamics; the rest go to deferred.json."""
     rd, full = md / f"round{t}", md / "logs" / f"questions_full_round{t}"
     if not full.exists():
         full.mkdir(parents=True)
@@ -1062,7 +990,6 @@ def cap_round(md: Path, t: str, carried=()) -> dict:
 
 
 def ensure_cap(md: Path, t) -> None:
-    """A questionnaire that a stopped run left uncut is cut before the person sees it (never after an answer)."""
     rd = md / f"round{t}"
     if (md / "logs" / f"questions_cap_round{t}.json").exists() or not (rd / "kinematics.json").exists():
         return
@@ -1072,7 +999,6 @@ def ensure_cap(md: Path, t) -> None:
 
 
 def keep_cad_version(md: Path, label: str) -> None:
-    """A copy of each revised CAD in logs/cad_versions (the model folder itself holds only the latest)."""
     r = revised_path(md)
     if r.exists():
         d = md / "logs" / "cad_versions"
@@ -1089,8 +1015,6 @@ def set_aside(md: Path, tags: list[str], why: str) -> None:
 
 
 def carry_skips(md: Path, t: str) -> list[str]:
-    """A sub-round asks again only what changed: dynamics questions the person left empty earlier and
-    that come back with the same words stay empty (ask.py does not ask them; rigid_apply counts them as skipped)."""
     earlier = {}
     for x in SEQ[:SEQ.index(t)] if t in SEQ else SEQ + tuple(f"x{i}" for i in range(1, int(t[1:]))):
         f = md / "logs" / f"answers_round{x}" / "dynamics.json"
@@ -1106,9 +1030,6 @@ def carry_skips(md: Path, t: str) -> list[str]:
 
 
 def receive_answers(md: Path, t, note: str | None, model: str, retry: bool, by: str | None = None) -> None:
-    """Check the answers of round<t>, ask the memo and keep a copy. `by`: who sends them when it is not the person; then no
-    answer counts as looked at, an answer that is not the untouched proposal is marked `unattended` (an empty one
-    too), and a kinematics question left empty goes as "unknown"."""
     rd = md / f"round{t}"
     if by and not retry:
         for part in PARTS:
@@ -1156,7 +1077,6 @@ def receive_answers(md: Path, t, note: str | None, model: str, retry: bool, by: 
 
 
 def restore_answers(md: Path, t, tag: str, log: Log) -> None:
-    """Put the person's answer files back if the agent changed them."""
     rd, keep = md / f"round{t}", md / "logs" / f"answers_round{t}"
     changed = [p for p in PARTS if sha256(rd / f"{p}.json") != sha256(keep / f"{p}.json")]
     if not changed:
@@ -1180,14 +1100,11 @@ def rename_logs(md: Path, tag: str) -> None:
 
 
 def model_order(mid: str) -> list[str]:
-    """{"order": {<module id>: [<model>, ...]}}: a model of that module starts only after the ones before it are done.
-    Without the file, or for a module it does not list, there is no order and any model may run."""
     o = (read_json(ORDER_FILE).get("order") or {}).get(mid) if ORDER_FILE.exists() else None
     return list(o) if o else []
 
 
 def order_blockers(mdir: Path, model: str) -> list[str]:
-    """Models that come before `model` for this module and are not done yet."""
     order = model_order(module_id(mdir))
     before = order[:order.index(model)] if model in order else []
     return [m for m in before if not ((mdir / m).exists() and state(mdir / m) == "done")]
@@ -1219,9 +1136,6 @@ def status(root: Path) -> None:
 
 
 class RunLock:
-    """The one-run-at-a-time lock of a lane (.run.lock<lane> next to the tool). It is let go while the person answers in
-    the terminal, so another module can run in another window meanwhile, and taken again (waiting if needed) before the
-    next session."""
 
     def __init__(self, who: str, lane: str = "", folder: Path | None = None):
         self.who, self.fh, self.lane, self.dir = who, None, lane, folder or LOCKS

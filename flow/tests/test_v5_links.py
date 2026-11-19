@@ -1,8 +1,3 @@
-"""The links of a requirement through the stages and the way back from a problem, without agents: links.json (function,
-structure, behaviour, with ids and what each element does) and the problems of system/verification.json, each followed
-back to its design elements, the stage that owns the cause and the fix recommended for that stage. Temporary folders only.
-
-    python -I flow/tests/test_v5_links.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import copy
 import json
 import sys

@@ -1,11 +1,3 @@
-r"""The Codex side of the harness: one session with the Codex CLI instead of Claude Code.
-
-Same prompt, same MCP server, same time limit. Isolation by the Codex elevated Windows sandbox: the agent's commands run
-as the sandbox user, may write only in the model folder, and have no network. The user's Codex configuration (plugins,
-skills, hooks, memories, rules, AGENTS.md) and web search are off. The Codex JSON events are also rewritten into the
-Claude Code stream shape (logs\<tag>_stream.jsonl), so the same path and process-kill audits run on both; the raw
-events stay in logs\<tag>_codex.jsonl.
-"""
 from __future__ import annotations
 
 import json
@@ -31,7 +23,6 @@ def python_exe(env: Path) -> str:
 
 
 def codex_prompt(text: str) -> str:
-    """The only change of the prompt for Codex: its shell on Windows is PowerShell, and its own Python."""
     return text.replace("{SHELL}", "PowerShell").replace("{PYTHON}", f"`{python_exe(AGENT_ENV_CODEX)}`")
 
 
@@ -57,8 +48,6 @@ def config_overrides(md: Path, py: Path, code: Path, state_dir: Path, workers: s
 
 
 def session_cmd(md: Path, model_id: str, thread_id: str | None, last_msg: Path, images: list | tuple = (), **cfg) -> list[str]:
-    """The exact command of a Codex session; the prompt goes to stdin ("-"). Images (the photos of the real device) are
-    attached to the prompt; they come before the other options, as --image takes several values."""
     common = [*(x for im in images for x in ("--image", str(im))), "--json", "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules", "-m", model_id,
               "-o", str(last_msg), *config_overrides(md, **cfg)]
     if thread_id:
@@ -84,8 +73,6 @@ SHELL_WRAP = re.compile(r'^\s*"?[A-Za-z]:\\[^"]*?\\(?:powershell|pwsh|cmd)(?:\.e
 
 
 def inner_command(cmd: str | None) -> str:
-    """Codex reports each command with its shell launcher ("C:\\WINDOWS\\...\\powershell.exe" -Command '...'); the launcher
-    is Codex's, not the agent's, so the audits look at the script only (the raw events keep the whole line)."""
     s = SHELL_WRAP.sub("", cmd or "", count=1)
     if len(s) >= 2 and s[0] == s[-1] and s[0] in "'\"":
         s = s[1:-1]
@@ -93,7 +80,6 @@ def inner_command(cmd: str | None) -> str:
 
 
 def to_claude_stream(events: list[dict]) -> list[dict]:
-    """Rewrite completed Codex items as Claude Code assistant tool_use / user tool_result pairs, for the audits."""
     out = []
     for e in events:
         if e.get("type") != "item.completed":
@@ -121,7 +107,6 @@ def to_claude_stream(events: list[dict]) -> list[dict]:
 
 
 def summarize(events: list[dict]) -> dict:
-    """Thread id, usage over the turns of this call, tools used, errors and usage-limit signs."""
     thread = next((e.get("thread_id") for e in events if e.get("type") == "thread.started"), None)
     usage, turns, errors, tools = {}, 0, [], {}
     for e in events:

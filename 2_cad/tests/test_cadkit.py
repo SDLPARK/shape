@@ -1,7 +1,3 @@
-"""The CAD of a module written as Python (2_cad/cadkit.py) and the check of the modules standing together
-(2_cad/integrate.py), without agents and without a CAD program. The fixture is a temporary folder.
-
-    <python with OCP> -I 2_cad/tests/test_cadkit.py      (from the repository root; exit code 0 = all passed)"""
 import importlib.util
 import json
 import math

@@ -1,9 +1,3 @@
-"""The CAD of a module as Python code, without agents and without a CAD program: a fake session writes real code
-(work/cad/build.py with tools/cadkit.py) and the tool makes the CAD again from it, lists the parts and says which
-part is which after a change; a CAD that came as a file is changed the same way; the model follows a part that got
-another name; and the modules of a stage run side by side as processes of their own. The fixture is a temporary folder.
-
-    python -I flow/tests/test_v7_pycad.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import io
 import json
@@ -106,7 +100,6 @@ MODE, SEEN = {}, []
 
 
 def runs(md, code=None):
-    """What a session does: it writes the code (or leaves it) and runs it from its folder."""
     f = md / "work" / "cad" / "build.py"
     f.parent.mkdir(parents=True, exist_ok=True)
     if code is not None:
@@ -293,8 +286,6 @@ def side(plan, **opts):
 
 
 def together(rows=None):
-    """The most modules that ran at the same moment, by the record the command keeps of its last run (when it started
-    each module and when it saw it end)."""
     rec = RI.read_json(sorted((proj / "logs").glob("cad_parallel_*.json"))[-1])["modules"]
     marks = sorted([(r["from_s"], 1) for r in rec.values()] + [(r["to_s"], -1) for r in rec.values()], key=lambda m: (m[0], m[1]))
     n = best = 0

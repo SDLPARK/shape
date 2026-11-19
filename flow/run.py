@@ -1,19 +1,3 @@
-r"""cadtwin flow: take one project from a written workflow to simulation assets, one step per call.
-
-    python run.py new <project> [--model opus|sonnet|gpt] [--workflow FILE | --description FILE | --step FILE | --photos A B ..] [--name NAME]
-    python run.py <project> status [--json]
-    python run.py <project> concept          stage 1: workflow -> module set, system.md, one description per module
-    python run.py <project> cad [M01]        stage 2: description -> CAD, bill of materials, requirement-to-part trace
-    python run.py <project> sim [M01]        stage 3: CAD -> rigid-body package through an interview
-    python run.py <project> system           the modules in the space, and the workflow as a replay
-    python run.py <project> isaac --yes|--no the person's choice: test the finished assets in Isaac Sim, or not
-
-A call does the steps it can and stops where the person is needed; `status` says what is needed. The person's input:
---reply "..." (a change request, or the answers to the agent's questions of stage 1), --proceed (accept, go on), and
-for the stage 3 questionnaire the answers written into kinematics.json and dynamics.json before the same command.
-Stage 1 runs here; stages 2 and 3 are the rounds of run_interview.py on the module folders of the project. The layout
-of a project and project.json are described in README.md.
-"""
 from __future__ import annotations
 
 import argparse
@@ -51,7 +35,6 @@ REF_ROBOTS = (" `reference/ROBOTS.md` lists robot arms whose makers provide thei
 
 
 def robots() -> dict:
-    """The robots of the repository whose makers provide their models, by id (robots/<id>/robot.json)."""
     out = {}
     for f in sorted(ROBOTS.glob("*/robot.json")) if ROBOTS.is_dir() else []:
         try:
@@ -84,7 +67,6 @@ def facts(p: Path) -> dict:
 
 
 def save(p: Path, doc: dict) -> None:
-    """project.json in one step, so that a status call beside a running command never reads half a file."""
     tmp = p / f"project.json.{os.getpid()}.tmp"
     RI.write_json(tmp, doc)
     for wait in (0, 0.1, 0.3, 1.0):
@@ -110,7 +92,6 @@ def design(p: Path) -> dict | None:
 
 
 def spent(L: Path, tags) -> tuple[float, float | None]:
-    """Seconds and cost of the sessions whose tag passes `tags`."""
     sec, cost, any_cost = 0.0, 0.0, False
     for f in L.glob("*_run.json") if L.is_dir() else []:
         try:
@@ -156,7 +137,6 @@ def concept_session(md: Path, name: str, model: str, n: int, prompt: str, tag: s
 
 
 def design_before(md: Path) -> dict | None:
-    """The design as it was before the last change (logs/design_before_*.json), for the history of the requirements."""
     old = sorted((md / "logs").glob("design_before_*.json"), key=lambda f: f.stat().st_mtime)
     try:
         return RI.read_json(old[-1]) if old else None
@@ -165,7 +145,6 @@ def design_before(md: Path) -> dict | None:
 
 
 def concept_finish(md: Path, log, by: str = "agent") -> None:
-    """After a session: the checker and the writer of this repository run on design.json, not the agent's copies."""
     ready = md / "READY"
     if not ready.exists():
         log("Stage 1 did not finish (no READY). To try again: concept --retry")
@@ -197,7 +176,6 @@ def concept_finish(md: Path, log, by: str = "agent") -> None:
 
 
 def concept_files(md: Path) -> bool:
-    """The checker and the guidelines of this repository in the session's folder; True when the guidelines changed."""
     g = md / "guidelines.md"
     old = RI.sha256(g) if g.exists() else None
     shutil.copy2(STAGE1 / "concept.py", md / "tools" / "concept.py")
@@ -241,9 +219,6 @@ EDIT = {"top": ("source", "parent", "rationale", "assumptions", "accept", "verif
 
 
 def concept_edit(p: Path, a, log) -> int:
-    """concept --edit FILE: the person changes the records of requirements without a session: where one comes from, why it
-    stands, what counts as met and how that is shown. FILE is {"requirements": [{"id": "R03" | "M01-R02", <fields>}]}. The
-    statement of a requirement, its level and its limit are not changed here: the design must follow those (--reply)."""
     md, st = p / "concept", concept_state(p)
     if st not in ("ready", "done"):
         raise SystemExit(f"--edit changes the records of a finished concept; stage 1 is at: {st}.")
@@ -290,8 +265,6 @@ def concept_edit(p: Path, a, log) -> int:
 
 
 def select_words(p: Path, a) -> tuple[str, dict]:
-    """concept --select K02 | F02=F02-B ...: the person takes another combination of the chart, or other candidates for
-    some functions. The person's words for the concept session, and what is recorded as chosen."""
     d = concept_tool().read(p / "concept" / "design.json")
     funcs = {f["id"]: {c["id"] for c in f.get("candidates") or []} for f in d.get("functions") or []}
     combos = {k["id"]: k for k in d.get("combinations") or []}
@@ -392,8 +365,6 @@ def concept(p: Path, a, log) -> int:
 
 
 def envelope(m: dict) -> list | None:
-    """[width, depth, height, x, y] in mm: the room the concept gives a module and the centre of its footprint in the
-    space (a quarter turn swaps width and depth); None when the concept gives none or turns it by another angle."""
     s, pl = m.get("size_m"), m.get("place") or {}
     yaw = pl.get("yaw_deg") or 0
     if not s or "x" not in pl or yaw % 90:
@@ -402,9 +373,6 @@ def envelope(m: dict) -> list | None:
 
 
 def seats_of(d: dict, mid: str) -> list[dict]:
-    """The items that stand in one module and are not drawn, for the CAD check: {id, item, shape, size_mm, at_mm}; with
-    stack_mm and riders when another item stands on the item at some moment of the batch, clearance_mm, how far a
-    part that does not hold the item stays from it, and fit_mm, how far off the item may be when it is put there."""
     C = concept_tool()
     items = {x["id"]: x for x in d.get("items") or []}
     tall, gap = (d.get("process") or {}).get("seats") or {}, (d.get("clearances") or {}).get("passing_mm")
@@ -416,8 +384,6 @@ def seats_of(d: dict, mid: str) -> list[dict]:
 
 
 def times_of(d: dict, mid: str) -> tuple[list, list]:
-    """The operations of one module as stage 2 gets them, each with the time the concept states for it (seconds, wait_s)
-    and the repeat it belongs to; and those repeats."""
     loop = {i: x for x in d.get("repeats") or [] for i in x["operations"]}
     ops = [{**{k: o.get(k) for k in ("id", "step", "kind", "item", "from", "to", "by", "motions", "at", "text")},
             **{k: o[k] for k in ("seconds", "wait_s") if o.get(k) is not None}, **({"repeat": loop[o["id"]]["id"]} if o["id"] in loop else {})}
@@ -427,11 +393,6 @@ def times_of(d: dict, mid: str) -> tuple[list, list]:
 
 
 def handovers_of(d: dict, mid: str) -> list:
-    """The operations in which another module (an arm, the operator) takes an item from a seat of this module, sets one
-    on it or shows one over it, in the order of the process: {id, step, by, item, seat, does: takes | sets | shows,
-    grip, after, before}. `after` and `before` are the operations of this module itself that come last before it and
-    first after it (None: there is none). Nothing of this module moves during a hand-over: a part that must free the
-    seat for it does so in `after` and closes again in `before`."""
     own = {t["id"] for m in d.get("modules") or [] if m["id"] == mid for t in m.get("seats") or []}
     ops, out = d.get("operations") or [], []
     mine = [i for i, o in enumerate(ops) if mid in (o.get("module"), o.get("by"))]
@@ -505,7 +466,6 @@ def concept_accept(p: Path, log, keep: set = frozenset()) -> int:
 
 
 def reference(p: Path) -> None:
-    """What every CAD session of the project gets as `reference/`: the system concept, and the CAD library by a link."""
     ref = p / "modules" / AF.REFERENCE
     ref.mkdir(parents=True, exist_ok=True)
     system = p / "concept" / "system.md"
@@ -544,7 +504,6 @@ SIDE = ("proceed", "submit", "retry", "restart", "rebuild")
 
 
 def free_lane(taken: set) -> int | None:
-    """A lane nobody runs in right now."""
     for k in range(1, RI.LANES + 1):
         if k in taken:
             continue
@@ -556,12 +515,6 @@ def free_lane(taken: set) -> int | None:
 
 
 def fan_out(p: Path, a, cmd: str, mdirs: list) -> int | None:
-    """Several modules of one stage: each module is a process of its own (`run.py <project> <cmd> <module>`) on a lane
-    of its own, at most `parallel` (paths.json) at a time. Nothing is shared between them: each has its module folder,
-    its agent session, its temporary folder (<module>/<model>/work/tmp) and its log (logs/<cmd>_<module>.log of the
-    project). A module that fails does not stop the others: the ones that failed are named at the end, and the same
-    command (with --retry) runs only what is still open. None: nothing to run side by side (one module, --serial,
-    `parallel` 1, a module started by this function, or an option that speaks to one module: words or a file)."""
     if (len(mdirs) < 2 or PARALLEL < 2 or getattr(a, "child", False) or getattr(a, "serial", False) or getattr(a, "confirm", False)
             or any(getattr(a, k, None) for k in ("reply", "fix", "set", "note"))):
         return None
@@ -632,16 +585,11 @@ def person(a) -> list[str]:
 
 
 def who(a) -> str:
-    """Who made a decision: the person, or the name given with --by when someone acts in the person's place."""
     return (getattr(a, "by", None) or "").strip() or "person"
 
 
 def decide(p: Path, stage: str, module: str | None, action: str, a, of: dict | None = None, was: dict | None = None,
            result: str = "applied", more: dict | None = None) -> None:
-    """decisions.jsonl of the project: one line per decision that is the person's to make, written after its step: who
-    made it, the versions it was made on (`from`) and those it ended on (`of`), and what came of it (`result`: applied,
-    no_change = the step ran and changed nothing, failed = it did not go through). Only an applied decision counts as
-    carried out. An acceptance also keeps what counted as met for the requirements it stands for (`requirements`)."""
     with open(p / "decisions.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"time": RI.now(), "stage": stage, "module": module, "action": action, "by": who(a), **({"from": was} if was else {}),
                             **({"of": of} if of else {}), "result": result, **{k: v for k, v in (more or {}).items() if v},
@@ -653,15 +601,10 @@ def digest(x) -> str:
 
 
 def model_version(md: Path) -> str | None:
-    """The version of a finished model: its contract and the package built from it (the manifest lists every file of it)."""
     return ver(md / "result" / "contract.json", md / "result" / "package" / "manifest.json")
 
 
 def seen(p: Path, stage: str, mdir: Path | None = None) -> dict:
-    """The versions of what a decision is about, as they are when it is made: the design; the CAD of a module and its
-    record (work/trace.json as a whole: the checks of the CAD and the later stages read more of it than the ranges and
-    the step targets, so a change of a time, a drive or what holds an item at a place is a change of the record); its
-    model."""
     if mdir is None:
         return {"concept": ver(p / "concept" / "design.json")}
     md = mdir / facts(p)["model"]
@@ -677,8 +620,6 @@ def seen(p: Path, stage: str, mdir: Path | None = None) -> dict:
 
 
 def stands(p: Path, mid: str | None = None) -> dict:
-    """What counts as met for each requirement an acceptance stands for, as it is written now: every requirement of the
-    request (stage 1), or those a module carries and what it needs for them. {id: hash}."""
     d, C = design(p) or {}, concept_tool()
     if mid is None:
         return {r["id"]: C.crit_hash(r) for r in d.get("requirements") or []}
@@ -688,10 +629,6 @@ def stands(p: Path, mid: str | None = None) -> dict:
 
 
 def standing(rows: list, stage: str, module: str | None, now: str | None, stale: bool = False) -> dict | None:
-    """The acceptance that stands for a stage: who accepted it and on which version; what a decision changed since (a
-    record edited, a value set on the model), each from the version the one before ended on; and whether the version
-    this ends on is the one that is there now. An acceptance of another version, or one followed by a change nobody
-    decided, does not stand for what is there now. `requirements`: what counted as met when it was made."""
     key = {"concept": "concept", "cad": "cad", "sim": "model"}[stage]
     mine = [x for x in rows if x.get("stage") == stage and x.get("module") == module and x.get("result", "applied") == "applied"]
     i = max((k for k, x in enumerate(mine) if x.get("action") == "accept"), default=None)
@@ -708,8 +645,6 @@ def standing(rows: list, stage: str, module: str | None, now: str | None, stale:
 
 
 def session_failed(md: Path, since: float, tags: tuple) -> bool:
-    """Whether the agent session a step started since `since` did not go through: none ran, or it ended with an error, at
-    a limit or was stopped."""
     runs = [f for f in (md / "logs").glob("*_run.json") if f.stat().st_mtime >= since and f.name.startswith(tags)]
     if not runs:
         return True
@@ -721,9 +656,6 @@ def session_failed(md: Path, since: float, tags: tuple) -> bool:
 
 
 def confirm(p: Path, stage: str, mdir: Path | None, a) -> int:
-    """<stage> --confirm: the person has looked at the finished result of a stage as it is now and accepts it, without a
-    step: after a tool changed it (a model taken over to a fixed CAD, a package built again), or after what counts as met
-    for a requirement it stands for was changed. Written as an acceptance of the versions that are there now."""
     name = mdir.name if mdir else "stage 1"
     done = concept_state(p) == "done" if mdir is None else (given_cad(mdir) or module_state(mdir, facts(p)["model"]) not in CAD_STATES) \
         if stage == "cad" else module_state(mdir, facts(p)["model"]) == "done"
@@ -750,13 +682,11 @@ def decisions(p: Path) -> dict:
 
 
 def verdict(made: bool, states: list, open_: list) -> dict:
-    """Made is not verified: a result is verified only when every check passed and nothing is left open."""
     n = {k: sum(s == k for s in states) for k in ("pass", "fail", "unknown")}
     return {"made": bool(made), "verified": bool(made) and not n["fail"] and not n["unknown"] and not open_, "checks": n, "open": open_}
 
 
 def fix_check(md: Path, path: str) -> None:
-    """Stops with a plain sentence when the chosen items do not fit the CAD of the module."""
     try:
         items, t = RI.read_json(Path(path)).get("items"), RI.read_json(md / "work" / "trace.json")
     except (OSError, ValueError, AttributeError) as e:
@@ -783,8 +713,6 @@ def fix_check(md: Path, path: str) -> None:
 
 
 def drawn_at(p: Path, mdir: Path, model: str) -> None:
-    """work/drawn_at.json: the place the concept gave the module when its CAD was drawn. The system level moves the CAD
-    along when the person changes that place afterwards."""
     note = mdir / model / "work" / "drawn_at.json"
     m = next((x for x in (design(p) or {}).get("modules") or [] if x.get("id") == RI.module_id(mdir)), None)
     if m and m.get("place") and note.parent.is_dir() and not note.exists():
@@ -860,10 +788,6 @@ def cad(p: Path, a) -> int:
 
 
 def set_table(mdir: Path, model: str, a) -> Path:
-    """The values the person changed on a finished model ({"values": [{"rule", "joint" | "body", "answer", "text"}]}; the
-    rules are those of the questionnaire: limits, home, effort_velocity, acceleration, mass, density, motions ...) as the
-    table the module runner applies by itself, without an agent session. Without a file: nothing changes, the package is
-    built again with the tool as it is now."""
     rows = []
     if getattr(a, "set", None):
         try:
@@ -1064,7 +988,6 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
 
 
 def rollup(rows: list[dict], key: str) -> dict:
-    """A stage over its modules: the worst status, and the sums of the session time and cost."""
     parts = [r[key] for r in rows if r[key]]
     states, costs = [x["status"] for x in parts], [x["cost_usd"] for x in parts if x["cost_usd"] is not None]
     status = next((s for s in ("running", "failed", "waiting") if s in states), "done" if states and all(s == "done" for s in states) else "idle")
@@ -1076,7 +999,6 @@ def rollup(rows: list[dict], key: str) -> dict:
 
 
 def status(p: Path) -> dict:
-    """Reads the folders, writes project.json and returns it."""
     f = facts(p)
     model = f["model"]
     d = design(p)
@@ -1214,7 +1136,7 @@ def status(p: Path) -> dict:
                                       "back_to": sorted({" ".join(str(b[k]) for k in ("stage", "module") if b.get(k))
                                                          for b in ((q.get("back_to") or {}) for q in found) if b.get("stage")}),
                                       "sent": sent}
-        except Exception as e:  # noqa: BLE001 - a view of the project: the stages stay as they are
+        except Exception as e:  # noqa: BLE001
             doc["requirements"] = {"file": None, "rows": [], "error": f"{type(e).__name__}: {e}"}
     if running:
         key, mid = running.get("stage"), str(running.get("module") or "").split("_")[0].upper()
@@ -1262,13 +1184,11 @@ def stale_words(system: dict) -> str:
 
 
 def word(*parts) -> str | None:
-    """The version of something made from several versions."""
     parts = [str(x) for x in parts if x]
     return hashlib.sha256("|".join(parts).encode()).hexdigest()[:12] if parts else None
 
 
 def ver(*files) -> str | None:
-    """The first 12 hex digits of the sha256 of one file; of several, of their names and hashes; None when none is there."""
     found = [Path(f) for f in files if f and Path(f).is_file()]
     if len(found) == 1:
         return RI.sha256(found[0])[:12]
@@ -1276,13 +1196,10 @@ def ver(*files) -> str | None:
 
 
 def given(folder: Path) -> str | None:
-    """The person's input as it lies in a folder: workflow.md and the attachments."""
     return ver(folder / "workflow.md", *(sorted((folder / "files").glob("*")) if (folder / "files").is_dir() else []))
 
 
 def system_from(c: dict, rows: list[dict]) -> dict:
-    """What the system scene is made from: the concept, the CAD and the packages of the modules, and the tools that lay
-    it out, check it and write and judge its Isaac job. A scene made by other tools is stale like one of another CAD."""
     import system as SY
     return {"concept": c.get("version"),
             **{k: word(*[f"{r['id']}:{r[k]['version']}" for r in rows if (r.get(k) or {}).get("version")]) for k in ("cad", "sim")},
@@ -1290,7 +1207,6 @@ def system_from(c: dict, rows: list[dict]) -> dict:
 
 
 def isaac_state(p: Path, version: str | None) -> dict:
-    """The person's choice about Isaac Sim and what came of it (system/isaac/state.json, written by `isaac`)."""
     home = p / "system" / "isaac"
     try:
         s = RI.read_json(home / "state.json")
@@ -1307,8 +1223,6 @@ def isaac_state(p: Path, version: str | None) -> dict:
 
 
 def refresh(p: Path) -> None:
-    """The scene follows the project: written when the concept is accepted, and again after a CAD or a simulation step
-    when a CAD or a package has changed since (also a CAD that still waits to be accepted)."""
     if facts(p).get("entry", "workflow") == "workflow" and concept_state(p) != "done":
         return
     st = status(p)["stages"]["system"]
@@ -1318,13 +1232,11 @@ def refresh(p: Path) -> None:
         import system as SY
         with contextlib.redirect_stdout(io.StringIO()):
             SY.run(p)
-    except Exception as e:  # noqa: BLE001 - the scene is a view of the project: the stage that ran stays done
+    except Exception as e:  # noqa: BLE001
         print(f"Note: the system scene was not written ({type(e).__name__}: {e}). To see why: system")
 
 
 def isaac(p: Path, a) -> int:
-    """After the assets are made the person chooses: test them in Isaac Sim (--yes) or keep the assets only (--no).
-    Without either: what came back in system/isaac/results is put in place and the report is written."""
     import system as SY
     st, home = status(p)["stages"]["system"], p / "system" / "isaac"
     if st["status"] == "done" and st["stale"]:

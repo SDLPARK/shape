@@ -1,13 +1,3 @@
-"""The three rounds of one module and model (run_interview.py drives it and sets RI).
-
-Round 0: the agent makes or revises the CAD from one request and asks nothing; afterwards the person may ask for
-changes, without a turn limit, and an empty line or --proceed goes on. A module made from input gets the folder
-<root>\\reference_r0 as `reference/`. Round 1: a questionnaire of at most CAP questions, with sub-rounds 1_1 and 1_2
-when the answers change the model or kinematics questions were not shown yet. Round 2 (optional): the person looks at the model on the review page and asks for
-fixes (at most FIXES fixes in CHAT_TURNS replies, fix sub-rounds 2_1 and 2_2) or goes on; then the final build.
-Questions never shown are compressed by the agent at the end and offered as extra rounds x1..x3 (questionnaire
-roundx<k>, live check roundx<k>_check). A finished run can take correction rounds c<k> and measurement rounds m<k>.
-The exchanges of rounds 0 and 2 and of the live checks are logged in logs\\chat_round<r>.jsonl."""
 from __future__ import annotations
 
 import csv
@@ -116,7 +106,6 @@ def state(md: Path) -> str:
 
 
 def corrections(md: Path) -> list[str]:
-    """Correction rounds c1, c2 ... opened on a finished run with --correct."""
     return sorted((p.stem[len("correct_"):] for p in (md / "logs").glob("correct_c*.json")), key=lambda c: int(c[1:]))
 
 
@@ -130,8 +119,6 @@ def correction_record(md: Path) -> list[dict]:
 
 
 def start_correction(md: Path, text: str, log) -> str:
-    """The finished result moves to result_before_c<k>; the person's words open a live round c<k> on the same session;
-    when it ends the final build runs again."""
     c = f"c{len(corrections(md)) + 1}"
     old = md / f"result_before_{c}"
     RI.move_aside(md / "result", old)
@@ -175,8 +162,6 @@ def _mcp(code: str, args: list, env: dict) -> dict:
 
 
 def _fill(rd: Path, table: dict) -> tuple[list, list, list]:
-    """Each open question gets the table's answer for its rule whose joints (bodies) cover all its targets; the rest stays
-    empty. Third: the rows of the table that found no question."""
     filled, left, used = [], [], set()
     for part in ("kinematics", "dynamics"):
         p = rd / f"{part}.json"
@@ -196,10 +181,6 @@ def _fill(rd: Path, table: dict) -> tuple[list, list, list]:
 
 
 def start_measure(md: Path, table_path: Path, log) -> str:
-    """Values measured for a finished run (video, datasheet) go in through the MCP: rigid_questions on the final contract
-    (reopen = the table's fields) writes round m<k>, the table's answers are filled in with answered_by measurement and
-    their evidence, questions it does not cover stay empty (skipped), rigid_apply applies them, and the final build runs
-    again, on the code root RI.CODE_M. The finished result is kept as result_before_m<k>."""
     table = RI.read_json(table_path)
     if table.get("schema") != MEASURE_SCHEMA or table.get("module") != md.parent.name:
         raise SystemExit(f"{table_path} is not a {MEASURE_SCHEMA} file for {md.parent.name}")
@@ -260,7 +241,6 @@ def start_measure(md: Path, table_path: Path, log) -> str:
 
 
 def extra_on(md: Path) -> bool:
-    """Extra rounds are offered unless the module file says "extra_rounds": false."""
     return RI.module_facts(md.parent).get("extra_rounds") is not False
 
 
@@ -368,9 +348,6 @@ COUPLE = ("import json,sys; from cadtwin.rigid.couple import apply_file\n"
 
 
 def couple(md: Path, log) -> None:
-    """What the CAD record decides is written into the contract by the tool, not left to a session to remember: a joint
-    whose motion moves `with` another follows that one (`mimic`), a fixed joint named after an orbit becomes an orbit,
-    and a drive's force and speed fill what the joint leaves empty. The record is written anew from the trace first."""
     contract = md / "work" / "contract.json"
     if not contract.exists() or not digest(md.parent, md):
         return
@@ -440,7 +417,6 @@ HAS = {}
 
 
 def agent_python(md: Path) -> Path:
-    """The interpreter a session of this run is told to use; the tool's own when that one is not on this machine."""
     try:
         codex = session(md).get("harness") == "codex"
     except (OSError, ValueError):
@@ -483,7 +459,6 @@ def cad_words(md: Path, tag: str) -> dict:
 
 
 def kit():
-    """cadkit as a module of the tool (it needs the kernel only where a shape is touched)."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("cadkit", CADKIT)
     mod = importlib.util.module_from_spec(spec)
@@ -492,7 +467,6 @@ def kit():
 
 
 def parts_of(md: Path, step: Path, out: Path) -> dict | None:
-    """The list of the parts of a STEP file with their measures (cadkit, its own process, 10 min), or None."""
     try:
         subprocess.run([str(RI.PY), "-I", str(CADKIT), "parts", str(step), str(out), md.parent.name], env=RI.clean_env(), capture_output=True,
                        timeout=600, stdin=subprocess.DEVNULL)
@@ -502,7 +476,6 @@ def parts_of(md: Path, step: Path, out: Path) -> dict | None:
 
 
 def kit_says(out: Path, *args) -> dict | None:
-    """What cadkit writes into `out` for a question about solids (`same`, `identity`: its own process, 20 min), or None."""
     out.unlink(missing_ok=True)
     try:
         subprocess.run([str(RI.PY), "-I", str(CADKIT), *map(str, args)], env=RI.clean_env(), capture_output=True, timeout=1200,
@@ -519,8 +492,6 @@ def code_key(md: Path) -> str | None:
 
 
 def base_kept(md: Path, log=None) -> None:
-    """A CAD that came as a file stays as it came: the tool keeps a copy of work/cad/base.step (logs/cad_versions/base.step)
-    and puts it back when a session wrote over the file or removed it. The code loads it and never writes it."""
     base, kept = md / BASE_STEP, md / "logs" / "cad_versions" / "base.step"
     if not kept.exists():
         if base.exists():
@@ -535,9 +506,6 @@ def base_kept(md: Path, log=None) -> None:
 
 
 def cad_ready(md: Path) -> None:
-    """Before a session that may change the CAD: tools/cadkit.py as the flow has it now; a CAD that came as a file lies in
-    work/cad/base.step for the code to load; and the parts of the CAD as it stands are listed (work/cad_parts_before.json)
-    and the CAD itself is kept (work/cad_before.step), so that the tool can say afterwards which part is which."""
     (md / "tools").mkdir(exist_ok=True)
     shutil.copy2(CADKIT, md / "tools" / CADKIT.name)
     W = md / "work"
@@ -567,14 +535,6 @@ def cad_ready(md: Path) -> None:
 
 
 def cad_built(md: Path, tag: str, log) -> bool | None:
-    """The CAD is what its code makes. After a session that may have changed the CAD, the tool runs work/cad/build.py itself
-    (its own process, the session's interpreter, 30 min) into a folder of its own and compares the solids of the two STEP
-    files (cadkit `same`): when that run makes the solids the session left, the STEP stays as it is; when it makes others,
-    or the two cannot be compared, the STEP of the code is taken, because the next change starts from the code. Then the
-    parts are listed (work/cad_parts.json) and set against the CAD before the session, solid by solid
-    (work/cad_identity.json, a line more in logs/cad_identity.jsonl): which part is the same, moved, changed, renamed, added
-    or removed, which could not be compared (`unsure`) and which equal solids cannot be told apart (`ambiguous`). Returns
-    True (the code makes this CAD), False (the code is there and does not), None (there is no code: the CAD is a file)."""
     step, W, L = RI.revised_path(md), md / "work", md / "logs"
     if not step.exists():
         return False if (md / BUILD).exists() else None
@@ -637,8 +597,6 @@ def cad_built(md: Path, tag: str, log) -> bool | None:
 
 
 def since(md: Path, was: str | None) -> list:
-    """The lines of logs/cad_identity.jsonl that lead from the CAD `was` (the sha256 of its STEP) to the CAD as it is,
-    change by change."""
     try:
         rows = [json.loads(x) for x in (md / "logs" / "cad_identity.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
     except (OSError, ValueError):
@@ -654,9 +612,6 @@ def since(md: Path, was: str | None) -> list:
 
 
 def touched_since(md: Path, was: str | None) -> dict:
-    """What happened to the parts since the CAD `was`, under the names they have now: `parts` whose solid or place changed
-    or could not be compared, and `open` = what was not told for certain about names (a pair of names that could not be
-    compared, equal solids that cannot be told apart): the model cannot follow those by itself."""
     parts, opened = [], []
     for row in since(md, was):
         step = {x["from"]: x["to"] for x in row.get("renamed") or []}
@@ -668,9 +623,6 @@ def touched_since(md: Path, was: str | None) -> dict:
 
 
 def renames_since(md: Path, was: str | None) -> dict:
-    """{old name: name now} of the parts that got another name since the CAD `was` (the sha256 of its STEP), followed
-    through logs/cad_identity.jsonl from change to change. Only names the solids confirmed (`renamed`) are followed, and
-    only names the CAD `was` had: a name a part got on the way, or one of a part added since, is not a name of then."""
     names, later = {}, set()
     for row in since(md, was):
         step = {x["from"]: x["to"] for x in row.get("renamed") or []}
@@ -843,9 +795,6 @@ def limit_text(lim: str) -> str:
 
 
 def at_limit(md: Path) -> str | None:
-    """Why the last session stopped, when the same session can go on from there: its time, turn or cost limit, the usage
-    limit of the plan, or `stop`: its process went away before its turn was over and without an error of its own (stopped
-    by hand, a crash, a power cut). None for any other end, and for a session that never started (nothing to go on from)."""
     try:
         r = RI.read_json(md / "logs" / f"{last_tag(md)}_run.json")
     except (OSError, ValueError):
@@ -859,7 +808,6 @@ def at_limit(md: Path) -> str | None:
 
 
 def more0(mdir: Path, md: Path, model: str, log) -> None:
-    """Round 0 stopped at a limit (time, turns, cost, usage) or was cut off: with --retry the same session goes on instead of starting over."""
     tag = f"round0_more_{len(list((md / 'logs').glob('round0_more_*_run.json'))) + 1}"
     run(md, mdir, model, 0, MORE0, tag, log)
     ready0(mdir, md, model, log, tag)
@@ -910,11 +858,6 @@ REF_LIB_ONLY = " The folder `reference/` holds a library of CAD models: read `re
 
 
 def ref_note(ref: list[dict], notes: bool = True) -> str:
-    """The sentence of the round 0 prompt on the reference folder: notes alone, notes with CAD to look at, or a CAD
-    library (library/LIBRARY.md, one file listing the STEP files under library/components and library/devices): the
-    agent searches it, opens the models it finds and designs its own parts from them; a component that is exactly
-    the part needed may be brought in with the fewest changes; devices are only looked at. The library comes with
-    the platform notes unless the module file says "platform_notes": false."""
     names = [r["name"] for r in ref]
     if not names:
         return ""
@@ -940,9 +883,6 @@ def reference(mdir: Path, md: Path) -> list[dict]:
 
 
 def link_tree(src: Path, dst: Path) -> None:
-    """A folder tree without a copy: real folders and one hard link per file, so that the file tools of a restricted
-    session read it and what a tool writes next to a model stays in the session folder. On another volume, where
-    hard links cannot be made, one link to the folder (then only the shell reaches the files)."""
     if dst.exists():
         return
     try:
@@ -957,7 +897,6 @@ def link_tree(src: Path, dst: Path) -> None:
 
 
 def junction(link: Path, target: Path) -> None:
-    """A directory link without a copy (a junction on Windows)."""
     try:
         import _winapi
         _winapi.CreateJunction(str(target.resolve()), str(link))
@@ -973,9 +912,6 @@ DIGEST = "documents.json"
 
 
 def digest(mdir: Path, md: Path) -> bool:
-    """work/documents.json for the session that drafts the contract: the motions of the trace with their parts, axis and
-    range in metres and radians (the coordinates of the STEP file), their drives, the steps of one use with their
-    operations, the masses of the parts, and the operations stage 1 gave the module. False without a trace."""
     try:
         t = RI.read_json(md / "work" / "trace.json")
     except (OSError, ValueError):
@@ -1028,7 +964,6 @@ DOCUMENTS = (" The description of this device, `input/{TEXT}`, was written befor
 
 
 def documents(md: Path) -> str:
-    """The sentence of the round 1 prompt on the documents of the earlier stages, for a CAD made from a description."""
     text = md / "input" / RI.TEXT_FILE
     if not text.exists():
         return ""
@@ -1049,13 +984,11 @@ PROVIDED = (" The module is built around a device its maker provides ({NAME}); t
 
 
 def provided(mdir: Path) -> str:
-    """The sentence of the round 0 prompt on a device that comes from its maker (module.json, asset)."""
     a = RI.module_facts(mdir).get("asset")
     return PROVIDED.replace("{NAME}", a.get("name") or a["robot"]).replace("{ID}", a["robot"]) if a else ""
 
 
 def robot_files(mdir: Path, md: Path) -> list[dict]:
-    """reference/robots/<id>/ of a module built around a provided device: the maker's files as links, not copies."""
     a = RI.module_facts(mdir).get("asset")
     src = ROBOTS / a["robot"] if a else None
     if not src or not (src / "robot.json").exists():
@@ -1081,8 +1014,6 @@ def concept_facts(mdir: Path) -> dict | None:
 
 
 def envelope(mdir: Path, md: Path | None = None) -> tuple[str, str]:
-    """What stage 1 gave the module (module.json: envelope_mm, seats): the words for check_cad.py and for the round 0 prompt.
-    With `md`, the centre is the one the CAD was drawn for (drawn_shift)."""
     env, seats = RI.module_facts(mdir).get("envelope_mm"), RI.module_facts(mdir).get("seats")
     dx, dy = drawn_shift(md) if md else (0.0, 0.0)
     return ((" --envelope " + ",".join(f"{v:g}" for v in [*env[:3], env[3] + dx, env[4] + dy]) if env else "") + (f" --seats tools/{SEATS}" if seats else "")
@@ -1134,10 +1065,6 @@ CARRIED = "carried_over.json"
 
 
 def carried_note(md: Path, was: str, log) -> dict:
-    """After the model of stage 3 was taken over to a fixed CAD: the parts whose place or size changed (their boxes) or
-    whose solid changed or could not be compared (the record of the solids, `touched_since`), and the bodies, joints and
-    spaces of the model that sit on them. Their numbers (a joint's origin and range, a space's shape) are the ones
-    worked out on the CAD before the fix; nothing here works them out again, so they are named."""
     now = next((md / "work" / "inventory").rglob("inventory.json"))
     old = None
     for f in sorted((md / "work").glob("inventory_old_*/**/inventory.json"), reverse=True):
@@ -1160,9 +1087,6 @@ def carried_note(md: Path, was: str, log) -> dict:
 
 
 def reopen_cad(md: Path, log) -> str:
-    """An accepted CAD is opened again for a fix (f1, f2 ...): the result of stage 3, when there is one, is kept as
-    result_before_f<k>, and round 0 waits again for --fix, --reply or --proceed. What stage 3 worked out stays where it
-    is: when the CAD is accepted again, `carry_over` takes it over to the CAD as it then is."""
     k = f"f{len(list((md / 'logs').glob('reopen_f*.json'))) + 1}"
     was = state(md)
     if (md / "result").exists():
@@ -1181,9 +1105,6 @@ def reopen_cad(md: Path, log) -> str:
 
 
 def record_gaps(md: Path) -> list[str]:
-    """The steps of the CAD's record (`explain.steps`: a motion to a target, for an operation) whose operation no step of
-    the model's motion sequence names. The model was made from the record as it was: a step a fix added, or one it bound
-    to an operation, is not in it, and the values `record_table` takes over do not add it."""
     try:
         doc, now = RI.read_json(md / "work" / "contract.json"), viewed(RI.read_json(md / "work" / "trace.json"))
     except (OSError, ValueError):
@@ -1193,12 +1114,6 @@ def record_gaps(md: Path) -> list[str]:
 
 
 def carry_over(md: Path, log) -> bool | None:
-    """After an accepted CAD was fixed and accepted again. None: stage 3 has no contract yet, or the CAD file is the same
-    (only its record changed). True: the contract of stage 3 is bound to the CAD as it is now, because every body, joint
-    and space still finds its parts by name; the package only has to be built again. False: it does not hold any more,
-    the record now explains steps for operations the model has no step for (`record_gaps`), or the parts could not be
-    followed for certain (a pair of names the solids could not confirm, equal solids that cannot be told apart): the
-    model is not taken over by a guess, and what it held is kept beside it."""
     contract = md / "work" / "contract.json"
     was = RI.read_json(contract).get("step_sha256") if contract.exists() else None
     if not contract.exists():
@@ -1231,12 +1146,6 @@ def carry_over(md: Path, log) -> bool | None:
 
 
 def record_table(md: Path, by: str, log) -> Path | None:
-    """After a CAD that stage 3 was finished on was fixed and accepted again: the ranges and the step targets its record
-    (`explain`) changed in the fix, as the table the module runner applies to the model by itself (as `sim --set` does).
-    A value goes over only where the model still holds what the record said before the fix; one the model holds
-    differently (it was changed in stage 3) stays and is named. A target that lies outside the limits the model holds is
-    not taken over and those limits stay (they were set in stage 3): both are named for the person to settle. None when
-    nothing is left to take over."""
     notes = sorted((md / "logs").glob("reopen_f*.json"), key=lambda f: int(f.stem.split("_f")[1]))
     try:
         note = RI.read_json(notes[-1]) if notes else {}
@@ -1310,8 +1219,6 @@ def record_table(md: Path, by: str, log) -> Path | None:
 
 
 def took_over(md: Path, table: Path, log) -> None:
-    """After the table of `record_table` went into the model and the package was built: the note of the fix says what was
-    taken over and what was left (a value the model holds differently, a value a person gave)."""
     notes = sorted((md / "logs").glob("reopen_f*.json"), key=lambda f: int(f.stem.split("_f")[1]))
     t, last = RI.read_json(table), measure_record(md)[-1]
     kept = [f"{x['question']}: {x['reason']}" for x in last.get("left_out") or []]
@@ -1322,8 +1229,6 @@ def took_over(md: Path, table: Path, log) -> None:
 
 
 def reset_sim(md: Path, why: str, log) -> None:
-    """Stage 3 of a model starts over, its CAD stays: the contract, the questionnaires and their records move to
-    work/stage3_<why>_<time>."""
     old = md / "work" / f"stage3_{why}_{stamp()}"
     (old / "logs").mkdir(parents=True)
     for name in ("contract.json", "contract_final.json", "contract.history", "contract.log.jsonl", "ROUND1_DONE", "FINAL", "final_build", CARRIED):
@@ -1339,9 +1244,6 @@ def reset_sim(md: Path, why: str, log) -> None:
 
 
 def drawn_shift(md: Path) -> tuple:
-    """How far (mm, in x and y) the place the CAD was drawn for (work/drawn_at.json) lies from the place the concept gives
-    the module now: what the concept says in the coordinates of the space is taken there before the CAD is checked, so
-    that a module the person moved afterwards need not be drawn again."""
     try:
         was, env = RI.read_json(md / "work" / "drawn_at.json")["place"], RI.module_facts(md.parent).get("envelope_mm")
         return (round(was["x"] * 1000 - env[3], 3), round(was["y"] * 1000 - env[4], 3)) if env else (0.0, 0.0)
@@ -1350,13 +1252,11 @@ def drawn_shift(md: Path) -> tuple:
 
 
 def seats_drawn(md: Path) -> list:
-    """The seats of the module (module.json) where the CAD has them."""
     dx, dy = drawn_shift(md)
     return [{**s, "at_mm": [round(s["at_mm"][0] + dx, 3), round(s["at_mm"][1] + dy, 3), *s["at_mm"][2:]]} for s in RI.module_facts(md.parent).get("seats") or []]
 
 
 def seats_file(md: Path) -> Path | None:
-    """tools/seats.json for the build of the model: the collision pieces keep the place of every item free at its seat."""
     seats = seats_drawn(md)
     if not seats:
         return None
@@ -1366,7 +1266,6 @@ def seats_file(md: Path) -> Path | None:
 
 
 def tools_now(md: Path) -> bool:
-    """tools/ of a CAD that was drawn here: the check as the flow runs it now, and what the concept says now."""
     if not (md / "tools").is_dir():
         return False
     shutil.copy2(CHECK_CAD, md / "tools" / CHECK_CAD.name)
@@ -1379,13 +1278,11 @@ def tools_now(md: Path) -> bool:
 
 
 def concept_again(md: Path) -> None:
-    """A CAD that stays while the concept changed is checked against what the concept says now."""
     if RI.revised_path(md).exists() and tools_now(md):
         geometry_check(md)
 
 
 def geometry_check(md: Path) -> None:
-    """work/cad_check.json: the geometry check of the CAD as it stands, run by the tool (its own process, 20 min)."""
     step = RI.revised_path(md) if (md / "logs" / "session.json").exists() else None
     if not step or not step.exists():
         return
@@ -1419,8 +1316,6 @@ VIEWED = "trace_view.json"
 
 
 def viewed(t: dict) -> dict:
-    """The ranges of the motions and the targets of the steps of a finished trace, in the viewer's unit and as written
-    for the CAD: what `to_view` compares the next time, and what a fix of an accepted CAD is compared with."""
     ex = t.get("explain") if isinstance(t.get("explain"), dict) else {}
     return {"motions": {str(m.get("name")): [m.get("range"), (m.get("cad") or {}).get("range")]
                         for m in ex.get("motions") or [] if isinstance(m, dict) and isinstance(m.get("cad"), dict)},
@@ -1429,10 +1324,6 @@ def viewed(t: dict) -> dict:
 
 
 def to_view(t: dict, R, was: dict | None = None) -> None:
-    """The motions and routes of a trace as the viewer needs them: metres and radians, turned so that up is +Z. What the
-    agent wrote in the coordinates of the STEP file (mm, deg) stays under `cad`, so that a second call changes nothing.
-    `was` is what the last call left (`viewed`): a range or a step target that a later session changed in the viewer's
-    unit, leaving what stands under `cad` as it was, is the new value and is not written over."""
     was = was if isinstance(was, dict) else {}
     num2 = lambda v: isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v)  # noqa: E731
     ex = t.get("explain") if isinstance(t.get("explain"), dict) else {}
@@ -1475,7 +1366,6 @@ def to_view(t: dict, R, was: dict | None = None) -> None:
 
 
 def check_view(md: Path, R) -> None:
-    """work/cad_check.json: every row with a place in the CAD (`at_mm`) also gets it as the viewer shows it (`at_m`)."""
     f = md / "work" / "cad_check.json"
     try:
         c = RI.read_json(f)
@@ -1489,8 +1379,6 @@ def check_view(md: Path, R) -> None:
 
 
 def part_meshes(md: Path, R) -> None:
-    """work/parts_data.js: one mesh per part of the CAD for a viewer (part_mesh.py, its own process with a time limit:
-    meshing can hang). Made again only when the CAD is newer than the file."""
     step, out = RI.base_step(md), md / "work" / PARTS
     if not step.exists() or (out.exists() and out.stat().st_mtime >= step.stat().st_mtime):
         return
@@ -1503,9 +1391,6 @@ def part_meshes(md: Path, R) -> None:
 
 
 def trace_finish(md: Path) -> None:
-    """After a CAD session: each part of work/trace.json gets its box from the CAD (metres, turned so that up is +Z,
-    as the review page shows it) and each caution the place of its part, parts the CAD does not have are listed, and
-    bom.csv is written from the parts."""
     geometry_check(md)
     f = md / "work" / "trace.json"
     try:
@@ -1576,7 +1461,6 @@ STATIC = ("import json,sys; from cadtwin.jsonio import read_json, write_json\n"
 
 
 def known_evidence(md: Path) -> dict:
-    """The evidence lists of the earlier stages by id: the trace of this module and the concept of its project."""
     out = {}
     for f in (md / "work" / "trace.json", md.parents[2] / "concept" / "design.json") if len(md.parents) > 2 else ():
         try:
@@ -1587,9 +1471,6 @@ def known_evidence(md: Path) -> dict:
 
 
 def worked_out(q: dict, dyn: dict) -> dict | None:
-    """A mass or an acceleration the contract leaves empty and the package worked out (report.json `dynamics`): the
-    value the model uses, as a proposal. `label` is the package's word for it (source, estimate, calculated, assumed);
-    `basis` keeps to the words of a proposal."""
     name = (q.get("targets") or [q.get("target")])[0]
     row = (dyn.get("bodies") or {}).get(name) if q.get("rule") == "mass" else \
         ((dyn.get("joints") or {}).get(name) or {}).get("acceleration") if q.get("rule") == "acceleration" else None
@@ -1601,8 +1482,6 @@ def worked_out(q: dict, dyn: dict) -> dict | None:
 
 
 def proposal(q: dict, doc: dict, known: dict, still: bool, dyn: dict | None = None) -> dict:
-    """The system's own answer to one question, from what the contract already holds, in the form of `answer`; None
-    when the contract holds nothing (the person must say it). `basis` says how far to trust it."""
     own = q.get("proposed") if isinstance(q.get("proposed"), dict) else None
     if own and "basis" in own and "from" in own:
         return own
@@ -1645,8 +1524,6 @@ def proposal(q: dict, doc: dict, known: dict, still: bool, dyn: dict | None = No
 
 
 def propose(md: Path, t: str) -> int:
-    """Each question of round<t> gets `proposed` and, where there is one, the proposed answer filled in (`answered_by`
-    "proposal"); a joint question names its joint for the viewer. Returns how many answers were filled in."""
     try:
         doc = RI.read_json(md / "work" / "contract.json")
         still = not ((RI.read_json(md / "work" / "trace.json").get("explain") or {}).get("motions"))
@@ -1687,7 +1564,6 @@ def propose(md: Path, t: str) -> int:
 
 
 def proposed(md: Path, t: str) -> bool:
-    """True while an answer of round<t> is still the proposal as it was filled in: then the person submits (--submit)."""
     for part in RI.PARTS:
         try:
             if any(q.get("answered_by") == "proposal" for q in RI.read_json(md / f"round{t}" / f"{part}.json").get("questions") or []):
@@ -1698,7 +1574,6 @@ def proposed(md: Path, t: str) -> bool:
 
 
 def by_person(q: dict) -> bool:
-    """An answer a person gave or looked at: not the proposal left without a look, not one filled in with no person there."""
     return RI.ASK.has_answer(q) and q.get("answered_by") != "unattended" and not (q.get("answered_by") == "proposal" and not q.get("seen"))
 
 
@@ -1718,8 +1593,6 @@ DEMOTE = ("import json,sys; from cadtwin.jsonio import read_json, write_json; fr
 
 
 def demote(md: Path, t: str, log) -> None:
-    """A row of the contract is confirmed only by a person: one that is called confirmed without evidence from an answer a
-    person gave or looked at (or a measurement) goes back to inferred, and logs/demoted.json says so."""
     ok = []
     for d in sorted((md / "logs").glob("answers_round*")):
         for part in RI.PARTS:
@@ -1737,9 +1610,6 @@ def demote(md: Path, t: str, log) -> None:
 
 
 def review_record(md: Path) -> None:
-    """result/review_record.json: for every question the person was shown, what the system proposed, what was submitted,
-    whether the person looked at it and whether it was changed, who sent each questionnaire, and which rows the tool took
-    back from confirmed. A value left without a look is not called confirmed."""
     rows, sent = [], []
     for d in sorted((md / "logs").glob("answers_round*")):
         t = d.name[len("answers_round"):]
@@ -1782,10 +1652,6 @@ def review_record(md: Path) -> None:
 
 
 def open_values(md: Path) -> None:
-    """result/open_values.json: every value of the final contract that no person confirmed, one row each, with what the
-    model uses in its place. state: `rejected` (the answer could not be applied), `unknown` (answered unknown or left
-    empty), `kept` (a row the system proposed, nobody looked), `unseen_proposal` (a value the system proposed or filled
-    in, nobody looked), `never_asked` (no question showed it), `assumed` (nothing was given: the tool's default)."""
     res = md / "result"
     try:
         doc = RI.read_json(res / "contract.json")
@@ -1874,7 +1740,6 @@ def open_values(md: Path) -> None:
 
 
 def is_static(mdir: Path, md: Path) -> bool:
-    """No part of the module moves and no item stands in it: its model is one fixed body and nothing is asked."""
     f = RI.module_facts(mdir)
     try:
         moves = (RI.read_json(md / "work" / "trace.json").get("explain") or {}).get("motions")
@@ -1884,8 +1749,6 @@ def is_static(mdir: Path, md: Path) -> bool:
 
 
 def static1(mdir: Path, md: Path, log) -> None:
-    """Round 1 and 2 of a module without motion, without a session: the tool drafts the contract (one fixed body, the up
-    axis the CAD was drawn with) and marks the rounds as done, so that the final build follows."""
     inventories(md, log)
     try:
         up = RI.read_json(md / "work" / "cad_revisions.json").get("up_axis") or ""
@@ -1991,15 +1854,12 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
 
 
 def check_id(row) -> str:
-    """The name a row of a list of cad_check.json goes by in a fix request: the row itself, or the first it has of these."""
     if not isinstance(row, dict):
         return str(row)
     return str(next((row[k] for k in ("opening", "requirement", "motion", "seat", "operation", "part", "a") if row.get(k) is not None), ""))
 
 
 def fix_log(md: Path, items: list, before: dict, by: str) -> None:
-    """logs/fixes.json: one entry per fix request: what was asked, what the check found before and after, what became
-    of each caution, and which later stages were made from the CAD as it was."""
     f = md / "logs" / "fixes.json"
     try:
         doc = RI.read_json(f)
@@ -2029,7 +1889,6 @@ def fix_log(md: Path, items: list, before: dict, by: str) -> None:
 
 
 def fix_words(md: Path, items: list) -> str:
-    """The person's choice on the review page as numbered lines: a caution or a part, and their way to fix it."""
     try:
         t = RI.read_json(md / "work" / "trace.json")
     except (OSError, ValueError):
@@ -2161,8 +2020,6 @@ NEEDS_WORDS = ("open", "split", "broken", "floating", "support")
 
 
 def needs_session(q: dict) -> str | None:
-    """Why the answer to one question cannot be applied by the tool alone; None when it only gives or confirms a value
-    (a number, a choice, a yes, the steps, "unknown", the proposal as it stands) and carries no words of the person's own."""
     if not RI.ASK.has_answer(q) or q.get("answer") == "unknown":
         return None
     p = q.get("proposed") if isinstance(q.get("proposed"), dict) else {}
@@ -2179,10 +2036,6 @@ def needs_session(q: dict) -> str | None:
 
 
 def apply_by_tool(md: Path, t: str, tag: str, log) -> bool:
-    """The answers of round<t> applied without a session, when that is all there is to do: every answer only gives or
-    confirms a value, no question waits to be shown, no check of the review page failed, nothing is cut, and a trial on a
-    copy applies every answer without a rejection. Then `rigid_apply` runs on the contract itself, the round is marked
-    done and logs/<tag>_run.json says the tool did it (cost 0). False: the session applies them as before."""
     rd, W, L = md / f"round{t}", md / "work", md / "logs"
     try:
         heads = [RI.read_json(rd / f"{part}.json") for part in RI.PARTS]
@@ -2344,8 +2197,6 @@ def remaining(md: Path, t: str) -> list[dict]:
 
 
 def compress(mdir: Path, md: Path, model: str, x: str, log) -> None:
-    """The agent writes the questions still open on the current contract and makes them as few as it can: alike
-    questions merged into one (`covers`), questions earlier answers settle left out, no value invented."""
     rd, W, last = md / f"round{x}", md / "work", previous(md, x)
     if rd.exists():
         RI.set_aside(md, [x], "unfinished")
@@ -2378,8 +2229,6 @@ def compress(mdir: Path, md: Path, model: str, x: str, log) -> None:
 
 
 def offer(mdir: Path, md: Path, a, x: str, log, interactive: bool, lock) -> bool:
-    """Asks whether to go on with an extra round; --extra-round answers without a terminal.
-    False = no answer yet (the same command asks again)."""
     RI.ensure_cap(md, x)
     cap = RI.read_json(md / "logs" / f"questions_cap_round{x}.json")
     n, line = cap["written"], OFFER.format(n=cap["written"])

@@ -1,18 +1,3 @@
-"""What the detailed design of one module asks of another module.
-
-A CAD session draws one module. When a part it draws needs something of another module that the concept does not give
-(a second valve and two tubes in the cabinet for a cylinder it added), the change is not its own to make, and a
-caution in words reaches nobody. Its record (`work/trace.json`) names it as a request:
-
-    "requests": [{"id": "Q01", "of": "M05", "connection": "W09" | null, "what": "...", "why": "...", "part": "P49" | null, "caution": "K06" | null}]
-
-`ledger` keeps every request with what stood when it was first seen (`<project>/requests.json`) and says how far it is
-answered. A request is answered at three places: the connection of the concept it names has changed (or, when it names
-none, a new connection joins the two modules), the module it asks has changed its CAD and draws that connection, and
-the module that asks draws it too. One of them alone leaves it `open`; all three make it `ready`, and it is `closed`
-when the check of that connection passes with the CADs standing together. A request that left its record is
-`withdrawn`. Only the two modules and the connection are named: nothing else is touched.
-"""
 from __future__ import annotations
 
 import hashlib
@@ -38,7 +23,6 @@ def between(d: dict, a: str, b: str) -> list:
 
 
 def records(p: Path, doc: dict) -> dict:
-    """{module id: (its CAD record or None, the version of its CAD or None)} of the modules that have a folder."""
     out = {}
     for m in doc.get("modules") or []:
         md = p / m["folder"] / doc["model"] if m.get("folder") else None
@@ -57,9 +41,6 @@ def records(p: Path, doc: dict) -> dict:
 
 
 def ledger(p: Path, d: dict, mods: dict, checks: list | None = None, write: bool = True) -> list:
-    """The requests of all records with their state (see the head of this file). `checks`: the checks of the CADs
-    standing together as `system` has just made them, for `closed`; without them (`status`, between two runs of
-    `system`) a request stays closed only while its connection and the two CADs are those it was closed on (`at`)."""
     f = p / FILE
     try:
         old = {r["key"]: r for r in RI.read_json(f).get("requests") or []}
@@ -117,8 +98,6 @@ def words(r: dict) -> str:
 
 
 def checks(p: Path, d: dict, doc: dict, out: list) -> None:
-    """One check of the system level per request that stands: `change_request`, failed until the request is closed.
-    `redo` names what has to change next (the concept first, then the modules)."""
     for r in ledger(p, d, records(p, doc), list(out)):
         if r["status"] == "withdrawn":
             continue
@@ -132,8 +111,6 @@ def checks(p: Path, d: dict, doc: dict, out: list) -> None:
 
 
 def problem(c: dict) -> dict:
-    """How a failed `change_request` goes into the list of problems: back to the concept while its connection is as it
-    was, then to the module that has not followed; the other places are named beside it."""
     ms, redo = c.get("modules") or [], c.get("redo") or []
     back = ("cad", redo[0]) if redo else ("concept", None)
     also = [("cad", m, f"`cad {m} --reply \"...\"`", "its end of the connection, once the concept has changed") for m in ms if m != back[1]][:2]
@@ -142,7 +119,6 @@ def problem(c: dict) -> dict:
 
 
 def todos(p: Path) -> list:
-    """What the open requests ask the person to look at again (read from the ledger as the last `system` wrote it)."""
     try:
         rows = [r for r in RI.read_json(p / FILE).get("requests") or [] if r.get("status") in ("open", "ready")]
     except (OSError, ValueError, AttributeError):

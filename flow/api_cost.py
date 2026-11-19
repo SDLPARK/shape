@@ -1,11 +1,3 @@
-r"""API-price cost of a Codex session. Codex on a ChatGPT plan reports tokens only, and its exec usage of a resumed thread
-is the thread total, not the session. This reads the session's own rollout in ~/.codex/sessions: one token_count event
-per model request, whose total_token_usage grows by that request. Each request in the session's time window is priced
-with api_prices.json (short or long context by that request's input tokens), so the result is this session only and
-comparable with Claude Code's total_cost_usd (also API prices).
-
-    python -I api_cost.py <run file> ...     print the cost of finished Codex sessions (<model>\logs\<tag>_run.json)
-"""
 from __future__ import annotations
 
 import json
@@ -40,7 +32,6 @@ def _events(thread_id: str) -> list[tuple[datetime, dict]]:
 
 
 def round_cost(model_id: str, thread_id: str | None, start: str, end: str | None) -> dict:
-    """Cost and tokens of the requests of one session (start..end, a few seconds of slack)."""
     price = (json.loads(PRICES.read_text(encoding="utf-8"))["models"]).get(model_id)
     if not price or not thread_id:
         return {"usd": None, "why": "no price for the model" if not price else "no thread id"}
@@ -70,8 +61,6 @@ def round_cost(model_id: str, thread_id: str | None, start: str, end: str | None
 
 
 def add_to_run(run: Path) -> dict | None:
-    """Write the cost into one finished Codex round*_run.json (result.round_cost_usd, total_cost_usd = this round plus the
-    rounds before, result.api_cost). The earlier rounds of the same model get theirs first."""
     meta = json.loads(run.read_text(encoding="utf-8"))
     if meta.get("harness") != "codex":
         return None

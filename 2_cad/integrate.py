@@ -1,17 +1,3 @@
-"""What the CADs of the modules show when they stand together, after each was made on its own (in parallel).
-
-    python integrate.py spec.json out.json
-
-spec.json: {"modules": [{"id", "step", "pose": 4x4 (CAD coordinates in mm -> the space in mm), "trace": path or null}],
-            "connections": [{"id", "kind", "from": {"module", "port"}, "to": {"module", "port"}}], "tolerance_mm3": 1.0}
-
-It checks only what no module can see alone:
-- `solids_clear`: no solid of one module shares volume with a solid of another (boxes first, then the solids themselves);
-- `connection_ends`: a connection of the concept between two modules is drawn in both, as a route that names it;
-- `connection_kind`: both draw it as the same kind of line.
-Every check names the modules it concerns, so that only those are made again. A pair it could not look at is listed as
-unknown, never as free.
-"""
 from __future__ import annotations
 
 import json
@@ -20,7 +6,6 @@ from pathlib import Path
 
 
 def load(path: Path):
-    """[(part name, shape)] of the leaves of a STEP file, or None."""
     from OCP.IFSelect import IFSelect_RetDone
     from OCP.STEPCAFControl import STEPCAFControl_Reader
     from OCP.TCollection import TCollection_ExtendedString
@@ -141,7 +126,7 @@ def run(spec: dict) -> dict:
                     looked += 1
                     try:
                         v = shared(sa, sb)
-                    except Exception:  # noqa: BLE001 - a pair the kernel cannot compare is said, not passed
+                    except Exception:  # noqa: BLE001
                         failed += 1
                         continue
                     if v > tol:
