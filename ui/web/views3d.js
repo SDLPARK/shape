@@ -1,11 +1,11 @@
-/* SDLForge UI: the CAD and System views.
+/* SDLForma UI: the CAD and System views.
  * CAD: the modules in the space with the robot arm, wires and hoses; in one module, how it works (its motions can be
  * tried), the parts with where each comes from, and cautions at their places.
  * System: the scene of all modules and the workflow as a replay; what was checked at which level; the question whether
  * to test the assets in Isaac Sim. */
 (function () {
   "use strict";
-  const U = window.SDLFORGE_UI, A = U.app, h = A.h, S = A.S, THREE = window.THREE;
+  const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S, THREE = window.THREE;
   const dataOf = (review) => review.replace(/review\.html$/, "review_data.js");
   const beforeOf = (review) => review.replace(/review\/review\.html$/, "review_before/review_data.js"); // the CAD before its last fix
   // The last small fix of a module (logs/chat_round0.jsonl): what the person picked, and the agent's line for each item.

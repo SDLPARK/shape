@@ -1,0 +1,62 @@
+[
+ {
+  "file": "work/vendor/iai_rcp6_sa4c.pdf",
+  "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+  "from": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+  "bytes": 668579,
+  "sha256": "330f635c9ba4cf3e629a2ca49f041a880df72221f21174d0efd53acf1590a695",
+  "time": "2026-11-18T04:52:18",
+  "text": "work/vendor/iai_rcp6_sa4c.txt",
+  "pages": 2,
+  "pages_in_text": 2,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/smc_mhz2_manual.pdf",
+  "url": "https://smccatalog.partbuilder.smcpneumatics.com/assets/manual/en-jp/files/MHx-OMD0047.pdf",
+  "from": "https://smccatalog.partbuilder.smcpneumatics.com/dl_catalogs/assets/manual/en-jp/files/MHx-OMD0047.pdf",
+  "bytes": 1652615,
+  "sha256": "4cf06bce0dbb24a11e7aae9725bc1bb42c023388dbe3cbc6a98fd906784256c1",
+  "time": "2026-11-18T04:52:22",
+  "text": "work/vendor/smc_mhz2_manual.txt",
+  "pages": 21,
+  "pages_in_text": 21,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/om_az_catalog.pdf",
+  "url": "https://id.fasflexible.com/wp-content/uploads/2024/03/Catalogue-AZ-Series.pdf",
+  "from": "https://id.fasflexible.com/wp-content/uploads/2024/03/Catalogue-AZ-Series.pdf",
+  "bytes": 7744653,
+  "sha256": "96872fe9df8f3b3538c107ab2eedbd8875013842eab131076a84282be51900fd",
+  "time": "2026-11-18T04:53:34",
+  "text": "work/vendor/om_az_catalog.txt",
+  "pages": 132,
+  "pages_in_text": 132,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/MHZ_EU.pdf",
+  "url": "https://static.smc.eu/pdf/MHZ_EU.pdf",
+  "from": "https://static.smc.eu/pdf/MHZ_EU.pdf",
+  "bytes": 3480180,
+  "sha256": "eee981501bbd6aef28ef947398ebb1e66b30ec4ab60328013d11410cc5e7bf98",
+  "time": "2026-11-18T04:54:33",
+  "text": "work/vendor/MHZ_EU.txt",
+  "pages": 71,
+  "pages_in_text": 71,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/A700000013355827.pdf",
+  "url": "https://docs.rs-online.com/1221/A700000013355827.pdf",
+  "from": "https://docs.rs-online.com/1221/A700000013355827.pdf",
+  "bytes": 2127180,
+  "sha256": "7d1c3825bf6b76b0534098d7a7837ef031db6106fd16b37ef1d3b5d5602b59ae",
+  "time": "2026-11-18T04:54:45",
+  "text": "work/vendor/A700000013355827.txt",
+  "pages": 4,
+  "pages_in_text": 4,
+  "pages_without_text": 0
+ }
+]

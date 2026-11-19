@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" width="100%" alt="SDLForge">
+  <img src="docs/images/banner.png" width="100%" alt="SDLForma">
 </p>
 
 <p align="center"><strong>An agentic workflow for self-driving laboratory hardware design,<br>from written requirements to CAD and simulation-tested assets.</strong></p>
@@ -22,8 +22,9 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/sdlforge.mp4"><img src="docs/media/sdlforge_preview.webp" width="100%" alt="SDLForge highlights: a typed request, the concept, the CAD, the simulation assets, the Isaac Sim test, the trace back by ID and the final design"></a>
-  <br><sub>▶ <a href="docs/media/sdlforge.mp4">Watch the film (1 min 51 s)</a> · a vial-preparation cell designed with Claude Opus, tested in Isaac Sim 6.1</sub>
+  <a href="docs/media/sdlforma.mp4"><img src="docs/media/sdlforma_preview.webp" width="49%" alt="SDLForma highlights: a typed request, the concept, the CAD, the simulation assets, the Isaac Sim test, the trace back by ID and the final design"></a>
+  <a href="docs/media/sdlforma_guide.mp4"><img src="docs/media/sdlforma_guide_preview.webp" width="49%" alt="Viewer guide: the screens of each stage, with what to enter and what to check"></a>
+  <br><sub>▶ <a href="docs/media/sdlforma.mp4">The film (3 min 15 s)</a>: a vial-preparation cell designed with Claude Opus, tested in Isaac Sim 6.1 · ▶ <a href="docs/media/sdlforma_guide.mp4">Viewer guide (1 min 27 s)</a>: what to enter and what to check at each stage</sub>
 </p>
 
 > [!IMPORTANT]
@@ -31,7 +32,7 @@
 
 ## Overview
 
-SDLForge converts a written experimental workflow into a hardware design and simulation assets. The input specifies the experimental steps and constraints on space, budget, power and safety. A coding agent handles each stage, with user review before proceeding to the next.
+SDLForma converts a written experimental workflow into a hardware design and simulation assets. The input specifies the experimental steps and constraints on space, budget, power and safety. A coding agent handles each stage, with user review before proceeding to the next.
 
 | | Stage | The agent | You | What comes out |
 |---|---|---|---|---|
@@ -41,36 +42,50 @@ SDLForge converts a written experimental workflow into a hardware design and sim
 | – | **System** | places the modules, plans the robot arm, replays a whole batch and checks it | read the problems | scene, workflow replay, verification, `assets.zip` |
 | – | **Isaac Sim** | runs the replay with physics, only when you say yes | `isaac --yes` | videos and a report per row |
 
-SDLForge maintains identifiers across stages, linking requirements (`R12`), functions (`F06`), modules (`M05`), module requirements (`M05-R01`), operations (`O13`), parts (`P11`), and their corresponding rigid bodies and joints. If a system check or Isaac Sim detects a problem (`PB05`: *the arm meets the spring pusher of M05*), the report identifies the related elements, the stage requiring revision and a proposed fix. The fix can be submitted with one command, after which the affected stage and system checks are rerun.
+SDLForma maintains identifiers across stages, linking requirements (`R12`), functions (`F06`), modules (`M05`), module requirements (`M05-R01`), operations (`O13`), parts (`P11`), and their corresponding rigid bodies and joints. If a system check or Isaac Sim detects a problem (`PB05`: *the arm meets the spring pusher of M05*), the report identifies the related elements, the stage requiring revision and a proposed fix. The fix can be submitted with one command, after which the affected stage and system checks are rerun.
 
 ## Quickstart
 
-SDLForge runs on Windows 11 with Python 3.12, [uv](https://docs.astral.sh/uv/) and a logged-in [Claude Code](https://claude.com/claude-code) (models `opus`, `sonnet`) or Codex CLI (`gpt`). Isaac Sim is optional and runs on a separate Linux GPU machine.
+Windows 11, starting from a new PowerShell window on a clean PC. Isaac Sim is optional and runs on a separate Linux GPU machine.
+
+**1. Install Git, uv, Claude Code and Codex CLI** (the tested versions), then open a new PowerShell window.
 
 ```powershell
-git clone --recursive https://github.com/SDLPARK/sdlforge.git
-cd sdlforge
-cd 3_sim; uv sync --extra cad --extra eval --extra web; cd ..
-copy flow\paths.example.json flow\paths.json     # set claude_bin / codex_dir if they are not on PATH
+winget install -e --id Git.Git --accept-source-agreements --accept-package-agreements; winget install -e --id astral-sh.uv
+& ([scriptblock]::Create((irm https://claude.ai/install.ps1))) 2.1.301
+$env:CODEX_RELEASE = "0.164.0"; powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"
+```
+
+**2. Sign in to Claude Code and Codex.** `opus` and `sonnet` run through Claude Code, `gpt` through Codex.
+
+```powershell
+claude auth login
+codex login
+```
+
+**3. Get SDLForma.** Python and its packages stay inside `C:\sdlforma`, where the Codex sandbox can read them.
+
+```powershell
+cd C:\; git clone --recursive https://github.com/SDLPARK/sdlforma.git; cd C:\sdlforma
+$env:UV_PYTHON_INSTALL_DIR = "C:\sdlforma\.runtime\python"; $env:UV_LINK_MODE = "copy"
+cd 3_sim; uv sync --managed-python --extra cad --extra eval --extra web; cd ..
 $py = ".\3_sim\.venv\Scripts\python.exe"
 ```
 
-Create a project from the example workflow and open the interface:
+**4. Open the interface.** The example from the film is listed at the top; press **New** to start your own project. The [viewer guide](docs/media/sdlforma_guide.mp4) walks through each stage.
 
 ```powershell
-& $py flow\run.py new projects\vial --workflow examples\vial_solution\workflow.md     # Claude Opus; --model sonnet or gpt
-& $py flow\run.py projects\vial concept
-& $py ui\app.py --projects projects                                                   # http://127.0.0.1:8765/
+& $py ui\app.py --projects projects     # http://127.0.0.1:8765/
 ```
-
-The interface and command line use the same `flow/run.py` commands and project files.
 
 ## Usage
 
-Each command runs until user input is required. Use `status` to check the current stage.
+The same steps run from the command line. Each command runs until user input is required, and `status` shows the current stage.
 
 ```powershell
-& $py flow\run.py projects\vial status
+& $py flow\run.py new projects\my_lab --workflow my_workflow.md     # Claude Opus; --model sonnet or gpt
+& $py flow\run.py projects\my_lab concept
+& $py flow\run.py projects\my_lab status
 ```
 
 | Step | Command | What you do |
@@ -96,10 +111,11 @@ flow/        the runner: one command per step, agent sessions with their limits 
 robots/      robot arms as their makers provide them (xArm 6, UR5e, Franka FR3): used as they are, never drawn
 ui/          the browser interface over the runner
 examples/    the request of the vial-preparation cell shown in the film
-docs/        banner, film and preview
+projects/    example: the run of that request shown in the film, listed first in the interface; your own projects go here (not tracked)
+docs/        banner, the film, the viewer guide and their previews
 ```
 
-The repository does not include the robot makers' files (see `robots/ROBOTS.md`), the STEP files of the reference CAD library (see `2_cad/library/LIBRARY.md`), or `flow/paths.json`.
+The repository does not include the robot makers' files (see `robots/ROBOTS.md`; the example carries the xArm 6 meshes under their BSD licence, see `projects/example/NOTICE.md`), the STEP files of the reference CAD library (see `2_cad/library/LIBRARY.md`), or `flow/paths.json`.
 
 ## Limitations
 
@@ -112,11 +128,11 @@ CAD is generated as Python code using the OpenCASCADE kernel, without a CAD prog
 A paper is in preparation. Until then, please cite the software:
 
 ```bibtex
-@software{sdlforge_2026,
-  title  = {SDLForge: agentic hardware design for self-driving labs, from a written workflow to tested simulation assets},
-  author = {{SDLForge contributors}},
+@software{sdlforma_2026,
+  title  = {SDLForma: agentic hardware design for self-driving labs, from a written workflow to tested simulation assets},
+  author = {{SDLForma contributors}},
   year   = {2026},
-  url    = {https://github.com/SDLPARK/sdlforge}
+  url    = {https://github.com/SDLPARK/sdlforma}
 }
 ```
 

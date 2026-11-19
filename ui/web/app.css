@@ -119,7 +119,7 @@ button.hide.on{color:var(--blue);border-color:var(--blue)}
 .field{display:grid;gap:5px;position:relative}
 .field>.ph{display:none;position:absolute;grid-area:2/1/3/2;inset:0;margin:0;padding:6px 9px;line-height:1.5;color:#757575;pointer-events:none;overflow:hidden}
 .field>textarea:placeholder-shown+.ph{display:block}
-.field>.ph b{font-weight:600;color:var(--ink)}
+.field>.ph p{margin:0 0 .6em}
 .field label{font-weight:600;display:flex;gap:6px;align-items:baseline}
 .field label small{color:var(--sub);font-weight:400}
 .field.need label::after{content:"required";font-size:11px;font-weight:400;color:var(--orange)}

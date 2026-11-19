@@ -1,4 +1,4 @@
-/* SDLForge UI: the shell (projects, stage rail, commands, log) and the Input and Concept views.
+/* SDLForma UI: the shell (projects, stage rail, commands, log) and the Input and Concept views.
  * Everything shown comes from project.json and the files it names (flow/README.md); every button calls one
  * command of flow/run.py through the local server. */
 (function () {
@@ -314,6 +314,10 @@
     S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: p.name + (p.todo ? "  •" : "") })));
     select.value = S.name || "";
     const job = $("job"), j = S.job || {}, r = S.P && S.P.running;
+    const del = $("delete"), here = !!(r || (j.running && j.project === S.name));
+    del.hidden = !(S.remove && S.name);
+    del.disabled = here;
+    del.title = here ? "A command is running in this project" : "Delete this project";
     const failed = !j.running && j.project === S.name && j.exit != null && (j.exit !== 0 || (j.result && j.result.ok === false));
     job.hidden = !(j.running || r || failed);
     job.textContent = "";
@@ -350,6 +354,18 @@
       h("button", { text: "Cancel", onclick: () => dialog.close() }),
       h("button", { class: "primary", text: label, onclick: () => { dialog.close(); then(); } }))));
     dialog.showModal();
+  }
+  // The folder of a deleted project moves to _deleted in the projects folder. A command of another project keeps running.
+  function removeProject() {
+    const name = S.name;
+    confirmThen("Delete " + name + "? Its folder moves to _deleted in the projects folder. Nothing is erased.", "Delete", async () => {
+      try {
+        await api("DELETE", "/api/p/" + name);
+        S.name = null; // the next poll leaves the deleted project alone
+        await loadList();
+        open((S.list[0] || {}).name || null);
+      } catch (e) { notify(e.message); }
+    });
   }
   async function renderLog() {
     const j = S.job || {}, r = S.P && S.P.running;
@@ -436,6 +452,7 @@
     S.root = data.root;
     S.job = data.job;
     S.flow = data.flow;
+    S.remove = data.remove;
   }
   async function refresh() {
     if (!S.name) { await loadList(); renderTop(); return; }
@@ -591,9 +608,9 @@
     const field = (key, label, hint, rows, add) => {
       const m = add && key !== "space" ? LINE.exec(F[key] || "") : null;
       if (add && key !== "space") own[key] = m ? m[1].split(/,\s*/).filter((n) => S.input.files.indexOf(n) >= 0) : [];
-      const rich = typeof hint !== "string"; // a hint with a part in bold is drawn over the empty box
+      const rich = typeof hint !== "string"; // a hint of several paragraphs is drawn over the empty box
       const area = h("textarea", { rows: rows, value: m ? F[key].slice(0, m.index).trimEnd() : F[key] || "", placeholder: rich ? " " : hint });
-      const wrap = h("div", { class: "field" }, h("label", {}, label), area, rich ? h("p", { class: "ph" }, hint) : null, add ? fileRow(key, add) : null);
+      const wrap = h("div", { class: "field" }, h("label", {}, label), area, rich ? h("div", { class: "ph" }, hint.map((t) => h("p", { text: t }))) : null, add ? fileRow(key, add) : null);
       boxes[key] = area;
       const fit = () => { if (key !== "workflow") { area.style.height = "auto"; area.style.height = Math.min(area.scrollHeight + 2, 190) + "px"; } };
       area.addEventListener("input", () => { check(); fit(); });
@@ -684,8 +701,10 @@
       await save();
       if (check()) { run("concept", null, st === "failed" ? ["--retry"] : []); go("concept"); }
     });
-    const workflow = field("workflow", "Workflow", ["What should the system do, step by step? Name the samples and vessels. ",
-      h("b", { text: "Say which steps to automate and, if you can, how." }), " Otherwise the steps are joined by hand."], 12,
+    const workflow = field("workflow", "Workflow", ["What experiment would you like to perform?",
+      "Describe your workflow step by step, with as much detail as possible.",
+      "For each sample transfer between steps, specify your preferred automation system, for example, a robotic arm, Cartesian robot, or autonomous mobile robot (AMR). If you want automated transfers but have no preferred system, write “Automate sample transfers using any suitable system.”",
+      "Sample transfers between modules are manual by default unless you request automation."], 12,
       "Attach photos, sketches, data sheets or STEP files");
     workflow.style.flex = "1";
     workflow.style.minHeight = "220px";
@@ -714,7 +733,7 @@
     let D = null, robots = {}, pdfs = [], tab = S.query.tab || "modules", zoom = S.query.near === "1", hidden = {};
     let picked = { module: S.module, requirement: S.query.req || null, check: S.query.check || null };
     // the requirements in full: what is written and planned (it can be changed here), where the design carries it, what came of it
-    const Q = window.SDLFORGE_UI.reqs, reqs = Q.pane({ mode: "plan", edit: true, picked: picked.requirement,
+    const Q = window.SDLFORMA_UI.reqs, reqs = Q.pane({ mode: "plan", edit: true, picked: picked.requirement,
       onPick: (r) => { if ((picked.requirement || null) !== (r ? r.id : null) || picked.module) pick({ requirement: r ? r.id : null }); },
       toModule: (q) => { S.query = q.id ? { tab: "requirements", req: q.id } : {}; go("cad", q.module, true); } });
     if (!st.design) {
@@ -770,7 +789,7 @@
         onclick: (ev) => { ev.stopPropagation(); tab = "evidence"; pick({ module: picked.module, evidence: id }); } });
     };
     // the chart of candidates: an opened candidate lights up the modules that carry it out
-    const options = window.SDLFORGE_UI.options.pane({ cand: S.query.cand, combo: S.query.combo, cite: (id) => cite(id),
+    const options = window.SDLFORMA_UI.options.pane({ cand: S.query.cand, combo: S.query.combo, cite: (id) => cite(id),
       toRequirement: (id) => { tab = "requirements"; pick({ requirement: id }); },
       onPick: (ids) => { picked = { module: null, requirement: null, modules: ids && ids.length ? ids : null }; S.module = null; zoom = false; replan(); } });
     function replan() { // the layout alone is drawn again: the list beside it keeps its place
@@ -1106,7 +1125,7 @@
     const backBox = h("div", { hidden: true }); // the problems of the verification that go back to the concept
     const judge = () => { options.set(D); if (tab === "options") options.reveal(); return Q.load(D).then((m) => {
       reqs.set(m);
-      const back = window.SDLFORGE_UI.problems.hint(m.problems, "concept");
+      const back = window.SDLFORMA_UI.problems.hint(m.problems, "concept");
       backBox.textContent = "";
       backBox.hidden = !back;
       if (back) backBox.appendChild(back);
@@ -1120,7 +1139,7 @@
   };
 
   // ---- start ----
-  window.SDLFORGE_UI = Object.assign(window.SDLFORGE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
+  window.SDLFORMA_UI = Object.assign(window.SDLFORMA_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, behind: behind, staleChip: staleChip, KINDS: KINDS,
     join: join, span: span, money: money, notify: notify, unverified: unverified, verdictNote: verdictNote, decisions: decisions, standIns: standIns, standChip: standChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
@@ -1129,6 +1148,7 @@
   document.addEventListener("DOMContentLoaded", async () => {
     $("project").addEventListener("change", (e) => open(e.target.value));
     $("new").addEventListener("click", newProject);
+    $("delete").addEventListener("click", removeProject);
     $("job").addEventListener("click", () => { logFile = null; $("log").hidden = !$("log").hidden; renderLog(); });
     $("log-close").addEventListener("click", () => { $("log").hidden = true; logFile = null; });
     $("stop").addEventListener("click", () => api("POST", "/api/stop").then(refresh));

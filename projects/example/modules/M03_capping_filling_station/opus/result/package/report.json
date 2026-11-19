@@ -1,0 +1,7596 @@
+{
+ "schema": "rigid_report.v1",
+ "variant": "contract",
+ "package": "contract",
+ "isaac_runtime_tested": false,
+ "checks_passed": true,
+ "checks_failed": [],
+ "counts": {
+  "leaf_occurrences": 117,
+  "part_definitions": 117,
+  "leaves_used": 117,
+  "excluded_leaves": 0,
+  "leaves_without_faces": 0,
+  "bodies": 9,
+  "articulations": 1,
+  "moving_joints": 8,
+  "fixed_joints": 0,
+  "locked_pending_joints": 0,
+  "visual_triangles": 115062,
+  "collision_pieces": 689,
+  "collision_triangles": 26008,
+  "hulls_capped": 43,
+  "max_hull_vertices": 63,
+  "hulls_over_64_triangles": 98,
+  "degenerate_pieces_dropped": 0,
+  "total_mass_kg": 24.949018291052944,
+  "open_shell_leaves": 1,
+  "parts_meshed_face_by_face": 0,
+  "faces_skipped": 0
+ },
+ "up_axis": {
+  "axis": "+Z",
+  "assumed": false,
+  "rotation": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "bodies": {
+  "carriage": {
+   "leaves": 14,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Cap motor cable W05 (carriage)",
+    "Chain moving-end bracket",
+    "Chuck air tube W08-A (carriage)",
+    "Chuck air tube W08-B (carriage)",
+    "Column",
+    "Column angle bracket left",
+    "Column angle bracket right",
+    "Column foot plate",
+    "Ethanol line (carriage)",
+    "Head chain fixed-end bracket",
+    "Horizontal axis slider",
+    "Vertical axis body"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "carriage",
+     "text": "Slider of the horizontal axis with the column, the vertical axis and the lines on the column move along x together (motion 'carriage' minus the parts of 'head lift').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[carriage].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.196,
+    0.78,
+    0.062
+   ],
+   "mass_kg": 4.074,
+   "com_world_m": [
+    0.19450526503397675,
+    0.7619887101473904,
+    0.2832231414508508
+   ],
+   "inertia_kg_m2": [
+    [
+     0.07312499051534124,
+     0.00014591843138220487,
+     0.0011640267749226157
+    ],
+    [
+     0.00014591843138220487,
+     0.07034103129695381,
+     0.0011707181769597017
+    ],
+    [
+     0.0011640267749226157,
+     0.0011707181769597017,
+     0.004790194010775912
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 16676,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 33,
+   "collision_triangles": 600,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.40499999999999997,
+    0.40499999999999997,
+    1.0
+   ]
+  },
+  "head": {
+   "leaves": 26,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Cap motor cable W05 (head chain)",
+    "Cap motor cable W05 (head)",
+    "Cap rotation motor",
+    "Chuck air tube W08-A (head chain)",
+    "Chuck air tube W08-A (head)",
+    "Chuck air tube W08-B (head chain)",
+    "Chuck air tube W08-B (head)",
+    "Chuck bracket arm",
+    "Chuck bracket back plate",
+    "Chuck bracket rib 1",
+    "Chuck bracket rib 2",
+    "Distributor O-ring 1"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "head lift",
+     "text": "Slider of the vertical axis with the chuck bracket, cap motor, spindle housing, nozzle and head drag chain move up and down together (motion 'head lift' minus 'cap rotation').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[head].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.196,
+    0.702,
+    0.408
+   ],
+   "mass_kg": 2.326,
+   "com_world_m": [
+    0.17158114889716874,
+    0.6400246369202305,
+    0.4386083133351429
+   ],
+   "inertia_kg_m2": [
+    [
+     0.013330548695906923,
+     0.0021785373731998433,
+     0.0010855713173326068
+    ],
+    [
+     0.0021785373731998433,
+     0.009125459871260578,
+     -3.564009784927746e-05
+    ],
+    [
+     0.0010855713173326068,
+     -3.564009784927746e-05,
+     0.009516532137170549
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 34220,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 227,
+   "collision_triangles": 8642,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.40499999999999997,
+    0.54943902,
+    0.9,
+    1.0
+   ]
+  },
+  "chuck": {
+   "leaves": 14,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Cap chuck gripper body",
+    "Chuck air tube W08-A (rotating)",
+    "Chuck air tube W08-B (rotating)",
+    "Chuck gripper air fitting 1",
+    "Chuck gripper air fitting 2",
+    "Float guide pin 1",
+    "Float guide pin 2",
+    "Float plate",
+    "Float spring 1",
+    "Float spring 2",
+    "Spindle",
+    "Spindle air fitting 1"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap rotation",
+     "text": "Spindle, float plate, cap gripper body and its air fittings turn together about the chuck axis (motion 'cap rotation' minus the jaws).",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[chuck].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.18,
+    0.6,
+    0.3
+   ],
+   "mass_kg": 1.153,
+   "com_world_m": [
+    0.17976655636252953,
+    0.5999969752077287,
+    0.2953215934351662
+   ],
+   "inertia_kg_m2": [
+    [
+     0.002708059968320262,
+     -1.5895061524781104e-07,
+     3.4816291787747137e-06
+    ],
+    [
+     -1.5895061524781104e-07,
+     0.0026780250849610734,
+     -3.2435999182975135e-07
+    ],
+    [
+     3.4816291787747137e-06,
+     -3.2435999182975135e-07,
+     0.0004259446645803087
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 6502,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 122,
+   "collision_triangles": 5810,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.6938780400000002,
+    0.9,
+    0.40499999999999997,
+    1.0
+   ]
+  },
+  "cap_jaw_1": {
+   "leaves": 3,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Cap chuck finger 1",
+    "Cap jaw 1",
+    "Cap jaw liner 1"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap jaws",
+     "text": "Cap chuck finger 1 with its jaw and liner (motion 'cap jaws').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[cap_jaw_1].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.18,
+    0.585,
+    0.193
+   ],
+   "mass_kg": 0.02118,
+   "com_world_m": [
+    0.18,
+    0.5847029375599644,
+    0.2015249437981746
+   ],
+   "inertia_kg_m2": [
+    [
+     2.359695640452182e-06,
+     -5.1401570655573425e-20,
+     4.334652472455331e-20
+    ],
+    [
+     -5.1401570655573425e-20,
+     2.19799385015323e-06,
+     -6.255431740097411e-07
+    ],
+    [
+     4.334652472455331e-20,
+     -6.255431740097411e-07,
+     1.2975181671048815e-06
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 154,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 16,
+   "collision_triangles": 320,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.40499999999999997,
+    0.8383170600000005,
+    1.0
+   ]
+  },
+  "cap_jaw_2": {
+   "leaves": 3,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Cap chuck finger 2",
+    "Cap jaw 2",
+    "Cap jaw liner 2"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap jaws jaw 2",
+     "text": "Cap chuck finger 2 with its jaw and liner (motion 'cap jaws jaw 2', moves with 'cap jaws').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[cap_jaw_2].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.18,
+    0.615,
+    0.193
+   ],
+   "mass_kg": 0.02118,
+   "com_world_m": [
+    0.18,
+    0.6152970624400346,
+    0.20152494379817387
+   ],
+   "inertia_kg_m2": [
+    [
+     2.359695640449859e-06,
+     7.364503581699885e-19,
+     -6.24771696278276e-22
+    ],
+    [
+     7.364503581699885e-19,
+     2.197993850152892e-06,
+     6.255431740097451e-07
+    ],
+    [
+     -6.24771696278276e-22,
+     6.255431740097451e-07,
+     1.2975181671014127e-06
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 154,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 16,
+   "collision_triangles": 322,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.40499999999999997,
+    0.9,
+    0.8172439199999997,
+    1.0
+   ]
+  },
+  "vial_jaw_1": {
+   "leaves": 3,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "V-jaw pad 1",
+    "Vial clamp V-jaw 1",
+    "Vial clamp finger 1"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "Vial clamp finger 1 with its V-jaw and pad (motion 'vial clamp').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[vial_jaw_1].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.457,
+    0.6,
+    0.05
+   ],
+   "mass_kg": 0.05908,
+   "com_world_m": [
+    0.4550264987325299,
+    0.6152075110729217,
+    0.047330194238752066
+   ],
+   "inertia_kg_m2": [
+    [
+     2.7484606762467547e-05,
+     -8.21300552879113e-07,
+     4.0602054726056587e-07
+    ],
+    [
+     -8.21300552879113e-07,
+     4.847138495115299e-06,
+     2.842128873871634e-06
+    ],
+    [
+     4.0602054726056587e-07,
+     2.842128873871634e-06,
+     2.675846531032512e-05
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 84,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 6,
+   "collision_triangles": 112,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.6728048999999989,
+    0.40499999999999997,
+    1.0
+   ]
+  },
+  "vial_jaw_2": {
+   "leaves": 3,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "V-jaw pad 2",
+    "Vial clamp V-jaw 2",
+    "Vial clamp finger 2"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp jaw 2",
+     "text": "Vial clamp finger 2 with its V-jaw and pad (motion 'vial clamp jaw 2', moves with 'vial clamp').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[vial_jaw_2].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.503,
+    0.6,
+    0.05
+   ],
+   "mass_kg": 0.05908,
+   "com_world_m": [
+    0.5049735012674691,
+    0.6152075110729207,
+    0.047330194238752184
+   ],
+   "inertia_kg_m2": [
+    [
+     2.7484606762459327e-05,
+     8.213005528672632e-07,
+     -4.0602054726142926e-07
+    ],
+    [
+     8.213005528672632e-07,
+     4.8471384951210886e-06,
+     2.8421288738718246e-06
+    ],
+    [
+     -4.0602054726142926e-07,
+     2.8421288738718246e-06,
+     2.6758465310333674e-05
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 84,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 6,
+   "collision_triangles": 122,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.5283658799999995,
+    0.40499999999999997,
+    0.9,
+    1.0
+   ]
+  },
+  "syringe_plunger": {
+   "leaves": 2,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Pump plunger drive arm",
+    "Syringe plunger"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "syringe stroke",
+     "text": "Syringe plunger and the pump's plunger drive arm move 60 mm (motion 'syringe stroke').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[syringe_plunger].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.17,
+    0.348,
+    0.17
+   ],
+   "mass_kg": 0.02318,
+   "com_world_m": [
+    0.16999999999999996,
+    0.34910632732716584,
+    0.1399781858013326
+   ],
+   "inertia_kg_m2": [
+    [
+     5.212585043055861e-05,
+     -7.224714032499806e-20,
+     9.364873948927951e-20
+    ],
+    [
+     -7.224714032499806e-20,
+     5.21234482260141e-05,
+     9.995826124339997e-07
+    ],
+    [
+     9.364873948927951e-20,
+     9.995826124339997e-07,
+     8.377009526175801e-07
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 440,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 4,
+   "collision_triangles": 348,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.4260731399999999,
+    0.9,
+    0.40499999999999997,
+    1.0
+   ]
+  },
+  "base": {
+   "leaves": 49,
+   "default": true,
+   "detachable": false,
+   "leaf_names": [
+    "24 V cable W02",
+    "Base plate",
+    "Bottle tray",
+    "Cable exit plate",
+    "Cap motor cable W05 (fixed)",
+    "Cap motor cable W05 (in chain)",
+    "Catch tray",
+    "Catch tray lid",
+    "Chain fixed-end bracket",
+    "Chuck air tube W08-A (fixed)",
+    "Chuck air tube W08-A (in chain)",
+    "Chuck air tube W08-B (fixed)"
+   ],
+   "status": "inferred",
+   "evidence": [],
+   "frame_origin_world_m": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass_kg": 17.212318291052945,
+   "com_world_m": [
+    0.2712435292719073,
+    0.6233029142988409,
+    0.04132371754312536
+   ],
+   "inertia_kg_m2": [
+    [
+     0.5990459139686707,
+     -0.08773191913716367,
+     0.042999413810326466
+    ],
+    [
+     -0.08773191913716367,
+     0.49002036874878285,
+     0.038035838469253146
+    ],
+    [
+     0.042999413810326466,
+     0.038035838469253146,
+     0.9716232882586103
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": true,
+   "visual_triangles": 56748,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 259,
+   "collision_triangles": 9732,
+   "open_shell_leaves": 1,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.40499999999999997,
+    0.5705121600000006,
+    1.0
+   ]
+  }
+ },
+ "joints": [
+  {
+   "name": "carriage",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "carriage",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin_m": [
+    0.196,
+    0.78,
+    0.062
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.3,
+    "effort": 35.0,
+    "velocity": 0.785,
+    "acceleration": 1.962
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "carriage",
+     "text": "prismatic along/about [1, 0, 0], range [0.0, 0.3] m from the drawn pose. IAI RCP6-SA4C lead 10, stroke 300 mm: chuck axis from park (0) to nozzle over the vial (+0.248 m) and chuck over the vial (+0.300 m); 0.785 m/s max speed (data sheet); 35 N = 12 kg rated payload at 0.3 G (estimate); acceleration set to 0.2 G in the design.",
+     "basis": "source",
+     "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "carriage",
+     "text": "acceleration limited to 0.2 G in the design (pitching moment of the tall carriage on the slider)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "carriage",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[carriage].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[carriage].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[carriage].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[carriage].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[carriage].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "locked_pending": false,
+   "urdf_type": "prismatic"
+  },
+  {
+   "name": "head_lift",
+   "type": "prismatic",
+   "parent": "carriage",
+   "child": "head",
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "origin_m": [
+    0.196,
+    0.702,
+    0.408
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.1,
+    "effort": 118.0,
+    "velocity": 0.195,
+    "acceleration": 4.905
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "head lift",
+     "text": "prismatic along/about [0, 0, -1], range [0.0, 0.1] m from the drawn pose. IAI RCP6-SA4C lead 2.5, stroke 100 mm, brake: positive = down, cap bottom 186 mm -> 86 mm; 0.195 m/s max speed (data sheet); 118 N = 12 kg rated vertical payload (estimate); max acceleration 0.5 G vertical (data sheet).",
+     "basis": "source",
+     "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "head lift",
+     "text": "maximum acceleration 0.5 G for vertical use (IAI data sheet)",
+     "basis": "source",
+     "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "head lift",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[head_lift].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[head_lift].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[head_lift].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[head_lift].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[head_lift].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "locked_pending": false,
+   "urdf_type": "prismatic"
+  },
+  {
+   "name": "cap_rotation",
+   "type": "revolute",
+   "parent": "head",
+   "child": "chuck",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin_m": [
+    0.18,
+    0.6,
+    0.3
+   ],
+   "limits": {
+    "lower": -15.707963,
+    "upper": 15.707963,
+    "effort": 1.5,
+    "velocity": 31.415927,
+    "acceleration": 3421.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap rotation",
+     "text": "revolute along/about [0, 0, 1], range [-15.707963, 15.707963] rad from the drawn pose. Oriental Motor AZM46MKH-PS10: 1.5 N m permissible torque, 0-300 r/min (31.4 rad/s); +/-900 deg (2.5 turns either way); +720 deg (anticlockwise seen from above) takes the cap off.",
+     "basis": "source",
+     "url": "https://catalog.orientalmotor.com/item/az-series-absolute-encoder-stepper-motors/shop-az-series-absolute-encoder-stepper-motors/azm46mkh-ps10"
+    },
+    {
+     "kind": "document",
+     "ref": "cap rotation",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_rotation].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_rotation].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_rotation].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_rotation].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_rotation].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "locked_pending": false,
+   "urdf_type": "revolute"
+  },
+  {
+   "name": "cap_jaws",
+   "type": "prismatic",
+   "parent": "chuck",
+   "child": "cap_jaw_1",
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "origin_m": [
+    0.18,
+    0.585,
+    0.193
+   ],
+   "limits": {
+    "lower": -0.009,
+    "upper": 0.0,
+    "effort": 158.0,
+    "velocity": 0.05,
+    "acceleration": 7461.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap jaws",
+     "text": "prismatic along/about [0, 1, 0], range [-0.009, 0.0] m from the drawn pose. SMC MHZ2-32D: 158 N per finger at 0.5 MPa (manual); drawn closed on the 27 mm cap, -9 mm opens it 9 mm per side; finger speed 0.05 m/s is an estimate.",
+     "basis": "source",
+     "url": "https://smccatalog.partbuilder.smcpneumatics.com/assets/manual/en-jp/files/MHx-OMD0047.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "cap jaws",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_jaws].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_jaws].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_jaws].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_jaws].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cap_jaws].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "locked_pending": false,
+   "urdf_type": "prismatic"
+  },
+  {
+   "name": "cap_jaws_jaw_2",
+   "type": "prismatic",
+   "parent": "chuck",
+   "child": "cap_jaw_2",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "origin_m": [
+    0.18,
+    0.615,
+    0.193
+   ],
+   "limits": {
+    "lower": -0.009,
+    "upper": 0.0,
+    "effort": 158.0,
+    "velocity": 0.05,
+    "acceleration": 7461.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cap jaws jaw 2",
+     "text": "prismatic along/about [0, -1, 0], range [-0.009, 0.0] m from the drawn pose. Second finger of the SMC MHZ2-32D cap gripper, moves with 'cap jaws' (same stroke, opposite side).",
+     "basis": "source",
+     "url": "https://smccatalog.partbuilder.smcpneumatics.com/assets/manual/en-jp/files/MHx-OMD0047.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "cap jaws jaw 2",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    }
+   ],
+   "locked_pending": false,
+   "urdf_type": "prismatic",
+   "mimic": {
+    "joint": "cap_jaws",
+    "multiplier": 1.0,
+    "offset": 0.0
+   }
+  },
+  {
+   "name": "vial_clamp",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "vial_jaw_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin_m": [
+    0.457,
+    0.6,
+    0.05
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.009,
+    "effort": 158.0,
+    "velocity": 0.05,
+    "acceleration": 2675.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "prismatic along/about [1, 0, 0], range [0.0, 0.009] m from the drawn pose. SMC MHZ2-32D: 158 N per finger at 0.5 MPa (manual); drawn open, +9 mm closes the V-jaw on the 28 mm vial; finger speed 0.05 m/s is an estimate.",
+     "basis": "source",
+     "url": "https://smccatalog.partbuilder.smcpneumatics.com/assets/manual/en-jp/files/MHx-OMD0047.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "locked_pending": false,
+   "urdf_type": "prismatic"
+  },
+  {
+   "name": "vial_clamp_jaw_2",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "vial_jaw_2",
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "origin_m": [
+    0.503,
+    0.6,
+    0.05
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.009,
+    "effort": 158.0,
+    "velocity": 0.05,
+    "acceleration": 2675.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp jaw 2",
+     "text": "prismatic along/about [-1, 0, 0], range [0.0, 0.009] m from the drawn pose. Second finger of the SMC MHZ2-32D vial clamp, moves with 'vial clamp' (same stroke, opposite side).",
+     "basis": "source",
+     "url": "https://smccatalog.partbuilder.smcpneumatics.com/assets/manual/en-jp/files/MHx-OMD0047.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp jaw 2",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    }
+   ],
+   "locked_pending": false,
+   "urdf_type": "prismatic",
+   "mimic": {
+    "joint": "vial_clamp",
+    "multiplier": 1.0,
+    "offset": 0.0
+   }
+  },
+  {
+   "name": "syringe_stroke",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "syringe_plunger",
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "origin_m": [
+    0.17,
+    0.348,
+    0.17
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.06,
+    "effort": null,
+    "velocity": 0.012,
+    "acceleration": null
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "syringe stroke",
+     "text": "prismatic along/about [0, 0, -1], range [0.0, 0.06] m from the drawn pose. Tecan Cavro XLP 6000: 60 mm plunger stroke; positive = plunger down (drawing 10 mL); 12 mm/s at the 5 s dispense; push force not on the page.",
+     "basis": "source",
+     "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling"
+    },
+    {
+     "kind": "document",
+     "ref": "syringe stroke",
+     "text": "Drawn pose is the start of a batch (explain.steps begin from it): rest position 0.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[syringe_stroke].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[syringe_stroke].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[syringe_stroke].actuated",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "locked_pending": false,
+   "urdf_type": "prismatic"
+  }
+ ],
+ "dynamics": {
+  "bodies": {
+   "carriage": {
+    "mass_kg": 4.074,
+    "basis": "estimate",
+    "from": "the mass the contract gives the body: the documents (carriage)"
+   },
+   "head": {
+    "mass_kg": 2.326,
+    "basis": "estimate",
+    "from": "the mass the contract gives the body: the documents (head lift)"
+   },
+   "chuck": {
+    "mass_kg": 1.153,
+    "basis": "estimate",
+    "from": "the mass the contract gives the body: the documents (cap rotation)"
+   },
+   "cap_jaw_1": {
+    "mass_kg": 0.02118,
+    "basis": "estimate",
+    "from": "the mass the contract gives the body: the documents (cap jaws)"
+   },
+   "cap_jaw_2": {
+    "mass_kg": 0.02118,
+    "basis": "estimate",
+    "from": "the mass the contract gives the body: the documents (cap jaws jaw 2)"
+   },
+   "vial_jaw_1": {
+    "mass_kg": 0.05908,
+    "basis": "estimate",
+    "from": "the mass the contract gives the body: the documents (vial clamp)"
+   },
+   "vial_jaw_2": {
+    "mass_kg": 0.05908,
+    "basis": "estimate",
+    "from": "the mass the contract gives the body: the documents (vial clamp jaw 2)"
+   },
+   "syringe_plunger": {
+    "mass_kg": 0.02318,
+    "basis": "estimate",
+    "from": "the mass the contract gives the body: the documents (syringe stroke)"
+   },
+   "base": {
+    "mass_kg": 17.212318291052945,
+    "basis": "assumed",
+    "from": "11 kg: the mass the CAD record gives; 4.42 kg: the mass the CAD record gives from the part's page; 1.29 kg: volume at 2700 kg/m^3, a density nobody gave; and 1 more"
+   }
+  },
+  "joints": {
+   "carriage": {
+    "effort": {
+     "value": 35.0,
+     "used": 35.0,
+     "basis": "estimate",
+     "from": "the drive of 'carriage' in the CAD record"
+    },
+    "velocity": {
+     "value": 0.785,
+     "used": 0.785,
+     "basis": "estimate",
+     "from": "the drive of 'carriage' in the CAD record"
+    },
+    "acceleration": {
+     "value": 1.962,
+     "used": 1.962,
+     "basis": "source",
+     "from": "the documents (carriage)"
+    }
+   },
+   "head_lift": {
+    "effort": {
+     "value": 118.0,
+     "used": 118.0,
+     "basis": "estimate",
+     "from": "the drive of 'head lift' in the CAD record"
+    },
+    "velocity": {
+     "value": 0.195,
+     "used": 0.195,
+     "basis": "estimate",
+     "from": "the drive of 'head lift' in the CAD record"
+    },
+    "acceleration": {
+     "value": 4.905,
+     "used": 4.905,
+     "basis": "source",
+     "from": "the documents (head lift)"
+    }
+   },
+   "cap_rotation": {
+    "effort": {
+     "value": 1.5,
+     "used": 1.5,
+     "basis": "source",
+     "from": "the drive of 'cap rotation' in the CAD record"
+    },
+    "velocity": {
+     "value": 31.415927,
+     "used": 31.415927,
+     "basis": "source",
+     "from": "the drive of 'cap rotation' in the CAD record"
+    },
+    "acceleration": {
+     "value": 3421.0,
+     "used": 3421.0,
+     "basis": "source",
+     "from": "the documents (cap rotation)"
+    }
+   },
+   "cap_jaws": {
+    "effort": {
+     "value": 158.0,
+     "used": 158.0,
+     "basis": "source",
+     "from": "the drive of 'cap jaws' in the CAD record"
+    },
+    "velocity": {
+     "value": 0.05,
+     "used": 0.05,
+     "basis": "source",
+     "from": "the drive of 'cap jaws' in the CAD record"
+    },
+    "acceleration": {
+     "value": 7461.0,
+     "used": 7461.0,
+     "basis": "source",
+     "from": "the documents (cap jaws)"
+    }
+   },
+   "cap_jaws_jaw_2": {
+    "effort": {
+     "value": 158.0,
+     "used": 158.0,
+     "basis": "source",
+     "from": "follows cap_jaws: the drive of 'cap jaws' in the CAD record"
+    },
+    "velocity": {
+     "value": 0.05,
+     "used": 0.05,
+     "basis": "source",
+     "from": "follows cap_jaws: the drive of 'cap jaws' in the CAD record"
+    },
+    "acceleration": {
+     "value": 7461.0,
+     "used": 7461.0,
+     "basis": "source",
+     "from": "follows cap_jaws: the documents (cap jaws)"
+    }
+   },
+   "vial_clamp": {
+    "effort": {
+     "value": 158.0,
+     "used": 158.0,
+     "basis": "source",
+     "from": "the drive of 'vial clamp' in the CAD record"
+    },
+    "velocity": {
+     "value": 0.05,
+     "used": 0.05,
+     "basis": "source",
+     "from": "the drive of 'vial clamp' in the CAD record"
+    },
+    "acceleration": {
+     "value": 2675.0,
+     "used": 2675.0,
+     "basis": "source",
+     "from": "the documents (vial clamp)"
+    }
+   },
+   "vial_clamp_jaw_2": {
+    "effort": {
+     "value": 158.0,
+     "used": 158.0,
+     "basis": "source",
+     "from": "follows vial_clamp: the drive of 'vial clamp' in the CAD record"
+    },
+    "velocity": {
+     "value": 0.05,
+     "used": 0.05,
+     "basis": "source",
+     "from": "follows vial_clamp: the drive of 'vial clamp' in the CAD record"
+    },
+    "acceleration": {
+     "value": 2675.0,
+     "used": 2675.0,
+     "basis": "source",
+     "from": "follows vial_clamp: the documents (vial clamp)"
+    }
+   },
+   "syringe_stroke": {
+    "effort": {
+     "value": null,
+     "used": 0.0,
+     "basis": "assumed",
+     "from": "nothing gives the force of the drive: URDF effort 0, which a simulator takes as no limit"
+    },
+    "velocity": {
+     "value": 0.012,
+     "used": 0.012,
+     "basis": "source",
+     "from": "the drive of 'syringe stroke' in the CAD record"
+    },
+    "acceleration": {
+     "value": null,
+     "used": null,
+     "basis": "assumed",
+     "from": "no force to work it out from: no limit, a played motion reaches full speed at once"
+    }
+   }
+  },
+  "counts": {
+   "source": 18,
+   "estimate": 12,
+   "calculated": 0,
+   "assumed": 3
+  }
+ },
+ "functional_spaces": [
+  {
+   "name": "S03 vial and cap room (base)",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 259,
+   "basis": "seat S03 (tools/seats.json): 28 mm vial 61 mm high with its 27 mm cap, 64 mm in all, bottom centre at (480, 600, 35) mm; the open V-jaws leave 6.4 mm beside it",
+   "points_m": [
+    [
+     0.48,
+     0.6,
+     0.038675
+    ],
+    [
+     0.48,
+     0.6,
+     0.052962
+    ],
+    [
+     0.48,
+     0.6,
+     0.06725
+    ],
+    [
+     0.48,
+     0.6,
+     0.081538
+    ],
+    [
+     0.48,
+     0.6,
+     0.095825
+    ],
+    [
+     0.48,
+     0.593475,
+     0.038675
+    ],
+    [
+     0.48,
+     0.593475,
+     0.052962
+    ],
+    [
+     0.48,
+     0.593475,
+     0.06725
+    ],
+    [
+     0.48,
+     0.593475,
+     0.081538
+    ],
+    [
+     0.48,
+     0.593475,
+     0.095825
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.038675
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.052962
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.06725
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.081538
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.095825
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.038675
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.052962
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.06725
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.081538
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.095825
+    ],
+    [
+     0.486525,
+     0.6,
+     0.038675
+    ],
+    [
+     0.486525,
+     0.6,
+     0.052962
+    ],
+    [
+     0.486525,
+     0.6,
+     0.06725
+    ],
+    [
+     0.486525,
+     0.6,
+     0.081538
+    ],
+    [
+     0.486525,
+     0.6,
+     0.095825
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.038675
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.052962
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.06725
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.081538
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.095825
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.038675
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.052962
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.06725
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.081538
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.095825
+    ],
+    [
+     0.48,
+     0.606525,
+     0.038675
+    ],
+    [
+     0.48,
+     0.606525,
+     0.052962
+    ],
+    [
+     0.48,
+     0.606525,
+     0.06725
+    ],
+    [
+     0.48,
+     0.606525,
+     0.081538
+    ],
+    [
+     0.48,
+     0.606525,
+     0.095825
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.038675
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.052962
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.06725
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.081538
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.095825
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.038675
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.052962
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.06725
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.081538
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.095825
+    ],
+    [
+     0.473475,
+     0.6,
+     0.038675
+    ],
+    [
+     0.473475,
+     0.6,
+     0.052962
+    ],
+    [
+     0.473475,
+     0.6,
+     0.06725
+    ],
+    [
+     0.473475,
+     0.6,
+     0.081538
+    ],
+    [
+     0.473475,
+     0.6,
+     0.095825
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.038675
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.052962
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.06725
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.081538
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.095825
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.038675
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.052962
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.06725
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.081538
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.095825
+    ],
+    [
+     0.48,
+     0.58695,
+     0.038675
+    ],
+    [
+     0.48,
+     0.58695,
+     0.052962
+    ],
+    [
+     0.48,
+     0.58695,
+     0.06725
+    ],
+    [
+     0.48,
+     0.58695,
+     0.081538
+    ],
+    [
+     0.48,
+     0.58695,
+     0.095825
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.038675
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.052962
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.06725
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.081538
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.095825
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.038675
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.052962
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.06725
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.081538
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.095825
+    ],
+    [
+     0.49305,
+     0.6,
+     0.038675
+    ],
+    [
+     0.49305,
+     0.6,
+     0.052962
+    ],
+    [
+     0.49305,
+     0.6,
+     0.06725
+    ],
+    [
+     0.49305,
+     0.6,
+     0.081538
+    ],
+    [
+     0.49305,
+     0.6,
+     0.095825
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.038675
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.052962
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.06725
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.081538
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.095825
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.038675
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.052962
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.06725
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.081538
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.095825
+    ],
+    [
+     0.48,
+     0.61305,
+     0.038675
+    ],
+    [
+     0.48,
+     0.61305,
+     0.052962
+    ],
+    [
+     0.48,
+     0.61305,
+     0.06725
+    ],
+    [
+     0.48,
+     0.61305,
+     0.081538
+    ],
+    [
+     0.48,
+     0.61305,
+     0.095825
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.038675
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.052962
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.06725
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.081538
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.095825
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.038675
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.052962
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.06725
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.081538
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.095825
+    ],
+    [
+     0.46695,
+     0.6,
+     0.038675
+    ],
+    [
+     0.46695,
+     0.6,
+     0.052962
+    ],
+    [
+     0.46695,
+     0.6,
+     0.06725
+    ],
+    [
+     0.46695,
+     0.6,
+     0.081538
+    ],
+    [
+     0.46695,
+     0.6,
+     0.095825
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.038675
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.052962
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.06725
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.081538
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.095825
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.038675
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.052962
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.06725
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.081538
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.095825
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "S03 vial and cap room (vial_jaw_1)",
+   "kind": "void",
+   "body": "vial_jaw_1",
+   "probes": 125,
+   "pieces_checked": 6,
+   "basis": "seat S03 (tools/seats.json): 28 mm vial 61 mm high with its 27 mm cap, 64 mm in all, bottom centre at (480, 600, 35) mm; the open V-jaws leave 6.4 mm beside it",
+   "points_m": [
+    [
+     0.48,
+     0.6,
+     0.038675
+    ],
+    [
+     0.48,
+     0.6,
+     0.052962
+    ],
+    [
+     0.48,
+     0.6,
+     0.06725
+    ],
+    [
+     0.48,
+     0.6,
+     0.081538
+    ],
+    [
+     0.48,
+     0.6,
+     0.095825
+    ],
+    [
+     0.48,
+     0.593475,
+     0.038675
+    ],
+    [
+     0.48,
+     0.593475,
+     0.052962
+    ],
+    [
+     0.48,
+     0.593475,
+     0.06725
+    ],
+    [
+     0.48,
+     0.593475,
+     0.081538
+    ],
+    [
+     0.48,
+     0.593475,
+     0.095825
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.038675
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.052962
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.06725
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.081538
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.095825
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.038675
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.052962
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.06725
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.081538
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.095825
+    ],
+    [
+     0.486525,
+     0.6,
+     0.038675
+    ],
+    [
+     0.486525,
+     0.6,
+     0.052962
+    ],
+    [
+     0.486525,
+     0.6,
+     0.06725
+    ],
+    [
+     0.486525,
+     0.6,
+     0.081538
+    ],
+    [
+     0.486525,
+     0.6,
+     0.095825
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.038675
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.052962
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.06725
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.081538
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.095825
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.038675
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.052962
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.06725
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.081538
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.095825
+    ],
+    [
+     0.48,
+     0.606525,
+     0.038675
+    ],
+    [
+     0.48,
+     0.606525,
+     0.052962
+    ],
+    [
+     0.48,
+     0.606525,
+     0.06725
+    ],
+    [
+     0.48,
+     0.606525,
+     0.081538
+    ],
+    [
+     0.48,
+     0.606525,
+     0.095825
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.038675
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.052962
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.06725
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.081538
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.095825
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.038675
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.052962
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.06725
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.081538
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.095825
+    ],
+    [
+     0.473475,
+     0.6,
+     0.038675
+    ],
+    [
+     0.473475,
+     0.6,
+     0.052962
+    ],
+    [
+     0.473475,
+     0.6,
+     0.06725
+    ],
+    [
+     0.473475,
+     0.6,
+     0.081538
+    ],
+    [
+     0.473475,
+     0.6,
+     0.095825
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.038675
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.052962
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.06725
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.081538
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.095825
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.038675
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.052962
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.06725
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.081538
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.095825
+    ],
+    [
+     0.48,
+     0.58695,
+     0.038675
+    ],
+    [
+     0.48,
+     0.58695,
+     0.052962
+    ],
+    [
+     0.48,
+     0.58695,
+     0.06725
+    ],
+    [
+     0.48,
+     0.58695,
+     0.081538
+    ],
+    [
+     0.48,
+     0.58695,
+     0.095825
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.038675
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.052962
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.06725
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.081538
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.095825
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.038675
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.052962
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.06725
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.081538
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.095825
+    ],
+    [
+     0.49305,
+     0.6,
+     0.038675
+    ],
+    [
+     0.49305,
+     0.6,
+     0.052962
+    ],
+    [
+     0.49305,
+     0.6,
+     0.06725
+    ],
+    [
+     0.49305,
+     0.6,
+     0.081538
+    ],
+    [
+     0.49305,
+     0.6,
+     0.095825
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.038675
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.052962
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.06725
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.081538
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.095825
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.038675
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.052962
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.06725
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.081538
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.095825
+    ],
+    [
+     0.48,
+     0.61305,
+     0.038675
+    ],
+    [
+     0.48,
+     0.61305,
+     0.052962
+    ],
+    [
+     0.48,
+     0.61305,
+     0.06725
+    ],
+    [
+     0.48,
+     0.61305,
+     0.081538
+    ],
+    [
+     0.48,
+     0.61305,
+     0.095825
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.038675
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.052962
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.06725
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.081538
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.095825
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.038675
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.052962
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.06725
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.081538
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.095825
+    ],
+    [
+     0.46695,
+     0.6,
+     0.038675
+    ],
+    [
+     0.46695,
+     0.6,
+     0.052962
+    ],
+    [
+     0.46695,
+     0.6,
+     0.06725
+    ],
+    [
+     0.46695,
+     0.6,
+     0.081538
+    ],
+    [
+     0.46695,
+     0.6,
+     0.095825
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.038675
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.052962
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.06725
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.081538
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.095825
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.038675
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.052962
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.06725
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.081538
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.095825
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "S03 vial and cap room (vial_jaw_2)",
+   "kind": "void",
+   "body": "vial_jaw_2",
+   "probes": 125,
+   "pieces_checked": 6,
+   "basis": "seat S03 (tools/seats.json): 28 mm vial 61 mm high with its 27 mm cap, 64 mm in all, bottom centre at (480, 600, 35) mm; the open V-jaws leave 6.4 mm beside it",
+   "points_m": [
+    [
+     0.48,
+     0.6,
+     0.038675
+    ],
+    [
+     0.48,
+     0.6,
+     0.052962
+    ],
+    [
+     0.48,
+     0.6,
+     0.06725
+    ],
+    [
+     0.48,
+     0.6,
+     0.081538
+    ],
+    [
+     0.48,
+     0.6,
+     0.095825
+    ],
+    [
+     0.48,
+     0.593475,
+     0.038675
+    ],
+    [
+     0.48,
+     0.593475,
+     0.052962
+    ],
+    [
+     0.48,
+     0.593475,
+     0.06725
+    ],
+    [
+     0.48,
+     0.593475,
+     0.081538
+    ],
+    [
+     0.48,
+     0.593475,
+     0.095825
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.038675
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.052962
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.06725
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.081538
+    ],
+    [
+     0.483262,
+     0.594349,
+     0.095825
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.038675
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.052962
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.06725
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.081538
+    ],
+    [
+     0.485651,
+     0.596738,
+     0.095825
+    ],
+    [
+     0.486525,
+     0.6,
+     0.038675
+    ],
+    [
+     0.486525,
+     0.6,
+     0.052962
+    ],
+    [
+     0.486525,
+     0.6,
+     0.06725
+    ],
+    [
+     0.486525,
+     0.6,
+     0.081538
+    ],
+    [
+     0.486525,
+     0.6,
+     0.095825
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.038675
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.052962
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.06725
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.081538
+    ],
+    [
+     0.485651,
+     0.603262,
+     0.095825
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.038675
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.052962
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.06725
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.081538
+    ],
+    [
+     0.483262,
+     0.605651,
+     0.095825
+    ],
+    [
+     0.48,
+     0.606525,
+     0.038675
+    ],
+    [
+     0.48,
+     0.606525,
+     0.052962
+    ],
+    [
+     0.48,
+     0.606525,
+     0.06725
+    ],
+    [
+     0.48,
+     0.606525,
+     0.081538
+    ],
+    [
+     0.48,
+     0.606525,
+     0.095825
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.038675
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.052962
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.06725
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.081538
+    ],
+    [
+     0.476738,
+     0.605651,
+     0.095825
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.038675
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.052962
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.06725
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.081538
+    ],
+    [
+     0.474349,
+     0.603262,
+     0.095825
+    ],
+    [
+     0.473475,
+     0.6,
+     0.038675
+    ],
+    [
+     0.473475,
+     0.6,
+     0.052962
+    ],
+    [
+     0.473475,
+     0.6,
+     0.06725
+    ],
+    [
+     0.473475,
+     0.6,
+     0.081538
+    ],
+    [
+     0.473475,
+     0.6,
+     0.095825
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.038675
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.052962
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.06725
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.081538
+    ],
+    [
+     0.474349,
+     0.596738,
+     0.095825
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.038675
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.052962
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.06725
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.081538
+    ],
+    [
+     0.476738,
+     0.594349,
+     0.095825
+    ],
+    [
+     0.48,
+     0.58695,
+     0.038675
+    ],
+    [
+     0.48,
+     0.58695,
+     0.052962
+    ],
+    [
+     0.48,
+     0.58695,
+     0.06725
+    ],
+    [
+     0.48,
+     0.58695,
+     0.081538
+    ],
+    [
+     0.48,
+     0.58695,
+     0.095825
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.038675
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.052962
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.06725
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.081538
+    ],
+    [
+     0.486525,
+     0.588698,
+     0.095825
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.038675
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.052962
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.06725
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.081538
+    ],
+    [
+     0.491302,
+     0.593475,
+     0.095825
+    ],
+    [
+     0.49305,
+     0.6,
+     0.038675
+    ],
+    [
+     0.49305,
+     0.6,
+     0.052962
+    ],
+    [
+     0.49305,
+     0.6,
+     0.06725
+    ],
+    [
+     0.49305,
+     0.6,
+     0.081538
+    ],
+    [
+     0.49305,
+     0.6,
+     0.095825
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.038675
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.052962
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.06725
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.081538
+    ],
+    [
+     0.491302,
+     0.606525,
+     0.095825
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.038675
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.052962
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.06725
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.081538
+    ],
+    [
+     0.486525,
+     0.611302,
+     0.095825
+    ],
+    [
+     0.48,
+     0.61305,
+     0.038675
+    ],
+    [
+     0.48,
+     0.61305,
+     0.052962
+    ],
+    [
+     0.48,
+     0.61305,
+     0.06725
+    ],
+    [
+     0.48,
+     0.61305,
+     0.081538
+    ],
+    [
+     0.48,
+     0.61305,
+     0.095825
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.038675
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.052962
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.06725
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.081538
+    ],
+    [
+     0.473475,
+     0.611302,
+     0.095825
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.038675
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.052962
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.06725
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.081538
+    ],
+    [
+     0.468698,
+     0.606525,
+     0.095825
+    ],
+    [
+     0.46695,
+     0.6,
+     0.038675
+    ],
+    [
+     0.46695,
+     0.6,
+     0.052962
+    ],
+    [
+     0.46695,
+     0.6,
+     0.06725
+    ],
+    [
+     0.46695,
+     0.6,
+     0.081538
+    ],
+    [
+     0.46695,
+     0.6,
+     0.095825
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.038675
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.052962
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.06725
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.081538
+    ],
+    [
+     0.468698,
+     0.593475,
+     0.095825
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.038675
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.052962
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.06725
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.081538
+    ],
+    [
+     0.473475,
+     0.588698,
+     0.095825
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "S03 arm finger room",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 259,
+   "basis": "description, seat S03: 81 x 34 mm (fingers closing along x) from 34 mm below the item top to its top must stay free for the xArm gripper",
+   "points_m": [
+    [
+     0.44355,
+     0.5847,
+     0.0667
+    ],
+    [
+     0.44355,
+     0.5847,
+     0.07435
+    ],
+    [
+     0.44355,
+     0.5847,
+     0.082
+    ],
+    [
+     0.44355,
+     0.5847,
+     0.08965
+    ],
+    [
+     0.44355,
+     0.5847,
+     0.0973
+    ],
+    [
+     0.44355,
+     0.59235,
+     0.0667
+    ],
+    [
+     0.44355,
+     0.59235,
+     0.07435
+    ],
+    [
+     0.44355,
+     0.59235,
+     0.082
+    ],
+    [
+     0.44355,
+     0.59235,
+     0.08965
+    ],
+    [
+     0.44355,
+     0.59235,
+     0.0973
+    ],
+    [
+     0.44355,
+     0.6,
+     0.0667
+    ],
+    [
+     0.44355,
+     0.6,
+     0.07435
+    ],
+    [
+     0.44355,
+     0.6,
+     0.082
+    ],
+    [
+     0.44355,
+     0.6,
+     0.08965
+    ],
+    [
+     0.44355,
+     0.6,
+     0.0973
+    ],
+    [
+     0.44355,
+     0.60765,
+     0.0667
+    ],
+    [
+     0.44355,
+     0.60765,
+     0.07435
+    ],
+    [
+     0.44355,
+     0.60765,
+     0.082
+    ],
+    [
+     0.44355,
+     0.60765,
+     0.08965
+    ],
+    [
+     0.44355,
+     0.60765,
+     0.0973
+    ],
+    [
+     0.44355,
+     0.6153,
+     0.0667
+    ],
+    [
+     0.44355,
+     0.6153,
+     0.07435
+    ],
+    [
+     0.44355,
+     0.6153,
+     0.082
+    ],
+    [
+     0.44355,
+     0.6153,
+     0.08965
+    ],
+    [
+     0.44355,
+     0.6153,
+     0.0973
+    ],
+    [
+     0.461775,
+     0.5847,
+     0.0667
+    ],
+    [
+     0.461775,
+     0.5847,
+     0.07435
+    ],
+    [
+     0.461775,
+     0.5847,
+     0.082
+    ],
+    [
+     0.461775,
+     0.5847,
+     0.08965
+    ],
+    [
+     0.461775,
+     0.5847,
+     0.0973
+    ],
+    [
+     0.461775,
+     0.59235,
+     0.0667
+    ],
+    [
+     0.461775,
+     0.59235,
+     0.07435
+    ],
+    [
+     0.461775,
+     0.59235,
+     0.082
+    ],
+    [
+     0.461775,
+     0.59235,
+     0.08965
+    ],
+    [
+     0.461775,
+     0.59235,
+     0.0973
+    ],
+    [
+     0.461775,
+     0.6,
+     0.0667
+    ],
+    [
+     0.461775,
+     0.6,
+     0.07435
+    ],
+    [
+     0.461775,
+     0.6,
+     0.082
+    ],
+    [
+     0.461775,
+     0.6,
+     0.08965
+    ],
+    [
+     0.461775,
+     0.6,
+     0.0973
+    ],
+    [
+     0.461775,
+     0.60765,
+     0.0667
+    ],
+    [
+     0.461775,
+     0.60765,
+     0.07435
+    ],
+    [
+     0.461775,
+     0.60765,
+     0.082
+    ],
+    [
+     0.461775,
+     0.60765,
+     0.08965
+    ],
+    [
+     0.461775,
+     0.60765,
+     0.0973
+    ],
+    [
+     0.461775,
+     0.6153,
+     0.0667
+    ],
+    [
+     0.461775,
+     0.6153,
+     0.07435
+    ],
+    [
+     0.461775,
+     0.6153,
+     0.082
+    ],
+    [
+     0.461775,
+     0.6153,
+     0.08965
+    ],
+    [
+     0.461775,
+     0.6153,
+     0.0973
+    ],
+    [
+     0.48,
+     0.5847,
+     0.0667
+    ],
+    [
+     0.48,
+     0.5847,
+     0.07435
+    ],
+    [
+     0.48,
+     0.5847,
+     0.082
+    ],
+    [
+     0.48,
+     0.5847,
+     0.08965
+    ],
+    [
+     0.48,
+     0.5847,
+     0.0973
+    ],
+    [
+     0.48,
+     0.59235,
+     0.0667
+    ],
+    [
+     0.48,
+     0.59235,
+     0.07435
+    ],
+    [
+     0.48,
+     0.59235,
+     0.082
+    ],
+    [
+     0.48,
+     0.59235,
+     0.08965
+    ],
+    [
+     0.48,
+     0.59235,
+     0.0973
+    ],
+    [
+     0.48,
+     0.6,
+     0.0667
+    ],
+    [
+     0.48,
+     0.6,
+     0.07435
+    ],
+    [
+     0.48,
+     0.6,
+     0.082
+    ],
+    [
+     0.48,
+     0.6,
+     0.08965
+    ],
+    [
+     0.48,
+     0.6,
+     0.0973
+    ],
+    [
+     0.48,
+     0.60765,
+     0.0667
+    ],
+    [
+     0.48,
+     0.60765,
+     0.07435
+    ],
+    [
+     0.48,
+     0.60765,
+     0.082
+    ],
+    [
+     0.48,
+     0.60765,
+     0.08965
+    ],
+    [
+     0.48,
+     0.60765,
+     0.0973
+    ],
+    [
+     0.48,
+     0.6153,
+     0.0667
+    ],
+    [
+     0.48,
+     0.6153,
+     0.07435
+    ],
+    [
+     0.48,
+     0.6153,
+     0.082
+    ],
+    [
+     0.48,
+     0.6153,
+     0.08965
+    ],
+    [
+     0.48,
+     0.6153,
+     0.0973
+    ],
+    [
+     0.498225,
+     0.5847,
+     0.0667
+    ],
+    [
+     0.498225,
+     0.5847,
+     0.07435
+    ],
+    [
+     0.498225,
+     0.5847,
+     0.082
+    ],
+    [
+     0.498225,
+     0.5847,
+     0.08965
+    ],
+    [
+     0.498225,
+     0.5847,
+     0.0973
+    ],
+    [
+     0.498225,
+     0.59235,
+     0.0667
+    ],
+    [
+     0.498225,
+     0.59235,
+     0.07435
+    ],
+    [
+     0.498225,
+     0.59235,
+     0.082
+    ],
+    [
+     0.498225,
+     0.59235,
+     0.08965
+    ],
+    [
+     0.498225,
+     0.59235,
+     0.0973
+    ],
+    [
+     0.498225,
+     0.6,
+     0.0667
+    ],
+    [
+     0.498225,
+     0.6,
+     0.07435
+    ],
+    [
+     0.498225,
+     0.6,
+     0.082
+    ],
+    [
+     0.498225,
+     0.6,
+     0.08965
+    ],
+    [
+     0.498225,
+     0.6,
+     0.0973
+    ],
+    [
+     0.498225,
+     0.60765,
+     0.0667
+    ],
+    [
+     0.498225,
+     0.60765,
+     0.07435
+    ],
+    [
+     0.498225,
+     0.60765,
+     0.082
+    ],
+    [
+     0.498225,
+     0.60765,
+     0.08965
+    ],
+    [
+     0.498225,
+     0.60765,
+     0.0973
+    ],
+    [
+     0.498225,
+     0.6153,
+     0.0667
+    ],
+    [
+     0.498225,
+     0.6153,
+     0.07435
+    ],
+    [
+     0.498225,
+     0.6153,
+     0.082
+    ],
+    [
+     0.498225,
+     0.6153,
+     0.08965
+    ],
+    [
+     0.498225,
+     0.6153,
+     0.0973
+    ],
+    [
+     0.51645,
+     0.5847,
+     0.0667
+    ],
+    [
+     0.51645,
+     0.5847,
+     0.07435
+    ],
+    [
+     0.51645,
+     0.5847,
+     0.082
+    ],
+    [
+     0.51645,
+     0.5847,
+     0.08965
+    ],
+    [
+     0.51645,
+     0.5847,
+     0.0973
+    ],
+    [
+     0.51645,
+     0.59235,
+     0.0667
+    ],
+    [
+     0.51645,
+     0.59235,
+     0.07435
+    ],
+    [
+     0.51645,
+     0.59235,
+     0.082
+    ],
+    [
+     0.51645,
+     0.59235,
+     0.08965
+    ],
+    [
+     0.51645,
+     0.59235,
+     0.0973
+    ],
+    [
+     0.51645,
+     0.6,
+     0.0667
+    ],
+    [
+     0.51645,
+     0.6,
+     0.07435
+    ],
+    [
+     0.51645,
+     0.6,
+     0.082
+    ],
+    [
+     0.51645,
+     0.6,
+     0.08965
+    ],
+    [
+     0.51645,
+     0.6,
+     0.0973
+    ],
+    [
+     0.51645,
+     0.60765,
+     0.0667
+    ],
+    [
+     0.51645,
+     0.60765,
+     0.07435
+    ],
+    [
+     0.51645,
+     0.60765,
+     0.082
+    ],
+    [
+     0.51645,
+     0.60765,
+     0.08965
+    ],
+    [
+     0.51645,
+     0.60765,
+     0.0973
+    ],
+    [
+     0.51645,
+     0.6153,
+     0.0667
+    ],
+    [
+     0.51645,
+     0.6153,
+     0.07435
+    ],
+    [
+     0.51645,
+     0.6153,
+     0.082
+    ],
+    [
+     0.51645,
+     0.6153,
+     0.08965
+    ],
+    [
+     0.51645,
+     0.6153,
+     0.0973
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "S03 arm gripper body room",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 259,
+   "basis": "description, seat S03: 158 x 77 mm from the item top to 165 mm above it for the gripper linkage and body, which comes straight down",
+   "points_m": [
+    [
+     0.4089,
+     0.56535,
+     0.107725
+    ],
+    [
+     0.4089,
+     0.56535,
+     0.144738
+    ],
+    [
+     0.4089,
+     0.56535,
+     0.18175
+    ],
+    [
+     0.4089,
+     0.56535,
+     0.218763
+    ],
+    [
+     0.4089,
+     0.56535,
+     0.255775
+    ],
+    [
+     0.4089,
+     0.582675,
+     0.107725
+    ],
+    [
+     0.4089,
+     0.582675,
+     0.144738
+    ],
+    [
+     0.4089,
+     0.582675,
+     0.18175
+    ],
+    [
+     0.4089,
+     0.582675,
+     0.218763
+    ],
+    [
+     0.4089,
+     0.582675,
+     0.255775
+    ],
+    [
+     0.4089,
+     0.6,
+     0.107725
+    ],
+    [
+     0.4089,
+     0.6,
+     0.144738
+    ],
+    [
+     0.4089,
+     0.6,
+     0.18175
+    ],
+    [
+     0.4089,
+     0.6,
+     0.218763
+    ],
+    [
+     0.4089,
+     0.6,
+     0.255775
+    ],
+    [
+     0.4089,
+     0.617325,
+     0.107725
+    ],
+    [
+     0.4089,
+     0.617325,
+     0.144738
+    ],
+    [
+     0.4089,
+     0.617325,
+     0.18175
+    ],
+    [
+     0.4089,
+     0.617325,
+     0.218763
+    ],
+    [
+     0.4089,
+     0.617325,
+     0.255775
+    ],
+    [
+     0.4089,
+     0.63465,
+     0.107725
+    ],
+    [
+     0.4089,
+     0.63465,
+     0.144738
+    ],
+    [
+     0.4089,
+     0.63465,
+     0.18175
+    ],
+    [
+     0.4089,
+     0.63465,
+     0.218763
+    ],
+    [
+     0.4089,
+     0.63465,
+     0.255775
+    ],
+    [
+     0.44445,
+     0.56535,
+     0.107725
+    ],
+    [
+     0.44445,
+     0.56535,
+     0.144738
+    ],
+    [
+     0.44445,
+     0.56535,
+     0.18175
+    ],
+    [
+     0.44445,
+     0.56535,
+     0.218763
+    ],
+    [
+     0.44445,
+     0.56535,
+     0.255775
+    ],
+    [
+     0.44445,
+     0.582675,
+     0.107725
+    ],
+    [
+     0.44445,
+     0.582675,
+     0.144738
+    ],
+    [
+     0.44445,
+     0.582675,
+     0.18175
+    ],
+    [
+     0.44445,
+     0.582675,
+     0.218763
+    ],
+    [
+     0.44445,
+     0.582675,
+     0.255775
+    ],
+    [
+     0.44445,
+     0.6,
+     0.107725
+    ],
+    [
+     0.44445,
+     0.6,
+     0.144738
+    ],
+    [
+     0.44445,
+     0.6,
+     0.18175
+    ],
+    [
+     0.44445,
+     0.6,
+     0.218763
+    ],
+    [
+     0.44445,
+     0.6,
+     0.255775
+    ],
+    [
+     0.44445,
+     0.617325,
+     0.107725
+    ],
+    [
+     0.44445,
+     0.617325,
+     0.144738
+    ],
+    [
+     0.44445,
+     0.617325,
+     0.18175
+    ],
+    [
+     0.44445,
+     0.617325,
+     0.218763
+    ],
+    [
+     0.44445,
+     0.617325,
+     0.255775
+    ],
+    [
+     0.44445,
+     0.63465,
+     0.107725
+    ],
+    [
+     0.44445,
+     0.63465,
+     0.144738
+    ],
+    [
+     0.44445,
+     0.63465,
+     0.18175
+    ],
+    [
+     0.44445,
+     0.63465,
+     0.218763
+    ],
+    [
+     0.44445,
+     0.63465,
+     0.255775
+    ],
+    [
+     0.48,
+     0.56535,
+     0.107725
+    ],
+    [
+     0.48,
+     0.56535,
+     0.144738
+    ],
+    [
+     0.48,
+     0.56535,
+     0.18175
+    ],
+    [
+     0.48,
+     0.56535,
+     0.218763
+    ],
+    [
+     0.48,
+     0.56535,
+     0.255775
+    ],
+    [
+     0.48,
+     0.582675,
+     0.107725
+    ],
+    [
+     0.48,
+     0.582675,
+     0.144738
+    ],
+    [
+     0.48,
+     0.582675,
+     0.18175
+    ],
+    [
+     0.48,
+     0.582675,
+     0.218763
+    ],
+    [
+     0.48,
+     0.582675,
+     0.255775
+    ],
+    [
+     0.48,
+     0.6,
+     0.107725
+    ],
+    [
+     0.48,
+     0.6,
+     0.144738
+    ],
+    [
+     0.48,
+     0.6,
+     0.18175
+    ],
+    [
+     0.48,
+     0.6,
+     0.218763
+    ],
+    [
+     0.48,
+     0.6,
+     0.255775
+    ],
+    [
+     0.48,
+     0.617325,
+     0.107725
+    ],
+    [
+     0.48,
+     0.617325,
+     0.144738
+    ],
+    [
+     0.48,
+     0.617325,
+     0.18175
+    ],
+    [
+     0.48,
+     0.617325,
+     0.218763
+    ],
+    [
+     0.48,
+     0.617325,
+     0.255775
+    ],
+    [
+     0.48,
+     0.63465,
+     0.107725
+    ],
+    [
+     0.48,
+     0.63465,
+     0.144738
+    ],
+    [
+     0.48,
+     0.63465,
+     0.18175
+    ],
+    [
+     0.48,
+     0.63465,
+     0.218763
+    ],
+    [
+     0.48,
+     0.63465,
+     0.255775
+    ],
+    [
+     0.51555,
+     0.56535,
+     0.107725
+    ],
+    [
+     0.51555,
+     0.56535,
+     0.144738
+    ],
+    [
+     0.51555,
+     0.56535,
+     0.18175
+    ],
+    [
+     0.51555,
+     0.56535,
+     0.218763
+    ],
+    [
+     0.51555,
+     0.56535,
+     0.255775
+    ],
+    [
+     0.51555,
+     0.582675,
+     0.107725
+    ],
+    [
+     0.51555,
+     0.582675,
+     0.144738
+    ],
+    [
+     0.51555,
+     0.582675,
+     0.18175
+    ],
+    [
+     0.51555,
+     0.582675,
+     0.218763
+    ],
+    [
+     0.51555,
+     0.582675,
+     0.255775
+    ],
+    [
+     0.51555,
+     0.6,
+     0.107725
+    ],
+    [
+     0.51555,
+     0.6,
+     0.144738
+    ],
+    [
+     0.51555,
+     0.6,
+     0.18175
+    ],
+    [
+     0.51555,
+     0.6,
+     0.218763
+    ],
+    [
+     0.51555,
+     0.6,
+     0.255775
+    ],
+    [
+     0.51555,
+     0.617325,
+     0.107725
+    ],
+    [
+     0.51555,
+     0.617325,
+     0.144738
+    ],
+    [
+     0.51555,
+     0.617325,
+     0.18175
+    ],
+    [
+     0.51555,
+     0.617325,
+     0.218763
+    ],
+    [
+     0.51555,
+     0.617325,
+     0.255775
+    ],
+    [
+     0.51555,
+     0.63465,
+     0.107725
+    ],
+    [
+     0.51555,
+     0.63465,
+     0.144738
+    ],
+    [
+     0.51555,
+     0.63465,
+     0.18175
+    ],
+    [
+     0.51555,
+     0.63465,
+     0.218763
+    ],
+    [
+     0.51555,
+     0.63465,
+     0.255775
+    ],
+    [
+     0.5511,
+     0.56535,
+     0.107725
+    ],
+    [
+     0.5511,
+     0.56535,
+     0.144738
+    ],
+    [
+     0.5511,
+     0.56535,
+     0.18175
+    ],
+    [
+     0.5511,
+     0.56535,
+     0.218763
+    ],
+    [
+     0.5511,
+     0.56535,
+     0.255775
+    ],
+    [
+     0.5511,
+     0.582675,
+     0.107725
+    ],
+    [
+     0.5511,
+     0.582675,
+     0.144738
+    ],
+    [
+     0.5511,
+     0.582675,
+     0.18175
+    ],
+    [
+     0.5511,
+     0.582675,
+     0.218763
+    ],
+    [
+     0.5511,
+     0.582675,
+     0.255775
+    ],
+    [
+     0.5511,
+     0.6,
+     0.107725
+    ],
+    [
+     0.5511,
+     0.6,
+     0.144738
+    ],
+    [
+     0.5511,
+     0.6,
+     0.18175
+    ],
+    [
+     0.5511,
+     0.6,
+     0.218763
+    ],
+    [
+     0.5511,
+     0.6,
+     0.255775
+    ],
+    [
+     0.5511,
+     0.617325,
+     0.107725
+    ],
+    [
+     0.5511,
+     0.617325,
+     0.144738
+    ],
+    [
+     0.5511,
+     0.617325,
+     0.18175
+    ],
+    [
+     0.5511,
+     0.617325,
+     0.218763
+    ],
+    [
+     0.5511,
+     0.617325,
+     0.255775
+    ],
+    [
+     0.5511,
+     0.63465,
+     0.107725
+    ],
+    [
+     0.5511,
+     0.63465,
+     0.144738
+    ],
+    [
+     0.5511,
+     0.63465,
+     0.18175
+    ],
+    [
+     0.5511,
+     0.63465,
+     0.218763
+    ],
+    [
+     0.5511,
+     0.63465,
+     0.255775
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "S04 cap room (chuck)",
+   "kind": "void",
+   "body": "chuck",
+   "probes": 125,
+   "pieces_checked": 122,
+   "basis": "seat S04 (tools/seats.json): the 27 mm cap, 13 mm high, held in the cap jaws with its bottom centre at (180, 600, 186) mm (probe radius 12 mm leaves the jaw liners that touch it)",
+   "points_m": [
+    [
+     0.18,
+     0.6,
+     0.1871
+    ],
+    [
+     0.18,
+     0.6,
+     0.1898
+    ],
+    [
+     0.18,
+     0.6,
+     0.1925
+    ],
+    [
+     0.18,
+     0.6,
+     0.1952
+    ],
+    [
+     0.18,
+     0.6,
+     0.1979
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1871
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1898
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1925
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1952
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1979
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1871
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1898
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1925
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1952
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1979
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1871
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1898
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1925
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1952
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1979
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1979
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1871
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1898
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1925
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1952
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1979
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1871
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1898
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1925
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1952
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1979
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1871
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1898
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1925
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1952
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1979
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1871
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1898
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1925
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1952
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1979
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1871
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1898
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1925
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1952
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1979
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1979
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1871
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1898
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1925
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1952
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1979
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1871
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1898
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1925
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1952
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1979
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1871
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1898
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1925
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1952
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1979
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1871
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1898
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1925
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1952
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1979
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1871
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1898
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1925
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1952
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1979
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1979
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1871
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1898
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1925
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1952
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1979
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1871
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1898
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1925
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1952
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1979
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1871
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1898
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1925
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1952
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1979
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1871
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1898
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1925
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1952
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1979
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1871
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1898
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1925
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1952
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1979
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1979
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1871
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1898
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1925
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1952
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1979
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1871
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1898
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1925
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1952
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1979
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "S04 cap room (cap_jaw_1)",
+   "kind": "void",
+   "body": "cap_jaw_1",
+   "probes": 125,
+   "pieces_checked": 16,
+   "basis": "seat S04 (tools/seats.json): the 27 mm cap, 13 mm high, held in the cap jaws with its bottom centre at (180, 600, 186) mm (probe radius 12 mm leaves the jaw liners that touch it)",
+   "points_m": [
+    [
+     0.18,
+     0.6,
+     0.1871
+    ],
+    [
+     0.18,
+     0.6,
+     0.1898
+    ],
+    [
+     0.18,
+     0.6,
+     0.1925
+    ],
+    [
+     0.18,
+     0.6,
+     0.1952
+    ],
+    [
+     0.18,
+     0.6,
+     0.1979
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1871
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1898
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1925
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1952
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1979
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1871
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1898
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1925
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1952
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1979
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1871
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1898
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1925
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1952
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1979
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1979
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1871
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1898
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1925
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1952
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1979
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1871
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1898
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1925
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1952
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1979
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1871
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1898
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1925
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1952
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1979
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1871
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1898
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1925
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1952
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1979
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1871
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1898
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1925
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1952
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1979
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1979
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1871
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1898
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1925
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1952
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1979
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1871
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1898
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1925
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1952
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1979
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1871
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1898
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1925
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1952
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1979
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1871
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1898
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1925
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1952
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1979
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1871
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1898
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1925
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1952
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1979
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1979
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1871
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1898
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1925
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1952
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1979
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1871
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1898
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1925
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1952
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1979
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1871
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1898
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1925
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1952
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1979
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1871
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1898
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1925
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1952
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1979
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1871
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1898
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1925
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1952
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1979
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1979
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1871
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1898
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1925
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1952
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1979
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1871
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1898
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1925
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1952
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1979
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "S04 cap room (cap_jaw_2)",
+   "kind": "void",
+   "body": "cap_jaw_2",
+   "probes": 125,
+   "pieces_checked": 16,
+   "basis": "seat S04 (tools/seats.json): the 27 mm cap, 13 mm high, held in the cap jaws with its bottom centre at (180, 600, 186) mm (probe radius 12 mm leaves the jaw liners that touch it)",
+   "points_m": [
+    [
+     0.18,
+     0.6,
+     0.1871
+    ],
+    [
+     0.18,
+     0.6,
+     0.1898
+    ],
+    [
+     0.18,
+     0.6,
+     0.1925
+    ],
+    [
+     0.18,
+     0.6,
+     0.1952
+    ],
+    [
+     0.18,
+     0.6,
+     0.1979
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1871
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1898
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1925
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1952
+    ],
+    [
+     0.18,
+     0.5946,
+     0.1979
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1871
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1898
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1925
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1952
+    ],
+    [
+     0.1827,
+     0.595323,
+     0.1979
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1871
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1898
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1925
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1952
+    ],
+    [
+     0.184677,
+     0.5973,
+     0.1979
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1854,
+     0.6,
+     0.1979
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1871
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1898
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1925
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1952
+    ],
+    [
+     0.184677,
+     0.6027,
+     0.1979
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1871
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1898
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1925
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1952
+    ],
+    [
+     0.1827,
+     0.604677,
+     0.1979
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1871
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1898
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1925
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1952
+    ],
+    [
+     0.18,
+     0.6054,
+     0.1979
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1871
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1898
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1925
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1952
+    ],
+    [
+     0.1773,
+     0.604677,
+     0.1979
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1871
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1898
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1925
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1952
+    ],
+    [
+     0.175323,
+     0.6027,
+     0.1979
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1746,
+     0.6,
+     0.1979
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1871
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1898
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1925
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1952
+    ],
+    [
+     0.175323,
+     0.5973,
+     0.1979
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1871
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1898
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1925
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1952
+    ],
+    [
+     0.1773,
+     0.595323,
+     0.1979
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1871
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1898
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1925
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1952
+    ],
+    [
+     0.18,
+     0.5892,
+     0.1979
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1871
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1898
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1925
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1952
+    ],
+    [
+     0.1854,
+     0.590647,
+     0.1979
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1871
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1898
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1925
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1952
+    ],
+    [
+     0.189353,
+     0.5946,
+     0.1979
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1908,
+     0.6,
+     0.1979
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1871
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1898
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1925
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1952
+    ],
+    [
+     0.189353,
+     0.6054,
+     0.1979
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1871
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1898
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1925
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1952
+    ],
+    [
+     0.1854,
+     0.609353,
+     0.1979
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1871
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1898
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1925
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1952
+    ],
+    [
+     0.18,
+     0.6108,
+     0.1979
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1871
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1898
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1925
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1952
+    ],
+    [
+     0.1746,
+     0.609353,
+     0.1979
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1871
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1898
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1925
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1952
+    ],
+    [
+     0.170647,
+     0.6054,
+     0.1979
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1871
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1898
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1925
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1952
+    ],
+    [
+     0.1692,
+     0.6,
+     0.1979
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1871
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1898
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1925
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1952
+    ],
+    [
+     0.170647,
+     0.5946,
+     0.1979
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1871
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1898
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1925
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1952
+    ],
+    [
+     0.1746,
+     0.590647,
+     0.1979
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  }
+ ],
+ "seats": [
+  {
+   "id": "S03",
+   "item": "I01",
+   "riders": [
+    "I02"
+   ],
+   "at_m": [
+    0.48,
+    0.6,
+    0.035
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [],
+   "touching": [
+    "base"
+   ],
+   "body": "base",
+   "depth_m": 0.0,
+   "passed": true
+  },
+  {
+   "id": "S04",
+   "item": "I02",
+   "riders": [],
+   "at_m": [
+    0.18,
+    0.6,
+    0.186
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "cap_jaw_1",
+     "pieces": 4,
+     "pieces_left": 10,
+     "volume_m3": 7.3535413e-08,
+     "depth_m": 0.000162394,
+     "margin_m": 0.0001
+    },
+    {
+     "body": "cap_jaw_2",
+     "pieces": 4,
+     "pieces_left": 10,
+     "volume_m3": 7.3528512e-08,
+     "depth_m": 0.000162097,
+     "margin_m": 0.0001
+    }
+   ],
+   "touching": [],
+   "body": "cap_jaw_1",
+   "depth_m": -0.000100023,
+   "passed": true
+  }
+ ],
+ "pending": [
+  "joint syringe_stroke: effort unknown, written as effort 0"
+ ],
+ "assumptions": [
+  "density 2700.0 kg/m^3 (aluminium) for parts without a mass, a material or a density of their own (in base)",
+  "contact and joint friction and restitution are simulator defaults (not asked)",
+  "seats S04: 8 collision pieces reached up to 0.16 mm into the place of an item that stands there (convex pieces bridge the drawn shape); they are cut back to 0.1 mm from the item, so the collision shape there is not the convex decomposition (seats in report.json)",
+  "1 moving joint without a known effort (syringe_stroke): URDF effort 0, not hardware data",
+  "1 moving joint without a known acceleration (syringe_stroke): no acceleration limit, a played motion reaches full speed at once (not hardware data)"
+ ],
+ "issues": [
+  "occ:0:1:1:1/0:1:1:1:54: 4 faces have no triangulation",
+  "occ:0:1:1:1/0:1:1:1:89: 2 faces have no triangulation",
+  "occ:0:1:1:1/0:1:1:1:9: 4 faces have no triangulation",
+  "occ:0:1:1:1/0:1:1:1:92: no valid closed volume: mass cannot be computed from this part",
+  "body base: 1 leaves have no closed volume; their mass is not counted (set defaults.open_shell_mass='estimate' or give the body mass_kg)"
+ ],
+ "issue_count": 5,
+ "questions": [
+  {
+   "id": "joints[syringe_stroke].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/7/limits",
+   "kind": "numbers",
+   "question": "If joint 'syringe_stroke' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     null,
+     0.012
+    ],
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "syringe_plunger",
+    "axis": [
+     0,
+     0,
+     -1
+    ],
+    "origin_m": [
+     0.17,
+     0.348,
+     0.17
+    ]
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "syringe_stroke",
+   "asked_by": "mcp"
+  },
+  {
+   "id": "joints[syringe_stroke].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/7/limits",
+   "kind": "number",
+   "question": "If joint 'syringe_stroke' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "syringe_plunger",
+    "axis": [
+     0,
+     0,
+     -1
+    ],
+    "origin_m": [
+     0.17,
+     0.348,
+     0.17
+    ]
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "syringe_stroke",
+   "asked_by": "mcp"
+  },
+  {
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "part": "dynamics",
+   "path": "/defaults/density_kg_m3",
+   "kind": "number",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "unit": "kg/m^3",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "bodies": [
+     "base"
+    ]
+   },
+   "why": "Masses and inertias are volume x density; without an answer 2700 kg/m^3 (aluminium) is assumed.",
+   "target": null,
+   "asked_by": "mcp"
+  }
+ ],
+ "stability": {
+  "broken": {},
+  "floating": [],
+  "unsupported": {},
+  "checked": [
+   "broken",
+   "floating"
+  ],
+  "up_axis": "+Z"
+ },
+ "contract": {
+  "bodies": 9,
+  "joints": 8,
+  "spaces": 8,
+  "leaves_in_bodies": 117,
+  "default_body_leaves": 49,
+  "excluded": 0,
+  "unassigned": 0,
+  "unusable": 0,
+  "unmatched_identifiers": 0,
+  "status_counts": {
+   "inferred": 16
+  },
+  "evidence_counts": {
+   "document": 26,
+   "design": 36
+  },
+  "up_axis": "+Z",
+  "pending": [],
+  "confirmed": false,
+  "history": {
+   "versions": 0,
+   "log_entries": 0,
+   "questions": 0,
+   "agent_versions": 0,
+   "human_versions": 0,
+   "human_changed_paths": 0,
+   "last_actor": null,
+   "question_list": []
+  }
+ },
+ "tessellation": {
+  "linear_deflection_m": 0.0002,
+  "relative_deflection": 0.002,
+  "angular_deflection_rad": 0.35
+ },
+ "convex_decomposition": {
+  "tool": "CoACD (Wei et al., SIGGRAPH 2022)",
+  "version": "1.0.14",
+  "parameters": {
+   "threshold": 0.05,
+   "max_convex_hull": -1,
+   "preprocess_mode": "auto",
+   "preprocess_resolution": 50,
+   "resolution": 2000,
+   "mcts_nodes": 20,
+   "mcts_iterations": 150,
+   "mcts_max_depth": 3,
+   "pca": false,
+   "merge": true,
+   "decimate": false,
+   "max_ch_vertex": 256,
+   "extrude": false,
+   "extrude_margin": 0.01,
+   "apx_mode": "ch",
+   "seed": 0,
+   "real_metric": false
+  },
+  "timeout_s": 1800.0,
+  "workers": 3,
+  "part_definitions": 79,
+  "solids": 80,
+  "fallbacks": 0,
+  "seconds": 0.0,
+  "cpu_seconds": 0,
+  "wall_seconds": 0.0,
+  "cached": 80,
+  "cache_dir": "<LOCALAPPDATA>\\cadtwin\\coacd",
+  "per_solid": [
+   {
+    "part_id": "part:0:1:1:11",
+    "solid": 1,
+    "triangles": 32,
+    "pieces": 7,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:12",
+    "solid": 1,
+    "triangles": 1180,
+    "pieces": 19,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:13",
+    "solid": 1,
+    "triangles": 224,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:14",
+    "solid": 1,
+    "triangles": 20,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:15",
+    "solid": 1,
+    "triangles": 20,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:16",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:17",
+    "solid": 1,
+    "triangles": 44,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:18",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:19",
+    "solid": 1,
+    "triangles": 36,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:2",
+    "solid": 1,
+    "triangles": 4924,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:20",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:21",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:22",
+    "solid": 1,
+    "triangles": 1652,
+    "pieces": 21,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:23",
+    "solid": 1,
+    "triangles": 8,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:24",
+    "solid": 1,
+    "triangles": 8,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:25",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:26",
+    "solid": 1,
+    "triangles": 300,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:26",
+    "solid": 2,
+    "triangles": 156,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:27",
+    "solid": 1,
+    "triangles": 3432,
+    "pieces": 112,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:28",
+    "solid": 1,
+    "triangles": 432,
+    "pieces": 33,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:29",
+    "solid": 1,
+    "triangles": 432,
+    "pieces": 34,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:3",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:33",
+    "solid": 1,
+    "triangles": 284,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:34",
+    "solid": 1,
+    "triangles": 284,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:35",
+    "solid": 1,
+    "triangles": 2558,
+    "pieces": 38,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:36",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 12,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:37",
+    "solid": 1,
+    "triangles": 400,
+    "pieces": 16,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:38",
+    "solid": 1,
+    "triangles": 400,
+    "pieces": 14,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:39",
+    "solid": 1,
+    "triangles": 284,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:4",
+    "solid": 1,
+    "triangles": 68,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:40",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 9,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:41",
+    "solid": 1,
+    "triangles": 284,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:42",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 9,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:43",
+    "solid": 1,
+    "triangles": 688,
+    "pieces": 13,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:44",
+    "solid": 1,
+    "triangles": 32,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:45",
+    "solid": 1,
+    "triangles": 284,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:46",
+    "solid": 1,
+    "triangles": 284,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:47",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:48",
+    "solid": 1,
+    "triangles": 62,
+    "pieces": 5,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:49",
+    "solid": 1,
+    "triangles": 80,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:5",
+    "solid": 1,
+    "triangles": 1344,
+    "pieces": 29,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:50",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:51",
+    "solid": 1,
+    "triangles": 62,
+    "pieces": 5,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:52",
+    "solid": 1,
+    "triangles": 80,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:53",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:54",
+    "solid": 1,
+    "triangles": 576,
+    "pieces": 12,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:56",
+    "solid": 1,
+    "triangles": 1196,
+    "pieces": 23,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:57",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:58",
+    "solid": 1,
+    "triangles": 284,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:59",
+    "solid": 1,
+    "triangles": 284,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:6",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:60",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:61",
+    "solid": 1,
+    "triangles": 52,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:62",
+    "solid": 1,
+    "triangles": 20,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:63",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:64",
+    "solid": 1,
+    "triangles": 52,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:65",
+    "solid": 1,
+    "triangles": 20,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:66",
+    "solid": 1,
+    "triangles": 44,
+    "pieces": 6,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:67",
+    "solid": 1,
+    "triangles": 20,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:68",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:69",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:7",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:70",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:71",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:72",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 5,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:73",
+    "solid": 1,
+    "triangles": 44,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:74",
+    "solid": 1,
+    "triangles": 444,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:75",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:76",
+    "solid": 1,
+    "triangles": 428,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:77",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:78",
+    "solid": 1,
+    "triangles": 1208,
+    "pieces": 5,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:79",
+    "solid": 1,
+    "triangles": 604,
+    "pieces": 8,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:8",
+    "solid": 1,
+    "triangles": 44,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:80",
+    "solid": 1,
+    "triangles": 752,
+    "pieces": 29,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:81",
+    "solid": 1,
+    "triangles": 872,
+    "pieces": 31,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:82",
+    "solid": 1,
+    "triangles": 752,
+    "pieces": 36,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:83",
+    "solid": 1,
+    "triangles": 872,
+    "pieces": 32,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:84",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:85",
+    "solid": 1,
+    "triangles": 76,
+    "pieces": 11,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:9",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   }
+  ]
+ },
+ "build_seconds": 9.187,
+ "provenance": {
+  "code": {
+   "cadtwin": "0.1.0",
+   "git_commit": "aafd9070bec3d10a092db60466a4dda0f9b8bce5",
+   "git_commit_date": "2026-11-18T03:58:32+09:00",
+   "git_dirty": false
+  },
+  "created_at": "2026-11-18T09:22:40+09:00",
+  "python": "3.12.7",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "packages": {
+   "fastmcp": "2.14.5",
+   "numpy": "2.5.3",
+   "scipy": "1.18.1",
+   "cadquery-ocp": "7.9.3.1.1",
+   "trimesh": "5.1.0",
+   "rtree": "1.4.1",
+   "coacd": "1.0.14",
+   "matplotlib": "3.11.2"
+  },
+  "inputs": {
+   "inventory": {
+    "path": "<runs>/main\\modules\\M03_capping_filling_station\\opus\\work\\inventory\\inventory.json",
+    "sha256": "f1f2a6aa680de9f53d863b8ea810e028f12e43e925e042c4755a28eee603fb50"
+   },
+   "contract": {
+    "path": "<runs>/main\\modules\\M03_capping_filling_station\\opus\\work\\review_build_2\\contract_used.json",
+    "sha256": "97b15953b0e63f7fd9a2eed78cf6ef3df02b0abb1c398a135d72f3a9a47bfefb"
+   },
+   "seats": {
+    "path": "<runs>/main\\modules\\M03_capping_filling_station\\opus\\tools\\seats.json",
+    "sha256": "36f5e258a11e9627a276cb8088a6cee4f418ed8765851fef2fed2840f50f452e"
+   }
+  }
+ }
+}

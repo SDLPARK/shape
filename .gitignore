@@ -20,3 +20,7 @@ flow/PAUSE.json
 
 # robots: the makers' files are fetched, not kept in the repository (ROBOTS.md and robot.json are)
 robots/*/*/
+
+# projects made with New stay local; only the example is kept
+projects/*
+!projects/example/

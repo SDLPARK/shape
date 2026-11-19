@@ -1,9 +1,10 @@
-r"""SDLForge UI: a local web page over project folders. Standard library only.
+r"""SDLForma UI: a local web page over project folders. Standard library only.
 
-    python ui\app.py --projects <folder that holds project folders>
+    3_sim\.venv\Scripts\python.exe ui\app.py --projects <folder that holds project folders>
 
 The page reads a project's project.json and the files it names, and starts the flow's commands
 (python flow\run.py new <project> ..., and <project> concept | cad | sim | system | isaac). It imports nothing from the flow.
+The commands run with the interpreter that runs this file (or --python), so it has to be the one of the flow's environment.
 """
 from __future__ import annotations
 
@@ -60,6 +61,27 @@ class Config:
 
 
 CFG = Config()
+# run by the flow's interpreter: can the interpreter the flow hands to its tool server import that server?
+PROBE = """import os, subprocess, sys
+sys.path.insert(0, sys.argv[1])
+import paths
+py, src = paths.CFG["python"], paths.CFG["code"] / "src"
+r = subprocess.run([str(py), "-c", "import cadtwin.rigid.server"], capture_output=True, text=True, errors="replace",
+                   env=dict(os.environ, PYTHONPATH=str(src)))
+if r.returncode:
+    sys.exit(f"{py}: {(r.stderr.strip().splitlines() or ['cannot import cadtwin.rigid.server'])[-1]}")
+"""
+
+
+def tool_server_fault() -> str:
+    """Why every agent session would stop at once: the flow's tool server does not start ("" when it does)."""
+    if not (CFG.runner.parent / "paths.py").is_file():  # another runner: what it starts is not known
+        return ""
+    try:
+        r = subprocess.run([CFG.python, "-c", PROBE, str(CFG.runner.parent)], capture_output=True, timeout=180, **POPEN)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"{CFG.python}: {e}"
+    return "" if r.returncode == 0 else (r.stderr.strip().splitlines() or [f"{CFG.python}: the check did not run"])[-1]
 
 
 class Job:
@@ -164,6 +186,27 @@ def list_projects() -> list[dict]:
             row["error"] = str(e)
         out.append(row)
     return out
+
+
+def remove_project(root: Path) -> str:
+    r"""Delete: the folder moves to _deleted\<name>_<time> in the projects folder and nothing is erased. The directory
+    links in it (the CAD library) are taken off, so that erasing the moved folder later cannot reach what they point to."""
+    dest = CFG.projects / "_deleted" / f"{root.name}_{datetime.now():%Y%m%d_%H%M%S}"
+    dest.parent.mkdir(exist_ok=True)
+    os.rename(root, dest)
+    stack = [dest]
+    while stack:
+        try:
+            with os.scandir(stack.pop()) as entries:
+                for e in entries:
+                    if e.is_junction() or e.is_symlink():
+                        if e.is_dir():
+                            os.unlink(e.path)
+                    elif e.is_dir():
+                        stack.append(e.path)
+        except OSError:
+            pass
+    return str(dest)
 
 
 def new_project(data: dict) -> dict:
@@ -306,7 +349,7 @@ def write_answers(root: Path, files: dict) -> dict:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "sdlforge-ui"
+    server_version = "sdlforma-ui"
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt: str, *args) -> None:  # quiet
@@ -376,7 +419,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(path)
         if parts == ["api", "projects"]:
             return self.json({"projects": list_projects(), "root": str(CFG.projects), "job": JOB.state(),
-                              "flow": CFG.runner.is_file() or CFG.read_only})
+                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by)})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
         if len(parts) == 3 and parts[:2] == ["api", "p"]:
@@ -403,6 +446,19 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and parts == ["api", "stop"]:
             JOB.stop()
             return self.json(JOB.state())
+        if method == "DELETE" and len(parts) == 3 and parts[:2] == ["api", "p"]:  # another project's command keeps running
+            root, job = project_dir(parts[2]), JOB.state()
+            if CFG.by:
+                return self.fail(403, "only the person deletes a project")
+            if not (root / "project.json").is_file():
+                return self.fail(404, "no such project")
+            fresh_status(root)
+            if (job["running"] and job.get("project") == root.name) or read_json(root / "project.json").get("running"):
+                return self.fail(409, "a command is running in this project")
+            try:
+                return self.json({"moved": remove_project(root)})
+            except PermissionError:
+                return self.fail(409, "a file of this project is open in another program: close it and try again")
         if len(parts) != 4 or parts[:2] != ["api", "p"]:
             return self.fail(404, "not found")
         root, what = project_dir(parts[2]), parts[3]
@@ -479,13 +535,18 @@ def main() -> None:
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args()
     CFG.projects, CFG.runner, CFG.python, CFG.assets = a.projects.resolve(), a.runner.resolve(), a.python, a.assets.resolve()
-    CFG.incoming, CFG.read_only, CFG.lane = Path(tempfile.mkdtemp(prefix="sdlforge_ui_")), a.read_only, a.lane
+    fault = "" if a.read_only else tool_server_fault()
+    if fault:
+        sys.exit(f"Not started: the flow's tool server does not start, so every stage would fail at once.\n  {fault}\n"
+                 "Start the page with the interpreter of the environment the flow is installed in "
+                 r"(3_sim\.venv\Scripts\python.exe ui\app.py ...), name that interpreter with --python, or add --read-only to look only.")
+    CFG.incoming, CFG.read_only, CFG.lane = Path(tempfile.mkdtemp(prefix="sdlforma_ui_")), a.read_only, a.lane
     CFG.by = a.by
     if not (CFG.assets / "three.min.js").is_file():
         print(f"three.min.js not found in {CFG.assets}: name its folder with --assets (the 3D views need it)")
     server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}/"
-    print(f"SDLForge UI {url}\nprojects    {CFG.projects}\nflow        {CFG.runner}", flush=True)
+    print(f"SDLForma UI {url}\nprojects    {CFG.projects}\nflow        {CFG.runner}", flush=True)
     if not a.no_browser:
         threading.Timer(0.4, webbrowser.open, args=(url,)).start()
     try:

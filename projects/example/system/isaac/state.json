@@ -1,0 +1,9 @@
+{
+ "time": "2026-11-19T03:41:31+09:00",
+ "from": {
+  "system": "c35ad616abe7"
+ },
+ "answer": "yes",
+ "status": "failed",
+ "note": "90 ran, 12 skipped, 8 failed"
+}

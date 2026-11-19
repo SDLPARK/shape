@@ -1,11 +1,11 @@
-/* SDLForge UI: the requirement record, shared by the Concept, CAD and System views.
+/* SDLForma UI: the requirement record, shared by the Concept, CAD and System views.
  * A requirement is one row of the design (what it says, where it comes from, why, how it is verified), one row of
  * project.json `requirements` (where it is in the CAD, whether it is shown to be met, whether that must be judged again) and
  * one row of the verification file (the links part by part, the result with its evidence and the versions it was judged on).
  * Where it is in the CAD and whether it is met are two things: a linked requirement has not passed. */
 (function () {
   "use strict";
-  const U = window.SDLFORGE_UI, A = U.app, h = A.h, S = A.S;
+  const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S;
   // where a requirement is in the CAD
   const LINK = { linked: ["Linked", "every thing its modules need for it is carried by parts of their CAD"],
     partly_linked: ["Partly linked", "some of what its modules need for it is carried by parts of their CAD, some is not yet"],

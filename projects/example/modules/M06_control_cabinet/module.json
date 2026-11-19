@@ -1,0 +1,69 @@
+{
+ "create_from": "text",
+ "extra_rounds": false,
+ "envelope_mm": [
+  220.0,
+  340.0,
+  600.0,
+  1370.0,
+  200.0
+ ],
+ "seats": [],
+ "static": true,
+ "web": true,
+ "question_cap": 0,
+ "motions": [],
+ "handovers": [],
+ "operations": [],
+ "repeats": [],
+ "clearance_mm": 5.0,
+ "components": [
+  "C01",
+  "C02",
+  "C03",
+  "C04",
+  "C05",
+  "C06",
+  "C07",
+  "C08",
+  "C09"
+ ],
+ "components_from_asset": [],
+ "safety": [
+  {
+   "id": "M06-N1",
+   "text": "The emergency stop is at the front right, reachable from the front (R33)."
+  },
+  {
+   "id": "M06-N2",
+   "text": "Electrical parts are enclosed and stand 0.75 m from the open vial in M03 (R29, R31)."
+  },
+  {
+   "id": "M06-N3",
+   "text": "Loading and unloading only in the stopped state; the cabinet shows it with a lamp (R34)."
+  }
+ ],
+ "unknowns": [],
+ "ways": [],
+ "connections": [
+  "W01",
+  "W02",
+  "W03",
+  "W04",
+  "W05",
+  "W06",
+  "W07",
+  "W08",
+  "W09",
+  "W10",
+  "W11",
+  "W12",
+  "W18",
+  "W13",
+  "W14",
+  "W15",
+  "W16",
+  "W17"
+ ],
+ "asset": null
+}

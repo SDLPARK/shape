@@ -1,11 +1,11 @@
-/* SDLForge UI: the chart of candidates of the concept (design.json: functions, combinations, selection, morph).
+/* SDLForma UI: the chart of candidates of the concept (design.json: functions, combinations, selection, morph).
  * For each function the workflow needs, the candidates that were looked at and how each stands; the combinations that were
  * examined and the one that is recommended, with a short reason; what is left to confirm. The grounds open on a click.
  * The person can take another combination or other candidates: that is one command (concept --select), which starts a
  * design session. Nothing here is scored or ranked. */
 (function () {
   "use strict";
-  const U = window.SDLFORGE_UI, A = U.app, h = A.h, S = A.S;
+  const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S;
   // how a candidate stands (screen.status), and a combination (state.status): the word shown, and what it means
   const STANDS = { kept: ["Stands", "Nothing speaks against it."], open: ["Not decided", "Something is missing to decide it."],
     needs_person: ["Needs your agreement", "It changes the way the request writes a step: only the person can allow that."],

@@ -119,7 +119,7 @@
    "path": "usd/Isaac/Robots/Ufactory/xarm6, usd/Isaac/Robots/Ufactory/xarm_gripper",
    "fetched": "2026-11-05T00:30:05",
    "license": "NVIDIA 3D Content Sharing Agreement (Isaac Sim asset page)",
-   "copied_from": "the authors' Isaac Sim 6.1 validation assets (UFACTORY xArm 6 and gripper USD), copied 2026-11-15",
+   "copied_from": "Paper_Dataset/Figure_4/isaac_validation/arm_261104/isaac_assets_61 (its manifest.json and README.md section 2-1), copied 2026-11-15",
    "files": [
     {
      "file": "usd/Isaac/Robots/Ufactory/xarm6/configuration/xarm6_base.usd",

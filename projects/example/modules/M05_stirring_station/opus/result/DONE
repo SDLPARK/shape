@@ -1,0 +1,66 @@
+{
+ "time": "2026-11-18T19:48:21+09:00",
+ "contract_sha256": "7843bf3747574e96c42601cdb9e7e669500fef6ef11d5c1db3695fd6482fa3e7",
+ "build": {
+  "label": "final result",
+  "contract": "<runs>/main_rev_B\\modules\\M05_stirring_station\\opus\\work\\contract_final.json",
+  "contract_sha256": "7843bf3747574e96c42601cdb9e7e669500fef6ef11d5c1db3695fd6482fa3e7",
+  "output_dir": "<runs>/main_rev_B\\modules\\M05_stirring_station\\opus\\work\\final_build",
+  "wall_sec": 14.7,
+  "returncode": 0,
+  "ok": true,
+  "package_written": true,
+  "checks_failed": [],
+  "result": "{\"ok\": true}",
+  "stderr_tail": "",
+  "coacd_workers": "3",
+  "end": "2026-11-18T19:48:21+09:00",
+  "inventory": "<runs>/main_rev_B\\modules\\M05_stirring_station\\opus\\work\\inventory\\inventory.json",
+  "inventory_note": null,
+  "build_slot": 1
+ },
+ "cad": {
+  "base": "M05_stirring_station_revised.step",
+  "base_sha256": "552e404a1e7cc2bf24b751d924ed374281a7eb5aae88a311726e9d1529a4823a",
+  "revised": true,
+  "revised_log": true,
+  "inventory_sha256": "552e404a1e7cc2bf24b751d924ed374281a7eb5aae88a311726e9d1529a4823a",
+  "inventory_matches_base": true
+ },
+ "measurements": [
+  {
+   "round": "m1",
+   "time": "2026-11-18T19:47:59+09:00",
+   "table": "<runs>/main_rev_B\\modules\\M05_stirring_station\\opus\\logs\\set_20261118T194750.json",
+   "table_sha256": "654670bb455092433e5cd28e5e63d3d6f20f4b36bfaa3541418d178d2ad090ae",
+   "source": "values the record of the CAD changed in f1, accepted by claude_proxy",
+   "code": "<workspace>\\archive\\flow\\freeze_261117\\MAIN_wt\\3_sim",
+   "inventory": "<runs>/main_rev_B\\modules\\M05_stirring_station\\opus\\work\\inventory\\inventory.json",
+   "result_before": "result_before_m1",
+   "not_placed": [],
+   "left_out": [],
+   "asked": {
+    "kinematics": 0,
+    "dynamics": 2,
+    "by_rule": {
+     "motions": 1,
+     "density": 1
+    }
+   },
+   "filled": [
+    "motions"
+   ],
+   "not_filled": [
+    "defaults.density_kg_m3"
+   ],
+   "applied": {
+    "applied": 1,
+    "unknown": 0,
+    "skipped": 1,
+    "rejected": 0,
+    "conflict": 0
+   },
+   "contract_errors": []
+  }
+ ]
+}

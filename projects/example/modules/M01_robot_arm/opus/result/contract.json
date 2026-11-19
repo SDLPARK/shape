@@ -1,0 +1,135 @@
+{
+ "schema": "rigid_contract.v2",
+ "step_sha256": "9c54830d570c31b774927a057bb06e294464780884233f7bad598e4a41362ae3",
+ "up_axis": {
+  "axis": "+Z",
+  "status": "inferred",
+  "evidence": [
+   {
+    "kind": "design",
+    "text": "the axis the CAD was drawn with, round 0"
+   }
+  ]
+ },
+ "default_body": "base",
+ "bodies": [],
+ "excluded": [],
+ "joints": [],
+ "functional_spaces": [],
+ "collision": {
+  "default": "convex_hull_per_leaf",
+  "omit_select": [],
+  "omit_below_extent_m": null,
+  "max_hull_vertices": 64
+ },
+ "defaults": {
+  "density_kg_m3": null
+ },
+ "visual": {
+  "linear_deflection_m": 0.0002,
+  "relative_deflection": 0.002,
+  "angular_deflection_rad": 0.35
+ },
+ "budget": {
+  "max_collision_elements": null
+ },
+ "draft_notes": {
+  "leaf_occurrences": 18,
+  "structure": "assembly",
+  "top_level": [
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:1",
+    "name": "Base plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:2",
+    "name": "Bench clamp front left",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:3",
+    "name": "Bench clamp screw M8 front left",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:4",
+    "name": "Bench clamp front right",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:5",
+    "name": "Bench clamp screw M8 front right",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:6",
+    "name": "Bench clamp rear right",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:7",
+    "name": "Bench clamp screw M8 rear right",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:8",
+    "name": "Bench clamp rear left",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:9",
+    "name": "Bench clamp screw M8 rear left",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:10",
+    "name": "Arm base screw M5 1 (0 deg)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:11",
+    "name": "Arm base screw M5 2 (60 deg)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:12",
+    "name": "Arm base screw M5 3 (120 deg)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:13",
+    "name": "Arm base screw M5 4 (240 deg)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:14",
+    "name": "Arm base screw M5 5 (300 deg)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:15",
+    "name": "Arm locating pin 1 (round hole)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:16",
+    "name": "Arm locating pin 2 (slot)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:17",
+    "name": "Arm cable plug at the base connector",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:18",
+    "name": "Arm cable to M06 control box",
+    "leaves": 1
+   }
+  ],
+  "units": [
+   "millimetre"
+  ]
+ }
+}

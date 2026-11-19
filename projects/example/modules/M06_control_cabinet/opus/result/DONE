@@ -1,0 +1,30 @@
+{
+ "time": "2026-11-18T21:26:06+09:00",
+ "contract_sha256": "d4ecaeab63aaac7428e6a0fdb97f5b342d6abc0c42330779483e391fbc50201c",
+ "build": {
+  "label": "final result",
+  "contract": "<project>\\modules\\M06_control_cabinet\\opus\\work\\contract_final.json",
+  "contract_sha256": "d4ecaeab63aaac7428e6a0fdb97f5b342d6abc0c42330779483e391fbc50201c",
+  "output_dir": "<project>\\modules\\M06_control_cabinet\\opus\\work\\final_build",
+  "wall_sec": 8.2,
+  "returncode": 0,
+  "ok": true,
+  "package_written": true,
+  "checks_failed": [],
+  "result": "{\"ok\": true}",
+  "stderr_tail": "",
+  "coacd_workers": "3",
+  "end": "2026-11-18T21:26:06+09:00",
+  "inventory": "<project>\\modules\\M06_control_cabinet\\opus\\work\\inventory\\inventory.json",
+  "inventory_note": null,
+  "build_slot": 1
+ },
+ "cad": {
+  "base": "M06_control_cabinet_revised.step",
+  "base_sha256": "3d4920c49e016ac47c7384f6180bdbb1e1d81a97ce8e5278e9185ba8e1b23501",
+  "revised": true,
+  "revised_log": true,
+  "inventory_sha256": "3d4920c49e016ac47c7384f6180bdbb1e1d81a97ce8e5278e9185ba8e1b23501",
+  "inventory_matches_base": true
+ }
+}

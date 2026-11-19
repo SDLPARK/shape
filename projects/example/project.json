@@ -1,0 +1,1402 @@
+{
+ "schema": "cadtwin.project.v3",
+ "name": "main",
+ "model": "opus",
+ "entry": "workflow",
+ "created": "2026-11-18T04:00:28+09:00",
+ "goal": "build",
+ "web": true,
+ "updated": "2026-11-19T03:41:32+09:00",
+ "code": {
+  "commit": "aafd9070bec3d10a092db60466a4dda0f9b8bce5",
+  "tool_sha256": "c5d995b411cf49268b3824394e23f9c8ec42d9915db882b4dce55fb454184ccb"
+ },
+ "input": {
+  "workflow": "input/workflow.md",
+  "version": "57cbb984d280",
+  "files": []
+ },
+ "stages": {
+  "concept": {
+   "status": "done",
+   "design": "concept/design.json",
+   "system": "concept/system.md",
+   "log": "concept/logs/run.log",
+   "fetched": "concept/work/vendor/fetched.json",
+   "seconds": 2992.8,
+   "cost_usd": 21.1365,
+   "version": "4cd2366a6862",
+   "from": {
+    "input": "57cbb984d280"
+   },
+   "stale": false,
+   "verdict": {
+    "made": true,
+    "verified": false,
+    "checks": {
+     "pass": 92,
+     "fail": 0,
+     "unknown": 17
+    },
+    "open": [
+     "C22 (record, unknown): rests on the open value U01 (The powder (the request leaves it to the design).), needed for the doser's feed (flowability, bulk density), the dissolution time and the check of dissolution: taken as me",
+     "C23 (record, unknown): rests on the open value U01 (The powder (the request leaves it to the design).), needed for the doser's feed (flowability, bulk density), the dissolution time and the check of dissolution: taken as me",
+     "C24 (record, unknown): rests on the open value U01 (The powder (the request leaves it to the design).), needed for the doser's feed (flowability, bulk density), the dissolution time and the check of dissolution: taken as me",
+     "C25 (record, unknown): rests on the open value U02 (The cap and its liner, and the torque the arriving vials are closed with.), needed for the torque range of the capper and the closing torque: taken as 24-400 polypropylene",
+     "C26 (record, unknown): rests on the open value U02 (The cap and its liner, and the torque the arriving vials are closed with.), needed for the torque range of the capper and the closing torque: taken as 24-400 polypropylene",
+     "C27 (record, unknown): rests on the open value U02 (The cap and its liner, and the torque the arriving vials are closed with.), needed for the torque range of the capper and the closing torque: taken as 24-400 polypropylene",
+     "C28 (record, unknown): rests on the open value U03 (Vial and cap sizes the request does not give: neck finish, cap diameter and height, where the cap sits.), needed for the vial clamp, the cap jaws, the seat heights and the",
+     "C29 (record, unknown): rests on the open value U04 (Time to dissolve up to 1.50 g of the powder in 10.0 mL ethanol by orbital shaking of the capped vial.), needed for the time per round, the most rounds and the batch time: ",
+     "C30 (record, unknown): rests on the open value U04 (Time to dissolve up to 1.50 g of the powder in 10.0 mL ethanol by orbital shaking of the capped vial.), needed for the time per round, the most rounds and the batch time: ",
+     "C31 (record, unknown): rests on the open value U05 (Dosing accuracy of the doser for the chosen powder over 0.10 to 1.50 g.), needed for whether one dose meets R07 or a top-up round is needed: taken as within the R07 tolera",
+     "C32 (record, unknown): rests on the open value U06 (Powder left in the weighing vessel after the pour.), needed for whether the back-weighing correction stays small: taken as at most 2 mg for a free-flowing crystalline powd",
+     "C33 (record, unknown): rests on the open value U07 (Accuracy of the syringe pump with ethanol (its data sheet states it for water).), needed for whether 10.0 mL ±1 % is met without a gravimetric check per vial: taken as wit",
+     "C34 (record, unknown): rests on the open value U08 (Who provides the storage rack the vials arrive in, and its size.), needed for the storage module and the rack places the arm serves: taken as the system's own rack with 4 ",
+     "C35 (record, unknown): rests on the open value U09 (Time of one gravimetric dose of the chosen powder at 0.10 to 1.50 g.), needed for the batch time: taken as at most 90 s (Quantos 31 to 40 s for sodium nitrite at 0.2 to 1 ",
+     "C36 (selection, unknown): the recommended combination K01 (F01: F01-A, F02: F02-A, F03: F03-B, F04: F04-A, F05: F05-A, F06: F06-A, F07: F07-A, F08: F08-A, F09: F09-A, F10: F10-A, F11: F11-A) is not shown to be feasible: F03-B ",
+     "C87 (record, unknown): 9 rows set what the task needs against what the device gives; not shown (open, no value, or called a source without evidence): fine feed rate, dose time, R07",
+     "C88 (record, unknown): the device of M04 is not shown to meet it: needs ±1 % or ±2 mg, gives not shown before the test [open]"
+    ]
+   },
+   "selection": {
+    "recommended": "K01",
+    "picks": {
+     "F01": "F01-A",
+     "F02": "F02-A",
+     "F03": "F03-B",
+     "F04": "F04-A",
+     "F05": "F05-A",
+     "F06": "F06-A",
+     "F07": "F07-A",
+     "F08": "F08-A",
+     "F09": "F09-A",
+     "F10": "F10-A",
+     "F11": "F11-A"
+    },
+    "states": {
+     "feasible": 0,
+     "open": 4,
+     "needs_person": 1,
+     "infeasible": 0
+    },
+    "remaining": 24,
+    "chosen_by": "agent",
+    "asked": null,
+    "accepted": {
+     "by": "claude_proxy",
+     "time": "2026-11-18T21:36:57+09:00"
+    }
+   }
+  },
+  "cad": {
+   "status": "done",
+   "seconds": 15901.0,
+   "cost_usd": 79.7656,
+   "verdict": {
+    "made": true,
+    "verified": false,
+    "checks": {
+     "pass": 4,
+     "fail": 2,
+     "unknown": 1
+    },
+    "open": [
+     "M01: 1 made parts drawn simpler than they are built",
+     "M01: 6 cautions not looked at",
+     "M02: 2 cautions not looked at",
+     "M03: 5 cautions not looked at",
+     "M04: not checked: 1 motions the check could not look at",
+     "M04: 5 cautions not looked at",
+     "M04: 1 cautions that only the real device can settle",
+     "M05: 7 cautions not looked at",
+     "M06: 15 models drawn from a data sheet without the sizes taken from it",
+     "M06: 6 cautions not looked at"
+    ]
+   }
+  },
+  "sim": {
+   "status": "done",
+   "seconds": 753.3,
+   "cost_usd": 11.4024,
+   "verdict": {
+    "made": true,
+    "verified": false,
+    "checks": {
+     "pass": 6,
+     "fail": 0,
+     "unknown": 0
+    },
+    "open": [
+     "M01: 1 values no person confirmed (1 never asked)",
+     "M01: not run in Isaac Sim",
+     "M02: 4 values no person confirmed (2 kept, 2 unseen proposal)",
+     "M02: the answers were sent by claude_proxy in the person's place: no person looked at them",
+     "M02: not run in Isaac Sim",
+     "M03: 68 values no person confirmed (18 kept, 3 unknown, 47 unseen proposal)",
+     "M03: the answers were sent by claude_proxy in the person's place: no person looked at them",
+     "M03: not run in Isaac Sim",
+     "M04: 27 values no person confirmed (9 kept, 18 unseen proposal)",
+     "M04: the answers were sent by claude_proxy in the person's place: no person looked at them",
+     "M04: the CAD was fixed after this model was made (11 parts changed): 2 joints and 4 spaces sit on them and keep the numbers they had",
+     "M04: not run in Isaac Sim",
+     "M05: 16 values no person confirmed (1 assumed, 6 kept, 9 unseen proposal)",
+     "M05: the answers were sent by claude_proxy in the person's place: no person looked at them",
+     "M05: not run in Isaac Sim",
+     "M06: 1 values no person confirmed (1 never asked)",
+     "M06: not run in Isaac Sim"
+    ]
+   }
+  },
+  "system": {
+   "status": "done",
+   "scene": "system/scene.json",
+   "stale_why": [],
+   "workflow": "system/workflow.json",
+   "video": null,
+   "assets": "system/assets.zip",
+   "verification": "system/verification.json",
+   "version": "c35ad616abe7",
+   "from": {
+    "concept": "4cd2366a6862",
+    "cad": "71d4aaa3b769",
+    "sim": "4c4426d430dd",
+    "tools": "8ac54a8617a2"
+   },
+   "stale": false,
+   "scenarios": [],
+   "isaac": {
+    "status": "failed",
+    "video": null,
+    "report": "system/isaac/report.json",
+    "note": "90 ran, 12 skipped, 8 failed",
+    "version": "3d2263074c03",
+    "from": {
+     "system": "c35ad616abe7"
+    },
+    "stale": false
+   },
+   "verdict": {
+    "made": true,
+    "verified": false,
+    "checks": {
+     "pass": 137,
+     "fail": 1,
+     "unknown": 29
+    },
+    "open": [
+     "S29 (unknown): 3 of 4 motions looked at, each alone at several places of its range: the moving parts stay inside the module's envelope and meet no other part of it; not looked at: tapper",
+     "S66 (fail): M04 asks of M06 (connection W18): W18 ends at M04 on fuse terminal F1 (Phoenix UT 4-HESI, fuse 5 x 20 T 2 A, +24 V) and a 0 V terminal on a DIN rail at the front-right edge facing M06; the cable enter",
+     "S75 (unknown): row 3 (O03): cap_jaw_1 of M03 works on I02.1, which stands on I01.1, and comes within 0.0 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S76 (unknown): row 3 (O03): cap_jaw_2 of M03 works on I02.1, which stands on I01.1, and comes within 0.0 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S85 (unknown): row 11 (O11): cap_jaw_1 of M03 works on I02.1, which stands on I01.1, and comes within 0.0 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S86 (unknown): row 11 (O11): cap_jaw_2 of M03 works on I02.1, which stands on I01.1, and comes within 0.0 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S89 (unknown): row 13 (O13A): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S92 (unknown): row 16 (O14): 2 moves of M05 (orbit (u), orbit (v)); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S93 (unknown): row 17 (O15): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S98 (unknown): row 22 (O03): cap_jaw_1 of M03 works on I02.2, which stands on I01.2, and comes within 0.0 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S99 (unknown): row 22 (O03): cap_jaw_2 of M03 works on I02.2, which stands on I01.2, and comes within 0.0 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S108 (unknown): row 30 (O11): cap_jaw_1 of M03 works on I02.2, which stands on I01.2, and comes within 0.0 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S109 (unknown): row 30 (O11): cap_jaw_2 of M03 works on I02.2, which stands on I01.2, and comes within 0.0 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S112 (unknown): row 32 (O13A): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S115 (unknown): row 35 (O14): 2 moves of M05 (orbit (u), orbit (v)); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S116 (unknown): row 36 (O15): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S121 (unknown): row 41 (O03): cap_jaw_1 of M03 works on I02.3, which stands on I01.3, and comes within 0.0 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S122 (unknown): row 41 (O03): cap_jaw_2 of M03 works on I02.3, which stands on I01.3, and comes within 0.0 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S131 (unknown): row 49 (O11): cap_jaw_1 of M03 works on I02.3, which stands on I01.3, and comes within 0.0 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S132 (unknown): row 49 (O11): cap_jaw_2 of M03 works on I02.3, which stands on I01.3, and comes within 0.0 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S135 (unknown): row 51 (O13A): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S138 (unknown): row 54 (O14): 2 moves of M05 (orbit (u), orbit (v)); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S139 (unknown): row 55 (O15): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S144 (unknown): row 60 (O03): cap_jaw_1 of M03 works on I02.4, which stands on I01.4, and comes within 0.0 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S145 (unknown): row 60 (O03): cap_jaw_2 of M03 works on I02.4, which stands on I01.4, and comes within 0.0 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S154 (unknown): row 68 (O11): cap_jaw_1 of M03 works on I02.4, which stands on I01.4, and comes within 0.0 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S155 (unknown): row 68 (O11): cap_jaw_2 of M03 works on I02.4, which stands on I01.4, and comes within 0.0 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S158 (unknown): row 70 (O13A): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S161 (unknown): row 73 (O14): 2 moves of M05 (orbit (u), orbit (v)); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S162 (unknown): row 74 (O15): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "the motion was replayed from the joints; contact, force and timing were not run in Isaac Sim"
+    ]
+   },
+   "problems": {
+    "count": 4,
+    "fail": 4,
+    "back_to": [
+     "cad M01",
+     "cad M06",
+     "concept"
+    ],
+    "sent": {}
+   }
+  }
+ },
+ "modules": [
+  {
+   "id": "M01",
+   "name": "robot_arm",
+   "kind": "existing",
+   "needs_cad": true,
+   "role": "carrier",
+   "static": true,
+   "folder": "modules/M01_robot_arm",
+   "description": "modules/M01_robot_arm/text/description.txt",
+   "description_version": "16f79c65869c",
+   "state": "done",
+   "cad": {
+    "status": "done",
+    "step": "modules/M01_robot_arm/opus/M01_robot_arm_revised.step",
+    "bom": "modules/M01_robot_arm/opus/bom.csv",
+    "trace": "modules/M01_robot_arm/opus/work/trace.json",
+    "check": "modules/M01_robot_arm/opus/work/cad_check.json",
+    "parts": "modules/M01_robot_arm/opus/work/parts_data.js",
+    "fetched": "modules/M01_robot_arm/opus/work/vendor/fetched.json",
+    "review": "modules/M01_robot_arm/opus/round0/review/review.html",
+    "log": "modules/M01_robot_arm/opus/logs/run.log",
+    "seconds": 1067.6,
+    "cost_usd": 4.6001,
+    "cautions": {
+     "unreviewed": 6,
+     "resolved": 0,
+     "needs_check": 0
+    },
+    "criteria": {
+     "function": "pass",
+     "motion": "pass",
+     "layout": "pass",
+     "interfaces": "pass",
+     "drive": "pass",
+     "safety": "stated",
+     "access": "stated",
+     "simplification": "fail"
+    },
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 0,
+      "fail": 1,
+      "unknown": 0
+     },
+     "open": [
+      "1 made parts drawn simpler than they are built",
+      "6 cautions not looked at"
+     ]
+    },
+    "fix_log": null,
+    "version": "9c54830d570c",
+    "from": {
+     "concept": "16f79c65869c"
+    },
+    "stale": false,
+    "stopped": null,
+    "accepted": {
+     "by": "claude_proxy",
+     "time": "2026-11-18T09:02:18+09:00",
+     "current": true
+    }
+   },
+   "sim": {
+    "status": "done",
+    "round": "1",
+    "kinematics": null,
+    "dynamics": null,
+    "review": "modules/M01_robot_arm/opus/result/package/review/review.html",
+    "package": "modules/M01_robot_arm/opus/result/package",
+    "report": "modules/M01_robot_arm/opus/result/package/report.json",
+    "video": null,
+    "record": null,
+    "log": "modules/M01_robot_arm/opus/logs/run.log",
+    "seconds": 0.0,
+    "cost_usd": 0.0,
+    "version": "0b9913c67a81",
+    "from": {
+     "cad": "9c54830d570c"
+    },
+    "stale": false,
+    "open": "modules/M01_robot_arm/opus/result/open_values.json",
+    "never_asked": null,
+    "deferred": null,
+    "carried_over": null,
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+     },
+     "open": [
+      "1 values no person confirmed (1 never asked)",
+      "not run in Isaac Sim"
+     ]
+    },
+    "accepted": null
+   }
+  },
+  {
+   "id": "M02",
+   "name": "storage_rack",
+   "kind": "new",
+   "needs_cad": true,
+   "role": "process",
+   "static": false,
+   "folder": "modules/M02_storage_rack",
+   "description": "modules/M02_storage_rack/text/description.txt",
+   "description_version": "b04afbf17b93",
+   "state": "done",
+   "cad": {
+    "status": "done",
+    "step": "modules/M02_storage_rack/opus/M02_storage_rack_revised.step",
+    "bom": "modules/M02_storage_rack/opus/bom.csv",
+    "trace": "modules/M02_storage_rack/opus/work/trace.json",
+    "check": "modules/M02_storage_rack/opus/work/cad_check.json",
+    "parts": "modules/M02_storage_rack/opus/work/parts_data.js",
+    "fetched": "modules/M02_storage_rack/opus/work/vendor/fetched.json",
+    "review": "modules/M02_storage_rack/opus/round0/review/review.html",
+    "log": "modules/M02_storage_rack/opus/logs/run.log",
+    "seconds": 1155.2,
+    "cost_usd": 4.8767,
+    "cautions": {
+     "unreviewed": 2,
+     "resolved": 0,
+     "needs_check": 0
+    },
+    "criteria": {
+     "function": "pass",
+     "motion": "pass",
+     "layout": "pass",
+     "interfaces": "pass",
+     "drive": "pass",
+     "safety": "stated",
+     "access": "stated",
+     "simplification": "pass"
+    },
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+     },
+     "open": [
+      "2 cautions not looked at"
+     ]
+    },
+    "fix_log": null,
+    "version": "ade8e87bb306",
+    "from": {
+     "concept": "b04afbf17b93"
+    },
+    "stale": false,
+    "stopped": null,
+    "accepted": {
+     "by": "claude_proxy",
+     "time": "2026-11-18T09:02:21+09:00",
+     "current": true
+    }
+   },
+   "sim": {
+    "status": "done",
+    "round": "1",
+    "kinematics": "modules/M02_storage_rack/opus/round1/kinematics.json",
+    "dynamics": "modules/M02_storage_rack/opus/round1/dynamics.json",
+    "review": "modules/M02_storage_rack/opus/result/package/review/review.html",
+    "package": "modules/M02_storage_rack/opus/result/package",
+    "report": "modules/M02_storage_rack/opus/result/package/report.json",
+    "video": null,
+    "record": "modules/M02_storage_rack/opus/result/review_record.json",
+    "log": "modules/M02_storage_rack/opus/logs/run.log",
+    "seconds": 137.7,
+    "cost_usd": 1.8545,
+    "version": "58ba6045f52e",
+    "from": {
+     "cad": "ade8e87bb306"
+    },
+    "stale": false,
+    "open": "modules/M02_storage_rack/opus/result/open_values.json",
+    "never_asked": null,
+    "deferred": null,
+    "carried_over": null,
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+     },
+     "open": [
+      "4 values no person confirmed (2 kept, 2 unseen proposal)",
+      "the answers were sent by claude_proxy in the person's place: no person looked at them",
+      "not run in Isaac Sim"
+     ]
+    },
+    "accepted": {
+     "by": "claude_proxy",
+     "time": "2026-11-18T09:23:42+09:00",
+     "current": true
+    }
+   }
+  },
+  {
+   "id": "M03",
+   "name": "capping_filling_station",
+   "kind": "new",
+   "needs_cad": true,
+   "role": "process",
+   "static": false,
+   "folder": "modules/M03_capping_filling_station",
+   "description": "modules/M03_capping_filling_station/text/description.txt",
+   "description_version": "87dd54c19879",
+   "state": "done",
+   "cad": {
+    "status": "done",
+    "step": "modules/M03_capping_filling_station/opus/M03_capping_filling_station_revised.step",
+    "bom": "modules/M03_capping_filling_station/opus/bom.csv",
+    "trace": "modules/M03_capping_filling_station/opus/work/trace.json",
+    "check": "modules/M03_capping_filling_station/opus/work/cad_check.json",
+    "parts": "modules/M03_capping_filling_station/opus/work/parts_data.js",
+    "fetched": "modules/M03_capping_filling_station/opus/work/vendor/fetched.json",
+    "review": "modules/M03_capping_filling_station/opus/round0/review/review.html",
+    "log": "modules/M03_capping_filling_station/opus/logs/run.log",
+    "seconds": 3204.9,
+    "cost_usd": 14.364,
+    "cautions": {
+     "unreviewed": 5,
+     "resolved": 0,
+     "needs_check": 0
+    },
+    "criteria": {
+     "function": "pass",
+     "motion": "pass",
+     "layout": "pass",
+     "interfaces": "pass",
+     "drive": "pass",
+     "safety": "stated",
+     "access": "stated",
+     "simplification": "pass"
+    },
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+     },
+     "open": [
+      "5 cautions not looked at"
+     ]
+    },
+    "fix_log": null,
+    "version": "f8b42b0cde05",
+    "from": {
+     "concept": "87dd54c19879"
+    },
+    "stale": false,
+    "stopped": null,
+    "accepted": {
+     "by": "claude_proxy",
+     "time": "2026-11-18T09:02:32+09:00",
+     "current": true
+    }
+   },
+   "sim": {
+    "status": "done",
+    "round": "1",
+    "kinematics": "modules/M03_capping_filling_station/opus/round1/kinematics.json",
+    "dynamics": "modules/M03_capping_filling_station/opus/round1/dynamics.json",
+    "review": "modules/M03_capping_filling_station/opus/result/package/review/review.html",
+    "package": "modules/M03_capping_filling_station/opus/result/package",
+    "report": "modules/M03_capping_filling_station/opus/result/package/report.json",
+    "video": null,
+    "record": "modules/M03_capping_filling_station/opus/result/review_record.json",
+    "log": "modules/M03_capping_filling_station/opus/logs/run.log",
+    "seconds": 243.4,
+    "cost_usd": 3.2164,
+    "version": "36107d1ce15b",
+    "from": {
+     "cad": "f8b42b0cde05"
+    },
+    "stale": false,
+    "open": "modules/M03_capping_filling_station/opus/result/open_values.json",
+    "never_asked": null,
+    "deferred": null,
+    "carried_over": null,
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+     },
+     "open": [
+      "68 values no person confirmed (18 kept, 3 unknown, 47 unseen proposal)",
+      "the answers were sent by claude_proxy in the person's place: no person looked at them",
+      "not run in Isaac Sim"
+     ]
+    },
+    "accepted": {
+     "by": "claude_proxy",
+     "time": "2026-11-18T09:23:48+09:00",
+     "current": true
+    }
+   }
+  },
+  {
+   "id": "M04",
+   "name": "weighing_station",
+   "kind": "new",
+   "needs_cad": true,
+   "role": "process",
+   "static": false,
+   "folder": "modules/M04_weighing_station",
+   "description": "modules/M04_weighing_station/text/description.txt",
+   "description_version": "5d7717ce15ae",
+   "state": "done",
+   "cad": {
+    "status": "done",
+    "step": "modules/M04_weighing_station/opus/M04_weighing_station_revised.step",
+    "bom": "modules/M04_weighing_station/opus/bom.csv",
+    "trace": "modules/M04_weighing_station/opus/work/trace.json",
+    "check": "modules/M04_weighing_station/opus/work/cad_check.json",
+    "parts": "modules/M04_weighing_station/opus/work/parts_data.js",
+    "fetched": "modules/M04_weighing_station/opus/work/vendor/fetched.json",
+    "review": "modules/M04_weighing_station/opus/round0/review/review.html",
+    "log": "modules/M04_weighing_station/opus/logs/run.log",
+    "seconds": 3691.2,
+    "cost_usd": 19.475,
+    "cautions": {
+     "unreviewed": 5,
+     "resolved": 0,
+     "needs_check": 1
+    },
+    "criteria": {
+     "function": "pass",
+     "motion": "unknown",
+     "layout": "pass",
+     "interfaces": "pass",
+     "drive": "pass",
+     "safety": "stated",
+     "access": "stated",
+     "simplification": "pass"
+    },
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 1
+     },
+     "open": [
+      "not checked: 1 motions the check could not look at",
+      "5 cautions not looked at",
+      "1 cautions that only the real device can settle"
+     ]
+    },
+    "fix_log": null,
+    "version": "67aefc462866",
+    "from": {
+     "concept": "1cfd65e67515",
+     "checked_for": "5d7717ce15ae"
+    },
+    "stale": false,
+    "stopped": null,
+    "accepted": {
+     "by": "claude_proxy",
+     "time": "2026-11-18T21:53:49+09:00",
+     "current": true
+    }
+   },
+   "sim": {
+    "status": "done",
+    "round": "1",
+    "kinematics": "modules/M04_weighing_station/opus/round1/kinematics.json",
+    "dynamics": "modules/M04_weighing_station/opus/round1/dynamics.json",
+    "review": "modules/M04_weighing_station/opus/result/package/review/review.html",
+    "package": "modules/M04_weighing_station/opus/result/package",
+    "report": "modules/M04_weighing_station/opus/result/package/report.json",
+    "video": null,
+    "record": "modules/M04_weighing_station/opus/result/review_record.json",
+    "log": "modules/M04_weighing_station/opus/logs/run.log",
+    "seconds": 262.6,
+    "cost_usd": 3.8111,
+    "version": "b39dfe34a0cd",
+    "from": {
+     "cad": "67aefc462866"
+    },
+    "stale": false,
+    "open": "modules/M04_weighing_station/opus/result/open_values.json",
+    "never_asked": null,
+    "deferred": null,
+    "carried_over": "modules/M04_weighing_station/opus/work/carried_over.json",
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+     },
+     "open": [
+      "27 values no person confirmed (9 kept, 18 unseen proposal)",
+      "the answers were sent by claude_proxy in the person's place: no person looked at them",
+      "the CAD was fixed after this model was made (11 parts changed): 2 joints and 4 spaces sit on them and keep the numbers they had",
+      "not run in Isaac Sim"
+     ]
+    },
+    "accepted": {
+     "by": "claude_proxy",
+     "time": "2026-11-18T09:23:43+09:00",
+     "current": false,
+     "note": "the model changed after it was accepted"
+    }
+   }
+  },
+  {
+   "id": "M05",
+   "name": "stirring_station",
+   "kind": "new",
+   "needs_cad": true,
+   "role": "process",
+   "static": false,
+   "folder": "modules/M05_stirring_station",
+   "description": "modules/M05_stirring_station/text/description.txt",
+   "description_version": "a70104b269f2",
+   "state": "done",
+   "cad": {
+    "status": "done",
+    "step": "modules/M05_stirring_station/opus/M05_stirring_station_revised.step",
+    "bom": "modules/M05_stirring_station/opus/bom.csv",
+    "trace": "modules/M05_stirring_station/opus/work/trace.json",
+    "check": "modules/M05_stirring_station/opus/work/cad_check.json",
+    "parts": "modules/M05_stirring_station/opus/work/parts_data.js",
+    "fetched": "modules/M05_stirring_station/opus/work/vendor/fetched.json",
+    "review": "modules/M05_stirring_station/opus/round0/review/review.html",
+    "log": "modules/M05_stirring_station/opus/logs/run.log",
+    "seconds": 2580.9,
+    "cost_usd": 13.9342,
+    "cautions": {
+     "unreviewed": 7,
+     "resolved": 0,
+     "needs_check": 0
+    },
+    "criteria": {
+     "function": "pass",
+     "motion": "pass",
+     "layout": "pass",
+     "interfaces": "pass",
+     "drive": "pass",
+     "safety": "stated",
+     "access": "stated",
+     "simplification": "pass"
+    },
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+     },
+     "open": [
+      "7 cautions not looked at"
+     ]
+    },
+    "fix_log": null,
+    "version": "552e404a1e7c",
+    "from": {
+     "concept": "6eb00f251aa7",
+     "checked_for": "a70104b269f2"
+    },
+    "stale": false,
+    "stopped": null,
+    "accepted": {
+     "by": "claude_proxy",
+     "time": "2026-11-18T19:47:31+09:00",
+     "current": true
+    }
+   },
+   "sim": {
+    "status": "done",
+    "round": "1",
+    "kinematics": "modules/M05_stirring_station/opus/round1/kinematics.json",
+    "dynamics": "modules/M05_stirring_station/opus/round1/dynamics.json",
+    "review": "modules/M05_stirring_station/opus/result/package/review/review.html",
+    "package": "modules/M05_stirring_station/opus/result/package",
+    "report": "modules/M05_stirring_station/opus/result/package/report.json",
+    "video": null,
+    "record": "modules/M05_stirring_station/opus/result/review_record.json",
+    "log": "modules/M05_stirring_station/opus/logs/run.log",
+    "seconds": 109.6,
+    "cost_usd": 2.5204,
+    "version": "5d5e0f4fc5e7",
+    "from": {
+     "cad": "552e404a1e7c"
+    },
+    "stale": false,
+    "open": "modules/M05_stirring_station/opus/result/open_values.json",
+    "never_asked": null,
+    "deferred": null,
+    "carried_over": null,
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+     },
+     "open": [
+      "16 values no person confirmed (1 assumed, 6 kept, 9 unseen proposal)",
+      "the answers were sent by claude_proxy in the person's place: no person looked at them",
+      "not run in Isaac Sim"
+     ]
+    },
+    "accepted": {
+     "by": "claude_proxy",
+     "time": "2026-11-18T16:03:53+09:00",
+     "current": false,
+     "note": "the model changed after it was accepted (taken over from the fixed CAD: 1 steps of pusher in O13B: 0.0076 to 0.0055)"
+    }
+   }
+  },
+  {
+   "id": "M06",
+   "name": "control_cabinet",
+   "kind": "new",
+   "needs_cad": true,
+   "role": "utility",
+   "static": true,
+   "folder": "modules/M06_control_cabinet",
+   "description": "modules/M06_control_cabinet/text/description.txt",
+   "description_version": "b79bb7831d96",
+   "state": "done",
+   "cad": {
+    "status": "done",
+    "step": "modules/M06_control_cabinet/opus/M06_control_cabinet_revised.step",
+    "bom": "modules/M06_control_cabinet/opus/bom.csv",
+    "trace": "modules/M06_control_cabinet/opus/work/trace.json",
+    "check": "modules/M06_control_cabinet/opus/work/cad_check.json",
+    "parts": "modules/M06_control_cabinet/opus/work/parts_data.js",
+    "fetched": "modules/M06_control_cabinet/opus/work/vendor/fetched.json",
+    "review": "modules/M06_control_cabinet/opus/round0/review/review.html",
+    "log": "modules/M06_control_cabinet/opus/logs/run.log",
+    "seconds": 4201.2,
+    "cost_usd": 22.5156,
+    "cautions": {
+     "unreviewed": 6,
+     "resolved": 0,
+     "needs_check": 0
+    },
+    "criteria": {
+     "function": "pass",
+     "motion": "pass",
+     "layout": "pass",
+     "interfaces": "pass",
+     "drive": "pass",
+     "safety": "stated",
+     "access": "stated",
+     "simplification": "fail"
+    },
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 0,
+      "fail": 1,
+      "unknown": 0
+     },
+     "open": [
+      "15 models drawn from a data sheet without the sizes taken from it",
+      "6 cautions not looked at"
+     ]
+    },
+    "fix_log": null,
+    "version": "3d4920c49e01",
+    "from": {
+     "concept": "3bc7f4986808",
+     "checked_for": "b79bb7831d96"
+    },
+    "stale": false,
+    "stopped": null,
+    "accepted": {
+     "by": "claude_proxy",
+     "time": "2026-11-18T21:25:53+09:00",
+     "current": true
+    }
+   },
+   "sim": {
+    "status": "done",
+    "round": "1",
+    "kinematics": null,
+    "dynamics": null,
+    "review": "modules/M06_control_cabinet/opus/result/package/review/review.html",
+    "package": "modules/M06_control_cabinet/opus/result/package",
+    "report": "modules/M06_control_cabinet/opus/result/package/report.json",
+    "video": null,
+    "record": null,
+    "log": "modules/M06_control_cabinet/opus/logs/run.log",
+    "seconds": 0.0,
+    "cost_usd": 0.0,
+    "version": "7deb317e0f62",
+    "from": {
+     "cad": "3d4920c49e01"
+    },
+    "stale": false,
+    "open": "modules/M06_control_cabinet/opus/result/open_values.json",
+    "never_asked": null,
+    "deferred": null,
+    "carried_over": null,
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+     },
+     "open": [
+      "1 values no person confirmed (1 never asked)",
+      "not run in Isaac Sim"
+     ]
+    },
+    "accepted": null
+   }
+  }
+ ],
+ "todo": {
+  "kind": "review",
+  "stage": "sim",
+  "module": "M04",
+  "text": "Look at the model of M04 again: the model changed after it was accepted. Accept it as it is (sim M04 --confirm), change a value (sim --set) or ask for a change (--reply).",
+  "files": {
+   "review": "modules/M04_weighing_station/opus/result/package/review/review.html"
+  }
+ },
+ "todos": [
+  {
+   "kind": "review",
+   "stage": "sim",
+   "module": "M04",
+   "text": "Look at the model of M04 again: the model changed after it was accepted. Accept it as it is (sim M04 --confirm), change a value (sim --set) or ask for a change (--reply).",
+   "files": {
+    "review": "modules/M04_weighing_station/opus/result/package/review/review.html"
+   }
+  },
+  {
+   "kind": "review",
+   "stage": "sim",
+   "module": "M05",
+   "text": "Look at the model of M05 again: the model changed after it was accepted (taken over from the fixed CAD: 1 steps of pusher in O13B: 0.0076 to 0.0055). Accept it as it is (sim M05 --confirm), change a value (sim --set) or ask for a change (--reply).",
+   "files": {
+    "review": "modules/M05_stirring_station/opus/result/package/review/review.html"
+   }
+  },
+  {
+   "kind": "review",
+   "stage": "concept",
+   "module": null,
+   "request": "M04:Q03",
+   "text": "A change one module asks of another is open (M04:Q03): M04 asks of M06 (connection W18): W18 ends at M04 on fuse terminal F1 (Phoenix UT 4-HESI, fuse 5 x 20 T 2 A, +24 V) and a 0 V terminal on a DIN rail at the front-right edge facing M06; the cable enters through exit hole X5. Load: the tapper solenoid only (Ledex STA 195205, 20.7 ohm), 24 V, 1.16 A while on (28 W), pulses at <= 25 % duty, mean <= 0.3 A. The solenoid's return comes back on W12 (exit hole X4): the solenoid output in M06 must switch the return to 0 V (low-side, sinking), with the flyback diode across the coil. Why: M06 asked for the M04 end of W18, its fuse, its loads and their current. Still open: the concept still has connection W18 as it was. What was accepted for M04 and M06 and for that connection stands on a design that is asked to change: change the concept (concept --reply), then the modules (cad M --reply), and run system again.",
+   "files": {}
+  },
+  {
+   "kind": "checks",
+   "stage": "system",
+   "module": null,
+   "failed": [
+    "S66"
+   ],
+   "text": "1 checks of the system failed: look at them before the assets are used.",
+   "files": {
+    "scene": "system/scene.json",
+    "workflow": "system/workflow.json"
+   }
+  }
+ ],
+ "running": null,
+ "decisions": {
+  "log": "decisions.jsonl",
+  "by_person": 0,
+  "on_behalf": 43
+ },
+ "requirements": {
+  "file": "system/verification.json",
+  "rows": [
+   {
+    "id": "R01",
+    "text": "Goal: prepare a solution of a set concentration in a capped vial by adding solvent and a weighed mass of powder and stirring.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "not_linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R02",
+    "text": "No person touches the vials during a batch.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "not_linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R03",
+    "text": "Uncapping: remove the screw cap from an empty, capped vial and keep the cap for the same vial.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R04",
+    "text": "Solvent dispensing: add a target volume of solvent to the open vial.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "pass",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R05",
+    "text": "Solvent: ethanol. 10.0 mL per vial, within ±1 %.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "not_linked",
+    "result": "not_run",
+    "outside": true,
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R06",
+    "text": "Powder weighing: weigh out a target mass of powder and record the mass.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R07",
+    "text": "Powder mass: each vial has its own target, 0.10 to 1.50 g, within ±1 % of the target or ±2 mg, whichever is larger.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "not_run",
+    "outside": true,
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R08",
+    "text": "Powder addition: put all of the weighed powder into the vial that holds the solvent.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R09",
+    "text": "Capping: screw the cap back onto the vial.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R10",
+    "text": "Capping: the closing torque is not decided. Propose it and give the basis.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R11",
+    "text": "A capped vial must not leak during stirring.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "not_run",
+    "outside": true,
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R12",
+    "text": "Stirring: stir the capped vial until the powder is dissolved.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R13",
+    "text": "Stirring: the stirring method, the speed and the time are not decided. Propose them and give the basis. Propose also how to check that the powder is dissolved.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R14",
+    "text": "Return to storage: when the stirring is finished, put the capped vial back into the storage rack, into the place it was taken from.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "not_linked",
+    "result": "pass",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R15",
+    "text": "A batch starts with the empty, capped vials in the storage rack and ends with the same vials, filled and capped, back in their places in the storage rack.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "not_linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R16",
+    "text": "Powder: a non-hazardous powder that dissolves in ethanol at every target mass below. The material is not decided. Propose it and give the basis (published work, standards or supplier data).",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "not_linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R17",
+    "text": "Vial: 20 mL glass vial with a screw cap, about 28 mm outer diameter and 61 mm high without the cap.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R18",
+    "text": "The vials arrive empty and capped in a storage rack with one place per vial; the finished vials go back into the same rack.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R19",
+    "text": "One batch: 4 vials.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "not_run",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R20",
+    "text": "One flat, level lab bench top. Usable area 1500 mm wide and 900 mm deep. All modules and the robot arm base sit inside this area.",
+    "group": "space",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R21",
+    "text": "Height limit 900 mm above the bench top (a shelf is above).",
+    "group": "space",
+    "level": "must",
+    "rev": 1,
+    "link": "not_linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R22",
+    "text": "The back edge is against a wall. A person can reach in from the front only.",
+    "group": "space",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R23",
+    "text": "No moving part leaves the area.",
+    "group": "space",
+    "level": "must",
+    "rev": 1,
+    "link": "not_linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R24",
+    "text": "Upper limit: KRW 100,000,000 (purchased equipment and parts, fabricated parts and control electronics for the new modules).",
+    "group": "budget",
+    "level": "must",
+    "rev": 1,
+    "link": "not_linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R25",
+    "text": "Single-phase AC 220 V, 60 Hz.",
+    "group": "power",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R26",
+    "text": "At most 3.0 kW for the whole system, including the robot arm.",
+    "group": "power",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R27",
+    "text": "Compressed air is available at the bench: one line of dry air at 0.6 MPa. No vacuum or gas line.",
+    "group": "power",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R28",
+    "text": "Open bench in room air, 20 to 25 °C. No fume hood or glovebox.",
+    "group": "safety",
+    "level": "must",
+    "rev": 1,
+    "link": "not_linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R29",
+    "text": "Ethanol is flammable: liquid and vapor stay away from ignition sources and hot surfaces.",
+    "group": "safety",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R30",
+    "text": "A vial is open only between uncapping and capping.",
+    "group": "safety",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "not_run",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R31",
+    "text": "Powder and liquid must not spill onto the bench or reach electrical parts.",
+    "group": "safety",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R32",
+    "text": "No carry-over between vials.",
+    "group": "safety",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "not_run",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R33",
+    "text": "An emergency stop is reachable from the front.",
+    "group": "safety",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R34",
+    "text": "The operator loads and unloads only while the system is stopped.",
+    "group": "safety",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R35",
+    "text": "No drain at the bench. Waste liquid and waste powder are collected in closed containers.",
+    "group": "safety",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R36",
+    "text": "Existing equipment: one UFACTORY xArm 6 robot arm with a two-finger electric gripper. It is the only device that moves vials between modules.",
+    "group": "optional",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "not_run",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R37",
+    "text": "Design preference: as few new modules as possible.",
+    "group": "optional",
+    "level": "prefer",
+    "rev": 1,
+    "link": "no_cad",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R38",
+    "text": "Manual work allowed: before a batch the operator loads empty capped vials, powder and solvent. After the batch the operator takes the finished vials out of the storage rack and removes the waste. No manual work during a batch.",
+    "group": "optional",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R39",
+    "text": "Throughput: no fixed cycle time. One batch finishes within 2 h.",
+    "group": "optional",
+    "level": "must",
+    "rev": 1,
+    "link": "no_cad",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R40",
+    "text": "Fabrication: off-the-shelf equipment and parts preferred. Custom parts by 3D printing or simple machining of aluminum plate.",
+    "group": "optional",
+    "level": "prefer",
+    "rev": 1,
+    "link": "no_cad",
+    "result": "not_run",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R41",
+    "text": "Out of scope: control software and scheduling.",
+    "group": "optional",
+    "level": "prefer",
+    "rev": 1,
+    "link": "no_cad",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   }
+  ],
+  "counts": {
+   "result": {
+    "pass": 2,
+    "fail": 0,
+    "error": 0,
+    "not_run": 8,
+    "inconclusive": 31
+   },
+   "link": {
+    "linked": 27,
+    "partly_linked": 0,
+    "not_linked": 10,
+    "no_cad": 4
+   },
+   "stale": 0
+  },
+  "links": "links.json"
+ }
+}

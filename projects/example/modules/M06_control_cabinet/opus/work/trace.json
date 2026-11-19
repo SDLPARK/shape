@@ -1,0 +1,7165 @@
+{
+ "schema": "cadtwin.trace.v3",
+ "module": "M06",
+ "parts": [
+  {
+   "id": "P01",
+   "name": "Cabinet body",
+   "source": "make",
+   "function": "Closed steel housing that carries every part of the cabinet and keeps the electrics enclosed.",
+   "label": "Control cabinet",
+   "requirements": [
+    "M06-R02",
+    "M06-R03",
+    "R31"
+   ],
+   "reason": "220 x 282 x 600 mm fills the 220 x 340 x 600 envelope behind the 25 mm the E-stop stands out and in front of the 24 mm the entry frames and the lines behind it need; no catalogue wall enclosure is 220 wide and 600 high (Rittal AX starts at 300 x 400 x 210 at this height, E09), so it is made with AX wall thicknesses. Back wall carries the entry frames, air unions and fan; louvres in the right wall let the fan air out.",
+   "method": "laser-cut and bent sheet steel (1.5 mm), welded corners, powder-coated",
+   "reference": "devices/other_devices/sace_machining_center_6dof.step (catalogue entry only, a device with its own electronics; look only); the STEP file is not in this copy of the library; nothing brought in",
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 6920.4,
+   "material": "sheet steel DC01, 1.5 mm, RAL 7035 powder coat",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.064,
+     0.0
+    ],
+    [
+     1.48,
+     0.346,
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "P02",
+   "name": "Cabinet door",
+   "source": "make",
+   "function": "Front door that closes the cabinet and carries the emergency stop, reset button, stop lamp and main switch.",
+   "label": "Door",
+   "requirements": [
+    "M06-R01",
+    "R33",
+    "R34",
+    "R31"
+   ],
+   "reason": "Covers the whole front so the devices on it are reachable from the bench front; 2 mm sheet takes the 16.2 and 22 mm device holes (panel range 0.8-4.5 mm, E07; 0.8-6 mm, E16).",
+   "method": "laser-cut flat 2 mm sheet steel with hinge notches, powder-coated",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 2025.0,
+   "material": "sheet steel DC01, 2 mm",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.061,
+     0.001
+    ],
+    [
+     1.48,
+     0.063,
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "P03",
+   "name": "Door gasket",
+   "source": "make",
+   "function": "Seals the door against the body flange.",
+   "label": null,
+   "requirements": [
+    "R31"
+   ],
+   "reason": "Foamed PU ring 6 mm wide, 1 mm compressed between door and flange, as the AX doors are sealed (E09).",
+   "method": "cut from closed-cell PU foam strip and bonded to the door",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 2.7,
+   "material": "PU foam",
+   "model": "designed",
+   "box_m": [
+    [
+     1.264,
+     0.063,
+     0.004
+    ],
+    [
+     1.476,
+     0.064,
+     0.596
+    ]
+   ]
+  },
+  {
+   "id": "P04",
+   "name": "Door hinge lower body leaf",
+   "source": "make",
+   "function": "Fixed half of a door hinge: leaf welded to the door frame flange through a notch of the door, outer knuckles and pin.",
+   "label": null,
+   "requirements": [
+    "R31"
+   ],
+   "reason": "Hinges on the left keep the door devices near the hinge line, so their cables bend little when the door opens; the leaves meet at 110 deg, which keeps the edge of the open door out of the M05 envelope (x <= 1250 at y >= 40).",
+   "method": "laser-cut 4 mm steel leaf welded to a turned knuckle tube, pin pressed in",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 30.6,
+   "material": "steel, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.052,
+     0.02
+    ],
+    [
+     1.27,
+     0.064,
+     0.07
+    ]
+   ]
+  },
+  {
+   "id": "P05",
+   "name": "Door hinge lower door leaf",
+   "source": "make",
+   "function": "Moving half of a door hinge: leaf screwed to the door front, middle knuckle on the pin.",
+   "label": null,
+   "requirements": [
+    "R31"
+   ],
+   "reason": "Turns on the pin of the body leaf; stops against it at 110 deg.",
+   "method": "laser-cut 4 mm steel leaf welded to a turned knuckle tube",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 38.5,
+   "material": "steel, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.052,
+     0.02
+    ],
+    [
+     1.29,
+     0.061,
+     0.07
+    ]
+   ]
+  },
+  {
+   "id": "P06",
+   "name": "Door hinge upper body leaf",
+   "source": "make",
+   "function": "Fixed half of a door hinge: leaf welded to the door frame flange through a notch of the door, outer knuckles and pin.",
+   "label": null,
+   "requirements": [
+    "R31"
+   ],
+   "reason": "Hinges on the left keep the door devices near the hinge line, so their cables bend little when the door opens; the leaves meet at 110 deg, which keeps the edge of the open door out of the M05 envelope (x <= 1250 at y >= 40).",
+   "method": "laser-cut 4 mm steel leaf welded to a turned knuckle tube, pin pressed in",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 30.6,
+   "material": "steel, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.052,
+     0.545
+    ],
+    [
+     1.27,
+     0.064,
+     0.595
+    ]
+   ]
+  },
+  {
+   "id": "P07",
+   "name": "Door hinge upper door leaf",
+   "source": "make",
+   "function": "Moving half of a door hinge: leaf screwed to the door front, middle knuckle on the pin.",
+   "label": null,
+   "requirements": [
+    "R31"
+   ],
+   "reason": "Turns on the pin of the body leaf; stops against it at 110 deg.",
+   "method": "laser-cut 4 mm steel leaf welded to a turned knuckle tube",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 38.5,
+   "material": "steel, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.052,
+     0.545
+    ],
+    [
+     1.29,
+     0.061,
+     0.595
+    ]
+   ]
+  },
+  {
+   "id": "P08",
+   "name": "Door quarter-turn lock",
+   "source": "buy",
+   "function": "Keeps the door shut; opened with a 3 mm double-bit key for maintenance only.",
+   "label": null,
+   "requirements": [
+    "R34",
+    "R31"
+   ],
+   "reason": "A tool-operated lock keeps untrained hands out of the live parts; cam behind the body flange on the right edge.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": null,
+   "material": null,
+   "maker": "EMKA",
+   "product": "quarter-turn lock, double-bit 3 mm insert, for 1-3 mm panels",
+   "part_number": "1000-U37 (to be confirmed)",
+   "url": "https://www.emka.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "insert diameter 20, shank 14, cam 30 x 12 x 3 mm"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.445,
+     0.053,
+     0.29
+    ],
+    [
+     1.475,
+     0.069,
+     0.31
+    ]
+   ]
+  },
+  {
+   "id": "P09",
+   "name": "Emergency stop legend plate",
+   "source": "make",
+   "function": "Yellow background ring behind the emergency-stop button, as IEC 60204-1 asks for.",
+   "label": null,
+   "requirements": [
+    "M06-R01",
+    "R33"
+   ],
+   "reason": "60 mm ring sized for the 40 mm mushroom.",
+   "method": "laser-cut 1 mm yellow PVC sheet, bonded",
+   "reference": null,
+   "component": "C02",
+   "simplified": null,
+   "mass_g": 3.7,
+   "material": "PVC",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.06,
+     0.39
+    ],
+    [
+     1.32,
+     0.061,
+     0.45
+    ]
+   ]
+  },
+  {
+   "id": "P10",
+   "name": "Emergency stop button",
+   "source": "buy",
+   "function": "Red mushroom button that opens both channels of the safety relay: the arm stops and the actuators lose power.",
+   "label": "E-STOP",
+   "requirements": [
+    "M06-R01",
+    "R33",
+    "R22"
+   ],
+   "reason": "On the door at 420 mm height, its head 36 mm behind the bench front edge (needs within 100 mm, at most 450 mm high). The 40 mm head of XA1E-BV4U02R instead of the 29 mm of the candidate gives a bigger target; same body.",
+   "method": null,
+   "reference": "components/switches_and_controls/ada_3350_rgb_button.step (catalogue entry only, 16 mm button proportions); the STEP file is not in this copy of the library; nothing brought in",
+   "component": "C02",
+   "simplified": null,
+   "mass_g": 17.0,
+   "material": null,
+   "maker": "IDEC",
+   "product": "XA series unibody emergency stop switch, 40 mm mushroom, push-to-lock turn/pull reset, 2NC, IP65",
+   "part_number": "XA1E-BV4U02R",
+   "url": "https://www.digimax.it/media_import/COMPONENTI/APEM/PULSANTI%20SCHEDA%20E%20PANNELLO/XA1E-BV3U02R/XA1E-BV3U02R_DS_001.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "mounting hole 16.2 mm",
+    "19.5 mm behind the panel",
+    "40 mm mushroom",
+    "2NC contacts",
+    "17 g"
+   ],
+   "estimated": [
+    "front projection 25 mm",
+    "locking ring 24 mm"
+   ],
+   "evidence": [
+    "M06-E07"
+   ],
+   "box_m": [
+    [
+     1.27,
+     0.036,
+     0.4
+    ],
+    [
+     1.31,
+     0.0825,
+     0.44
+    ]
+   ]
+  },
+  {
+   "id": "P11",
+   "name": "Safety reset pushbutton",
+   "source": "buy",
+   "function": "Blue button that resets the safety relay after the emergency stop is released.",
+   "label": "RESET",
+   "requirements": [
+    "R33",
+    "R34"
+   ],
+   "reason": "Manual reset so that releasing the E-stop alone never restarts the actuators; beside the E-stop, 42 mm deep behind the door.",
+   "method": null,
+   "reference": null,
+   "component": "C08",
+   "simplified": null,
+   "mass_g": 20.0,
+   "material": null,
+   "maker": "IDEC",
+   "product": "YW series 22 mm flush momentary pushbutton, 1NO, blue",
+   "part_number": "YW1B-M1E10S",
+   "url": "https://docs.rs-online.com/f173/0900766b8166e4e7.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "22.3 mm mounting hole",
+    "30 mm bezel",
+    "about 42 mm behind the panel"
+   ],
+   "estimated": [
+    "bezel front projection 10.5 mm"
+   ],
+   "evidence": [
+    "M06-E16"
+   ],
+   "box_m": [
+    [
+     1.3301,
+     0.0505,
+     0.4051
+    ],
+    [
+     1.3599,
+     0.105,
+     0.4349
+    ]
+   ]
+  },
+  {
+   "id": "P12",
+   "name": "Stopped-state lamp",
+   "source": "buy",
+   "function": "Yellow lamp lit while the safety relay holds the stop state: loading and unloading only then.",
+   "label": "STOPPED",
+   "requirements": [
+    "R34",
+    "R33"
+   ],
+   "reason": "Fed through the n/c auxiliary contact 41-42 of the safety relay, so it shows the true stop state (N3).",
+   "method": null,
+   "reference": null,
+   "component": "C08",
+   "simplified": null,
+   "mass_g": 20.0,
+   "material": null,
+   "maker": "IDEC",
+   "product": "YW series 22 mm LED pilot light, 24 V AC/DC, yellow",
+   "part_number": "YW1P-1EQ4Y",
+   "url": "https://docs.rs-online.com/f173/0900766b8166e4e7.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "22.3 mm mounting hole",
+    "30 mm bezel",
+    "42 mm behind the panel (unibody)",
+    "24 V AC/DC LED"
+   ],
+   "estimated": [
+    "lens projection 10.5 mm"
+   ],
+   "evidence": [
+    "M06-E16"
+   ],
+   "box_m": [
+    [
+     1.3301,
+     0.0505,
+     0.4651
+    ],
+    [
+     1.3599,
+     0.105,
+     0.4949
+    ]
+   ]
+  },
+  {
+   "id": "P13",
+   "name": "Main switch",
+   "source": "buy",
+   "function": "Rotary main switch on the door: the operator switches the cabinet on before the batch and off after it.",
+   "label": "MAIN",
+   "requirements": [
+    "R25",
+    "R26"
+   ],
+   "reason": "3-pole 12 A switch disconnector on the 220 V input ahead of the breaker; on the door so it is reached from the front.",
+   "method": null,
+   "reference": null,
+   "component": "C08",
+   "simplified": null,
+   "mass_g": 215.0,
+   "material": null,
+   "maker": "Schneider Electric",
+   "product": "TeSys Vario switch disconnector for ON/OFF, 12 A (V02), 3-pole, door mounting, single hole 22.5 mm, black handle",
+   "part_number": "VBD02",
+   "url": "https://www.se.com/us/en/product/VBD02",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "front plate 60 x 60 mm",
+    "74 mm overall",
+    "22.5 mm single-hole fixing",
+    "0.215 kg (V02 body, VCD02 sheet)"
+   ],
+   "estimated": [
+    "handle 18 mm in front of the plate",
+    "body 45 x 45 mm"
+   ],
+   "evidence": [
+    "M06-E19"
+   ],
+   "box_m": [
+    [
+     1.29,
+     0.035,
+     0.515
+    ],
+    [
+     1.35,
+     0.111,
+     0.575
+    ]
+   ]
+  },
+  {
+   "id": "P14",
+   "name": "Upper mounting plate",
+   "source": "make",
+   "function": "Zinc-plated plate on spacers off the back wall that carries the upper DIN rail.",
+   "label": null,
+   "requirements": [
+    "R25",
+    "R33"
+   ],
+   "reason": "2 mm plate like the AX mounting plate (E09); 18.5 mm spacers leave room behind it for the high entry frame.",
+   "method": "laser-cut 2 mm steel plate with four projection-welded spacer bushes (18.5 mm), zinc-plated",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 641.6,
+   "material": "steel DC01, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.264,
+     0.324,
+     0.412
+    ],
+    [
+     1.476,
+     0.3445,
+     0.596
+    ]
+   ]
+  },
+  {
+   "id": "P15",
+   "name": "Upper DIN rail",
+   "source": "make",
+   "function": "TS35 rail of the upper device row.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "205 mm cut to the plate width.",
+   "method": "cut from slotted TS35 x 7.5 rail stock",
+   "reference": "components/terminal_blocks/mountingequipment_dinrailadapter_3xm3_phoenixcontact_1201578.step (catalogue entry only, the STEP file is not in this copy of the library; nothing brought in)",
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 72.3,
+   "material": "steel, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.265,
+     0.3165,
+     0.4925
+    ],
+    [
+     1.47,
+     0.324,
+     0.5275
+    ]
+   ]
+  },
+  {
+   "id": "P16",
+   "name": "Upper rail end bracket left",
+   "source": "buy",
+   "function": "End clamp that keeps the devices of the upper rail from sliding.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "One at each end of the row.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 8.0,
+   "material": null,
+   "maker": "Phoenix Contact",
+   "product": "end clamp for TS35 rail",
+   "part_number": "CLIPFIX 35-5 (3022276)",
+   "url": "https://www.phoenixcontact.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "5 x 50 x 35 mm"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.2655,
+     0.2815,
+     0.485
+    ],
+    [
+     1.2705,
+     0.3165,
+     0.535
+    ]
+   ]
+  },
+  {
+   "id": "P17",
+   "name": "Safety relay",
+   "source": "buy",
+   "function": "Monitors the two channels of the emergency stop; its safety contacts open the arm's stop input and the contactor coil.",
+   "label": "PNOZ s4",
+   "requirements": [
+    "R33",
+    "R34"
+   ],
+   "reason": "PNOZ s4 has 3 safety n/o (two to the arm, one to the contactor) and one n/c for the stop lamp (E04).",
+   "method": null,
+   "reference": "components/power_and_thermal/relay_tht_dpdt_finder_40_52.step (catalogue entry only, the STEP file is not in this copy of the library; nothing brought in); a PCB relay, not a safety relay",
+   "component": "C08",
+   "simplified": null,
+   "mass_g": 190.0,
+   "material": null,
+   "maker": "Pilz",
+   "product": "PNOZ s4 24VDC 3 n/o 1 n/c",
+   "part_number": "750104",
+   "url": "https://cdn.logic-control.com/docs/pilz-safety/Datasheets/Safety%20Relays/750104_datasheet.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "22.5 x 96 x 120 mm",
+    "35 mm DIN rail",
+    "190 g"
+   ],
+   "estimated": [
+    "terminal positions on the front"
+   ],
+   "evidence": [
+    "M06-E04"
+   ],
+   "box_m": [
+    [
+     1.271,
+     0.1965,
+     0.462
+    ],
+    [
+     1.2935,
+     0.3165,
+     0.558
+    ]
+   ]
+  },
+  {
+   "id": "P18",
+   "name": "Mains breaker",
+   "source": "buy",
+   "function": "2-pole C10 breaker that protects the 220 V feed of the power supply and of the xArm box.",
+   "label": "MCB",
+   "requirements": [
+    "R25",
+    "R26"
+   ],
+   "reason": "Load about 405 W at 24 V plus the arm (500 W): 4.4 A at 220 V, under 10 A.",
+   "method": null,
+   "reference": null,
+   "component": "C08",
+   "simplified": null,
+   "mass_g": 250.0,
+   "material": null,
+   "maker": "ABB",
+   "product": "S200 miniature circuit breaker, 2-pole, C 10 A",
+   "part_number": "S202-C10 (2CDS252001R0104)",
+   "url": "https://gesrepair.com/wp-content/uploads/2020/Allen_Bradley_PDF/ABB_S202-C10.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "35 x 88 x 69 mm",
+    "about 250 g"
+   ],
+   "estimated": [],
+   "evidence": [
+    "M06-E15"
+   ],
+   "box_m": [
+    [
+     1.294,
+     0.2475,
+     0.466
+    ],
+    [
+     1.329,
+     0.3165,
+     0.554
+    ]
+   ]
+  },
+  {
+   "id": "P19",
+   "name": "24 V power supply",
+   "source": "buy",
+   "function": "Makes 24 V DC for the axis controllers, drivers, valves, I/O, pump, weigh module and shaker.",
+   "label": "24 V 480 W",
+   "requirements": [
+    "R25",
+    "R26"
+   ],
+   "reason": "480 W for about 405 W of 24 V loads (M03 200 W, M04 100 W, M05 90 W, cabinet 15 W); the 48 mm wide PULS CP20.241 replaces the 85.5 mm SDR-480-24 of the description, which does not fit the upper row (E13).",
+   "method": null,
+   "reference": "components/parts_of_published_devices/sace_machining_center_6dof__power_supply.step (catalogue entry only); the STEP file is not in this copy of the library; nothing brought in",
+   "component": "C04",
+   "simplified": null,
+   "mass_g": 830.0,
+   "material": null,
+   "maker": "PULS",
+   "product": "DIMENSION CP20 DIN-rail power supply 24 V 20 A",
+   "part_number": "CP20.241",
+   "url": "https://static.chipdip.ru/lib/305/DOC011305547.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "48 x 124 x 127 mm",
+    "830 g",
+    "100-240 V AC input",
+    "95.6 % efficiency"
+   ],
+   "estimated": [
+    "terminal positions"
+   ],
+   "evidence": [
+    "M06-E05"
+   ],
+   "box_m": [
+    [
+     1.3295,
+     0.1895,
+     0.448
+    ],
+    [
+     1.3775,
+     0.3165,
+     0.572
+    ]
+   ]
+  },
+  {
+   "id": "P20",
+   "name": "Axis controller 1",
+   "source": "buy",
+   "function": "IAI position controller of the M03 horizontal axis slider (RS-485 drive bus from the I/O node).",
+   "label": "PCON 1",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "PCON-CYB, the compact DIN-rail successor of the PCON-CB of the description: 28 mm wide so three fit the upper row; 100 mm in front for its cable (W03).",
+   "method": null,
+   "reference": null,
+   "component": "C05",
+   "simplified": null,
+   "mass_g": 285.0,
+   "material": null,
+   "maker": "IAI",
+   "product": "PCON-CYB position controller, DIN-rail mounting, battery-less absolute encoder type",
+   "part_number": "PCON-CYB-(motor)-WAI-NP-2-0-DN (motor code per actuator)",
+   "url": "https://www.intelligentactuator.com/pdf/PconAconDcon_CE0240-1A.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "28 x 80 x 77.5 mm on DIN rail",
+    "285 g",
+    "24 V DC 2.2 A"
+   ],
+   "estimated": [
+    "connector positions on the front"
+   ],
+   "evidence": [
+    "M06-E06"
+   ],
+   "box_m": [
+    [
+     1.378,
+     0.239,
+     0.47
+    ],
+    [
+     1.406,
+     0.3165,
+     0.55
+    ]
+   ]
+  },
+  {
+   "id": "P21",
+   "name": "Axis controller 2",
+   "source": "buy",
+   "function": "IAI position controller of the M03 vertical axis slider (RS-485 drive bus from the I/O node).",
+   "label": "PCON 2",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "PCON-CYB, the compact DIN-rail successor of the PCON-CB of the description: 28 mm wide so three fit the upper row; 100 mm in front for its cable (W04).",
+   "method": null,
+   "reference": null,
+   "component": "C05",
+   "simplified": null,
+   "mass_g": 285.0,
+   "material": null,
+   "maker": "IAI",
+   "product": "PCON-CYB position controller, DIN-rail mounting, battery-less absolute encoder type",
+   "part_number": "PCON-CYB-(motor)-WAI-NP-2-0-DN (motor code per actuator)",
+   "url": "https://www.intelligentactuator.com/pdf/PconAconDcon_CE0240-1A.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "28 x 80 x 77.5 mm on DIN rail",
+    "285 g",
+    "24 V DC 2.2 A"
+   ],
+   "estimated": [
+    "connector positions on the front"
+   ],
+   "evidence": [
+    "M06-E06"
+   ],
+   "box_m": [
+    [
+     1.4065,
+     0.239,
+     0.47
+    ],
+    [
+     1.4345,
+     0.3165,
+     0.55
+    ]
+   ]
+  },
+  {
+   "id": "P22",
+   "name": "Axis controller 3",
+   "source": "buy",
+   "function": "IAI position controller of the M04 feeder slider slider (RS-485 drive bus from the I/O node).",
+   "label": "PCON 3",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "PCON-CYB, the compact DIN-rail successor of the PCON-CB of the description: 28 mm wide so three fit the upper row; 100 mm in front for its cable (W11).",
+   "method": null,
+   "reference": null,
+   "component": "C05",
+   "simplified": null,
+   "mass_g": 285.0,
+   "material": null,
+   "maker": "IAI",
+   "product": "PCON-CYB position controller, DIN-rail mounting, battery-less absolute encoder type",
+   "part_number": "PCON-CYB-(motor)-WAI-NP-2-0-DN (motor code per actuator)",
+   "url": "https://www.intelligentactuator.com/pdf/PconAconDcon_CE0240-1A.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "28 x 80 x 77.5 mm on DIN rail",
+    "285 g",
+    "24 V DC 2.2 A"
+   ],
+   "estimated": [
+    "connector positions on the front"
+   ],
+   "evidence": [
+    "M06-E06"
+   ],
+   "box_m": [
+    [
+     1.435,
+     0.239,
+     0.47
+    ],
+    [
+     1.463,
+     0.3165,
+     0.55
+    ]
+   ]
+  },
+  {
+   "id": "P23",
+   "name": "Upper rail end bracket right",
+   "source": "buy",
+   "function": "End clamp that keeps the devices of the upper rail from sliding.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "One at each end of the row.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 8.0,
+   "material": null,
+   "maker": "Phoenix Contact",
+   "product": "end clamp for TS35 rail",
+   "part_number": "CLIPFIX 35-5 (3022276)",
+   "url": "https://www.phoenixcontact.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "5 x 50 x 35 mm"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.4635,
+     0.2815,
+     0.485
+    ],
+    [
+     1.4685,
+     0.3165,
+     0.535
+    ]
+   ]
+  },
+  {
+   "id": "P24",
+   "name": "xArm AC control box",
+   "source": "buy",
+   "function": "The arm's controller (existing with the arm): it powers and drives the xArm 6 and takes the stop signal of the safety relay.",
+   "label": "xArm controller",
+   "requirements": [
+    "M06-R03",
+    "R33"
+   ],
+   "reason": "Standing on its arm-connector end in the lower left: its 285 mm length does not fit across the 217 mm width nor along the 279 mm depth with plugs at both ends (E02). 104 mm free beside its I/O cover, 83 mm under its connector end and 78 mm over its mains end for cooling air.",
+   "method": null,
+   "reference": null,
+   "component": "C03",
+   "simplified": null,
+   "mass_g": 3900.0,
+   "material": null,
+   "maker": "UFACTORY",
+   "product": "xArm AC control box (comes with the existing xArm 6)",
+   "part_number": "xArm AC Control Box (285 x 135 x 101 mm version)",
+   "url": "https://docs.xarm.ufactory.cc/8.technical_specifications.html",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "285 x 135 x 101 mm",
+    "3.9 kg",
+    "connectors on the two ends, I/O on the top face"
+   ],
+   "estimated": [
+    "positions of the single connectors on the end faces",
+    "foot size",
+    "I/O cover and E-stop size",
+    "vent positions (not published)"
+   ],
+   "evidence": [
+    "M06-E01",
+    "M06-E02",
+    "M06-E03"
+   ],
+   "box_m": [
+    [
+     1.2615,
+     0.186,
+     0.085
+    ],
+    [
+     1.3885,
+     0.321,
+     0.37
+    ]
+   ]
+  },
+  {
+   "id": "P25",
+   "name": "xArm box stand",
+   "source": "make",
+   "function": "Bent steel stand that holds the xArm box upright on its ledge, with windows for its plugs and cables.",
+   "label": null,
+   "requirements": [
+    "M06-R03"
+   ],
+   "reason": "Ledge 85 mm above the floor leaves room for the arm plugs below the box; walls on both long sides hold it; a lip stops it moving to the right.",
+   "method": "laser-cut and bent sheet steel (1.5 mm), screwed to the floor",
+   "reference": null,
+   "component": "C03",
+   "simplified": null,
+   "mass_g": 1375.5,
+   "material": "sheet steel DC01, 1.5 mm, powder-coated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.267,
+     0.177,
+     0.0015
+    ],
+    [
+     1.3695,
+     0.33,
+     0.24
+    ]
+   ]
+  },
+  {
+   "id": "P26",
+   "name": "xArm box retaining clip",
+   "source": "make",
+   "function": "Bent strip over the top end of the box, screwed to the left wall, that keeps the box from tipping.",
+   "label": null,
+   "requirements": [
+    "M06-R03"
+   ],
+   "reason": "Left of the mains plug so the plug stays free.",
+   "method": "bent 2 mm steel strip",
+   "reference": null,
+   "component": "C03",
+   "simplified": null,
+   "mass_g": 23.0,
+   "material": "steel, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.2615,
+     0.2,
+     0.34
+    ],
+    [
+     1.29,
+     0.225,
+     0.372
+    ]
+   ]
+  },
+  {
+   "id": "P27",
+   "name": "Lower mounting plate",
+   "source": "make",
+   "function": "Zinc-plated plate in front of the xArm box that carries the I/O node, contactor, drivers, terminals and USB hub.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "In front of the upright box, folded flanges on the left wall and floor; ends at x 1404 to leave the right column to the air parts and the cable run.",
+   "method": "laser-cut and bent 2 mm steel plate, zinc-plated",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 1105.1,
+   "material": "steel DC01, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.2615,
+     0.15,
+     0.0015
+    ],
+    [
+     1.404,
+     0.176,
+     0.404
+    ]
+   ]
+  },
+  {
+   "id": "P28",
+   "name": "Front DIN rail 1",
+   "source": "make",
+   "function": "TS35 rail on a mounting plate.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "Cut to the plate width.",
+   "method": "cut from slotted TS35 x 7.5 rail stock",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 48.6,
+   "material": "steel, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.265,
+     0.1665,
+     0.3335
+    ],
+    [
+     1.402,
+     0.174,
+     0.3685
+    ]
+   ]
+  },
+  {
+   "id": "P29",
+   "name": "Front DIN rail 2",
+   "source": "make",
+   "function": "TS35 rail on a mounting plate.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "Cut to the plate width.",
+   "method": "cut from slotted TS35 x 7.5 rail stock",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 48.6,
+   "material": "steel, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.265,
+     0.1665,
+     0.2225
+    ],
+    [
+     1.402,
+     0.174,
+     0.2575
+    ]
+   ]
+  },
+  {
+   "id": "P30",
+   "name": "Front DIN rail 3",
+   "source": "make",
+   "function": "TS35 rail on a mounting plate.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "Cut to the plate width.",
+   "method": "cut from slotted TS35 x 7.5 rail stock",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 48.6,
+   "material": "steel, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.265,
+     0.1665,
+     0.1225
+    ],
+    [
+     1.402,
+     0.174,
+     0.1575
+    ]
+   ]
+  },
+  {
+   "id": "P31",
+   "name": "I/O end bracket left",
+   "source": "buy",
+   "function": "End stop that holds the I/O node together on its rail.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "WAGO end stop at each end of the node.",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": null,
+   "mass_g": 5.0,
+   "material": null,
+   "maker": "WAGO",
+   "product": "end stop for TS35 rail, 6 mm",
+   "part_number": "249-116",
+   "url": "https://www.wago.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "6 x 44 x 35 mm"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.266,
+     0.1315,
+     0.329
+    ],
+    [
+     1.272,
+     0.1665,
+     0.373
+    ]
+   ]
+  },
+  {
+   "id": "P32",
+   "name": "I/O fieldbus coupler",
+   "source": "buy",
+   "function": "Modbus TCP head of the I/O node: Ethernet to the control PC.",
+   "label": "WAGO 750-362",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "Two RJ45 ports (E10): one to the PC.",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": null,
+   "mass_g": 180.0,
+   "material": null,
+   "maker": "WAGO",
+   "product": "750 series fieldbus coupler Modbus TCP, 4th generation",
+   "part_number": "750-362",
+   "url": "https://www.tme.eu/html/EN/i-o-modules-wago/ramka_30980_EN_pelny.html",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "49.5 x 96.8 x 71.9 mm",
+    "two RJ45 ports",
+    "24 V DC"
+   ],
+   "estimated": [
+    "port positions"
+   ],
+   "evidence": [
+    "M06-E10"
+   ],
+   "box_m": [
+    [
+     1.2725,
+     0.0946,
+     0.3026
+    ],
+    [
+     1.322,
+     0.1665,
+     0.3994
+    ]
+   ]
+  },
+  {
+   "id": "P33",
+   "name": "I/O module digital 8 in 8 out",
+   "source": "buy",
+   "function": "8 digital inputs and 8 outputs (24 V): valve solenoids, contactor feedback, lamp test, switches of the stations.",
+   "label": "DI/DO",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "12 mm slice of the WAGO 750 node; the serial slice is set to RS-232 or RS-485.",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "WAGO",
+   "product": "750 series I/O module",
+   "part_number": "750-1506",
+   "url": "https://www.wago.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "12 x 100 x 67.8 mm, as the 750-652 in the same housing"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.322,
+     0.0987,
+     0.301
+    ],
+    [
+     1.334,
+     0.1665,
+     0.401
+    ]
+   ]
+  },
+  {
+   "id": "P34",
+   "name": "I/O module serial 1 (pump)",
+   "source": "buy",
+   "function": "RS-232 port 1 to the syringe pump of M03 (W06).",
+   "label": "RS232 1",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "12 mm slice of the WAGO 750 node; the serial slice is set to RS-232 or RS-485.",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "WAGO",
+   "product": "750 series I/O module",
+   "part_number": "750-652",
+   "url": "https://www.wago.com/global/io-systems/serial-interface/p/750-652",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "12 x 100 x 67.8 mm",
+    "DIN-35 mounting"
+   ],
+   "estimated": [],
+   "evidence": [
+    "M06-E21"
+   ],
+   "box_m": [
+    [
+     1.334,
+     0.0987,
+     0.301
+    ],
+    [
+     1.346,
+     0.1665,
+     0.401
+    ]
+   ]
+  },
+  {
+   "id": "P35",
+   "name": "I/O module serial 2 (weigh module)",
+   "source": "buy",
+   "function": "RS-232 port 2 to the weigh module of M04 (W10).",
+   "label": "RS232 2",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "12 mm slice of the WAGO 750 node; the serial slice is set to RS-232 or RS-485.",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "WAGO",
+   "product": "750 series I/O module",
+   "part_number": "750-652",
+   "url": "https://www.wago.com/global/io-systems/serial-interface/p/750-652",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "12 x 100 x 67.8 mm",
+    "DIN-35 mounting"
+   ],
+   "estimated": [],
+   "evidence": [
+    "M06-E21"
+   ],
+   "box_m": [
+    [
+     1.346,
+     0.0987,
+     0.301
+    ],
+    [
+     1.358,
+     0.1665,
+     0.401
+    ]
+   ]
+  },
+  {
+   "id": "P36",
+   "name": "I/O module serial 3 (shaker)",
+   "source": "buy",
+   "function": "RS-232 port 3 to the shaker of M05 (W14).",
+   "label": "RS232 3",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "12 mm slice of the WAGO 750 node; the serial slice is set to RS-232 or RS-485.",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "WAGO",
+   "product": "750 series I/O module",
+   "part_number": "750-652",
+   "url": "https://www.wago.com/global/io-systems/serial-interface/p/750-652",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "12 x 100 x 67.8 mm",
+    "DIN-35 mounting"
+   ],
+   "estimated": [],
+   "evidence": [
+    "M06-E21"
+   ],
+   "box_m": [
+    [
+     1.358,
+     0.0987,
+     0.301
+    ],
+    [
+     1.37,
+     0.1665,
+     0.401
+    ]
+   ]
+  },
+  {
+   "id": "P37",
+   "name": "I/O module serial 4 (drive bus)",
+   "source": "buy",
+   "function": "RS-485 bus to the three IAI controllers and the AZ driver.",
+   "label": "RS485",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "12 mm slice of the WAGO 750 node; the serial slice is set to RS-232 or RS-485.",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "WAGO",
+   "product": "750 series I/O module",
+   "part_number": "750-652",
+   "url": "https://www.wago.com/global/io-systems/serial-interface/p/750-652",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "12 x 100 x 67.8 mm",
+    "DIN-35 mounting"
+   ],
+   "estimated": [],
+   "evidence": [
+    "M06-E21"
+   ],
+   "box_m": [
+    [
+     1.37,
+     0.0987,
+     0.301
+    ],
+    [
+     1.382,
+     0.1665,
+     0.401
+    ]
+   ]
+  },
+  {
+   "id": "P38",
+   "name": "I/O end module",
+   "source": "buy",
+   "function": "Closes the internal bus of the I/O node.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "12 mm slice of the WAGO 750 node; the serial slice is set to RS-232 or RS-485.",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "WAGO",
+   "product": "750 series I/O module",
+   "part_number": "750-600",
+   "url": "https://www.wago.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "12 x 100 x 67.8 mm, as the 750-652 in the same housing"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.382,
+     0.0987,
+     0.301
+    ],
+    [
+     1.394,
+     0.1665,
+     0.401
+    ]
+   ]
+  },
+  {
+   "id": "P39",
+   "name": "I/O end bracket right",
+   "source": "buy",
+   "function": "End stop that holds the I/O node together on its rail.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "WAGO end stop at each end of the node.",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": null,
+   "mass_g": 5.0,
+   "material": null,
+   "maker": "WAGO",
+   "product": "end stop for TS35 rail, 6 mm",
+   "part_number": "249-116",
+   "url": "https://www.wago.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "6 x 44 x 35 mm"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.3945,
+     0.1315,
+     0.329
+    ],
+    [
+     1.4005,
+     0.1665,
+     0.373
+    ]
+   ]
+  },
+  {
+   "id": "P40",
+   "name": "Actuator power contactor",
+   "source": "buy",
+   "function": "Switches the 24 V actuator rail (axis controllers' motor power, drivers, valves, pump, shaker) off when the safety relay opens.",
+   "label": "K1",
+   "requirements": [
+    "R33"
+   ],
+   "reason": "Up to 20 A of 24 V loads; Finder 22.32 breaks 25 A DC1 at 24 V (E14) and is only 17.5 mm wide.",
+   "method": null,
+   "reference": null,
+   "component": "C08",
+   "simplified": null,
+   "mass_g": 90.0,
+   "material": null,
+   "maker": "Finder",
+   "product": "22 series modular contactor 25 A, 2 NO, 24 V AC/DC coil",
+   "part_number": "22.32.0.024.4340",
+   "url": "https://cdn.findernet.com/app/uploads/S22EN.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "17.5 mm wide",
+    "25 A rated",
+    "DC1 25 A at 24 V",
+    "coil 24 V 2.2 W"
+   ],
+   "estimated": [
+    "height 85 mm, depth 64 mm"
+   ],
+   "evidence": [
+    "M06-E14"
+   ],
+   "box_m": [
+    [
+     1.268,
+     0.1025,
+     0.1975
+    ],
+    [
+     1.2855,
+     0.1665,
+     0.2825
+    ]
+   ]
+  },
+  {
+   "id": "P41",
+   "name": "Cap motor driver",
+   "source": "buy",
+   "function": "AZ driver of the cap rotation motor of M03, on the RS-485 drive bus.",
+   "label": "AZ driver",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "The AZ mini driver AZD-KR2D (56 g, 47 x 53 x 24 mm, E08) on its DIN bracket MADP08 replaces the larger AZD-KD box of the description; same motor family.",
+   "method": null,
+   "reference": null,
+   "component": "C05",
+   "simplified": null,
+   "mass_g": 80.0,
+   "material": null,
+   "maker": "Oriental Motor",
+   "product": "AZ Series mini driver, RS-485 built-in controller type, with DIN rail bracket MADP08",
+   "part_number": "AZD-KR2D + MADP08",
+   "url": "https://www.orientalmotor.eu/system/files/document/products/ome_az-mini-drivers_en.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "about 47 x 53 x 24 mm",
+    "56 g",
+    "DIN bracket MADP08"
+   ],
+   "estimated": [
+    "bracket thickness 5 mm"
+   ],
+   "evidence": [
+    "M06-E08"
+   ],
+   "box_m": [
+    [
+     1.288,
+     0.1375,
+     0.2135
+    ],
+    [
+     1.335,
+     0.1665,
+     0.2665
+    ]
+   ]
+  },
+  {
+   "id": "P42",
+   "name": "Feeder stepper driver",
+   "source": "buy",
+   "function": "Drives the screw motor of the M04 powder feeder and switches its tapper solenoid.",
+   "label": "CVD",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "Board-type 2-phase driver with mounting plate, on a DIN bracket (E12).",
+   "method": null,
+   "reference": null,
+   "component": "C09",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "Oriental Motor",
+   "product": "CVD 2-phase bipolar driver, pulse input, board type with mounting plate, 24 V DC",
+   "part_number": "CVD228BR-K",
+   "url": "https://www.orientalmotor.eu/system/files/document/products/ome_cvd_en.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "24 V DC",
+    "2.8 A/phase",
+    "board with mounting plate"
+   ],
+   "estimated": [
+    "55 x 70 x 30 mm with its DIN bracket"
+   ],
+   "evidence": [
+    "M06-E12"
+   ],
+   "box_m": [
+    [
+     1.338,
+     0.1365,
+     0.205
+    ],
+    [
+     1.393,
+     0.1665,
+     0.275
+    ]
+   ]
+  },
+  {
+   "id": "P43",
+   "name": "Terminal strip 24 V",
+   "source": "buy",
+   "function": "24 V distribution: X1 to M03, X2 and X4 to M04, X3 to M05, feed from the supply, actuator rail after the contactor.",
+   "label": "X 24 V",
+   "requirements": [
+    "R25",
+    "M06-R02"
+   ],
+   "reason": "14 feed-through terminals of 5.2 mm.",
+   "method": null,
+   "reference": null,
+   "component": "C04",
+   "simplified": null,
+   "mass_g": 100.0,
+   "material": null,
+   "maker": "Phoenix Contact",
+   "product": "UT 2.5 feed-through terminal blocks (14) with end cover",
+   "part_number": "UT 2,5 (3044076) x 14",
+   "url": "https://www.phoenixcontact.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "5.2 x 48 x 42.5 mm each"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.268,
+     0.124,
+     0.116
+    ],
+    [
+     1.3408,
+     0.1665,
+     0.164
+    ]
+   ]
+  },
+  {
+   "id": "P44",
+   "name": "USB 3 hub",
+   "source": "buy",
+   "function": "Joins the camera of M05 to the 3 m active USB line of the control PC.",
+   "label": "USB hub",
+   "requirements": [
+    "R25"
+   ],
+   "reason": "Industrial 4-port USB 3 hub, 152 mm long (E20): too long for the lower plate, so it hangs on its wall brackets on the right wall of the upper zone, ports down toward the high entry frame.",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": null,
+   "mass_g": 480.0,
+   "material": null,
+   "maker": "StarTech.com",
+   "product": "4-port industrial USB 3.0 hub with wall-mount brackets",
+   "part_number": "ST4300USBM",
+   "url": "https://www.startech.com/en-us/usb-hubs/st4300usbm",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "152.0 x 59.6 x 23.5 mm",
+    "480 g",
+    "wall-mount brackets",
+    "4 ports"
+   ],
+   "estimated": [
+    "port positions on its end"
+   ],
+   "evidence": [
+    "M06-E20"
+   ],
+   "box_m": [
+    [
+     1.455,
+     0.1,
+     0.43
+    ],
+    [
+     1.4785,
+     0.1596,
+     0.582
+    ]
+   ]
+  },
+  {
+   "id": "P45",
+   "name": "Filter regulator",
+   "source": "buy",
+   "function": "Filters the 0.6 MPa bench air and sets it to 0.5 MPa for the valves.",
+   "label": "AW20",
+   "requirements": [
+    "R27"
+   ],
+   "reason": "AW20 sets 0.05-0.85 MPa (E11), 1/8 ports with 6 mm one-touch fittings.",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 300.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "AW filter regulator, 1/8, with round gauge",
+   "part_number": "AW20-01BG-A",
+   "url": "https://automationdistribution.com/content/files/pdf/aw.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "set range 0.05-0.85 MPa",
+    "port 1/8"
+   ],
+   "estimated": [
+    "body 40 x 40 mm",
+    "bowl 36 mm",
+    "overall height 127 mm"
+   ],
+   "evidence": [
+    "M06-E11"
+   ],
+   "box_m": [
+    [
+     1.42,
+     0.098,
+     0.088
+    ],
+    [
+     1.47,
+     0.162,
+     0.215
+    ]
+   ]
+  },
+  {
+   "id": "P46",
+   "name": "Filter regulator bracket",
+   "source": "make",
+   "function": "Holds the filter-regulator on the right wall.",
+   "label": null,
+   "requirements": [
+    "R27"
+   ],
+   "reason": "Bent 2 mm angle screwed to the right wall.",
+   "method": "bent 2 mm steel",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 51.3,
+   "material": "steel, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.47,
+     0.112,
+     0.152
+    ],
+    [
+     1.4785,
+     0.148,
+     0.2
+    ]
+   ]
+  },
+  {
+   "id": "P47",
+   "name": "Valve DIN rail",
+   "source": "make",
+   "function": "TS35 rail on a mounting plate.",
+   "label": null,
+   "requirements": [
+    "R27"
+   ],
+   "reason": "Cut to the plate width.",
+   "method": "cut from slotted TS35 x 7.5 rail stock",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 29.1,
+   "material": "steel, zinc-plated",
+   "model": "designed",
+   "box_m": [
+    [
+     1.471,
+     0.092,
+     0.2875
+    ],
+    [
+     1.4785,
+     0.174,
+     0.3225
+    ]
+   ]
+  },
+  {
+   "id": "P48",
+   "name": "Valve manifold",
+   "source": "buy",
+   "function": "Stacking DIN-rail manifold of the three valves; supply P from the regulator, exhaust through the silencer, A/B one-touch fittings below.",
+   "label": "SY3000",
+   "requirements": [
+    "R27"
+   ],
+   "reason": "3 stations of 10.5 mm, 4 mm one-touch outlets.",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 350.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "SY3000 stacking manifold, DIN rail mount, 3 stations, 4 mm one-touch",
+   "part_number": "SS5Y3-45-03D-C4",
+   "url": "https://content2.smcetech.com/pdf/SS5Y3_1801D.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "station pitch 10.5 mm",
+    "DIN rail mounting",
+    "C4 one-touch A/B ports"
+   ],
+   "estimated": [
+    "63.3 mm height",
+    "66 mm length for 3 stations",
+    "fitting positions"
+   ],
+   "evidence": [
+    "M06-E22"
+   ],
+   "box_m": [
+    [
+     1.4077,
+     0.09,
+     0.252
+    ],
+    [
+     1.471,
+     0.166,
+     0.35
+    ]
+   ]
+  },
+  {
+   "id": "P49",
+   "name": "Solenoid valve 1",
+   "source": "buy",
+   "function": "5/2 single solenoid valve for the vial clamp gripper of M03 (W07).",
+   "label": null,
+   "requirements": [
+    "R27"
+   ],
+   "reason": "SY3000 valve, 24 V DC.",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "SY3000 5-port solenoid valve, single, 24 V DC, plug-in",
+   "part_number": "SY3120-5LZD",
+   "url": "https://content2.smcetech.com/pdf/SS5Y3_1801D.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "fits the 10.5 mm station pitch"
+   ],
+   "estimated": [
+    "9.8 mm wide body",
+    "86 mm long with its connector"
+   ],
+   "evidence": [
+    "M06-E22"
+   ],
+   "box_m": [
+    [
+     1.4077,
+     0.1061,
+     0.29
+    ],
+    [
+     1.441,
+     0.1159,
+     0.3495
+    ]
+   ]
+  },
+  {
+   "id": "P50",
+   "name": "Solenoid valve 2",
+   "source": "buy",
+   "function": "5/2 single solenoid valve for the cap chuck gripper of M03 (W08).",
+   "label": null,
+   "requirements": [
+    "R27"
+   ],
+   "reason": "SY3000 valve, 24 V DC.",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "SY3000 5-port solenoid valve, single, 24 V DC, plug-in",
+   "part_number": "SY3120-5LZD",
+   "url": "https://content2.smcetech.com/pdf/SS5Y3_1801D.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "fits the 10.5 mm station pitch"
+   ],
+   "estimated": [
+    "9.8 mm wide body",
+    "86 mm long with its connector"
+   ],
+   "evidence": [
+    "M06-E22"
+   ],
+   "box_m": [
+    [
+     1.4077,
+     0.1166,
+     0.29
+    ],
+    [
+     1.441,
+     0.1264,
+     0.3495
+    ]
+   ]
+  },
+  {
+   "id": "P51",
+   "name": "Solenoid valve 3",
+   "source": "buy",
+   "function": "5/2 single solenoid valve for the vial pusher of M05 (W17, port B plugged: used as a 3/2 valve).",
+   "label": null,
+   "requirements": [
+    "R27"
+   ],
+   "reason": "SY3000 valve, 24 V DC.",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "SY3000 5-port solenoid valve, single, 24 V DC, plug-in",
+   "part_number": "SY3120-5LZD",
+   "url": "https://content2.smcetech.com/pdf/SS5Y3_1801D.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "fits the 10.5 mm station pitch"
+   ],
+   "estimated": [
+    "9.8 mm wide body",
+    "86 mm long with its connector"
+   ],
+   "evidence": [
+    "M06-E22"
+   ],
+   "box_m": [
+    [
+     1.4077,
+     0.1271,
+     0.29
+    ],
+    [
+     1.441,
+     0.1369,
+     0.3495
+    ]
+   ]
+  },
+  {
+   "id": "P52",
+   "name": "Exhaust silencer",
+   "source": "buy",
+   "function": "Damps the exhaust of the valves inside the cabinet; the fan carries the air out.",
+   "label": null,
+   "requirements": [
+    "R27"
+   ],
+   "reason": "On the manifold exhaust R.",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 5.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "silencer, one-touch fitting type",
+   "part_number": "AN15-C08",
+   "url": "https://www.smcworld.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "10 mm diameter, 22 mm long"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.425,
+     0.078,
+     0.27
+    ],
+    [
+     1.435,
+     0.1,
+     0.28
+    ]
+   ]
+  },
+  {
+   "id": "P53",
+   "name": "Air outlet union W17 vial pusher",
+   "source": "buy",
+   "function": "Bulkhead union that takes a 4 mm air tube through the back wall.",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "Air outlets at the back (M06-R02).",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 10.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "bulkhead union, one-touch, 4 mm",
+   "part_number": "KQ2E04-00A",
+   "url": "https://www.smcworld.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "12 mm body, 14 mm nut"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.401,
+     0.3345,
+     0.215
+    ],
+    [
+     1.415,
+     0.354,
+     0.229
+    ]
+   ]
+  },
+  {
+   "id": "P54",
+   "name": "Air outlet union W07 clamp A",
+   "source": "buy",
+   "function": "Bulkhead union that takes a 4 mm air tube through the back wall.",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "Air outlets at the back (M06-R02).",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 10.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "bulkhead union, one-touch, 4 mm",
+   "part_number": "KQ2E04-00A",
+   "url": "https://www.smcworld.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "12 mm body, 14 mm nut"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.418,
+     0.3345,
+     0.215
+    ],
+    [
+     1.432,
+     0.354,
+     0.229
+    ]
+   ]
+  },
+  {
+   "id": "P55",
+   "name": "Air outlet union W07 clamp B",
+   "source": "buy",
+   "function": "Bulkhead union that takes a 4 mm air tube through the back wall.",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "Air outlets at the back (M06-R02).",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 10.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "bulkhead union, one-touch, 4 mm",
+   "part_number": "KQ2E04-00A",
+   "url": "https://www.smcworld.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "12 mm body, 14 mm nut"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.432,
+     0.3345,
+     0.215
+    ],
+    [
+     1.446,
+     0.354,
+     0.229
+    ]
+   ]
+  },
+  {
+   "id": "P56",
+   "name": "Air outlet union W08 chuck A",
+   "source": "buy",
+   "function": "Bulkhead union that takes a 4 mm air tube through the back wall.",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "Air outlets at the back (M06-R02).",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 10.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "bulkhead union, one-touch, 4 mm",
+   "part_number": "KQ2E04-00A",
+   "url": "https://www.smcworld.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "12 mm body, 14 mm nut"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.446,
+     0.3345,
+     0.215
+    ],
+    [
+     1.46,
+     0.354,
+     0.229
+    ]
+   ]
+  },
+  {
+   "id": "P57",
+   "name": "Air outlet union W08 chuck B",
+   "source": "buy",
+   "function": "Bulkhead union that takes a 4 mm air tube through the back wall.",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "Air outlets at the back (M06-R02).",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 10.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "bulkhead union, one-touch, 4 mm",
+   "part_number": "KQ2E04-00A",
+   "url": "https://www.smcworld.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "12 mm body, 14 mm nut"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.46,
+     0.3345,
+     0.215
+    ],
+    [
+     1.474,
+     0.354,
+     0.229
+    ]
+   ]
+  },
+  {
+   "id": "P58",
+   "name": "Air inlet union",
+   "source": "buy",
+   "function": "Bulkhead union for the 6 mm air supply from the bench line.",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "Inlet at the back.",
+   "method": null,
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 12.0,
+   "material": null,
+   "maker": "SMC",
+   "product": "bulkhead union, one-touch, 6 mm",
+   "part_number": "KQ2E06-00A",
+   "url": "https://www.smcworld.com",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [],
+   "estimated": [
+    "14 mm body"
+   ],
+   "evidence": [],
+   "box_m": [
+    [
+     1.429,
+     0.3345,
+     0.265
+    ],
+    [
+     1.443,
+     0.354,
+     0.279
+    ]
+   ]
+  },
+  {
+   "id": "P59",
+   "name": "Intake fan",
+   "source": "buy",
+   "function": "24 V fan that blows filtered room air in at the lower back; it leaves through the louvres high in the right wall.",
+   "label": "Fan",
+   "requirements": [
+    "M06-R03",
+    "R28"
+   ],
+   "reason": "About 75 W are lost inside; the closed box alone would warm by about 20 K (above the 40 C the IAI controllers allow, E06); the fan keeps it near 6 K.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 95.0,
+   "material": null,
+   "maker": "ebm-papst",
+   "product": "DC axial compact fan 80 x 80 x 25 mm, 24 V, ball bearings",
+   "part_number": "8414 N",
+   "url": "https://static.chipdip.ru/lib/142/DOC027142210.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "80 x 80 x 25 mm",
+    "69 m3/h free air",
+    "1.8 W",
+    "24 V (18-28 V)",
+    "95 g"
+   ],
+   "estimated": [
+    "about 35 m3/h through filter and louvres"
+   ],
+   "evidence": [
+    "M06-E18"
+   ],
+   "box_m": [
+    [
+     1.398,
+     0.3195,
+     0.13
+    ],
+    [
+     1.478,
+     0.3445,
+     0.21
+    ]
+   ]
+  },
+  {
+   "id": "P60",
+   "name": "Fan filter guard",
+   "source": "make",
+   "function": "Frame with filter mat outside the fan opening.",
+   "label": null,
+   "requirements": [
+    "M06-R03",
+    "R31"
+   ],
+   "reason": "Keeps dust out of the cabinet.",
+   "method": "3D-printed ABS frame with grille bars, clipped onto the back wall over the fan",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 21.5,
+   "material": "ABS",
+   "model": "designed",
+   "box_m": [
+    [
+     1.397,
+     0.346,
+     0.129
+    ],
+    [
+     1.479,
+     0.354,
+     0.211
+    ]
+   ]
+  },
+  {
+   "id": "P61",
+   "name": "Fan filter mat",
+   "source": "make",
+   "function": "Filter mat held by the guard in front of the fan.",
+   "label": null,
+   "requirements": [
+    "M06-R03",
+    "R31"
+   ],
+   "reason": "Consumable, changed from the back.",
+   "method": "cut from 5 mm G3 filter mat",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 1.1,
+   "material": "polyester fibre",
+   "model": "designed",
+   "box_m": [
+    [
+     1.405,
+     0.347,
+     0.137
+    ],
+    [
+     1.471,
+     0.352,
+     0.203
+    ]
+   ]
+  },
+  {
+   "id": "P62",
+   "name": "Cable W02 24 V to M03",
+   "source": "make",
+   "function": "Cable from Terminal strip 24 V (X1) to M03 (terminal block (pump, sensors)).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "7 mm, routed port to port clear of every part; bends at 10.5 mm; carries connection W02 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 69.3,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.2695,
+     0.0805,
+     0.0085
+    ],
+    [
+     1.4215,
+     0.37,
+     0.1335
+    ]
+   ]
+  },
+  {
+   "id": "P63",
+   "name": "Cable W09 24 V to M04",
+   "source": "make",
+   "function": "Cable from Terminal strip 24 V (X2) to M04 (weigh module connector).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "7 mm, routed port to port clear of every part; bends at 10.5 mm; carries connection W09 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 65.8,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.2801,
+     0.0805,
+     0.016
+    ],
+    [
+     1.4215,
+     0.37,
+     0.1335
+    ]
+   ]
+  },
+  {
+   "id": "P64",
+   "name": "Cable W13 24 V to M05",
+   "source": "make",
+   "function": "Cable from Terminal strip 24 V (X3) to M05 (shaker 24 V input and backlight).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "7 mm, routed port to port clear of every part; bends at 10.5 mm; carries connection W13 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 71.6,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.0805,
+     0.0235
+    ],
+    [
+     1.4215,
+     0.3655,
+     0.1335
+    ]
+   ]
+  },
+  {
+   "id": "P65",
+   "name": "Cable Ethernet I/O node to PC",
+   "source": "make",
+   "function": "Cable from I/O fieldbus coupler (Ethernet X1) to PC (Ethernet).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 8.5 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 64.2,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.313,
+     0.081,
+     0.0315
+    ],
+    [
+     1.48,
+     0.365,
+     0.333
+    ]
+   ]
+  },
+  {
+   "id": "P66",
+   "name": "Cable W05 cap motor",
+   "source": "make",
+   "function": "Cable from Cap motor driver (motor/encoder CN2) to M03 (cap rotation motor).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "8 mm, routed port to port clear of every part; bends at 12 mm; carries connection W05 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 83.8,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.323,
+     0.08,
+     0.038
+    ],
+    [
+     1.422,
+     0.37,
+     0.229
+    ]
+   ]
+  },
+  {
+   "id": "P67",
+   "name": "Cable W06 RS232 to M03 pump",
+   "source": "make",
+   "function": "Cable from I/O module serial 1 (pump) (RS232 port 1) to M03 (pump RS232).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 8.8 mm; carries connection W06 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 48.9,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.335,
+     0.081,
+     0.0465
+    ],
+    [
+     1.421,
+     0.37,
+     0.323
+    ]
+   ]
+  },
+  {
+   "id": "P68",
+   "name": "Cable W10 RS232 to M04",
+   "source": "make",
+   "function": "Cable from I/O module serial 2 (weigh module) (RS232 port 2) to M04 (weigh module RS232).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 9 mm; carries connection W10 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 47.8,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.3458,
+     0.081,
+     0.087
+    ],
+    [
+     1.421,
+     0.37,
+     0.323
+    ]
+   ]
+  },
+  {
+   "id": "P69",
+   "name": "Cable W14 RS232 to M05",
+   "source": "make",
+   "function": "Cable from I/O module serial 3 (shaker) (RS232 port 3) to M05 (shaker RS232).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 4.5 mm; carries connection W14 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 52.8,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.081,
+     0.0945
+    ],
+    [
+     1.421,
+     0.365,
+     0.323
+    ]
+   ]
+  },
+  {
+   "id": "P70",
+   "name": "Cable W12 feeder motor and tapper",
+   "source": "make",
+   "function": "Cable from Feeder stepper driver (motor and solenoid output) to M04 (screw motor and tapper).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "8 mm, routed port to port clear of every part; bends at 8.5 mm; carries connection W12 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 67.4,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.3672,
+     0.08,
+     0.101
+    ],
+    [
+     1.422,
+     0.37,
+     0.219
+    ]
+   ]
+  },
+  {
+   "id": "P71",
+   "name": "Arm power cable W01",
+   "source": "make",
+   "function": "Cable from xArm AC control box (ROBOT 24V PWR) to M01 (arm base connector (power)).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "10 mm, routed port to port clear of every part; bends at 6.5 mm; carries connection W01 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 34.6,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.225,
+     0.063
+    ],
+    [
+     1.2866,
+     0.367,
+     0.087
+    ]
+   ]
+  },
+  {
+   "id": "P72",
+   "name": "Arm signal cable W01",
+   "source": "make",
+   "function": "Cable from xArm AC control box (ROBOT) to M01 (arm base connector (signal)).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "8 mm, routed port to port clear of every part; bends at 12 mm; carries connection W01 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 19.0,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.266,
+     0.064
+    ],
+    [
+     1.2968,
+     0.366,
+     0.097
+    ]
+   ]
+  },
+  {
+   "id": "P73",
+   "name": "Cable Ethernet xArm to PC",
+   "source": "make",
+   "function": "Cable from xArm AC control box (LAN) to PC (Ethernet).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 9 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 19.2,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.301,
+     0.297,
+     0.037
+    ],
+    [
+     1.48,
+     0.365,
+     0.085
+    ]
+   ]
+  },
+  {
+   "id": "P74",
+   "name": "Cable W03 horizontal axis M03",
+   "source": "make",
+   "function": "Cable from Axis controller 1 (motor/encoder connector) to M03 (horizontal axis).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "8.5 mm, routed port to port clear of every part; bends at 12.5 mm; carries connection W03 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 34.1,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.38575,
+     0.22175,
+     0.38175
+    ],
+    [
+     1.39425,
+     0.37,
+     0.48425
+    ]
+   ]
+  },
+  {
+   "id": "P75",
+   "name": "Cable W04 vertical axis M03",
+   "source": "make",
+   "function": "Cable from Axis controller 2 (motor/encoder connector) to M03 (vertical axis).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "8.5 mm, routed port to port clear of every part; bends at 12.5 mm; carries connection W04 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 34.1,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.41935,
+     0.22175,
+     0.38175
+    ],
+    [
+     1.42785,
+     0.37,
+     0.48425
+    ]
+   ]
+  },
+  {
+   "id": "P76",
+   "name": "Cable W11 feeder slider M04",
+   "source": "make",
+   "function": "Cable from Axis controller 3 (motor/encoder connector) to M04 (feeder slider).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "8.5 mm, routed port to port clear of every part; bends at 12.5 mm; carries connection W11 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 34.1,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.44175,
+     0.22175,
+     0.38175
+    ],
+    [
+     1.45025,
+     0.37,
+     0.48425
+    ]
+   ]
+  },
+  {
+   "id": "P77",
+   "name": "Mains cable",
+   "source": "make",
+   "function": "Cable from Main switch (line in) to bench (mains socket 220 V).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "8 mm, routed port to port clear of every part; bends at 12 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": "components/connectors/connector_conn_c14_receptacle_rightangle_schurter_dd21_01xx.step (catalogue entry only, the STEP file is not in this copy of the library; nothing brought in); a PCB inlet, so the mains enters as a fixed cable instead",
+   "component": null,
+   "simplified": null,
+   "mass_g": 69.1,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.301,
+     0.111,
+     0.382
+    ],
+    [
+     1.3716,
+     0.37,
+     0.594
+    ]
+   ]
+  },
+  {
+   "id": "P78",
+   "name": "Cable W15 USB to M05 camera",
+   "source": "make",
+   "function": "Cable from USB 3 hub (downstream port 1) to M05 (camera).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 9 mm; carries connection W15 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 35.0,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.127,
+     0.383
+    ],
+    [
+     1.4602,
+     0.365,
+     0.43
+    ]
+   ]
+  },
+  {
+   "id": "P79",
+   "name": "Cable USB hub to PC",
+   "source": "make",
+   "function": "Cable from USB 3 hub (upstream port) to PC (USB 3 (3 m active cable)).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 9 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 19.8,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.4654,
+     0.127,
+     0.383
+    ],
+    [
+     1.48,
+     0.365,
+     0.43
+    ]
+   ]
+  },
+  {
+   "id": "P80",
+   "name": "Wire main switch to breaker",
+   "source": "make",
+   "function": "Cable from Main switch (line out) to Mains breaker (line in).",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "7 mm, routed port to port clear of every part; bends at 6 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 22.0,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.3185,
+     0.111,
+     0.5415
+    ],
+    [
+     1.3385,
+     0.2835,
+     0.5815
+    ]
+   ]
+  },
+  {
+   "id": "P81",
+   "name": "Wire breaker to power supply",
+   "source": "make",
+   "function": "Cable from Mains breaker (load out) to 24 V power supply (AC in).",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "7 mm, routed port to port clear of every part; bends at 9.5 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 5.8,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.3165,
+     0.2865,
+     0.4345
+    ],
+    [
+     1.3535,
+     0.2935,
+     0.466
+    ]
+   ]
+  },
+  {
+   "id": "P82",
+   "name": "Mains cord xArm box",
+   "source": "make",
+   "function": "Cable from xArm AC control box (AC PORT) to Mains breaker (load out).",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "7 mm, routed port to port clear of every part; bends at 10.5 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 9.2,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.2965,
+     0.2565,
+     0.37
+    ],
+    [
+     1.3035,
+     0.2635,
+     0.466
+    ]
+   ]
+  },
+  {
+   "id": "P83",
+   "name": "Wire 24 V feed to terminals",
+   "source": "make",
+   "function": "Cable from 24 V power supply (24 V out) to Terminal strip 24 V (24 V feed).",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "7 mm, routed port to port clear of every part; bends at 10.5 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 47.9,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.3015,
+     0.0845,
+     0.1315
+    ],
+    [
+     1.3635,
+     0.2035,
+     0.448
+    ]
+   ]
+  },
+  {
+   "id": "P84",
+   "name": "Fan supply cable",
+   "source": "make",
+   "function": "Cable from 24 V power supply (24 V out 2) to Intake fan (lead).",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "5 mm, routed port to port clear of every part; bends at 7.5 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 15.0,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.3675,
+     0.2875,
+     0.1975
+    ],
+    [
+     1.4105,
+     0.3195,
+     0.448
+    ]
+   ]
+  },
+  {
+   "id": "P85",
+   "name": "Emergency stop cable",
+   "source": "make",
+   "function": "Cable from Emergency stop button (2 NC contacts) to Safety relay (S11-S12, S21-S22).",
+   "label": null,
+   "requirements": [
+    "R33",
+    "R34"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 9 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 10.5,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.287,
+     0.0825,
+     0.417
+    ],
+    [
+     1.293,
+     0.203,
+     0.462
+    ]
+   ]
+  },
+  {
+   "id": "P86",
+   "name": "Reset button cable",
+   "source": "make",
+   "function": "Cable from Safety reset pushbutton (NO contact) to Safety relay (S33-S34 reset).",
+   "label": null,
+   "requirements": [
+    "R33",
+    "R34"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 5.5 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 13.7,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.278,
+     0.105,
+     0.417
+    ],
+    [
+     1.348,
+     0.1965,
+     0.473
+    ]
+   ]
+  },
+  {
+   "id": "P87",
+   "name": "Stop lamp cable",
+   "source": "make",
+   "function": "Cable from Stopped-state lamp (24 V lamp) to Safety relay (41-42 NC (stopped)).",
+   "label": null,
+   "requirements": [
+    "R33",
+    "R34"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 9 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 10.2,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.281,
+     0.105,
+     0.477
+    ],
+    [
+     1.348,
+     0.1965,
+     0.483
+    ]
+   ]
+  },
+  {
+   "id": "P88",
+   "name": "Contactor coil cable",
+   "source": "make",
+   "function": "Cable from Safety relay (33-34 safety output) to Actuator power contactor (A1-A2 coil).",
+   "label": null,
+   "requirements": [
+    "R33",
+    "R34"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 9 mm",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 22.6,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.27,
+     0.081,
+     0.2825
+    ],
+    [
+     1.276,
+     0.203,
+     0.462
+    ]
+   ]
+  },
+  {
+   "id": "P89",
+   "name": "Cable W16 safety relay to xArm stop input",
+   "source": "make",
+   "function": "Cable from Safety relay (13-14, 23-24 safety outputs) to xArm AC control box (EI1/EI2 emergency-stop input).",
+   "label": null,
+   "requirements": [
+    "R33",
+    "R34"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 9 mm; carries connection W16 of the description",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 26.4,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.279,
+     0.277,
+     0.217
+    ],
+    [
+     1.403,
+     0.283,
+     0.462
+    ]
+   ]
+  },
+  {
+   "id": "P90",
+   "name": "Air tube inlet to filter regulator",
+   "source": "make",
+   "function": "Air tube from Air inlet union (inside) to Filter regulator (IN).",
+   "label": null,
+   "requirements": [
+    "R27"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 5.5 mm",
+   "method": "cut from bought tube stock and pushed into one-touch fittings",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 2.6,
+   "material": "polyurethane tube",
+   "model": "designed",
+   "box_m": [
+    [
+     1.433,
+     0.162,
+     0.167
+    ],
+    [
+     1.465,
+     0.3345,
+     0.275
+    ]
+   ]
+  },
+  {
+   "id": "P91",
+   "name": "Air tube regulator to manifold",
+   "source": "make",
+   "function": "Air tube from Filter regulator (OUT) to Valve manifold (P).",
+   "label": null,
+   "requirements": [
+    "R27"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 5.5 mm",
+   "method": "cut from bought tube stock and pushed into one-touch fittings",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 1.3,
+   "material": "polyurethane tube",
+   "model": "designed",
+   "box_m": [
+    [
+     1.447,
+     0.081,
+     0.167
+    ],
+    [
+     1.453,
+     0.098,
+     0.313
+    ]
+   ]
+  },
+  {
+   "id": "P92",
+   "name": "Air tube W07 clamp A",
+   "source": "make",
+   "function": "Air tube from Solenoid valve 1 (A (manifold station 1)) to M03 (vial clamp gripper port A).",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "4 mm, routed port to port clear of every part; bends at 6 mm; carries connection W07 of the description",
+   "method": "cut from bought tube stock and pushed into one-touch fittings",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 1.1,
+   "material": "polyurethane tube",
+   "model": "designed",
+   "box_m": [
+    [
+     1.423,
+     0.109,
+     0.22
+    ],
+    [
+     1.427,
+     0.37,
+     0.252
+    ]
+   ]
+  },
+  {
+   "id": "P93",
+   "name": "Air tube W07 clamp B",
+   "source": "make",
+   "function": "Air tube from Solenoid valve 1 (B (manifold station 1)) to M03 (vial clamp gripper port B).",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "4 mm, routed port to port clear of every part; bends at 4.8 mm; carries connection W07 of the description",
+   "method": "cut from bought tube stock and pushed into one-touch fittings",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 1.1,
+   "material": "polyurethane tube",
+   "model": "designed",
+   "box_m": [
+    [
+     1.437,
+     0.109,
+     0.22
+    ],
+    [
+     1.452,
+     0.37,
+     0.252
+    ]
+   ]
+  },
+  {
+   "id": "P94",
+   "name": "Air tube W08 chuck A",
+   "source": "make",
+   "function": "Air tube from Solenoid valve 2 (A (manifold station 2)) to M03 (cap chuck gripper port A).",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "4 mm, routed port to port clear of every part; bends at 6 mm; carries connection W08 of the description",
+   "method": "cut from bought tube stock and pushed into one-touch fittings",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 1.1,
+   "material": "polyurethane tube",
+   "model": "designed",
+   "box_m": [
+    [
+     1.423,
+     0.1195,
+     0.22
+    ],
+    [
+     1.455,
+     0.37,
+     0.252
+    ]
+   ]
+  },
+  {
+   "id": "P95",
+   "name": "Air tube W08 chuck B",
+   "source": "make",
+   "function": "Air tube from Solenoid valve 2 (B (manifold station 2)) to M03 (cap chuck gripper port B).",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "4 mm, routed port to port clear of every part; bends at 6 mm; carries connection W08 of the description",
+   "method": "cut from bought tube stock and pushed into one-touch fittings",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 1.1,
+   "material": "polyurethane tube",
+   "model": "designed",
+   "box_m": [
+    [
+     1.448,
+     0.1195,
+     0.22
+    ],
+    [
+     1.469,
+     0.37,
+     0.252
+    ]
+   ]
+  },
+  {
+   "id": "P96",
+   "name": "Air tube W17 vial pusher",
+   "source": "make",
+   "function": "Air tube from Solenoid valve 3 (A (manifold station 3)) to M05 (vial pusher cylinder).",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "4 mm, routed port to port clear of every part; bends at 5.5 mm; carries connection W17 of the description",
+   "method": "cut from bought tube stock and pushed into one-touch fittings",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 1.6,
+   "material": "polyurethane tube",
+   "model": "designed",
+   "box_m": [
+    [
+     1.26,
+     0.13,
+     0.22
+    ],
+    [
+     1.427,
+     0.364,
+     0.252
+    ]
+   ]
+  },
+  {
+   "id": "P97",
+   "name": "Air supply tube from bench line",
+   "source": "make",
+   "function": "Air tube from Air inlet union (outside) to bench (dry air 0.6 MPa).",
+   "label": null,
+   "requirements": [
+    "R27",
+    "M06-R02"
+   ],
+   "reason": "6 mm, routed port to port clear of every part; bends at 9 mm",
+   "method": "cut from bought tube stock and pushed into one-touch fittings",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 0.3,
+   "material": "polyurethane tube",
+   "model": "designed",
+   "box_m": [
+    [
+     1.433,
+     0.3345,
+     0.269
+    ],
+    [
+     1.439,
+     0.37,
+     0.275
+    ]
+   ]
+  },
+  {
+   "id": "P98",
+   "name": "Cable entry frame high",
+   "source": "buy",
+   "function": "Split cable entry frame in the back wall: cables with their plugs (W03, W04, W11, W15, USB uplink, mains) pass through its grommets.",
+   "label": null,
+   "requirements": [
+    "M06-R02",
+    "R31"
+   ],
+   "reason": "Pre-made cables with plugs (IAI, xArm, USB) pass a split frame without being cut; the 112 x 36 cut-out of a 24-pin connector (E17).",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "icotek",
+   "product": "KEL-U split cable entry frame for 24-pin cut-out, with grommets",
+   "part_number": "KEL-U 24/10 (54241)",
+   "url": "https://www.icotek.com/en/products/cable-entry-systems/kel",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "cut-out 112 x 36 mm (24-pin connector cut-out)",
+    "IP54",
+    "screw mounting"
+   ],
+   "estimated": [
+    "flange 124 x 48 mm",
+    "depth 17 mm",
+    "grommet positions"
+   ],
+   "evidence": [
+    "M06-E17"
+   ],
+   "box_m": [
+    [
+     1.356,
+     0.3365,
+     0.362
+    ],
+    [
+     1.48,
+     0.354,
+     0.41
+    ]
+   ]
+  },
+  {
+   "id": "P99",
+   "name": "Cable entry frame low 1",
+   "source": "buy",
+   "function": "Split cable entry frame in the back wall: cables with their plugs (W01, W02, W05, W06, W09, W13, two Ethernet) pass through its grommets.",
+   "label": null,
+   "requirements": [
+    "M06-R02",
+    "R31"
+   ],
+   "reason": "Pre-made cables with plugs (IAI, xArm, USB) pass a split frame without being cut; the 112 x 36 cut-out of a 24-pin connector (E17).",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "icotek",
+   "product": "KEL-U split cable entry frame for 24-pin cut-out, with grommets",
+   "part_number": "KEL-U 24/10 (54241)",
+   "url": "https://www.icotek.com/en/products/cable-entry-systems/kel",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "cut-out 112 x 36 mm (24-pin connector cut-out)",
+    "IP54",
+    "screw mounting"
+   ],
+   "estimated": [
+    "flange 124 x 48 mm",
+    "depth 17 mm",
+    "grommet positions"
+   ],
+   "evidence": [
+    "M06-E17"
+   ],
+   "box_m": [
+    [
+     1.27,
+     0.3365,
+     0.044
+    ],
+    [
+     1.394,
+     0.354,
+     0.092
+    ]
+   ]
+  },
+  {
+   "id": "P100",
+   "name": "Cable entry frame low 2",
+   "source": "buy",
+   "function": "Split cable entry frame in the back wall: cables with their plugs (W10, W12, W14, W18) pass through its grommets.",
+   "label": null,
+   "requirements": [
+    "M06-R02",
+    "R31"
+   ],
+   "reason": "Pre-made cables with plugs (IAI, xArm, USB) pass a split frame without being cut; the 112 x 36 cut-out of a 24-pin connector (E17).",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 60.0,
+   "material": null,
+   "maker": "icotek",
+   "product": "KEL-U split cable entry frame for 24-pin cut-out, with grommets",
+   "part_number": "KEL-U 24/10 (54241)",
+   "url": "https://www.icotek.com/en/products/cable-entry-systems/kel",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "cut-out 112 x 36 mm (24-pin connector cut-out)",
+    "IP54",
+    "screw mounting"
+   ],
+   "estimated": [
+    "flange 124 x 48 mm",
+    "depth 17 mm",
+    "grommet positions"
+   ],
+   "evidence": [
+    "M06-E17"
+   ],
+   "box_m": [
+    [
+     1.27,
+     0.3365,
+     0.099
+    ],
+    [
+     1.394,
+     0.354,
+     0.147
+    ]
+   ]
+  },
+  {
+   "id": "P101",
+   "name": "Cable W18 24 V to M04",
+   "source": "make",
+   "function": "Cable from Terminal strip 24 V (X4) to M04 (24 V DC supply terminal).",
+   "label": null,
+   "requirements": [
+    "M06-R02"
+   ],
+   "reason": "7 mm, routed port to port clear of every part; bends at 10.5 mm; carries connection W18 of the description; added in round 0 at the request of the person (system check: W18 had no route); port X4 and the route are estimates",
+   "method": "made up from bought cable with its plugs (or a bought pre-made cable)",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 38.5,
+   "material": "PVC-sheathed copper cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.3325,
+     0.0965,
+     0.1195
+    ],
+    [
+     1.4135,
+     0.37,
+     0.1535
+    ]
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "id": "M06-E01",
+   "kind": "page",
+   "title": "UFACTORY xArm documentation, 8. Technical specifications",
+   "url": "https://docs.xarm.ufactory.cc/8.technical_specifications.html",
+   "read": "page",
+   "checked": "2026-11-18",
+   "note": "AC controller: 100-240 V AC 50/60 Hz in, 24 V DC 20.8 A out, 3.9 kg, 285 x 135 x 101 mm (L x W x H); ambient 0-50 C."
+  },
+  {
+   "id": "M06-E02",
+   "kind": "manual",
+   "title": "UFACTORY xArm documentation, 3. Controller electrical interface (with the connector drawing of the AC controller)",
+   "url": "https://docs.xarm.ufactory.cc/3.controller_electrical_interface.html",
+   "read": "page",
+   "checked": "2026-11-18",
+   "note": "AC port (IEC C14) and on/off switch on one end; ROBOT, ROBOT 24V PWR and LAN on the other end; I/O terminals and its own E-stop on the top face; external E-stop on EI1/EI2/SI0/SI1 in redundant pairs."
+  },
+  {
+   "id": "M06-E03",
+   "kind": "manual",
+   "title": "UFACTORY xArm User Manual 1.6.0",
+   "url": "https://datasheet.sic-components.com/xArm_User_Manual-1.6.0.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "Older AC control box 280 x 200 x 116 mm, 3.8 kg; control box generates heat, keep it outside the arm's working range so that its E-stop can be pressed."
+  },
+  {
+   "id": "M06-E04",
+   "kind": "catalogue",
+   "title": "Pilz PNOZ s4 data sheet (750104)",
+   "url": "https://cdn.logic-control.com/docs/pilz-safety/Datasheets/Safety%20Relays/750104_datasheet.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "Width 22.5 mm, height 96 mm (750104), depth 120 mm, 190 g; 3 safety contacts n/o + 1 auxiliary n/c; 35 mm DIN rail mounting."
+  },
+  {
+   "id": "M06-E05",
+   "kind": "catalogue",
+   "title": "PULS DIMENSION CP20.241 data sheet",
+   "url": "https://static.chipdip.ru/lib/305/DOC011305547.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "24 V 20 A (480 W), 48 x 124 x 127 mm (W x H x D, rail depth to be added), 830 g; efficiency 95.6 % at 230 V; losses 15 W at 10 A, 22.1 W at 20 A; input 100-240 V AC."
+  },
+  {
+   "id": "M06-E06",
+   "kind": "catalogue",
+   "title": "IAI PCON-CYB/PLB/POB position controller catalogue CE0240-1A",
+   "url": "https://www.intelligentactuator.com/pdf/PconAconDcon_CE0240-1A.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "PCON-CYB: 28 mm wide, 80 mm high, 69 mm deep (77.5 mm with DIN rail mounting), 285 g (DIN rail type); 24 V DC, 2.2 A (3.5 A rated / 4.2 A max high output); motor/encoder cable needs 100 mm or more including work space; ambient 0-40 C; RS485 SIO."
+  },
+  {
+   "id": "M06-E07",
+   "kind": "catalogue",
+   "title": "IDEC XA series emergency stop switches (unibody) data sheet",
+   "url": "https://www.digimax.it/media_import/COMPONENTI/APEM/PULSANTI%20SCHEDA%20E%20PANNELLO/XA1E-BV3U02R/XA1E-BV3U02R_DS_001.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "Mounting hole 16.2 mm, panel 0.8-4.5 mm, 19.5 mm behind the panel (solder terminal); 29 and 40 mm mushrooms (3 / 4 in the part number); 2NC; 17 g with 40 mm mushroom; push-to-lock, pull or turn to reset."
+  },
+  {
+   "id": "M06-E08",
+   "kind": "catalogue",
+   "title": "Oriental Motor AZ Series mini driver brochure",
+   "url": "https://www.orientalmotor.eu/system/files/document/products/ome_az-mini-drivers_en.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "AZD-KR2D (RS-485, built-in controller): about 47 x 53 x 24 mm, 56 g, 24/48 V DC; DIN rail bracket MADP08; motor cable up to 10 m."
+  },
+  {
+   "id": "M06-E09",
+   "kind": "catalogue",
+   "title": "Rittal AX 1034.000 compact enclosure data sheet",
+   "url": "https://www.rittal.com/pdf-creator/variant/lt-en/1034000",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "Compared: AX is 300 x 400 x 210 mm at its narrowest of this height range; sheet 1.25 mm, door 1.5 mm, mounting plate 2 mm; IP66; door opens 130 deg. Used for the wall thicknesses of the made enclosure."
+  },
+  {
+   "id": "M06-E10",
+   "kind": "page",
+   "title": "TME, WAGO 750 I/O system fieldbus couplers",
+   "url": "https://www.tme.eu/html/EN/i-o-modules-wago/ramka_30980_EN_pelny.html",
+   "read": "page",
+   "checked": "2026-11-18",
+   "note": "750-362 Modbus TCP coupler: 49.5 x 96.8 x 71.9 mm, two RJ45 ports, 24 V DC."
+  },
+  {
+   "id": "M06-E11",
+   "kind": "catalogue",
+   "title": "SMC filter regulator AW series catalogue",
+   "url": "https://automationdistribution.com/content/files/pdf/aw.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "AW20: port 1/8 or 1/4, set pressure range 0.05 to 0.85 MPa."
+  },
+  {
+   "id": "M06-E12",
+   "kind": "catalogue",
+   "title": "Oriental Motor CVD series driver catalogue",
+   "url": "https://www.orientalmotor.eu/system/files/document/products/ome_cvd_en.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "CVD228BR-K: 2-phase bipolar driver, 24 V DC, 2.8 A/phase, board type with mounting plate."
+  },
+  {
+   "id": "M06-E13",
+   "kind": "catalogue",
+   "title": "Mean Well SDR-480 specification",
+   "url": "https://www.meanwell.com/Upload/PDF/SDR-480/SDR-480-SPEC.PDF",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "Candidate of the description: 85.5 x 125.2 x 128.5 mm, 1.6 kg; too wide for the upper DIN row, replaced by the 48 mm wide PULS CP20.241."
+  },
+  {
+   "id": "M06-E14",
+   "kind": "catalogue",
+   "title": "Finder 22 series modular contactors",
+   "url": "https://cdn.findernet.com/app/uploads/S22EN.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "22.32: 17.5 mm wide, 2 NO, rated current 25 A, breaking capacity DC1 at 24 V 25 A, AC/DC coil 24 V (code 0.024) 83 mA, coil 2.2 W."
+  },
+  {
+   "id": "M06-E15",
+   "kind": "catalogue",
+   "title": "ABB S202-C10 miniature circuit breaker data sheet",
+   "url": "https://gesrepair.com/wp-content/uploads/2020/Allen_Bradley_PDF/ABB_S202-C10.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "2-pole C10: length 69 mm, width 35 mm, height 88 mm; 55.5 lb per 100 (about 250 g)."
+  },
+  {
+   "id": "M06-E16",
+   "kind": "catalogue",
+   "title": "IDEC YW series 22 mm switches and pilot lights",
+   "url": "https://docs.rs-online.com/f173/0900766b8166e4e7.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "Bezel 30 mm, contact block 41.4 mm, unibody 42 mm behind the panel, panel 0.8-6 mm; YW1B-M1E10 flush momentary 1NO (S = blue); YW1P-1EQ4 LED pilot light 24 V AC/DC (Y = yellow)."
+  },
+  {
+   "id": "M06-E17",
+   "kind": "page",
+   "title": "icotek KEL centrally split cable entry frames",
+   "url": "https://www.icotek.com/en/products/cable-entry-systems/kel",
+   "read": "page",
+   "checked": "2026-11-18",
+   "note": "KEL frames fit the cut-outs of 10/16/24-pin industrial connectors, cut-out height 36 or 46 mm; IP54; screw mounting."
+  },
+  {
+   "id": "M06-E18",
+   "kind": "catalogue",
+   "title": "ebm-papst DC axial compact fan 8414 N, web data sheet",
+   "url": "https://static.chipdip.ru/lib/142/DOC027142210.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "24 V (18-28 V), 69 m3/h, 1.8 W, 3100 min-1, 80 x 80 x 25 mm, 0.095 kg, ball bearings, -20 to 70 C."
+  },
+  {
+   "id": "M06-E19",
+   "kind": "catalogue",
+   "title": "Schneider Electric VCD02 product data sheet (TeSys Vario V02 body)",
+   "url": "https://amplify-stevens.s3.us-east-1.amazonaws.com/images/Products/Schneider%20Electric/Schneider-VCD02_DATASHEET_US_en-US.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "Door-mounted Vario V02 switch disconnector 12 A: base 60 x 60 mm, maximum height 74 mm, 0.215 kg, 22.5 mm single-hole fixing; the VBD02 is the same body with a black ON/OFF handle."
+  },
+  {
+   "id": "M06-E20",
+   "kind": "manual",
+   "title": "StarTech.com ST4300USBM 4-port industrial USB 3.0 hub, instruction manual",
+   "url": "https://pf.unikeyic.com/datasheet/bf/47/39f8/bf/cf5ce82ffd0ea4a1237b14407423c4c8.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "4 ports, 152.0 x 59.6 x 23.5 mm, 480 g, wall-mount brackets, type B upstream port."
+  },
+  {
+   "id": "M06-E21",
+   "kind": "catalogue",
+   "title": "WAGO 750-652 serial interface RS-232/RS-485 data sheet",
+   "url": "https://media.onlinecomponents.com/productfiles/mf-wag/750-652-wago-datasheet-177847919.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "Width 12 mm, height 100 mm, depth 67.8 mm (60.6 mm from the upper edge of the DIN rail); DIN-35 mounting; RS-232 or RS-485 selectable."
+  },
+  {
+   "id": "M06-E22",
+   "kind": "catalogue",
+   "title": "SMC SY3000 stacking manifold SS5Y3-45 (DIN rail mount), how to order and dimensions",
+   "url": "https://content2.smcetech.com/pdf/SS5Y3_1801D.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "Station pitch P = 10.5 mm; 2 to 20 stations; C4/C6 one-touch ports; DIN rail lengths by station count; silencer with one-touch fitting as option."
+  }
+ ],
+ "routes": [
+  {
+   "id": "W02",
+   "kind": "power",
+   "from": {
+    "part": "P43",
+    "port": "X1"
+   },
+   "to": {
+    "module": "M03",
+    "port": "terminal block (pump, sensors)"
+   },
+   "path_mm": [
+    [
+     1273.0,
+     124.0,
+     130.0
+    ],
+    [
+     1273.0,
+     84.0,
+     130.0
+    ],
+    [
+     1273.0,
+     84.0,
+     12.0
+    ],
+    [
+     1418.0,
+     84.0,
+     12.0
+    ],
+    [
+     1418.0,
+     330.0,
+     12.0
+    ],
+    [
+     1315.1999999999998,
+     330.0,
+     12.0
+    ],
+    [
+     1315.1999999999998,
+     330.0,
+     68.0
+    ],
+    [
+     1315.1999999999998,
+     370.0,
+     68.0
+    ]
+   ],
+   "diameter_mm": 7.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W02",
+   "part": "P62",
+   "path_m": [
+    [
+     1.273,
+     0.124,
+     0.13
+    ],
+    [
+     1.273,
+     0.084,
+     0.13
+    ],
+    [
+     1.273,
+     0.084,
+     0.012
+    ],
+    [
+     1.418,
+     0.084,
+     0.012
+    ],
+    [
+     1.418,
+     0.33,
+     0.012
+    ],
+    [
+     1.3152,
+     0.33,
+     0.012
+    ],
+    [
+     1.3152,
+     0.33,
+     0.068
+    ],
+    [
+     1.3152,
+     0.37,
+     0.068
+    ]
+   ]
+  },
+  {
+   "id": "W09",
+   "kind": "power",
+   "from": {
+    "part": "P43",
+    "port": "X2"
+   },
+   "to": {
+    "module": "M04",
+    "port": "weigh module connector"
+   },
+   "path_mm": [
+    [
+     1283.6,
+     124.0,
+     130.0
+    ],
+    [
+     1283.6,
+     84.0,
+     130.0
+    ],
+    [
+     1283.6,
+     84.0,
+     19.5
+    ],
+    [
+     1418.0,
+     84.0,
+     19.5
+    ],
+    [
+     1418.0,
+     330.0,
+     19.5
+    ],
+    [
+     1326.3999999999999,
+     330.0,
+     19.5
+    ],
+    [
+     1326.3999999999999,
+     330.0,
+     68.0
+    ],
+    [
+     1326.3999999999999,
+     370.0,
+     68.0
+    ]
+   ],
+   "diameter_mm": 7.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W09",
+   "part": "P63",
+   "path_m": [
+    [
+     1.2836,
+     0.124,
+     0.13
+    ],
+    [
+     1.2836,
+     0.084,
+     0.13
+    ],
+    [
+     1.2836,
+     0.084,
+     0.0195
+    ],
+    [
+     1.418,
+     0.084,
+     0.0195
+    ],
+    [
+     1.418,
+     0.33,
+     0.0195
+    ],
+    [
+     1.3264,
+     0.33,
+     0.0195
+    ],
+    [
+     1.3264,
+     0.33,
+     0.068
+    ],
+    [
+     1.3264,
+     0.37,
+     0.068
+    ]
+   ]
+  },
+  {
+   "id": "W13",
+   "kind": "power",
+   "from": {
+    "part": "P43",
+    "port": "X3"
+   },
+   "to": {
+    "module": "M05",
+    "port": "shaker 24 V input and backlight"
+   },
+   "path_mm": [
+    [
+     1294.0,
+     124.0,
+     130.0
+    ],
+    [
+     1294.0,
+     84.0,
+     130.0
+    ],
+    [
+     1294.0,
+     84.0,
+     27.0
+    ],
+    [
+     1418.0,
+     84.0,
+     27.0
+    ],
+    [
+     1418.0,
+     330.0,
+     27.0
+    ],
+    [
+     1337.6,
+     330.0,
+     27.0
+    ],
+    [
+     1337.6,
+     330.0,
+     68.0
+    ],
+    [
+     1337.6,
+     362.0,
+     68.0
+    ],
+    [
+     1337.6,
+     362.0,
+     104.0
+    ],
+    [
+     1260.0,
+     362.0,
+     104.0
+    ]
+   ],
+   "diameter_mm": 7.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W13",
+   "part": "P64",
+   "path_m": [
+    [
+     1.294,
+     0.124,
+     0.13
+    ],
+    [
+     1.294,
+     0.084,
+     0.13
+    ],
+    [
+     1.294,
+     0.084,
+     0.027
+    ],
+    [
+     1.418,
+     0.084,
+     0.027
+    ],
+    [
+     1.418,
+     0.33,
+     0.027
+    ],
+    [
+     1.3376,
+     0.33,
+     0.027
+    ],
+    [
+     1.3376,
+     0.33,
+     0.068
+    ],
+    [
+     1.3376,
+     0.362,
+     0.068
+    ],
+    [
+     1.3376,
+     0.362,
+     0.104
+    ],
+    [
+     1.26,
+     0.362,
+     0.104
+    ]
+   ]
+  },
+  {
+   "id": "L03",
+   "kind": "signal",
+   "from": {
+    "part": "P32",
+    "port": "Ethernet X1"
+   },
+   "to": {
+    "module": "PC",
+    "port": "Ethernet"
+   },
+   "path_mm": [
+    [
+     1316.0,
+     94.6,
+     330.0
+    ],
+    [
+     1316.0,
+     84.0,
+     330.0
+    ],
+    [
+     1316.0,
+     84.0,
+     34.5
+    ],
+    [
+     1418.0,
+     84.0,
+     34.5
+    ],
+    [
+     1418.0,
+     330.0,
+     34.5
+    ],
+    [
+     1348.8,
+     330.0,
+     34.5
+    ],
+    [
+     1348.8,
+     330.0,
+     68.0
+    ],
+    [
+     1348.8,
+     362.0,
+     68.0
+    ],
+    [
+     1348.8,
+     362.0,
+     50.0
+    ],
+    [
+     1480.0,
+     362.0,
+     50.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "part": "P65",
+   "path_m": [
+    [
+     1.316,
+     0.0946,
+     0.33
+    ],
+    [
+     1.316,
+     0.084,
+     0.33
+    ],
+    [
+     1.316,
+     0.084,
+     0.0345
+    ],
+    [
+     1.418,
+     0.084,
+     0.0345
+    ],
+    [
+     1.418,
+     0.33,
+     0.0345
+    ],
+    [
+     1.3488,
+     0.33,
+     0.0345
+    ],
+    [
+     1.3488,
+     0.33,
+     0.068
+    ],
+    [
+     1.3488,
+     0.362,
+     0.068
+    ],
+    [
+     1.3488,
+     0.362,
+     0.05
+    ],
+    [
+     1.48,
+     0.362,
+     0.05
+    ]
+   ]
+  },
+  {
+   "id": "W05",
+   "kind": "power",
+   "from": {
+    "part": "P41",
+    "port": "motor/encoder CN2"
+   },
+   "to": {
+    "module": "M03",
+    "port": "cap rotation motor"
+   },
+   "path_mm": [
+    [
+     1327.0,
+     137.5,
+     225.0
+    ],
+    [
+     1327.0,
+     84.0,
+     225.0
+    ],
+    [
+     1327.0,
+     84.0,
+     42.0
+    ],
+    [
+     1418.0,
+     84.0,
+     42.0
+    ],
+    [
+     1418.0,
+     330.0,
+     42.0
+    ],
+    [
+     1360.0,
+     330.0,
+     42.0
+    ],
+    [
+     1360.0,
+     330.0,
+     68.0
+    ],
+    [
+     1360.0,
+     370.0,
+     68.0
+    ]
+   ],
+   "diameter_mm": 8.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W05",
+   "part": "P66",
+   "path_m": [
+    [
+     1.327,
+     0.1375,
+     0.225
+    ],
+    [
+     1.327,
+     0.084,
+     0.225
+    ],
+    [
+     1.327,
+     0.084,
+     0.042
+    ],
+    [
+     1.418,
+     0.084,
+     0.042
+    ],
+    [
+     1.418,
+     0.33,
+     0.042
+    ],
+    [
+     1.36,
+     0.33,
+     0.042
+    ],
+    [
+     1.36,
+     0.33,
+     0.068
+    ],
+    [
+     1.36,
+     0.37,
+     0.068
+    ]
+   ]
+  },
+  {
+   "id": "W06",
+   "kind": "signal",
+   "from": {
+    "part": "P34",
+    "port": "RS232 port 1"
+   },
+   "to": {
+    "module": "M03",
+    "port": "pump RS232"
+   },
+   "path_mm": [
+    [
+     1338.0,
+     96.7,
+     320.0
+    ],
+    [
+     1338.0,
+     84.0,
+     320.0
+    ],
+    [
+     1338.0,
+     84.0,
+     49.5
+    ],
+    [
+     1418.0,
+     84.0,
+     49.5
+    ],
+    [
+     1418.0,
+     330.0,
+     49.5
+    ],
+    [
+     1371.1999999999998,
+     330.0,
+     49.5
+    ],
+    [
+     1371.1999999999998,
+     330.0,
+     68.0
+    ],
+    [
+     1371.1999999999998,
+     370.0,
+     68.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W06",
+   "part": "P67",
+   "path_m": [
+    [
+     1.338,
+     0.0967,
+     0.32
+    ],
+    [
+     1.338,
+     0.084,
+     0.32
+    ],
+    [
+     1.338,
+     0.084,
+     0.0495
+    ],
+    [
+     1.418,
+     0.084,
+     0.0495
+    ],
+    [
+     1.418,
+     0.33,
+     0.0495
+    ],
+    [
+     1.3712,
+     0.33,
+     0.0495
+    ],
+    [
+     1.3712,
+     0.33,
+     0.068
+    ],
+    [
+     1.3712,
+     0.37,
+     0.068
+    ]
+   ]
+  },
+  {
+   "id": "W10",
+   "kind": "signal",
+   "from": {
+    "part": "P35",
+    "port": "RS232 port 2"
+   },
+   "to": {
+    "module": "M04",
+    "port": "weigh module RS232"
+   },
+   "path_mm": [
+    [
+     1350.0,
+     96.7,
+     320.0
+    ],
+    [
+     1350.0,
+     84.0,
+     320.0
+    ],
+    [
+     1350.0,
+     84.0,
+     90.0
+    ],
+    [
+     1418.0,
+     84.0,
+     90.0
+    ],
+    [
+     1418.0,
+     330.0,
+     90.0
+    ],
+    [
+     1348.8,
+     330.0,
+     90.0
+    ],
+    [
+     1348.8,
+     330.0,
+     123.0
+    ],
+    [
+     1348.8,
+     370.0,
+     123.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W10",
+   "part": "P68",
+   "path_m": [
+    [
+     1.35,
+     0.0967,
+     0.32
+    ],
+    [
+     1.35,
+     0.084,
+     0.32
+    ],
+    [
+     1.35,
+     0.084,
+     0.09
+    ],
+    [
+     1.418,
+     0.084,
+     0.09
+    ],
+    [
+     1.418,
+     0.33,
+     0.09
+    ],
+    [
+     1.3488,
+     0.33,
+     0.09
+    ],
+    [
+     1.3488,
+     0.33,
+     0.123
+    ],
+    [
+     1.3488,
+     0.37,
+     0.123
+    ]
+   ]
+  },
+  {
+   "id": "W14",
+   "kind": "signal",
+   "from": {
+    "part": "P36",
+    "port": "RS232 port 3"
+   },
+   "to": {
+    "module": "M05",
+    "port": "shaker RS232"
+   },
+   "path_mm": [
+    [
+     1362.0,
+     96.7,
+     320.0
+    ],
+    [
+     1362.0,
+     84.0,
+     320.0
+    ],
+    [
+     1362.0,
+     84.0,
+     97.5
+    ],
+    [
+     1418.0,
+     84.0,
+     97.5
+    ],
+    [
+     1418.0,
+     330.0,
+     97.5
+    ],
+    [
+     1360.0,
+     330.0,
+     97.5
+    ],
+    [
+     1360.0,
+     330.0,
+     123.0
+    ],
+    [
+     1360.0,
+     362.0,
+     123.0
+    ],
+    [
+     1360.0,
+     362.0,
+     113.0
+    ],
+    [
+     1260.0,
+     362.0,
+     113.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W14",
+   "part": "P69",
+   "path_m": [
+    [
+     1.362,
+     0.0967,
+     0.32
+    ],
+    [
+     1.362,
+     0.084,
+     0.32
+    ],
+    [
+     1.362,
+     0.084,
+     0.0975
+    ],
+    [
+     1.418,
+     0.084,
+     0.0975
+    ],
+    [
+     1.418,
+     0.33,
+     0.0975
+    ],
+    [
+     1.36,
+     0.33,
+     0.0975
+    ],
+    [
+     1.36,
+     0.33,
+     0.123
+    ],
+    [
+     1.36,
+     0.362,
+     0.123
+    ],
+    [
+     1.36,
+     0.362,
+     0.113
+    ],
+    [
+     1.26,
+     0.362,
+     0.113
+    ]
+   ]
+  },
+  {
+   "id": "W12",
+   "kind": "power",
+   "from": {
+    "part": "P42",
+    "port": "motor and solenoid output"
+   },
+   "to": {
+    "module": "M04",
+    "port": "screw motor and tapper"
+   },
+   "path_mm": [
+    [
+     1373.0,
+     136.5,
+     215.0
+    ],
+    [
+     1373.0,
+     84.0,
+     215.0
+    ],
+    [
+     1373.0,
+     84.0,
+     105.0
+    ],
+    [
+     1418.0,
+     84.0,
+     105.0
+    ],
+    [
+     1418.0,
+     330.0,
+     105.0
+    ],
+    [
+     1371.1999999999998,
+     330.0,
+     105.0
+    ],
+    [
+     1371.1999999999998,
+     330.0,
+     123.0
+    ],
+    [
+     1371.1999999999998,
+     370.0,
+     123.0
+    ]
+   ],
+   "diameter_mm": 8.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W12",
+   "part": "P70",
+   "path_m": [
+    [
+     1.373,
+     0.1365,
+     0.215
+    ],
+    [
+     1.373,
+     0.084,
+     0.215
+    ],
+    [
+     1.373,
+     0.084,
+     0.105
+    ],
+    [
+     1.418,
+     0.084,
+     0.105
+    ],
+    [
+     1.418,
+     0.33,
+     0.105
+    ],
+    [
+     1.3712,
+     0.33,
+     0.105
+    ],
+    [
+     1.3712,
+     0.33,
+     0.123
+    ],
+    [
+     1.3712,
+     0.37,
+     0.123
+    ]
+   ]
+  },
+  {
+   "id": "W01",
+   "kind": "power",
+   "from": {
+    "part": "P24",
+    "port": "ROBOT 24V PWR"
+   },
+   "to": {
+    "module": "M01",
+    "port": "arm base connector (power)"
+   },
+   "path_mm": [
+    [
+     1281.6,
+     230.0,
+     85.0
+    ],
+    [
+     1281.6,
+     230.0,
+     68.0
+    ],
+    [
+     1281.6,
+     362.0,
+     68.0
+    ],
+    [
+     1281.6,
+     362.0,
+     82.0
+    ],
+    [
+     1260.0,
+     362.0,
+     82.0
+    ]
+   ],
+   "diameter_mm": 10.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W01",
+   "parts": [
+    "P71",
+    "P72"
+   ],
+   "note": "drawn as Arm power cable W01, Arm signal cable W01; path_mm is that of the first",
+   "path_m": [
+    [
+     1.2816,
+     0.23,
+     0.085
+    ],
+    [
+     1.2816,
+     0.23,
+     0.068
+    ],
+    [
+     1.2816,
+     0.362,
+     0.068
+    ],
+    [
+     1.2816,
+     0.362,
+     0.082
+    ],
+    [
+     1.26,
+     0.362,
+     0.082
+    ]
+   ]
+  },
+  {
+   "id": "L02",
+   "kind": "signal",
+   "from": {
+    "part": "P24",
+    "port": "LAN"
+   },
+   "to": {
+    "module": "PC",
+    "port": "Ethernet"
+   },
+   "path_mm": [
+    [
+     1304.0,
+     300.0,
+     85.0
+    ],
+    [
+     1304.0,
+     300.0,
+     68.0
+    ],
+    [
+     1304.0,
+     362.0,
+     68.0
+    ],
+    [
+     1304.0,
+     362.0,
+     40.0
+    ],
+    [
+     1480.0,
+     362.0,
+     40.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "part": "P73",
+   "path_m": [
+    [
+     1.304,
+     0.3,
+     0.085
+    ],
+    [
+     1.304,
+     0.3,
+     0.068
+    ],
+    [
+     1.304,
+     0.362,
+     0.068
+    ],
+    [
+     1.304,
+     0.362,
+     0.04
+    ],
+    [
+     1.48,
+     0.362,
+     0.04
+    ]
+   ]
+  },
+  {
+   "id": "W03",
+   "kind": "power",
+   "from": {
+    "part": "P20",
+    "port": "motor/encoder connector"
+   },
+   "to": {
+    "module": "M03",
+    "port": "horizontal axis"
+   },
+   "path_mm": [
+    [
+     1390.0,
+     239.0,
+     480.0
+    ],
+    [
+     1390.0,
+     226.0,
+     480.0
+    ],
+    [
+     1390.0,
+     226.0,
+     386.0
+    ],
+    [
+     1390.0,
+     370.0,
+     386.0
+    ]
+   ],
+   "diameter_mm": 8.5,
+   "moving": false,
+   "slack": null,
+   "connection": "W03",
+   "part": "P74",
+   "path_m": [
+    [
+     1.39,
+     0.239,
+     0.48
+    ],
+    [
+     1.39,
+     0.226,
+     0.48
+    ],
+    [
+     1.39,
+     0.226,
+     0.386
+    ],
+    [
+     1.39,
+     0.37,
+     0.386
+    ]
+   ]
+  },
+  {
+   "id": "W04",
+   "kind": "power",
+   "from": {
+    "part": "P21",
+    "port": "motor/encoder connector"
+   },
+   "to": {
+    "module": "M03",
+    "port": "vertical axis"
+   },
+   "path_mm": [
+    [
+     1423.6,
+     239.0,
+     480.0
+    ],
+    [
+     1423.6,
+     226.0,
+     480.0
+    ],
+    [
+     1423.6,
+     226.0,
+     386.0
+    ],
+    [
+     1423.6,
+     370.0,
+     386.0
+    ]
+   ],
+   "diameter_mm": 8.5,
+   "moving": false,
+   "slack": null,
+   "connection": "W04",
+   "part": "P75",
+   "path_m": [
+    [
+     1.4236,
+     0.239,
+     0.48
+    ],
+    [
+     1.4236,
+     0.226,
+     0.48
+    ],
+    [
+     1.4236,
+     0.226,
+     0.386
+    ],
+    [
+     1.4236,
+     0.37,
+     0.386
+    ]
+   ]
+  },
+  {
+   "id": "W11",
+   "kind": "power",
+   "from": {
+    "part": "P22",
+    "port": "motor/encoder connector"
+   },
+   "to": {
+    "module": "M04",
+    "port": "feeder slider"
+   },
+   "path_mm": [
+    [
+     1446.0,
+     239.0,
+     480.0
+    ],
+    [
+     1446.0,
+     226.0,
+     480.0
+    ],
+    [
+     1446.0,
+     226.0,
+     386.0
+    ],
+    [
+     1446.0,
+     370.0,
+     386.0
+    ]
+   ],
+   "diameter_mm": 8.5,
+   "moving": false,
+   "slack": null,
+   "connection": "W11",
+   "part": "P76",
+   "path_m": [
+    [
+     1.446,
+     0.239,
+     0.48
+    ],
+    [
+     1.446,
+     0.226,
+     0.48
+    ],
+    [
+     1.446,
+     0.226,
+     0.386
+    ],
+    [
+     1.446,
+     0.37,
+     0.386
+    ]
+   ]
+  },
+  {
+   "id": "L01",
+   "kind": "power",
+   "from": {
+    "part": "P13",
+    "port": "line in"
+   },
+   "to": {
+    "module": "bench",
+    "port": "mains socket 220 V"
+   },
+   "path_mm": [
+    [
+     1367.6,
+     370.0,
+     386.0
+    ],
+    [
+     1367.6,
+     182.0,
+     386.0
+    ],
+    [
+     1367.6,
+     182.0,
+     590.0
+    ],
+    [
+     1305.0,
+     182.0,
+     590.0
+    ],
+    [
+     1305.0,
+     182.0,
+     545.0
+    ],
+    [
+     1305.0,
+     111.0,
+     545.0
+    ]
+   ],
+   "diameter_mm": 8.0,
+   "moving": false,
+   "slack": "door loop: the cable crosses near the hinge line; a 100 mm loop of slack there lets the door open to 110 deg",
+   "connection": null,
+   "part": "P77",
+   "path_m": [
+    [
+     1.3676,
+     0.37,
+     0.386
+    ],
+    [
+     1.3676,
+     0.182,
+     0.386
+    ],
+    [
+     1.3676,
+     0.182,
+     0.59
+    ],
+    [
+     1.305,
+     0.182,
+     0.59
+    ],
+    [
+     1.305,
+     0.182,
+     0.545
+    ],
+    [
+     1.305,
+     0.111,
+     0.545
+    ]
+   ]
+  },
+  {
+   "id": "W15",
+   "kind": "signal",
+   "from": {
+    "part": "P44",
+    "port": "downstream port 1"
+   },
+   "to": {
+    "module": "M05",
+    "port": "camera"
+   },
+   "path_mm": [
+    [
+     1457.1999999999998,
+     130.0,
+     430.0
+    ],
+    [
+     1457.1999999999998,
+     130.0,
+     386.0
+    ],
+    [
+     1457.1999999999998,
+     362.0,
+     386.0
+    ],
+    [
+     1457.1999999999998,
+     362.0,
+     420.0
+    ],
+    [
+     1260.0,
+     362.0,
+     420.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W15",
+   "part": "P78",
+   "path_m": [
+    [
+     1.4572,
+     0.13,
+     0.43
+    ],
+    [
+     1.4572,
+     0.13,
+     0.386
+    ],
+    [
+     1.4572,
+     0.362,
+     0.386
+    ],
+    [
+     1.4572,
+     0.362,
+     0.42
+    ],
+    [
+     1.26,
+     0.362,
+     0.42
+    ]
+   ]
+  },
+  {
+   "id": "L04",
+   "kind": "signal",
+   "from": {
+    "part": "P44",
+    "port": "upstream port"
+   },
+   "to": {
+    "module": "PC",
+    "port": "USB 3 (3 m active cable)"
+   },
+   "path_mm": [
+    [
+     1468.3999999999999,
+     130.0,
+     430.0
+    ],
+    [
+     1468.3999999999999,
+     130.0,
+     386.0
+    ],
+    [
+     1468.3999999999999,
+     362.0,
+     386.0
+    ],
+    [
+     1480.0,
+     362.0,
+     386.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "part": "P79",
+   "path_m": [
+    [
+     1.4684,
+     0.13,
+     0.43
+    ],
+    [
+     1.4684,
+     0.13,
+     0.386
+    ],
+    [
+     1.4684,
+     0.362,
+     0.386
+    ],
+    [
+     1.48,
+     0.362,
+     0.386
+    ]
+   ]
+  },
+  {
+   "id": "I01",
+   "kind": "power",
+   "from": {
+    "part": "P13",
+    "port": "line out"
+   },
+   "to": {
+    "part": "P18",
+    "port": "line in"
+   },
+   "path_mm": [
+    [
+     1335.0,
+     111.0,
+     545.0
+    ],
+    [
+     1335.0,
+     135.0,
+     545.0
+    ],
+    [
+     1335.0,
+     135.0,
+     578.0
+    ],
+    [
+     1322.0,
+     135.0,
+     578.0
+    ],
+    [
+     1322.0,
+     280.0,
+     578.0
+    ],
+    [
+     1322.0,
+     280.0,
+     554.0
+    ]
+   ],
+   "diameter_mm": 7.0,
+   "moving": false,
+   "slack": "door loop: the cable crosses near the hinge line; a 100 mm loop of slack there lets the door open to 110 deg",
+   "connection": null,
+   "part": "P80",
+   "path_m": [
+    [
+     1.335,
+     0.111,
+     0.545
+    ],
+    [
+     1.335,
+     0.135,
+     0.545
+    ],
+    [
+     1.335,
+     0.135,
+     0.578
+    ],
+    [
+     1.322,
+     0.135,
+     0.578
+    ],
+    [
+     1.322,
+     0.28,
+     0.578
+    ],
+    [
+     1.322,
+     0.28,
+     0.554
+    ]
+   ]
+  },
+  {
+   "id": "I02",
+   "kind": "power",
+   "from": {
+    "part": "P18",
+    "port": "load out"
+   },
+   "to": {
+    "part": "P19",
+    "port": "AC in"
+   },
+   "path_mm": [
+    [
+     1320.0,
+     290.0,
+     466.0
+    ],
+    [
+     1320.0,
+     290.0,
+     438.0
+    ],
+    [
+     1350.0,
+     290.0,
+     438.0
+    ],
+    [
+     1350.0,
+     290.0,
+     448.0
+    ]
+   ],
+   "diameter_mm": 7.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "part": "P81",
+   "path_m": [
+    [
+     1.32,
+     0.29,
+     0.466
+    ],
+    [
+     1.32,
+     0.29,
+     0.438
+    ],
+    [
+     1.35,
+     0.29,
+     0.438
+    ],
+    [
+     1.35,
+     0.29,
+     0.448
+    ]
+   ]
+  },
+  {
+   "id": "I03",
+   "kind": "power",
+   "from": {
+    "part": "P24",
+    "port": "AC PORT"
+   },
+   "to": {
+    "part": "P18",
+    "port": "load out"
+   },
+   "path_mm": [
+    [
+     1300.0,
+     260.0,
+     370.0
+    ],
+    [
+     1300.0,
+     260.0,
+     466.0
+    ]
+   ],
+   "diameter_mm": 7.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "part": "P82",
+   "path_m": [
+    [
+     1.3,
+     0.26,
+     0.37
+    ],
+    [
+     1.3,
+     0.26,
+     0.466
+    ]
+   ]
+  },
+  {
+   "id": "I04",
+   "kind": "power",
+   "from": {
+    "part": "P19",
+    "port": "24 V out"
+   },
+   "to": {
+    "part": "P43",
+    "port": "24 V feed"
+   },
+   "path_mm": [
+    [
+     1360.0,
+     200.0,
+     448.0
+    ],
+    [
+     1360.0,
+     200.0,
+     418.0
+    ],
+    [
+     1305.0,
+     200.0,
+     418.0
+    ],
+    [
+     1305.0,
+     88.0,
+     418.0
+    ],
+    [
+     1305.0,
+     88.0,
+     135.0
+    ],
+    [
+     1305.0,
+     124.0,
+     135.0
+    ]
+   ],
+   "diameter_mm": 7.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "part": "P83",
+   "path_m": [
+    [
+     1.36,
+     0.2,
+     0.448
+    ],
+    [
+     1.36,
+     0.2,
+     0.418
+    ],
+    [
+     1.305,
+     0.2,
+     0.418
+    ],
+    [
+     1.305,
+     0.088,
+     0.418
+    ],
+    [
+     1.305,
+     0.088,
+     0.135
+    ],
+    [
+     1.305,
+     0.124,
+     0.135
+    ]
+   ]
+  },
+  {
+   "id": "I05",
+   "kind": "power",
+   "from": {
+    "part": "P19",
+    "port": "24 V out 2"
+   },
+   "to": {
+    "part": "P59",
+    "port": "lead"
+   },
+   "path_mm": [
+    [
+     1370.0,
+     290.0,
+     448.0
+    ],
+    [
+     1370.0,
+     290.0,
+     440.0
+    ],
+    [
+     1408.0,
+     290.0,
+     440.0
+    ],
+    [
+     1408.0,
+     290.0,
+     200.0
+    ],
+    [
+     1408.0,
+     319.5,
+     200.0
+    ]
+   ],
+   "diameter_mm": 5.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "part": "P84",
+   "path_m": [
+    [
+     1.37,
+     0.29,
+     0.448
+    ],
+    [
+     1.37,
+     0.29,
+     0.44
+    ],
+    [
+     1.408,
+     0.29,
+     0.44
+    ],
+    [
+     1.408,
+     0.29,
+     0.2
+    ],
+    [
+     1.408,
+     0.3195,
+     0.2
+    ]
+   ]
+  },
+  {
+   "id": "I06",
+   "kind": "signal",
+   "from": {
+    "part": "P10",
+    "port": "2 NC contacts"
+   },
+   "to": {
+    "part": "P17",
+    "port": "S11-S12, S21-S22"
+   },
+   "path_mm": [
+    [
+     1290.0,
+     82.5,
+     420.0
+    ],
+    [
+     1290.0,
+     96.0,
+     420.0
+    ],
+    [
+     1290.0,
+     96.0,
+     440.0
+    ],
+    [
+     1290.0,
+     200.0,
+     440.0
+    ],
+    [
+     1290.0,
+     200.0,
+     462.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": "door loop: the cable crosses near the hinge line; a 100 mm loop of slack there lets the door open to 110 deg",
+   "connection": null,
+   "part": "P85",
+   "path_m": [
+    [
+     1.29,
+     0.0825,
+     0.42
+    ],
+    [
+     1.29,
+     0.096,
+     0.42
+    ],
+    [
+     1.29,
+     0.096,
+     0.44
+    ],
+    [
+     1.29,
+     0.2,
+     0.44
+    ],
+    [
+     1.29,
+     0.2,
+     0.462
+    ]
+   ]
+  },
+  {
+   "id": "I07",
+   "kind": "signal",
+   "from": {
+    "part": "P11",
+    "port": "NO contact"
+   },
+   "to": {
+    "part": "P17",
+    "port": "S33-S34 reset"
+   },
+   "path_mm": [
+    [
+     1345.0,
+     105.0,
+     420.0
+    ],
+    [
+     1345.0,
+     112.0,
+     420.0
+    ],
+    [
+     1345.0,
+     112.0,
+     432.0
+    ],
+    [
+     1281.0,
+     112.0,
+     432.0
+    ],
+    [
+     1281.0,
+     190.0,
+     432.0
+    ],
+    [
+     1281.0,
+     190.0,
+     470.0
+    ],
+    [
+     1281.0,
+     196.5,
+     470.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": "door loop: the cable crosses near the hinge line; a 100 mm loop of slack there lets the door open to 110 deg",
+   "connection": null,
+   "part": "P86",
+   "path_m": [
+    [
+     1.345,
+     0.105,
+     0.42
+    ],
+    [
+     1.345,
+     0.112,
+     0.42
+    ],
+    [
+     1.345,
+     0.112,
+     0.432
+    ],
+    [
+     1.281,
+     0.112,
+     0.432
+    ],
+    [
+     1.281,
+     0.19,
+     0.432
+    ],
+    [
+     1.281,
+     0.19,
+     0.47
+    ],
+    [
+     1.281,
+     0.1965,
+     0.47
+    ]
+   ]
+  },
+  {
+   "id": "I08",
+   "kind": "signal",
+   "from": {
+    "part": "P12",
+    "port": "24 V lamp"
+   },
+   "to": {
+    "part": "P17",
+    "port": "41-42 NC (stopped)"
+   },
+   "path_mm": [
+    [
+     1345.0,
+     105.0,
+     480.0
+    ],
+    [
+     1345.0,
+     120.0,
+     480.0
+    ],
+    [
+     1284.0,
+     120.0,
+     480.0
+    ],
+    [
+     1284.0,
+     196.5,
+     480.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": "door loop: the cable crosses near the hinge line; a 100 mm loop of slack there lets the door open to 110 deg",
+   "connection": null,
+   "part": "P87",
+   "path_m": [
+    [
+     1.345,
+     0.105,
+     0.48
+    ],
+    [
+     1.345,
+     0.12,
+     0.48
+    ],
+    [
+     1.284,
+     0.12,
+     0.48
+    ],
+    [
+     1.284,
+     0.1965,
+     0.48
+    ]
+   ]
+  },
+  {
+   "id": "I09",
+   "kind": "signal",
+   "from": {
+    "part": "P17",
+    "port": "33-34 safety output"
+   },
+   "to": {
+    "part": "P40",
+    "port": "A1-A2 coil"
+   },
+   "path_mm": [
+    [
+     1273.0,
+     200.0,
+     462.0
+    ],
+    [
+     1273.0,
+     200.0,
+     452.0
+    ],
+    [
+     1273.0,
+     84.0,
+     452.0
+    ],
+    [
+     1273.0,
+     84.0,
+     292.0
+    ],
+    [
+     1273.0,
+     124.0,
+     292.0
+    ],
+    [
+     1273.0,
+     124.0,
+     282.5
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "part": "P88",
+   "path_m": [
+    [
+     1.273,
+     0.2,
+     0.462
+    ],
+    [
+     1.273,
+     0.2,
+     0.452
+    ],
+    [
+     1.273,
+     0.084,
+     0.452
+    ],
+    [
+     1.273,
+     0.084,
+     0.292
+    ],
+    [
+     1.273,
+     0.124,
+     0.292
+    ],
+    [
+     1.273,
+     0.124,
+     0.2825
+    ]
+   ]
+  },
+  {
+   "id": "W16",
+   "kind": "signal",
+   "from": {
+    "part": "P17",
+    "port": "13-14, 23-24 safety outputs"
+   },
+   "to": {
+    "part": "P24",
+    "port": "EI1/EI2 emergency-stop input"
+   },
+   "path_mm": [
+    [
+     1282.0,
+     280.0,
+     462.0
+    ],
+    [
+     1282.0,
+     280.0,
+     444.0
+    ],
+    [
+     1400.0,
+     280.0,
+     444.0
+    ],
+    [
+     1400.0,
+     280.0,
+     220.0
+    ],
+    [
+     1374.5,
+     280.0,
+     220.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W16",
+   "part": "P89",
+   "path_m": [
+    [
+     1.282,
+     0.28,
+     0.462
+    ],
+    [
+     1.282,
+     0.28,
+     0.444
+    ],
+    [
+     1.4,
+     0.28,
+     0.444
+    ],
+    [
+     1.4,
+     0.28,
+     0.22
+    ],
+    [
+     1.3745,
+     0.28,
+     0.22
+    ]
+   ]
+  },
+  {
+   "id": "A01",
+   "kind": "air",
+   "from": {
+    "part": "P58",
+    "port": "inside"
+   },
+   "to": {
+    "part": "P45",
+    "port": "IN"
+   },
+   "path_mm": [
+    [
+     1436.0,
+     334.5,
+     272.0
+    ],
+    [
+     1436.0,
+     205.0,
+     272.0
+    ],
+    [
+     1462.0,
+     205.0,
+     272.0
+    ],
+    [
+     1462.0,
+     205.0,
+     170.0
+    ],
+    [
+     1462.0,
+     175.0,
+     170.0
+    ],
+    [
+     1450.0,
+     175.0,
+     170.0
+    ],
+    [
+     1450.0,
+     162.0,
+     170.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "part": "P90",
+   "path_m": [
+    [
+     1.436,
+     0.3345,
+     0.272
+    ],
+    [
+     1.436,
+     0.205,
+     0.272
+    ],
+    [
+     1.462,
+     0.205,
+     0.272
+    ],
+    [
+     1.462,
+     0.205,
+     0.17
+    ],
+    [
+     1.462,
+     0.175,
+     0.17
+    ],
+    [
+     1.45,
+     0.175,
+     0.17
+    ],
+    [
+     1.45,
+     0.162,
+     0.17
+    ]
+   ]
+  },
+  {
+   "id": "A02",
+   "kind": "air",
+   "from": {
+    "part": "P45",
+    "port": "OUT"
+   },
+   "to": {
+    "part": "P48",
+    "port": "P"
+   },
+   "path_mm": [
+    [
+     1450.0,
+     98.0,
+     170.0
+    ],
+    [
+     1450.0,
+     84.0,
+     170.0
+    ],
+    [
+     1450.0,
+     84.0,
+     310.0
+    ],
+    [
+     1450.0,
+     90.0,
+     310.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "part": "P91",
+   "path_m": [
+    [
+     1.45,
+     0.098,
+     0.17
+    ],
+    [
+     1.45,
+     0.084,
+     0.17
+    ],
+    [
+     1.45,
+     0.084,
+     0.31
+    ],
+    [
+     1.45,
+     0.09,
+     0.31
+    ]
+   ]
+  },
+  {
+   "id": "W07",
+   "kind": "air",
+   "from": {
+    "part": "P49",
+    "port": "A (manifold station 1)"
+   },
+   "to": {
+    "module": "M03",
+    "port": "vial clamp gripper port A"
+   },
+   "path_mm": [
+    [
+     1425.0,
+     111.0,
+     252.0
+    ],
+    [
+     1425.0,
+     111.0,
+     222.0
+    ],
+    [
+     1425.0,
+     370.0,
+     222.0
+    ]
+   ],
+   "diameter_mm": 4.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W07",
+   "parts": [
+    "P92",
+    "P93"
+   ],
+   "note": "drawn as Air tube W07 clamp A, Air tube W07 clamp B; path_mm is that of the first",
+   "path_m": [
+    [
+     1.425,
+     0.111,
+     0.252
+    ],
+    [
+     1.425,
+     0.111,
+     0.222
+    ],
+    [
+     1.425,
+     0.37,
+     0.222
+    ]
+   ]
+  },
+  {
+   "id": "W08",
+   "kind": "air",
+   "from": {
+    "part": "P50",
+    "port": "A (manifold station 2)"
+   },
+   "to": {
+    "module": "M03",
+    "port": "cap chuck gripper port A"
+   },
+   "path_mm": [
+    [
+     1425.0,
+     121.5,
+     252.0
+    ],
+    [
+     1425.0,
+     121.5,
+     237.0
+    ],
+    [
+     1425.0,
+     308.0,
+     237.0
+    ],
+    [
+     1453.0,
+     308.0,
+     237.0
+    ],
+    [
+     1453.0,
+     308.0,
+     222.0
+    ],
+    [
+     1453.0,
+     370.0,
+     222.0
+    ]
+   ],
+   "diameter_mm": 4.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W08",
+   "parts": [
+    "P94",
+    "P95"
+   ],
+   "note": "drawn as Air tube W08 chuck A, Air tube W08 chuck B; path_mm is that of the first",
+   "path_m": [
+    [
+     1.425,
+     0.1215,
+     0.252
+    ],
+    [
+     1.425,
+     0.1215,
+     0.237
+    ],
+    [
+     1.425,
+     0.308,
+     0.237
+    ],
+    [
+     1.453,
+     0.308,
+     0.237
+    ],
+    [
+     1.453,
+     0.308,
+     0.222
+    ],
+    [
+     1.453,
+     0.37,
+     0.222
+    ]
+   ]
+  },
+  {
+   "id": "W17",
+   "kind": "air",
+   "from": {
+    "part": "P51",
+    "port": "A (manifold station 3)"
+   },
+   "to": {
+    "module": "M05",
+    "port": "vial pusher cylinder"
+   },
+   "path_mm": [
+    [
+     1425.0,
+     132.0,
+     252.0
+    ],
+    [
+     1425.0,
+     132.0,
+     246.0
+    ],
+    [
+     1425.0,
+     320.0,
+     246.0
+    ],
+    [
+     1408.0,
+     320.0,
+     246.0
+    ],
+    [
+     1408.0,
+     320.0,
+     222.0
+    ],
+    [
+     1408.0,
+     362.0,
+     222.0
+    ],
+    [
+     1260.0,
+     362.0,
+     222.0
+    ]
+   ],
+   "diameter_mm": 4.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W17",
+   "part": "P96",
+   "path_m": [
+    [
+     1.425,
+     0.132,
+     0.252
+    ],
+    [
+     1.425,
+     0.132,
+     0.246
+    ],
+    [
+     1.425,
+     0.32,
+     0.246
+    ],
+    [
+     1.408,
+     0.32,
+     0.246
+    ],
+    [
+     1.408,
+     0.32,
+     0.222
+    ],
+    [
+     1.408,
+     0.362,
+     0.222
+    ],
+    [
+     1.26,
+     0.362,
+     0.222
+    ]
+   ]
+  },
+  {
+   "id": "A03",
+   "kind": "air",
+   "from": {
+    "part": "P58",
+    "port": "outside"
+   },
+   "to": {
+    "module": "bench",
+    "port": "dry air 0.6 MPa"
+   },
+   "path_mm": [
+    [
+     1436.0,
+     370.0,
+     272.0
+    ],
+    [
+     1436.0,
+     334.5,
+     272.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "part": "P97",
+   "path_m": [
+    [
+     1.436,
+     0.37,
+     0.272
+    ],
+    [
+     1.436,
+     0.3345,
+     0.272
+    ]
+   ]
+  },
+  {
+   "id": "W18",
+   "kind": "power",
+   "from": {
+    "part": "P43",
+    "port": "X4"
+   },
+   "to": {
+    "module": "M04",
+    "port": "24 V DC supply terminal"
+   },
+   "path_mm": [
+    [
+     1336.0,
+     124.0,
+     150.0
+    ],
+    [
+     1336.0,
+     100.0,
+     150.0
+    ],
+    [
+     1336.0,
+     100.0,
+     123.0
+    ],
+    [
+     1410.0,
+     100.0,
+     123.0
+    ],
+    [
+     1410.0,
+     330.0,
+     123.0
+    ],
+    [
+     1382.3999999999999,
+     330.0,
+     123.0
+    ],
+    [
+     1382.3999999999999,
+     370.0,
+     123.0
+    ]
+   ],
+   "diameter_mm": 7.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W18",
+   "part": "P101",
+   "path_m": [
+    [
+     1.336,
+     0.124,
+     0.15
+    ],
+    [
+     1.336,
+     0.1,
+     0.15
+    ],
+    [
+     1.336,
+     0.1,
+     0.123
+    ],
+    [
+     1.41,
+     0.1,
+     0.123
+    ],
+    [
+     1.41,
+     0.33,
+     0.123
+    ],
+    [
+     1.3824,
+     0.33,
+     0.123
+    ],
+    [
+     1.3824,
+     0.37,
+     0.123
+    ]
+   ]
+  }
+ ],
+ "explain": {
+  "summary": "A closed sheet-steel cabinet at the front right of the bench feeds and controls every powered module: a 24 V supply, three IAI axis controllers, an AZ driver, a stepper driver, a WAGO I/O node with four serial ports, the SMC valves with their filter-regulator, and the xArm's own AC control box standing upright at the bottom. The emergency stop on the door opens a Pilz safety relay that opens the arm's stop input and drops the contactor of the 24 V actuator rail; a yellow lamp shows the stop state. All lines leave through entry frames and air unions in the back wall.",
+  "steps": [
+   {
+    "n": 1,
+    "text": "Before the batch the operator turns the main switch on the door: the breaker feeds the 24 V supply and the xArm box; the fan starts.",
+    "parts": [
+     "P13",
+     "P18",
+     "P19",
+     "P24",
+     "P59"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 2,
+    "text": "With the emergency stop pulled out, the operator presses the blue reset button: the safety relay closes the arm's stop input and the contactor of the actuator rail; the yellow stop lamp goes out.",
+    "parts": [
+     "P11",
+     "P17",
+     "P40",
+     "P12"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 3,
+    "text": "During the batch the control PC runs the stations through the I/O node (valves, serial lines to pump, weigh module and shaker, RS-485 to the drives) and the arm through its control box; regulated air at 0.5 MPa goes to the M03 grippers and the M05 pusher.",
+    "parts": [
+     "P32",
+     "P33",
+     "P34",
+     "P35",
+     "P36",
+     "P37",
+     "P20",
+     "P21",
+     "P22",
+     "P41",
+     "P42",
+     "P45",
+     "P48",
+     "P49",
+     "P50",
+     "P51",
+     "P44",
+     "P24"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 4,
+    "text": "At any time the emergency stop opens both channels of the safety relay: the arm stops, the actuator rail loses power and the stop lamp lights; loading and unloading happen only now.",
+    "parts": [
+     "P10",
+     "P17",
+     "P40",
+     "P12",
+     "P24"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 5,
+    "text": "After the batch the operator turns the main switch off.",
+    "parts": [
+     "P13"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   }
+  ],
+  "motions": []
+ },
+ "openings": [
+  {
+   "id": "H01",
+   "what": "warm air out through the top louvre slot of the right wall",
+   "part": "P01",
+   "from_mm": [
+    1470.0,
+    250.0,
+    583.0
+   ],
+   "to_mm": [
+    1484.0,
+    250.0,
+    583.0
+   ],
+   "diameter_mm": 5.0,
+   "closed_by": [],
+   "from_m": [
+    1.47,
+    0.25,
+    0.583
+   ],
+   "to_m": [
+    1.484,
+    0.25,
+    0.583
+   ],
+   "diameter_m": 0.005
+  }
+ ],
+ "fits": [],
+ "margins": [
+  {
+   "requirement": "M06-R01",
+   "what": "front of the emergency-stop head behind the bench front edge",
+   "needs": 100,
+   "has": 36,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [
+    "M06-E07"
+   ],
+   "part": "P10"
+  },
+  {
+   "requirement": "M06-R01",
+   "what": "height of the top of the emergency-stop head above the bench",
+   "needs": 450,
+   "has": 440,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M06-E07"
+   ],
+   "part": "P10"
+  },
+  {
+   "requirement": "M06-R03",
+   "what": "free air space beside the I/O face of the xArm box (to the right wall)",
+   "needs": 50,
+   "has": 104,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M06-E01",
+    "M06-E02"
+   ],
+   "part": "P01"
+  },
+  {
+   "requirement": "M06-R03",
+   "what": "free space under the connector end of the xArm box (plugs and air)",
+   "needs": 50,
+   "has": 83,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M06-E02"
+   ],
+   "part": "P25"
+  },
+  {
+   "requirement": "M06-R03",
+   "what": "free space over the mains end of the xArm box (to the power supply)",
+   "needs": 50,
+   "has": 78,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M06-E02"
+   ],
+   "part": "P14"
+  },
+  {
+   "requirement": "R25",
+   "what": "24 V power: loads of M03, M04, M05 and the cabinet against the supply rating",
+   "needs": 405,
+   "has": 480,
+   "unit": "W",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M06-E05"
+   ],
+   "part": "P19"
+  },
+  {
+   "requirement": "R25",
+   "what": "upper input voltage of the supply against the 220 V mains",
+   "needs": 220,
+   "has": 240,
+   "unit": "V",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M06-E05"
+   ],
+   "part": "P19"
+  },
+  {
+   "requirement": "R33",
+   "what": "DC1 breaking current of the contactor at 24 V against the largest current of the actuator rail (supply limit)",
+   "needs": 20,
+   "has": 25,
+   "unit": "A",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M06-E14",
+    "M06-E05"
+   ],
+   "part": "P40"
+  },
+  {
+   "requirement": "R26",
+   "what": "mains current through the breaker (24 V loads 405 W at 94 % efficiency, the arm 500 W, and the 150 W of the control PC that the description counts here, if it is plugged in behind the breaker) against its rating",
+   "needs": 4.9,
+   "has": 10,
+   "unit": "A",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M06-E15"
+   ],
+   "part": "P18"
+  },
+  {
+   "requirement": "R28",
+   "what": "temperature rise inside with the fan (75 W lost; 3.1 x 75 W / 35 m3/h through filter and louvres) against 40 C allowed by the IAI controllers in 25 C room air",
+   "needs": 15,
+   "has": 6.6,
+   "unit": "K",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [
+    "M06-E05",
+    "M06-E06",
+    "M06-E18"
+   ],
+   "part": "P59"
+  },
+  {
+   "requirement": "R27",
+   "what": "set range of the filter-regulator against the 0.5 MPa the valves are set to",
+   "needs": 0.5,
+   "has": 0.85,
+   "unit": "MPa",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M06-E11"
+   ],
+   "part": "P45"
+  },
+  {
+   "requirement": "M06-R02",
+   "what": "room in front of the IAI controllers for their motor/encoder cables",
+   "needs": 100,
+   "has": 176,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M06-E06"
+   ],
+   "part": "P20"
+  },
+  {
+   "requirement": "M06-R02",
+   "what": "length of the arm cable needed from the box to the arm base (about 0.25 m inside, 0.6 m on the bench) against the 1.5 m supplied",
+   "needs": 0.9,
+   "has": 1.5,
+   "unit": "m",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M06-E01"
+   ],
+   "part": "P71"
+  },
+  {
+   "requirement": "R31",
+   "what": "distance from the cabinet to the open vial in M03 (x about 300 mm) for the electrical parts",
+   "needs": 750,
+   "has": 960,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P01"
+  }
+ ],
+ "cautions": [
+  {
+   "id": "K01",
+   "part": "P24",
+   "kind": "electrical",
+   "condition": "when the box is installed",
+   "problem": "UFACTORY does not publish where the AC box takes in and lets out its cooling air; it stands with its feet 4 mm from the left wall, so vents on its foot face would be blocked.",
+   "action": "Check the vents of the delivered box; if they are on the foot face, fit 40 mm spacers between feet and wall (room: the I/O face then keeps 64 mm) or ask UFACTORY for the allowed orientation.",
+   "basis": "E01, E02 give size and connectors only",
+   "status": "unreviewed",
+   "position_m": [
+    1.325,
+    0.2535,
+    0.2275
+   ]
+  },
+  {
+   "id": "K02",
+   "part": "P17",
+   "kind": "safety",
+   "condition": "commissioning",
+   "problem": "The emergency-stop chain (two channels to the safety relay, its outputs to EI1/EI2 of the xArm box and to the contactor, feedback of the contactor) is drawn as cables only; the performance level is not shown.",
+   "action": "Draw the circuit diagram, wire the contactor's mirror contact into the relay feedback loop, set the xArm safety inputs in UFactory Studio and test the stop with the arm moving.",
+   "basis": "R33; E02 (redundant pairs on separate branches); E04",
+   "status": "unreviewed",
+   "position_m": [
+    1.28225,
+    0.2565,
+    0.51
+   ]
+  },
+  {
+   "id": "K03",
+   "part": "P01",
+   "kind": "wiring",
+   "condition": "when the cabinet is wired",
+   "problem": "Only the lines that leave the cabinet and the main power and safety wiring are drawn; the 24 V feeds to the controllers, drivers, valves and I/O node and the I/O signal wires are not; the corners of the drawn lines are bent at 0.65 to 1.5 times their diameter, tighter than most cables allow.",
+   "action": "Lay the panel wiring in slotted ducts along the free edges of the plates and keep each cable's bending radius from its maker's sheet at the corners.",
+   "basis": "drawing scope",
+   "status": "unreviewed",
+   "position_m": [
+    1.37,
+    0.205,
+    0.3
+   ]
+  },
+  {
+   "id": "K04",
+   "part": "P01",
+   "kind": "wiring",
+   "condition": "set-up of the bench",
+   "problem": "Lines to M03 and M04 leave at the back edge of this module; the wall duct that should carry them from there along the right bench edge and the wall to M03 is not part of any module.",
+   "action": "Fit a cable duct along the right bench edge (x 1480-1500) and along the wall behind M04, outside the arm's reach, or have the concept assign it to a module.",
+   "basis": "M06-R02",
+   "status": "unreviewed",
+   "position_m": [
+    1.37,
+    0.205,
+    0.3
+   ]
+  },
+  {
+   "id": "K05",
+   "part": "P02",
+   "kind": "access",
+   "condition": "maintenance with the door open",
+   "problem": "The open door swings in front of the bench; beyond 110 deg its edge would reach the M05 envelope.",
+   "action": "Check that the hinge stop holds the door at 110 deg and open the door only in the stopped state.",
+   "basis": "Neighbours: M05 10 mm on the -x side",
+   "status": "unreviewed",
+   "position_m": [
+    1.37,
+    0.062,
+    0.3005
+   ]
+  },
+  {
+   "id": "K06",
+   "part": "P13",
+   "kind": "electrical",
+   "condition": "ordering",
+   "problem": "Sizes of the valve manifold and valves, the filter-regulator body, the bulkhead unions and silencer, the 750-1506 and 750-600 slices, the end brackets, the terminals and the lock are estimates; their maker pages could not be read.",
+   "action": "Check each against its data sheet before the plates are cut.",
+   "basis": "estimated in the trace",
+   "status": "unreviewed",
+   "position_m": [
+    1.32,
+    0.073,
+    0.545
+   ]
+  }
+ ],
+ "requests": [
+  {
+   "id": "Q01",
+   "of": "M04",
+   "connection": "W18",
+   "what": "Provide the M04 end of W18: a 24 V DC input terminal (with its fuse) on the back of the weighing station where the cable from the M06 back wall arrives, and state which M04 loads it feeds and their current.",
+   "why": "The concept gives W18 as a power line from M06 to M04 but names no ports; M06 now draws it from its 24 V terminal X4 (on the switched actuator rail) to the back edge on the M04 side, and its other end and its load are not known here.",
+   "part": "P101",
+   "caution": null
+  }
+ ],
+ "safety": [
+  {
+   "note": "M06-N1",
+   "parts": [
+    "P10",
+    "P09",
+    "P02"
+   ],
+   "caution": null,
+   "how": "The 40 mm red mushroom on yellow sits on the door of the cabinet at the front right of the bench, 36 mm behind the front edge and 420 mm high, reached from the front."
+  },
+  {
+   "note": "M06-N2",
+   "parts": [
+    "P01",
+    "P02",
+    "P03",
+    "P98",
+    "P99",
+    "P100",
+    "P60"
+   ],
+   "caution": null,
+   "how": "Every electrical part is inside the closed steel cabinet with gasketed door and IP54 entry frames; the cabinet stands about 0.96 m from the open vial in M03 (x 300 mm)."
+  },
+  {
+   "note": "M06-N3",
+   "parts": [
+    "P12",
+    "P17",
+    "P11"
+   ],
+   "caution": "K02",
+   "how": "The yellow lamp on the door is fed through the n/c contact of the safety relay and lights whenever the stop state holds; reset needs the blue button."
+  }
+ ],
+ "ways": [],
+ "access": {
+  "assembly": "The empty body is laid on its back: the xArm box stand is screwed to the floor, the upper mounting plate onto its spacers and the lower mounting plate onto the left wall and floor (Torx/hex drivers through the open front); the DIN devices are clipped on and the plates wired on the bench before they go in. Entry frames, air unions and fan are fitted from the back with a screwdriver and 14 mm spanner; the door devices are fitted to the door before it is hung. The xArm box goes in last, through the front, after the lower plate is taken off again: it is set onto the ledge, its plugs are connected from below through the ledge window, and the retaining clip is screwed to the left wall.",
+  "maintenance": [
+   {
+    "what": "fan filter mat changed",
+    "part": "P61",
+    "how": "From the back of the cabinet: the guard frame unclips; the cabinet has to be pulled 100 mm forward on the bench first (30 mm to M04)."
+   },
+   {
+    "what": "filter-regulator bowl drained and filter element changed, pressure set",
+    "part": "P45",
+    "how": "Door open (key), from the front right; air off at the bench line; bowl unscrews downward, set knob on top."
+   },
+   {
+    "what": "solenoid valve replaced",
+    "part": "P49",
+    "how": "Door open, from the front right; two screws of the valve on the manifold, connector unplugged."
+   },
+   {
+    "what": "axis controller, safety relay, breaker or power supply replaced",
+    "part": "P20",
+    "how": "Door open; devices unclip from the upper rail with a flat screwdriver; plugs and terminals on their fronts."
+   },
+   {
+    "what": "xArm box replaced or its I/O rewired",
+    "part": "P24",
+    "how": "Door open; the lower mounting plate is unscrewed (4 screws) and swung out on its wiring, then the box is lifted off its ledge."
+   }
+  ],
+  "not_looked_at": [
+   "the panel wiring between the devices (not drawn)",
+   "the actual vent positions of the xArm AC box",
+   "cost of the bought parts (R24)",
+   "how hot the inside gets in a real run (the fan margin is a calculation)",
+   "EMC and earthing of the plates and the door"
+  ]
+ },
+ "unresolved": [],
+ "parts_not_in_cad": []
+}

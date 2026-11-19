@@ -1,10 +1,18 @@
 # ui: the flow in a browser
 
 ```
-python ui/app.py --projects <folder that holds the project folders>
+3_sim\.venv\Scripts\python.exe ui/app.py --projects <folder that holds the project folders>
 ```
 
-Opens `http://127.0.0.1:8765/`. It needs Python 3.12 and a browser with WebGL; there is nothing to install.
+Opens `http://127.0.0.1:8765/`. The page itself needs only Python 3.12 and a browser with WebGL, and installs nothing.
+
+**Start it with the interpreter of the flow's environment** (`3_sim\.venv`, made by `uv sync` in `3_sim`), not with a bare
+`python`. Each button runs the flow with the interpreter that started the page (or the one named by `--python`), and the flow
+starts its tool server (`cadtwin.rigid.server`) with that same interpreter. An interpreter without the packages of `3_sim`
+makes every stage end as `failed` after about two seconds, and the page shows no reason; the reason is in the project's
+`<stage>/logs/*_stderr.txt` ("required MCP servers failed to initialize"). The page checks this when it starts (about five
+seconds) and, when the tool server cannot start, says why and does not start. `--read-only` skips the check. Start one page per
+port: Windows lets a second page take a port that is in use, and the browser may then still reach the first one.
 
 | Stage | Shows |
 |---|---|
@@ -67,10 +75,13 @@ A result that is `done` was made. Where the project gives a `verdict`, the page 
 A decision that was not the person's (`decisions.jsonl`: the last accept, fix or submit of a stage or module, the Isaac question) is marked "… by <name> in the person's place".
 
 New asks first what the project is for: building a new SDL, or turning an existing one into simulation assets.
+Delete takes the open project off the list: its folder moves to `_deleted/<name>_<time>` in the projects folder and nothing is
+erased. The directory links in it (the CAD library) are taken off, so the moved folder can be erased by any means. A project
+with a running command is refused; a command of another project keeps running. Not offered with `--read-only` or `--by`.
 
 The page reads `project.json` and the files it names, and each button runs one command of `flow/run.py`
 ([flow/README.md](../flow/README.md)). A field the project does not have is left out, so an older project shows as before.
-Options: `python ui/app.py --help`; `--read-only` runs and writes nothing; `--by <name>` records every command as made in the person's place.
+Options: `ui/app.py --help`; `--read-only` runs and writes nothing; `--python <interpreter>` runs the flow with another interpreter than the page's; `--by <name>` records every command as made in the person's place.
 
 The address holds the view, so a picture can be taken again: `#/<project>/<stage>/<module>?` with `tab=problems&problem=<key or id>` (System), `req=M03-R01`,
 `part=P03`, `hide=P24,P51` (parts that start hidden), `caution=K02`, `opening=H01` (a closed opening, seen from near), `route=W03`, `source=M04-E08`, `tab=parts`, `before=1` (the CAD before its last fix), `step=3&at=0.5`,

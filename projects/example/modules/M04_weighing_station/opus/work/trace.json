@@ -1,0 +1,4361 @@
+{
+ "schema": "cadtwin.trace.v3",
+ "module": "M04",
+ "parts": [
+  {
+   "name": "Base slab",
+   "source": "make",
+   "function": "Stiff 20 mm plate that carries the weigh module, the riser and the tray on four rubber mounts.",
+   "label": "base slab",
+   "requirements": [
+    "M04-R01",
+    "M04-R05"
+   ],
+   "reason": "C01: 500 x 400 x 20 aluminium; its top at z 35 sets the weigh module so that the pan top lands at z 117.5 and the vessel bottom at z 125. Two M4 tapped holes take the W18 terminal rail.",
+   "method": "machined plate (sawn 20 mm 6082 plate, face-milled, drilled and tapped)",
+   "reference": "LIBRARY.md: devices/instruments_and_test_rigs/pub_kat_adhesion.step, devices/albatross_platform/* (catalogue lines only)",
+   "component": "C01",
+   "simplified": null,
+   "material": "Al 6082",
+   "mass_g": 10794.8,
+   "model": "designed",
+   "id": "P01",
+   "box_m": [
+    [
+     0.97,
+     0.4,
+     0.015
+    ],
+    [
+     1.47,
+     0.8,
+     0.035
+    ]
+   ]
+  },
+  {
+   "name": "Rubber mount 1",
+   "source": "buy",
+   "function": "Natural-rubber mount between bench and slab that damps bench vibration for the 0.1 mg reading.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "C01 'on rubber pads'; four D20 x 15 mounts carry about 10 kg at 35 daN each.",
+   "method": null,
+   "reference": "LIBRARY.md: components/lab_device_parts/biofilter_column_rig_parts__frame_feet.step, components/parts_of_published_devices/printess_diw_3d_printer__base_feet.step (catalogue lines only)",
+   "component": "C01",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "Paulstra (Hutchinson)",
+   "product": "Radiaflex cylindrical mount D20 x 15 M6",
+   "part_number": "520015",
+   "url": "https://assets.rs-online.com/v1698977111/Datasheets/59d8a28f1aa4cd19a3e6f852c13513b5.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "diameter 20",
+    "height 15",
+    "M6 thread",
+    "max compression load 35 daN",
+    "deflection 2.5 mm at max load"
+   ],
+   "estimated": [
+    "stud length drawn 12 mm",
+    "lower fixing (bench side) not drawn"
+   ],
+   "evidence": [
+    "M04-E08"
+   ],
+   "id": "P02",
+   "box_m": [
+    [
+     0.99,
+     0.42,
+     0.0
+    ],
+    [
+     1.01,
+     0.44,
+     0.027
+    ]
+   ]
+  },
+  {
+   "name": "Rubber mount 2",
+   "source": "buy",
+   "function": "Natural-rubber mount between bench and slab that damps bench vibration for the 0.1 mg reading.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "C01 'on rubber pads'; four D20 x 15 mounts carry about 10 kg at 35 daN each.",
+   "method": null,
+   "reference": "LIBRARY.md: components/lab_device_parts/biofilter_column_rig_parts__frame_feet.step, components/parts_of_published_devices/printess_diw_3d_printer__base_feet.step (catalogue lines only)",
+   "component": "C01",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "Paulstra (Hutchinson)",
+   "product": "Radiaflex cylindrical mount D20 x 15 M6",
+   "part_number": "520015",
+   "url": "https://assets.rs-online.com/v1698977111/Datasheets/59d8a28f1aa4cd19a3e6f852c13513b5.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "diameter 20",
+    "height 15",
+    "M6 thread",
+    "max compression load 35 daN",
+    "deflection 2.5 mm at max load"
+   ],
+   "estimated": [
+    "stud length drawn 12 mm",
+    "lower fixing (bench side) not drawn"
+   ],
+   "evidence": [
+    "M04-E08"
+   ],
+   "id": "P03",
+   "box_m": [
+    [
+     1.43,
+     0.42,
+     0.0
+    ],
+    [
+     1.45,
+     0.44,
+     0.027
+    ]
+   ]
+  },
+  {
+   "name": "Rubber mount 3",
+   "source": "buy",
+   "function": "Natural-rubber mount between bench and slab that damps bench vibration for the 0.1 mg reading.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "C01 'on rubber pads'; four D20 x 15 mounts carry about 10 kg at 35 daN each.",
+   "method": null,
+   "reference": "LIBRARY.md: components/lab_device_parts/biofilter_column_rig_parts__frame_feet.step, components/parts_of_published_devices/printess_diw_3d_printer__base_feet.step (catalogue lines only)",
+   "component": "C01",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "Paulstra (Hutchinson)",
+   "product": "Radiaflex cylindrical mount D20 x 15 M6",
+   "part_number": "520015",
+   "url": "https://assets.rs-online.com/v1698977111/Datasheets/59d8a28f1aa4cd19a3e6f852c13513b5.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "diameter 20",
+    "height 15",
+    "M6 thread",
+    "max compression load 35 daN",
+    "deflection 2.5 mm at max load"
+   ],
+   "estimated": [
+    "stud length drawn 12 mm",
+    "lower fixing (bench side) not drawn"
+   ],
+   "evidence": [
+    "M04-E08"
+   ],
+   "id": "P04",
+   "box_m": [
+    [
+     0.99,
+     0.76,
+     0.0
+    ],
+    [
+     1.01,
+     0.78,
+     0.027
+    ]
+   ]
+  },
+  {
+   "name": "Rubber mount 4",
+   "source": "buy",
+   "function": "Natural-rubber mount between bench and slab that damps bench vibration for the 0.1 mg reading.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "C01 'on rubber pads'; four D20 x 15 mounts carry about 10 kg at 35 daN each.",
+   "method": null,
+   "reference": "LIBRARY.md: components/lab_device_parts/biofilter_column_rig_parts__frame_feet.step, components/parts_of_published_devices/printess_diw_3d_printer__base_feet.step (catalogue lines only)",
+   "component": "C01",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "Paulstra (Hutchinson)",
+   "product": "Radiaflex cylindrical mount D20 x 15 M6",
+   "part_number": "520015",
+   "url": "https://assets.rs-online.com/v1698977111/Datasheets/59d8a28f1aa4cd19a3e6f852c13513b5.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "diameter 20",
+    "height 15",
+    "M6 thread",
+    "max compression load 35 daN",
+    "deflection 2.5 mm at max load"
+   ],
+   "estimated": [
+    "stud length drawn 12 mm",
+    "lower fixing (bench side) not drawn"
+   ],
+   "evidence": [
+    "M04-E08"
+   ],
+   "id": "P05",
+   "box_m": [
+    [
+     1.43,
+     0.76,
+     0.0
+    ],
+    [
+     1.45,
+     0.78,
+     0.027
+    ]
+   ]
+  },
+  {
+   "name": "Weigh module WKC204C",
+   "source": "buy",
+   "function": "Weighs the vessel on its pan (0.1 mg) and sends the reading over RS232.",
+   "label": "WKC204C weigh module",
+   "requirements": [
+    "M04-R01",
+    "R06",
+    "R07"
+   ],
+   "reason": "C02 asked for a 0.1 mg module with RS232; the WMS404C is 126 mm tall (E02) and cannot put its pan at z 120 on the bench, the WKC204C (82.5 mm) can, with the same RS232 and 12-24 V lines (W09, W10).",
+   "method": null,
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C02",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "Mettler Toledo",
+   "product": "WKC204C precision weigh module",
+   "part_number": "302 483 07",
+   "url": "https://antibus.com/wp-content/uploads/2023/12/WKC204-WKC603-WKC6002-Weigh-Modules.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "max capacity 220 g",
+    "readability 0.1 mg",
+    "repeatability <= 0.2 mg",
+    "settling <= 2 s",
+    "max preload 30 g",
+    "12-24 V DC",
+    "M12 12-pin A-coded connector",
+    "RS232/RS422",
+    "base length 245",
+    "hole pitch 233 x 82, D5.5",
+    "width 112",
+    "housing length 222",
+    "height to pan 82.5",
+    "housing height 59.5",
+    "pan D37 at 130.5 from one end"
+   ],
+   "estimated": [
+    "base plate thickness 6",
+    "housing width 110",
+    "load column D24",
+    "the end the 130.5 is measured from (taken as the connector end)",
+    "connector height 45 and length 18"
+   ],
+   "evidence": [
+    "M04-E01",
+    "M04-E02",
+    "E05"
+   ],
+   "id": "P06",
+   "box_m": [
+    [
+     1.004,
+     0.443,
+     0.035
+    ],
+    [
+     1.116,
+     0.6945,
+     0.1145
+    ]
+   ]
+  },
+  {
+   "name": "Weigh module pan",
+   "source": "buy",
+   "function": "Preload reference pan of the module; the vessel holder sits over it.",
+   "label": null,
+   "requirements": [
+    "M04-R01",
+    "R06"
+   ],
+   "reason": "comes with the WKC204C; D37.",
+   "method": null,
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C02",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "Mettler Toledo",
+   "product": "Weighing pan (preload reference) D37",
+   "part_number": "302 653 96",
+   "url": "https://antibus.com/wp-content/uploads/2023/12/WKC204-WKC603-WKC6002-Weigh-Modules.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "diameter 37"
+   ],
+   "estimated": [
+    "thickness 3"
+   ],
+   "evidence": [
+    "M04-E01"
+   ],
+   "id": "P07",
+   "box_m": [
+    [
+     1.0415,
+     0.5615,
+     0.1145
+    ],
+    [
+     1.0785,
+     0.5985,
+     0.1175
+    ]
+   ]
+  },
+  {
+   "name": "Vessel holder",
+   "source": "make",
+   "function": "Shallow cup on the pan: the arm sets the vessel into its 21 mm bore, it stands on the 7.5 mm floor at z 125.",
+   "label": "vessel holder",
+   "requirements": [
+    "M04-R01",
+    "M04-R03",
+    "R06"
+   ],
+   "reason": "C03 'shallow cup, 20 mm bore, 5 mm deep'; bore 21 (2 mm room per side >= 1.5 mm allowance) with a 1.5 mm chamfer, top at z 130 (R01); skirt fits over the D37 pan; conductive POM instead of PTFE: no static charge on powder and vessel, 13 g (preload limit 30 g).",
+   "method": "turned (CNC lathe)",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C03",
+   "simplified": null,
+   "material": "POM-ELS (electrically conductive acetal)",
+   "mass_g": 13.4,
+   "model": "designed",
+   "id": "P08",
+   "box_m": [
+    [
+     1.039,
+     0.559,
+     0.1145
+    ],
+    [
+     1.081,
+     0.601,
+     0.13
+    ]
+   ]
+  },
+  {
+   "name": "Draft ring bridge",
+   "source": "make",
+   "function": "Bent sheet bridge over the module housing (1.5 mm clear of it) that carries the draft ring.",
+   "label": "ring bridge",
+   "requirements": [
+    "M04-R01",
+    "R07"
+   ],
+   "reason": "the WKC housing (110 wide) is wider than the D100 ring, so the ring cannot stand on the slab round the pan; the bridge stands beside the module and keeps everything below z 98 (R01).",
+   "method": "bent sheet (2 mm, laser cut, press-brake bent)",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C04",
+   "simplified": null,
+   "material": "Al 5754 sheet",
+   "mass_g": 149.1,
+   "model": "designed",
+   "id": "P09",
+   "box_m": [
+    [
+     0.978,
+     0.525,
+     0.035
+    ],
+    [
+     1.142,
+     0.635,
+     0.098
+    ]
+   ]
+  },
+  {
+   "name": "Draft ring",
+   "source": "make",
+   "function": "Low ring round the pan, top at the vessel bottom (z 125), shelters the pan from air movement.",
+   "label": "draft ring",
+   "requirements": [
+    "M04-R01",
+    "R07"
+   ],
+   "reason": "C04: D100 ring with its top at z 125; 2 mm wall.",
+   "method": "cut from drawn aluminium tube D100 x 2, faced",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C04",
+   "simplified": null,
+   "material": "Al 6060 tube",
+   "mass_g": 44.9,
+   "model": "designed",
+   "id": "P10",
+   "box_m": [
+    [
+     1.01,
+     0.53,
+     0.098
+    ],
+    [
+     1.11,
+     0.63,
+     0.125
+    ]
+   ]
+  },
+  {
+   "name": "Riser foot plate",
+   "source": "make",
+   "function": "Foot of the slider riser, screwed to the slab; carries the cable chain's lower run.",
+   "label": "riser foot",
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "C06 riser; 12 mm plate 447 x 64.",
+   "method": "machined plate",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C06",
+   "simplified": null,
+   "material": "Al 6082",
+   "mass_g": 926.9,
+   "model": "designed",
+   "id": "P11",
+   "box_m": [
+    [
+     0.999,
+     0.736,
+     0.035
+    ],
+    [
+     1.446,
+     0.8,
+     0.047
+    ]
+   ]
+  },
+  {
+   "name": "Riser web plate",
+   "source": "make",
+   "function": "Vertical wall of the riser that lifts the slider to z 250.",
+   "label": "riser web",
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "C06 'wall that holds the slider 0.25 m high'; behind the slider so its M4 screws are reached from below.",
+   "method": "machined plate",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C06",
+   "simplified": null,
+   "material": "Al 6082",
+   "mass_g": 2722.8,
+   "model": "designed",
+   "id": "P12",
+   "box_m": [
+    [
+     0.999,
+     0.748,
+     0.047
+    ],
+    [
+     1.446,
+     0.76,
+     0.235
+    ]
+   ]
+  },
+  {
+   "name": "Riser top plate",
+   "source": "make",
+   "function": "Mounting face for the slider with M4 clearance holes; overhangs forward to the slider.",
+   "label": "riser top",
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "slider front at y 710 (R02: >= 130 behind the vessel axis).",
+   "method": "machined plate (face-milled, drilled)",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C06",
+   "simplified": null,
+   "material": "Al 6082",
+   "mass_g": 1352.6,
+   "model": "designed",
+   "id": "P13",
+   "box_m": [
+    [
+     0.999,
+     0.71,
+     0.235
+    ],
+    [
+     1.446,
+     0.785,
+     0.25
+    ]
+   ]
+  },
+  {
+   "name": "Riser gusset left",
+   "source": "make",
+   "function": "Stiffens the forward overhang of the top plate at the left end.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "10 mm triangle.",
+   "method": "laser- or saw-cut plate",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C06",
+   "simplified": null,
+   "material": "Al 6082",
+   "mass_g": 91.4,
+   "model": "designed",
+   "id": "P14",
+   "box_m": [
+    [
+     0.999,
+     0.712,
+     0.047
+    ],
+    [
+     1.009,
+     0.748,
+     0.235
+    ]
+   ]
+  },
+  {
+   "name": "Riser gusset right",
+   "source": "make",
+   "function": "Stiffens the forward overhang of the top plate at the right end.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "10 mm triangle.",
+   "method": "laser- or saw-cut plate",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C06",
+   "simplified": null,
+   "material": "Al 6082",
+   "mass_g": 91.4,
+   "model": "designed",
+   "id": "P15",
+   "box_m": [
+    [
+     1.436,
+     0.712,
+     0.047
+    ],
+    [
+     1.446,
+     0.748,
+     0.235
+    ]
+   ]
+  },
+  {
+   "name": "Feeder slider RCP6-SA4C",
+   "source": "buy",
+   "function": "Electric ball-screw slider that moves the feeder 200 mm along x between park and the vessel.",
+   "label": "RCP6-SA4C slider",
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "C05 candidate taken: 200 mm stroke, lead 10; moved 10 mm forward (axis at y 730) so the feeder's overhang is 150 mm, IAI's limit.",
+   "method": null,
+   "reference": "LIBRARY.md: components/linear_actuators/festo_elgc_bs_kf_32_400_8p.step (catalogue line only)",
+   "component": "C05",
+   "simplified": null,
+   "material": null,
+   "mass_g": 1400,
+   "maker": "IAI",
+   "product": "ROBO Cylinder RCP6 slider, 40 mm body, battery-less absolute, 200 mm stroke, lead 10, 3 m cable",
+   "part_number": "RCP6-SA4C-WA-35P-10-200-P3-S",
+   "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "length 447 (no brake)",
+    "actuator part 323",
+    "motor unit 124",
+    "width 40",
+    "height 52",
+    "stroke 200",
+    "lead 10",
+    "max speed 785 mm/s",
+    "payload 12 kg horizontal",
+    "dynamic moments Ma 5.0, Mb 7.1, Mc 9.7 N m",
+    "mass 1.4 kg"
+   ],
+   "estimated": [
+    "slider table 76 x 34 x 5",
+    "position of the stroke ends (61 mm from the non-motor end)",
+    "base hole positions",
+    "connector box at the motor end"
+   ],
+   "evidence": [
+    "E11"
+   ],
+   "id": "P16",
+   "box_m": [
+    [
+     0.999,
+     0.71,
+     0.25
+    ],
+    [
+     1.452,
+     0.75,
+     0.297
+    ]
+   ]
+  },
+  {
+   "name": "Feeder slider table",
+   "source": "buy",
+   "function": "Moving table of the slider; the carriage arm is screwed to it.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "moving part of the slider, drawn as its own solid.",
+   "method": null,
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C05",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "IAI",
+   "product": "RCP6-SA4C slider table",
+   "part_number": "RCP6-SA4C-WA-35P-10-200-P3-S",
+   "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "table top 52 above the base",
+    "4-M3 holes"
+   ],
+   "estimated": [
+    "table size 76 x 34 x 5"
+   ],
+   "evidence": [
+    "E11"
+   ],
+   "id": "P17",
+   "box_m": [
+    [
+     1.222,
+     0.713,
+     0.297
+    ],
+    [
+     1.298,
+     0.747,
+     0.302
+    ]
+   ]
+  },
+  {
+   "name": "Feeder carriage arm",
+   "source": "make",
+   "function": "15 mm plate from the slider table forward to a ring that carries the hopper flange; the head hangs from it.",
+   "label": "carriage arm",
+   "requirements": [
+    "M04-R02",
+    "M04-R04"
+   ],
+   "reason": "C07 plate 60 x 15, lengthened to reach from the table (y 730) to the hopper axis (y 580) and back over the cable chain; ring OD 84, bore 62.",
+   "method": "machined plate (CNC milled)",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C07",
+   "simplified": null,
+   "material": "Al 6082",
+   "mass_g": 515.6,
+   "model": "designed",
+   "id": "P18",
+   "box_m": [
+    [
+     1.218,
+     0.538,
+     0.302
+    ],
+    [
+     1.302,
+     0.789,
+     0.317
+    ]
+   ]
+  },
+  {
+   "name": "Chain drop bracket",
+   "source": "make",
+   "function": "Sheet bracket from the rear of the arm down behind the riser; the moving end of the cable chain is fixed to it.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "the chain lies low behind the riser (bend radius 25 needs 70 mm of height); 4 mm clear of the top plate.",
+   "method": "bent sheet (2 mm)",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C07",
+   "simplified": null,
+   "material": "Al 5754 sheet",
+   "mass_g": 47.7,
+   "model": "designed",
+   "id": "P19",
+   "box_m": [
+    [
+     1.24,
+     0.789,
+     0.09465
+    ],
+    [
+     1.28,
+     0.791,
+     0.317
+    ]
+   ]
+  },
+  {
+   "name": "Feeder hopper",
+   "source": "make",
+   "function": "250 mL hopper with a 32 deg cone and a D10 outlet tube ending 5 mm above the vessel mouth; fill neck to the front.",
+   "label": "powder hopper",
+   "requirements": [
+    "M04-R02",
+    "M04-R04",
+    "R06"
+   ],
+   "reason": "C09: 100 mL needed, about 250 mL drawn; tip at z 191 (R02); flange rests on the arm ring so the hopper lifts out for cleaning; fill neck opens toward the operator.",
+   "method": "turned 316L, fill neck TIG-welded, inside polished",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C09",
+   "simplified": null,
+   "material": "316L stainless",
+   "mass_g": 596.1,
+   "model": "designed",
+   "id": "P20",
+   "box_m": [
+    [
+     1.222,
+     0.52051,
+     0.191
+    ],
+    [
+     1.298,
+     0.618,
+     0.36
+    ]
+   ]
+  },
+  {
+   "name": "Hopper fill cap",
+   "source": "make",
+   "function": "Push-on cap that closes the fill neck.",
+   "label": null,
+   "requirements": [
+    "M04-R04"
+   ],
+   "reason": "closes the fill opening (R04).",
+   "method": "turned",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C09",
+   "simplified": null,
+   "material": "POM",
+   "mass_g": 4.6,
+   "model": "designed",
+   "id": "P21",
+   "box_m": [
+    [
+     1.245,
+     0.51691,
+     0.32951
+    ],
+    [
+     1.275,
+     0.54057,
+     0.36049
+    ]
+   ]
+  },
+  {
+   "name": "Hopper lid",
+   "source": "make",
+   "function": "Lid with spigot that closes the hopper and carries the screw motor.",
+   "label": null,
+   "requirements": [
+    "M04-R04"
+   ],
+   "reason": "motor rides on the lid; lid, motor and auger lift out together.",
+   "method": "turned 316L",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C09",
+   "simplified": null,
+   "material": "316L stainless",
+   "mass_g": 203.6,
+   "model": "designed",
+   "id": "P22",
+   "box_m": [
+    [
+     1.228,
+     0.548,
+     0.357
+    ],
+    [
+     1.292,
+     0.612,
+     0.366
+    ]
+   ]
+  },
+  {
+   "name": "Screw motor PKP243D23A2-SG10",
+   "source": "buy",
+   "function": "Geared stepper (10:1) that turns the auger.",
+   "label": "screw motor",
+   "requirements": [
+    "R06"
+   ],
+   "reason": "C10 asked for PKP243 with 10:1 gear; SG10 is the 10:1 offset-shaft version, 0.56 N m.",
+   "method": null,
+   "reference": "LIBRARY.md: components/stepper_motors/fc_nema_17_stepper_motor_40mm.step, ada_324_nema_17_stepper_motor.step (catalogue lines only)",
+   "component": "C10",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "Oriental Motor",
+   "product": "PKP Series 2-phase stepper, 42 mm, spur gear 10:1",
+   "part_number": "PKP243D23A2-SG10",
+   "url": "https://catalog.orientalmotor.com/item/42mm-frame-stepper-motors/42mm-pkp-series-2-phase-bipolar-stepper-motors/pkp243d23a2-sg10",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "frame 42 mm",
+    "gear 10:1",
+    "holding torque 0.56 N m",
+    "length 59",
+    "output shaft D5",
+    "2.3 A/phase bipolar",
+    "flat connector"
+   ],
+   "estimated": [
+    "split gearhead 26 / motor 33",
+    "shaft offset 9",
+    "gearhead screw pitch 31",
+    "connector position",
+    "mass"
+   ],
+   "evidence": [
+    "M04-E04"
+   ],
+   "id": "P23",
+   "box_m": [
+    [
+     1.239,
+     0.568,
+     0.366
+    ],
+    [
+     1.281,
+     0.6154,
+     0.425
+    ]
+   ]
+  },
+  {
+   "name": "Screw motor shaft",
+   "source": "buy",
+   "function": "Output shaft of the gearhead; drives the auger hub.",
+   "label": null,
+   "requirements": [
+    "R06"
+   ],
+   "reason": "rotating part drawn as its own solid.",
+   "method": null,
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C10",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "Oriental Motor",
+   "product": "PKP243D23A2-SG10 output shaft",
+   "part_number": "PKP243D23A2-SG10",
+   "url": "https://catalog.orientalmotor.com/item/42mm-frame-stepper-motors/42mm-pkp-series-2-phase-bipolar-stepper-motors/pkp243d23a2-sg10",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "diameter 5"
+   ],
+   "estimated": [
+    "length 18 below the gearhead"
+   ],
+   "evidence": [
+    "M04-E04"
+   ],
+   "id": "P24",
+   "box_m": [
+    [
+     1.2575,
+     0.5775,
+     0.348
+    ],
+    [
+     1.2625,
+     0.5825,
+     0.366
+    ]
+   ]
+  },
+  {
+   "name": "Auger",
+   "source": "make",
+   "function": "D6 screw (pitch 6) that carries powder down the outlet tube; hub clamps on the motor shaft.",
+   "label": "auger",
+   "requirements": [
+    "R06",
+    "R07"
+   ],
+   "reason": "C09 '6 mm screw'; 0.5 mm radial gap in the D7 tube; flighted through the tube and the cone.",
+   "method": "CNC turned core with milled helical flight (4-axis), 316L",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C09",
+   "simplified": null,
+   "material": "316L stainless",
+   "mass_g": 16.3,
+   "model": "designed",
+   "id": "P25",
+   "box_m": [
+    [
+     1.255,
+     0.575,
+     0.192
+    ],
+    [
+     1.265,
+     0.585,
+     0.357
+    ]
+   ]
+  },
+  {
+   "name": "Cover disc",
+   "source": "make",
+   "function": "D96 disc 10 mm above the vessel top while dosing and weighing; the outlet passes its centre.",
+   "label": "cover disc",
+   "requirements": [
+    "M04-R02",
+    "R07"
+   ],
+   "reason": "C08 asked D110; D96 keeps every feeder part >= 150 mm right of the vessel axis when parked (R02) and still covers the D100 draft ring.",
+   "method": "turned plate",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C08",
+   "simplified": null,
+   "material": "Al 6082",
+   "mass_g": 95.0,
+   "model": "designed",
+   "id": "P26",
+   "box_m": [
+    [
+     1.212,
+     0.532,
+     0.196
+    ],
+    [
+     1.308,
+     0.628,
+     0.201
+    ]
+   ]
+  },
+  {
+   "name": "Cover disc standoff 1",
+   "source": "make",
+   "function": "Turned standoff that hangs the cover disc from the carriage arm.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "D8 x 101, 34 mm behind the outlet axis.",
+   "method": "turned rod",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C08",
+   "simplified": null,
+   "material": "steel 1.4305",
+   "mass_g": 40.1,
+   "model": "designed",
+   "id": "P27",
+   "box_m": [
+    [
+     1.236,
+     0.61,
+     0.201
+    ],
+    [
+     1.244,
+     0.618,
+     0.302
+    ]
+   ]
+  },
+  {
+   "name": "Cover disc standoff 2",
+   "source": "make",
+   "function": "Turned standoff that hangs the cover disc from the carriage arm.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "D8 x 101, 34 mm behind the outlet axis.",
+   "method": "turned rod",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C08",
+   "simplified": null,
+   "material": "steel 1.4305",
+   "mass_g": 40.1,
+   "model": "designed",
+   "id": "P28",
+   "box_m": [
+    [
+     1.276,
+     0.61,
+     0.201
+    ],
+    [
+     1.284,
+     0.618,
+     0.302
+    ]
+   ]
+  },
+  {
+   "name": "Tapper bracket",
+   "source": "make",
+   "function": "Angle on the cover disc that holds the solenoid with its axis level against the outlet tube.",
+   "label": null,
+   "requirements": [
+    "R07"
+   ],
+   "reason": "C11 near x+45; holds the 9/16 bushing.",
+   "method": "bent sheet (2 mm)",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": null,
+   "material": "316L stainless",
+   "mass_g": 13.8,
+   "model": "designed",
+   "id": "P29",
+   "box_m": [
+    [
+     1.288,
+     0.568,
+     0.201
+    ],
+    [
+     1.308,
+     0.592,
+     0.226
+    ]
+   ]
+  },
+  {
+   "name": "Tapper solenoid STA 195205",
+   "source": "buy",
+   "function": "24 V push solenoid that strikes the outlet tube in short pulses for the fine feed.",
+   "label": "tapper solenoid",
+   "requirements": [
+    "R07"
+   ],
+   "reason": "C11 candidate (Takaha CB-0838) has no public data; Ledex STA size 75 push, 24 V at 25 % duty, 22 N holding force.",
+   "method": null,
+   "reference": "LIBRARY.md: components/motors_other/ada_413_large_solenoid.step, sfe_11015.step (catalogue lines only)",
+   "component": "C11",
+   "simplified": null,
+   "material": null,
+   "mass_g": 87.3,
+   "maker": "Johnson Electric (Ledex)",
+   "product": "STA size 75 push tubular solenoid, flat-face plunger, AWG 30 coil (24 V at 25 % duty)",
+   "part_number": "195205-130",
+   "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/4137/195204-xxx_DS.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "max diameter 19.56",
+    "body length 28.58",
+    "bushing 9/16-18 UNF x 9.52",
+    "push rod D2.39",
+    "plunger D7.82",
+    "holding force 22.0 N",
+    "28 W at 25 % duty",
+    "mass 87.3 g"
+   ],
+   "estimated": [
+    "inner bore shape",
+    "lead exit"
+   ],
+   "evidence": [
+    "M04-E05",
+    "M04-E11"
+   ],
+   "id": "P30",
+   "box_m": [
+    [
+     1.2847,
+     0.57022,
+     0.2034
+    ],
+    [
+     1.32278,
+     0.58978,
+     0.2236
+    ]
+   ]
+  },
+  {
+   "name": "Tapper plunger",
+   "source": "buy",
+   "function": "Plunger and push rod of the solenoid; moves 2 mm to strike.",
+   "label": null,
+   "requirements": [
+    "R07"
+   ],
+   "reason": "moving part of the solenoid.",
+   "method": null,
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": null,
+   "material": null,
+   "mass_g": 15.0,
+   "maker": "Johnson Electric (Ledex)",
+   "product": "STA 195205 plunger",
+   "part_number": "195205-130",
+   "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/4137/195204-xxx_DS.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "plunger D7.82",
+    "push rod D2.39",
+    "plunger mass 15.0 g"
+   ],
+   "estimated": [
+    "rod length"
+   ],
+   "evidence": [
+    "M04-E05"
+   ],
+   "id": "P31",
+   "box_m": [
+    [
+     1.27,
+     0.57609,
+     0.20959
+    ],
+    [
+     1.3172,
+     0.58391,
+     0.21741
+    ]
+   ]
+  },
+  {
+   "name": "Tapper striker",
+   "source": "make",
+   "function": "POM cap on the push rod that hits the outlet tube over a face, 2 mm gap at rest.",
+   "label": null,
+   "requirements": [
+    "R07"
+   ],
+   "reason": "a face, not the 2.4 mm rod end, touches the tube; gap 2 mm = stroke.",
+   "method": "turned",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": null,
+   "material": "POM",
+   "mass_g": 0.2,
+   "model": "designed",
+   "id": "P32",
+   "box_m": [
+    [
+     1.267,
+     0.577,
+     0.2105
+    ],
+    [
+     1.2725,
+     0.583,
+     0.2165
+    ]
+   ]
+  },
+  {
+   "name": "Tapper return spring",
+   "source": "buy",
+   "function": "Pulls the push rod back after each tap.",
+   "label": null,
+   "requirements": [
+    "R07"
+   ],
+   "reason": "the STA push solenoid has no return spring; 0.5 mm preload, 5.1 N at full stroke.",
+   "method": null,
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": "coils drawn as a plain tube",
+   "material": null,
+   "mass_g": null,
+   "maker": "Lee Spring",
+   "product": "Compression spring, stainless",
+   "part_number": "LC 022B 05 S",
+   "url": "https://www.leespring.com/product/compression-spring-lc022b05s-stainless-steel",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "OD 4.57",
+    "free length 12.7",
+    "rate 2.049 N/mm",
+    "rod max 3.25"
+   ],
+   "estimated": [
+    "installed length 12.2"
+   ],
+   "evidence": [
+    "M04-E06"
+   ],
+   "id": "P33",
+   "box_m": [
+    [
+     1.2725,
+     0.57771,
+     0.21121
+    ],
+    [
+     1.2847,
+     0.58228,
+     0.21579
+    ]
+   ]
+  },
+  {
+   "name": "Cable chain E2 micro 08",
+   "source": "buy",
+   "function": "Guides the screw-motor and tapper cables between the riser and the moving carriage.",
+   "label": "cable chain",
+   "requirements": [
+    "M04-R02",
+    "M04-R05"
+   ],
+   "reason": "the carriage moves 200 mm; fixed end at mid travel, R 25 for the 4-4.5 mm cables.",
+   "method": null,
+   "reference": "LIBRARY.md: components/sprockets_and_chains/albatross_x_cable_chain.step, components/printer_parts/voronhw_cable_chain_mounting_block.step (catalogue lines only)",
+   "component": null,
+   "simplified": "links not drawn: one band at the drawn pose; the loop moves at half the carriage speed",
+   "material": null,
+   "mass_g": null,
+   "maker": "igus",
+   "product": "E2 micro e-chain series 08, inner 10 x 15, R 25, 190 mm",
+   "part_number": "08.10.025.0",
+   "url": "https://www.igus.com/product/series-08",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "inner height 15",
+    "inner width 10",
+    "bend radius 25",
+    "max cable D12"
+   ],
+   "estimated": [
+    "outer 18.2 x 19.3",
+    "length 190 (13 links)"
+   ],
+   "evidence": [
+    "M04-E07",
+    "M04-E10"
+   ],
+   "id": "P34",
+   "box_m": [
+    [
+     1.16,
+     0.768,
+     0.047
+    ],
+    [
+     1.30038,
+     0.789,
+     0.1163
+    ]
+   ]
+  },
+  {
+   "name": "Chain fixed-end bracket",
+   "source": "make",
+   "function": "Angle on the riser web where the fixed end of the chain is screwed; the fixed cables enter the chain here.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "beside the chain, out of its swept room.",
+   "method": "bent sheet (2 mm)",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": null,
+   "simplified": null,
+   "material": "Al 5754 sheet",
+   "mass_g": 8.4,
+   "model": "designed",
+   "id": "P35",
+   "box_m": [
+    [
+     1.145,
+     0.76,
+     0.047
+    ],
+    [
+     1.162,
+     0.768,
+     0.07
+    ]
+   ]
+  },
+  {
+   "name": "Catch tray",
+   "source": "make",
+   "function": "Tray under the parked outlet that catches powder falling from the outlet.",
+   "label": "catch tray",
+   "requirements": [
+    "M04-R05"
+   ],
+   "reason": "C12 100 x 100 x 15.",
+   "method": "folded 1.5 mm sheet, corners welded",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C12",
+   "simplified": null,
+   "material": "Al 5754 sheet",
+   "mass_g": 62.0,
+   "model": "designed",
+   "id": "P36",
+   "box_m": [
+    [
+     1.21,
+     0.53,
+     0.035
+    ],
+    [
+     1.31,
+     0.63,
+     0.05
+    ]
+   ]
+  },
+  {
+   "name": "Catch tray lid",
+   "source": "make",
+   "function": "Lid on the tray with a D40 opening under the parked outlet.",
+   "label": null,
+   "requirements": [
+    "M04-R05"
+   ],
+   "reason": "R05 lidded tray; skirt locates it on the tray.",
+   "method": "folded 2 mm sheet",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C12",
+   "simplified": null,
+   "material": "Al 5754 sheet",
+   "mass_g": 58.3,
+   "model": "designed",
+   "id": "P37",
+   "box_m": [
+    [
+     1.208,
+     0.528,
+     0.046
+    ],
+    [
+     1.312,
+     0.632,
+     0.052
+    ]
+   ]
+  },
+  {
+   "name": "Tray plug parking block",
+   "source": "make",
+   "function": "Block beside the tray that keeps the lid plug while the station runs.",
+   "label": null,
+   "requirements": [
+    "M04-R05"
+   ],
+   "reason": "the plug has a fixed place.",
+   "method": "milled",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C12",
+   "simplified": null,
+   "material": "POM",
+   "mass_g": 35.2,
+   "model": "designed",
+   "id": "P38",
+   "box_m": [
+    [
+     1.325,
+     0.545,
+     0.035
+    ],
+    [
+     1.375,
+     0.595,
+     0.047
+    ]
+   ]
+  },
+  {
+   "name": "Catch tray plug",
+   "source": "make",
+   "function": "Plug that closes the lid opening when the operator takes the tray out.",
+   "label": null,
+   "requirements": [
+    "M04-R05"
+   ],
+   "reason": "closes the tray so that powder stays inside (R35).",
+   "method": "turned",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C12",
+   "simplified": null,
+   "material": "POM",
+   "mass_g": 12.8,
+   "model": "designed",
+   "id": "P39",
+   "box_m": [
+    [
+     1.327,
+     0.547,
+     0.043
+    ],
+    [
+     1.373,
+     0.593,
+     0.057
+    ]
+   ]
+  },
+  {
+   "name": "Tray locating fence",
+   "source": "make",
+   "function": "L-shaped stop on the slab that puts the tray back under the outlet.",
+   "label": null,
+   "requirements": [
+    "M04-R05"
+   ],
+   "reason": "tray back in the same place after emptying.",
+   "method": "sawn flat bar 10 x 4, screwed",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C12",
+   "simplified": null,
+   "material": "Al 6060",
+   "mass_g": 23.7,
+   "model": "designed",
+   "id": "P40",
+   "box_m": [
+    [
+     1.206,
+     0.526,
+     0.035
+    ],
+    [
+     1.318,
+     0.637,
+     0.045
+    ]
+   ]
+  },
+  {
+   "name": "Cable exit plate",
+   "source": "make",
+   "function": "Plate at the front-right edge, toward M06, where the five lines leave the module through grommet holes X1-X5.",
+   "label": "cable exit",
+   "requirements": [
+    "M04-R05",
+    "R25"
+   ],
+   "reason": "M06 stands in front (-y) of the right half; lines leave at the module edge on that side.",
+   "method": "laser-cut 3 mm sheet with welded gussets",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": null,
+   "simplified": null,
+   "material": "Al 5754 sheet",
+   "mass_g": 22.6,
+   "model": "designed",
+   "id": "P41",
+   "box_m": [
+    [
+     1.395,
+     0.4,
+     0.035
+    ],
+    [
+     1.468,
+     0.418,
+     0.075
+    ]
+   ]
+  },
+  {
+   "name": "Weigh module cable",
+   "source": "buy",
+   "function": "Carries 12-24 V power and RS232 from the weigh module to M06 (W09, W10).",
+   "label": null,
+   "requirements": [
+    "R06",
+    "R25"
+   ],
+   "reason": "one Mettler cable carries both lines of the WKC204C.",
+   "method": null,
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C02",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "Mettler Toledo",
+   "product": "Cable WM M12 - open leads, PUR/PVC (90 deg / 5 m)",
+   "part_number": "302 958 21",
+   "url": "https://antibus.com/wp-content/uploads/2023/12/WKC204-WKC603-WKC6002-Weigh-Modules.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "M12 90 deg plug",
+    "5 m",
+    "open leads"
+   ],
+   "estimated": [
+    "diameter 6",
+    "plug size 20 x 14 x 22"
+   ],
+   "evidence": [
+    "M04-E01"
+   ],
+   "id": "P42",
+   "box_m": [
+    [
+     1.05,
+     0.4,
+     0.035
+    ],
+    [
+     1.421,
+     0.443,
+     0.09
+    ]
+   ]
+  },
+  {
+   "name": "Slider motor-encoder cable",
+   "source": "buy",
+   "function": "IAI motor/encoder cable from the slider to IAI controller 3 in M06 (W11).",
+   "label": null,
+   "requirements": [
+    "M04-R02",
+    "R25"
+   ],
+   "reason": "cable code S (3 m) of the slider order.",
+   "method": null,
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C05",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "IAI",
+   "product": "RCP6 motor/encoder cable, 3 m",
+   "part_number": "cable code S of RCP6-SA4C-WA-35P-10-200-P3-S",
+   "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "3 m"
+   ],
+   "estimated": [
+    "diameter 7"
+   ],
+   "evidence": [
+    "E11"
+   ],
+   "id": "P43",
+   "box_m": [
+    [
+     1.452,
+     0.4,
+     0.035
+    ],
+    [
+     1.4665,
+     0.7335,
+     0.2755
+    ]
+   ]
+  },
+  {
+   "name": "Screw motor cable fixed",
+   "source": "make",
+   "function": "Fixed stretch of the screw-motor cable from the exit plate to the chain.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "W12; along the slab and behind the riser web.",
+   "method": "cable harness from high-flex 4 x 0.25 mm2 PUR cable",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C10",
+   "simplified": null,
+   "material": "PVC/PUR cable",
+   "mass_g": 15.1,
+   "model": "designed",
+   "id": "P44",
+   "box_m": [
+    [
+     1.162,
+     0.4,
+     0.035
+    ],
+    [
+     1.45825,
+     0.76625,
+     0.05575
+    ]
+   ]
+  },
+  {
+   "name": "Tapper cable fixed",
+   "source": "make",
+   "function": "Fixed stretch of the 2-core tapper cable from the chain to the load side of F1 (+24 V) and of the return terminal.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "W18 feeds the tapper through F1; its return goes on W12 through the return terminal.",
+   "method": "cable harness from high-flex 2 x 0.5 mm2 PUR cable",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": null,
+   "material": "PVC/PUR cable",
+   "mass_g": 11.9,
+   "model": "designed",
+   "id": "P45",
+   "box_m": [
+    [
+     1.162,
+     0.5105,
+     0.035
+    ],
+    [
+     1.452,
+     0.766,
+     0.054
+    ]
+   ]
+  },
+  {
+   "name": "Screw motor cable moving",
+   "source": "make",
+   "function": "Moving stretch from the chain's moving end over the arm to the motor connector.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "W12.",
+   "method": "cable harness from high-flex 4 x 0.25 mm2 PUR cable",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C10",
+   "simplified": null,
+   "material": "PVC/PUR cable",
+   "mass_g": 10.7,
+   "model": "designed",
+   "id": "P46",
+   "box_m": [
+    [
+     1.25175,
+     0.6154,
+     0.10665
+    ],
+    [
+     1.25625,
+     0.7957,
+     0.41725
+    ]
+   ]
+  },
+  {
+   "name": "Tapper cable moving",
+   "source": "make",
+   "function": "Moving stretch from the chain's moving end over the arm and down to the solenoid leads.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "W18 (the tapper line, apart from W12).",
+   "method": "cable harness from high-flex 2 x 0.5 mm2 PUR cable",
+   "reference": "LIBRARY.md searched; the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": null,
+   "material": "PVC/PUR cable",
+   "mass_g": 10.4,
+   "model": "designed",
+   "id": "P47",
+   "box_m": [
+    [
+     1.264,
+     0.578,
+     0.10665
+    ],
+    [
+     1.33,
+     0.7952,
+     0.322
+    ]
+   ]
+  },
+  {
+   "name": "W18 terminal rail NS 35",
+   "source": "buy",
+   "function": "Steel top-hat rail screwed to the slab that carries the W18 input terminals.",
+   "label": "W18 terminals",
+   "requirements": [
+    "R25",
+    "R07"
+   ],
+   "reason": "M06 asks for a 24 V input terminal with its fuse where the W18 cable arrives; NS 35/7.5 rail cut to 43 mm.",
+   "method": null,
+   "reference": "LIBRARY.md searched (terminal_blocks); the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": "perforation not drawn",
+   "material": null,
+   "mass_g": null,
+   "maker": "Phoenix Contact",
+   "product": "NS 35/7,5 PERF DIN rail, steel, cut to 43 mm",
+   "part_number": "0801733",
+   "url": "https://media.distrelec.com/Web/Downloads/48/_e/mf504548_e.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "width 35",
+    "height 7.5"
+   ],
+   "estimated": [
+    "length 43",
+    "wall 1 mm",
+    "screw holes"
+   ],
+   "evidence": [
+    "M04-E12"
+   ],
+   "id": "P48",
+   "box_m": [
+    [
+     1.376,
+     0.4625,
+     0.035
+    ],
+    [
+     1.419,
+     0.4975,
+     0.0425
+    ]
+   ]
+  },
+  {
+   "name": "W18 terminal end clamp left",
+   "source": "buy",
+   "function": "End clamp that holds the terminal row on the rail (left).",
+   "label": null,
+   "requirements": [
+    "R25",
+    "R07"
+   ],
+   "reason": "holds the terminals on the rail.",
+   "method": null,
+   "reference": "LIBRARY.md searched (terminal_blocks); the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": "drawn as a block",
+   "material": null,
+   "mass_g": null,
+   "maker": "Phoenix Contact",
+   "product": "End clamp E/UK",
+   "part_number": "1201442",
+   "url": "https://media.distrelec.com/Web/Downloads/48/_e/mf504548_e.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "fits NS 35"
+   ],
+   "estimated": [
+    "width 9.5",
+    "length 40",
+    "height 35"
+   ],
+   "evidence": [
+    "M04-E12"
+   ],
+   "id": "P49",
+   "box_m": [
+    [
+     1.3795,
+     0.46,
+     0.0425
+    ],
+    [
+     1.389,
+     0.5,
+     0.07
+    ]
+   ]
+  },
+  {
+   "name": "W18 fuse terminal F1",
+   "source": "buy",
+   "function": "Fuse terminal where W18 +24 V lands; its 5 x 20 T 2 A fuse protects the tapper line.",
+   "label": "F1 24 V fuse",
+   "requirements": [
+    "R25",
+    "R07"
+   ],
+   "reason": "the input terminal with its fuse that M06 asks for; feeds the tapper solenoid (1.16 A while on).",
+   "method": null,
+   "reference": "LIBRARY.md searched (terminal_blocks); the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": "inner clamps and fuse not drawn; hinged plug drawn as a block",
+   "material": null,
+   "mass_g": 17.4,
+   "maker": "Phoenix Contact",
+   "product": "UT 4-HESI (5X20) fuse terminal block with fuse 5 x 20 T 2 A",
+   "part_number": "3046032",
+   "url": "https://media.distrelec.com/Web/Downloads/48/_e/mf504548_e.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "width 6.2",
+    "length 56.8",
+    "height 73 on NS 35/7.5",
+    "5 x 20 fuse",
+    "nominal current 6.3 A"
+   ],
+   "estimated": [
+    "fuse plug outline",
+    "fuse T 2 A chosen here"
+   ],
+   "evidence": [
+    "M04-E12"
+   ],
+   "id": "P50",
+   "box_m": [
+    [
+     1.389,
+     0.4516,
+     0.0425
+    ],
+    [
+     1.3952,
+     0.5084,
+     0.108
+    ]
+   ]
+  },
+  {
+   "name": "W18 terminal 0 V",
+   "source": "buy",
+   "function": "Feed-through terminal where the 0 V of W18 lands (reference, spare for a second 24 V load).",
+   "label": null,
+   "requirements": [
+    "R25",
+    "R07"
+   ],
+   "reason": "W18 arrives as a 2-core 24 V / 0 V cable; the tapper itself returns over W12.",
+   "method": null,
+   "reference": "LIBRARY.md searched (terminal_blocks); the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "Phoenix Contact",
+   "product": "UT 2,5 BU feed-through terminal block, blue",
+   "part_number": "3044089",
+   "url": "https://media.distrelec.com/Web/Downloads/48/_e/mf504548_e.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "width 5.2"
+   ],
+   "estimated": [
+    "length 42.5",
+    "height 47.5"
+   ],
+   "evidence": [
+    "M04-E12"
+   ],
+   "id": "P51",
+   "box_m": [
+    [
+     1.3952,
+     0.45875,
+     0.0425
+    ],
+    [
+     1.4004,
+     0.50125,
+     0.0825
+    ]
+   ]
+  },
+  {
+   "name": "Tapper return terminal",
+   "source": "buy",
+   "function": "Feed-through terminal that joins the tapper's return lead to the W12 return to the solenoid output in M06.",
+   "label": null,
+   "requirements": [
+    "R25",
+    "R07"
+   ],
+   "reason": "the solenoid is fed +24 V from F1 and switched in its return by the solenoid output of M06 (W12).",
+   "method": null,
+   "reference": "LIBRARY.md searched (terminal_blocks); the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": null,
+   "material": null,
+   "mass_g": null,
+   "maker": "Phoenix Contact",
+   "product": "UT 2,5 feed-through terminal block, grey",
+   "part_number": "3044076",
+   "url": "https://media.distrelec.com/Web/Downloads/48/_e/mf504548_e.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "width 5.2"
+   ],
+   "estimated": [
+    "length 42.5",
+    "height 47.5"
+   ],
+   "evidence": [
+    "M04-E12"
+   ],
+   "id": "P52",
+   "box_m": [
+    [
+     1.4004,
+     0.45875,
+     0.0425
+    ],
+    [
+     1.4056,
+     0.50125,
+     0.0825
+    ]
+   ]
+  },
+  {
+   "name": "W18 terminal end clamp right",
+   "source": "buy",
+   "function": "End clamp that holds the terminal row on the rail (right).",
+   "label": null,
+   "requirements": [
+    "R25",
+    "R07"
+   ],
+   "reason": "holds the terminals on the rail.",
+   "method": null,
+   "reference": "LIBRARY.md searched (terminal_blocks); the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": "drawn as a block",
+   "material": null,
+   "mass_g": null,
+   "maker": "Phoenix Contact",
+   "product": "End clamp E/UK",
+   "part_number": "1201442",
+   "url": "https://media.distrelec.com/Web/Downloads/48/_e/mf504548_e.pdf",
+   "checked": "2026-11-18",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "fits NS 35"
+   ],
+   "estimated": [
+    "width 9.5",
+    "length 40",
+    "height 35"
+   ],
+   "evidence": [
+    "M04-E12"
+   ],
+   "id": "P53",
+   "box_m": [
+    [
+     1.4056,
+     0.46,
+     0.0425
+    ],
+    [
+     1.4151,
+     0.5,
+     0.07
+    ]
+   ]
+  },
+  {
+   "name": "W18 supply cable",
+   "source": "make",
+   "function": "2-core 24 V cable of W18 from M06 terminal X4, in through exit hole X5 and over the weigh module cable to F1 and the 0 V terminal.",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "W18 (24 V from M06 terminal X4 on the switched actuator rail, as M06 states); 2 x 0.75 mm2, D6 estimated.",
+   "method": "cable harness from 2 x 0.75 mm2 PUR cable with ferrules",
+   "reference": "LIBRARY.md searched (terminal_blocks); the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": null,
+   "material": "PVC/PUR cable",
+   "mass_g": 1.6,
+   "model": "designed",
+   "id": "P54",
+   "box_m": [
+    [
+     1.389,
+     0.4,
+     0.035
+    ],
+    [
+     1.403,
+     0.4515,
+     0.055
+    ]
+   ]
+  },
+  {
+   "name": "Tapper return cable",
+   "source": "make",
+   "function": "Return of the tapper solenoid from the return terminal through exit hole X4 to the solenoid output in M06 (W12).",
+   "label": null,
+   "requirements": [
+    "R25"
+   ],
+   "reason": "W12, tapper part: the solenoid output of M06 switches the return; 1 x 0.75 mm2, D4 estimated.",
+   "method": "cable harness from 1 x 0.75 mm2 PUR cable with ferrules",
+   "reference": "LIBRARY.md searched (terminal_blocks); the library's STEP files are not in this session's copy, so no model could be opened",
+   "component": "C11",
+   "simplified": null,
+   "material": "PVC/PUR cable",
+   "mass_g": 1.7,
+   "model": "designed",
+   "id": "P55",
+   "box_m": [
+    [
+     1.401,
+     0.4,
+     0.035
+    ],
+    [
+     1.434,
+     0.45655,
+     0.054
+    ]
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "id": "E05",
+   "kind": "catalogue",
+   "title": "Mettler Toledo, WMS Precision Weigh Modules, datasheet 30242883 A",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "url": "https://uk.mt.com/dam/product_organizations/industry/apw/product_specific/wms/datasheet/30242883_A_MAR_DS_WMS_en.pdf",
+   "note": "WMS404C: 410 g, 0.1 mg, Binder 423 connector, order numbers L/10 (short plate, bottom connector), L/11 (rear connector); drawings are images. Used to compare and set aside the candidate."
+  },
+  {
+   "id": "E11",
+   "kind": "catalogue",
+   "title": "IAI, ROBO Cylinder RCP6(S)-SA4C slider type",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+   "note": "L 447 at 200 stroke (no brake), A 323, motor 124, width 40, height 52, lead 10: 12 kg horizontal, 785 mm/s; 1 G max; dynamic moments Ma 5.0, Mb 7.1, Mc 9.7 N m; overhang <= 150 mm; mass 1.4 kg; cable code S = 3 m."
+  },
+  {
+   "id": "E08",
+   "kind": "paper",
+   "title": "Jiang Y. et al., Autonomous biomimetic solid dispensing, Digital Discovery 2 (2023)",
+   "read": "abstract",
+   "checked": "2026-11-18",
+   "url": "https://livrepository.liverpool.ac.uk/3177837/1/d3dd00075c.pdf",
+   "note": "description's evidence: screw plus tapping dosing head principle (Quantos), 31-40 s per dose; not re-read here."
+  },
+  {
+   "id": "M04-E01",
+   "kind": "catalogue",
+   "title": "Mettler Toledo, WKC Precision Weigh Modules datasheet 30282029 A",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "url": "https://antibus.com/wp-content/uploads/2023/12/WKC204-WKC603-WKC6002-Weigh-Modules.pdf",
+   "note": "WKC204C: 220 g, 0.1 mg, repeatability <= 0.2 mg, settling <= 2 s, max preload 30 g, 12-24 V DC, M12 12-pin A-coded, RS232/RS422, IP42; drawing values 245, 233+-0.16, 222, 112, 110, 82+-0.1, D5.5 (4x), 82.5+-0.5, 59.5, 45, 18, 11.5, 130.5, pan D37; Cable WM M12-open leads 90 deg/5 m 302 958 21."
+  },
+  {
+   "id": "M04-E02",
+   "kind": "page",
+   "title": "WMS high-precision weigh module listing (reseller) with dimensions per variant",
+   "read": "page",
+   "checked": "2026-11-18",
+   "url": "https://el-batawi.com/mettler-toledo/wms-high-precision-weigh-module-2/",
+   "note": "WMS404C-L/10 and -L/11: 238 x 59 x 126 mm (L x W x H); long base plate 268. 126 mm height rules the WMS out for a vessel bottom at z 125 on a bench."
+  },
+  {
+   "id": "M04-E03",
+   "kind": "catalogue",
+   "title": "Mettler Toledo, WMF datasheet 30259932",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "url": "https://atlanticscale.com/wp-content/uploads/2016/07/30259932_DS_WMF_Slim_Weigh_Module_EN.pdf",
+   "note": "WMF204C 0.1 mg but only EtherNet/IP or PROFINET with PoE: would change W09/W10; not chosen."
+  },
+  {
+   "id": "M04-E04",
+   "kind": "page",
+   "title": "Oriental Motor PKP243D23A2-SG10 product page",
+   "read": "page",
+   "checked": "2026-11-18",
+   "url": "https://catalog.orientalmotor.com/item/42mm-frame-stepper-motors/42mm-pkp-series-2-phase-bipolar-stepper-motors/pkp243d23a2-sg10",
+   "note": "42 mm, 10:1 spur gear offset shaft, holding torque 0.56 N m, motor length 59 mm, shaft D5, 2.3 A/phase bipolar, flat connector, radial load 10-30 N, axial 15 N, backlash 1 deg."
+  },
+  {
+   "id": "M04-E05",
+   "kind": "catalogue",
+   "title": "Johnson Electric Ledex, Size 75 STA push tubular solenoids 195205-xxx",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/4137/195204-xxx_DS.pdf",
+   "note": "D19.56 max, body 28.58, overall 39.37, 9/16-18 UNF bushing 9.52 long, push rod D2.39, plunger D7.82; holding force flat face 22.0 N; AWG 30 coil: 24 V at 25 % duty (28 W), max ON 25 s pulsed; mass 87.3 g, plunger 15.0 g."
+  },
+  {
+   "id": "M04-E06",
+   "kind": "page",
+   "title": "Lee Spring LC 022B 05 S compression spring",
+   "read": "page",
+   "checked": "2026-11-18",
+   "url": "https://www.leespring.com/product/compression-spring-lc022b05s-stainless-steel",
+   "note": "OD 4.57, wire 0.56, free length 12.7, solid 4.78, rate 2.049 N/mm, rod max 3.25, stainless."
+  },
+  {
+   "id": "M04-E07",
+   "kind": "page",
+   "title": "igus E2 micro series 08 e-chain",
+   "read": "page",
+   "checked": "2026-11-18",
+   "url": "https://www.igus.com/product/series-08",
+   "note": "08.10.025.0: inner height 15, inner width 10, bend radius 25, max cable D12, not openable."
+  },
+  {
+   "id": "M04-E08",
+   "kind": "catalogue",
+   "title": "Paulstra Radiaflex cylindrical mounts datasheet",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "url": "https://assets.rs-online.com/v1698977111/Datasheets/59d8a28f1aa4cd19a3e6f852c13513b5.pdf",
+   "note": "520015: D20, H15, M6, thread 16.5, max compression load 35 daN at 2.5 mm deflection; natural rubber bonded to plated steel."
+  },
+  {
+   "id": "M04-E09",
+   "kind": "manual",
+   "title": "Mettler Toledo WMS weigh modules user manual",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "url": "https://b2b.wagnermunz.com/download/Mettler-Toledo%20GmbH/Benutzerhandbuch%20W%C3%A4gemodule%20WMS_WMS.pdf",
+   "note": "no dimensions (refers to the installation manual, whose PDF text could not be read); keep the area between platform and housing clean."
+  },
+  {
+   "id": "M04-E10",
+   "kind": "page",
+   "title": "igus E2 micro series 06",
+   "read": "page",
+   "checked": "2026-11-18",
+   "url": "https://www.igus.com/product/series-06",
+   "note": "only R 18, max cable D4: too tight a bend for the motor cable; not chosen."
+  },
+  {
+   "id": "M04-E11",
+   "kind": "page",
+   "title": "Kendrion linear solenoid H12F-24V DC 100 ED",
+   "read": "page",
+   "checked": "2026-11-18",
+   "url": "https://www.kendrion.com/en/productfinder/group/product/linear-solenoids/h12f-24v-dc-100-ed",
+   "note": "2 mm stroke but only 0.2-0.3 N: too weak to tap; not chosen."
+  },
+  {
+   "id": "M04-E12",
+   "kind": "catalogue",
+   "title": "Phoenix Contact, UT 4-HESI (5X20) fuse terminal block 3046032, online catalog extract",
+   "url": "https://media.distrelec.com/Web/Downloads/48/_e/mf504548_e.pdf",
+   "read": "full text",
+   "checked": "2026-11-18",
+   "note": "width 6.2, length 56.8, height 73 on NS 35/7.5; 5 x 20 glass fuse; nominal current 6.3 A; 0.14-4 mm2; mass 17.39 g; accessories list NS 35/7.5 PERF rail 0801733 (steel, 35 x 7.5)."
+  }
+ ],
+ "routes": [
+  {
+   "id": "W09",
+   "kind": "power",
+   "from": {
+    "part": "P06",
+    "port": "M12 12-pin connector (12-24 V DC)"
+   },
+   "to": {
+    "module": "M06",
+    "port": "24 V DC terminal X2 (open leads of Cable WM, via exit hole X1)"
+   },
+   "part": "P42",
+   "path_mm": [
+    [
+     1060.0,
+     436.0,
+     72.0
+    ],
+    [
+     1060.0,
+     436.0,
+     38.0
+    ],
+    [
+     1418.0,
+     436.0,
+     38.0
+    ],
+    [
+     1418.0,
+     400.0,
+     38.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W09",
+   "path_m": [
+    [
+     1.06,
+     0.436,
+     0.072
+    ],
+    [
+     1.06,
+     0.436,
+     0.038
+    ],
+    [
+     1.418,
+     0.436,
+     0.038
+    ],
+    [
+     1.418,
+     0.4,
+     0.038
+    ]
+   ]
+  },
+  {
+   "id": "W10",
+   "kind": "signal",
+   "from": {
+    "part": "P06",
+    "port": "M12 12-pin connector (RS232)"
+   },
+   "to": {
+    "module": "M06",
+    "port": "RS232 port 2 (open leads of the same Cable WM, via exit hole X1)"
+   },
+   "part": "P42",
+   "path_mm": [
+    [
+     1060.0,
+     436.0,
+     72.0
+    ],
+    [
+     1060.0,
+     436.0,
+     38.0
+    ],
+    [
+     1418.0,
+     436.0,
+     38.0
+    ],
+    [
+     1418.0,
+     400.0,
+     38.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W10",
+   "path_m": [
+    [
+     1.06,
+     0.436,
+     0.072
+    ],
+    [
+     1.06,
+     0.436,
+     0.038
+    ],
+    [
+     1.418,
+     0.436,
+     0.038
+    ],
+    [
+     1.418,
+     0.4,
+     0.038
+    ]
+   ]
+  },
+  {
+   "id": "W11",
+   "kind": "power",
+   "from": {
+    "part": "P16",
+    "port": "motor/encoder connector at the motor end"
+   },
+   "to": {
+    "module": "M06",
+    "port": "IAI controller 3 motor/encoder cable (exit hole X2)"
+   },
+   "part": "P43",
+   "path_mm": [
+    [
+     1452.0,
+     730.0,
+     272.0
+    ],
+    [
+     1463.0,
+     730.0,
+     272.0
+    ],
+    [
+     1463.0,
+     730.0,
+     38.5
+    ],
+    [
+     1463.0,
+     400.0,
+     38.5
+    ]
+   ],
+   "diameter_mm": 7.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W11",
+   "path_m": [
+    [
+     1.452,
+     0.73,
+     0.272
+    ],
+    [
+     1.463,
+     0.73,
+     0.272
+    ],
+    [
+     1.463,
+     0.73,
+     0.0385
+    ],
+    [
+     1.463,
+     0.4,
+     0.0385
+    ]
+   ]
+  },
+  {
+   "id": "W12a",
+   "kind": "power",
+   "from": {
+    "part": "P23",
+    "port": "flat motor connector"
+   },
+   "to": {
+    "module": "M06",
+    "port": "stepper driver output (exit hole X3)"
+   },
+   "parts": [
+    "P46",
+    "P34",
+    "P44"
+   ],
+   "path_mm": [
+    [
+     1254.0,
+     615.4,
+     415.0
+    ],
+    [
+     1254.0,
+     625.0,
+     415.0
+    ],
+    [
+     1254.0,
+     625.0,
+     320.0
+    ],
+    [
+     1254.0,
+     793.45,
+     320.0
+    ],
+    [
+     1254.0,
+     793.45,
+     106.65
+    ],
+    [
+     1260.0,
+     777.1,
+     106.65
+    ],
+    [
+     1265.73,
+     777.1,
+     106.65
+    ],
+    [
+     1290.73,
+     777.1,
+     81.65
+    ],
+    [
+     1265.73,
+     777.1,
+     56.65
+    ],
+    [
+     1160.0,
+     777.1,
+     56.65
+    ],
+    [
+     1162.0,
+     764.0,
+     53.5
+    ],
+    [
+     1456.0,
+     764.0,
+     53.5
+    ],
+    [
+     1456.0,
+     764.0,
+     37.25
+    ],
+    [
+     1456.0,
+     435.0,
+     37.25
+    ],
+    [
+     1444.0,
+     435.0,
+     37.25
+    ],
+    [
+     1444.0,
+     400.0,
+     37.25
+    ]
+   ],
+   "diameter_mm": 4.5,
+   "moving": true,
+   "slack": "igus E2 micro 08.10.025.0 chain, R 25, fixed end at mid travel; the loop takes up 200 mm",
+   "connection": "W12",
+   "path_m": [
+    [
+     1.254,
+     0.6154,
+     0.415
+    ],
+    [
+     1.254,
+     0.625,
+     0.415
+    ],
+    [
+     1.254,
+     0.625,
+     0.32
+    ],
+    [
+     1.254,
+     0.79345,
+     0.32
+    ],
+    [
+     1.254,
+     0.79345,
+     0.10665
+    ],
+    [
+     1.26,
+     0.7771,
+     0.10665
+    ],
+    [
+     1.26573,
+     0.7771,
+     0.10665
+    ],
+    [
+     1.29073,
+     0.7771,
+     0.08165
+    ],
+    [
+     1.26573,
+     0.7771,
+     0.05665
+    ],
+    [
+     1.16,
+     0.7771,
+     0.05665
+    ],
+    [
+     1.162,
+     0.764,
+     0.0535
+    ],
+    [
+     1.456,
+     0.764,
+     0.0535
+    ],
+    [
+     1.456,
+     0.764,
+     0.03725
+    ],
+    [
+     1.456,
+     0.435,
+     0.03725
+    ],
+    [
+     1.444,
+     0.435,
+     0.03725
+    ],
+    [
+     1.444,
+     0.4,
+     0.03725
+    ]
+   ]
+  },
+  {
+   "id": "W18",
+   "kind": "power",
+   "from": {
+    "module": "M06",
+    "port": "24 V DC terminal X4 (switched actuator rail), cable through exit hole X5"
+   },
+   "to": {
+    "part": "P50",
+    "port": "field side of F1 (+24 V) and of the 0 V terminal"
+   },
+   "part": "P54",
+   "path_mm": [
+    [
+     1400.0,
+     400.0,
+     38.0
+    ],
+    [
+     1400.0,
+     426.0,
+     38.0
+    ],
+    [
+     1400.0,
+     426.0,
+     55.0
+    ],
+    [
+     1392.0,
+     426.0,
+     55.0
+    ],
+    [
+     1392.0,
+     448.5,
+     55.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W18",
+   "path_m": [
+    [
+     1.4,
+     0.4,
+     0.038
+    ],
+    [
+     1.4,
+     0.426,
+     0.038
+    ],
+    [
+     1.4,
+     0.426,
+     0.055
+    ],
+    [
+     1.392,
+     0.426,
+     0.055
+    ],
+    [
+     1.392,
+     0.4485,
+     0.055
+    ]
+   ]
+  },
+  {
+   "id": "W18b",
+   "kind": "power",
+   "from": {
+    "part": "P50",
+    "port": "load side of F1 (+24 V, fused T 2 A)"
+   },
+   "to": {
+    "part": "P30",
+    "port": "lead wire (+) at the rear face"
+   },
+   "parts": [
+    "P45",
+    "P34",
+    "P47"
+   ],
+   "path_mm": [
+    [
+     1394.0,
+     510.5,
+     52.0
+    ],
+    [
+     1394.0,
+     520.0,
+     52.0
+    ],
+    [
+     1394.0,
+     520.0,
+     37.0
+    ],
+    [
+     1450.0,
+     520.0,
+     37.0
+    ],
+    [
+     1450.0,
+     764.0,
+     37.0
+    ],
+    [
+     1450.0,
+     764.0,
+     49.0
+    ],
+    [
+     1162.0,
+     764.0,
+     49.0
+    ],
+    [
+     1160.0,
+     777.1,
+     56.65
+    ],
+    [
+     1265.73,
+     777.1,
+     56.65
+    ],
+    [
+     1290.73,
+     777.1,
+     81.65
+    ],
+    [
+     1265.73,
+     777.1,
+     106.65
+    ],
+    [
+     1260.0,
+     777.1,
+     106.65
+    ],
+    [
+     1266.0,
+     793.2,
+     106.65
+    ],
+    [
+     1266.0,
+     793.2,
+     320.0
+    ],
+    [
+     1266.0,
+     650.0,
+     320.0
+    ],
+    [
+     1300.0,
+     650.0,
+     320.0
+    ],
+    [
+     1300.0,
+     650.0,
+     213.5
+    ],
+    [
+     1328.0,
+     650.0,
+     213.5
+    ],
+    [
+     1328.0,
+     580.0,
+     213.5
+    ],
+    [
+     1322.78,
+     580.0,
+     213.5
+    ]
+   ],
+   "diameter_mm": 4.0,
+   "moving": true,
+   "slack": "igus E2 micro 08.10.025.0 chain, as W12a",
+   "connection": "W18",
+   "path_m": [
+    [
+     1.394,
+     0.5105,
+     0.052
+    ],
+    [
+     1.394,
+     0.52,
+     0.052
+    ],
+    [
+     1.394,
+     0.52,
+     0.037
+    ],
+    [
+     1.45,
+     0.52,
+     0.037
+    ],
+    [
+     1.45,
+     0.764,
+     0.037
+    ],
+    [
+     1.45,
+     0.764,
+     0.049
+    ],
+    [
+     1.162,
+     0.764,
+     0.049
+    ],
+    [
+     1.16,
+     0.7771,
+     0.05665
+    ],
+    [
+     1.26573,
+     0.7771,
+     0.05665
+    ],
+    [
+     1.29073,
+     0.7771,
+     0.08165
+    ],
+    [
+     1.26573,
+     0.7771,
+     0.10665
+    ],
+    [
+     1.26,
+     0.7771,
+     0.10665
+    ],
+    [
+     1.266,
+     0.7932,
+     0.10665
+    ],
+    [
+     1.266,
+     0.7932,
+     0.32
+    ],
+    [
+     1.266,
+     0.65,
+     0.32
+    ],
+    [
+     1.3,
+     0.65,
+     0.32
+    ],
+    [
+     1.3,
+     0.65,
+     0.2135
+    ],
+    [
+     1.328,
+     0.65,
+     0.2135
+    ],
+    [
+     1.328,
+     0.58,
+     0.2135
+    ],
+    [
+     1.32278,
+     0.58,
+     0.2135
+    ]
+   ]
+  },
+  {
+   "id": "W12b",
+   "kind": "power",
+   "from": {
+    "part": "P30",
+    "port": "lead wire (-) at the rear face"
+   },
+   "to": {
+    "module": "M06",
+    "port": "solenoid output (low-side switch), cable through exit hole X4"
+   },
+   "parts": [
+    "P47",
+    "P34",
+    "P45",
+    "P55"
+   ],
+   "path_mm": [
+    [
+     1322.78,
+     580.0,
+     213.5
+    ],
+    [
+     1328.0,
+     580.0,
+     213.5
+    ],
+    [
+     1328.0,
+     650.0,
+     213.5
+    ],
+    [
+     1300.0,
+     650.0,
+     213.5
+    ],
+    [
+     1300.0,
+     650.0,
+     320.0
+    ],
+    [
+     1266.0,
+     650.0,
+     320.0
+    ],
+    [
+     1266.0,
+     793.2,
+     320.0
+    ],
+    [
+     1266.0,
+     793.2,
+     106.65
+    ],
+    [
+     1260.0,
+     777.1,
+     106.65
+    ],
+    [
+     1265.73,
+     777.1,
+     106.65
+    ],
+    [
+     1290.73,
+     777.1,
+     81.65
+    ],
+    [
+     1265.73,
+     777.1,
+     56.65
+    ],
+    [
+     1160.0,
+     777.1,
+     56.65
+    ],
+    [
+     1162.0,
+     764.0,
+     49.0
+    ],
+    [
+     1450.0,
+     764.0,
+     49.0
+    ],
+    [
+     1450.0,
+     764.0,
+     37.0
+    ],
+    [
+     1450.0,
+     520.0,
+     37.0
+    ],
+    [
+     1394.0,
+     520.0,
+     37.0
+    ],
+    [
+     1394.0,
+     520.0,
+     52.0
+    ],
+    [
+     1394.0,
+     510.5,
+     52.0
+    ],
+    [
+     1403.0,
+     456.55,
+     52.0
+    ],
+    [
+     1403.0,
+     447.0,
+     52.0
+    ],
+    [
+     1403.0,
+     447.0,
+     37.0
+    ],
+    [
+     1432.0,
+     447.0,
+     37.0
+    ],
+    [
+     1432.0,
+     400.0,
+     37.0
+    ]
+   ],
+   "diameter_mm": 4.0,
+   "moving": true,
+   "slack": "same cable chain as W12a; joined to the return cable at the return terminal",
+   "connection": "W12",
+   "path_m": [
+    [
+     1.32278,
+     0.58,
+     0.2135
+    ],
+    [
+     1.328,
+     0.58,
+     0.2135
+    ],
+    [
+     1.328,
+     0.65,
+     0.2135
+    ],
+    [
+     1.3,
+     0.65,
+     0.2135
+    ],
+    [
+     1.3,
+     0.65,
+     0.32
+    ],
+    [
+     1.266,
+     0.65,
+     0.32
+    ],
+    [
+     1.266,
+     0.7932,
+     0.32
+    ],
+    [
+     1.266,
+     0.7932,
+     0.10665
+    ],
+    [
+     1.26,
+     0.7771,
+     0.10665
+    ],
+    [
+     1.26573,
+     0.7771,
+     0.10665
+    ],
+    [
+     1.29073,
+     0.7771,
+     0.08165
+    ],
+    [
+     1.26573,
+     0.7771,
+     0.05665
+    ],
+    [
+     1.16,
+     0.7771,
+     0.05665
+    ],
+    [
+     1.162,
+     0.764,
+     0.049
+    ],
+    [
+     1.45,
+     0.764,
+     0.049
+    ],
+    [
+     1.45,
+     0.764,
+     0.037
+    ],
+    [
+     1.45,
+     0.52,
+     0.037
+    ],
+    [
+     1.394,
+     0.52,
+     0.037
+    ],
+    [
+     1.394,
+     0.52,
+     0.052
+    ],
+    [
+     1.394,
+     0.5105,
+     0.052
+    ],
+    [
+     1.403,
+     0.45655,
+     0.052
+    ],
+    [
+     1.403,
+     0.447,
+     0.052
+    ],
+    [
+     1.403,
+     0.447,
+     0.037
+    ],
+    [
+     1.432,
+     0.447,
+     0.037
+    ],
+    [
+     1.432,
+     0.4,
+     0.037
+    ]
+   ]
+  }
+ ],
+ "explain": {
+  "summary": "A 0.1 mg weigh module (Mettler WKC204C) on a rubber-mounted slab carries the weighing vessel in a low holder inside a draft ring. A dosing head (hopper, 6 mm auger driven by a geared stepper, solenoid tapper at the outlet, cover disc) hangs from an arm on an IAI slider behind the module: it slides over the vessel to tare, feed coarse then fine and weigh back, and parks to the right over a lidded catch tray so that the arm can reach the vessel.",
+  "steps": [
+   {
+    "n": 1,
+    "text": "Hand-over O05 (done by M01): the arm sets the empty weighing vessel straight down into the holder bore; the feeder stands parked to the right and nothing of M04 moves.",
+    "parts": [
+     "P08",
+     "P07"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 2,
+    "text": "The slider carries the feeder 200 mm left: outlet over the vessel, 5 mm above its mouth, cover disc 10 mm above it.",
+    "parts": [
+     "P16",
+     "P17",
+     "P18",
+     "P19",
+     "P20",
+     "P21",
+     "P22",
+     "P23",
+     "P24",
+     "P25",
+     "P26",
+     "P27",
+     "P28",
+     "P29",
+     "P30",
+     "P31",
+     "P32",
+     "P33",
+     "P46",
+     "P47"
+    ],
+    "motion": "feeder slide",
+    "to": -0.2,
+    "seconds": 1.5,
+    "operation": "O06",
+    "to_cad": -200.0
+   },
+   {
+    "n": 3,
+    "text": "The module settles under the cover disc and tares (reading over RS232).",
+    "parts": [
+     "P06",
+     "P26",
+     "P10"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 5.0,
+    "operation": "O06"
+   },
+   {
+    "n": 4,
+    "text": "The feeder slides back to park over the catch tray.",
+    "parts": [
+     "P16",
+     "P17",
+     "P18",
+     "P19",
+     "P20",
+     "P21",
+     "P22",
+     "P23",
+     "P24",
+     "P25",
+     "P26",
+     "P27",
+     "P28",
+     "P29",
+     "P30",
+     "P31",
+     "P32",
+     "P33",
+     "P46",
+     "P47"
+    ],
+    "motion": "feeder slide",
+    "to": 0.0,
+    "seconds": 1.5,
+    "operation": "O06",
+    "to_cad": 0.0
+   },
+   {
+    "n": 5,
+    "text": "The feeder slides over the vessel again.",
+    "parts": [
+     "P16",
+     "P17",
+     "P18",
+     "P19",
+     "P20",
+     "P21",
+     "P22",
+     "P23",
+     "P24",
+     "P25",
+     "P26",
+     "P27",
+     "P28",
+     "P29",
+     "P30",
+     "P31",
+     "P32",
+     "P33",
+     "P46",
+     "P47"
+    ],
+    "motion": "feeder slide",
+    "to": -0.2,
+    "seconds": 1.5,
+    "operation": "O07",
+    "to_cad": -200.0
+   },
+   {
+    "n": 6,
+    "text": "Coarse feed: the motor turns the auger until the reading reaches 80 % of the target (in a second round: of the missing mass).",
+    "parts": [
+     "P23",
+     "P24",
+     "P25",
+     "P06"
+    ],
+    "motion": "screw",
+    "to": null,
+    "seconds": 50.0,
+    "operation": "O07"
+   },
+   {
+    "n": 7,
+    "text": "Fine feed: the auger stops; the solenoid taps the outlet tube in short pulses (2-5 mg each) until target minus in-flight mass.",
+    "parts": [
+     "P30",
+     "P31",
+     "P32",
+     "P33",
+     "P20"
+    ],
+    "motion": "tapper",
+    "to": null,
+    "seconds": 30.0,
+    "operation": "O07"
+   },
+   {
+    "n": 8,
+    "text": "Settle (2 s) and record the mass.",
+    "parts": [
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 7.0,
+    "operation": "O07"
+   },
+   {
+    "n": 9,
+    "text": "The feeder slides back to park; the vessel is free from above and from the side.",
+    "parts": [
+     "P16",
+     "P17",
+     "P18",
+     "P19",
+     "P20",
+     "P21",
+     "P22",
+     "P23",
+     "P24",
+     "P25",
+     "P26",
+     "P27",
+     "P28",
+     "P29",
+     "P30",
+     "P31",
+     "P32",
+     "P33",
+     "P46",
+     "P47"
+    ],
+    "motion": "feeder slide",
+    "to": 0.0,
+    "seconds": 1.5,
+    "operation": "O07",
+    "to_cad": 0.0
+   },
+   {
+    "n": 10,
+    "text": "Hand-over O08 (done by M01): the arm takes the vessel from the side, pours it into the open vial in M03 and sets it back into the holder; nothing of M04 moves.",
+    "parts": [
+     "P08"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 11,
+    "text": "The feeder slides over the vessel.",
+    "parts": [
+     "P16",
+     "P17",
+     "P18",
+     "P19",
+     "P20",
+     "P21",
+     "P22",
+     "P23",
+     "P24",
+     "P25",
+     "P26",
+     "P27",
+     "P28",
+     "P29",
+     "P30",
+     "P31",
+     "P32",
+     "P33",
+     "P46",
+     "P47"
+    ],
+    "motion": "feeder slide",
+    "to": -0.2,
+    "seconds": 1.5,
+    "operation": "O09",
+    "to_cad": -200.0
+   },
+   {
+    "n": 12,
+    "text": "The module weighs the vessel back; the delivered mass (before minus after the pour) is recorded and decides repeat X01.",
+    "parts": [
+     "P06",
+     "P26"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 5.0,
+    "operation": "O09"
+   },
+   {
+    "n": 13,
+    "text": "The feeder slides back to park.",
+    "parts": [
+     "P16",
+     "P17",
+     "P18",
+     "P19",
+     "P20",
+     "P21",
+     "P22",
+     "P23",
+     "P24",
+     "P25",
+     "P26",
+     "P27",
+     "P28",
+     "P29",
+     "P30",
+     "P31",
+     "P32",
+     "P33",
+     "P46",
+     "P47"
+    ],
+    "motion": "feeder slide",
+    "to": 0.0,
+    "seconds": 1.5,
+    "operation": "O09",
+    "to_cad": 0.0
+   },
+   {
+    "n": 14,
+    "text": "Hand-over O10 (done by M01): the arm takes the used vessel from the holder back to its rack place; the feeder stays parked.",
+    "parts": [
+     "P08"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   }
+  ],
+  "motions": [
+   {
+    "name": "feeder slide",
+    "type": "prismatic",
+    "parts": [
+     "P17",
+     "P18",
+     "P19",
+     "P20",
+     "P21",
+     "P22",
+     "P23",
+     "P24",
+     "P25",
+     "P26",
+     "P27",
+     "P28",
+     "P29",
+     "P30",
+     "P31",
+     "P32",
+     "P33",
+     "P46",
+     "P47"
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "range": [
+     -0.2,
+     0.0
+    ],
+    "unit": "m",
+    "drive": {
+     "force_n": 35.0,
+     "speed": 785.0,
+     "basis": "source",
+     "evidence": [
+      "E11"
+     ]
+    },
+    "basis": "source",
+    "evidence": [
+     "E11"
+    ],
+    "note": "0 = parked (outlet at x 1260, drawn), -200 = outlet over the vessel; force = 12 kg rated horizontal payload x 0.3 G (E11), speed = max at lead 10; run at about 300 mm/s.",
+    "cad": {
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "point_mm": null,
+     "range": [
+      -200.0,
+      0.0
+     ],
+     "unit": "mm"
+    },
+    "point_m": null
+   },
+   {
+    "name": "cable chain",
+    "type": "prismatic",
+    "parts": [
+     "P34"
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "range": [
+     -0.1,
+     0.0
+    ],
+    "unit": "m",
+    "with": "feeder slide",
+    "drive": null,
+    "basis": "estimate",
+    "evidence": [],
+    "note": "the loop of the chain rolls at half the carriage travel; drawn as one rigid band that moves half the stroke.",
+    "cad": {
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "point_mm": null,
+     "range": [
+      -100.0,
+      0.0
+     ],
+     "unit": "mm"
+    },
+    "point_m": null
+   },
+   {
+    "name": "screw",
+    "type": "continuous",
+    "parts": [
+     "P25",
+     "P24"
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "range": null,
+    "unit": "rad",
+    "drive": {
+     "torque_nm": 0.56,
+     "speed": 540.0,
+     "basis": "source",
+     "evidence": [
+      "M04-E04"
+     ]
+    },
+    "basis": "source",
+    "evidence": [
+     "M04-E04"
+    ],
+    "note": "auger on the outlet axis; torque = holding torque of the geared motor (page); speed 90 rpm for the coarse feed is an estimate.",
+    "cad": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "point_mm": [
+      1260.0,
+      580.0,
+      0.0
+     ],
+     "range": null,
+     "unit": "deg"
+    },
+    "point_m": [
+     1.26,
+     0.58,
+     0.0
+    ]
+   },
+   {
+    "name": "tapper",
+    "type": "other",
+    "parts": [
+     "P31",
+     "P32"
+    ],
+    "wave": {
+     "amplitude": 1.0,
+     "frequency_hz": 3.0
+    },
+    "drive": {
+     "force_n": 10.0,
+     "speed": null,
+     "basis": "estimate",
+     "evidence": [
+      "M04-E05"
+     ]
+    },
+    "basis": "estimate",
+    "evidence": [
+     "M04-E05"
+    ],
+    "note": "the push rod moves 2 mm along -x against the outlet tube and back (amplitude 1 mm about the middle), pulses of about 20 ms at up to 3 Hz, duty <= 25 %. Looked at by hand: plunger and striker moved -1 and -2 mm meet no part; at -2 mm the striker face lies on the outlet tube (gap 0, the tap).",
+    "cad": {
+     "axis": null,
+     "point_mm": null,
+     "range": null,
+     "unit": null
+    },
+    "axis": null,
+    "point_m": null,
+    "range": null,
+    "unit": "m"
+   }
+  ]
+ },
+ "openings": [
+  {
+   "id": "H01",
+   "what": "the vessel into the holder, and the gripper, straight down from above",
+   "part": "P08",
+   "from_mm": [
+    1060.0,
+    580.0,
+    360.0
+   ],
+   "to_mm": [
+    1060.0,
+    580.0,
+    126.0
+   ],
+   "diameter_mm": 20.0,
+   "closed_by": [],
+   "from_m": [
+    1.06,
+    0.58,
+    0.36
+   ],
+   "to_m": [
+    1.06,
+    0.58,
+    0.126
+   ],
+   "diameter_m": 0.02
+  },
+  {
+   "id": "H02",
+   "what": "powder from the parked outlet into the catch tray through the lid opening",
+   "part": "P37",
+   "from_mm": [
+    1260.0,
+    580.0,
+    190.0
+   ],
+   "to_mm": [
+    1260.0,
+    580.0,
+    40.0
+   ],
+   "diameter_mm": 10.0,
+   "closed_by": [
+    "P39"
+   ],
+   "from_m": [
+    1.26,
+    0.58,
+    0.19
+   ],
+   "to_m": [
+    1.26,
+    0.58,
+    0.04
+   ],
+   "diameter_m": 0.01
+  },
+  {
+   "id": "H03",
+   "what": "powder into the hopper through the fill neck (operator, system stopped)",
+   "part": "P20",
+   "from_mm": [
+    1260.0,
+    523.55,
+    348.0
+   ],
+   "to_mm": [
+    1260.0,
+    562.0,
+    325.8
+   ],
+   "diameter_mm": 16.0,
+   "closed_by": [
+    "P21"
+   ],
+   "from_m": [
+    1.26,
+    0.52355,
+    0.348
+   ],
+   "to_m": [
+    1.26,
+    0.562,
+    0.3258
+   ],
+   "diameter_m": 0.016
+  }
+ ],
+ "fits": [
+  {
+   "seat": "S05",
+   "parts": [
+    "P08",
+    "P07"
+   ],
+   "closes": [],
+   "room_mm": 2.0,
+   "lead_in_mm": 1.5,
+   "how": "The arm sets the vessel straight down into the 21 mm bore; the 1.5 mm x 45 deg chamfer catches it up to 3.5 mm off, it stands on the holder floor at z 125 and its place depends on the arm's placing within 2 mm; nothing clamps it because the arm takes it again from the side and the weighing does not need it more exactly."
+  }
+ ],
+ "margins": [
+  {
+   "requirement": "M04-R01",
+   "what": "highest point of holder, ring and module within 80 mm of the vessel axis",
+   "needs": 130,
+   "has": 130,
+   "unit": "mm z",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P08"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "room beside the vessel in the holder bore (placing allowance 1.5)",
+   "needs": 1.5,
+   "has": 2.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P08"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "lead-in chamfer at the holder mouth",
+   "needs": 1.5,
+   "has": 1.5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P08"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "feeder travel along x",
+   "needs": 200,
+   "has": 200,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "E11"
+   ],
+   "part": "P16"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "nearest feeder part to the right of the vessel axis when parked (cover disc edge x 1212)",
+   "needs": 150,
+   "has": 152,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P26"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "slider and riser behind the vessel axis",
+   "needs": 130,
+   "has": 130,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P13"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "outlet tip above the vessel mouth while passing over the rim",
+   "needs": 5,
+   "has": 5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P20"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "cover disc above the vessel top (clearance 5)",
+   "needs": 5,
+   "has": 10,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P26"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "lateral overhang of the head from the slider axis (IAI reference <= 150)",
+   "needs": 150,
+   "has": 150,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "E11"
+   ],
+   "part": "P18"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "rolling moment of the 1.5 kg head at 150 mm against dynamic Mc 9.7 N m",
+   "needs": 9.7,
+   "has": 2.2,
+   "unit": "N m",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [
+    "E11"
+   ],
+   "part": "P16"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "moving mass on the slider (about 2.1 kg) against 12 kg horizontal payload",
+   "needs": 2.1,
+   "has": 12,
+   "unit": "kg",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "E11"
+   ],
+   "part": "P16"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "slider speed for 200 mm in the 1.5 s slide steps",
+   "needs": 135,
+   "has": 785,
+   "unit": "mm/s",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "E11"
+   ],
+   "part": "P16"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "chain travel (2 x (length - pi R)) against the stroke",
+   "needs": 200,
+   "has": 223,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M04-E07"
+   ],
+   "part": "P34"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "chain bend radius against 5 x d of the 4.5 mm high-flex motor cable",
+   "needs": 22.5,
+   "has": 25,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M04-E07"
+   ],
+   "part": "P34"
+  },
+  {
+   "requirement": "M04-R03",
+   "what": "parts in the xArm gripper's rooms at S05 (top grip either way, side grip toward 150 deg), feeder parked (work/cad/check_rooms.py)",
+   "needs": 0,
+   "has": 0,
+   "unit": "parts",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [],
+   "part": null
+  },
+  {
+   "requirement": "M04-R04",
+   "what": "fill neck opening from the front edge of the bench",
+   "needs": 600,
+   "has": 531,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P20"
+  },
+  {
+   "requirement": "M04-R04",
+   "what": "hopper volume",
+   "needs": 100,
+   "has": 250,
+   "unit": "mL",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P20"
+  },
+  {
+   "requirement": "M04-R05",
+   "what": "electrical parts below the parked outlet",
+   "needs": 0,
+   "has": 0,
+   "unit": "parts",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P36"
+  },
+  {
+   "requirement": "R07",
+   "what": "readability against a tenth of the 2 mg tolerance",
+   "needs": 0.2,
+   "has": 0.1,
+   "unit": "mg",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M04-E01"
+   ],
+   "part": "P06"
+  },
+  {
+   "requirement": "R07",
+   "what": "3 sigma repeatability against half the 2 mg tolerance",
+   "needs": 1.0,
+   "has": 0.6,
+   "unit": "mg",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M04-E01"
+   ],
+   "part": "P06"
+  },
+  {
+   "requirement": "R07",
+   "what": "settling time against the 2 s settle of the method",
+   "needs": 2.0,
+   "has": 2.0,
+   "unit": "s",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M04-E01"
+   ],
+   "part": "P06"
+  },
+  {
+   "requirement": "R06",
+   "what": "capacity against holder 13 g + vessel 8 g + powder 1.5 g",
+   "needs": 23,
+   "has": 220,
+   "unit": "g",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M04-E01"
+   ],
+   "part": "P06"
+  },
+  {
+   "requirement": "R06",
+   "what": "holder mass against the 30 g maximum preload",
+   "needs": 30,
+   "has": 13.4,
+   "unit": "g",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M04-E01"
+   ],
+   "part": "P08"
+  },
+  {
+   "requirement": "R06",
+   "what": "screw torque: auger in powder (0.05 N m est.) x 2",
+   "needs": 0.1,
+   "has": 0.56,
+   "unit": "N m",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M04-E04"
+   ],
+   "part": "P23"
+  },
+  {
+   "requirement": "R06",
+   "what": "coarse feed rate for 1.2 g in 50 s (U01: bulk density 0.6 g/mL, fill 30 %, 90 rpm)",
+   "needs": 24,
+   "has": 34,
+   "unit": "mg/s",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P25"
+  },
+  {
+   "requirement": "R07",
+   "what": "dose time at 1.5 g (U09): slides 3 s + coarse 35 s + 86 taps at 3/s 29 s + settles 12 s",
+   "needs": 90,
+   "has": 79,
+   "unit": "s",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P25"
+  },
+  {
+   "requirement": "R07",
+   "what": "tap stroke",
+   "needs": 2.0,
+   "has": 2.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P32"
+  },
+  {
+   "requirement": "R07",
+   "what": "solenoid force at 2 mm, 25 % duty (estimate from 22 N holding force) against the return spring at full stroke",
+   "needs": 5.1,
+   "has": 10,
+   "unit": "N",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M04-E05",
+    "M04-E06"
+   ],
+   "part": "P30"
+  },
+  {
+   "requirement": "R25",
+   "what": "fuse F1 rating against 1.25 x the tapper coil current (24 V / 20.7 ohm = 1.16 A)",
+   "needs": 1.45,
+   "has": 2.0,
+   "unit": "A",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M04-E05"
+   ],
+   "part": "P50"
+  },
+  {
+   "requirement": "R25",
+   "what": "fuse terminal nominal current against the 2 A fuse",
+   "needs": 2.0,
+   "has": 6.3,
+   "unit": "A",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M04-E12"
+   ],
+   "part": "P50"
+  }
+ ],
+ "cautions": [
+  {
+   "id": "K01",
+   "part": "P06",
+   "kind": "access",
+   "condition": "before the holder, the bridge and the slab holes are machined",
+   "problem": "The WKC204C sizes were read from the text of the datasheet drawing: which end the pan's 130.5 mm is measured from, the connector side and height, and whether 82.5 mm is to the pan top are not certain.",
+   "action": "Check the Mettler drawing or a module: the holder floor (7.5 mm) takes up height errors; the pan must come out at y 580 (move the slab holes if not); the bridge must stay 1.5 mm clear of the housing.",
+   "basis": "datasheet drawing text only (M04-E01)",
+   "status": "unreviewed",
+   "position_m": [
+    1.06,
+    0.56875,
+    0.07475
+   ]
+  },
+  {
+   "id": "K02",
+   "part": "P08",
+   "kind": "safety",
+   "condition": "any time the arm brings the vessel back after the pour",
+   "problem": "The station has no catch for liquid: a vessel wetted with ethanol at M03 would drip onto the pan and the IP42 module.",
+   "action": "Keep the pour sequence so that the vessel never touches the vial or its ethanol; check the vessel lip dry in the first tests.",
+   "basis": "M04-N2",
+   "status": "unreviewed",
+   "position_m": [
+    1.06,
+    0.58,
+    0.12225
+   ]
+  },
+  {
+   "id": "K03",
+   "part": "P18",
+   "kind": "safety",
+   "condition": "the operator fills or cleans the hopper",
+   "problem": "Pinch and shear points between the moving carriage (arm, drop bracket, chain) and the riser top plate (4 mm) and slider motor end.",
+   "action": "Fill only with the cabinet in its stop state (R34); add a label at the hopper; consider a rear cover over the chain if the back is reachable.",
+   "basis": "M04-N3",
+   "status": "unreviewed",
+   "position_m": [
+    1.26,
+    0.6635,
+    0.3095
+   ]
+  },
+  {
+   "id": "K04",
+   "part": "P10",
+   "kind": "safety",
+   "condition": "the station stands at an open bench with air movement",
+   "problem": "The low draft ring and cover disc may not hold the reading within 0.5 mg in the lab's air.",
+   "action": "Test the reading noise on site; if needed add the pneumatic draft door the description names (a request to M06 for air would follow).",
+   "basis": "M04-N4, description open point",
+   "status": "unreviewed",
+   "position_m": [
+    1.06,
+    0.58,
+    0.1115
+   ]
+  },
+  {
+   "id": "K05",
+   "part": "P20",
+   "kind": "electrical",
+   "condition": "the feeder travels between park and the vessel",
+   "problem": "Powder that drops from the outlet during travel falls onto the bridge, the ring and the module (IP42), not into the tray.",
+   "action": "Run the auger backwards a quarter turn before each slide; clean the bridge and module top with the batch; check in tests.",
+   "basis": "R31, WKC IP42 (M04-E01)",
+   "status": "unreviewed",
+   "position_m": [
+    1.26,
+    0.56926,
+    0.2755
+   ]
+  },
+  {
+   "id": "K06",
+   "part": "P30",
+   "kind": "electrical",
+   "condition": "fine feed",
+   "problem": "The AWG 30 coil is rated 24 V at 25 % duty and 25 s maximum ON time pulsed; a stuck output would overheat it.",
+   "action": "Limit pulse length and duty in the controller and add a flyback diode at the output (request Q02).",
+   "basis": "M04-E05",
+   "status": "needs_check",
+   "position_m": [
+    1.30374,
+    0.58,
+    0.2135
+   ],
+   "resolution": "The tapper now takes its 24 V from W18 through the 2 A fuse terminal F1 on M04 and is switched in its return by the solenoid output of M06; the fuse protects the line against a short but not the coil against an output stuck on, so the pulse and duty limit of the controller must still be confirmed on the real device."
+  }
+ ],
+ "requests": [
+  {
+   "id": "Q01",
+   "of": "M06",
+   "connection": "W09",
+   "what": "W09 and W10 arrive as one Mettler Cable WM M12-open leads (302 958 21) from the WKC204C instead of a Binder 423 cable: land its supply leads on 24 V terminal X2 (12-24 V DC) and its RS232 leads on RS232 port 2 (e.g. a terminal-to-DB9 adapter), per the WKC pin assignment.",
+   "why": "the weigh module is a WKC204C (the WMS404C is too tall for the vessel seat at z 125).",
+   "part": "P42",
+   "caution": "K01"
+  },
+  {
+   "id": "Q02",
+   "of": "M06",
+   "connection": "W12",
+   "what": "The stepper driver must drive an Oriental PKP243D23A2 (bipolar, 2.3 A/phase); the solenoid output must switch 24 V, about 1.2 A pulses (28 W) at <= 25 % duty with a flyback diode; two cables (4-core motor, 2-core tapper) arrive at exit holes X3 and X4.",
+   "why": "screw motor and tapper solenoid chosen here.",
+   "part": "P30",
+   "caution": "K06"
+  },
+  {
+   "id": "Q03",
+   "of": "M06",
+   "connection": "W18",
+   "what": "W18 ends at M04 on fuse terminal F1 (Phoenix UT 4-HESI, fuse 5 x 20 T 2 A, +24 V) and a 0 V terminal on a DIN rail at the front-right edge facing M06; the cable enters through exit hole X5. Load: the tapper solenoid only (Ledex STA 195205, 20.7 ohm), 24 V, 1.16 A while on (28 W), pulses at <= 25 % duty, mean <= 0.3 A. The solenoid's return comes back on W12 (exit hole X4): the solenoid output in M06 must switch the return to 0 V (low-side, sinking), with the flyback diode across the coil.",
+   "why": "M06 asked for the M04 end of W18, its fuse, its loads and their current.",
+   "part": "P50",
+   "caution": "K06"
+  }
+ ],
+ "safety": [
+  {
+   "note": "M04-N1",
+   "parts": [
+    "P36",
+    "P37",
+    "P39",
+    "P40",
+    "P26"
+   ],
+   "caution": "K05",
+   "how": "The parked outlet stands over the lidded catch tray (D40 opening, a plug closes it when the tray is taken out); powder dropped during travel is left to K05."
+  },
+  {
+   "note": "M04-N2",
+   "parts": [],
+   "caution": "K02",
+   "how": "No liquid line or catch is in this station; keeping the vessel dry is left to the pour sequence (K02)."
+  },
+  {
+   "note": "M04-N3",
+   "parts": [
+    "P18",
+    "P19",
+    "P13"
+   ],
+   "caution": "K03",
+   "how": "The pinch points face the back and are drawn with their gaps; filling only while stopped is left to the operator (K03)."
+  },
+  {
+   "note": "M04-N4",
+   "parts": [
+    "P10",
+    "P26",
+    "P09",
+    "P02"
+   ],
+   "caution": "K04",
+   "how": "A draft ring round the pan, the cover disc over the vessel while weighing and rubber mounts under the slab; whether that suffices in the lab's air is tested (K04)."
+  }
+ ],
+ "ways": [
+  {
+   "id": "F03-B",
+   "parts": [
+    "P06",
+    "P08",
+    "P20",
+    "P25",
+    "P23",
+    "P30",
+    "P16",
+    "P26",
+    "P10"
+   ],
+   "how": "The vessel stands on a 0.1 mg weigh module; the hopper with a 6 mm auger and a solenoid tapper at the outlet slides over it on the IAI slider, feeds coarse by the auger and fine by taps until the reading reaches the target, then slides back so the arm reaches the vessel from above."
+  },
+  {
+   "id": "F04-A",
+   "parts": [
+    "P08",
+    "P10",
+    "P09",
+    "P06"
+   ],
+   "how": "Holder, ring and bridge stay below z 130 and leave the side-grip room free, so the arm takes the vessel from the side to pour over M03 and sets it back; the module weighs it back."
+  }
+ ],
+ "access": {
+  "assembly": "Screw the rubber mounts into the slab and set it on the bench; screw the weigh module (M5, hex key from above at the base-plate ends), the bridge (feet screws) and the riser foot to the slab, then web, top plate and gussets (hex keys from the front). Screw the slider to the top plate with M4 from below (hex key upward in front of the web), the arm to the slider table (M3 from above), hang the disc on its standoffs, fit tapper bracket and solenoid (nut, 17.5 mm spanner), then set the hopper in the ring and put lid, motor and auger on. Lay the chain behind the web, fix its ends to the bracket and the drop bracket, run the cables and pass them through the exit plate.",
+  "maintenance": [
+   {
+    "what": "fill the hopper",
+    "part": "P20",
+    "how": "system stopped, feeder parked: pull the red fill cap off the neck at the front (y 530), pour powder in, push the cap on; no tool."
+   },
+   {
+    "what": "clean the hopper and auger",
+    "part": "P20",
+    "how": "unplug the motor cable at the motor, lift lid with motor and auger out, lift the hopper out of the arm ring upward; no tool."
+   },
+   {
+    "what": "empty the catch tray",
+    "part": "P36",
+    "how": "from the front: put the plug from the parking block into the lid opening, lift the tray with its lid out; put it back against the fence."
+   },
+   {
+    "what": "clean the pan and the module top",
+    "part": "P07",
+    "how": "lift the holder off the pan, the ring off the bridge; brush the pan and housing; the labyrinth ring of the module comes off by hand (manual)."
+   },
+   {
+    "what": "replace the tapper solenoid or spring",
+    "part": "P30",
+    "how": "feeder parked: pull the striker off the rod, undo the nut (17.5 mm spanner), take the solenoid out to the right."
+   },
+   {
+    "what": "change the W18 fuse F1",
+    "part": "P50",
+    "how": "system stopped: from the front-right, swing up the fuse plug of F1 by hand and change the 5 x 20 T 2 A fuse; no tool."
+   }
+  ],
+  "not_looked_at": [
+   "screw lengths and the reach of the hex keys under the riser top plate were judged, not drawn",
+   "whether the hopper lifts out past the motor cable without unplugging in all positions",
+   "stiffness of the riser and of the arm under the tapping and the slider's acceleration",
+   "cable lengths inside M06"
+  ]
+ },
+ "unresolved": [],
+ "parts_not_in_cad": []
+}

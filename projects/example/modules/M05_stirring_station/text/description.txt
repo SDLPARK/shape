@@ -1,0 +1,132 @@
+Module M05: Stirring and inspection station: orbital shaker with a vial holder, camera and backlight
+Kind: new (a CAD model is needed)
+
+Purpose
+Shakes each capped vial until the powder is dissolved and checks it with a camera against a backlight.
+
+Working principle
+An orbital shaker for automation carries a holder with one vial pocket on its plate. A small single-acting cylinder in the holder (spring extends, air retracts) pushes the vial into a V on the far side of the pocket so that it does not rattle; it is retracted by air whenever the arm puts the vial in or takes it out. The plate circles on a 2.0 mm orbit and swirls the 20 mm column of liquid round the vial. After each round the plate stops at its home position, and a camera looks through two windows of the pocket at the lower vial in front of an LED backlight.
+
+Chosen way of working
+The concept compared several ways of doing each task and took these. Keep them: when the drawing shows that one cannot work as described, do not draw another principle; say so in the record. The record names the parts that carry each of them out (`ways` of the trace).
+- F06-A, for F06 (Agitate the capped vial until the powder is dissolved): Orbital shaker for automation with a vial holder on its plate. The capped vial stands upright in a close-fitting holder on an orbital shaker plate that circles 2.0 mm (orbit diameter) at up to 3,000 rpm; the liquid swirls round the vial wall and keeps the crystals moving until they dissolve. Applies when: upright capped vial in a holder; 24 V supply and RS232.
+- F07-A, for F07 (Find out whether the powder in the capped vial has dissolved): Camera image of the vial against a diffuse backlight, compared with a clear reference. A camera looks at the lower part of the vial in front of an LED backlight; undissolved crystals scatter and darken the image; the mean brightness of a region of the vial, normalised to a stable region, is compared with the reference of a clear solution, over several images (E03). Applies when: clear glass vial; the vial still and in front of the backlight while the images are taken.
+
+Method and conditions
+Orbital shaking of the upright capped vial at 2,000 rpm for 300 s per round; then 10 s still, and the mean brightness of the liquid region in 10 images, normalised to a background region, is compared with the reference image of a vial of clear ethanol (E03). Repeated until clear, at most 4 rounds.
+- agitation: orbital, 2.0 mm orbit diameter, 2,000 rpm (device range 200-3,000 rpm) [estimate] [E09]
+- time per round: 300 s [estimate]
+- most rounds: 4 (1 expected) [estimate]
+- fill: 10 mL in a 20 mL vial, liquid about 20 mm high [estimate]
+- dissolution check: mean brightness of the liquid region normalised to a stable region, against a clear-ethanol reference, over 10 images after 10 s still [source] [E03]
+- solubility margin: 1.50 g in 7.9 g ethanol = 19 g/100 g against 52 g/100 g at 25 °C [source] [E01]
+Quality targets
+- dissolved: no particle visible and brightness within the threshold of the reference (threshold set in the test); checked by camera check each round; a person compares 4 test vials by eye [source] [E03]
+
+Equipment
+automatic: QInstruments BioShake 3000 elm DWP [E09, E03]. Made for robot integration (edge locking of an SBS-format holder, home position, RS232); 2.0 mm orbit at 200-3,000 rpm; 75 W at most (E09).
+- added to run it without a person: SBS-format holder with one vial pocket, a V and a spring-extend pusher retracted by air
+- added to run it without a person: camera and LED backlight beside the shaker
+- open: The shaker is made for deep-well plates; a single 20 mL vial in an adapter is another vessel: the dissolution time is shown by a test (U04).
+- open: The brightness threshold is set with vials of known state (test).
+
+Requirements of this module
+- M05-R01: Vial pocket Ø31 mm, 25 mm deep, floor at z 0.063, centre x 1.08, y 0.17, 2 mm lead-in; a 90° V on the +y side; on the -y side a pusher that presses the vial into the V with about 10 N when extended and, retracted, stands 4 mm clear of the pocket wall (5 mm stroke). (from R17, R11)
+- M05-R02: The holder stays below 25 mm above the vial bottom so that the gripper's fingers reach the vial; the room the xArm Gripper needs around every seat the arm serves, as the description of this module lists it, is free of every part of this module. (from R36)
+- M05-R03: Two windows 15 mm wide from 3 to 25 mm above the vial bottom, facing +x (camera) and -x (backlight); camera axis at 12 mm above the vial bottom. (from R12, R13)
+- M05-R04: Camera and backlight stand clear of the orbiting holder by at least 5 mm. (from R12)
+- M05-R05: Every part of the pusher stays inside the holder, below its top (25 mm above the vial bottom), in both positions; its 4 mm air tube leaves the holder with a loop that takes the 2 mm orbit. (from R36, R27)
+
+Main components (a bought one is a candidate until the CAD stage fixes maker and part number)
+- C01 base plate: carries shaker, camera and backlight [make] aluminium plate 10 mm, box 300 x 260 x 10 mm, the centre of its bottom at x 1100, y 170, z 0 mm in the space [estimate]
+- C02 orbital shaker: orbits its plate 2.0 mm at up to 3,000 rpm; locks the holder [buy] orbital shaker, QInstruments BioShake 3000 elm DWP (candidate), box 142 x 99 x 48.2 mm, the centre of its bottom at x 1080, y 170, z 10 mm in the space [source] [E09]
+- C03 vial holder: SBS-format block with one Ø31 mm pocket 25 mm deep, a 90° V on the +y side, the pusher on the -y side, two 15 mm windows facing the camera and the backlight [make] machined aluminium block, box 128 x 86 x 30 mm, the centre of its bottom at x 1080, y 170, z 58.2 mm in the space [estimate]
+- C04 camera with lens: looks along -x at the lower vial through the windows [buy] USB3 industrial camera with 16 mm lens, Basler ace 2 a2A1920-160ucBAS with C-mount lens (candidate) (candidate), box 80 x 32 x 32 mm, the centre of its bottom at x 1200, y 170, z 59 mm in the space [estimate]
+- C05 backlight: diffuse LED panel behind the vial, 60 x 50 mm [buy] LED backlight, CCS LFV3-G series 60 x 50 (candidate) (candidate), box 10 x 60 x 95 mm, the centre of its bottom at x 995, y 170, z 10 mm in the space [estimate]
+- C06 vial pusher: presses the vial into the V with about 10 N while shaking; retracted 5 mm by air when the arm comes [buy] single-acting pneumatic cylinder, spring extend, SMC CJ2T10-5 (spring extend, 10 mm bore, 5 mm stroke) (candidate) (candidate), box 16 x 30 x 14 mm, the centre of its bottom at x 1080, y 140.5, z 71.2 mm in the space, at the end of pusher at x 1080, y 135.5, z 71.2 mm [estimate]. drawn extended (touching the vial); end = retracted 5 mm; built into the holder below its top, 8 to 22 mm above the vial bottom
+
+Connections (power, signal, air, vacuum, liquid, dust)
+- W13: power from M06 (24 V DC terminal X3) to M05 (X13 on the M05 connector panel (Neutrik NC4MD-L-1 receptacle): shaker 24 V input and backlight). 24 V line from terminal X3 ending in a Neutrik NC4FX (XLR 4-pole female) cable plug at X13: contacts 1/2 shaker (3.1 A), contacts 3/4 backlight (0.4 A)
+- W14: signal from M06 (RS232 port 3) to M05 (X14 on the M05 connector panel (female-female D-sub 9 feed-through), wired 1:1 to the shaker RS232). RS232 line from port 3 ending in a D-sub 9 male cable plug at X14; the feed-through is wired 1:1 to the shaker
+- W15: signal from M06 (USB3 hub (USB-A), cable entry on the -x side at y 55, z 75 mm with room for the 125 mm minimum bend radius inside M06) to M05 (camera USB3 Micro-B (90° screw lock, ace downwards); the cable leaves M05 at x 1250, y 55, z 75 mm heading +x). Basler USB3 cable 2000035994, 3 m, Micro-B 90° screw lock (ace downwards) to A; it runs straight out of M05 at x 1250, y 55, z 75 mm heading +x and makes its bends (minimum radius 125 mm) on the M06 side, not inside M05; one cable, no feed-through
+- W17: air from M06 (valve 3 port A) to M05 (bulkhead union X17 on the +x edge of M05 at y 76, z 22 mm (inside M05 it continues to the vial pusher cylinder)). 4 mm air tube from valve 3 port A, pushed into the bulkhead union X17; the line ends on the M06 side at X17
+
+What moves
+- orbit: orbit, axis horizontal circle of the shaker plate, radius 1 mm. 2.0 mm orbit diameter (E09), plate does not turn
+- pusher: prismatic, axis along y, towards the vial axis, range 5 mm: extended presses the vial into the V; retracted stands 4 mm clear of the pocket wall
+
+One use, step by step
+1. The pusher retracts (air on); the pocket is free.
+2. The arm sets the capped vial into the pocket; the pusher extends (air off, spring) and presses it into the V.
+3. The shaker runs 300 s at 2,000 rpm and stops at its home position.
+4. After 10 s the camera takes 10 images; the control PC compares them with the reference.
+5. If powder is still seen, the shaker runs another round (at most 4 rounds in all).
+6. The pusher retracts; the arm takes the vial out and to its rack place.
+
+State of the item
+Arrives: Capped vial with 10.0 mL ethanol and the powder, upright, set by the arm.
+Leaves: The same capped vial with the powder dissolved, upright and free from above.
+
+Hand-over with the other modules
+- receives vial capped, with ethanol and powder from Capping and filling station (uncap, add ethanol, receive powder, recap) (M03), brought by M01
+- gives vial capped, powder dissolved, back to its own place to Storage rack for 4 vials and 4 weighing vessels in a nest (M02), taken by M01
+
+Operations
+What happens in and around this module in one batch, in order. An operation of this module itself is carried out by the steps of your explanation, each naming its id.
+- O13A (step 6, once per sample): M05 works with pusher. The pusher of the shaker holder retracts (air on), so that the pocket is free for the arm. Fixed duration: 1 s.
+- O13 (step 6, once per sample): the arm of M01 moves one I01 from seat S03 to seat S06. The arm takes the capped vial to the shaker holder and pushes it into the pocket.
+- O13B (step 6, once per sample): M05 works on the I01 on seat S06 with pusher. After the arm has gone up, the pusher extends (air off, spring) and presses the vial into the V. Fixed duration: 1 s.
+- O14 (step 6, once per sample): M05 works on the I01 on seat S06 with orbit. The shaker runs 300 s at 2,000 rpm and stops at its home position. Fixed duration: 300 s. Part of repeat X02.
+- O15 (step 6, once per sample): M05 works on the I01 on seat S06 (nothing of it moves). After 10 s still, the camera takes 10 images and the control PC compares them with the clear reference. Fixed wait before it acts: 10 s. Fixed duration: 10 s. Part of repeat X02.
+- O16A (step 7, once per sample): M05 works on the I01 on seat S06 with pusher. The pusher retracts (air on) and frees the vial for the arm. Fixed duration: 1 s.
+- O16 (step 7, once per sample): the arm of M01 moves one I01 from seat S06 to seat S01. The arm takes the vial back to the rack place it came from.
+While another module or the operator takes an item from a seat of this module, sets one on it or holds one over it, nothing of this module moves: O13 (after O13A, before O13B); O16 (after O16A, before the end of the batch). The seat and the room of the gripper are then free as this module's last operation before it leaves its parts. A part that must open before such a hand-over or close after it (a clamp, a lid, a door, a cover) does so as a step of an operation of this module, naming that operation's id; a motion that belongs to no operation is never played. When the description gives this module no operation at that moment, do not add such a motion: make the seat free without one, or write the operation that is missing under `unresolved` (the concept must add it).
+- repeat X02: O14, O15 are done again, in this order, until "the camera sees no undissolved powder (brightness within the threshold of the clear reference)" (O15 decides), at most 4 rounds in all. The control carries the repeat out: explain the steps of each of these operations once, with the times given, and do not write a further round as extra steps.
+
+Items and their seats
+- 20 mL glass vial (I01): cylinder, diameter 28 mm, height 61 mm, 30 g; it carries seat S20 (cap on the vial) for one I02, whose bottom centre is 0, 0, 51 mm from the centre of its own bottom, there when a batch starts
+- seat S06 (vial in the shaker holder): one I01 stands upright with the centre of its bottom at x 1080 mm, y 170 mm, z 63.2 mm in the space; at some moment of the batch I02 stands on it: together they are 64 mm high, and that whole height is the item's room
+The items are not drawn: the system stage sets them on these seats. The CAD carries each item at its seat and leaves its volume, and the room the requirements name above and around it, free.
+Clearance: a moving part that passes an item it does not hold, or what stands on that item, stays at least 5 mm from it. Set the travel heights and the shapes of the moving bodies accordingly, and count an item with what stands on it.
+Placing allowance: an item is put into its place up to 1.5 mm off. A place leaves the item that much room on every side and has a lead-in at its mouth; jaws and clamps open that much wider than the item on each side. Where an operation needs the item more exactly, a part that moves centres or clamps it.
+- seat S06: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 34 mm below the item's top to 0 mm above it (the fingers), and 158 x 77 mm from 0 mm to 165 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+
+Neighbours (read only)
+What stands next to this module in the space. No part of this module reaches into these envelopes in any position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour.
+- M01 Robot arm (existing xArm 6 with its gripper) on a base plate: envelope x 600 to 900 mm, y 300 to 600 mm, up to 700 mm; 50 mm away on the -x side
+- M04 Weighing station: weigh module with a powder feeder on a slide: envelope x 970 to 1470 mm, y 400 to 800 mm, up to 550 mm; 100 mm away on the +y side
+- M06 Control cabinet with emergency stop: envelope x 1260 to 1480 mm, y 30 to 370 mm, up to 600 mm; 10 mm away on the +x side
+
+Size and place
+Envelope 300 x 260 x 200 mm (width x depth x height). Centre of the footprint at x 1100 mm, y 170 mm in the space, turned 0 deg. Height limit of the space 900 mm. Surface: flat, level bench top, 1500 mm wide (x, from the left edge) and 900 mm deep (y, from the front edge, y = 0.9 m at the wall); heights z from the bench top.
+
+Power and cost
+90 W. Cost 6,100,000 to 11,300,000 (BioShake KRW 4-7 M, camera and lens 1-2 M, backlight 0.3-0.8 M, holder and plate 0.5-1 M, pusher cylinder and fittings 0.1-0.3 M (estimates)).
+
+Safety and environment to take up in the design
+Each note is answered in the record of the CAD (`safety` of the trace), by the parts that take it up or by a caution that names it.
+- M05-N1: Only capped vials come here; the shaker's surfaces stay at room temperature (R29).
+- M05-N2: A vial that leaks wets the holder: the holder has a 10 mm rim to keep up to 10 mL (R31).
+- M05-N3: Second look: the pusher must hold the vial at 2,000 rpm on the 2.0 mm orbit (about 44 m/s² sideways on 30 g, about 1.3 N against 10 N); it holds by its spring if the air fails.
+- M05-N4: Pinch point: the pusher closes on the vial only after the arm has let go and gone up (O13B).
+
+Open values this module rests on
+A value below is not fixed. Where one is taken for now, design with it, mark what rests on it as an estimate and name its id; do not treat it as confirmed.
+- U01: The powder (the request leaves it to the design).; needed for the doser's feed (flowability, bulk density), the dissolution time and the check of dissolution; taken as methyl 4-hydroxybenzoate (methylparaben), crystalline powder, 52 g/100 g soluble in ethanol at 25 °C (E01) for now; person decides; a device choice or a main dimension hangs on it
+- U03: Vial and cap sizes the request does not give: neck finish, cap diameter and height, where the cap sits.; needed for the vial clamp, the cap jaws, the seat heights and the travel heights; taken as 24-400 neck; cap 27 mm diameter, 13 mm high, its bottom 51 mm above the vial bottom (capped height 64 mm) for now; supplier decides; a device choice or a main dimension hangs on it
+- U04: Time to dissolve up to 1.50 g of the powder in 10.0 mL ethanol by orbital shaking of the capped vial.; needed for the time per round, the most rounds and the batch time; taken as at most 300 s per round, 1 round expected, at most 4 rounds for now; test decides
+
+Sources
+- none
+
+Evidence
+- E01: PubChem, methylparaben (CID 7456): Solubility (HSDB; Ullmann's Encyclopedia of Industrial Chemistry table) (page, read: page) https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/7456/JSON?heading=Solubility. Methylparaben dissolves 52 g/100 g in ethanol at 25 °C (Ullmann's, via HSDB) and is 'very soluble in ethanol' (CRC Handbook).
+- E03: Shiri P. et al., Automated solubility screening platform using computer vision, iScience 24 (2021) 102176 (paper, read: full text) https://pmc.ncbi.nlm.nih.gov/articles/PMC7921605. Dissolution is judged from the mean brightness of a region of the vial in webcam images, normalised to a stable region, against a dissolved reference; a robot arm uncaps and recaps vials with torque feedback and parks the cap on a pillar; Quantos for solids, Cavro syringe pump for liquids; stirring with stir bars (HPLC vials, not 20 mL).
+- E09: QInstruments, BioShake 3000 elm DWP (technical data) (catalogue, read: page) https://www.qinstruments.com/automation/bioshake-3000-elm-dwp/. Orbital shaker for automation: 200-3,000 rpm (±25 rpm), constant 2.0 mm orbit, edge locking of an SBS plate for robot handling (±0.1 mm), RS232, 24 V DC, 15 W effective, 75 W max, 142 x 99 x 48.2 mm, 1.5 kg.
+
+Assumptions
+- The dissolution time of methylparaben by orbital shaking is taken as at most 300 s per round (U04).
+
+Not decided yet
+- Dissolution time and the camera threshold (test).
+- Batch time: one normal batch states 2,012 s of fixed durations (about 40 min with the arm's moves); with every repeat at its limit (2 doses, 4 shaking rounds per vial) 6,244 s, about 1.8 h with the moves, inside the 2 h of R39 by about 10 %. If the test needs longer rounds, the shaking of one vial must overlap the handling of the next (schedule, out of scope).

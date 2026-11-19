@@ -1,10 +1,10 @@
-/* SDLForge UI: the Simulation view, a review of the model the system proposes.
+/* SDLForma UI: the Simulation view, a review of the model the system proposes.
  * How the CAD works is said first. Every question then comes with the proposed answer, where that answer is from
  * (a source, an estimate, or nothing yet), and for a joint a slider that moves it in the view. The person changes
  * what is wrong; a changed value shows in the view at once; approving sends the answers as they stand. */
 (function () {
   "use strict";
-  const U = window.SDLFORGE_UI, A = U.app, h = A.h, S = A.S, H = U.helpers;
+  const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S, H = U.helpers;
   const CONV = { m: { mm: 1e-3, cm: 1e-2, m: 1 }, rad: { deg: Math.PI / 180, rad: 1 }, kg: { kg: 1, g: 1e-3 },
     "kg/m^3": { "kg/m^3": 1, "g/cm^3": 1000 }, N: { N: 1 }, "N*m": { "N*m": 1 }, "m/s": { "mm/s": 1e-3, "m/s": 1 },
     "rad/s": { "deg/s": Math.PI / 180, "rad/s": 1 } };

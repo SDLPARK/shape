@@ -1,0 +1,1131 @@
+{
+ "schema": "cadtwin.isaac.v1",
+ "of": "c35ad616abe7",
+ "runner": "248b3409a0e7",
+ "current": true,
+ "seconds": 11671.4,
+ "ran": [
+  {
+   "what": "M01__module: 0 joints moved through their ranges",
+   "level": "kinematic",
+   "result": "complete, no video"
+  },
+  {
+   "what": "M02__module: 0 joints moved through their ranges",
+   "level": "kinematic",
+   "result": "complete, no video"
+  },
+  {
+   "what": "M03__module: base/cap_jaws_jaw_2 goes with cap_jaws",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "M03__module",
+   "articulation": "base",
+   "joint": "cap_jaws_jaw_2",
+   "leader": "cap_jaws",
+   "result": "moved 0.0089 for 0.00849 (job), its leader 0.00849"
+  },
+  {
+   "what": "M03__module: base/vial_clamp_jaw_2 goes with vial_clamp",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "M03__module",
+   "articulation": "base",
+   "joint": "vial_clamp_jaw_2",
+   "leader": "vial_clamp",
+   "result": "moved 0.00882 for 0.00882 (job), its leader 0.00882"
+  },
+  {
+   "what": "M03__module: 6 joints moved through their ranges",
+   "level": "kinematic",
+   "result": "complete, no video"
+  },
+  {
+   "what": "M04__module: 2 joints moved through their ranges",
+   "level": "kinematic",
+   "result": "complete, no video"
+  },
+  {
+   "what": "M05__module: 3 joints moved through their ranges",
+   "level": "kinematic",
+   "result": "complete, no video"
+  },
+  {
+   "what": "M06__module: 0 joints moved through their ranges",
+   "level": "kinematic",
+   "result": "complete, no video"
+  },
+  {
+   "what": "system: I01.1 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.1",
+   "t": 9.6,
+   "at": "grip",
+   "result": "carried, slip 0.45 mm"
+  },
+  {
+   "what": "system: I03.1 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.1",
+   "t": 82.96,
+   "at": "grip",
+   "result": "carried, slip 0.47 mm"
+  },
+  {
+   "what": "system: I01.1 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.1",
+   "t": 301.27,
+   "at": "grip",
+   "result": "carried, slip 0.46 mm"
+  },
+  {
+   "what": "system: I01.1 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.1",
+   "t": 960.97,
+   "at": "grip",
+   "result": "carried, slip 0.39 mm"
+  },
+  {
+   "what": "system: I01.2 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.2",
+   "t": 976.02,
+   "at": "grip",
+   "result": "carried, slip 0.4 mm"
+  },
+  {
+   "what": "system: I03.2 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.2",
+   "t": 1049.37,
+   "at": "grip",
+   "result": "carried, slip 0.45 mm"
+  },
+  {
+   "what": "system: I01.2 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.2",
+   "t": 1267.58,
+   "at": "grip",
+   "result": "carried, slip 0.45 mm"
+  },
+  {
+   "what": "system: I01.2 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.2",
+   "t": 1927.13,
+   "at": "grip",
+   "result": "carried, slip 0.36 mm"
+  },
+  {
+   "what": "system: I01.3 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.3",
+   "t": 1942.23,
+   "at": "grip",
+   "result": "carried, slip 0.41 mm"
+  },
+  {
+   "what": "system: I03.3 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.3",
+   "t": 2015.48,
+   "at": "grip",
+   "result": "carried, slip 0.45 mm"
+  },
+  {
+   "what": "system: I01.3 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.3",
+   "t": 2233.69,
+   "at": "grip",
+   "result": "carried, slip 0.45 mm"
+  },
+  {
+   "what": "system: I01.3 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.3",
+   "t": 2893.04,
+   "at": "grip",
+   "result": "carried, slip 0.37 mm"
+  },
+  {
+   "what": "system: I01.4 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.4",
+   "t": 2908.19,
+   "at": "grip",
+   "result": "carried, slip 0.37 mm"
+  },
+  {
+   "what": "system: I03.4 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.4",
+   "t": 2981.34,
+   "at": "grip",
+   "result": "carried, slip 0.42 mm"
+  },
+  {
+   "what": "system: I01.4 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.4",
+   "t": 3199.5,
+   "at": "grip",
+   "result": "carried, slip 0.46 mm"
+  },
+  {
+   "what": "system: I01.4 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.4",
+   "t": 3858.7,
+   "at": "grip",
+   "result": "carried, slip 0.99 mm"
+  },
+  {
+   "what": "system: I02.1 goes with {'item': 'I01.1'} from 0.0 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.1",
+   "t": 0.0,
+   "with": "I01.1",
+   "result": "attached"
+  },
+  {
+   "what": "system: I02.2 goes with {'item': 'I01.2'} from 0.0 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.2",
+   "t": 0.0,
+   "with": "I01.2",
+   "result": "attached"
+  },
+  {
+   "what": "system: I02.3 goes with {'item': 'I01.3'} from 0.0 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.3",
+   "t": 0.0,
+   "with": "I01.3",
+   "result": "attached"
+  },
+  {
+   "what": "system: I02.4 goes with {'item': 'I01.4'} from 0.0 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.4",
+   "t": 0.0,
+   "with": "I01.4",
+   "result": "attached"
+  },
+  {
+   "what": "system: I02.1 goes with {'urdf': 'M03_base', 'link': 'cap_jaw_2'} from 32.103 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.1",
+   "t": 32.103,
+   "result": "attached"
+  },
+  {
+   "what": "system: I02.1 goes with {'item': 'I01.1'} from 275.964 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.1",
+   "t": 275.964,
+   "with": "I01.1",
+   "result": "attached"
+  },
+  {
+   "what": "system: I02.2 goes with {'urdf': 'M03_base', 'link': 'cap_jaw_2'} from 997.524 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.2",
+   "t": 997.524,
+   "result": "attached"
+  },
+  {
+   "what": "system: I02.2 goes with {'item': 'I01.2'} from 1242.274 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.2",
+   "t": 1242.274,
+   "with": "I01.2",
+   "result": "attached"
+  },
+  {
+   "what": "system: I02.3 goes with {'urdf': 'M03_base', 'link': 'cap_jaw_2'} from 1963.733 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.3",
+   "t": 1963.733,
+   "result": "attached"
+  },
+  {
+   "what": "system: I02.3 goes with {'item': 'I01.3'} from 2208.383 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.3",
+   "t": 2208.383,
+   "with": "I01.3",
+   "result": "attached"
+  },
+  {
+   "what": "system: I02.4 goes with {'urdf': 'M03_base', 'link': 'cap_jaw_2'} from 2929.694 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.4",
+   "t": 2929.694,
+   "result": "attached"
+  },
+  {
+   "what": "system: I02.4 goes with {'item': 'I01.4'} from 3174.194 s",
+   "level": "kinematic",
+   "kind": "attach",
+   "item": "I02.4",
+   "t": 3174.194,
+   "with": "I01.4",
+   "result": "attached"
+  },
+  {
+   "what": "system: row 11: I02.1 after it is set down",
+   "level": "kinematic",
+   "kind": "expect",
+   "row": 11,
+   "item": "I02.1",
+   "t": 286.97,
+   "result": "0.36 mm from where the replay puts it, tilted 0.02 deg, fixed to what carries it"
+  },
+  {
+   "what": "system: row 30: I02.2 after it is set down",
+   "level": "kinematic",
+   "kind": "expect",
+   "row": 30,
+   "item": "I02.2",
+   "t": 1253.28,
+   "result": "0.36 mm from where the replay puts it, tilted 0.02 deg, fixed to what carries it"
+  },
+  {
+   "what": "system: row 49: I02.3 after it is set down",
+   "level": "kinematic",
+   "kind": "expect",
+   "row": 49,
+   "item": "I02.3",
+   "t": 2219.39,
+   "result": "0.34 mm from where the replay puts it, tilted 0.03 deg, fixed to what carries it"
+  },
+  {
+   "what": "system: row 68: I02.4 after it is set down",
+   "level": "kinematic",
+   "kind": "expect",
+   "row": 68,
+   "item": "I02.4",
+   "t": 3185.2,
+   "result": "0.36 mm from where the replay puts it, tilted 0.02 deg, fixed to what carries it"
+  },
+  {
+   "what": "system: 121 joint moves of the workflow",
+   "level": "kinematic",
+   "result": "121 reached their targets; drive limits: {'model': 121, 'test': 8}"
+  },
+  {
+   "what": "system: M05_base/orbit (u) swings 0.001 at 33.33 Hz for 300 s",
+   "level": "dynamic",
+   "kind": "wave",
+   "module": "M05",
+   "entry": "system",
+   "articulation": "M05_base",
+   "row": 16,
+   "operation": "O14",
+   "joint": "orbit (u)",
+   "result": "measured 0.00096 at 33.33 Hz over 299.999 s; with orbit (v) a circle of radius 0.000959, 9995.49 turns for 9995.63"
+  },
+  {
+   "what": "system: M05_base/orbit (v) swings 0.001 at 33.33 Hz for 300 s",
+   "level": "dynamic",
+   "kind": "wave",
+   "module": "M05",
+   "entry": "system",
+   "articulation": "M05_base",
+   "row": 16,
+   "operation": "O14",
+   "joint": "orbit (v)",
+   "result": "measured 0.000959 at 33.327 Hz over 299.999 s; with orbit (u) a circle of radius 0.000959, 9995.49 turns for 9995.63"
+  },
+  {
+   "what": "system: M05_base/orbit (u) swings 0.001 at 33.33 Hz for 300 s",
+   "level": "dynamic",
+   "kind": "wave",
+   "module": "M05",
+   "entry": "system",
+   "articulation": "M05_base",
+   "row": 35,
+   "operation": "O14",
+   "joint": "orbit (u)",
+   "result": "measured 0.00096 at 33.33 Hz over 299.999 s; with orbit (v) a circle of radius 0.000959, 9995.49 turns for 9995.63"
+  },
+  {
+   "what": "system: M05_base/orbit (v) swings 0.001 at 33.33 Hz for 300 s",
+   "level": "dynamic",
+   "kind": "wave",
+   "module": "M05",
+   "entry": "system",
+   "articulation": "M05_base",
+   "row": 35,
+   "operation": "O14",
+   "joint": "orbit (v)",
+   "result": "measured 0.000959 at 33.327 Hz over 299.999 s; with orbit (u) a circle of radius 0.000959, 9995.49 turns for 9995.63"
+  },
+  {
+   "what": "system: M05_base/orbit (u) swings 0.001 at 33.33 Hz for 300 s",
+   "level": "dynamic",
+   "kind": "wave",
+   "module": "M05",
+   "entry": "system",
+   "articulation": "M05_base",
+   "row": 54,
+   "operation": "O14",
+   "joint": "orbit (u)",
+   "result": "measured 0.00096 at 33.33 Hz over 299.999 s; with orbit (v) a circle of radius 0.000959, 9995.49 turns for 9995.63"
+  },
+  {
+   "what": "system: M05_base/orbit (v) swings 0.001 at 33.33 Hz for 300 s",
+   "level": "dynamic",
+   "kind": "wave",
+   "module": "M05",
+   "entry": "system",
+   "articulation": "M05_base",
+   "row": 54,
+   "operation": "O14",
+   "joint": "orbit (v)",
+   "result": "measured 0.000959 at 33.327 Hz over 299.999 s; with orbit (u) a circle of radius 0.000959, 9995.49 turns for 9995.63"
+  },
+  {
+   "what": "system: M05_base/orbit (u) swings 0.001 at 33.33 Hz for 300 s",
+   "level": "dynamic",
+   "kind": "wave",
+   "module": "M05",
+   "entry": "system",
+   "articulation": "M05_base",
+   "row": 73,
+   "operation": "O14",
+   "joint": "orbit (u)",
+   "result": "measured 0.00096 at 33.33 Hz over 300.0 s; with orbit (v) a circle of radius 0.000959, 9995.49 turns for 9995.63"
+  },
+  {
+   "what": "system: M05_base/orbit (v) swings 0.001 at 33.33 Hz for 300 s",
+   "level": "dynamic",
+   "kind": "wave",
+   "module": "M05",
+   "entry": "system",
+   "articulation": "M05_base",
+   "row": 73,
+   "operation": "O14",
+   "joint": "orbit (v)",
+   "result": "measured 0.000959 at 33.327 Hz over 300.0 s; with orbit (u) a circle of radius 0.000959, 9995.49 turns for 9995.63"
+  },
+  {
+   "what": "system: M03_base/vial_clamp_jaw_2 goes with vial_clamp",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 2,
+   "operation": "O02",
+   "joint": "vial_clamp_jaw_2",
+   "leader": "vial_clamp",
+   "result": "moved 0.00899 for 0.009 (job), its leader 0.009"
+  },
+  {
+   "what": "system: M03_base/cap_jaws_jaw_2 goes with cap_jaws",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 3,
+   "operation": "O03",
+   "joint": "cap_jaws_jaw_2",
+   "leader": "cap_jaws",
+   "result": "moved -0.009 for -0.009 (job), its leader -0.009"
+  },
+  {
+   "what": "system: M03_base/cap_jaws_jaw_2 goes with cap_jaws",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 3,
+   "operation": "O03",
+   "joint": "cap_jaws_jaw_2",
+   "leader": "cap_jaws",
+   "result": "moved 0.009 for 0.009 (job), its leader 0.009"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 6,
+   "operation": "O06",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 6,
+   "operation": "O06",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 7,
+   "operation": "O07",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 7,
+   "operation": "O07",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 9,
+   "operation": "O09",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 9,
+   "operation": "O09",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M03_base/cap_jaws_jaw_2 goes with cap_jaws",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 11,
+   "operation": "O11",
+   "joint": "cap_jaws_jaw_2",
+   "leader": "cap_jaws",
+   "result": "moved -0.009 for -0.009 (job), its leader -0.009"
+  },
+  {
+   "what": "system: M03_base/vial_clamp_jaw_2 goes with vial_clamp",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 12,
+   "operation": "O12",
+   "joint": "vial_clamp_jaw_2",
+   "leader": "vial_clamp",
+   "result": "moved -0.00899 for -0.009 (job), its leader -0.009"
+  },
+  {
+   "what": "system: M03_base/vial_clamp_jaw_2 goes with vial_clamp",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 21,
+   "operation": "O02",
+   "joint": "vial_clamp_jaw_2",
+   "leader": "vial_clamp",
+   "result": "moved 0.00899 for 0.009 (job), its leader 0.009"
+  },
+  {
+   "what": "system: M03_base/cap_jaws_jaw_2 goes with cap_jaws",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 22,
+   "operation": "O03",
+   "joint": "cap_jaws_jaw_2",
+   "leader": "cap_jaws",
+   "result": "moved 0.009 for 0.009 (job), its leader 0.009"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 25,
+   "operation": "O06",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 25,
+   "operation": "O06",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 26,
+   "operation": "O07",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 26,
+   "operation": "O07",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 28,
+   "operation": "O09",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 28,
+   "operation": "O09",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M03_base/cap_jaws_jaw_2 goes with cap_jaws",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 30,
+   "operation": "O11",
+   "joint": "cap_jaws_jaw_2",
+   "leader": "cap_jaws",
+   "result": "moved -0.009 for -0.009 (job), its leader -0.009"
+  },
+  {
+   "what": "system: M03_base/vial_clamp_jaw_2 goes with vial_clamp",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 31,
+   "operation": "O12",
+   "joint": "vial_clamp_jaw_2",
+   "leader": "vial_clamp",
+   "result": "moved -0.00899 for -0.009 (job), its leader -0.009"
+  },
+  {
+   "what": "system: M03_base/vial_clamp_jaw_2 goes with vial_clamp",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 40,
+   "operation": "O02",
+   "joint": "vial_clamp_jaw_2",
+   "leader": "vial_clamp",
+   "result": "moved 0.00899 for 0.009 (job), its leader 0.009"
+  },
+  {
+   "what": "system: M03_base/cap_jaws_jaw_2 goes with cap_jaws",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 41,
+   "operation": "O03",
+   "joint": "cap_jaws_jaw_2",
+   "leader": "cap_jaws",
+   "result": "moved 0.009 for 0.009 (job), its leader 0.009"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 44,
+   "operation": "O06",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 44,
+   "operation": "O06",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 45,
+   "operation": "O07",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 45,
+   "operation": "O07",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 47,
+   "operation": "O09",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 47,
+   "operation": "O09",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M03_base/cap_jaws_jaw_2 goes with cap_jaws",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 49,
+   "operation": "O11",
+   "joint": "cap_jaws_jaw_2",
+   "leader": "cap_jaws",
+   "result": "moved -0.009 for -0.009 (job), its leader -0.009"
+  },
+  {
+   "what": "system: M03_base/vial_clamp_jaw_2 goes with vial_clamp",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 50,
+   "operation": "O12",
+   "joint": "vial_clamp_jaw_2",
+   "leader": "vial_clamp",
+   "result": "moved -0.00899 for -0.009 (job), its leader -0.009"
+  },
+  {
+   "what": "system: M03_base/vial_clamp_jaw_2 goes with vial_clamp",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 59,
+   "operation": "O02",
+   "joint": "vial_clamp_jaw_2",
+   "leader": "vial_clamp",
+   "result": "moved 0.00899 for 0.009 (job), its leader 0.009"
+  },
+  {
+   "what": "system: M03_base/cap_jaws_jaw_2 goes with cap_jaws",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 60,
+   "operation": "O03",
+   "joint": "cap_jaws_jaw_2",
+   "leader": "cap_jaws",
+   "result": "moved 0.009 for 0.009 (job), its leader 0.009"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 63,
+   "operation": "O06",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 63,
+   "operation": "O06",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 64,
+   "operation": "O07",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 64,
+   "operation": "O07",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 66,
+   "operation": "O09",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved -0.1 for -0.1 (job), its leader -0.2"
+  },
+  {
+   "what": "system: M04_base/cable_chain goes with feeder_slide",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 66,
+   "operation": "O09",
+   "joint": "cable_chain",
+   "leader": "feeder_slide",
+   "result": "moved 0.1 for 0.1 (job), its leader 0.2"
+  },
+  {
+   "what": "system: M03_base/cap_jaws_jaw_2 goes with cap_jaws",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 68,
+   "operation": "O11",
+   "joint": "cap_jaws_jaw_2",
+   "leader": "cap_jaws",
+   "result": "moved -0.009 for -0.009 (job), its leader -0.009"
+  },
+  {
+   "what": "system: M03_base/vial_clamp_jaw_2 goes with vial_clamp",
+   "level": "dynamic",
+   "kind": "mimic",
+   "module": "M03",
+   "entry": "system",
+   "articulation": "M03_base",
+   "row": 69,
+   "operation": "O12",
+   "joint": "vial_clamp_jaw_2",
+   "leader": "vial_clamp",
+   "result": "moved -0.00899 for -0.009 (job), its leader -0.009"
+  }
+ ],
+ "skipped": [
+  {
+   "what": "M04__module: base/cable_chain goes with feeder_slide",
+   "why": "its leader did not move: the coupling was not tested"
+  },
+  {
+   "what": "system: M04_base/screw to 471.24",
+   "kind": "partial",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 7,
+   "operation": "O07",
+   "joint": "screw",
+   "asked": 471.24,
+   "ran": 120.0,
+   "why": "of the turn from 0.0 to 471.24 the job ran the part to 120.0 (20.0 s); the rest was not run, so what ran does not show the whole turn"
+  },
+  {
+   "what": "system: M04_base/screw to 471.24",
+   "kind": "partial",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 26,
+   "operation": "O07",
+   "joint": "screw",
+   "asked": 471.24,
+   "ran": 240.000001,
+   "why": "of the turn from 120.0 to 471.24 the job ran the part to 240.000001 (20.0 s); the rest was not run, so what ran does not show the whole turn"
+  },
+  {
+   "what": "system: M04_base/screw to 471.24",
+   "kind": "partial",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 45,
+   "operation": "O07",
+   "joint": "screw",
+   "asked": 471.24,
+   "ran": 360.000001,
+   "why": "of the turn from 240.000001 to 471.24 the job ran the part to 360.000001 (20.0 s); the rest was not run, so what ran does not show the whole turn"
+  },
+  {
+   "what": "system: contact of cap_jaw_1 with I01.1",
+   "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives the item cannot say whether they meet (the replay lists the same pair as not decided)"
+  },
+  {
+   "what": "system: contact of cap_jaw_2 with I01.1",
+   "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives the item cannot say whether they meet (the replay lists the same pair as not decided)"
+  },
+  {
+   "what": "system: contact of cap_jaw_1 with I01.2",
+   "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives the item cannot say whether they meet (the replay lists the same pair as not decided)"
+  },
+  {
+   "what": "system: contact of cap_jaw_2 with I01.2",
+   "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives the item cannot say whether they meet (the replay lists the same pair as not decided)"
+  },
+  {
+   "what": "system: contact of cap_jaw_1 with I01.3",
+   "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives the item cannot say whether they meet (the replay lists the same pair as not decided)"
+  },
+  {
+   "what": "system: contact of cap_jaw_2 with I01.3",
+   "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives the item cannot say whether they meet (the replay lists the same pair as not decided)"
+  },
+  {
+   "what": "system: contact of cap_jaw_1 with I01.4",
+   "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives the item cannot say whether they meet (the replay lists the same pair as not decided)"
+  },
+  {
+   "what": "system: contact of cap_jaw_2 with I01.4",
+   "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives the item cannot say whether they meet (the replay lists the same pair as not decided)"
+  }
+ ],
+ "failed": [
+  {
+   "what": "system: I03.1 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.1",
+   "t": 232.96,
+   "at": "set_down",
+   "why": "it shifted 738.6 mm and turned 177.1 deg in the grip; set down 661.5 mm from its place; tilted 63.3 deg"
+  },
+  {
+   "what": "system: I03.1 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.1",
+   "t": 255.31,
+   "at": "grip",
+   "why": "the item went 0.0 mm while the link went 785.6 mm"
+  },
+  {
+   "what": "system: I03.2 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.2",
+   "t": 1199.37,
+   "at": "set_down",
+   "why": "it shifted 713.4 mm and turned 179.6 deg in the grip; set down 632.5 mm from its place; tilted 65.7 deg"
+  },
+  {
+   "what": "system: I03.2 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.2",
+   "t": 1221.67,
+   "at": "grip",
+   "why": "the item went 0.0 mm while the link went 752.8 mm"
+  },
+  {
+   "what": "system: I03.3 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.3",
+   "t": 2165.48,
+   "at": "set_down",
+   "why": "it shifted 22.4 mm and turned 21.6 deg in the grip; set down 16.6 mm from its place; tilted 98.0 deg; still moving (3.66 mm and 15.4 deg in its last 0.2 s)"
+  },
+  {
+   "what": "system: I03.3 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.3",
+   "t": 2187.78,
+   "at": "grip",
+   "why": "the item went 0.0 mm while the link went 720.8 mm"
+  },
+  {
+   "what": "system: I03.4 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.4",
+   "t": 3131.34,
+   "at": "set_down",
+   "why": "it shifted 691.1 mm and turned 179.6 deg in the grip; set down 611.3 mm from its place; tilted 67.2 deg"
+  },
+  {
+   "what": "system: I03.4 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I03.4",
+   "t": 3153.59,
+   "at": "grip",
+   "why": "the item went 0.0 mm while the link went 689.5 mm"
+  }
+ ],
+ "levels": "kinematic = positions only (an item fixed to what carries it, a joint held by test gains); dynamic = forces are in it (a friction grip, an item left to gravity, a joint driven within the effort limit of the model)"
+}

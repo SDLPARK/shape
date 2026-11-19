@@ -1,11 +1,11 @@
-/* SDLForge UI: the problems the verification found (system/verification.json `problems`), each followed back through the
+/* SDLForma UI: the problems the verification found (system/verification.json `problems`), each followed back through the
  * design: from the requirement over the function, the way taken, the module, what it needs, the operation, the joint, the
  * body and the part, to the item. For each: which stage to go back to and why, the fix recommended as words the person can
  * change, and other ways. Sending is one command of the flow at that stage, marked with the key of the problem.
  * The same list form shows how a requirement is carried out (links.json): by function, by structure and by behaviour. */
 (function () {
   "use strict";
-  const U = window.SDLFORGE_UI, A = U.app, h = A.h, S = A.S;
+  const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S;
   const KIND = { requirement: "Requirement", function: "Function", candidate: "Way taken", module: "Module", need: "Module needs", part: "Part", body: "Body",
     joint: "Joint", step: "Process step", operation: "Operation", row: "Workflow row", seat: "Seat", item: "Item", check: "Check", cadsteps: "CAD steps", rows: "Replay rows" };
   const STAGE = { concept: "stage 1 (concept)", cad: "stage 2 (CAD)", sim: "stage 3 (simulation model)", system: "the system", isaac: "the Isaac Sim run" };

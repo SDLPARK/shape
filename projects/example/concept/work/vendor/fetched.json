@@ -1,0 +1,62 @@
+[
+ {
+  "file": "work/vendor/wms_datasheet.pdf",
+  "url": "https://uk.mt.com/dam/product_organizations/industry/apw/product_specific/wms/datasheet/30242883_A_MAR_DS_WMS_en.pdf",
+  "from": "https://www.mt.com/dam/product_organizations/industry/apw/product_specific/wms/datasheet/30242883_A_MAR_DS_WMS_en.pdf",
+  "bytes": 544067,
+  "sha256": "96dce4c232d5153e3b1337a3d173e3dc8cb7f07f76ab42c20ff7f3c59f1617c9",
+  "time": "2026-11-18T04:09:53",
+  "text": "work/vendor/wms_datasheet.txt",
+  "pages": 8,
+  "pages_in_text": 8,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/chronect_quantos.pdf",
+  "url": "https://labrulez.com/pdf/papers/PI_CHRONECT-Quantos_USen.pdf",
+  "from": "https://labrulez.com/pdf/papers/PI_CHRONECT-Quantos_USen.pdf",
+  "bytes": 1126668,
+  "sha256": "ea98d675e567a8667535af0c626e979f15534c3ad4f1100a961b8649d69ecf89",
+  "time": "2026-11-18T04:10:36",
+  "text": "work/vendor/chronect_quantos.txt",
+  "pages": 4,
+  "pages_in_text": 4,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/jiang2023.pdf",
+  "url": "https://livrepository.liverpool.ac.uk/3177837/1/d3dd00075c.pdf",
+  "from": "https://livrepository.liverpool.ac.uk/3177837/1/d3dd00075c.pdf",
+  "bytes": 1358920,
+  "sha256": "7df7287589dfcf9b50446de93a45d02c1a1b69fc0aaf522789ec21465da7e2c3",
+  "time": "2026-11-18T04:12:45",
+  "text": "work/vendor/jiang2023.txt",
+  "pages": 12,
+  "pages_in_text": 12,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/iai_sa4c.pdf",
+  "url": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+  "from": "https://www.intelligentactuator.com/pdf/models/RCP6(S)-SA4C.pdf",
+  "bytes": 668579,
+  "sha256": "330f635c9ba4cf3e629a2ca49f041a880df72221f21174d0efd53acf1590a695",
+  "time": "2026-11-18T04:23:30",
+  "text": "work/vendor/iai_sa4c.txt",
+  "pages": 2,
+  "pages_in_text": 2,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/smc_mhx.pdf",
+  "url": "https://smccatalog.partbuilder.smcpneumatics.com/assets/manual/en-jp/files/MHx-OMD0047.pdf",
+  "from": "https://smccatalog.partbuilder.smcpneumatics.com/dl_catalogs/assets/manual/en-jp/files/MHx-OMD0047.pdf",
+  "bytes": 1652615,
+  "sha256": "4cf06bce0dbb24a11e7aae9725bc1bb42c023388dbe3cbc6a98fd906784256c1",
+  "time": "2026-11-18T04:24:06",
+  "text": "work/vendor/smc_mhx.txt",
+  "pages": 21,
+  "pages_in_text": 21,
+  "pages_without_text": 0
+ }
+]

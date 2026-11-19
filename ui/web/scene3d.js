@@ -1,4 +1,4 @@
-/* SDLForge UI: the 3D stage of the CAD, simulation and system views (three.js r147).
+/* SDLForma UI: the 3D stage of the CAD, simulation and system views (three.js r147).
  * A module's geometry is review data (the shape of window.CADTWIN_REVIEW): one mesh per body in the package
  * coordinates of the zero pose (+Z up, metres). One 4x4 pose puts a module into the space. */
 (function () {
@@ -966,5 +966,5 @@
     }
   }
 
-  window.SDLFORGE_UI = { Stage3D: Stage3D, Replay: Replay, loadReview: loadReview, available: !!(THREE && THREE.OrbitControls) };
+  window.SDLFORMA_UI = { Stage3D: Stage3D, Replay: Replay, loadReview: loadReview, available: !!(THREE && THREE.OrbitControls) };
 })();
