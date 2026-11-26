@@ -227,11 +227,15 @@
   }
 
   function reopened() {
-    return applies("concept") && stage("concept").status !== "done" && modules().some((m) => m.cad || m.sim);
+    return !plans() && applies("concept") && stage("concept").status !== "done" && modules().some((m) => m.cad || m.sim);
   }
   async function run(stageKey, moduleId, args, more) {
     if (stageKey !== "concept" && reopened()) {
       notify("Stage 1 is open again: read the concept and accept it first.");
+      return;
+    }
+    if ((stageKey === "system" || stageKey === "isaac") && plans() && stage("concept").status !== "done") {
+      notify("The plan of the equipment (stage 1) is not accepted yet: the system reads it.");
       return;
     }
     try {
