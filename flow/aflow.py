@@ -2073,12 +2073,15 @@ def needs_session(q: dict) -> str | None:
         return None if same and q.get("kind") == "text" else "an answer in words"
     if q.get("kind") == "confirm" and q.get("answer") != "yes":
         return "a no: the model must be changed"
-    if q.get("asked_by") == "agent" and not same and str(q.get("answer")) not in (q.get("patches") if isinstance(q.get("patches"), dict) else {}):
+    patches = q.get("patches") if isinstance(q.get("patches"), dict) else {}
+    if q.get("asked_by") == "agent" and q.get("kind") in ("choice", "confirm") and not any(patches.values()):
+        return "an agent's question none of whose answers changes the model by itself"
+    if q.get("asked_by") == "agent" and not same and str(q.get("answer")) not in patches:
         return "an agent's question answered otherwise than proposed"
     return None
 
 
-def apply_by_tool(md: Path, t: str, tag: str, log) -> bool:
+def apply_by_tool(md: Path, t: str, tag: str, log, note: str = "") -> bool:
     rd, W, L = md / f"round{t}", md / "work", md / "logs"
     try:
         heads = [RI.read_json(rd / f"{part}.json") for part in RI.PARTS]
@@ -2091,7 +2094,8 @@ def apply_by_tool(md: Path, t: str, tag: str, log) -> bool:
         inv = next((W / "inventory").rglob("inventory.json"))
     except (OSError, ValueError, StopIteration, AttributeError):
         return False
-    why = next((f"{q.get('id')}: {w}" for q in asked if (w := needs_session(q))), None) or (
+    why = ("the person wrote a note with the answers" if (note or "").strip() else None) or next(
+        (f"{q.get('id')}: {w}" for q in asked if (w := needs_session(q))), None) or (
         "questions wait to be shown" if left else "checks of the review page failed" if failed else
         "the contract has splits" if doc.get("splits") else None)
     if why:
@@ -2160,7 +2164,14 @@ def apply(mdir: Path, md: Path, model: str, t: str, note: str | None, log, retry
         failed = RI.read_json(L / f"build_review_{t}.json").get("checks_failed") or []
     except (OSError, ValueError):
         failed = []
+    try:
+        said = str(RI.read_json(L / f"answers_round{t}" / "received.json").get("note") or "").strip()
+    except (OSError, ValueError, AttributeError):
+        said = (note or "").strip()
     words = {"{DIR}": f"round{t}", "{BASE}": RI.base_step(md).name, "{SUB}": steps,
+             "{NOTE}": (f"\n- The person wrote a note with the answers: \"{said}\". These are their words about the model: where they ask for a "
+                        "change, make it as in step 2 (evidence of kind `interview`, `ref` `note`), and say in your final message what you did "
+                        "about the note." if said else ""),
              "{CHECKS}": (f"\n- The review page of this interview was built from the contract as it was, and these checks of "
                           f"that package failed: {', '.join(f'`{c}`' for c in failed)} (`work/review_build_{t}/package/contract/"
                           "report.json`; for a functional space, the probes in `blocked_indices` lie inside a collision piece "
@@ -2174,7 +2185,7 @@ def apply(mdir: Path, md: Path, model: str, t: str, note: str | None, log, retry
                                  "interview); the MCP asks its own again in the next interview." if n else ""),
              **cad_words(md, tag)}
     before = RI.sha256(RI.base_step(md))
-    if not apply_by_tool(md, t, tag, log):
+    if not apply_by_tool(md, t, tag, log, said):
         RI.wait_free(log)
         run(md, mdir, model, 2, fill("apply.md", words), tag, log)
     if (L / "CONTAMINATED.json").exists():

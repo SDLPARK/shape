@@ -919,7 +919,10 @@ dynamics questions come with these values as proposals (`proposed.label` carries
 
 A submit whose answers are all plain (numbers, choices, steps, the proposals as they stand) is applied by the tool
 itself, without an agent session (`logs/apply_round<t>_run.json` has `tool: true` and cost 0); anything in the person's
-own words, a "no", a deferred question or a failed check goes to the session as before.
+own words, a "no", a deferred question or a failed check goes to the session as before. So does a submit with a note
+(`--note "..."`, the box beside Approve): the note is the person's words about the model, the session is given it and
+says what it did about it. And so does a choice the agent asked with no patch for any of its answers: applied by the
+tool it would change nothing, so the session acts on the answer, also when it is the one the agent proposed.
 
 `result/review_record.json` (`cadtwin.review_record.v2`) keeps for every question `proposed`, `basis`, `final`,
 `seen`, `changed`, `answered_by`, `by_person`, `status` and `why`, with `submitted` (`[{round, by, time}]`),
