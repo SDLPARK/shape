@@ -856,7 +856,12 @@ carry the requests with them: `concept --reply "..."` gives the concept every op
 was, and `cad M05 --reply "..."` gives that module the requests the concept has answered and it has not followed,
 each in full (key, the two modules, the connection, what and why) with what makes it count as answered. The words
 of the person decide which of them are taken up; the agent says for each what it did. Only the two modules and the
-connection are named; the other modules keep what they have.
+connection are named; the other modules keep what they have. A request ends in one of two ways: closed as above, or
+`withdrawn` because the module that asks took it out of its record. One that the design already meets (a module
+drawn anew may repeat a request its description already answers), or one that is about no connection (a strip to
+keep free), ends the second way: `cad M04 --reply "..."` to the module that asks. The ledger reads results (a
+connection changed, a CAD changed after the answer, a route is there); whether the content of a request was taken up
+it cannot see: that is for the check of the connection and for the person who reviews.
 
 ### The stage 3 questionnaire as a review
 
