@@ -292,8 +292,7 @@ p, cmd, mid, lane = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[sys.ar
 plan = json.loads((p / "plan.json").read_text())
 t0 = time.time()
 time.sleep(plan.get(mid, {}).get("seconds", 1.5))
-with open(p / "ran.jsonl", "a") as f:
-    f.write(json.dumps({"module": mid, "lane": lane, "start": t0, "end": time.time(), "args": sys.argv[4:], "tmp": __import__("os").environ.get("TMP")}) + "\\n")
+(p / f"ran_{mid}.json").write_text(json.dumps({"module": mid, "lane": lane, "start": t0, "end": time.time(), "args": sys.argv[4:], "tmp": __import__("os").environ.get("TMP")}))
 print("module", mid, "on lane", lane)
 sys.exit(plan.get(mid, {}).get("rc", 0))
 ''', encoding="utf-8")
@@ -304,13 +303,14 @@ mods = sorted((proj / "modules").iterdir())
 
 def side(plan, **opts):
     RI.write_json(proj / "plan.json", plan)
-    (proj / "ran.jsonl").unlink(missing_ok=True)
+    for old in proj.glob("ran_*.json"):
+        old.unlink()
     a = types.SimpleNamespace(**{"child": False, "serial": False, "confirm": False, "reply": None, "fix": None, "set": None, "note": None,
                                  "proceed": False, "submit": False, "retry": False, "restart": False, "rebuild": False, "by": None, **opts})
     buf, t0 = io.StringIO(), time.time()
     with contextlib.redirect_stdout(buf):
         rc = FLOW.fan_out(proj, a, "cad", mods)
-    rows = [json.loads(x) for x in (proj / "ran.jsonl").read_text().splitlines()] if (proj / "ran.jsonl").exists() else []
+    rows = sorted((json.loads(x.read_text()) for x in proj.glob("ran_*.json")), key=lambda r: r["end"])
     return rc, rows, buf.getvalue(), time.time() - t0
 
 
