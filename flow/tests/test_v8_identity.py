@@ -1,3 +1,11 @@
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
+"""Which part is which after a CAD was made again, told by the solids themselves and not by their hashes, without agents
+and without a CAD program: a change the hashes do not see (two holes on the other diagonal of a plate), a session that
+leaves a STEP its code does not make, a session that changes the code only, the same CAD saved again, names followed
+through two changes, equal solids that cannot be told apart, a removed part, and a CAD whose earlier solids are not
+there to compare. The fixture is a temporary folder.
+
+    python -I flow/tests/test_v8_identity.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import io
 import subprocess

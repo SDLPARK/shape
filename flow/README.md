@@ -4,13 +4,17 @@
 
 ```
 stage 1  concept   workflow and constraints  ->  module set, system.md, one description per module        (1_concept/)
+         plan      an existing device: CAD, video, description  ->  its workflow, operations and motion steps (1_concept/, goal twin)
 stage 2  cad       module description        ->  CAD (STEP), bill of materials, requirement-to-part trace  (2_cad/)
 stage 3  sim       CAD                       ->  rigid-body package through an interview                   (3_sim/)
          system    all modules               ->  one scene and the workflow as a replay
 ```
 
 A project either designs a new set-up (`goal` `build`) or turns one the person has into simulation assets (`twin`).
-A person who has a module description starts at stage 2, one who has CAD at stage 3. Every stage is one coding
+A person who has a module description starts at stage 2. One who has CAD (or photos) of an existing device starts with
+the plan: stage 1 then designs nothing, its agent plans the workflow, the operations and the motion steps of every
+module from the CAD, a video and a description of the device (below, "The plan of an existing device"), and stage 3
+follows. Every stage is one coding
 agent (Claude Code or the Codex CLI) with the prompt and context of its stage folder; this folder holds what the
 stages share: starting a session, its limits and records, and the state of a project.
 
@@ -18,9 +22,10 @@ stages share: starting a session, its limits and records, and the state of a pro
 
 ```
 python flow/run.py new <project> [--model opus|sonnet|gpt] [--workflow FILE | --description FILE | --step FILE | --photos A B ..]
-                                 [--name NAME] [--goal build|twin] [--no-web]
+                                 [--name NAME] [--goal build|twin] [--no-web] [--video FILE] [--step FILE --description FILE]
+python flow/run.py <project> input --video FILE | --description FILE | --photos A B ..   more input for a project that exists
 python flow/run.py <project> status [--json]
-python flow/run.py <project> concept            stage 1
+python flow/run.py <project> concept            stage 1 (goal twin with a CAD: the plan of the existing device)
 python flow/run.py <project> concept --edit FILE     stage 1, a finished concept: the records of requirements the person changed; no agent session
 python flow/run.py <project> concept --select K02 | F02=F02-B ..   stage 1: the person takes another combination or other candidates of the chart
 python flow/run.py <project> cad [M01]          stage 2 for every module that needs CAD, or for one
@@ -30,6 +35,7 @@ python flow/run.py <project> sim M01 --submit   stage 3: the person has looked a
 python flow/run.py <project> sim M01 --submit --by NAME   the same with no person there: NAME sends them in the person's place
 python flow/run.py <project> sim M01 --set FILE stage 3, a finished model: the values the person changed; the tool applies them, no agent session
 python flow/run.py <project> sim M01 --rebuild  stage 3, a finished model: the package is built again with the tool as it is now
+python flow/run.py <project> sim M01 --reply "..."   stage 3, a finished model: what the simulation showed and what to fix; a correction round, then the package is built again
 python flow/run.py <project> concept --confirm | cad M01 --confirm | sim M01 --confirm   a finished stage as it is now: the person looked at it again and accepts it; no step runs
 python flow/run.py <project> system             the scene, the workflow replay, the assets bundle and the Isaac job
 python flow/run.py <project> system --scenario X01=3 | X01=never   the same batch with another outcome of its repeats, beside the result
@@ -41,7 +47,15 @@ it is sent for (below, "From a problem back to its stage").
 
 `--goal` defaults to `build` for a workflow or a description and to `twin` for a CAD or photos. `--photos` starts
 at stage 2 with pictures of one device the person has and no CAD of: the CAD is drawn from the photos (one module;
-a set-up of several devices from photos is not made yet). The agent sessions of stages
+a set-up of several devices from photos is not made yet). `--video FILE` (with `new`, any entry, or later with
+`<project> input --video FILE`) is a video of the device or the work: it is copied to `input/files/` and sampled with
+ffmpeg (`ffmpeg` in `paths.json`, else the one on PATH) into frames and contact sheets under `input/video/`
+(`frames.json`, `cadtwin.video.v1`: one frame every `every_s` seconds, at most 120 of the whole video, 640 px wide, the
+second of each frame; `sheet_NN.jpg`, twelve frames each with their seconds burned in), which the agent reads with its
+image tool. Without ffmpeg the video is kept and `frames.json` says so (`note`); `input --video` again makes the frames
+once ffmpeg is there. `--description FILE` beside `--step` or `--photos` (or `input --description FILE`) is the person's
+written description of the existing device and its run (short sentences, each with its source; "unknown" where no source
+gives a value), kept as `input/workflow.md`. The agent sessions of stages
 1 and 2 may search the web and open pages (a paper, a data sheet, a product page) unless the project was made with
 `--no-web`; what they searched and opened is listed in `logs/<tag>_web.json` of the session's folder. A PDF (a data
 sheet, a manual, a paper), which the web tools cannot read, is saved into the session's folder with `tools/fetch.py
@@ -89,6 +103,10 @@ so does one a person gave. A target that lies outside the limits the model holds
 stay: both are named for the person to settle. The note of the fix is closed (`taken_over`: `took`, `left`, `round`) only once the values are in
 the model and the package is built, so a build that fails leaves the take-over to be done again; what was left is
 named in the `review` todo of the model. A value of a finished model is changed with `sim M01 --set FILE` (above).
+The person's words on a finished model (`sim M01 --reply "..."`: what the simulation showed and what to fix) open a
+correction round `c<k>` of stage 3 in the same session (`--correct` of `run_interview.py`): the result before is kept as
+`result_before_c<k>`, a further `--reply` goes on in the round while it is open, and when the agent ends it the package is
+built again (`correction` in `decisions.jsonl`). A model whose sessions left no record (`logs/session.json`) takes none.
 `work/drawn_at.json` of a model keeps the place the concept gave the module when its CAD was drawn: when the person
 moves the module in the concept afterwards and keeps its CAD (`--keep`), the system level sets the CAD at the new place
 (shifted, and turned about the vertical) and the stage 2 check takes the seats and the envelope back to where the CAD
@@ -99,6 +117,56 @@ A change request on an accepted concept (`concept --reply "..."`) opens stage 1 
 modules whose description changed start their CAD over (the old folder moves to `_old`) and the others go on;
 `concept --proceed --keep M01` keeps the CAD of a module whose description changed in a way that does not touch
 what is drawn.
+
+### The plan of an existing device (goal `twin`, entry `cad` or `photos`)
+
+The device exists, so nothing is designed; what the simulation needs is the plan: what happens in one run, and how each
+module moves. `concept` runs the stage 1 machinery with the prompt `1_concept/prompts/plan_twin.md` (`plan_twin_reply.md`
+for a reply): the session's folder `concept/` gets the input (the frames and sheets of the video, the description, the
+photos of the modules under `input/photos/<id>/`) and `reference/modules.json`, the modules of the project as the flow
+knows them (id, name, folder, CAD file, photos, and for a finished model its box, its moving joints with limits and home,
+bodies, seats, functional spaces and the motion sequence it plays today, metres and radians, up = +Z). The agent writes
+`design.json` as always, with `plan` (`{"of": "existing", "sources": [...], "assumptions": [...], "open": [...]}`),
+the modules with their ids and names as given, `items`, `seats`, `workflow`, `batch`, `operations` each with `basis` and
+`evidence` (`[{"kind": "video", "t_s": 12.5 | [75, 77]}, {"kind": "description", "text": "<the sentence>", "ref": "<its
+source>"}, {"kind": "photo" | "cad", "file": "..."}, {"kind": "assumption", "text": "..."}]`), and for every module whose
+model exists `steps`, the motion sequence stage 3 plays (`[{"joint", "to", "start_s" | "after", "wait_s", "speed",
+"operation", "wave", "basis", "evidence", "note"}]`, the fields of a step of `sim --set` rule `motions`). With a video it
+reproduces the video; with a description, the description; with the CAD alone it plans by its own judgement and marks
+every row with an assumption. It never asks: a plan does not end in `status` `"questions"` (the checker turns questions
+into `plan.open`), what no evidence gives is assumed and said so, and the person adds facts with `--description` or
+corrects the model after the simulation (`sim M01 --reply`, `--set`). The checker (`1_concept/concept.py`, `plan` set)
+leaves out the chart, the links between workflow steps, the description fields for CAD, method, equipment, the placed
+components and the overlap of footprints (the modules stand where the CAD has them) and checks the format, the batch, the
+arm's ways, the evidence (an operation without evidence fails, one on an assumption alone is `unknown`) and the steps
+(their operations belong to the module; with the model there, the joint exists and `to` lies within its limits).
+`system.md` carries the sources, the assumptions, the open points, an evidence column and the table of motion steps.
+`concept --proceed` accepts the plan: it refuses one that drops, renames or adds a module of the project, writes the
+module files (`steps` included; a given CAD is never restarted or redrawn), and puts the planned steps into every finished
+model as `sim M01 --set` with rule `motions` would (no session; `result_before_m<k>` kept; a decision `set` with `plan`;
+`steps_applied` in the module file says what became of them: `applied`, `failed`, `refused` when the names or targets did
+not fit the model, which its log names). A model finished later takes its planned steps when `sim` finishes it. The
+system stage then replays exactly these steps. For such a project `status` does not skip stage 1, `system` and `isaac`
+need the plan accepted, and `sim` may run before it.
+
+Before stage 3 of a module whose CAD is given, the gate: `sim M01` (or `cad M01`) runs the geometry check of the CAD
+(`2_cad/check_cad.py`, into `work/cad_check.json`) and one review session (`review.py`, the project's model, read-only, at
+most its cap) that judges whether the CAD is complete and free of problems (every part present, no interference, the
+moving parts identifiable: row `G0`, beside the problems the check found). The verdict is kept in `work/cad_gate.json`
+(`{time, cad, step, check, problems, reviewed, review, verdict, reasons}`) for that version of the STEP file and shown as
+`cad.gate` of the module in project.json. A CAD that fails stops `sim` with a todo of kind `checks` for the person: fix the
+CAD file (the gate runs again), or accept it as it is (`cad M01 --confirm`, an acceptance that stands for that version).
+Without a review (switched off, or no answer) the rule alone decides.
+
+After `isaac --yes` has brought a result back, `flow/compare.py` sets the simulation against the real device when the
+project has a video or a description: for every operation of the batch, frames of the simulation video
+(`system/isaac/results/system.mp4`; the runner renders it only when asked) at the times `system/workflow.json` gives the
+operation, over the frames of the real video at the seconds the plan's evidence names, as one contact sheet
+`system/isaac/compare/<operation>.jpg`; a review session judges several operations at a time (yes, no, cannot_tell, with
+the reason). `system/isaac/compare.json` (`cadtwin.compare.v1`: `{of, applicable, note, sim_video, real_video, description,
+operations: [{id, text, verdict, reason, sheet, sim_t_s, real_t_s, evidence}], counts, cost_usd, records}`) keeps it,
+`state.json` of the run carries `compare` (`{file, summary, counts, applicable}`) and `isaac` prints the one line. Without
+a video and a description, or without a simulation video or ffmpeg, it says why it is not applicable.
 
 `concept --edit FILE` changes the records of requirements without a session: `{"requirements": [{"id": "R03", "accept":
 "...", "verify": {...}, "rationale": "..."}]}`, only the fields that change. A requirement of the request takes `source`,
@@ -122,9 +190,10 @@ The decision is recorded as `select` with the candidates asked for.
 ```
 <project>/
   project.json                 index and state (below); rewritten by every command
-  input/workflow.md            the request: the workflow, the space, the budget, the power, environment and safety
-  input/files/                 optional attachments (a sketch or a photo of the space)
-  concept/                     stage 1
+  input/workflow.md            the request: the workflow, the space, the budget, the power, environment and safety (a twin: the description of the device)
+  input/files/                 optional attachments (a sketch or a photo of the space, the video)
+  input/video/                 the frames and contact sheets of the video, frames.json (made by flow/video.py)
+  concept/                     stage 1 (a twin: the plan; reference/modules.json lists the modules and their models)
     design.json                the one state of the concept: requirements, modules, links, layout, checks
     system.md                  written from design.json: the whole system on one page
     descriptions/M01_<name>.txt   written from design.json: one module, the input of stage 2
@@ -137,6 +206,7 @@ The decision is recorded as `select` with the candidates asked for.
     <model>/result/package/    stage 3: URDF files, meshes, scene.json, report.json, the review page
     <model>/result/review_record.json   stage 3: what was proposed, what the person looked at and changed
     <model>/result/open_values.json     stage 3: every value of the model that no person confirmed
+    <model>/work/cad_gate.json          a given CAD: the verdict of the gate before stage 3 (with work/cad_check.json)
   decisions.jsonl              every accept, reply, fix and submit, with who made it
   links.json                   every requirement through the stages: its function, its structure, its behaviour
   system/
@@ -147,6 +217,7 @@ The decision is recorded as `select` with the candidates asked for.
     arm/<id>_review_data.js    the robot arm of a module for the viewer
     isaac/job/                 the job for Isaac Sim; isaac/results/ is where its output comes back
     isaac/state.json, report.json, workflow.mp4   the person's choice, and what the run showed
+    isaac/compare.json, compare/<operation>.jpg   the simulation against the real video or description, operation by operation
 ```
 
 Ids connect the stages and are never renumbered: a requirement `R01`, a module `M01`, a requirement of one module
@@ -158,7 +229,8 @@ Ids connect the stages and are never renumbered: a requirement `R01`, a module `
 {"schema": "cadtwin.project.v3", "name": "...", "model": "gpt", "entry": "workflow" | "description" | "cad" | "photos",
  "goal": "build" | "twin", "web": true,
  "created": "...", "updated": "...", "code": {"version": "...", "commit": "..."},
- "input": {"workflow": "input/workflow.md", "files": [], "version": V},
+ "input": {"workflow": "input/workflow.md", "files": [], "version": V,
+           "video": {"file": "input/files/x.mp4", "frames": "input/video/frames.json", "count": 109, "sheets": 10, "note": null} | null},
  "stages": {"concept": {"status": S, "design": "concept/design.json", "system": "concept/system.md",
                         "log": "concept/logs/run.log", "seconds": 0, "cost_usd": null,
                         "fetched": "concept/work/vendor/fetched.json" | null,
@@ -183,6 +255,8 @@ Ids connect the stages and are never renumbered: a requirement `R01`, a module `
                       "stopped": null | "time" | "turns" | "cost" | "usage" | "stop" (the session that draws it stopped at this limit, or was cut off: todo `resume`),
                       "cautions": {"unreviewed": 0, "resolved": 0, "needs_check": 0} | null,
                       "fix_log": ".../logs/fixes.json" | null, "verdict": VERDICT,
+                      "gate": {"verdict": "pass" | "fail", "reviewed": true, "accepted": false, "file": ".../work/cad_gate.json", "review": "review/..."} | null
+                              (a given CAD: the gate before stage 3),
                       "criteria": {"function": "pass" | "fail" | "unknown" | "stated", ...} | null,
                       "version": V, "from": {"concept": V}, "stale": false},
               "sim": {"status": S, "round": "1", "kinematics": ".../round1/kinematics.json",
@@ -302,6 +376,7 @@ that must be stopped is stopped with its whole process tree (`taskkill /PID <pid
 ```
 {"schema": "cadtwin.concept.v5", "status": "complete" | "conditional" | "questions" | "infeasible",
  "infeasible": "<one line in English: why no design can meet the request>",
+ "plan": {"of": "existing", "sources": ["cad", "video", "description", "photos"], "assumptions": ["..."], "open": ["..."]} (a plan of an existing device only),
  "requirements": [{"id": "R01", "text": "<the person's words>", "level": "must" | "prefer" | "open",
                    "group": "workflow" | "space" | "budget" | "power" | "safety" | "optional",
                    "source": "<where it comes from>", "parent": "R01" | null, "rationale": "<why it stands>", "assumptions": ["..."],
@@ -357,6 +432,8 @@ that must be stopped is stopped with its whole process tree (`taskkill /PID <pid
                               "provided_by": {"robot": "<id in robots/>", "part": "arm" | "tool", "tool": "<tool name>", "verified": true}}],
               "sequence": ["..."], "motions": [{"name": "...", "type": "prismatic" | "revolute" | "continuous" | "orbit" | "other",
                                                 "axis": "...", "range": "...", "radius_mm": 2.0 (an orbit), "note": "..."}],
+              "steps": [{"joint": "<a moving joint of the model>", "to": 0.02, "start_s": 0.0 | "after": 0, "wait_s": 0.5, "speed": null,
+                         "operation": "O07", "wave": {...}, "basis": B, "evidence": [...], "note": "..."}] (a plan of an existing device: the motion sequence its model plays),
               "input_state": "...", "output_state": "...", "requires": [{"id": "M01-R01", "text": "...", "from": ["R01"]}],
               "size_m": [0.2, 0.2, 0.3], "place": {"x": 0.3, "y": 0.2, "yaw_deg": 0},
               "outside": "<where it stands>" (instead of place, for a module that is not in the space: not drawn, left out of the
@@ -377,7 +454,9 @@ that must be stopped is stopped with its whole process tree (`taskkill /PID <pid
  "batch": {"item": "I01", "count": 4, "ends": [{"item": "I01", "seat": "S07" | ["S07", "S08"]}, {"item": "I02", "seat": "S20"}]},
  "operations": [{"id": "O01", "step": 1, "kind": "transfer", "text": "...", "item": "I01", "from": "S06", "to": "S01", "by": "M05" | "operator",
                  "grip": "top" | "side", "motions": ["<motions of `by`, when a module moves the item with its own mechanism>"],
-                 "seconds": 600, "wait_s": 60, "basis": B},
+                 "seconds": 600, "wait_s": 60, "basis": B,
+                 "evidence": [{"kind": "video", "t_s": 12.5 | [75, 77], "note": "..."}, {"kind": "description", "text": "...", "ref": "..."},
+                              {"kind": "photo" | "cad", "file": "..."}, {"kind": "assumption", "text": "..."}] (a plan of an existing device)},
                 {"id": "O02", "step": 1, "kind": "act", "text": "...", "module": "M02", "motions": ["carriage"], "item": "I01", "from": "S01"},
                 {"id": "O03", "step": 4, "kind": "present", "text": "...", "item": "I03", "from": "S03", "to": "S03", "by": "M05", "grip": "side",
                  "at": {"seat": "S01", "above_mm": 5, "tilt_deg": 135, "hold_s": 2}}],
@@ -915,12 +994,29 @@ are not looked at here.
 
 `system/isaac/report.json` (`cadtwin.isaac.v1`) is written from what the Isaac Sim run brought back:
 `{"of": <the system version it tested>, "runner": <the runner that moved and judged it>, "current": true, "windows": [[t0, t1]] (a job cut
-out of the plan), "seconds": ..., "ran": [{"what": "...", "result": "...", "level": "kinematic" | "dynamic"}],
+out of the plan), "seconds": ..., "noise_mm": 1.0, "counts": {"ran", "skipped", "events", "released", "failed", "hard_failures"},
+"compare": {"of", "applicable", "note", "counts"} (from system/isaac/compare.json of the same version, when it is there: the run against the real device's video),
+"ran": [{"what": "...", "result": "...", "level": "kinematic" | "dynamic"}],
 "skipped": [{"what": "...", "why": "...", "kind": "partial", "module": "M01", "row": 12, "joint": "...", "asked": ..., "ran": ...}],
-"failed": [{"what": "...", "why": "...", "level": ..., "kind": "entry" | "joint_not_found" | "hold" |
-"attach" | "expect" | "move" | "wave" | "mimic" | "command", "module": "M01" | null, "unmapped": true, "entry": "<entry of the job>",
-"articulation": "<its URDF in that entry>", "joint": "...", "row": 12, "operation": "O05", "item": "I01.1", "with": "I02.1"}]}` (`kind` and
-what it names tie a row to the design element it speaks about). The module of a row about a joint is the one the job
+"events": [{"id": "E01", "what": "...", "why": "...", "kind": ..., <the measured facts>, "review": {"verdict": "violation" | "not_a_violation" | null, "reason", "record"}}],
+"released": [<events the review agent found no violation, with `released`>],
+"failed": [{"what": "...", "why": "...", "level": ..., "kind": "entry" | "blowup" | "contact_report" | "carrier_filter" | "joint_not_found" | "hold" |
+"attach" | "expect" | "move" | "wave" | "mimic" | "command" | "contact" | "arm_track" | "loose_part", "module": "M01" | null, "unmapped": true,
+"entry": "<entry of the job>", "articulation": "<its URDF in that entry>", "joint": "...", "row": 12, "operation": "O05", "item": "I01.1", "with": "I02.1"}]}`
+(`kind` and what it names tie a row to the design element it speaks about). Every row of the runner goes by its `ok`
+alone (user decision 2026-11-24): the runner holds no thresholds and no special cases beyond the simulator's position
+noise (`NOISE_M`, 1 mm; an angle counts by what it moves at the extent of what turns), so `ok` True is `ran`, `ok`
+False a failure of the run or the stage (`failed`: an entry that did not end, a body that flew off, a contact report not
+read, an item, body or joint the stage does not have, a move not run; no review releases these), and `ok` None with
+`event` what the code noticed above the noise with its facts (a contact pair with depth, force, time and the plan row;
+a move that stopped short with what its body touched meanwhile; a held item that shifted or was set down off its place;
+a loose part that moved; a wave off its amplitude or cycles; the arm off its frames). The events go once to the review
+agent (`review.py`, stage `isaac`, scope `system`; the record is kept under `review/`), which says for each whether it
+shows an error of the design or the assets (`violation`: it stays under `failed` with the agent's reason) or an intended
+or normal behaviour of the device such as a press or an intended contact (`not_a_violation`: it moves to `released`).
+Without an answer (the review off, no model, a result that is not current) an event counts as failed. `counts` keeps
+both numbers: what the code flagged (`events`) and what is left after the review (`failed`). A row about a hold, an
+attach or a contact names the row of the batch its time lies in when the runner did not say it. The module of a row about a joint is the one the job
 names for that articulation (`owners` of the entry, which the runner copies into its result; for the result of an
 earlier tool, `model` of the entry of one module in the same job), never a piece of the articulation's name: the
 articulation of every module run alone is called `base`. A row the job ties to no module is `unmapped` and has no
@@ -1157,7 +1253,7 @@ goes back to the CAD of its module although the cause may be a seat of the conce
 `run_interview.py` runs the three rounds for one module at a time; `run.py` calls it for the modules of a project.
 It starts one coding agent (Claude Code or the Codex CLI) with the prompts in `2_cad/prompts/` and `3_sim/prompts/`, asks the person the questionnaire in the
 terminal, builds the review pages and the final package itself, and keeps a record of every session. The server
-does not depend on it: the same rounds can be run by hand, see [3_sim/docs/workflow.md](../3_sim/docs/workflow.md).
+does not depend on it: the same rounds can be run by hand, see [CADTwin MCP](https://github.com/SDLPARK/cadtwin-mcp).
 
 ## Requirements
 
@@ -1181,8 +1277,16 @@ missing or `null` keeps its default; without the file every default applies.
 | `codex_dir` | folder that holds `bin\codex.exe` | `codex` on `PATH` |
 | `claude_version`, `codex_version` | the CLI versions you expect: a Claude Code session of another version is noted as a problem, the Codex one is recorded | none |
 | `parallel` | how many modules of a stage run at once (`cad`, `sim` without a module) | 4 |
+| `isaac_runner` | the command (a list) that runs an Isaac job and brings its results back; `{job}` and `{results}` stand for the two folders (`isaac --yes`) | none: `isaac` is `unavailable` |
+| `ffmpeg` | ffmpeg, for the frames of a video the person gives (`video.py`) | the one on `PATH`, else none |
 | `forbidden_places` | folders the agent must not read | `[]` |
 | `forbidden_words` | words the agent must not use in a shell command or be shown | `[]` |
+
+Beside `run.py` and `run_interview.py` three helpers run without an agent of their own: `review.py` starts one read-only
+session of the project's model on the rule checks that failed (and the events of an Isaac run), at most `CAP_USD` per
+review; `SHAPE_REVIEW=off` in the environment switches it off (the tests do). `video.py <video> <out folder>` samples
+a video into frames and contact sheets (`run.py` calls it for `--video`). `compare.py <project>` sets the frames of the
+Isaac video beside those of the real one, operation by operation, after `isaac --yes` (above, "Commands").
 
 Without a `model_order.json` next to the tool any model may run. With one, `{"order": {"A01": ["sonnet", "gpt"]}}`,
 a model of that module starts only after the ones before it are done (`--out-of-order` overrides and is recorded).
@@ -1239,7 +1343,7 @@ Without a terminal the same steps take options: `--reply "..."` (one reply in ro
 change), `--note "..."` (the memo), `--photo-revise yes|no`, `--extra-round yes|no`. `--retry`
 runs a failed step again, `--restart` starts a model over (the old folder moves to `_old\`), `--lane 2` (1 to 16) runs a
 second module at the same time. `PAUSE.json` next to the tool, `{"from": "<ISO time>", "until": "<ISO time>"}`,
-keeps anything new from starting inside that window. The CAD is Python code (`work/cad/build.py`, [2_cad/README.md](../2_cad/README.md)): no CAD program runs, so nothing is
+keeps anything new from starting inside that window. The CAD is Python code (`work/cad/build.py`): no CAD program runs, so nothing is
 shared between two modules and the sessions of every stage run side by side. `run.py <project> cad` and `sim` without a
 module start each module as a process of its own on a free lane, `"parallel"` of `paths.json` at a time (default 4;
 `--serial` runs one after the other); each has its module folder, its session, its temporary folder and its log
@@ -1298,16 +1402,28 @@ to stage, and `test_v5_method.py` what a design review asks: the acceptance of e
 not taken, the fit of a device, the review criteria of a CAD and `verification.json`; `flow/tests/test_v5_morph.py` for the
 chart of candidates: how they stand, the combinations, the recommendation, the record of the order and the way to the CAD;
 `flow/tests/test_v5_links.py` for `links.json`, the problems, the stage each goes back to and the fix recommended.
-`flow/tests/test_v6_isaac.py` checks, without Isaac Sim, how the runner judges a recorded run (`judge` of
+`flow/tests/test_v6_isaac.py` checks, without Isaac Sim, how the runner reads a recorded run (`judge` of
 `3_sim/simulator/isaac_motion.py`, also reached with `--rejudge <entry>_timeline.json job.json`): a joint move is the
 signed travel along its axis, followed turn by turn, so a lost turn, a wrong direction and a joint that stood still
-fail; a wave is read over its whole length (amplitude and cycles, and two slides a quarter period apart as one circle
-with its radius and turns), and what a cut job did not run is not passed (`planned_s`, `not_run_s`); an item that is
-carried is judged by the change of its pose in the frame of what holds it and by where it is set down; a row says
-whether it was read under forces or fixed to a body (`level`, `held`); a command over the speed limit of a drive is a
-row of its own (`drives.infeasible`, kind `command` in the report of the flow); and a run with a failed row ends with
-exit code 1. The plan gives a joint move at least pi/2 times its travel over the speed limit, because the runner eases
-a move in and out, and an `attach` row carries where the plan has the item then (`at`). `3_sim/tests/test_seats.py`
+are events with their shortfall and what the body touched meanwhile; a wave is read over its whole length (amplitude
+and cycles, and two slides a quarter period apart as one circle with its radius and turns), and what a cut job did not
+run is not passed (`planned_s`, `not_run_s`); an item that is carried is read by the change of its pose in the frame of
+what holds it and by where it is set down; a row says whether it was read under forces or fixed to a body (`level`,
+`held`); a command over the speed limit of a drive is an event of its own (`drives.infeasible`, kind `command` in the
+report of the flow); a contact pair deeper than the noise is an event with its facts, while an item and what carries it
+and two stacked items make no row; a body that flew off, a contact report not read and a joint the stage does not have
+are failures; and a run with a failed row ends with exit code 1, a run with events alone with 0. The plan gives a joint
+move at least pi/2 times its travel over the speed limit, because the runner eases a move in and out, and an `attach`
+row carries where the plan has the item then (`at`). `flow/tests/test_v7_pycad.py` checks the CAD as Python code: a fake
+session writes real code, the tool makes the CAD again from it, lists the parts and says which part is which after a
+change, and the modules of a stage run side by side as processes of their own. `test_v8_identity.py` tells which part
+is which after a CAD was made again by the solids themselves, not their hashes; `test_v8_motion.py` follows one place
+of an item from the grip to the set-down through `arm.py`, the concept and the runner's pads, and the actions a
+hand-over asks of the module that owns the seat; `test_v8_requests.py` checks what the CAD of one module asks of
+another (`change_requests.py`); `test_v8_trace.py` what a failed run is traced to and what a result still stands for
+(the module a row belongs to, failures that do not follow from each other, a run that covers a part of what was asked,
+results made by other tools). `flow/tests/test_v9_review.py` checks that the events of a run go
+to the review agent once and come back as `released` or `failed`. `3_sim/tests/test_seats.py`
 checks that a package built with the seats of its module keeps the place of every item free (`report.json` `seats`).
 
 ## Still tied to our set-up
@@ -1316,5 +1432,5 @@ checks that a package built with the seats of its module keeps the place of ever
    `session_cmd` (`run_interview.py`) and in `codex_harness.py`.
 2. The models are `claude-opus-5-5`, `claude-sonnet-5-5` and `gpt-6.1-sol`; `api_prices.json` prices only the last.
    The prompts speak of a laboratory device and NVIDIA Isaac Sim.
-3. The CAD is Python code on the OpenCASCADE kernel; no CAD program is wired in and none is started (what that leaves out: [2_cad/README.md](../2_cad/README.md)).
+3. The CAD is Python code on the OpenCASCADE kernel; no CAD program is wired in and none is started (what that leaves out: [README.md](../README.md#limitations)).
 4. `session.json` carries the flow id of our runs, `a-live-261031`, so that their folders still open.

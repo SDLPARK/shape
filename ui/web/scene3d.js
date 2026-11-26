@@ -11,31 +11,14 @@
     return node;
   };
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const K = window.CADTWIN_KINEMATICS;
 
-  function decode(text, kind) {
-    const bin = atob(text), bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return kind === "f32" ? new Float32Array(bytes.buffer) : kind === "u16" ? new Uint16Array(bytes.buffer)
-      : new Uint32Array(bytes.buffer);
-  }
-  function geometry(data) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(decode(data.p, "f32"), 3));
-    g.setIndex(new THREE.BufferAttribute(decode(data.i, data.it), 1));
-    g.computeBoundingBox();
-    return g;
-  }
-  function jointMatrix(joint, q) {
-    const m = new THREE.Matrix4();
-    if (!q) return m;
-    const a = joint.axis;
-    if (joint.type === "prismatic") return m.makeTranslation(a[0] * q, a[1] * q, a[2] * q);
-    if (joint.type === "revolute" || joint.type === "continuous") {
-      const o = joint.origin, axis = new THREE.Vector3(a[0], a[1], a[2]).normalize();
-      m.makeTranslation(o[0], o[1], o[2]).multiply(new THREE.Matrix4().makeRotationAxis(axis, q));
-      return m.multiply(new THREE.Matrix4().makeTranslation(-o[0], -o[1], -o[2]));
-    }
-    return m;
+  function geometry(data) { return K.geometry(THREE, data); }
+  function jointMatrix(joint, q) { return K.jointMatrix(THREE, joint, q); }
+  function zeros(values) {
+    const out = {};
+    Object.keys(values).forEach((k) => { out[k] = 0; });
+    return out;
   }
   function fromRows(m) {
     return new THREE.Matrix4().set(m[0][0], m[0][1], m[0][2], m[0][3], m[1][0], m[1][1], m[1][2], m[1][3],
@@ -830,9 +813,8 @@
       const stage = this.stage, arm = on.arm !== undefined, id = arm ? (this.arm || {}).id : on.module, mod = stage.modules[id];
       if (on.item) return this.itemAt(on.item, t, (on.depth || 0) + 1);
       if (!mod) return new THREE.Matrix4();
-      const keep = [mod.values, mod.shifts], zero = {};
-      Object.keys(keep[0]).forEach((k) => { zero[k] = 0; });
-      mod.values = Object.assign(zero, arm ? this.armAt(t) : this.at(t).joints[id] || {});
+      const keep = [mod.values, mod.shifts];
+      mod.values = Object.assign(zeros(keep[0]), arm ? this.armAt(t) : this.at(t).joints[id] || {});
       mod.shifts = arm ? null : this.at(t).shifts[id] || null;
       const m = stage.bodyMatrix(id, on.body);
       mod.values = keep[0];
@@ -851,8 +833,7 @@
     ride(seat, t) {
       const r = this.rides[seat], mod = r && this.stage.modules[r.module];
       if (!mod) return null;
-      const keep = mod.values, zero = {};
-      Object.keys(keep).forEach((k) => { zero[k] = 0; });
+      const keep = mod.values, zero = zeros(keep);
       mod.values = zero;
       const drawn = this.stage.bodyMatrix(r.module, r.body);
       mod.values = Object.assign({}, zero, this.jointsAt(t)[r.module] || {});
@@ -911,5 +892,5 @@
     }
   }
 
-  window.SDLFORMA_UI = { Stage3D: Stage3D, Replay: Replay, loadReview: loadReview, available: !!(THREE && THREE.OrbitControls) };
+  window.SHAPE_UI = { Stage3D: Stage3D, Replay: Replay, loadReview: loadReview, available: !!(THREE && THREE.OrbitControls) };
 })();

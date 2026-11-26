@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S, H = U.helpers;
+  const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S, H = U.helpers;
   const CONV = { m: { mm: 1e-3, cm: 1e-2, m: 1 }, rad: { deg: Math.PI / 180, rad: 1 }, kg: { kg: 1, g: 1e-3 },
     "kg/m^3": { "kg/m^3": 1, "g/cm^3": 1000 }, N: { N: 1 }, "N*m": { "N*m": 1 }, "m/s": { "mm/s": 1e-3, "m/s": 1 },
     "rad/s": { "deg/s": Math.PI / 180, "rad/s": 1 } };
@@ -572,6 +572,7 @@
           h("dt", { text: "Checks" }), h("dd", {}, A.dot(r.checks_passed ? "pass" : "fail"), " ", h("span", { title: bad.join(", ") || null, text: r.checks_passed ? "passed" : bad.length && bad.length < 3 ? bad.join(", ") : ((bad.length || r.checks_failed || "") + " fail").trim() })),
           h("dt", { text: "Bodies" }), h("dd", { class: "num", text: c.bodies }),
           h("dt", { text: "Moving joints" }), h("dd", { class: "num", text: c.moving_joints }),
+          c.assumed_range_joints ? [h("dt", { text: "Joints with an assumed range" }), h("dd", { class: "num", text: c.assumed_range_joints })] : null,
           c.locked_pending_joints ? [h("dt", { text: "Joints left fixed" }), h("dd", { class: "num", text: c.locked_pending_joints })] : null,
           h("dt", { text: "Mass" }), h("dd", { class: "num", text: c.total_mass_kg != null ? Number(c.total_mass_kg).toFixed(2) + " kg" : "?" }),
           h("dt", { text: "Isaac Sim" }), h("dd", { text: r.isaac_runtime_tested ? "loaded and run" : "not run yet" }),
@@ -604,7 +605,7 @@
           (m.sim || {}).stale ? h("div", {}, A.staleChip(m.sim, m.id)) : null)))));
       const idle = mods().filter((m) => m.sim.status === "idle" || !m.sim.status);
       const alldone = mods().length && mods().every((m) => m.sim.status === "done");
-      list.appendChild(h("footer", {}, idle.length > 1 ? h("button", { text: "Convert all", disabled: A.busy(), onclick: () => A.run("sim") }) : null,
+      list.appendChild(h("footer", {}, idle.length ? h("button", { text: "Convert all", disabled: A.busy(), onclick: () => A.run("sim") }) : null,
         alldone ? h("button", { class: "primary", text: "To the system", onclick: () => A.go("system") }) : null));
 
       const m = A.moduleOf(active);
@@ -687,6 +688,11 @@
         const body = h("div", { class: "body" }, A.verdictNote(sim.verdict), explain(m, true), failing());
         side.appendChild(body);
         summary(body, sim, m);
+        if (st === "idle" && sim.kinematics) {
+          const box = h("textarea", { rows: 3, placeholder: "Answer the agent of this model" });
+          side.appendChild(h("footer", {}, box, h("button", { class: "primary", text: "Send", disabled: A.busy(),
+            onclick: () => { if (box.value.trim()) A.run("sim", m.id, ["--reply", box.value.trim()]); } })));
+        }
       }
     }
     const cs = A.stage("concept");

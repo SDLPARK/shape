@@ -8,8 +8,7 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parent
 FILE = TOOL / "paths.json"
 KEYS = ("code", "code_measure", "python", "agent_env", "agent_env_codex", "claude_bin", "claude_version", "codex_dir",
-        "codex_version", "isaac_runner", "forbidden_places", "forbidden_words", "parallel")
-GONE = ("solidedge_mcp", "cad_in_stage3")
+        "codex_version", "isaac_runner", "ffmpeg", "forbidden_places", "forbidden_words", "parallel")
 
 
 def read(file: Path = FILE) -> dict:
@@ -19,10 +18,10 @@ def read(file: Path = FILE) -> dict:
         return {}
     except json.JSONDecodeError as e:
         raise SystemExit(f"{file}: JSON error at line {e.lineno} column {e.colno}: {e.msg}") from None
-    unknown = sorted(set(raw) - set(KEYS) - set(GONE)) if isinstance(raw, dict) else ["(not an object)"]
+    unknown = sorted(set(raw) - set(KEYS)) if isinstance(raw, dict) else ["(not an object)"]
     if unknown:
         raise SystemExit(f"{file}: unknown keys {unknown}; the keys are {', '.join(KEYS)}")
-    return {k: v for k, v in raw.items() if v is not None and k not in GONE}
+    return {k: v for k, v in raw.items() if v is not None}
 
 
 def folder(value) -> Path:
@@ -53,6 +52,7 @@ def load(file: Path = FILE) -> dict:
         "codex_version": raw.get("codex_version"),
         "parallel": max(1, int(raw.get("parallel") or 4)),
         "isaac_runner": [str(x) for x in raw["isaac_runner"]] if raw.get("isaac_runner") else None,
+        "ffmpeg": folder(raw["ffmpeg"]) if raw.get("ffmpeg") else (Path(shutil.which("ffmpeg")) if shutil.which("ffmpeg") else None),
         "forbidden_places": [folder(p) for p in raw.get("forbidden_places") or []],
         "forbidden_words": [str(w) for w in raw.get("forbidden_words") or []],
     }

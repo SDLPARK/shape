@@ -355,7 +355,11 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `grip` (`transfer` and `present` by an arm): `top` (the gripper comes straight down over the item; the default)
    or `side` (the gripper lies level and holds the item from the side, its body beside the item). An arm cannot
    pour from an item it holds from the top: its gripper is in front of the mouth. A pour by an arm needs `side`,
-   and a seat with free room beside the item where the gripper's body can be.
+   and a seat with free room beside the item where the gripper's body can be. A tool that has them offers two more
+   (the robot's record says so): `suction` (the tool's vacuum cup on the middle of the item's top; the gripper stays
+   as it is) and `rods` (the item held from above between the tips of the tool's two finger rods, which lie beside
+   the tool's axis, so that the gripper's body stays outside a frame the item goes into; the rods close with the
+   fingers). Use `rods` where the device's own program holds the part that way.
    A part that covers, clamps or blocks a seat another module serves (a lid, a door, a clamp, a hood) moves only in an
    operation of its own module. Write the whole order as operations: the `act` that opens it (with its motion), the
    `transfer` of the arm, the `act` that closes it, the work, the `act` that opens it again, the `transfer` that takes
@@ -467,6 +471,27 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    quality its paper reports. The concept is a proposal the later stages and the real experiment test. What the
    project can show is that the design agrees with the request as written (each requirement against its `accept`,
    in the way `verify` names); whether it serves what the person wants in the laboratory is theirs to judge.
+
+## A plan of an existing device (goal twin)
+
+When the device exists and its CAD is given, stage 1 plans instead of designing: the same `design.json`, with these
+differences. `plan` is written: `{"of": "existing", "sources": ["cad", "video", "description", "photos"] (those given),
+"assumptions": ["<a value no evidence gives, and what was taken>"], "open": ["<what stays unknown>"]}`. The modules are
+those of the project with their ids and names as given, `kind` `"existing"`, `size_m` and `place` from the box of
+their CAD; `requirements`, `functions`, `combinations`, `selection`, `method`, `equipment`, `components` and `requires`
+are left out (the checker asks for none of them), `requirements` stays empty unless the description states one.
+Every operation carries `basis` and `evidence`: a list of `{"kind": "video", "t_s": 12.5 | [75, 77]}`,
+`{"kind": "description", "text": "<the sentence>", "ref": "<its source>"}`, `{"kind": "photo", "file": "..."}`,
+`{"kind": "cad", "file": "..."}` or `{"kind": "assumption", "text": "<what was taken and why>"}`. A module whose model
+exists carries `steps`, the motion sequence stage 3 plays, one row per move: `{"joint": "<a moving joint of the model>",
+"to": <target in the joint's unit>, "start_s": 0.0 | "after": <index of an earlier step>, "wait_s": 0.5, "speed": null,
+"operation": "O01", "wave": {"amplitude", "frequency_hz", "seconds"} (a swing), "basis": B, "evidence": [...], "note": "..."}`
+(`start_s` or `after`, not both; `to` within the limits of the joint). The plan never sets `status` to `"questions"`:
+what it would ask is written in `plan.open`, the value taken for now in `plan.assumptions`, and the row that rests on it
+has an `assumption` as its evidence and `basis` `open`. The checker reports an operation without evidence as a failure,
+one that rests on an assumption alone as `unknown`, a step whose joint the model does not have or whose target leaves
+the limits as a failure, and does not compare the footprints of the modules with each other (they stand where the CAD
+has them).
 7. When the budget, the space or the power is so far short that no design of this kind can meet the `must`
    requirements (the cheapest device the workflow cannot do without costs more than the whole budget, the equipment
    cannot stand in the space, one device alone draws more than the supply), do not design: set `status` to

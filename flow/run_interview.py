@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 TOOL = Path(__file__).resolve().parent
@@ -61,8 +61,7 @@ TEXT_FILE = "description.txt"
 ON_BEHALF = "claude_on_behalf_of_user (test setup: the user looked at the photos and approved)"
 
 
-def now() -> str:
-    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+now = ASK.now
 
 
 def sha256(p: Path) -> str:
@@ -74,12 +73,24 @@ def sha256(p: Path) -> str:
 
 
 def read_json(p: Path):
+    for _ in range(100):
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except PermissionError:
+            time.sleep(0.05)
     return json.loads(p.read_text(encoding="utf-8"))
 
 
 def write_json(p: Path, data) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_bytes(json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8"))
+    tmp = p.with_name(f".{p.name}.{os.getpid()}.tmp")
+    tmp.write_bytes(json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8"))
+    for _ in range(100):
+        try:
+            return os.replace(tmp, p)
+        except PermissionError:
+            time.sleep(0.05)
+    os.replace(tmp, p)
 
 
 def free_gb() -> float:
@@ -294,10 +305,6 @@ def move_aside(src: Path, dst: Path) -> None:
 
 def ready_dirs(md: Path) -> list[str]:
     return [t for t in SEQ if (md / f"round{t}" / "READY").exists()]
-
-
-def state(md: Path) -> str:
-    return AF.state(md)
 
 
 STATE_TEXT = {"new": "not started", "build": "before final build", "done": "done", "failed0": "round 0 failed (--retry)",
@@ -561,6 +568,15 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
                   "no_turn_errors": not cx["errors"]}
     pa = audit_stream(stream, md)
     hits = [f for f in pa["flagged"] if f["outcome"] == "reached"] + pa["results_showing_reference"]
+    freed = None
+    if pa["contaminated"]:
+        import review as REV
+        ok, freed = REV.isolation(md, tg, hits[:20], lambda m: log(m))
+        if ok:
+            write_json(L / f"CONTAMINATION_RELEASED_{tg}.json", {"round": rnd, "tag": tg, "time": now(), "reached": hits[:20], "review": freed})
+            pa["contaminated"], pa["released_by_review"] = False, freed
+        else:
+            freed = None
     if pa["contaminated"]:
         write_json(L / "CONTAMINATED.json", {"round": rnd, "tag": tg, "time": now(), "reached": hits[:20],
                                               "note": "the session reached material outside its folder; start over with --restart"})
@@ -593,7 +609,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
             for u in re.findall(r"fetch\.py[\"']?\s+[\"']?(https?://[^\s\"']+)", str(x["input"].get("command") or ""))]
     if web:
         write_json(L / f"{tg}_web.json", web)
-    meta.update(checks=checks, audit_hits=hits[:20], usage_limit=limit, isolation=isolation, web_calls=len(web),
+    meta.update(checks=checks, audit_hits=hits[:20], usage_limit=limit, isolation=isolation, web_calls=len(web), isolation_review=freed,
                 path_audit={k: pa[k] for k in ("tool_calls", "attempts_blocked", "reached", "contaminated")} | {"flagged": pa["flagged"][:30]}, process_kill=kill_audit(events, f"{md.parent.name}/{md.name}", str(md)),
                 tool_calls=dict(tools), memory=None, result=result,
                 problems=[k for k, v in checks.items() if not v] + (["no_init"] if not init and harness == "claude" else []) +
@@ -613,6 +629,8 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     log(f"Session ended: {tg}, {meta['wall_sec'] / 60:.1f} min, exit code {p.returncode}, {cost}"
         + (f", problems {meta['problems']}" if meta["problems"] else "")
         + (f", path audit: {pa['attempts_blocked']} attempts outside the work folder blocked" if pa["attempts_blocked"] else ""))
+    if freed:
+        log(f"The path audit flagged material outside the work folder; the review agent found none of it a real reach ({freed}): the session counts.")
     if pa["contaminated"]:
         log("Warning: this session touched material outside the work folder (contaminated). This model goes no further. "
             "Read logs\\CONTAMINATED.json and start again with --restart.")
@@ -1107,7 +1125,7 @@ def model_order(mid: str) -> list[str]:
 def order_blockers(mdir: Path, model: str) -> list[str]:
     order = model_order(module_id(mdir))
     before = order[:order.index(model)] if model in order else []
-    return [m for m in before if not ((mdir / m).exists() and state(mdir / m) == "done")]
+    return [m for m in before if not ((mdir / m).exists() and AF.state(mdir / m) == "done")]
 
 
 def status(root: Path) -> None:
@@ -1121,7 +1139,7 @@ def status(root: Path) -> None:
                 cells.append("not started")
                 states[model] = "new"
                 continue
-            st = states[model] = state(md)
+            st = states[model] = AF.state(md)
             txt = state_text(st)
             if st.startswith("answer"):
                 k = st[6:]
@@ -1267,7 +1285,7 @@ def _main() -> int:
     if a.prepare:
         if a.out_of_order:
             raise SystemExit("--prepare is not used together with --out-of-order.")
-        st_p = "new" if a.restart or not md.exists() else state(md)
+        st_p = "new" if a.restart or not md.exists() else AF.state(md)
         if st_p not in ("new", "failed0", "prep1", "failedprep1", "open2") \
                 and not st_p.startswith(("compressx", "failedcompressx", "offerx", "openx")):
             print(f"{mdir.name} / {a.model}: not prepared (state {state_text(st_p)}).")
@@ -1275,7 +1293,7 @@ def _main() -> int:
         if st_p.startswith("failed") and not a.retry:
             print(f"{mdir.name} / {a.model}: {state_text(st_p)}. To prepare it again use --prepare --retry.")
             return 1
-    if (not md.exists() or state(md) == "new" or a.restart) and not a.prepare and (blockers := order_blockers(mdir, a.model)):
+    if (not md.exists() or AF.state(md) == "new" or a.restart) and not a.prepare and (blockers := order_blockers(mdir, a.model)):
         order = model_order(module_id(mdir))
         if not a.out_of_order:
             raise SystemExit(f"The model order of {mdir.name} is {' → '.join(order)}. Models to finish first: {', '.join(blockers)}.\n"
@@ -1289,7 +1307,7 @@ def _main() -> int:
     interactive = console(sys.stdin) or bool(sys.stdin and a.test_tty and a.test_model_id)
     lock = RunLock(f"{mdir.name} {a.model}", lane(a.lane))
     who = f"{mdir.name} / {a.model}"
-    st0 = state(md) if md.exists() else "new"
+    st0 = AF.state(md) if md.exists() else "new"
     if st0.startswith("answer") and not (a.restart or a.retry) and interactive:
         k = st0[6:]
         empty, err = blanks(md / f"round{k}" / "kinematics.json")

@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S;
+  const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S;
   const LINK = { linked: ["Linked", "every thing its modules need for it is carried by parts of their CAD"],
     partly_linked: ["Partly linked", "some of what its modules need for it is carried by parts of their CAD, some is not yet"],
     not_linked: ["Not linked", "no part of a CAD names it, or the CAD is not made yet"],

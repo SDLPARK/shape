@@ -1297,8 +1297,90 @@ def geometry_check(md: Path) -> None:
                        env=RI.clean_env(), capture_output=True, timeout=1200, stdin=subprocess.DEVNULL)
         text = md.parent / "text" / RI.TEXT_FILE
         RI.write_json(md / "work" / "cad_check_for.json", {"description": RI.sha256(text)[:12] if text.is_file() else None, "time": RI.now()})
+        cad_review(md, out)
     except (OSError, subprocess.TimeoutExpired) as e:
         RI.write_json(out, {"reads": None, "problems": [f"the check did not finish: {e}"]})
+
+
+def release_contamination(md: Path, log) -> bool:
+    import review as REV
+    f = md / "logs" / "CONTAMINATED.json"
+    try:
+        c = RI.read_json(f)
+    except (OSError, ValueError):
+        return False
+    tag = c.get("tag") or "session"
+    ok, rec = REV.isolation(md, tag, c.get("reached") or [], lambda m: log(m))
+    if not ok:
+        return False
+    RI.write_json(md / "logs" / f"CONTAMINATION_RELEASED_{tag}.json", {**c, "review": rec, "released": RI.now()})
+    run = md / "logs" / f"{tag}_run.json"
+    if run.is_file():
+        r = RI.read_json(run)
+        r["problems"] = [x for x in r.get("problems") or [] if x != "contaminated_outside_paths"]
+        r["isolation_review"] = rec
+        RI.write_json(run, r)
+    f.unlink()
+    log(f"The contamination flag of {tag} was released by the review agent ({rec}): the model goes on.")
+    return True
+
+
+def cad_review(md: Path, out: Path) -> list[str]:
+    import review as REV
+    try:
+        found = RI.read_json(out)
+    except (OSError, ValueError):
+        return []
+    probs = [x for x in found.get("problems") or [] if isinstance(x, str)]
+    if not probs or probs[0].startswith("the check did not finish"):
+        return []
+    project, scope = md.parents[2], RI.module_id(md.parent)
+    failed = [{"id": f"P{i + 1}", "rule": "geometry check of the CAD", "reason": x} for i, x in enumerate(probs)]
+    rel = [q.relative_to(project).as_posix() for q in (out, md / "work" / "trace.json", md.parent / "text" / RI.TEXT_FILE) if q.is_file()]
+    v = REV.review(project, "cad", scope, md.name, failed, rel, print)
+    freed = {c["id"] for c in failed if (v.get(c["id"]) or {}).get("verdict") == "not_a_violation"}
+    if freed:
+        record = REV.record_of(project, "cad", scope, md.name, failed)
+        found["released"] = [*(found.get("released") or []), *({"problem": c["reason"], "by": "review agent", "reason": v[c["id"]]["reason"], "record": record}
+                                                                for c in failed if c["id"] in freed)]
+        found["problems"] = [c["reason"] for c in failed if c["id"] not in freed] + [x for x in found.get("problems") or [] if not isinstance(x, str)]
+        keys, moved = problem_keys(), []
+        for c in failed:
+            key = keys.get(c["reason"].partition(" ")[2]) if c["id"] in freed else None
+            if key and isinstance(found.get(key), list) and found[key]:
+                found.setdefault("released_lists", {})[key], found[key] = found[key], []
+                moved.append(key)
+        try:
+            t = RI.read_json(md / "work" / "trace.json") if moved else None
+            if isinstance(t, dict) and t.get("schema") != "cadtwin.trace.v1" and "criteria" in found:
+                found["criteria"], found["detail_scope"] = check_cad_module().review(found, t)
+        except (OSError, ValueError, AttributeError):
+            pass
+        RI.write_json(out, found)
+    return sorted(freed)
+
+
+def check_cad_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("check_cad", CHECK_CAD)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def problem_keys() -> dict:
+    import ast
+    try:
+        tree = ast.parse(CHECK_CAD.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError):
+        return {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.For) and isinstance(node.target, ast.Tuple) and [getattr(e, "id", None) for e in node.target.elts] == ["key", "text"]:
+            try:
+                return {text: key for key, text in ast.literal_eval(node.iter)}
+            except (ValueError, TypeError):
+                continue
+    return {}
 
 
 PARTS = "parts_data.js"
@@ -2301,6 +2383,9 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
             print(f"{md}: {TEXT['old']}.")
             return 1
         if st == "contaminated":
+            if release_contamination(md, log):
+                seen = None
+                continue
             print(f"Contaminated: {md / 'logs' / 'CONTAMINATED.json'}. Start again with --restart.")
             return 1
         if st == "done":

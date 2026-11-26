@@ -264,8 +264,13 @@
       box,
       h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() }),
         h("button", { text: t.kind === "proceed" ? "Ask for the change" : "Send", disabled: busy(), onclick: send }),
+        t.kind === "proceed" && key === "concept" && reopened() ? h("button", { text: "Accept, keep the CADs", disabled: busy(),
+          title: "A module whose description changed keeps its CAD (the change does not touch what is drawn); its CAD is checked against the new concept",
+          onclick: () => run(key, null, ["--proceed", "--keep", modules().filter((m) => m.cad).map((m) => m.id).join(",")]) }) : null,
         t.kind === "proceed" ? h("button", { class: "primary", text: "Accept", disabled: busy(),
-          onclick: () => run(key, t.module || moduleId, ["--proceed"]) }) : null));
+          onclick: () => run(key, t.module || moduleId, ["--proceed"]) }) : null,
+        t.kind === "review" && !t.request ? h("button", { class: "primary", text: "Accept as it is", disabled: busy(), title: "You looked at it again and accept it; no step runs",
+          onclick: () => run(key, t.module || moduleId, ["--confirm"]) }) : null));
   }
   function changeConcept(start, title) {
     const dialog = $("dialog"), box = h("textarea", { rows: 4, placeholder: "What should change", value: typeof start === "string" ? start : "" });
@@ -697,7 +702,7 @@
     const st = stage("concept");
     let D = null, robots = {}, pdfs = [], tab = S.query.tab || "modules", zoom = S.query.near === "1", hidden = {};
     let picked = { module: S.module, requirement: S.query.req || null, check: S.query.check || null };
-    const Q = window.SDLFORMA_UI.reqs, reqs = Q.pane({ mode: "plan", edit: true, picked: picked.requirement,
+    const Q = window.SHAPE_UI.reqs, reqs = Q.pane({ mode: "plan", edit: true, picked: picked.requirement,
       onPick: (r) => { if ((picked.requirement || null) !== (r ? r.id : null) || picked.module) pick({ requirement: r ? r.id : null }); },
       toModule: (q) => { S.query = q.id ? { tab: "requirements", req: q.id } : {}; go("cad", q.module, true); } });
     if (!st.design) {
@@ -749,7 +754,7 @@
       return h("button", { class: "chip id", type: "button", text: id, title: e ? e.title : "not in the list of sources",
         onclick: (ev) => { ev.stopPropagation(); tab = "evidence"; pick({ module: picked.module, evidence: id }); } });
     };
-    const options = window.SDLFORMA_UI.options.pane({ cand: S.query.cand, combo: S.query.combo, cite: (id) => cite(id),
+    const options = window.SHAPE_UI.options.pane({ cand: S.query.cand, combo: S.query.combo, cite: (id) => cite(id),
       toRequirement: (id) => { tab = "requirements"; pick({ requirement: id }); },
       onPick: (ids) => { picked = { module: null, requirement: null, modules: ids && ids.length ? ids : null }; S.module = null; zoom = false; replan(); } });
     function replan() {
@@ -1083,7 +1088,7 @@
     const backBox = h("div", { hidden: true });
     const judge = () => { options.set(D); if (tab === "options") options.reveal(); return Q.load(D).then((m) => {
       reqs.set(m);
-      const back = window.SDLFORMA_UI.problems.hint(m.problems, "concept");
+      const back = window.SHAPE_UI.problems.hint(m.problems, "concept");
       backBox.textContent = "";
       backBox.hidden = !back;
       if (back) backBox.appendChild(back);
@@ -1096,7 +1101,7 @@
     return { update: () => readJson(st.design).then((d) => { D = d; draw(); return judge(); }).catch(() => {}) };
   };
 
-  window.SDLFORMA_UI = Object.assign(window.SDLFORMA_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
+  window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, behind: behind, staleChip: staleChip, KINDS: KINDS,
     join: join, span: span, money: money, notify: notify, unverified: unverified, verdictNote: verdictNote, decisions: decisions, standIns: standIns, standChip: standChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,

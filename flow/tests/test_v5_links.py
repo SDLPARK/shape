@@ -1,3 +1,9 @@
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
+"""The links of a requirement through the stages and the way back from a problem, without agents: links.json (function,
+structure, behaviour, with ids and what each element does) and the problems of system/verification.json, each followed
+back to its design elements, the stage that owns the cause and the fix recommended for that stage. Temporary folders only.
+
+    python -I flow/tests/test_v5_links.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import copy
 import json
 import sys
@@ -294,13 +300,16 @@ RI.write_json(W / "trace.json", T)
 RI.write_json(p / "system" / "isaac" / "job" / "job.json", {"of": {"system": "v1"}, "entries": [{"name": "system"}]})
 RI.write_json(p / "system" / "isaac" / "results" / "motion_report.json", {"status": "complete", "of": {"system": "v1"}, "entries": {"system": {
     "status": "complete", "windows": [[0.0, 10.0], [100.0, 120.0]], "transfer": {"holds": [
-        {"item": "I01.1", "link": "jaw", "t1": 4.0, "gripped": True, "set_down_ok": False, "result": "not set down", "why": "8 mm from its place"},
-        {"item": "I01.2", "link": "jaw", "t1": 14.0, "gripped": False, "result": "not carried", "why": "left behind"}]},
-    "carries": {"attach": [{"item": "I01.1", "to": "jaw", "t0": 12.5, "result": "lost", "why": "far"}],
-                "expect": [{"row": 2, "item": "I01.1", "t": 30.0, "ok": False, "error_mm": 9, "tilt_deg": 1}]}}}})
-cut = {x["what"].split(": ", 1)[1][:14]: (x["t"], x.get("at")) for x in SY.report(p, "v1")["failed"]}
-check("isaac: a run of windows cut out of the plan says its times as times of the plan, so that a row of the batch is found by them",
-      cut == {"I01.1 held by ": (4.0, "set_down"), "I01.2 held by ": (104.0, "grip"), "I01.1 goes wit": (102.5, None), "row 2: I01.1 a": (120.0, None)}, cut)
+        {"item": "I01.1", "link": "jaw", "t0": 2.0, "t1": 4.0, "gripped": True, "set_down_ok": None, "result": "not set down in its place", "ok": None, "event": True, "why": "8 mm from its place"},
+        {"item": "I01.2", "link": "jaw", "t0": 12.0, "t1": 14.0, "gripped": False, "result": "not gripped", "ok": None, "event": True, "why": "left behind"}]},
+    "carries": {"attach": [{"item": "I01.1", "to": "jaw", "t0": 12.5, "result": "no such body", "ok": False, "why": "the run has no such item or body"}],
+                "expect": [{"row": 2, "item": "I01.1", "t": 30.0, "ok": None, "event": True, "error_mm": 9, "tilt_deg": 1}]}}}})
+rep5 = SY.report(p, "v1")
+cut = {x["what"].split(": ", 1)[1][:14]: (x["t"], x.get("at")) for x in rep5["failed"]}
+check("isaac: a run of windows cut out of the plan says its times as times of the plan, so that a row of the batch is found by them; the events (with the "
+      "review off) and the failure of the run are both in `failed`, the events also under `events`",
+      cut == {"I01.1 held by ": (4.0, "set_down"), "I01.2 held by ": (104.0, "grip"), "I01.1 goes wit": (102.5, None), "row 2: I01.1 a": (120.0, None)}
+      and rep5["counts"]["events"] == 3 and rep5["counts"]["hard_failures"] == 1 and rep5["counts"]["failed"] == 4, (cut, rep5["counts"]))
 rows8 = [{"n": 6, "start_s": 70.0, "seconds": 2.0}, {"n": 7, "start_s": 72.0, "seconds": 5.0}, {"n": 8, "start_s": 77.0, "seconds": 5.0}]
 downs = SY.set_downs([{"row": 6, "item": "I01.1", "by": {"module": "M01"}, "t0": 71.0, "t1": 78.0, "pose": [[1]]},
                       {"row": 7, "item": "I01.2", "by": {"module": "M01"}, "t0": 72.5, "t1": 77.0, "pose": [[2]]},

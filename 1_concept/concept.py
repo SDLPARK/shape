@@ -78,7 +78,7 @@ KINDS = ("new", "existing", "manual")
 MOTIONS = ("prismatic", "revolute", "continuous", "orbit", "other")
 OPS = ("transfer", "present", "act")
 PERS = ("sample", "batch")
-GRIPS = ("top", "side")
+GRIPS = ("top", "side", "suction", "rods")
 TEXT_FIELDS = ("purpose", "principle", "input_state", "output_state")
 LIST_FIELDS = ("components", "sequence", "requires")
 SHAPES = {"cylinder": 2, "box": 3}
@@ -89,6 +89,8 @@ WIRES = ("power", "signal", "air", "vacuum", "liquid", "dust")
 READS = ("abstract", "full text", "page")
 PASSING_MM = 2.0
 PLACING_MM = 1.0
+EVIDENCE = ("video", "description", "photo", "cad", "assumption")
+SOURCES = ("cad", "video", "description", "photos")
 
 
 def read(path) -> dict:
@@ -216,6 +218,69 @@ def room_text(r: dict) -> str:
             f"(the fingers), and {b[0]:g} x {b[1]:g} mm from {b[2]:g} mm to {b[3]:g} mm above the item's top (the linkage and the body)")
 
 
+def twin(d: dict) -> bool:
+    return isinstance(d.get("plan"), dict)
+
+
+def evidence_text(e: dict) -> str:
+    k, t = e.get("kind"), e.get("t_s")
+    if k == "video":
+        when = f"{t[0]:g}-{t[1]:g}" if isinstance(t, list) else f"{t:g}" if num(t) else "?"
+        return f"video {when} s" + (f" ({e['note']})" if e.get("note") else "")
+    if k in ("description", "assumption"):
+        return ("assumed: " if k == "assumption" else "description: ") + f"\"{str(e.get('text') or '').strip()}\"" + (f" ({e['ref']})" if e.get("ref") else "")
+    return f"{k} {e.get('file') or ''}".strip() + (f" ({e['note']})" if e.get("note") else "")
+
+
+def evidence_errors(rows, where: str) -> list[str]:
+    if not isinstance(rows, list) or not all(isinstance(e, dict) for e in rows):
+        return [f"{where}: evidence is a list of {{kind, t_s | text | file, ref, note}}"]
+    err = []
+    for e in rows:
+        k, t = e.get("kind"), e.get("t_s")
+        if k not in EVIDENCE:
+            err.append(f"{where}: evidence kind must be one of {EVIDENCE}")
+        elif k == "video" and not (num(t) or (isinstance(t, list) and len(t) == 2 and all(num(v) for v in t))):
+            err.append(f"{where}: a video evidence needs t_s (a second of the video, or [from, to])")
+        elif k in ("description", "assumption") and not str(e.get("text") or "").strip():
+            err.append(f"{where}: a {k} evidence needs text (the sentence)")
+        elif k in ("photo", "cad") and not str(e.get("file") or "").strip():
+            err.append(f"{where}: a {k} evidence needs file")
+    return err
+
+
+def plan_errors(d: dict) -> list[str]:
+    err, p = [], d.get("plan")
+    if p is not None and not (isinstance(p, dict) and p.get("of") == "existing" and isinstance(p.get("sources"), list) and p["sources"]
+                              and set(p["sources"]) <= set(SOURCES) and all(isinstance(p.get(k) or [], list) for k in ("assumptions", "open"))):
+        err.append(f"plan needs of \"existing\", sources (a list out of {SOURCES}) and the lists assumptions and open")
+        d["plan"] = None
+    oid = {o.get("id") for o in d.get("operations") or [] if isinstance(o, dict)}
+    for o in d.get("operations") or []:
+        if isinstance(o, dict) and o.get("evidence") is not None:
+            err += evidence_errors(o["evidence"], f"operation {o.get('id')}")
+    for m in d.get("modules") or []:
+        steps = m.get("steps")
+        if steps is None:
+            continue
+        if not isinstance(steps, list) or not all(isinstance(s, dict) for s in steps):
+            err.append(f"module {m.get('id')}: steps is a list of {{joint, to, start_s | after, wait_s, speed, operation, wave, basis, evidence}}")
+            m["steps"] = []
+            continue
+        for k, s in enumerate(steps):
+            w = s.get("wave")
+            if (not str(s.get("joint") or "").strip() or not num(s.get("to")) or (s.get("start_s") is None) == (s.get("after") is None)
+                    or (s.get("after") is not None and not (isinstance(s["after"], int) and not isinstance(s["after"], bool) and 0 <= s["after"] < k))
+                    or any(s.get(x) is not None and not (num(s[x]) and s[x] >= 0) for x in ("start_s", "wait_s", "speed"))
+                    or s.get("operation") not in oid or s.get("basis") not in (None, *BASES)
+                    or (w is not None and not (isinstance(w, dict) and all(num(w.get(x)) and w[x] > 0 for x in ("amplitude", "frequency_hz", "seconds"))))):
+                err.append(f"module {m.get('id')} step {k}: needs joint, to (a number), start_s or after (the index of an earlier step) and operation (an id "
+                           f"of operations); wait_s and speed are numbers of 0 or more, basis one of {BASES}, wave {{amplitude, frequency_hz, seconds}}")
+            if s.get("evidence") is not None:
+                err += evidence_errors(s["evidence"], f"module {m.get('id')} step {k}")
+    return err
+
+
 def format_errors(d: dict) -> list[str]:
     err = []
     if d.get("schema") not in SCHEMAS:
@@ -236,6 +301,10 @@ def format_errors(d: dict) -> list[str]:
         if not (isinstance(x.get("id"), str) and x.get("shape") in SHAPES and isinstance(s, list) and len(s) == SHAPES[x["shape"]]
                 and all(num(v) and v > 0 for v in s)):
             err.append(f"item {x.get('id')}: needs id, shape and size_mm (cylinder: [diameter, height]; box: [width, depth, height])")
+        h = x.get("hollow")
+        if h is not None and not (x.get("shape") == "cylinder" and isinstance(h, dict) and all(num(h.get(k)) and h[k] > 0 for k in ("wall_mm", "floor_mm"))
+                                  and 2 * h["wall_mm"] < x["size_mm"][0] and h["floor_mm"] < x["size_mm"][1]):
+            err.append(f"item {x.get('id')}: hollow ({{wall_mm, floor_mm}}, a cylinder open at its top: a cup) needs a cylinder, a wall and a floor thinner than the item")
         if x.get("grip_below_top_mm") is not None and not (num(x["grip_below_top_mm"]) and x["grip_below_top_mm"] > 0):
             err.append(f"item {x.get('id')}: grip_below_top_mm must be a positive number")
         for t in x.get("seats") or []:
@@ -459,7 +528,7 @@ def format_errors(d: dict) -> list[str]:
         for name in (o.get("motions") or []) if who in names else []:
             if name not in names[who]:
                 err.append(f"operation {i}: {who} has no motion named {name}")
-    err += repeat_errors(d)
+    err += repeat_errors(d) + plan_errors(d)
     cl = d.get("clearances")
     if cl is not None and not (isinstance(cl, dict) and num(cl.get("passing_mm")) and cl["passing_mm"] >= 0 and cl.get("basis") in (*BASES, "default")):
         err.append(f"clearances needs passing_mm (a number of mm, 0 or more) and basis in {BASES}")
@@ -974,10 +1043,15 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
                 out += [{"item": x["id"], "shape": x["shape"], "size_mm": list(x["size_mm"]), "at_mm": p}, *above(i, p)]
         return out
 
+    together = {}
+
     def stacks():
         for i, k in at.items():
             if spots[k]["on"] is None and top(i) > tall.get(k, (item_box(items[i.split(".")[0]])[2] + 1e-9,))[0]:
                 tall[k] = (top(i), above(i))
+        filled = set(at.values())
+        for k in filled:
+            together.setdefault(k, set()).update(filled - {k})
 
     def play(w, o, k):
         kind, what, why = o["kind"], o.get("item"), []
@@ -1069,7 +1143,8 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
     end = ends(b, at, spots)
     return {"samples": count, "instances": start, "rows": rows, "end": end, "problems": problems, "geo": geo,
             "seats": {key: {**{x: v for x, v in t.items() if x != "holds"},
-                            **({"stack_mm": round(tall[key][0] * 1000, 3), "riders": tall[key][1]} if key in tall else {})}
+                            **({"stack_mm": round(tall[key][0] * 1000, 3), "riders": tall[key][1]} if key in tall else {}),
+                            "together": sorted(together.get(key, ()))}
                       for key, t in spots.items()},
             "loops": [{**{x: r.get(x) for x in ("id", "operations", "until", "decided_by", "max")}, "expect": r.get("expect") or 1,
                        **state.get(r["id"], {"played": 0, "met": None})} for r in reps],
@@ -1173,6 +1248,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         return d
     mods = {m["id"]: m for m in d["modules"]}
     reqs = d["requirements"]
+    tw = twin(d)
 
     def group(g):
         return [r for r in reqs if r["group"] == g]
@@ -1217,14 +1293,14 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                 None, (u.get("modules") or [None])[0])
         for i in u.get("requirements") or [None]:
             add("unknown", ("rests on the open value " if i else "open value ") + words, i, None if i else (u.get("modules") or [None])[0])
-    M = morph(d, folder) if v5 else None
+    M = morph(d, folder) if v5 and not tw else None
     d.pop("morph", None)
     if M:
         for status, reason, r, m in M.pop("findings"):
             add(status, reason, r, m, kind="selection")
         M.pop("todo")
         d["morph"] = M
-    elif v5:
+    elif v5 and not tw:
         add("unknown", "no chart of functions and candidates (functions): how the ways of doing the tasks were found, combined and chosen cannot "
             "be followed", kind="selection")
     ways = {c["id"]: (f, c) for f in d.get("functions") or [] for c in f["candidates"]} if M else {}
@@ -1232,7 +1308,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     if not steps:
         add("fail", "the workflow has no steps")
     pairs = {(k["from"], k["to"]) for k in d["links"]}
-    for a, b in zip(steps, steps[1:], strict=False):
+    for a, b in zip(steps, steps[1:], strict=False) if not tw else []:
         if a["module"] != b["module"] and (a["module"], b["module"]) not in pairs:
             add("fail", f"step {a.get('n')} ({a['module']}) is followed by step {b.get('n')} ({b['module']}) but no link "
                         "hands the item over", b.get("requirement"))
@@ -1272,7 +1348,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             if isinstance(b, dict) and b.get("outline_m") and overlap(fp, [tuple(p) for p in b["outline_m"]]):
                 results.append(("fail", f"{m['id']} stands on a blocked area ({b.get('note') or 'blocked'})"))
     ids = sorted(placed)
-    for i, a in enumerate(ids):
+    for i, a in enumerate(ids) if not tw else []:
         for b in ids[i + 1:]:
             if overlap(placed[a], placed[b]):
                 results.append(("fail", f"the footprints of {a} and {b} overlap"))
@@ -1280,14 +1356,15 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         results.append(("unknown", "the space has no outline_m"))
     state = worst([s for s, _ in results] or ["pass"])
     why = ("; ".join(t for s, t in results if s != "pass") or
-           f"{len(placed)} footprints lie inside the outline, do not overlap and stay under the height limit") \
+           f"{len(placed)} footprints lie inside the outline{', do not overlap' if not tw else ''} and stay under the height limit") \
+        + ("; the footprints come from the CADs of the existing device and are not compared with each other" if tw else "") \
         + (f"; {', '.join(away)} stand{'s' if len(away) == 1 else ''} outside the space and {'is' if len(away) == 1 else 'are'} not checked here" if away else "")
     for r in group("space") or [{"id": None}]:
         add(state, why, r["id"], kind="geometry", test="space")
     items, spots = {x["id"]: x for x in d.get("items") or []}, seats(d)
     bad = [f"no seat holds {i}" for i in items if not any(s["item"] == i for s in spots.values())]
     for key, s in spots.items():
-        if s["on"] is not None:
+        if s["on"] is not None or tw:
             continue
         w, dp, h = item_box(items[s["item"]])
         high = (P["seats"][key].get("stack_mm") or 0) / 1000
@@ -1300,7 +1377,8 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     if items or spots:
         add("fail" if bad else "pass", "; ".join(bad) if bad else
             f"{sum(t['on'] is None for t in spots.values())} seats in the modules and {sum(t['on'] is not None for t in spots.values())} on items, "
-            f"for {len(items)} kinds of item; every seat of a module lies inside its envelope with the whole item", kind="geometry")
+            f"for {len(items)} kinds of item; " + ("the seats are measured on the CADs of the existing device and not compared with the envelopes" if tw else
+                                                   "every seat of a module lies inside its envelope with the whole item"), kind="geometry")
     if items or d.get("operations"):
         bare = [str(w.get("n")) for w in steps if mods[w["module"]]["kind"] != "manual" and not any(o.get("step") == w.get("n") for o in d.get("operations") or [])]
         add("fail" if P["problems"] or bare else "pass", "; ".join(P["problems"] + ([f"no operation says what happens in step {', '.join(bare)}"] if bare else []))
@@ -1407,7 +1485,8 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                         mine, other = (w, dp) if axis == "x" else (dp, w)
                         return (along < (zone[0] + mine) / 2 - 0.5 and across < (zone[1] + other) / 2 - 0.5
                                 and o["z"] * 1000 < top + zone[3] and o["z"] * 1000 + h > top + zone[2])
-                    if not any(hit(o, zone) for k2, o in spots.items() if k2 != key and o["on"] is None
+                    seen = P["seats"].get(key, {}).get("together") if P["rows"] else None
+                    if not any(hit(o, zone) for k2, o in spots.items() if k2 != key and o["on"] is None and (seen is None or k2 in seen)
                                and math.dist((o["x"], o["y"]), (s["x"], s["y"])) > 0.001 for zone in (r["fingers"], r["body"])):
                         free.append(axis)
                 rooms[key] = {**r, "arm": m["id"], "closing": free}
@@ -1472,7 +1551,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         else:
             add("pass", f"taken up by {', '.join(m['id'] for m in who)} (stated, not verified)", r["id"])
     for m in d["modules"]:
-        if not m.get("needs_cad"):
+        if not m.get("needs_cad") or tw:
             continue
         gaps = [f for f in TEXT_FIELDS if not str(m.get(f) or "").strip()] + [f for f in LIST_FIELDS if not m.get(f)]
         gaps += ["size_m"] if not m.get("size_m") else []
@@ -1482,7 +1561,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     for m in d["modules"]:
         m["role"] = role(d, m)
         m["static"] = bool(m.get("needs_cad")) and not m.get("motions")
-        if m["role"] != "process" or m["kind"] == "manual":
+        if m["role"] != "process" or m["kind"] == "manual" or tw:
             continue
         me, eq = m.get("method") or {}, m.get("equipment") or {}
         rows = [*(me.get("conditions") or []), *(me.get("quality") or [])]
@@ -1540,7 +1619,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                     bad.append(f"{c.get('name')}{words}")
         moving = {c.get("motion") for c in shown if c.get("motion") and (c.get("end") or c.get("sweep"))}
         loose = [mo.get("name") for mo in m.get("motions") or [] if mo["type"] in ("prismatic", "revolute") and mo.get("name") not in moving]
-        if m.get("needs_cad") and not m.get("asset"):
+        if m.get("needs_cad") and not m.get("asset") and not tw:
             add("fail" if bad else "unknown" if not shown or loose else "pass",
                 "no component is placed: the layout inside the module is not shown" if not shown else
                 f"{len(shown)} placed components" + (f"; out of the envelope: {', '.join(bad)}" if bad else " stay inside the envelope")
@@ -1553,7 +1632,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     powered_new = [m["id"] for m in d["modules"] if m["kind"] == "new" and m["role"] != "utility" and num(m.get("power_w")) and m["power_w"] > 0]
     fed = {w[k]["module"] for w in wires if w["kind"] == "power" for k in ("from", "to")}
     unfed = [i for i in powered_new if i not in fed]
-    if powered_new:
+    if powered_new and not tw:
         add("fail" if spread else "unknown" if not cabinets or unfed else "pass",
             (f"power and control parts stand outside the shared cabinet without a reason: {', '.join(spread)}" if spread else
              "no shared cabinet: no module of role utility holds the power and control parts" if not cabinets else
@@ -1597,6 +1676,13 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         add("pass", f"{len(timed)} of {len(d['operations'])} operations state a time ({', '.join(timed[:8])}{', ...' if len(timed) > 8 else ''}): one normal "
             f"batch states {took(P['rows']):g} s of fixed durations and waits" + (f", {took(full['rows']):g} s with every repeat at its limit" if P["loops"] else "")
             + "; the moves themselves are not timed here", kind="sum")
+    if tw:
+        plan_checks(d, folder, add)
+        if d.get("status") == "questions" and d.get("questions"):
+            d["plan"]["open"] = [*(d["plan"].get("open") or []), *(f"{q.get('id')}: {q.get('text')}" for q in d["questions"])]
+            d["questions"] = []
+            add("unknown", "the plan asked questions; a plan of an existing device does not stop for them: they are kept as open points "
+                "(plan.open), what rests on them is assumed, and the person corrects the model after the simulation")
     d["checks"] = out
     budget = next((r for r in group("budget") if num(r.get("limit"))), {})
     d["totals"] = {"cost": {"low": low, "high": high, "unpriced": unpriced, "limit": budget.get("limit"), "unit": budget.get("unit")},
@@ -1607,6 +1693,59 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         return d
     d["status"] = "complete" if all(c["status"] == "pass" for c in out) else "conditional"
     return d
+
+
+def module_joints(folder) -> dict:
+    try:
+        doc = json.loads((Path(folder) / "reference" / "modules.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return {}
+    return {m["id"]: {j["name"]: j for j in (m.get("model") or {}).get("joints") or [] if j.get("type") not in (None, "fixed") and not j.get("mimic")}
+            for m in doc.get("modules") or [] if isinstance(m, dict) and (m.get("model") or {}).get("joints") is not None}
+
+
+def plan_checks(d: dict, folder, add) -> None:
+    p, ops = d["plan"], d.get("operations") or []
+    add("pass", f"a plan of an existing device from {', '.join(p['sources'])}; {len(p.get('assumptions') or [])} assumptions"
+        + (f", {len(p['open'])} open points" if p.get("open") else "") + "; nothing is designed, the motions reproduce the evidence")
+    kinds = {o["id"]: sorted({e.get("kind") for e in o.get("evidence") or [] if isinstance(e, dict)}) for o in ops}
+    none = [i for i, k in kinds.items() if not k]
+    assumed = [i for i, k in kinds.items() if k == ["assumption"]]
+    count = {k: sum(k in v for v in kinds.values()) for k in EVIDENCE}
+    add("fail" if none else "unknown" if assumed else "pass",
+        f"no evidence for {', '.join(none)}: every operation says what it was planned from (a second of the video, a sentence of the "
+        "description, a photo, the CAD, or an assumption stated as such)" if none else
+        f"{len(assumed)} of {len(ops)} operations rest on an assumption only ({', '.join(assumed[:8])}{', ...' if len(assumed) > 8 else ''}): "
+        "to be confirmed by the person or corrected after the simulation" if assumed else
+        f"{len(ops)} operations with evidence: " + ", ".join(f"{n} from the {k}" if k != "assumption" else f"{n} with an assumption"
+                                                             for k, n in count.items() if n), kind="record")
+    known = module_joints(folder)
+    for m in d["modules"]:
+        own = {o["id"] for o in ops if m["id"] in (o.get("module"), o.get("by"))}
+        acts = [o["id"] for o in ops if o.get("kind") == "act" and o.get("module") == m["id"]]
+        steps = m.get("steps") or []
+        if not steps:
+            if acts and m.get("needs_cad") and m.get("motions"):
+                add("unknown", f"no motion steps are planned for {m['id']}: its model keeps the sequence it has, and {', '.join(acts[:6])} "
+                    f"{'is' if len(acts) == 1 else 'are'} not shown by this plan", None, m["id"])
+            continue
+        wrong = [f"step {k}: {s['operation']} is not an operation of {m['id']}" for k, s in enumerate(steps) if s.get("operation") not in own]
+        joints = known.get(m["id"])
+        for k, s in enumerate(steps) if joints is not None else []:
+            j = joints.get(s["joint"])
+            if j is None:
+                wrong.append(f"step {k}: the model of {m['id']} has no moving joint {s['joint']} (it has: {', '.join(sorted(joints)) or 'none'})")
+            elif None not in (j.get("lower"), j.get("upper")) and not j["lower"] - 1e-9 <= s["to"] <= j["upper"] + 1e-9:
+                wrong.append(f"step {k}: {s['joint']} to {s['to']:g} lies outside its limits [{j['lower']:g}, {j['upper']:g}]")
+        guessed = sum(1 for s in steps if sorted({e.get("kind") for e in s.get("evidence") or [] if isinstance(e, dict)}) in ([], ["assumption"]))
+        missing = sorted(set(acts) - {s["operation"] for s in steps})
+        add("fail" if wrong else "pass", "; ".join(wrong[:6]) + (f"; and {len(wrong) - 6} more" if len(wrong) > 6 else "") if wrong else
+            f"{len(steps)} motion steps for {len({s['operation'] for s in steps})} operations"
+            + (f", the joints and targets fit the model" if joints is not None else ", the model is not there yet: the joint names are checked when it is")
+            + (f"; {guessed} steps rest on an assumption or name no evidence" if guessed else ""), None, m["id"], kind="record")
+        if missing:
+            add("unknown", f"no step of {m['id']} carries out {', '.join(missing)}: the replay shows nothing for {'it' if len(missing) == 1 else 'them'}",
+                None, m["id"])
 
 
 def lines(items, mark="- ") -> str:
@@ -1987,10 +2126,17 @@ def system(d: dict) -> str:
     if d.get("status") == "infeasible":
         return "\n".join(["# System concept", "", f"Status: infeasible. No design is proposed: {d.get('infeasible')}", "",
                           "## Requirements", "", req_table(d)]) + "\n"
-    out = ["# System concept", "",
+    p = d.get("plan") if twin(d) else None
+    out = ["# System concept" if not p else "# Plan of the existing device", "",
            f"Status: {d.get('status')}. A conditional concept has checks that failed or could not be decided; they are "
            "listed below. The checks compare the statements of this concept with each other; they do not show that a "
            "mechanism works, is safe or can be built.", "",
+           *([f"A plan of an existing device (goal twin), made from: {', '.join(p['sources'])}. Nothing here is designed: the workflow, the "
+              "operations and the motion steps reproduce what the evidence shows, each with what it rests on; a value the evidence does "
+              "not give is assumed and said so.", "",
+              *(["Assumptions:", "", lines(p["assumptions"]), ""] if p.get("assumptions") else []),
+              *(["Open points (not asked of anybody; the person corrects the model after the simulation):", "", lines(p["open"]), ""] if p.get("open") else [])]
+             if p else []),
            "## Requirements", "", req_table(d), "",
            *(["shown by: check = a check a tool runs on the records and the geometry; replay = the batch replayed with the assets, positions "
               "only; simulation = a run in the physics simulator, with forces; person = a person looks and says so; test = a test on the real "
@@ -2056,13 +2202,20 @@ def system(d: dict) -> str:
               "What happens to the items, in order. A step done once per sample is gone through for the first sample, then the next; "
               f"one batch is {len((d.get('process') or {}).get('rows') or [])} rows.", "",
               table(["id", "step", "kind", "item", "from", "to", "by", "motions", "held over", *(["wait (s)", "takes (s)", "repeat"] if timed else []),
-                     "what happens"],
+                     "what happens", *(["basis", "evidence"] if p else [])],
                     [[o["id"], o["step"], o["kind"], o.get("item"), o.get("from"), o.get("to"), o.get("by") or o.get("module"),
                       ", ".join(o.get("motions") or []),
                       (f"{o['at'].get('seat')}, {o['at'].get('above_mm')} mm above, turned {o['at'].get('tilt_deg') or 0} deg, "
                        f"{o['at'].get('hold_s') or 0} s") if o.get("at") else "",
                       *([o.get("wait_s"), o.get("seconds"), next((x["id"] for x in reps if o["id"] in x["operations"]), "")] if timed else []),
-                      o.get("text")] for o in d.get("operations") or []]), "",
+                      o.get("text"), *([o.get("basis"), "; ".join(evidence_text(e) for e in o.get("evidence") or [] if isinstance(e, dict))] if p else [])]
+                     for o in d.get("operations") or []]), "",
+              *(["Motion steps planned for the modules (the motion sequence their models play; `to` in the joint's unit, from the CAD pose):", "",
+                 table(["module", "n", "joint", "to", "starts", "wait (s)", "speed", "operation", "basis", "evidence"],
+                       [[m["id"], k, s["joint"], s["to"], f"at {s['start_s']:g} s" if s.get("start_s") is not None else f"after step {s.get('after')}",
+                         s.get("wait_s"), s.get("speed"), s.get("operation"), s.get("basis"),
+                         "; ".join(evidence_text(e) for e in s.get("evidence") or [] if isinstance(e, dict))]
+                        for m in mm for k, s in enumerate(m.get("steps") or [])]), ""] if any(m.get("steps") for m in mm) else []),
               *([lines([f"repeat {x['id']}: {', '.join(x['operations'])} again until \"{x['until']}\" ({x['decided_by']} decides), at most "
                         f"{x['max']} rounds, {x.get('expect') or 1} expected; if it is still not met the batch stops as failed" for x in reps]), ""]
                 if reps else []),

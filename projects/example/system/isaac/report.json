@@ -2,17 +2,29 @@
  "schema": "cadtwin.isaac.v1",
  "of": "c35ad616abe7",
  "runner": "248b3409a0e7",
- "current": true,
+ "current": false,
+ "note": "the result was made from version c35ad616abe7 of the system; the system is now 23b848770910: run the job again",
  "seconds": 11671.4,
+ "noise_mm": null,
+ "counts": {
+  "ran": 90,
+  "skipped": 12,
+  "events": 0,
+  "released": 0,
+  "failed": 8,
+  "hard_failures": 8
+ },
  "ran": [
   {
    "what": "M01__module: 0 joints moved through their ranges",
    "level": "kinematic",
+   "entry": "M01__module",
    "result": "complete, no video"
   },
   {
    "what": "M02__module: 0 joints moved through their ranges",
    "level": "kinematic",
+   "entry": "M02__module",
    "result": "complete, no video"
   },
   {
@@ -24,6 +36,7 @@
    "articulation": "base",
    "joint": "cap_jaws_jaw_2",
    "leader": "cap_jaws",
+   "t": 10.8,
    "result": "moved 0.0089 for 0.00849 (job), its leader 0.00849"
   },
   {
@@ -35,26 +48,31 @@
    "articulation": "base",
    "joint": "vial_clamp_jaw_2",
    "leader": "vial_clamp",
+   "t": 14.4,
    "result": "moved 0.00882 for 0.00882 (job), its leader 0.00882"
   },
   {
    "what": "M03__module: 6 joints moved through their ranges",
    "level": "kinematic",
+   "entry": "M03__module",
    "result": "complete, no video"
   },
   {
    "what": "M04__module: 2 joints moved through their ranges",
    "level": "kinematic",
+   "entry": "M04__module",
    "result": "complete, no video"
   },
   {
    "what": "M05__module: 3 joints moved through their ranges",
    "level": "kinematic",
+   "entry": "M05__module",
    "result": "complete, no video"
   },
   {
    "what": "M06__module: 0 joints moved through their ranges",
    "level": "kinematic",
+   "entry": "M06__module",
    "result": "complete, no video"
   },
   {
@@ -62,8 +80,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.1",
+   "entry": "system",
    "t": 9.6,
    "at": "grip",
+   "slip_mm": 0.45,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.01,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 1,
+   "operation": "O01",
    "result": "carried, slip 0.45 mm"
   },
   {
@@ -71,8 +97,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.1",
+   "entry": "system",
    "t": 82.96,
    "at": "grip",
+   "slip_mm": 0.47,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.02,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 5,
+   "operation": "O05",
    "result": "carried, slip 0.47 mm"
   },
   {
@@ -80,8 +114,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.1",
+   "entry": "system",
    "t": 301.27,
    "at": "grip",
+   "slip_mm": 0.46,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.01,
+   "tilt_deg": 0.01,
+   "at_rest": true,
+   "row": 14,
+   "operation": "O13",
    "result": "carried, slip 0.46 mm"
   },
   {
@@ -89,8 +131,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.1",
+   "entry": "system",
    "t": 960.97,
    "at": "grip",
+   "slip_mm": 0.39,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.66,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 19,
+   "operation": "O16",
    "result": "carried, slip 0.39 mm"
   },
   {
@@ -98,8 +148,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.2",
+   "entry": "system",
    "t": 976.02,
    "at": "grip",
+   "slip_mm": 0.4,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.02,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 20,
+   "operation": "O01",
    "result": "carried, slip 0.4 mm"
   },
   {
@@ -107,8 +165,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.2",
+   "entry": "system",
    "t": 1049.37,
    "at": "grip",
+   "slip_mm": 0.45,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.02,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 24,
+   "operation": "O05",
    "result": "carried, slip 0.45 mm"
   },
   {
@@ -116,8 +182,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.2",
+   "entry": "system",
    "t": 1267.58,
    "at": "grip",
+   "slip_mm": 0.45,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.03,
+   "tilt_deg": 0.01,
+   "at_rest": true,
+   "row": 33,
+   "operation": "O13",
    "result": "carried, slip 0.45 mm"
   },
   {
@@ -125,8 +199,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.2",
+   "entry": "system",
    "t": 1927.13,
    "at": "grip",
+   "slip_mm": 0.36,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.34,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 38,
+   "operation": "O16",
    "result": "carried, slip 0.36 mm"
   },
   {
@@ -134,8 +216,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.3",
+   "entry": "system",
    "t": 1942.23,
    "at": "grip",
+   "slip_mm": 0.41,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.01,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 39,
+   "operation": "O01",
    "result": "carried, slip 0.41 mm"
   },
   {
@@ -143,8 +233,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.3",
+   "entry": "system",
    "t": 2015.48,
    "at": "grip",
+   "slip_mm": 0.45,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.05,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 43,
+   "operation": "O05",
    "result": "carried, slip 0.45 mm"
   },
   {
@@ -152,8 +250,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.3",
+   "entry": "system",
    "t": 2233.69,
    "at": "grip",
+   "slip_mm": 0.45,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.01,
+   "tilt_deg": 0.01,
+   "at_rest": true,
+   "row": 52,
+   "operation": "O13",
    "result": "carried, slip 0.45 mm"
   },
   {
@@ -161,8 +267,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.3",
+   "entry": "system",
    "t": 2893.04,
    "at": "grip",
+   "slip_mm": 0.37,
+   "turn_deg": 0.01,
+   "set_down_error_mm": 0.09,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 57,
+   "operation": "O16",
    "result": "carried, slip 0.37 mm"
   },
   {
@@ -170,8 +284,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.4",
+   "entry": "system",
    "t": 2908.19,
    "at": "grip",
+   "slip_mm": 0.37,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.03,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 58,
+   "operation": "O01",
    "result": "carried, slip 0.37 mm"
   },
   {
@@ -179,8 +301,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.4",
+   "entry": "system",
    "t": 2981.34,
    "at": "grip",
+   "slip_mm": 0.42,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.04,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 62,
+   "operation": "O05",
    "result": "carried, slip 0.42 mm"
   },
   {
@@ -188,8 +318,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.4",
+   "entry": "system",
    "t": 3199.5,
    "at": "grip",
+   "slip_mm": 0.46,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 0.02,
+   "tilt_deg": 0.01,
+   "at_rest": true,
+   "row": 71,
+   "operation": "O13",
    "result": "carried, slip 0.46 mm"
   },
   {
@@ -197,8 +335,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I01.4",
+   "entry": "system",
    "t": 3858.7,
    "at": "grip",
+   "slip_mm": 0.99,
+   "turn_deg": 0.08,
+   "set_down_error_mm": 0.2,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 76,
+   "operation": "O16",
    "result": "carried, slip 0.99 mm"
   },
   {
@@ -206,8 +352,14 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.1",
+   "entry": "system",
    "t": 0.0,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
    "with": "I01.1",
+   "row": 1,
+   "operation": "O01",
    "result": "attached"
   },
   {
@@ -215,8 +367,14 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.2",
+   "entry": "system",
    "t": 0.0,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
    "with": "I01.2",
+   "row": 1,
+   "operation": "O01",
    "result": "attached"
   },
   {
@@ -224,8 +382,14 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.3",
+   "entry": "system",
    "t": 0.0,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
    "with": "I01.3",
+   "row": 1,
+   "operation": "O01",
    "result": "attached"
   },
   {
@@ -233,8 +397,14 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.4",
+   "entry": "system",
    "t": 0.0,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
    "with": "I01.4",
+   "row": 1,
+   "operation": "O01",
    "result": "attached"
   },
   {
@@ -242,7 +412,13 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.1",
+   "entry": "system",
    "t": 32.103,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
+   "row": 3,
+   "operation": "O03",
    "result": "attached"
   },
   {
@@ -250,8 +426,14 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.1",
+   "entry": "system",
    "t": 275.964,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
    "with": "I01.1",
+   "row": 11,
+   "operation": "O11",
    "result": "attached"
   },
   {
@@ -259,7 +441,13 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.2",
+   "entry": "system",
    "t": 997.524,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
+   "row": 22,
+   "operation": "O03",
    "result": "attached"
   },
   {
@@ -267,8 +455,14 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.2",
+   "entry": "system",
    "t": 1242.274,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
    "with": "I01.2",
+   "row": 30,
+   "operation": "O11",
    "result": "attached"
   },
   {
@@ -276,7 +470,13 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.3",
+   "entry": "system",
    "t": 1963.733,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
+   "row": 41,
+   "operation": "O03",
    "result": "attached"
   },
   {
@@ -284,8 +484,14 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.3",
+   "entry": "system",
    "t": 2208.383,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
    "with": "I01.3",
+   "row": 49,
+   "operation": "O11",
    "result": "attached"
   },
   {
@@ -293,7 +499,13 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.4",
+   "entry": "system",
    "t": 2929.694,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
+   "row": 60,
+   "operation": "O03",
    "result": "attached"
   },
   {
@@ -301,8 +513,14 @@
    "level": "kinematic",
    "kind": "attach",
    "item": "I02.4",
+   "entry": "system",
    "t": 3174.194,
+   "off_mm": 0.36,
+   "tilt_deg": 0.02,
+   "against": "plan",
    "with": "I01.4",
+   "row": 68,
+   "operation": "O11",
    "result": "attached"
   },
   {
@@ -311,7 +529,10 @@
    "kind": "expect",
    "row": 11,
    "item": "I02.1",
+   "entry": "system",
    "t": 286.97,
+   "error_mm": 0.36,
+   "tilt_deg": 0.02,
    "result": "0.36 mm from where the replay puts it, tilted 0.02 deg, fixed to what carries it"
   },
   {
@@ -320,7 +541,10 @@
    "kind": "expect",
    "row": 30,
    "item": "I02.2",
+   "entry": "system",
    "t": 1253.28,
+   "error_mm": 0.36,
+   "tilt_deg": 0.02,
    "result": "0.36 mm from where the replay puts it, tilted 0.02 deg, fixed to what carries it"
   },
   {
@@ -329,7 +553,10 @@
    "kind": "expect",
    "row": 49,
    "item": "I02.3",
+   "entry": "system",
    "t": 2219.39,
+   "error_mm": 0.34,
+   "tilt_deg": 0.03,
    "result": "0.34 mm from where the replay puts it, tilted 0.03 deg, fixed to what carries it"
   },
   {
@@ -338,12 +565,16 @@
    "kind": "expect",
    "row": 68,
    "item": "I02.4",
+   "entry": "system",
    "t": 3185.2,
+   "error_mm": 0.36,
+   "tilt_deg": 0.02,
    "result": "0.36 mm from where the replay puts it, tilted 0.02 deg, fixed to what carries it"
   },
   {
    "what": "system: 121 joint moves of the workflow",
    "level": "kinematic",
+   "entry": "system",
    "result": "121 reached their targets; drive limits: {'model': 121, 'test': 8}"
   },
   {
@@ -356,6 +587,7 @@
    "row": 16,
    "operation": "O14",
    "joint": "orbit (u)",
+   "t": 312.92,
    "result": "measured 0.00096 at 33.33 Hz over 299.999 s; with orbit (v) a circle of radius 0.000959, 9995.49 turns for 9995.63"
   },
   {
@@ -368,6 +600,7 @@
    "row": 16,
    "operation": "O14",
    "joint": "orbit (v)",
+   "t": 312.92,
    "result": "measured 0.000959 at 33.327 Hz over 299.999 s; with orbit (u) a circle of radius 0.000959, 9995.49 turns for 9995.63"
   },
   {
@@ -380,6 +613,7 @@
    "row": 35,
    "operation": "O14",
    "joint": "orbit (u)",
+   "t": 1279.23,
    "result": "measured 0.00096 at 33.33 Hz over 299.999 s; with orbit (v) a circle of radius 0.000959, 9995.49 turns for 9995.63"
   },
   {
@@ -392,6 +626,7 @@
    "row": 35,
    "operation": "O14",
    "joint": "orbit (v)",
+   "t": 1279.23,
    "result": "measured 0.000959 at 33.327 Hz over 299.999 s; with orbit (u) a circle of radius 0.000959, 9995.49 turns for 9995.63"
   },
   {
@@ -404,6 +639,7 @@
    "row": 54,
    "operation": "O14",
    "joint": "orbit (u)",
+   "t": 2245.34,
    "result": "measured 0.00096 at 33.33 Hz over 299.999 s; with orbit (v) a circle of radius 0.000959, 9995.49 turns for 9995.63"
   },
   {
@@ -416,6 +652,7 @@
    "row": 54,
    "operation": "O14",
    "joint": "orbit (v)",
+   "t": 2245.34,
    "result": "measured 0.000959 at 33.327 Hz over 299.999 s; with orbit (u) a circle of radius 0.000959, 9995.49 turns for 9995.63"
   },
   {
@@ -428,6 +665,7 @@
    "row": 73,
    "operation": "O14",
    "joint": "orbit (u)",
+   "t": 3211.15,
    "result": "measured 0.00096 at 33.33 Hz over 300.0 s; with orbit (v) a circle of radius 0.000959, 9995.49 turns for 9995.63"
   },
   {
@@ -440,6 +678,7 @@
    "row": 73,
    "operation": "O14",
    "joint": "orbit (v)",
+   "t": 3211.15,
    "result": "measured 0.000959 at 33.327 Hz over 300.0 s; with orbit (u) a circle of radius 0.000959, 9995.49 turns for 9995.63"
   },
   {
@@ -453,6 +692,7 @@
    "operation": "O02",
    "joint": "vial_clamp_jaw_2",
    "leader": "vial_clamp",
+   "t": 17.1,
    "result": "moved 0.00899 for 0.009 (job), its leader 0.009"
   },
   {
@@ -466,6 +706,7 @@
    "operation": "O03",
    "joint": "cap_jaws_jaw_2",
    "leader": "cap_jaws",
+   "t": 21.1,
    "result": "moved -0.009 for -0.009 (job), its leader -0.009"
   },
   {
@@ -479,6 +720,7 @@
    "operation": "O03",
    "joint": "cap_jaws_jaw_2",
    "leader": "cap_jaws",
+   "t": 25.1,
    "result": "moved 0.009 for 0.009 (job), its leader 0.009"
   },
   {
@@ -492,6 +734,7 @@
    "operation": "O06",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 89.31,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -505,6 +748,7 @@
    "operation": "O06",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 94.81,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -518,6 +762,7 @@
    "operation": "O07",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 97.31,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -531,6 +776,7 @@
    "operation": "O07",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 154.81,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -544,6 +790,7 @@
    "operation": "O09",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 238.81,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -557,6 +804,7 @@
    "operation": "O09",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 244.31,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -570,6 +818,7 @@
    "operation": "O11",
    "joint": "cap_jaws_jaw_2",
    "leader": "cap_jaws",
+   "t": 275.96,
    "result": "moved -0.009 for -0.009 (job), its leader -0.009"
   },
   {
@@ -583,6 +832,7 @@
    "operation": "O12",
    "joint": "vial_clamp_jaw_2",
    "leader": "vial_clamp",
+   "t": 286.97,
    "result": "moved -0.00899 for -0.009 (job), its leader -0.009"
   },
   {
@@ -596,6 +846,7 @@
    "operation": "O02",
    "joint": "vial_clamp_jaw_2",
    "leader": "vial_clamp",
+   "t": 983.52,
    "result": "moved 0.00899 for 0.009 (job), its leader 0.009"
   },
   {
@@ -609,6 +860,7 @@
    "operation": "O03",
    "joint": "cap_jaws_jaw_2",
    "leader": "cap_jaws",
+   "t": 990.52,
    "result": "moved 0.009 for 0.009 (job), its leader 0.009"
   },
   {
@@ -622,6 +874,7 @@
    "operation": "O06",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 1055.72,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -635,6 +888,7 @@
    "operation": "O06",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 1061.22,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -648,6 +902,7 @@
    "operation": "O07",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 1063.72,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -661,6 +916,7 @@
    "operation": "O07",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 1121.22,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -674,6 +930,7 @@
    "operation": "O09",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 1205.22,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -687,6 +944,7 @@
    "operation": "O09",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 1210.72,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -700,6 +958,7 @@
    "operation": "O11",
    "joint": "cap_jaws_jaw_2",
    "leader": "cap_jaws",
+   "t": 1242.27,
    "result": "moved -0.009 for -0.009 (job), its leader -0.009"
   },
   {
@@ -713,6 +972,7 @@
    "operation": "O12",
    "joint": "vial_clamp_jaw_2",
    "leader": "vial_clamp",
+   "t": 1253.28,
    "result": "moved -0.00899 for -0.009 (job), its leader -0.009"
   },
   {
@@ -726,6 +986,7 @@
    "operation": "O02",
    "joint": "vial_clamp_jaw_2",
    "leader": "vial_clamp",
+   "t": 1949.73,
    "result": "moved 0.00899 for 0.009 (job), its leader 0.009"
   },
   {
@@ -739,6 +1000,7 @@
    "operation": "O03",
    "joint": "cap_jaws_jaw_2",
    "leader": "cap_jaws",
+   "t": 1956.73,
    "result": "moved 0.009 for 0.009 (job), its leader 0.009"
   },
   {
@@ -752,6 +1014,7 @@
    "operation": "O06",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 2021.83,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -765,6 +1028,7 @@
    "operation": "O06",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 2027.33,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -778,6 +1042,7 @@
    "operation": "O07",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 2029.83,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -791,6 +1056,7 @@
    "operation": "O07",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 2087.33,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -804,6 +1070,7 @@
    "operation": "O09",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 2171.33,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -817,6 +1084,7 @@
    "operation": "O09",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 2176.83,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -830,6 +1098,7 @@
    "operation": "O11",
    "joint": "cap_jaws_jaw_2",
    "leader": "cap_jaws",
+   "t": 2208.38,
    "result": "moved -0.009 for -0.009 (job), its leader -0.009"
   },
   {
@@ -843,6 +1112,7 @@
    "operation": "O12",
    "joint": "vial_clamp_jaw_2",
    "leader": "vial_clamp",
+   "t": 2219.39,
    "result": "moved -0.00899 for -0.009 (job), its leader -0.009"
   },
   {
@@ -856,6 +1126,7 @@
    "operation": "O02",
    "joint": "vial_clamp_jaw_2",
    "leader": "vial_clamp",
+   "t": 2915.69,
    "result": "moved 0.00899 for 0.009 (job), its leader 0.009"
   },
   {
@@ -869,6 +1140,7 @@
    "operation": "O03",
    "joint": "cap_jaws_jaw_2",
    "leader": "cap_jaws",
+   "t": 2922.69,
    "result": "moved 0.009 for 0.009 (job), its leader 0.009"
   },
   {
@@ -882,6 +1154,7 @@
    "operation": "O06",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 2987.69,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -895,6 +1168,7 @@
    "operation": "O06",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 2993.19,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -908,6 +1182,7 @@
    "operation": "O07",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 2995.69,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -921,6 +1196,7 @@
    "operation": "O07",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 3051.73,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -934,6 +1210,7 @@
    "operation": "O09",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 3137.19,
    "result": "moved -0.1 for -0.1 (job), its leader -0.2"
   },
   {
@@ -947,6 +1224,7 @@
    "operation": "O09",
    "joint": "cable_chain",
    "leader": "feeder_slide",
+   "t": 3142.69,
    "result": "moved 0.1 for 0.1 (job), its leader 0.2"
   },
   {
@@ -960,6 +1238,7 @@
    "operation": "O11",
    "joint": "cap_jaws_jaw_2",
    "leader": "cap_jaws",
+   "t": 3174.19,
    "result": "moved -0.009 for -0.009 (job), its leader -0.009"
   },
   {
@@ -973,6 +1252,7 @@
    "operation": "O12",
    "joint": "vial_clamp_jaw_2",
    "leader": "vial_clamp",
+   "t": 3185.2,
    "result": "moved -0.00899 for -0.009 (job), its leader -0.009"
   }
  ],
@@ -1053,14 +1333,24 @@
    "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives the item cannot say whether they meet (the replay lists the same pair as not decided)"
   }
  ],
+ "events": [],
+ "released": [],
  "failed": [
   {
    "what": "system: I03.1 held by xarm_gripper_base_link",
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.1",
+   "entry": "system",
    "t": 232.96,
    "at": "set_down",
+   "slip_mm": 738.57,
+   "turn_deg": 177.07,
+   "set_down_error_mm": 661.48,
+   "tilt_deg": 63.3,
+   "at_rest": true,
+   "row": 8,
+   "operation": "O08",
    "why": "it shifted 738.6 mm and turned 177.1 deg in the grip; set down 661.5 mm from its place; tilted 63.3 deg"
   },
   {
@@ -1068,8 +1358,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.1",
+   "entry": "system",
    "t": 255.31,
    "at": "grip",
+   "slip_mm": 785.55,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 421.66,
+   "tilt_deg": 63.3,
+   "at_rest": true,
+   "row": 10,
+   "operation": "O10",
    "why": "the item went 0.0 mm while the link went 785.6 mm"
   },
   {
@@ -1077,8 +1375,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.2",
+   "entry": "system",
    "t": 1199.37,
    "at": "set_down",
+   "slip_mm": 713.42,
+   "turn_deg": 179.6,
+   "set_down_error_mm": 632.51,
+   "tilt_deg": 65.74,
+   "at_rest": true,
+   "row": 27,
+   "operation": "O08",
    "why": "it shifted 713.4 mm and turned 179.6 deg in the grip; set down 632.5 mm from its place; tilted 65.7 deg"
   },
   {
@@ -1086,8 +1392,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.2",
+   "entry": "system",
    "t": 1221.67,
    "at": "grip",
+   "slip_mm": 752.75,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 423.96,
+   "tilt_deg": 65.74,
+   "at_rest": true,
+   "row": 29,
+   "operation": "O10",
    "why": "the item went 0.0 mm while the link went 752.8 mm"
   },
   {
@@ -1095,8 +1409,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.3",
+   "entry": "system",
    "t": 2165.48,
    "at": "set_down",
+   "slip_mm": 22.41,
+   "turn_deg": 21.58,
+   "set_down_error_mm": 16.57,
+   "tilt_deg": 98.02,
+   "at_rest": false,
+   "row": 46,
+   "operation": "O08",
    "why": "it shifted 22.4 mm and turned 21.6 deg in the grip; set down 16.6 mm from its place; tilted 98.0 deg; still moving (3.66 mm and 15.4 deg in its last 0.2 s)"
   },
   {
@@ -1104,8 +1426,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.3",
+   "entry": "system",
    "t": 2187.78,
    "at": "grip",
+   "slip_mm": 720.76,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 725.43,
+   "tilt_deg": 68.43,
+   "at_rest": true,
+   "row": 48,
+   "operation": "O10",
    "why": "the item went 0.0 mm while the link went 720.8 mm"
   },
   {
@@ -1113,8 +1443,16 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.4",
+   "entry": "system",
    "t": 3131.34,
    "at": "set_down",
+   "slip_mm": 691.11,
+   "turn_deg": 179.58,
+   "set_down_error_mm": 611.34,
+   "tilt_deg": 67.18,
+   "at_rest": true,
+   "row": 65,
+   "operation": "O08",
    "why": "it shifted 691.1 mm and turned 179.6 deg in the grip; set down 611.3 mm from its place; tilted 67.2 deg"
   },
   {
@@ -1122,10 +1460,19 @@
    "level": "dynamic",
    "kind": "hold",
    "item": "I03.4",
+   "entry": "system",
    "t": 3153.59,
    "at": "grip",
+   "slip_mm": 689.5,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 419.91,
+   "tilt_deg": 67.18,
+   "at_rest": true,
+   "row": 67,
+   "operation": "O10",
    "why": "the item went 0.0 mm while the link went 689.5 mm"
   }
  ],
- "levels": "kinematic = positions only (an item fixed to what carries it, a joint held by test gains); dynamic = forces are in it (a friction grip, an item left to gravity, a joint driven within the effort limit of the model)"
+ "levels": "kinematic = positions only (an item fixed to what carries it, a joint held by test gains); dynamic = forces are in it (a friction grip, an item left to gravity, a joint driven within the effort limit of the model)",
+ "verdicts": "every row goes by the runner's `ok`: True ran, False failed (the run or the stage, no review releases it), None an event: the code noticed something above the simulator's noise and holds no verdict; the review agent says violation (failed) or not_a_violation (released); without an answer the finding stands as failed"
 }

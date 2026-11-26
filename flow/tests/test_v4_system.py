@@ -1,3 +1,9 @@
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
+"""The system level and the Isaac job of contract v4, without agents and without Isaac Sim: a CAD that goes along with
+its place, the seats where a CAD was drawn, the table of values a person changes on a finished model, and the plan of
+an Isaac job (waves, followers, items that go with a body). The fixture is a temporary folder.
+
+    python -I flow/tests/test_v4_system.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import argparse
 import json
 import shutil
@@ -103,10 +109,10 @@ pk = TMP / "proj" / "pkg"
 (pk / "meshes").mkdir(parents=True)
 
 
-def box_obj(name, lo, hi):
+def box_obj(name, lo, hi, at=None):
     v = [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
     f = [(1, 2, 4), (1, 4, 3), (5, 8, 6), (5, 7, 8), (1, 5, 6), (1, 6, 2), (3, 4, 8), (3, 8, 7), (1, 3, 7), (1, 7, 5), (2, 6, 8), (2, 8, 4)]
-    (pk / "meshes" / name).write_text("".join(f"v {a} {b} {c}\n" for a, b, c in v) + "".join(f"f {a} {b} {c}\n" for a, b, c in f), encoding="utf-8")
+    ((at or pk) / "meshes" / name).write_text("".join(f"v {a} {b} {c}\n" for a, b, c in v) + "".join(f"f {a} {b} {c}\n" for a, b, c in f), encoding="utf-8")
 
 
 box_obj("base_c000.obj", (-0.05, -0.05, 0.0), (0.05, 0.05, 0.01))
@@ -129,6 +135,45 @@ check("system: a piece the item only comes within half a millimetre of does not 
 old = SY.seat_room(TMP / "proj", [{"id": "M01", "package": "pkg"}], {"M01": mod}, {"M01": {"bodies": rep["bodies"]}}, {"S01": {**spots["S01"], "x": -0.0007}}, kinds, {})[0]
 check("system: a package whose report does not say what its build did at the seats was built by a tool that did not keep them free: the "
       "module is listed with those seats, so that it is built again", [(x["module"], x["unkept"], x["body"]) for x in old] == [("M01", ["S01"], None)], old)
+
+pbox = SY.package_box(pk, rep)
+check("system: the box of a package comes from its visual meshes, else its collision pieces, each in the frame of its body; a package of "
+      "which nothing can be placed gives none",
+      pbox and [round(v, 4) for v in pbox[0]] == [-0.05, -0.05, 0.0] and [round(v, 4) for v in pbox[1]] == [0.05, 0.05, 0.02]
+      and SY.package_box(pk, {"bodies": {"base": {"frame_origin_world_m": [1.0, 0.0, 0.0]}}})[1][0] == 1.05 and SY.package_box(pk, {}) is None, pbox)
+
+pk2 = TMP / "proj" / "pkg2"
+(pk2 / "meshes").mkdir(parents=True)
+box_obj("post.obj", (-0.02, -0.02, 0.0), (0.02, 0.02, 0.03), pk2)
+(pk2 / "base.urdf").write_text('<robot name="y"><link name="post"><collision><origin xyz="0 0 0"/><geometry><mesh filename="meshes/post.obj"/>'
+                               "</geometry></collision></link></robot>", encoding="utf-8")
+
+
+def corners(lo, hi):
+    return np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+
+
+m1 = {**mod, "bodies": {"base": {"points": np.vstack([corners((-0.05, -0.05, 0.0), (0.05, 0.05, 0.01)), [[0.0, 0.0, 0.005]]]), "support": None}}}
+C = FLOW.concept_tool()
+
+
+def pair(dx):
+    T = np.eye(4)
+    T[0, 3] = dx
+    m2 = {**mod, "pose": T, "bodies": {"post": {"points": corners((-0.02, -0.02, 0.0), (0.02, 0.02, 0.03)), "support": None}}}
+    rows_ = [{"id": "M01", "size_m": [0.1, 0.1, 0.02], "box_m": [[-0.05, -0.05, 0.0], [0.05, 0.05, 0.02]], "pose": SY.I4, "package": "pkg"},
+             {"id": "M02", "size_m": [0.04, 0.04, 0.03], "box_m": [[-0.02, -0.02, 0.0], [0.02, 0.02, 0.03]], "pose": T.tolist(), "package": "pkg2"}]
+    cs = [{**c, "select": None, "at_m": None} for c in SY.box_checks({}, rows_, C) if c["check"] == "clear_of_each_other"]
+    SY.shape_checks(TMP / "proj", rows_, {"M01": m1, "M02": m2}, {"M01": rep, "M02": {"bodies": {"post": {"frame_origin_world_m": [0.0, 0.0, 0.0]}}}}, cs)
+    return cs[0]
+
+
+hit, clear = pair(0.0), pair(0.06)
+check("system: two modules whose boxes overlap are judged by their placed shapes: a body that reaches into a collision piece of the other fails "
+      "the pair with the depth and the place; shapes that stay clear pass although the boxes overlap",
+      hit["status"] == "fail" and "reaches 5.0 mm into post of M02" in hit["reason"] and hit["select"] == {"module": "M01", "body": "base"}
+      and hit["at_m"] == [0.0, 0.0, 0.005] and clear["status"] == "pass" and "do not reach into each other" in clear["reason"]
+      and "overlap by about" in clear["reason"], (hit, clear))
 
 import math  # noqa: E402
 

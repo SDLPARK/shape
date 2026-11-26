@@ -102,6 +102,27 @@ if spec:
 else:
     check("check_cad reads the same part names (check_cad.py not found beside this test)", False)
 
+if spec:
+    lm = K.Module("M04_lines")
+    lm.add("Base plate", K.box(300, 100, 10)).add("Post 1", K.cylinder(12, 80, (20, 50, 10))).add("Post 2", K.cylinder(12, 80, (280, 50, 10)))
+    lm.add("Cable on the plate", K.tube([(20, 20, 13), (280, 20, 13)], 6)).add("Cable over the air", K.tube([(20, 50, 90), (280, 50, 90)], 6))
+    lm.add("Cable up a little", K.tube([(150, 80, 13), (150, 80, 40)], 6))
+    lstep = TMP / "lines" / "M04_lines_revised.step"
+    lm.save(lstep)
+    ltrace = TMP / "lines" / "trace.json"
+    ltrace.write_text(json.dumps({"schema": "cadtwin.trace.v3", "parts": [{"id": f"P0{i + 1}", "name": n} for i, n in enumerate(lm.names())], "routes": [
+        {"id": "W01", "kind": "power", "part": "P04", "path_mm": [[20, 20, 13], [280, 20, 13]], "diameter_mm": 6},
+        {"id": "W02", "kind": "signal", "part": "P05", "path_mm": [[20, 50, 90], [280, 50, 90]], "diameter_mm": 6},
+        {"id": "W03", "kind": "air", "part": "P06", "path_mm": [[150, 80, 13], [150, 80, 40]], "diameter_mm": 6},
+        {"id": "W04", "kind": "air", "part": "P06", "diameter_mm": 6}]}), encoding="utf-8")
+    lc = CC.check(lstep, ltrace)
+    air = lc.get("lines_in_the_air") or []
+    check("lines: a cable laid on the plate and one that leaves it for a short way are held; one carried across the air between two posts is "
+          "listed with its free stretch; a route without points is not checked and says so",
+          [x["route"] for x in air] == ["W02"] and 200 < air[0]["free_mm"] < 260 and air[0]["part"] == "Cable over the air"
+          and any("hangs in the air" in p for p in lc["problems"]) and lc.get("lines_unreadable") == ["W04"]
+          and any("cables and hoses without the points" in p for p in lc["not_checked"]), (air, lc.get("lines_unreadable"), lc["problems"]))
+
 m2_ = K.Module("M01_test")
 got = m2_.load(step)
 check("load: every part of the file with its name", got == mod.names())

@@ -1,3 +1,9 @@
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
+"""What a failed run is traced to, and what a result still stands for, without agents and without Isaac Sim: the module a
+row of the simulator belongs to (said by the job, never read from a name), failures that do not follow from each other,
+a run that covers a part of what was asked, and results made by other tools. The fixture is a temporary folder.
+
+    python -I flow/tests/test_v8_trace.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import importlib.util
 import shutil
 import sys
@@ -45,7 +51,7 @@ STEPS = [{"n": 1, "operation": "O01", "module": "M03", "start_s": 0.0, "seconds"
 
 
 def probs(p, rep, checks=(), steps=STEPS, d=D):
-    return SY.problems(p, d, {}, list(checks), steps, LINKS, rep, {}, [], FLOW.digest)
+    return SY.problems(p, d, {}, list(checks), steps, LINKS, rep, {}, [], SY.REQ.digest)
 
 
 mim = {"urdf": "base", "joint": "chain", "leader": "slide", "by": "job", "expected": 0.07, "moved": 0.01, "ok": False, "why": "it went +0.01 m for +0.07"}
@@ -53,7 +59,7 @@ JOB = {"of": {"system": "v1", "job": "j1"}, "entries": [
     {"name": "M03__module", "model": "M03", "variant": "module", "urdfs": [{"name": "base"}]},
     {"name": "M04__module", "model": "M04", "variant": "module", "urdfs": [{"name": "base"}]},
     {"name": "system", "urdfs": [{"name": "M03_base"}, {"name": "M04_base"}]}]}
-late = {"urdf": "M04_base", "joint": "lid", "from": 0.0, "to": 0.1, "reached": False, "why": "ended 0.02 from its target"}
+late = {"urdf": "M04_base", "joint": "lid", "from": 0.0, "to": 0.1, "reached": False, "ok": None, "event": True, "why": "it went +0.08 m for +0.1"}
 GOT = {"of": {"system": "v1", "job": "j1"}, "entries": {
     "M03__module": {"status": "complete", "drives": {"mimic": [mim]}}, "M04__module": {"status": "complete", "drives": {"mimic": [mim]}},
     "system": {"status": "complete", "drives": {"moves": [late]}}}}
@@ -64,6 +70,11 @@ check("report: two modules whose articulation has the same name `base` are told 
       "in the batch; no row names a module `base`",
       rep["current"] and who == [("M03__module", "base", "M03"), ("M04__module", "base", "M04"), ("system", "M04_base", "M04")]
       and not any(x.get("unmapped") for x in rep["failed"]), who)
+check("report: a row goes by the runner's `ok` alone: a failed coupling (ok False) is a failure, a move that stopped short (ok None, an event) is flagged and, "
+      "with the review off, counts as failed with that said; both numbers are kept",
+      [x["kind"] for x in rep["events"]] == ["move"] and rep["events"][0]["id"] == "E01" and rep["events"][0]["review"]["verdict"] is None
+      and rep["counts"] == {"ran": 3, "skipped": 0, "events": 1, "released": 0, "failed": 3, "hard_failures": 2} and rep["released"] == []
+      and next(x for x in rep["ran"] if "joint moves" in x["what"])["result"].startswith("0 reached"), (rep["counts"], rep["events"]))
 P = probs(p, rep)
 check("problems: each of them goes back to the CAD of its own module, which the design has",
       sorted((q["back_to"]["stage"], q["back_to"]["module"], q["fix"]["module"]) for q in P) == [("cad", "M03", "M03"), ("cad", "M04", "M04"), ("cad", "M04", "M04")]
@@ -153,6 +164,21 @@ check("verification: a row outside what a job cut out of the plan ran is not pas
       window[:2])
 stale = judged([turn(of=None)], {"current": False})
 check("verification: a result that is not that of the job and the runner as they are now is no evidence", "run" not in stale[1] and stale[0] != "pass", stale[:2])
+D8 = {**D7, "requirements": [*D7["requirements"], {"id": "R02", "text": "the powder is stirred evenly", "group": "workflow", "level": "must", "rev": 1, "parent": "R01",
+                                                     "verify": {"by": "replay", "at": "isaac", "checks": ["replay", "run"]}},
+                             {"id": "R03", "text": "stirring leaves no residue", "group": "workflow", "level": "must", "rev": 1, "parent": "R02",
+                              "verify": {"by": "replay", "at": "isaac", "checks": ["replay", "run"]}}]}
+CT.bind(D8)
+RI.write_json(p7 / "system" / "isaac" / "report.json", {"of": "v1", "current": True, "ran": [PASSED], "skipped": [], "failed": []})
+V8 = {r["id"]: r for r in SY.verification(p7, D8, DOC7, [], [turn(of=None)], "v1", write=False)["requirements"]}
+r2, r3 = V8["R02"], V8["R03"]
+check("verification: a requirement derived from another (`parent`) has no step of its own: it takes the rows of the steps that name its parent, up the chain, "
+      "for the replay and the run, and the evidence says so",
+      r2["result"] == "pass" and {e["check"]: e["status"] for e in r2["evidence"]} == {"replay": "pass", "run": "pass"}
+      and all("(rows of step 1, which names R01, of which this derives)" in e["reason"] for e in r2["evidence"])
+      and r3["result"] == "pass" and "which names R01, of which this derives" in r3["evidence"][0]["reason"]
+      and not any("derives" in e["reason"] for e in V8["R01"]["evidence"]), (r2["evidence"], r3["evidence"]))
+CT.bind(D7)
 
 
 def turned(path, seconds=24.0, joint="stir", kind="continuous", axis=(0, 0, 1)):
@@ -234,11 +260,11 @@ a, b, c = chain(), chain(leader=False), chain(follows=0.2)
 check("mimic: in the joint test a leader driven within its model's speed does not go as far as the test asks in its second; a follower that goes "
       "half of what the leader went is coupled as it should be",
       a["ok"] and a["leader_moved"] == 0.07933 and (a["expected"], a["moved"]) == (0.03967, 0.03967), a)
-check("mimic: without a recording of the leader such a row cannot tell (it is not called failed); a follower that does not go with its leader fails",
-      b["ok"] is None and "cannot be judged" in b["why"] and c["ok"] is False and c["why"].startswith("it went"), (b, c))
+check("mimic: without a recording of the leader such a row cannot tell (not judged, no event); a follower that does not go with its leader is an event",
+      b["ok"] is None and "event" not in b and "cannot be judged" in b["why"] and c["ok"] is None and c["event"] and c["why"].startswith("it went"), (b, c))
 fast = chain(leader=False, joints={**SLOW, "U/slide": {**SLOW["U/slide"], "velocity": 1.0}})
-check("mimic: a leader that was not recorded and can follow the test is taken to have gone as asked, as before", fast["ok"] is False and fast["expected"] == 0.0735, fast)
-REAL = Path(__file__).resolve().parents[4] / "archive" / "flow" / "work" / "main6" / "system" / "isaac"
+check("mimic: a leader that was not recorded and can follow the test is taken to have gone as asked, as before", fast["ok"] is None and fast["event"] and fast["expected"] == 0.0735, fast)
+REAL = next((d / "archive" / "flow" for d in Path(__file__).resolve().parents if (d / "archive" / "flow" / "work").is_dir()), Path("none")) / "work" / "main6" / "system" / "isaac"
 if (REAL / "results" / "M03__module_timeline.json").is_file() and (REAL / "job" / "job.json").is_file():
     e6 = next(e for e in RI.read_json(REAL / "job" / "job.json")["entries"] if e["name"] == "M03__module")
     (m6,) = IM.judge(e6, RI.read_json(REAL / "results" / "M03__module_timeline.json"))["drives"]["mimic"]

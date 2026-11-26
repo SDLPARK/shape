@@ -88,7 +88,22 @@ def measure_boxes(folder: Path) -> dict:
     return doc
 
 
-def tester(parts: list, boxes: dict, floor: float | None = None):
+def _boxes_meet(Ta, la, ha, Tb, lb, hb) -> bool:
+    A, R = Ta[:3, :3], Ta[:3, :3].T @ Tb[:3, :3]
+    t = A.T @ (Tb[:3, :3] @ ((lb + hb) / 2) + Tb[:3, 3] - A @ ((la + ha) / 2) - Ta[:3, 3])
+    ea, eb, Q = (ha - la) / 2, (hb - lb) / 2, np.abs(R) + 1e-9
+    if np.any(np.abs(t) > ea + Q @ eb) or np.any(np.abs(t @ R) > ea @ Q + eb):
+        return False
+    for i in range(3):
+        j, k = (i + 1) % 3, (i + 2) % 3
+        for n in range(3):
+            u, v = (n + 1) % 3, (n + 2) % 3
+            if abs(t[k] * R[j, n] - t[j] * R[k, n]) > ea[j] * Q[k, n] + ea[k] * Q[j, n] + eb[u] * Q[i, v] + eb[v] * Q[i, u]:
+                return False
+    return True
+
+
+def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | None = None):
     from scipy.spatial import cKDTree
     parts = [(n, P) for n, P in parts if len(P)]
     names = [n for n, _ in parts]
@@ -96,8 +111,29 @@ def tester(parts: list, boxes: dict, floor: float | None = None):
     label = np.repeat(np.arange(len(parts)), [len(P) for _, P in parts]) if parts else np.zeros(0, int)
     tree = cKDTree(points) if len(points) else None
     corners = np.array([[i, j, k] for i in (0, 1) for j in (0, 1) for k in (0, 1)], float)
+    depth = {k: v for k, v in (depth or {}).items() if boxes.get(k)}
+    pairs = [(a, b) for a in depth for b in depth if depth[a] - depth[b] >= 3]
+    held = [b for b in depth if max(depth.values()) - depth[b] >= 3]
+    ball = {}
+    for k in depth:
+        c = np.mean([(lo + hi) / 2 for lo, hi in boxes[k]], axis=0)
+        ball[k] = (c, max(float(np.linalg.norm(np.maximum(np.abs(lo - c), np.abs(hi - c)))) for lo, hi in boxes[k]))
 
-    def hits(poses, item, m):
+    def own(poses, item, m):
+        mid = {k: poses[k][:3, :3] @ c + poses[k][:3, 3] for k, (c, _) in ball.items()}
+        for a, b in pairs:
+            if np.linalg.norm(mid[a] - mid[b]) < ball[a][1] + ball[b][1] and any(
+                    _boxes_meet(poses[a], la, ha, poses[b], lb, hb) for la, ha in boxes[a] for lb, hb in boxes[b]):
+                return f"the arm's own {b}"
+        if item is None or not held:
+            return None
+        s, T = m["size_m"], np.asarray(item, float)
+        lo, hi = np.array([0.001 - s[0] / 2, 0.001 - s[-2] / 2, 0.002]), np.array([s[0] / 2 - 0.001, s[-2] / 2 - 0.001, s[-1] - 0.001])
+        c, r = T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2
+        return next((f"the arm's own {b}" for b in held if np.linalg.norm(c - mid[b]) < r + ball[b][1]
+                     and any(_boxes_meet(T, lo, hi, poses[b], lb, hb) for lb, hb in boxes[b])), None)
+
+    def outside(poses, item, m):
         for link, slabs in boxes.items():
             T = poses[link]
             for lo, hi in slabs:
@@ -120,6 +156,9 @@ def tester(parts: list, boxes: dict, floor: float | None = None):
         inside = (X[:, 2] > 0.002) & (X[:, 2] < s[-1] - 0.001)
         inside &= (X[:, 0] ** 2 + X[:, 1] ** 2 < half[0] ** 2) if len(half) == 1 else (np.abs(X[:, 0]) < half[0]) & (np.abs(X[:, 1]) < half[1])
         return names[L[inside][0]] if inside.any() else None
+
+    def hits(poses, item, m):
+        return outside(poses, item, m) or own(poses, item, m)
 
     return hits
 
@@ -192,10 +231,10 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
         parts, gone = in_the_way(obstacles, r)
         away.update(gone)
         move = {k: r[k] for k in ("item", "shape", "size_m", "from", "to", "grip", "grip_below_top", "at") if r.get(k) is not None}
-        key = hashlib.sha256(json.dumps([a, move, [(n, len(P), P.sum(axis=0).round(4).tolist()) for n, P in parts]],
+        key = hashlib.sha256(json.dumps([a, move, [(n, len(P), P.sum(axis=0).round(4).tolist()) for n, P in parts], model["depth"]],
                                         sort_keys=True, default=str).encode()).hexdigest()[:20]
         if key not in known:
-            got = ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0))
+            got = ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0, depth=model["depth"]))
             mv = (got["moves"] or [{}])[0]
             known[key] = ({"status": "fail", "reason": got["problems"][0].split(": ", 1)[-1]} if got["problems"] else
                           {"status": "fail", "meets": mv["meets"], "turn_deg": mv.get("turn_deg"), "reason": ARM.met_words(mv)} if mv.get("meets") else

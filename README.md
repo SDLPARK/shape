@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" width="100%" alt="SDLForma">
+  <img src="docs/images/banner.png" width="100%" alt="SHAPE">
 </p>
 
 <p align="center"><strong>An agentic workflow for self-driving laboratory hardware design,<br>from written requirements to CAD and simulation-tested assets.</strong></p>
@@ -22,10 +22,10 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/sdlforma.mp4"><img src="docs/media/sdlforma_preview.webp" width="49%" alt="SDLForma highlights: a typed request, the concept, the CAD, the simulation assets, the Isaac Sim test, the trace back by ID and the final design"></a>
-  <a href="docs/media/sdlforma_guide.mp4"><img src="docs/media/sdlforma_guide_preview.webp" width="49%" alt="Viewer guide: the screens of each stage, with what to enter and what to check"></a>
-  <br><sub>▶ <a href="docs/media/sdlforma.mp4">The film (3 min 15 s)</a>: a vial-preparation cell designed with Claude Opus, tested in Isaac Sim 6.1 · 
-    ▶ <a href="docs/media/sdlforma_guide.mp4">Viewer guide (1 min 41 s)</a>: what to enter and what to check at each stage</sub>
+  <a href="docs/media/shape.mp4"><img src="docs/media/shape_preview.webp" width="49%" alt="SHAPE highlights: a typed request, the concept, the CAD, the simulation assets, the Isaac Sim test, the trace back by ID and the final design"></a>
+  <a href="docs/media/shape_guide.mp4"><img src="docs/media/shape_guide_preview.webp" width="49%" alt="Viewer guide: the screens of each stage, with what to enter and what to check"></a>
+  <br><sub>▶ <a href="docs/media/shape.mp4">The film (3 min 15 s)</a>: a vial-preparation cell designed with Claude Opus, tested in Isaac Sim 6.1 · 
+    ▶ <a href="docs/media/shape_guide.mp4">Viewer guide (1 min 41 s)</a>: what to enter and what to check at each stage</sub>
 </p>
 
 > [!IMPORTANT]
@@ -33,7 +33,7 @@
 
 ## Overview
 
-SDLForma converts a written experimental workflow into a hardware design and simulation assets. The input specifies the experimental steps and constraints on space, budget, power and safety. A coding agent handles each stage, with user review before proceeding to the next.
+SHAPE (Self-driving laboratory Hardware design through an Agentic Planning and Evaluation framework) converts a written experimental workflow into a hardware design and simulation assets. The input specifies the experimental steps and constraints on space, budget, power and safety. A coding agent handles each stage, with user review before proceeding to the next.
 
 | | Stage | The agent | You | What comes out |
 |---|---|---|---|---|
@@ -43,7 +43,7 @@ SDLForma converts a written experimental workflow into a hardware design and sim
 | – | **System** | places the modules, plans the robot arm, replays a whole batch and checks it | read the problems | scene, workflow replay, verification, `assets.zip` |
 | – | **Isaac Sim** | runs the replay with physics, only when you say yes | `isaac --yes` | videos and a report per row |
 
-SDLForma maintains identifiers across stages, linking requirements (`R12`), functions (`F06`), modules (`M05`), module requirements (`M05-R01`), operations (`O13`), parts (`P11`), and their corresponding rigid bodies and joints. If a system check or Isaac Sim detects a problem (`PB05`: *the arm meets the spring pusher of M05*), the report identifies the related elements, the stage requiring revision and a proposed fix. The fix can be submitted with one command, after which the affected stage and system checks are rerun.
+SHAPE maintains identifiers across stages, linking requirements (`R12`), functions (`F06`), modules (`M05`), module requirements (`M05-R01`), operations (`O13`), parts (`P11`), and their corresponding rigid bodies and joints. If a system check or Isaac Sim detects a problem (`PB05`: *the arm meets the spring pusher of M05*), the report identifies the related elements, the stage requiring revision and a proposed fix. The fix can be submitted with one command, after which the affected stage and system checks are rerun.
 
 ## Quickstart
 
@@ -64,16 +64,16 @@ claude auth login
 codex login
 ```
 
-**3. Get SDLForma.** Python and its packages stay inside `C:\sdlforma`, where the Codex sandbox can read them.
+**3. Get SHAPE.** Python and its packages stay inside `C:\shape`, where the Codex sandbox can read them.
 
 ```powershell
-cd C:\; git clone --recursive https://github.com/SDLPARK/sdlforma.git; cd C:\sdlforma
-$env:UV_PYTHON_INSTALL_DIR = "C:\sdlforma\.runtime\python"; $env:UV_LINK_MODE = "copy"
+cd C:\; git clone --recursive https://github.com/SDLPARK/shape.git; cd C:\shape
+$env:UV_PYTHON_INSTALL_DIR = "C:\shape\.runtime\python"; $env:UV_LINK_MODE = "copy"
 cd 3_sim; uv sync --managed-python --extra cad --extra eval --extra web; cd ..
 $py = ".\3_sim\.venv\Scripts\python.exe"
 ```
 
-**4. Open the interface.** The example from the film is listed at the top; press **New** to start your own project. The [viewer guide](docs/media/sdlforma_guide.mp4) walks through each stage.
+**4. Open the interface.** The example from the film is listed at the top; press **New** to start your own project. The [viewer guide](docs/media/shape_guide.mp4) walks through each stage.
 
 ```powershell
 & $py ui\app.py --projects projects     # http://127.0.0.1:8765/
@@ -95,12 +95,22 @@ The same steps run from the command line. Each command runs until user input is 
 | 2. CAD | `cad` | all modules are drawn side by side; per module `cad M03 --reply "..."`, `cad M03 --fix fix.json` or `cad M03 --proceed` |
 | 3. Simulation assets | `sim` | the questionnaire comes with proposed answers (source, estimate or open); check them in the Simulation view, then `sim M03 --submit` and `sim M03 --proceed` |
 | System | `system` | the scene, the replay of one batch and the checks; the Problems tab says where each failure goes back to |
-| Isaac Sim | `isaac --yes` or `isaac --no` | the job is in `system/isaac/job/`; run it where Isaac Sim is and put the output in `system/isaac/results/` |
+| Isaac Sim | `isaac --yes` or `isaac --no` | the job is in `system/isaac/job/`; see [Isaac Sim](#isaac-sim) |
 | Fix a problem | `cad M05 --reply "..." --problem PB05` | or `concept --reply ... --problem ...`, as the problem says; then `system` again |
 
-Projects can also start at later stages. `new <project> --description FILE` starts at stage 2 with a single module, `--step FILE` starts at stage 3 with existing CAD, and `--photos A.jpg B.jpg` generates CAD for an existing device from photographs. Decisions made during unattended runs (`--by NAME`) are recorded separately and are not counted as human review.
+Projects can also start at later stages. `new <project> --description FILE` starts at stage 2 with a single module, and `--photos A.jpg B.jpg` generates CAD for an existing device from photographs. `--step FILE` turns the CAD of an existing device into simulation assets: add `--video FILE` (needs ffmpeg) and `--description FILE` when available, run `concept` for the plan of its workflow and motions, accept it, then `sim`; after an Isaac Sim run the replay is compared with the video, operation by operation. Decisions made during unattended runs (`--by NAME`) are recorded separately and are not counted as human review.
 
 See [flow/README.md](flow/README.md) for commands, project structure and file formats, and [CADTwin MCP](https://github.com/SDLPARK/cadtwin-mcp), included as `3_sim/`, for simulation asset generation.
+
+## Isaac Sim
+
+`system` writes the job to `<project>\system\isaac\job\`: `job.json`, the packages and the runner `isaac_motion.py`. Tested with Isaac Sim 6.1 (headless) on a Linux GPU machine. Copy the job folder there and run:
+
+```bash
+<Isaac Sim folder>/python.sh job/isaac_motion.py --job job/job.json --out results --ffmpeg <ffmpeg>
+```
+
+Put what is in `results` into `<project>\system\isaac\results\` and run `isaac`: the report and the videos are read in, and a failed row comes back as a problem with the stage to fix. The arm's USD is taken from the Isaac Sim assets (`--assets-root`) unless `robots/<id>/usd` holds it (see `robots/ROBOTS.md`). Without `--ffmpeg` only the frames are kept; `--no-video` runs the physics alone. To let `isaac --yes` run the job by itself, copy `flow\paths.example.json` to `flow\paths.json` and set `isaac_runner` to your command as a list, with `{job}` and `{results}` for the two folders.
 
 ## Repository Layout
 
@@ -129,11 +139,11 @@ CAD geometry is generated through Python scripts using OpenCASCADE, without oper
 A paper is in preparation. Until then, please cite the software:
 
 ```bibtex
-@software{sdlforma_2026,
-  title  = {SDLForma: agentic hardware design for self-driving labs, from a written workflow to tested simulation assets},
-  author = {{SDLForma contributors}},
+@software{shape_2026,
+  title  = {SHAPE: Self-driving laboratory Hardware design through an Agentic Planning and Evaluation framework},
+  author = {{SHAPE contributors}},
   year   = {2026},
-  url    = {https://github.com/SDLPARK/sdlforma}
+  url    = {https://github.com/SDLPARK/shape}
 }
 ```
 

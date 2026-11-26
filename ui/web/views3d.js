@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S, THREE = window.THREE;
+  const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S, THREE = window.THREE;
   const dataOf = (review) => review.replace(/review\.html$/, "review_data.js");
   const beforeOf = (review) => review.replace(/review\/review\.html$/, "review_before/review_data.js");
   const lastFix = (trace) => A.readText(trace.replace(/work\/trace\.json$/, "logs/chat_round0.jsonl")).then((text) => {
@@ -22,6 +22,7 @@
   const SEEN = "Problem the person saw in the simulation: ", ASKED = " Fix asked for by the person: ";
   const LEFT = " How to fix it is left to you: make the change that removes it.";
   const canReport = () => ((S.P || {}).entry || "workflow") === "workflow" && A.stage("concept").status === "done";
+  const fromCad = () => (S.P || {}).entry === "cad";
   function reportBox(sent, cancel) {
     const drawn = A.modules().filter((m) => m.needs_cad && m.cad && (m.cad.status === "done" || m.cad.status === "waiting"));
     const field = (label, node) => h("label", { class: "field" }, h("span", { class: "sub", text: label }), node);
@@ -1035,6 +1036,8 @@
                     : [h("p", { class: "sub", text: "The Isaac Sim test is offered once every asset is made." })];
       const todo = A.todoFor("system");
       return h("section", { class: "box isaac" }, h("div", { class: "body stack", style: "gap:8px" }, A.verdictNote(st.verdict),
+        st.stale ? h("div", { class: "row wrap" }, A.dot("waiting"), h("span", { class: "grow", text: "The system is out of date: a stage changed since it was made." }),
+          h("button", { class: "primary", text: "Make the system again", disabled: wait, onclick: () => A.run("system") })) : null,
         todo && todo.kind === "checks" ? h("div", { class: "stack", style: "gap:4px" }, h("div", { class: "row", style: "align-items:baseline" }, A.dot("fail"), h("span", { text: todo.text })),
           (todo.failed || []).length > 8 ? h("div", {}, h("button", { class: "chip", type: "button", text: "Show the " + todo.failed.length + " checks", onclick: () => { tab = "checks"; check = null; side(); } }))
             : h("div", { class: "row wrap" }, (todo.failed || []).map((id) => h("button", { class: "chip id", type: "button", text: id, onclick: () => { tab = "checks"; check = id; side(); } })))) : null,
@@ -1126,12 +1129,12 @@
       tabs.textContent = "";
       const rq = M ? M.rows : [], has = (k) => rq.some((r) => r.result === k);
       [["workflow", "Workflow"], lost || (wf.end_state || []).length ? ["gaps", lost ? "Not shown " + lost : "End state"] : null, ["checks", "Checks"],
-        M && M.problems ? ["problems", "Problems" + (M.problems.length ? " " + M.problems.length : "")] : null,
+        (M && M.problems) || fromCad() ? ["problems", "Problems" + ((M && M.problems || []).length ? " " + M.problems.length : "")] : null,
         rq.length ? ["requirements", "Requirements"] : null,
         st.version ? ["versions", "Versions"] : null].filter(Boolean).forEach(([k, name]) => tabs.appendChild(h("button", { class: tab === k ? "on" : "",
         onclick: () => { tab = k; check = null; side(); } }, k === "checks" && checks.length
         ? [A.dot(bad.length ? "fail" : checks.some((c) => told(c) === "unknown") ? "unknown" : "pass"), " "] : k === "gaps" ? [A.dot(lost || off ? "fail" : "pass"), " "]
-          : k === "problems" ? [A.dot(M.problems.length ? "fail" : "pass"), " "]
+          : k === "problems" ? [A.dot((M && M.problems || []).length ? "fail" : "pass"), " "]
           : k === "requirements" && M.judged ? [A.dot(has("fail") ? "fail" : has("error") || has("inconclusive") || rq.some((r) => r.stale) ? "unknown" : has("not_run") ? "" : "pass"), " "] : null, name)));
       list.textContent = "";
       const scopes = Object.keys(SCOPE).filter((k) => checks.some((c) => c.scope === k));
@@ -1331,9 +1334,9 @@
         M = await U.reqs.load(design).catch(() => null);
         if (M) reqs.set(M);
         if (tab === "requirements" && !(M && M.rows.length)) tab = "workflow";
-        if (tab === "problems" && !(M && M.problems)) tab = "workflow";
+        if (tab === "problems" && !(M && M.problems) && !fromCad()) tab = "workflow";
         side();
-        if (M && M.problems) probs.set(M.problems);
+        if ((M && M.problems) || fromCad()) probs.set((M && M.problems) || []);
         A.ready();
       } catch (e) { A.notify(e.message); }
     })();

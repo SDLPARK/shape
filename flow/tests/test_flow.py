@@ -1,3 +1,15 @@
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
+"""The three rounds without agents: sessions, builds and inventories are fakes; the fixture is a temporary folder.
+
+    python -I flow/tests/test_flow.py        (from the repository root, no arguments; exit code 0 = all passed)
+
+Part 1: a module made from a text. Round 0 makes the CAD with the reference folder and changes it on request without
+a turn limit; Enter or --proceed goes on; round 2 is optional. Part 2: a module with a STEP file and photos through
+the whole flow (question cap, sub-round, fix, extra rounds, retries), then the pause file, locks, lanes and build
+slots. Part 3: the settings (paths.json, prompts, model order, module file, permission rules, path audit). Part 4: a project
+through run.py, from a workflow to the system files. Part 5: the arm a maker provides (arm.py), on a copy of the
+xArm 6 kinematics: where its links are, the joint values for a pose, a pick-and-place plan, its URDF, and the system
+files of a design whose arm carries an item from seat to seat."""
 import argparse
 import base64
 import contextlib
@@ -658,15 +670,6 @@ finally:
 check("the window runs from its start up to, not including, its end", edges == "open paused", edges)
 
 
-class Started(Exception):
-    pass
-
-
-def no_popen(*a, **k):
-    raise Started
-
-
-
 RI.POLL_S = 0.05
 lanes = [RI.RunLock("a", RI.lane()), RI.RunLock("b", RI.lane(2)), RI.RunLock("c", RI.lane(3)), RI.RunLock("d", RI.lane(2))]
 took = [lk.take() for lk in lanes]
@@ -721,17 +724,16 @@ d = P.load(TMP / "no_such_paths.json")
 check("without paths.json: the repository, this interpreter and its environment, the CLIs by name, empty lists",
       d["code"] == d["code_measure"] == CODE and d["python"] == Path(sys.executable)
       and d["agent_env"] == d["agent_env_codex"] == env and d["claude_bin"].stem == "claude" and not d["claude_bin_set"]
-      and d["codex_bin"].stem == "codex" and d["parallel"] == 4 and "solidedge_mcp" not in d and d["claude_version"] is None
+      and d["codex_bin"].stem == "codex" and d["parallel"] == 4 and d["claude_version"] is None
       and d["forbidden_places"] == [] and d["forbidden_words"] == [], d)
 RI.write_json(TMP / "paths.json", {"code": str(TMP / "code"), "agent_env": str(TMP / "env"), "python": None,
-                                   "claude_bin": str(TMP / "cli" / "claude.exe"), "codex_dir": str(TMP / "codex"),
-                                   "solidedge_mcp": str(TMP / "se"), "cad_in_stage3": False, "parallel": 2,
+                                   "claude_bin": str(TMP / "cli" / "claude.exe"), "codex_dir": str(TMP / "codex"), "parallel": 2,
                                    "forbidden_places": [str(TMP / "private")], "forbidden_words": ["Answer_Key"]})
 d = P.load(TMP / "paths.json")
-check("paths.json sets a key; a null or missing key keeps its default; the keys of a CAD program an old file still has are left out", d["code"] == d["code_measure"] == TMP / "code"
+check("paths.json sets a key; a null or missing key keeps its default", d["code"] == d["code_measure"] == TMP / "code"
       and d["agent_env"] == d["agent_env_codex"] == TMP / "env" and d["python"] == Path(sys.executable)
       and d["claude_bin"] == TMP / "cli" / "claude.exe" and d["claude_bin_set"]
-      and d["codex_bin"] == TMP / "codex" / "bin" / "codex.exe" and d["parallel"] == 2 and "solidedge_mcp" not in d and "cad_in_stage3" not in d
+      and d["codex_bin"] == TMP / "codex" / "bin" / "codex.exe" and d["parallel"] == 2
       and d["forbidden_places"] == [TMP / "private"] and d["forbidden_words"] == ["Answer_Key"], d)
 RI.write_json(TMP / "paths_typo.json", {"agent_envv": "x"})
 try:
@@ -751,7 +753,7 @@ RI.AGENT_ENV, CX.AGENT_ENV_CODEX = Path("C:/tools/agent-env"), Path("C:/tools/ag
 pcl, pcx = RI.claude_prompt(p0), CX.codex_prompt(p0)
 RI.AGENT_ENV, CX.AGENT_ENV_CODEX = keep_env
 check("the prompts name no interpreter: a placeholder stands for the shell and the agent's Python",
-      sorted(tools) == ["concept.md", "round0.md", "round0_create.md", "round1.md"] and len(texts) == 12 and "{SHELL}" in p0 and "{PYTHON}" in p0
+      sorted(tools) == ["concept.md", "plan_twin.md", "round0.md", "round0_create.md", "round1.md"] and len(texts) == 14 and "{SHELL}" in p0 and "{PYTHON}" in p0
       and not any(re.search(r"(?<![A-Za-z])[A-Za-z]:[\\/]", t) for t in texts.values()))
 check("Claude Code gets Bash and the interpreter of the agent's environment in both spellings",
       "You can use the shell (Bash) and Python. Use the Python interpreter `C:/tools/agent-env/Scripts/python.exe` "
@@ -1223,6 +1225,10 @@ def session_4(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=
                                "answer": "", "text": ""}])
     elif tag in ("apply_round1", "apply_round1_1"):
         (W / "ROUND1_DONE").write_text("")
+    elif tag.startswith("chatc"):
+        RI.write_json(W / "contract.json", {**RI.read_json(W / "contract.json"), "corrected": tag})
+        if MODE4.get("chatc") == "end":
+            (md / f"round{tag[4:tag.rindex('_')]}" / "DONE").write_text("")
     say(md, tag, "ok")
     meta = {"tag": tag, "session_id": "thread-4", "problems": [], "wall_sec": 2.0, "result": {"round_cost_usd": 0.5},
             **({"timed_out": True} if tag.startswith("chat0") and MODE4.get("chat0") == "stopped" else {})}
@@ -1537,6 +1543,8 @@ rc, last, doc = flow(proj, "system")
 check("system: videos that came back from Isaac Sim are put where project.json names them",
       doc["stages"]["system"]["video"] == "system/isaac/workflow.mp4" and doc["modules"][0]["sim"]["video"].endswith("gpt/result/isaac/motion.mp4"), doc["stages"]["system"])
 rc, last, doc = flow(proj, "isaac")
+keep_runner = FLOW.PATHS.CFG.get("isaac_runner")
+FLOW.PATHS.CFG["isaac_runner"] = None
 i4 = flow(proj, "isaac", "--yes")[2]["stages"]["system"]["isaac"]
 n4 = flow(proj, "isaac", "--no")[2]
 check("isaac: nothing is run before the person says yes; without a runner on this machine yes is unavailable and names the job; no is recorded",
@@ -1547,10 +1555,9 @@ RUNNER = ("import json, sys, pathlib\n"
           "job, out = json.loads(pathlib.Path(sys.argv[1], 'job.json').read_text(encoding='utf-8')), pathlib.Path(sys.argv[2])\n"
           "a, b = [e['name'] for e in job['entries']]\n"
           "last = {'status': 'failed', 'exception': 'Traceback\\nValueError: no stage'} if sys.argv[3] == 'bad' else "
-          "{'status': 'complete', 'transfer': {'holds': [{'item': 'I01.1', 'link': 'link6', 'result': 'carried', 'slip_mm': 0.3}]}}\n"
+          "{'status': 'complete', 'transfer': {'holds': [{'item': 'I01.1', 'link': 'link6', 'result': 'carried', 'slip_mm': 0.3, 'ok': True}]}}\n"
           "(out / 'motion_report.json').write_text(json.dumps({'status': 'complete', 'of': job.get('of'), 'runner': job['of'].get('runner'), 'wall_s': 3.5, 'entries': {"
           "a: {'status': 'complete', 'moving': ['lid'], 'video': 'x.mp4'}, b: last}}))\n")
-keep_runner = FLOW.PATHS.CFG.get("isaac_runner")
 FLOW.PATHS.CFG["isaac_runner"] = [sys.executable, "-c", RUNNER, "{job}", "{results}", "bad"]
 b4 = flow(proj, "isaac", "--yes")[2]["stages"]["system"]["isaac"]
 FLOW.PATHS.CFG["isaac_runner"][-1] = "good"
@@ -1558,7 +1565,7 @@ rc, last, doc = flow(proj, "isaac", "--yes")
 FLOW.PATHS.CFG["isaac_runner"] = keep_runner
 r4, i4 = RI.read_json(proj / "system" / "isaac" / "report.json"), doc["stages"]["system"]["isaac"]
 check("isaac --yes with a runner: the job runs, the report says per entry what ran and what failed, and names the version it tested",
-      b4["status"] == "failed" and b4["note"] == "1 ran, 0 skipped, 1 failed" and i4["status"] == "done" and not i4["stale"]
+      b4["status"] == "failed" and b4["note"] == "1 ran, 0 skipped, 0 events, 1 failed after review" and i4["status"] == "done" and not i4["stale"]
       and i4["report"] == "system/isaac/report.json" and i4["video"] == "system/isaac/workflow.mp4"
       and r4["schema"] == "cadtwin.isaac.v1" and r4["of"] == doc["stages"]["system"]["version"] and r4["seconds"] == 3.5
       and [(x["result"], x["level"]) for x in r4["ran"]] == [("complete", "kinematic"), ("carried, slip 0.3 mm", "dynamic")] and r4["failed"] == []
@@ -1985,6 +1992,27 @@ conf4 = said4()[-1]
 check("versions: --confirm records that the person accepts the finished model as it is now; the acceptance then stands for this version",
       rc_c == 0 and (conf4["action"], conf4["confirmed"], conf4["of"]["model"]) == ("accept", True, doc["modules"][0]["sim"]["version"])
       and doc["modules"][0]["sim"]["accepted"]["current"] is True and not [t for t in doc["todos"] if t["kind"] == "review"], (conf4, doc["todos"]))
+ses4 = g4 / "logs" / "session.json"
+ses4.rename(ses4.with_name("session_aside.json"))
+rc_k0, last_k0, _ = flow(proj, "sim", "M01", "--reply", "the lid hits the vial when it closes")
+ses4.with_name("session_aside.json").rename(ses4)
+check("correction: a finished model whose sessions left no record takes no words; nothing changes and the command fails",
+      rc_k0 == 1 and not last_k0["ok"] and AF.state(g4) == "done" and (g4 / "result" / "DONE").exists() and said4()[-1] == conf4, (rc_k0, last_k0))
+MODE4["chatc"] = "open"
+rc_k1, _, _ = flow(proj, "sim", "M01", "--reply", "In the simulation the lid hits the vial when it closes; let it stop higher")
+row_k1, st_k1 = said4()[-1], AF.state(g4)
+MODE4["chatc"] = "end"
+rc_k2, _, doc_k2 = flow(proj, "sim", "M01", "--reply", "That is right, finish")
+row_k2 = said4()[-1]
+MODE4.clear()
+check("correction: words on a finished model open a correction round of stage 3 in the same session, a further reply goes on in it, and when the "
+      "agent ends it the package is built again; each reply is a decision with its round, and the model is to be accepted again",
+      (rc_k1, st_k1, row_k1["action"], row_k1["result"], row_k1["correction"]) == (0, "chatc1", "reply", "applied", "c1")
+      and (rc_k2, row_k2["action"], row_k2["result"], row_k2["correction"]) == (0, "reply", "applied", "c1")
+      and AF.state(g4) == "done" and (g4 / "result_before_c1" / "DONE").exists()
+      and RI.read_json(g4 / "result" / "DONE")["corrections"][0]["done"] is True
+      and doc_k2["modules"][0]["sim"]["accepted"]["current"] is False, (rc_k1, st_k1, row_k1, rc_k2, row_k2, AF.state(g4)))
+flow(proj, "sim", "M01", "--confirm")
 rc_n, last_n, _ = flow(proj, "concept", "--confirm")
 check("versions: --confirm on stage 1 accepts the design as it is now with what counts as met for every requirement",
       rc_n == 0 and said4()[-1]["requirements"] == FLOW.stands(proj) and said4()[-1]["stage"] == "concept", said4()[-1])
@@ -2032,11 +2060,244 @@ try:
     refused = False
 except SystemExit as e:
     refused = "picture files" in str(e.code)
-check("a project that starts from photos of a device the person has: stage 1 is skipped, the module is drawn from the photos; another file is refused",
-      doc["entry"] == "photos" and doc["goal"] == "twin" and doc["stages"]["concept"]["skipped"]
+check("a project that starts from photos of a device the person has: stage 1 is the plan of the device (not skipped, not started), the module is drawn "
+      "from the photos; another file is refused",
+      doc["entry"] == "photos" and doc["goal"] == "twin" and "skipped" not in doc["stages"]["concept"] and doc["stages"]["concept"]["status"] == "idle"
+      and FLOW.plans(doc) and doc["todo"] is None
       and [m["folder"] for m in doc["modules"]] == ["modules/M01_hot_plate"] and doc["modules"][0]["cad"]["status"] == "idle"
       and RI.create_from(proj3 / "modules" / "M01_hot_plate") == {"kind": "photos"}
       and [q.name for q in RI.pictures(proj3 / "modules" / "M01_hot_plate")] == ["front.jpg", "side.png"] and refused, doc)
+import subprocess  # noqa: E402
+
+import compare as CMP  # noqa: E402
+import video as VIDEO  # noqa: E402
+from PIL import Image  # noqa: E402
+
+projt = TMP / "twin"
+stp, vid, desc = TMP / "device.step", TMP / "device.mp4", TMP / "device.md"
+stp.write_bytes(b"ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n")
+vid.write_bytes(b"not really a video")
+desc.write_text("1. The lid opens and closes again. (video 3-6 s)\n2. The speed of the lid: unknown.\n", encoding="utf-8")
+
+
+def flow_t(*args):
+    keep, sys.stdin = sys.argv, io.StringIO()
+    sys.argv, buf = ["run.py", *map(str, args), "--json"], io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            rc = FLOW.main()
+    finally:
+        sys.argv = keep
+    return rc, json.loads(buf.getvalue().strip().splitlines()[-1]), RI.read_json(projt / "project.json")
+
+
+VIDEO.PATHS.CFG["ffmpeg"] = None
+with quiet():
+    sys.argv = ["run.py", "new", str(projt), "--model", "gpt", "--step", str(stp), "--video", str(vid), "--description", str(desc), "--name", "Lid station"]
+    FLOW.main()
+doc = RI.read_json(projt / "project.json")
+fr0 = RI.read_json(projt / "input" / "video" / "frames.json")
+check("an existing device with a video and a description: stage 1 is the plan, not skipped; the video lies in input/files, the description is input/workflow.md; "
+      "without ffmpeg no frame is taken and frames.json says so",
+      doc["entry"] == "cad" and doc["goal"] == "twin" and doc["stages"]["concept"]["status"] == "idle" and "skipped" not in doc["stages"]["concept"]
+      and FLOW.plans(doc) and (projt / "input" / "files" / "device.mp4").is_file() and doc["input"]["workflow"] == "input/workflow.md"
+      and doc["input"]["video"] == {"file": "input/files/device.mp4", "frames": "input/video/frames.json", "count": 0, "sheets": 0, "note": VIDEO.NO_FFMPEG}
+      and fr0["frames"] == [] and fr0["ffmpeg"] is None and doc["modules"][0]["folder"] == "modules/M01_lid_station" and doc["todo"] is None, (doc["input"], fr0))
+
+
+def fake_ffmpeg(cmd, timeout=0):
+    cmd = [str(x) for x in cmd]
+    if "-vf" in cmd and cmd[cmd.index("-vf") + 1].startswith("fps="):
+        step, n, pattern = float(cmd[cmd.index("-vf") + 1].split("/")[1].split(",")[0]), int(cmd[cmd.index("-frames:v") + 1]), cmd[-1]
+        for k in range(min(n, int(9 / step) + 1)):
+            Image.new("RGB", (64, 36), (k * 20 % 255, 80, 120)).save(pattern % (k + 1))
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    if "-frames:v" in cmd:
+        Image.new("RGB", (64, 36), (200, 100, 50)).save(cmd[-1])
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    return subprocess.CompletedProcess(cmd, 1, "", "Input #0\n  Duration: 00:00:09.00, start: 0.0\n")
+
+
+VIDEO.PATHS.CFG["ffmpeg"], real_run_v = TMP / "ffmpeg.exe", VIDEO.run
+VIDEO.run = fake_ffmpeg
+try:
+    v0 = doc["input"]["version"]
+    rc_i, last_i, doc = flow_t(projt, "input", "--video", str(vid))
+finally:
+    VIDEO.run = real_run_v
+fr1 = RI.read_json(projt / "input" / "video" / "frames.json")
+check("input --video with ffmpeg: one frame a second (the length allows it) with its second in frames.json, one contact sheet of twelve, listed in project.json; "
+      "the same video leaves the input version as it was",
+      rc_i == 0 and len(fr1["frames"]) == 10 and fr1["frames"][3] == {"file": "frames/f_0004.jpg", "t_s": 3.0} and fr1["every_s"] == 1.0 and fr1["duration_s"] == 9.0
+      and [s["file"] for s in fr1["sheets"]] == ["sheet_01.jpg"] and fr1["sheets"][0]["frames"][-1] == 9.0 and (projt / "input" / "video" / "sheet_01.jpg").is_file()
+      and doc["input"]["video"]["count"] == 10 and doc["input"]["video"]["note"] is None and doc["input"]["version"] == v0, (rc_i, last_i, fr1.get("note")))
+PLAN_T = {"schema": "cadtwin.concept.v5", "status": "complete", "requirements": [], "unknowns": [], "evidence": [],
+          "plan": {"of": "existing", "sources": ["cad", "video", "description"], "assumptions": ["the lid closes again after the video ends"], "open": []},
+          "modules": [{"id": "M01", "name": "lid_station", "kind": "existing", "needs_cad": True, "requirements": [], "purpose": "A station with a lid.",
+                       "size_m": [0.4, 0.3, 0.3], "place": {"x": 0.2, "y": 0.15, "yaw_deg": 0}, "motions": [{"name": "lid", "type": "revolute"}],
+                       "seats": [{"id": "S01", "name": "work place", "item": "I01", "x": 0.25, "y": 0.15, "z": 0.02, "filled": True}],
+                       "steps": [{"joint": "lid", "to": 1.2, "start_s": 0.0, "operation": "O01", "basis": "source", "evidence": [{"kind": "video", "t_s": [3, 5]}]},
+                                 {"joint": "lid", "to": 0.0, "after": 0, "wait_s": 0.5, "operation": "O01", "basis": "open",
+                                  "evidence": [{"kind": "assumption", "text": "it closes again"}]}]}],
+          "items": [{"id": "I01", "name": "jar", "shape": "cylinder", "size_mm": [30, 50]}],
+          "batch": {"item": "I01", "count": 1, "ends": [{"item": "I01", "seat": "S01"}]}, "links": [],
+          "space": {"outline_m": [[0, 0], [1, 0], [1, 0.5], [0, 0.5]], "height_m": 0.5},
+          "workflow": [{"n": 1, "text": "the lid opens and closes", "requirement": None, "module": "M01", "per": "sample"}],
+          "operations": [{"id": "O01", "step": 1, "kind": "act", "module": "M01", "motions": ["lid"], "item": "I01", "from": "S01", "text": "The lid opens and closes.",
+                          "basis": "source", "evidence": [{"kind": "video", "t_s": [3, 6]}, {"kind": "description", "text": "The lid opens.", "ref": "device.md:1"}]},
+                         {"id": "O02", "step": 1, "kind": "act", "module": "M01", "motions": [], "text": "A camera looks.", "basis": "open",
+                          "evidence": [{"kind": "assumption", "text": "a look takes 2 s"}], "seconds": 2}]}
+SEEN_T = []
+
+
+def session_t(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None):
+    SEEN_T.append((tag, prompt))
+    d = json.loads(json.dumps(PLAN_T))
+    if tag == "concept":
+        d.update(status="questions", questions=[{"id": "Q01", "text": "Does the lid close again?"}])
+    RI.write_json(md / "design.json", d)
+    (md / "READY").write_text("")
+    say(md, tag, "ok")
+    meta = {"tag": tag, "session_id": "thread-t", "problems": [], "wall_sec": 1.0, "result": {"round_cost_usd": 0.1}}
+    RI.write_json(md / "logs" / f"{tag}_run.json", meta)
+    return meta
+
+
+RI.run_session = session_t
+try:
+    rc_p, last_p, doc = flow_t(projt, "concept")
+    dp = RI.read_json(projt / "concept" / "design.json")
+    refm = RI.read_json(projt / "concept" / "reference" / "modules.json")["modules"]
+    prompt_t = SEEN_T[0][1]
+    check("the plan session: it gets the modules with their CAD (reference/modules.json), the frames and sheets of the video, the description and the plan prompt "
+          "(the evidence kinds, no questions); its questions become open points, the evidence and the steps stay through the finish, and the plan waits for the "
+          "person to accept it (not for an answer)",
+          rc_p == 0 and SEEN_T[0][0] == "concept" and refm[0]["id"] == "M01" and refm[0]["name"] == "lid_station" and refm[0]["cad"] == "modules/M01_lid_station/cad/device.step"
+          and refm[0]["model"] is None and (projt / "concept" / "input" / "video" / "sheet_01.jpg").is_file() and (projt / "concept" / "input" / "workflow.md").is_file()
+          and "10 frames" in prompt_t and "input/video/sheet_01.jpg" in prompt_t and "input/workflow.md" in prompt_t and "reference/modules.json" in prompt_t
+          and '{"kind": "video", "t_s": 12.5}' in prompt_t and '"kind": "description"' in prompt_t and '"kind": "assumption"' in prompt_t
+          and "does not stop for questions" in prompt_t and "{" not in prompt_t.split("\n")[0]
+          and RI.read_json(projt / "concept" / "logs" / "session.json")["flow"] == "plan-v1"
+          and dp["status"] == "conditional" and dp["questions"] == [] and dp["plan"]["open"] == ["Q01: Does the lid close again?"]
+          and dp["operations"][0]["evidence"][1] == {"kind": "description", "text": "The lid opens.", "ref": "device.md:1"} and dp["modules"][0]["steps"] == PLAN_T["modules"][0]["steps"]
+          and doc["stages"]["concept"]["status"] == "waiting" and doc["todo"]["kind"] == "proceed" and doc["todo"]["stage"] == "concept"
+          and "Plan of the existing device" in (projt / "concept" / "system.md").read_text(encoding="utf-8"), (rc_p, last_p, dp.get("status"), dp.get("plan"), doc.get("todo")))
+    rc_r, last_r, doc = flow_t(projt, "concept", "--reply", "The lid closes after 2 s.")
+    check("a reply to the plan goes to the session with the plan's reply prompt (a fact becomes evidence, nothing is designed, no questions)",
+          rc_r == 0 and SEEN_T[1][0] == "reply_1" and "The lid closes after 2 s." in SEEN_T[1][1] and "design nothing" in SEEN_T[1][1]
+          and "do not set `status` to" in SEEN_T[1][1] and doc["stages"]["concept"]["status"] == "waiting", (rc_r, last_r))
+    rc_a, last_a, doc = flow_t(projt, "concept", "--proceed")
+    info_t = RI.module_facts(projt / "modules" / "M01_lid_station")
+    try:
+        FLOW.plan_guard(projt, {"modules": [{"id": "M01", "name": "lid", "needs_cad": True}, {"id": "M02", "name": "arm", "needs_cad": True}]})
+        guard = ""
+    except SystemExit as e:
+        guard = str(e)
+    check("accepting the plan: the given CAD is neither restarted nor marked as drawn from text, the module file carries the planned steps, stage 1 is done and sim "
+          "is next; a plan that renames a module or adds one that needs CAD is refused",
+          rc_a == 0 and doc["stages"]["concept"]["status"] == "done" and FLOW.given_cad(projt / "modules" / "M01_lid_station") and "create_from" not in info_t
+          and info_t["step_file"] == "device.step" and info_t["steps"] == PLAN_T["modules"][0]["steps"] and info_t["operations"][0]["id"] == "O01"
+          and doc["modules"][0]["cad"]["status"] == "done" and doc["modules"][0]["sim"]["status"] == "idle" and doc["modules"][0]["cad"]["gate"] is None
+          and "M01 is M01_lid_station, the plan calls it M01_lid" in guard and "M02 needs CAD but the project has no folder" in guard, (rc_a, last_a, guard))
+finally:
+    RI.run_session = session_4
+GATE_T = {"problems": ["solids overlap: lid and base (12 mm3)"]}
+RUNS_T = []
+
+
+def fake_gate(step, out):
+    RI.write_json(out, {"reads": {"solids": 2}, "problems": list(GATE_T["problems"])})
+
+
+def run_t(p, mdir, model, extra, lane=1):
+    RUNS_T.append(extra)
+    return 0
+
+
+FLOW.gate_check, FLOW.module_run, real_gate, real_mr = fake_gate, run_t, FLOW.gate_check, FLOW.module_run
+try:
+    rc_s, last_s, doc = flow_t(projt, "sim", "M01")
+    mdir_t = projt / "modules" / "M01_lid_station"
+    g = RI.read_json(mdir_t / "gpt" / "work" / "cad_gate.json")
+    check("the gate before stage 3 of a given CAD: the geometry check runs on the STEP file, a problem it finds fails the gate (no review in the tests: the rule "
+          "alone decides), sim does not start, the module waits with a todo of kind checks",
+          rc_s == 1 and RUNS_T == [] and g["verdict"] == "fail" and g["reviewed"] is False and g["problems"] == GATE_T["problems"] and g["cad"] == doc["modules"][0]["cad"]["version"]
+          and g["check"] == "modules/M01_lid_station/gpt/work/cad_check.json" and doc["modules"][0]["cad"]["status"] == "waiting"
+          and doc["modules"][0]["cad"]["gate"]["verdict"] == "fail" and doc["todo"]["kind"] == "checks" and doc["todo"]["stage"] == "cad" and doc["todo"]["module"] == "M01"
+          and "did not pass the gate" in doc["todo"]["text"] and doc["modules"][0]["sim"]["status"] == "idle", (rc_s, last_s, g, doc.get("todo")))
+    rc_c, last_c, doc = flow_t(projt, "cad", "M01", "--confirm")
+    rc_s2, last_s2, doc2 = flow_t(projt, "sim", "M01")
+    check("the person accepts the CAD as it is (cad --confirm): the acceptance stands for this version of the STEP file, the gate is passed and sim starts",
+          rc_c == 0 and doc["modules"][0]["cad"]["gate"]["accepted"] is True and doc["modules"][0]["cad"]["status"] == "done" and doc["todo"] is None
+          and rc_s2 == 0 and len(RUNS_T) == 1 and FLOW.cad_accepted(projt, mdir_t), (rc_c, doc["modules"][0]["cad"]["gate"], rc_s2, RUNS_T))
+    GATE_T["problems"] = []
+    stp2 = mdir_t / "cad" / "device.step"
+    stp2.write_bytes(stp2.read_bytes() + b"\n")
+    RI.write_json(RI.module_info(mdir_t), {**RI.module_facts(mdir_t), "step_sha256": RI.sha256(stp2)})
+    rc_g, last_g, doc = flow_t(projt, "cad", "M01")
+    check("a changed STEP file is gated again: with nothing found the gate passes by the rule; the earlier acceptance was for the earlier version",
+          rc_g == 0 and doc["modules"][0]["cad"]["gate"] == {"verdict": "pass", "reviewed": False, "accepted": False,
+                                                           "file": "modules/M01_lid_station/gpt/work/cad_gate.json", "review": None}
+          and not FLOW.cad_accepted(projt, mdir_t) and doc["todo"] is None, (rc_g, last_g, doc["modules"][0]["cad"]["gate"]))
+    (mdir_t / "gpt" / "result").mkdir(parents=True, exist_ok=True)
+    (mdir_t / "gpt" / "result" / "DONE").write_text("")
+    (mdir_t / "gpt" / "logs").mkdir(exist_ok=True)
+
+    def run_m(p, mdir, model, extra, lane=1):
+        RUNS_T.append(extra)
+        RI.write_json(mdir / model / "logs" / "measure_m1.json", {"table": extra[1], "answers": RI.read_json(Path(extra[1]))["answers"]})
+        return 0
+    FLOW.module_run = run_m
+    ns = argparse.Namespace(by=None, lane=1, problem=None)
+    r1 = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    r2 = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    tbl, info_t = RI.read_json(Path(RUNS_T[-1][1])), RI.module_facts(mdir_t)
+    rows_t = [json.loads(x) for x in (projt / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    check("the planned motion steps go into a finished model as sim --set with rule motions would: one measure table with the steps stripped to the model's "
+          "fields, a decision set that names the plan, steps_applied in the module file; the same steps are not applied twice",
+          r1 == "applied" and r2 is None and RUNS_T[-1][0] == "--measure" and tbl["schema"] == AF.MEASURE_SCHEMA and tbl["answers"][0]["rule"] == "motions"
+          and tbl["answers"][0]["answered_by"] == "person"
+          and tbl["answers"][0]["answer"] == [{"joint": "lid", "to": 1.2, "start_s": 0.0, "operation": "O01"}, {"joint": "lid", "to": 0.0, "after": 0, "wait_s": 0.5, "operation": "O01"}]
+          and info_t["steps_applied"]["result"] == "applied" and rows_t[-1]["action"] == "set" and rows_t[-1]["stage"] == "sim" and rows_t[-1]["module"] == "M01"
+          and rows_t[-1]["plan"] == info_t["steps_applied"]["steps"], (r1, r2, tbl.get("answers"), info_t.get("steps_applied"), rows_t[-1]))
+finally:
+    FLOW.gate_check, FLOW.module_run = real_gate, real_mr
+projc = TMP / "compare"
+for sub in ("concept", "system/isaac/results", "input/video", "input/files"):
+    (projc / sub).mkdir(parents=True)
+RI.write_json(projc / "concept" / "design.json", PLAN_T)
+RI.write_json(projc / "system" / "workflow.json", {"steps": [{"n": 1, "operation": "O01", "start_s": 0.0, "seconds": 4.0, "state": "shown"},
+                                                            {"n": 2, "operation": "O02", "start_s": 4.0, "seconds": 2.0, "state": "missing"}]})
+(projc / "system" / "isaac" / "results" / "system.mp4").write_bytes(b"sim")
+(projc / "input" / "files" / "device.mp4").write_bytes(b"real")
+(projc / "input" / "workflow.md").write_text("The lid opens. (video 3-6 s)\n", encoding="utf-8")
+RI.write_json(projc / "input" / "video" / "frames.json", {"schema": "cadtwin.video.v1", "video": "device.mp4", "frames": [{"file": "frames/f_0001.jpg", "t_s": 0.0}]})
+ANSWER_T = '{"operations": [{"id": "O01", "verdict": "yes", "reason": "the lid swings up and back"}, {"id": "O02", "verdict": "no", "reason": "nothing moves"}]}'
+VIDEO.PATHS.CFG["ffmpeg"], VIDEO.run, real_ask = TMP / "ffmpeg.exe", fake_ffmpeg, CMP.ask
+CMP.ask = lambda p, model, prompt, rec: (ANSWER_T, 0.21, None)
+try:
+    c1 = CMP.run(projc, "abc123def456", "gpt", lambda *a: None)
+    CMP.ask = real_ask
+    c2 = CMP.run(projc, "abc123def456", "gpt", lambda *a: None)
+finally:
+    CMP.ask, VIDEO.run, VIDEO.PATHS.CFG["ffmpeg"] = real_ask, real_run_v, None
+projn = TMP / "compare_none"
+shutil.copytree(projc, projn, ignore=shutil.ignore_patterns("input"))
+c3 = CMP.run(projn, "abc123def456", "gpt", lambda *a: None)
+o1, o2 = c1["operations"]
+check("the comparison after an Isaac run: one sheet per operation (the simulation at three moments of its row over the real video at the seconds of the plan's "
+      "evidence), one review session for the batch with its verdict and reason per operation, the counts and the cost; without an answer every operation is "
+      "cannot_tell; without a video and a description it is not applicable",
+      c1["applicable"] and c1["of"] == {"system": "abc123def456"} and c1["sources"] == ["video", "description"] and c1["sim_video"] == "system/isaac/results/system.mp4"
+      and c1["real_video"] == "input/files/device.mp4" and o1["id"] == "O01" and o1["sim_t_s"] == [0.6, 2.0, 3.4] and o1["real_t_s"] == [3.0, 4.5, 6.0]
+      and o1["sheet"] == "system/isaac/compare/O01.jpg" and (projc / o1["sheet"]).is_file() and o1["evidence"] == ["The lid opens."]
+      and (o1["verdict"], o1["reason"]) == ("yes", "the lid swings up and back") and (o2["verdict"], o2["real_t_s"], o2["evidence"]) == ("no", [], [])
+      and c1["counts"] == {"yes": 1, "no": 1, "cannot_tell": 0} and c1["cost_usd"] == 0.21 and c1["records"] == ["system/isaac/compare/review_1.json"]
+      and CMP.summary(c1) == "1 yes, 1 no, 0 cannot tell, of 2 operations" and RI.read_json(projc / "system" / "isaac" / "compare.json")["counts"] == c2["counts"]
+      and c2["counts"] == {"yes": 0, "no": 0, "cannot_tell": 2} and "review off" in c2["operations"][0]["reason"]
+      and c3["applicable"] is False and "no video and no description" in c3["note"] and CMP.summary(c3).startswith("not compared: the project has no video"),
+      (c1.get("note"), [(o["id"], o["verdict"], o["sim_t_s"], o["real_t_s"]) for o in c1["operations"]], c2.get("counts"), c3.get("note")))
+
 PI2, GB, MESH = 2 * math.pi, "xarm_gripper_base_link", "urdf/xarm_description/meshes"
 ARM6 = [([0, 0, 0.267], 0, -PI2, PI2, 163.2), ([0, 0, 0], -1.5708, -2.059, 2.0944, 163.2), ([0.0535, -0.2845, 0], 0, -3.927, 0.19198, 81.6),
         ([0.0775, 0.3425, 0], -1.5708, -PI2, PI2, 81.6), ([0, 0, 0], 1.5708, -1.69297, math.pi, 30.6), ([0.076, 0.097, 0], -1.5708, -PI2, PI2, 30.6)]
@@ -2278,7 +2539,7 @@ shutil.copytree(TMP / "package_kept", pa / "pkg")
 
 (pa / "pkg" / "review").mkdir(exist_ok=True)
 (pa / "pkg" / "review" / "review_data.js").write_text("window.CADTWIN_REVIEW = " + json.dumps({
-    "bodies": [{"name": "base", "visual": box6([0.05, -0.2, 0.0], [0.25, 0.0, 0.04])}, {"name": "lid", "visual": box6([0.1, -0.15, 0.14], [0.2, -0.05, 0.145])}],
+    "bodies": [{"name": "base", "visual": box6([0.05, -0.2, 0.0], [0.25, 0.0, 0.04])}, {"name": "lid", "visual": box6([0.1, -0.15, 0.1015], [0.2, -0.05, 0.1065])}],
     "joints": [{"name": "lid", "type": "prismatic", "parent": "base", "child": "lid", "axis": [0, 1, 0], "origin": [0, 0, 0]}]}) + ";\n", encoding="utf-8")
 rp6 = {**RI.read_json(pa / "pkg" / "report.json"), "joints": [{"name": "lid", "type": "prismatic", "limits": {"lower": 0.0, "upper": 0.2}, "home": 0.0}]}
 RI.write_json(pa / "pkg" / "report.json", rp6)
@@ -2363,7 +2624,7 @@ hit6 = REACH.tester([("M01 lid", lid6)], {})
 check("system: the bodies of a module stand where its joints put them; the item in the gripper and the boxes of the tool meet a body they "
       "would pass through, an item is met only inside its own volume, and what stands in the way of a move leaves out the pocket of its seats",
       md6["home"] == {"lid": 0.0} and md6["zero"] == {"lid": 0.0} and "tries" not in md6
-      and [round(float(SY.frames(md6, x)["lid"][1, 3]), 6) for x in ({}, {"lid": 0.2})] == [0.2, 0.4] and round(float(lid6[:, 2].min()), 3) == 0.14
+      and [round(float(SY.frames(md6, x)["lid"][1, 3]), 6) for x in ({}, {"lid": 0.2})] == [0.2, 0.4] and round(float(lid6[:, 2].min()), 4) == 0.1015
       and hit6({"tcp": np.array(SY.spot(0.45, 0.1, 0.3))}, np.array(SY.spot(0.45, 0.1, 0.1)), v6) == "M01 lid"
       and hit6({"tcp": np.array(SY.spot(0.45, 0.1, 0.3))}, np.array(SY.spot(0.45, 0.1, 0.16)), v6) is None
       and hit6({"tcp": np.array(SY.spot(0.45, 0.1, 0.3))}, None, v6) is None
@@ -2375,6 +2636,16 @@ check("system: the bodies of a module stand where its joints put them; the item 
       and [(n, len(P)) for n, P in REACH.in_the_way([], {"size_m": [0.028, 0.061], "from": [0.45, 0.1, 0.04], "to": [0.75, 0.1, 0.05], "others": [
           ["I02.1 on S20", "cylinder", [0.025, 0.013], [0.45, 0.1, 0.09]], ["I01.2 on S03", "cylinder", [0.028, 0.061], [0.6, 0.3, 0.0]]]})[0]][0]
       == ("the item I02.1 on S20", 0), (md6["home"], st6[0].get("moves"), fr6[:2]))
+bx6 = {"upper": [(np.zeros(3), np.full(3, 0.1))], "fore": [(np.zeros(3), np.full(3, 0.1))], "hand": [(np.zeros(3), np.full(3, 0.02))]}
+own6, at6 = REACH.tester([], bx6, depth={"upper": 1, "fore": 3, "hand": 4}), lambda x, z=0.0: np.array(SY.spot(x, 0.0, z))
+check("system: the arm is tested against itself: a link three joints or more further out, or the item in the gripper, inside a link "
+      "names that link; links nearer to each other may stand in each other, and without the depths nothing of it is tested",
+      own6({"upper": at6(0), "fore": at6(0.05), "hand": at6(0.5)}, None, v6) is None
+      and own6({"upper": at6(0), "fore": at6(0.3), "hand": at6(0.05, 0.05)}, None, v6) == "the arm's own upper"
+      and own6({"upper": at6(0), "fore": at6(0.3), "hand": at6(0.5)}, at6(0.05, 0.02), v6) == "the arm's own upper"
+      and own6({"upper": at6(0), "fore": at6(0.3), "hand": at6(0.5)}, at6(0.5), v6) is None
+      and own6({"upper": at6(0), "fore": at6(0.3), "hand": at6(0.1004, 0.05)}, None, v6) is None
+      and REACH.tester([], bx6)({"upper": at6(0), "fore": at6(0.3), "hand": at6(0.05, 0.05)}, None, v6) is None)
 plays6 = [{"joint": "lid", "to": 0.2, "start_s": 0.0, "operation": "O01"}, {"joint": "lid", "to": 0.1, "after": 0, "operation": "O02", "wait_s": 1.0,
                                                                             "wave": {"amplitude": 0.01, "frequency_hz": 5.0, "seconds": 3.0}},
           {"joint": "ghost", "to": 0.1, "after": 1, "operation": "O02"}]

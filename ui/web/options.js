@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const U = window.SDLFORMA_UI, A = U.app, h = A.h, S = A.S;
+  const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S;
   const STANDS = { kept: ["Stands", "Nothing speaks against it."], open: ["Not decided", "Something is missing to decide it."],
     needs_person: ["Needs your agreement", "It changes the way the request writes a step: only the person can allow that."],
     dropped: ["Dropped", "It does not meet a requirement that must hold."] };

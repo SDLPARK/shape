@@ -456,6 +456,12 @@ table.t.compare th,table.t.compare td{font-size:12.5px;vertical-align:top}
 .probhint{display:grid;gap:4px;border-left:3px solid var(--red);padding:6px 10px;background:var(--panel);border-radius:6px}
 .probhint .problem{align-items:baseline;flex-wrap:nowrap;gap:6px}
 .probhint .problem .text{flex:1 1 0;min-width:0}
+.sendall{border-left:3px solid var(--blue);padding:6px 10px;background:var(--panel);border-radius:6px}
+div.sendall:not(.row){display:grid;gap:6px}
+.sendall .bad{color:var(--red)}
+.sendall .ask{color:var(--orange)}
+dialog.sendplan{width:min(760px,calc(100vw - 32px))}
+dialog.sendplan textarea,.adder textarea{width:100%;box-sizing:border-box}
 .hintwrap{padding:9px 12px 0;flex:none}
 .chainlist.tree{border-left:0;padding-left:0}
 .chainlist.tree>li::before{display:none}

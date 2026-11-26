@@ -9,6 +9,7 @@
  "codex_dir": null,
  "codex_version": null,
  "isaac_runner": null,
+ "ffmpeg": null,
  "forbidden_places": [],
  "forbidden_words": [],
  "parallel": null

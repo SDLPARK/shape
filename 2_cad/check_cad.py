@@ -16,7 +16,9 @@ cannot be loaded. With a trace it lists the seats `fits` says nothing about (`fi
 lead_in_mm, how}], what carries, locates or holds the item there; `closes` names the motions that close parts on the
 item and open them again, as jaws and clamps do: only their parts may stand nearer than the allowance).
 With a trace it also reads what the trace says beyond the parts: a bought part without its maker, number and page, a
-route (cable, hose) that names a part the CAD does not have, and for every motion of `explain.motions` (parts, axis,
+route (cable, hose) that names a part the CAD does not have, a route that hangs in the air (`lines_in_the_air`: a stretch
+longer than FREE_SPAN_MM where its centre line is farther than its radius and REST_MM from every solid that is not a
+line), and for every motion of `explain.motions` (parts, axis,
 point_mm, range in mm or deg from the drawn pose, all in the coordinates of the STEP file) it moves those parts to the
 ends and the middle of the range and reports where they then overlap a part that stays, or leave the envelope. With
 --concept (`{"motions": [names], "connections": [ids], "operations": [{id, seconds, wait_s, repeat, ...}], "components":
@@ -46,11 +48,14 @@ from pathlib import Path
 
 TOUCH_MM = 0.5
 FIT_MM = 1.0
+REST_MM, FREE_SPAN_MM, LINE_STEP_MM = 3.0, 50.0, 10.0
 POSES, TURN = 5, 12
 SCOPE = ["as drawn: every pair of solids for overlap, every part for contact with another, every part against the module's envelope",
          f"each motion alone, the other parts as drawn, at {POSES} places of its range (both ends and between; a rotation without ends "
          f"and an orbit at {TURN} places of one turn); a motion named in `with` moves with the one it names",
          "each opening: points along its line and on a ring around it against every solid that does not close it",
+         f"each cable and hose as drawn: points every {LINE_STEP_MM:g} mm of its route against every solid that is not a line; a stretch "
+         f"longer than {FREE_SPAN_MM:g} mm farther than {REST_MM:g} mm beyond its radius from all of them hangs in the air",
          "each margin: the number the design reaches against the number the requirement needs, as the trace states them",
          "each seat: the item with what stands on it at some moment of the batch, as drawn, against every solid; a part no motion moves "
          "that is nearer to them than the clearance without touching them. How near a moving part passes an item is not looked at here: "
@@ -197,9 +202,10 @@ CRITERIA = (
      ("openings_unreadable", "margins_unreadable")),
     ("motion", "every motion of the description is explained, with its parts, its range and where each step leaves it, and meets no part that stays",
      ("motions_not_explained", "motions_with_unknown_part", "steps_without_target", "steps_out_of_range", "motion_overlaps"), ("motions_not_checked", "motions_never_played")),
-    ("layout", "the parts are valid solids that touch and do not overlap, stay in the envelope in every position, and leave the items their room and clearance",
+    ("layout", "the parts are valid solids that touch and do not overlap, stay in the envelope in every position, leave the items their room and "
+     "clearance, and the cables and hoses rest on what holds them",
      ("invalid", "without_solid", "overlaps", "touching_nothing", "outside_envelope", "motion_outside_envelope", "seats_blocked", "seats_unsupported",
-      "seats_tight", "seats_snug", "seats_without_fit"), ()),
+      "seats_tight", "seats_snug", "seats_without_fit", "lines_in_the_air"), ("lines_unreadable",)),
     ("interfaces", "every line to another module has its route and its ports", ("connections_without_route", "routes_with_unknown_end"), ()),
     ("drive", "every powered motion states what drives it, with force or torque, speed and where the numbers come from", (), ("motions_without_drive",)),
     ("safety", "every safety note of the description is answered by parts or by a caution (stated, not verified)", ("safety_not_answered",), ()),
@@ -422,6 +428,54 @@ def passages(solids: list, t: dict) -> tuple[list, list]:
     return blocked, unread
 
 
+def lines(solids: list, t: dict) -> tuple[list, list]:
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+    from OCP.gp import gp_Pnt
+
+    name_of = {p.get("id"): p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)}
+    routes = [r for r in t.get("routes") or [] if isinstance(r, dict)]
+    drawn = {name_of.get(x, x) for r in routes for x in [r.get("part"), *(r.get("parts") or [])] if isinstance(x, str)}
+    rest = [(solid, box) for name, solid, box, _, _ in solids if name not in drawn]
+    loose, unread = [], []
+    for r in routes:
+        path = r.get("path_mm") if isinstance(r.get("path_mm"), list) else []
+        d = r.get("diameter_mm")
+        if len(path) < 2 or not all(num3(q) for q in path) or not number(d):
+            unread.append(str(r.get("id")))
+            continue
+        reach = d / 2 + REST_MM
+
+        def held(q, reach=reach) -> bool:
+            for solid, b in rest:
+                if max(b[0] - q[0], q[0] - b[3], b[1] - q[1], q[1] - b[4], b[2] - q[2], q[2] - b[5]) > reach:
+                    continue
+                dist = BRepExtrema_DistShapeShape(BRepBuilderAPI_MakeVertex(gp_Pnt(*q)).Vertex(), solid)
+                if dist.IsDone() and dist.Value() <= reach:
+                    return True
+            return False
+
+        run, start, longest, at, prev = 0.0, None, 0.0, None, None
+        for a, b in zip(path, path[1:]):
+            n = max(1, math.ceil(math.dist(a, b) / LINE_STEP_MM))
+            for k in range(0 if prev is None else 1, n + 1):
+                q = tuple(float(a[i] + (b[i] - a[i]) * k / n) for i in range(3))
+                if held(q):
+                    run, start = 0.0, None
+                elif start is None:
+                    run, start = 0.0, q
+                else:
+                    run += math.dist(prev, q)
+                if start is not None and run > longest:
+                    longest, at = run, start
+                prev = q
+        if longest > FREE_SPAN_MM:
+            parts = [name_of.get(x, x) for x in [r.get("part"), *(r.get("parts") or [])] if isinstance(x, str)]
+            loose.append({"part": parts[0] if parts else str(r.get("id")), "route": r.get("id"), "kind": r.get("kind"),
+                          "moving": bool(r.get("moving")), "free_mm": round(longest, 1), "from_mm": [round(v, 1) for v in at]})
+    return loose, unread
+
+
 def numbers(t: dict) -> tuple[list, list]:
     short, unread = [], []
     for m in t.get("margins") or []:
@@ -524,6 +578,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         out["openings_blocked"], out["openings_unreadable"] = passages(solids, t)
         out["margins"] = len(t.get("margins") or [])
         out["margins_short"], out["margins_unreadable"] = numbers(t)
+        out["lines_in_the_air"], out["lines_unreadable"] = lines(solids, t)
     out["scope"] = SCOPE
     if seats and solids:
         from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
@@ -600,6 +655,8 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                       ("official_without_terms", "maker's models used without the terms that allow it"),
                       ("generated_without_confirmed_size", "models drawn from a data sheet without the sizes taken from it"),
                       ("routes_with_unknown_end", "routes that name a part the trace does not have, or no port"),
+                      ("lines_in_the_air", "cables and hoses with a stretch that hangs in the air (no plate, frame, wall, duct, carrier "
+                                           "or clip under or beside it)"),
                       ("explanation_missing", "missing explanation of how the module works"),
                       ("motions_with_unknown_part", "motions of the explanation without parts of the trace"),
                       ("motions_not_explained", "motions of the description the explanation leaves out"),
@@ -633,6 +690,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         ("motions_never_played", "motions that only steps without an operation move, in a module others hand items to (the replay and the "
                                  "simulator play the steps of operations only, so a part that must free a seat for a hand-over stays where it is drawn)"),
         ("openings_unreadable", "openings without two points and a diameter"),
+        ("lines_unreadable", "cables and hoses without the points of their route (path_mm) or a diameter"),
         ("margins_unreadable", "margins without two numbers and a sense")) if out.get(key)]
     if trace and trace.exists() and isinstance(t, dict) and t.get("schema") != "cadtwin.trace.v1":
         out["criteria"], out["detail_scope"] = review(out, t)
