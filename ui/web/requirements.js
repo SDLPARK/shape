@@ -64,7 +64,7 @@
   }
 
   function linkChip(M, status) {
-    return status ? A.chip(word(LINK, status), "lk " + status, { title: "In the CAD: " + (((M || {}).said || {}).link || {})[status] || "In the CAD: " + (LINK[status] || [0, ""])[1] }) : null;
+    return status ? A.chip(word(LINK, status), "lk " + status, { title: "In the CAD: " + ((((M || {}).said || {}).link || {})[status] || (LINK[status] || [0, ""])[1]) }) : null;
   }
   function resultChips(M, row, id) {
     if (!row || !row.result) return null;

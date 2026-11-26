@@ -1,6 +1,6 @@
 {
  "schema": "cadtwin.workflow.v3",
- "time": "2026-11-26T20:25:45+09:00",
+ "time": "2026-11-26T21:48:00+09:00",
  "seconds": 3863.95,
  "samples": 4,
  "note": "one batch, row by row. Joint values in metres or radians as in the packages; a move starts at its row's start_s plus its own start_s. A row waits `wait_s` before it acts (inside its seconds); `timed` says where its time comes from (stated by the concept, its moves, or a default). A wave is value + amplitude * env * sin(2 pi f tau + phase_deg), env rising and falling over ramp_s. state: shown = the joints, the arm and the items of the assets carry the row out; collides = they do, and run into something; missing = nothing in the assets carries it out (the item is set on its next seat so that the rest can be followed). tracks: per item, from each t it keeps the pose `rel` on what `on` names (a body of a module or of the arm, another item, the space; `held`: that body carries it); `pose` is where it is in the space at that t. carries: every time something takes an item, and when and where it sets it down. The times of arm, holds, carries and tracks are those of the whole batch.",

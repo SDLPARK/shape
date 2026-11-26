@@ -112,11 +112,19 @@ def _boxes_meet(Ta, la, ha, Tb, lb, hb) -> bool:
     return True
 
 
+def inner_height(h: float, top: float = 0.001, bottom: float = 0.002) -> tuple[float, float]:
+    """From where to where along its axis a point counts as inside an item of height h: from `bottom` above its bottom face
+    to `top` below its top face (what only touches it is not inside). The two are scaled down together where they would
+    take more than half of the height, so that a thin disc keeps an inside."""
+    k = min(1.0, h / (2 * (top + bottom))) if h > 0 else 0.0
+    return bottom * k, h - top * k
+
+
 def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | None = None):
     """The test arm.plan asks along a move. `parts`: (name, points) of everything that stands in the way. Returns
     hits(poses, item, move): the name of the first part that has a point inside a box of a link of the arm or its tool
     (`boxes`), or inside the item in the gripper (`item`: the 4x4 pose of the centre of its bottom face, its axis along
-    z; 1 mm slimmer at its side and its top, from 2 mm above its bottom; None when the gripper is empty), or "the bench" when a link reaches
+    z; 1 mm slimmer at its side and its top, from 2 mm above its bottom, `inner_height`; None when the gripper is empty), or "the bench" when a link reaches
     below `floor`; None when nothing is met. With `depth` (arm.load: of every link, the arm's joints before it) the arm
     is tested against itself as well: "the arm's own <link>" when a link three joints or more further out, or the item
     in the gripper (the box round it), has got into a box of that link. Nearer links stand at each other by their build."""
@@ -144,7 +152,8 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
         if item is None or not held:
             return None
         s, T = m["size_m"], np.asarray(item, float)
-        lo, hi = np.array([0.001 - s[0] / 2, 0.001 - s[-2] / 2, 0.002]), np.array([s[0] / 2 - 0.001, s[-2] / 2 - 0.001, s[-1] - 0.001])
+        z0, z1 = inner_height(s[-1])
+        lo, hi = np.array([0.001 - s[0] / 2, 0.001 - s[-2] / 2, z0]), np.array([s[0] / 2 - 0.001, s[-2] / 2 - 0.001, z1])
         c, r = T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2
         return next((f"the arm's own {b}" for b in held if np.linalg.norm(c - mid[b]) < r + ball[b][1]
                      and any(_boxes_meet(T, lo, hi, poses[b], lb, hb) for lb, hb in boxes[b])), None)
@@ -169,7 +178,8 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
             return None
         X, L = (points[near] - item[:3, 3]) @ item[:3, :3], label[near]
         half = [max(v / 2 - 0.001, 0.001) for v in s[:-1]]
-        inside = (X[:, 2] > 0.002) & (X[:, 2] < s[-1] - 0.001)
+        z0, z1 = inner_height(s[-1])
+        inside = (X[:, 2] > z0) & (X[:, 2] < z1)
         inside &= (X[:, 0] ** 2 + X[:, 1] ** 2 < half[0] ** 2) if len(half) == 1 else (np.abs(X[:, 0]) < half[0]) & (np.abs(X[:, 1]) < half[1])
         return names[L[inside][0]] if inside.any() else None
 

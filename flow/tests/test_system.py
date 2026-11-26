@@ -188,6 +188,31 @@ check("replay: a move takes the time its joint needs at its speed limit when it 
       sec == SY.LONG_S and abs(share - SY.LONG_S / (math.pi / 2 * 112.0 / 1.047)) < 1e-12 and abs(math.pi / 2 * 112.0 * share / sec - 1.047) < 1e-9
       and SY.move_time(0.3, 0.3, 0.3, False) == (1.0, math.pi / 2) and SY.move_time(0.001, 0.3, 0.3, False) == (1.0, 0.5)
       and SY.move_time(1.0, None, None, True) == (1.0, SY.MOVE_S), (share, sec))
+check("replay: the speed limit of a joint is the one its model states, also a high one (a spinner); only the value the model writer puts "
+      "where nothing gives the speed counts as no limit",
+      SY.speed_limit({"velocity": 0.3}) == 0.3 and SY.speed_limit({"velocity": 125.0}) == 125.0 and SY.speed_limit({"velocity": 999.0}) == 999.0
+      and SY.speed_limit({"velocity": 1000.0}) is None and SY.speed_limit({"velocity": None}) is None and SY.speed_limit({}) is None)
+
+import numpy as np  # noqa: E402
+import reach as REACH  # noqa: E402
+
+disc, tall = [0.016, 0.001], [0.028, 0.061]
+mid, faces = np.array([[0.0, 0.0, 0.0005]]), np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.001], [0.0079, 0.0, 0.0005]])
+grip = {"tcp": np.eye(4)}
+check("an item keeps an inside however thin it is: the margins at its bottom and its top (what only touches it is not inside) are as they were "
+      "from 6 mm of height on, and below they shrink together to half of the height; the same in the test of the bodies of a module, of "
+      "what stands in the way of the item in the gripper and of the arm's own links",
+      REACH.inner_height(0.061) == (0.002, 0.061 - 0.001) and REACH.inner_height(0.006) == (0.002, 0.006 - 0.001)
+      and [round(v, 6) for v in REACH.inner_height(0.003)] == [0.001, 0.0025] and [round(v, 6) for v in REACH.inner_height(0.001)] == [0.000333, 0.000833]
+      and SY.inside_item(mid, np.eye(4), disc).tolist() == [True] and SY.inside_item(faces, np.eye(4), disc).tolist() == [False, False, False]
+      and SY.inside_item(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.0015], [0.0, 0.0, 0.0605]]), np.eye(4), tall).tolist() == [True, False, False]
+      and REACH.tester([("M01 pin", mid)], {})(grip, np.eye(4), {"size_m": disc}) == "M01 pin"
+      and REACH.tester([("M01 pin", faces)], {})(grip, np.eye(4), {"size_m": disc}) is None
+      and [REACH.tester([], {k: [(np.full(3, -0.0002), np.full(3, 0.0002))] for k in ("tool", "upper")}, depth={"tool": 6, "upper": 0})(
+          {"tool": np.array(SY.spot(0.0, 0.0, 0.5)), "upper": np.array(SY.spot(0.0, 0.0, z))}, np.eye(4), {"size_m": disc}) for z in (0.0005, 0.0012)]
+      == ["the arm's own upper", None],
+      (REACH.inner_height(0.001), SY.inside_item(mid, np.eye(4), disc).tolist()))
+
 slow = SY.move_time(10.0, 0.1, 0.1, False)
 check("replay: a long slide, or a long turn of a joint with ends, is not cut and not squeezed: it takes the time it needs",
       slow[0] == 1.0 and abs(slow[1] - math.pi / 2 * 100.0) < 1e-9 and SY.move_time(40.0, 1.0, None, False) == (1.0, 40.0), slow)

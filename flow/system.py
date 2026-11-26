@@ -473,9 +473,11 @@ def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, ski
 
 def inside_item(P, T, size: list, slim: float = 0.001):
     import numpy as np
+    import reach as REACH
     X = (P - T[:3, 3]) @ T[:3, :3]
     half = [max(v / 2 - slim, 0.001) for v in size[:-1]]
-    ok = (X[:, 2] > 0.002) & (X[:, 2] < size[-1] - slim)
+    z0, z1 = REACH.inner_height(size[-1], slim)
+    ok = (X[:, 2] > z0) & (X[:, 2] < z1)
     return ok & ((X[:, 0] ** 2 + X[:, 1] ** 2 < half[0] ** 2) if len(half) == 1 else (np.abs(X[:, 0]) < half[0]) & (np.abs(X[:, 1]) < half[1]))
 
 
@@ -752,6 +754,10 @@ def report(p: Path, version: str | None) -> dict | None:
                             "result": f"{sum(x.get('ok') is True for x in L['rows'])} stayed where they rested" + (f"; {len(L['skipped'])} not read" if L.get("skipped") else "")})
             failed += [{"what": f"{name}: {x.get('body')}", "level": "dynamic", "kind": "blowup", "entry": name, "t": plan_s(x.get("t_s")), "speed_m_s": x.get("speed_m_s"),
                         "why": str(x.get("why"))} for x in r.get("blowup") or []]
+            failed += [{"what": f"{name}: {x.get('part')}", "level": "dynamic", "kind": "run", "entry": name, "why": str(x.get("why"))} for x in r.get("errors") or []]
+            if r.get("stopped"):
+                failed.append({"what": f"{name}: the run", "level": "dynamic", "kind": "run", "entry": name, "t": plan_s(r["stopped"].get("t")),
+                               "why": f"the run stopped at {r['stopped'].get('t')} s, before the plan ended: {r['stopped'].get('why')}"})
             skipped += [{"what": f"{name}: contact of {x.get('link')} with {x.get('item')}",
                          "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives "
                                 "the item cannot say whether they meet (the replay lists the same pair as not decided)"}
@@ -1587,7 +1593,7 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                 "the device needs it.", module=mid, item=x.get("item"), operation=row.get("operation"), row=x.get("row") if row else None, sure=False, at_s=x.get("t"),
                 also=[("concept", None, "`concept --reply \"...\"`", "when the layout or the order of work brings the two together")])
         else:
-            add("isaac", str(kind or "run"), "error" if kind in (None, "entry", "blowup", "contact_report", "carrier_filter") else "fail", why, None,
+            add("isaac", str(kind or "run"), "error" if kind in (None, "entry", "run", "blowup", "contact_report", "carrier_filter") else "fail", why, None,
                 "the report does not tie this to one design element", None, item=x.get("item"), cause=str(x.get("what")),
                 no_fix="Look at the report and the video; run the job again when the run itself stopped.")
     sent = {}
@@ -1680,6 +1686,12 @@ def together_checks(p: Path, d: dict, doc: dict, rows: list, ups: dict, checks: 
                        "scope": "static", "checked": c.get("looked_at", 1), "select": {"module": who} if c["status"] == "fail" else None, "at_m": None,
                        **{k: c[k] for k in ("redo", "connection") if c.get(k)}, **({"overlaps": c["overlaps"][:5]} if c.get("overlaps") else {})})
     REQ.checks(p, d, doc, checks)
+
+
+def speed_limit(lim: dict) -> float | None:
+    from cadtwin.rigid.urdf import NO_LIMIT_VELOCITY
+    v = (lim or {}).get("velocity")
+    return v if v and v < NO_LIMIT_VELOCITY else None
 
 
 def move_time(far: float, speed: float | None, top: float | None, endless: bool) -> tuple[float, float]:
@@ -2248,7 +2260,7 @@ def run(p: Path, a=None) -> int:
                         x1 = mv["to"]
                         goes = [(name, state[who].get(name, 0.0)) for name in [j, *(mv.get("along") or [])]]
                         goes = [(name, x0) for name, x0 in goes if abs(x1 - x0) > 1e-9]
-                        top = lim.get("velocity") if lim.get("velocity") and lim["velocity"] < 100 else None
+                        top = speed_limit(lim)
                         speed = mv.get("speed") or top
                         far = max((abs(x1 - x0) for _, x0 in goes), default=0.0)
                         share, sec = move_time(far, speed, top, len(goes) == 1 and (joints[who][j].get("type") or "") == "continuous")

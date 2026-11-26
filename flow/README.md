@@ -1103,7 +1103,7 @@ out of the plan), "seconds": ..., "noise_mm": 1.0, "counts": {"ran", "skipped", 
 "skipped": [{"what": "...", "why": "...", "kind": "partial", "module": "M01", "row": 12, "joint": "...", "asked": ..., "ran": ...}],
 "events": [{"id": "E01", "what": "...", "why": "...", "kind": ..., <the measured facts>, "review": {"verdict": "violation" | "not_a_violation" | null, "reason", "record"}}],
 "released": [<events the review agent found no violation, with `released`>],
-"failed": [{"what": "...", "why": "...", "level": ..., "kind": "entry" | "blowup" | "contact_report" | "carrier_filter" | "joint_not_found" | "hold" |
+"failed": [{"what": "...", "why": "...", "level": ..., "kind": "entry" | "run" | "blowup" | "contact_report" | "carrier_filter" | "joint_not_found" | "hold" |
 "attach" | "expect" | "move" | "wave" | "mimic" | "command" | "contact" | "arm_track" | "loose_part", "module": "M01" | null, "unmapped": true,
 "entry": "<entry of the job>", "articulation": "<its URDF in that entry>", "joint": "...", "row": 12, "operation": "O05", "item": "I01.1", "with": "I02.1"}]}`
 (`kind` and what it names tie a row to the design element it speaks about). Every row of the runner goes by its `ok`
@@ -1152,7 +1152,7 @@ their PhysX coupling, draws the arm along its rows without simulating it and gri
 fingers that are pressed on by springs (the closing force is reached when a pad is held back by its stall distance, so
 the item stands in the middle of the fingers), so that friction carries the item; a joint without ends is driven by its
 speed; an item that a module carries is set
-where that body stands, its collision off, and is left to gravity when it is set down. Its report says per hold
+where that body stands, kept from colliding with that module while it goes with it, and is left to gravity when it is set down. Its report says per hold
 whether the item was carried, per `expect` how far the item lies from where the replay puts it, per move whether the
 joint reached its target, per wave the amplitude and frequency measured, and per follower how far it went with its
 leader. What the batch has beyond that (the orbit of an old package without joints, a row that is missing) is listed
@@ -1518,9 +1518,11 @@ and cycles, and two slides a quarter period apart as one circle with its radius 
 run is not passed (`planned_s`, `not_run_s`); an item that is carried is read by the change of its pose in the frame of
 what holds it and by where it is set down; a row says whether it was read under forces or fixed to a body (`level`,
 `held`); a command over the speed limit of a drive is an event of its own (`drives.infeasible`, kind `command` in the
-report of the flow); a contact pair deeper than the noise is an event with its facts, while an item and what carries it
-and two stacked items make no row; a body that flew off, a contact report not read and a joint the stage does not have
-are failures; and a run with a failed row ends with exit code 1, a run with events alone with 0. The plan gives a joint
+report of the flow); a contact pair deeper than the noise is an event with its facts, while an item and the module
+that carries it make no row for the time it is carried (what the two do before and after is a contact like any other),
+nor do an item and the gripper that holds it or two stacked items; a body that flew off, a contact report not read or
+without the arm (it was drawn and not simulated), a part of the run the runner could not judge, a run that stopped
+before its plan ended, an attach of the plan that was never made and a joint the stage does not have are failures; and a run with a failed row ends with exit code 1, a run with events alone with 0. The plan gives a joint
 move at least pi/2 times its travel over the speed limit, because the runner eases a move in and out, and an `attach`
 row carries where the plan has the item then (`at`). `flow/tests/test_pycad.py` checks the CAD as Python code: a fake
 session writes real code, the tool makes the CAD again from it, lists the parts and says which part is which after a
