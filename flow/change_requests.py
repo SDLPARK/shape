@@ -97,6 +97,35 @@ def words(r: dict) -> str:
             + (f" Why: {r['why']}" if r.get("why") else "") + f" Still open: {r['reason']}.")
 
 
+def waiting(p: Path, stage: str, module: str | None = None) -> list:
+    try:
+        rows = [r for r in RI.read_json(p / FILE).get("requests") or [] if r.get("status") == "open" and r.get("now")]
+    except (OSError, ValueError, AttributeError):
+        return []
+    if stage == "concept":
+        return [r for r in rows if not r["now"].get("concept")]
+    return [r for r in rows if r["now"].get("concept") and ((r.get("of") == module and not r["now"].get("of")) or (r["from"] == module and not r["now"].get("from")))]
+
+
+def brief(rows: list, stage: str) -> str:
+    if not rows:
+        return ""
+    lines = "\n".join(f"- {r['key']}: {r['from']} asks of {r.get('of')}" + (f", connection {r['connection']}" if r.get("connection") else ", no connection named")
+                      + (f" (the concept answered it with connection {r['answer']})" if stage == "cad" and r.get("answer") else "")
+                      + f": {r.get('what')}" + (f" Why: {r['why']}" if r.get("why") else "") for r in rows)
+    head = ("Requests between modules that are open. The detailed design of one module asks something of another module that it cannot change itself. "
+            "The records these requests stand in are outside your folder, so they are given here in full; the person's reply may speak of them.\n\n" + lines + "\n\n")
+    if stage == "concept":
+        return head + ("For a request the reply takes up: change the connection the request names (or add the connection it needs) between the two modules, and "
+                       "nothing else. A request counts as answered here when the connection it names has changed or, where it names none, when a new connection "
+                       "joins the two modules. A request the reply turns down or does not speak of stays as it is. At the end of your final message add one line "
+                       "per request above, with its key: what you changed in which connection, or that you left it and why.")
+    return head + ("For a request the reply takes up: draw what the request and that connection of the concept ask of this module, as a route of `work/trace.json` "
+                   "whose `connection` is the connection the concept answered it with. A request counts as followed by this module when its CAD has changed and "
+                   "such a route is there. A request the reply does not speak of stays as it is. In your answer add one line per request above, with its key: "
+                   "what you drew, or that you left it and why.")
+
+
 def checks(p: Path, d: dict, doc: dict, out: list) -> None:
     for r in ledger(p, d, records(p, doc), list(out)):
         if r["status"] == "withdrawn":
@@ -123,8 +152,12 @@ def todos(p: Path) -> list:
         rows = [r for r in RI.read_json(p / FILE).get("requests") or [] if r.get("status") in ("open", "ready")]
     except (OSError, ValueError, AttributeError):
         return []
+    def next_module(r):
+        now = r.get("now") or {}
+        return None if not now.get("concept") else r["from"] if now.get("of") and not now.get("from") else r.get("of")
+
     return [{"kind": "review", "stage": "concept" if not (r.get("now") or {}).get("concept") else "cad",
-             "module": None if not (r.get("now") or {}).get("concept") else r.get("of"), "request": r["key"],
+             "module": next_module(r), "request": r["key"],
              "text": f"A change one module asks of another is open ({r['key']}): {words(r)} What was accepted for "
                      f"{' and '.join(m for m in (r['from'], r.get('of')) if m)} and for that connection stands on a design that is asked to change: "
                      "change the concept (concept --reply), then the modules (cad M --reply), and run system again.", "files": {}} for r in rows]

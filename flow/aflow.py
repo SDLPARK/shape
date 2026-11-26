@@ -1354,6 +1354,7 @@ def turned(R, v, scale: float = 1.0) -> list:
     return [round(scale * sum(R[i][k] * v[k] for k in range(3)), 6) for i in range(3)]
 
 
+ASKED = "requests_open.md"
 VIEWED = "trace_view.json"
 
 
@@ -1862,8 +1863,12 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
             shutil.copytree(old, old.with_name("review_before"))
     before, code0 = cad_key(md), code_key(md)
     RI.wait_free(log)
+    try:
+        asked = "" if items else "\n\n" + (md / "work" / ASKED).read_text(encoding="utf-8").strip()
+    except OSError:
+        asked = ""
     run(md, mdir, model, (60 if corr else 10) + people,
-        fill("fix0.md" if items else "chat_correct.md" if corr else f"chat{r}.md", words), tag, log)
+        fill("fix0.md" if items else "chat_correct.md" if corr else f"chat{r}.md", words) + asked, tag, log)
     if (md / "logs" / "CONTAMINATED.json").exists():
         return
     code = cad_built(md, tag, log) if RI.cad_edit(md, tag) and (cad_key(md)[0] != before[0] or code_key(md) != code0) else None

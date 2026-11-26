@@ -74,6 +74,12 @@ check("the problem list takes it as it is given (the names REQ.problem returns a
 t = REQ.todos(p)
 check("what was accepted is to be looked at again: a todo of the concept that names the request", len(t) == 1 and t[0]["kind"] == "review"
       and t[0]["stage"] == "concept" and t[0]["module"] is None and t[0]["request"] == "M03:Q01", t)
+w0 = REQ.waiting(p, "concept")
+b0 = REQ.brief(w0, "concept")
+check("the request waits for the concept, and a session of the concept is told it in full with what makes it count as answered: it cannot read the record it stands in",
+      [x["key"] for x in w0] == ["M03:Q01"] and REQ.waiting(p, "cad", "M05") == [] and REQ.waiting(p, "cad", "M03") == []
+      and "- M03:Q01: M03 asks of M05, connection W09: a second 5/2 valve and two more 4 mm tubes for the door cylinder Why: the hood door has its own cylinder" in b0
+      and "counts as answered here when the connection it names has changed" in b0 and "one line per request" in b0 and REQ.brief([], "concept") == "", b0)
 
 traces["M05"]["routes"].append({"connection": "W09", "kind": "air", "name": "door valve tubes"})
 write(cad=["M05"])
@@ -97,6 +103,13 @@ REQ.checks(p, design, doc, out)
 check("the connection of the concept changed and the asked module did not: open, the asked module is what has to follow",
       r["status"] == "open" and r["now"] == {"concept": True, "of": False, "from": True, "of_changed": False} and r["answer"] == "W09"
       and out[-1]["redo"] == ["M05"] and REQ.problem(out[-1])["back"] == ("cad", "M05") and REQ.todos(p)[0]["stage"] == "cad" and REQ.todos(p)[0]["module"] == "M05", (r, out))
+w5 = REQ.waiting(p, "cad", "M05")
+b5 = REQ.brief(w5, "cad")
+check("once the concept has answered, the request waits for the module that has not followed and no longer for the concept; a session of that module is told it "
+      "with the connection it was answered with",
+      REQ.waiting(p, "concept") == [] and [x["key"] for x in w5] == ["M03:Q01"] and REQ.waiting(p, "cad", "M03") == [] and REQ.waiting(p, "cad", "M01") == []
+      and "- M03:Q01: M03 asks of M05, connection W09 (the concept answered it with connection W09): a second 5/2 valve" in b5
+      and "a route of `work/trace.json` whose `connection` is the connection the concept answered it with" in b5, b5)
 
 write(cad=["M05"])
 r = state()[0]
@@ -134,6 +147,14 @@ write(cad=["M05"])
 again = state()[0]
 check("a closed request whose module changed again is not closed any more until the system has looked at the connection again",
       again["status"] == "ready" and state(out[:1])[0]["status"] == "closed", again)
+led = RI.read_json(p / REQ.FILE)
+RI.write_json(p / REQ.FILE, {**led, "requests": [{**led["requests"][0], "status": "open", "now": {"concept": True, "of": True, "from": False, "of_changed": True}},
+                                                 {**led["requests"][0], "key": "M03:Q09", "status": "open", "now": None}]})
+t2 = REQ.todos(p)
+check("the todo of an answered request names the module that has not followed (the one asked first, then the one that asked), and the request waits for that "
+      "module; a request that cannot be read waits for no session",
+      t2[0]["stage"] == "cad" and t2[0]["module"] == "M03" and [x["key"] for x in REQ.waiting(p, "cad", "M03")] == ["M03:Q01"]
+      and REQ.waiting(p, "cad", "M05") == [] and REQ.waiting(p, "concept") == [], t2)
 
 print(f"\n{sum(ok)}/{len(ok)} passed   (fixture: {TMP})")
 sys.exit(0 if all(ok) else 1)

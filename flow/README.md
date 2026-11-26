@@ -849,8 +849,13 @@ request that left its record is `withdrawn`. Every request that stands is a chec
 (`change_request`, with `request`, `modules`, `connection` and `redo`: failed until closed) and so a problem of
 `verification.json`: it goes back to the concept while the connection is as it was, then to the module that has not
 followed, with the other places under `also`. While it is open or ready, `status` lists a todo `review` for the
-concept or for the asked module (`request`: its key): what was accepted there stands on a design that is asked to
-change. Only the two modules and the connection are named; the other modules keep what they have.
+concept or for the module that has not followed (`request`: its key): what was accepted there stands on a design that
+is asked to change. The sessions cannot read the ledger or the record of another module, so the words of the person
+carry the requests with them: `concept --reply "..."` gives the concept every open request whose connection is as it
+was, and `cad M05 --reply "..."` gives that module the requests the concept has answered and it has not followed,
+each in full (key, the two modules, the connection, what and why) with what makes it count as answered. The words
+of the person decide which of them are taken up; the agent says for each what it did. Only the two modules and the
+connection are named; the other modules keep what they have.
 
 ### The stage 3 questionnaire as a review
 

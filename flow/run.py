@@ -463,6 +463,8 @@ def concept(p: Path, a, log) -> int:
             words = AF.prompt_file("plan_twin_reply.md" if plans(facts(p)) else "concept_reply.md").read_text(encoding="utf-8").replace("{REPLY}", a.reply)
             if concept_files(md):
                 words = "`guidelines.md` has changed since you read it: read it again first.\n\n" + words
+            if asked_here := REQ.brief(REQ.waiting(p, "concept"), "concept"):
+                words += "\n\n" + asked_here
             concept_session(md, p.name, model, n, words, f"reply_{n}", log)
         if (md / "logs" / "CONTAMINATED.json").exists():
             log("Stage 1 touched material outside its folder (logs\\CONTAMINATED.json). Run it again with --retry.")
@@ -1050,7 +1052,11 @@ def cad(p: Path, a) -> int:
         extra = ["--until", "cad", *(["--restart", "--yes", "--prepare"] if a.restart else
                                     person(a) if st == "chat0" else ["--prepare", *(["--retry"] if a.retry else [])]),
                  *(["--photo-revise", "yes"] if given_cad(mdir) else [])]
+        told = mdir / model / "work" / AF.ASKED
+        if a.reply and told.parent.is_dir() and (asked_here := REQ.brief(REQ.waiting(p, "cad", RI.module_id(mdir)), "cad")):
+            told.write_text(asked_here, encoding="utf-8")
         r = module_run(p, mdir, model, extra, a.lane)
+        told.unlink(missing_ok=True)
         rc |= r
         AF.trace_finish(mdir / model)
         drawn_at(p, mdir, model)

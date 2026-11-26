@@ -8,4 +8,4 @@ Round 0, a change the person asks for. The person looks at the review page `{PAG
 - Do not write `round0/DONE`: the person ends round 0.
 
 Work only inside the current working directory, as before. Never stop processes by name or by filter; stop only a process you started, by its PID.
-- If the change needs something of another module that the description does not give (a valve, a port, a line there), do not leave it as a caution in words: add it to `"requests"` of `work/trace.json` (`{"id", "of": <the other module>, "connection": <the connection it changes, or null>, "what", "why", "part", "caution"}`). It is carried to the concept and to that module and stays open until both have followed.
+- If the change needs something of another module that the description does not give (a valve, a port, a line there), do not leave it as a caution in words: add it to `"requests"` of `work/trace.json` (`{"id", "of": <the other module>, "connection": <the connection it changes, or null>, "what", "why", "part", "caution"}`). It is given to the concept and to that module with the next words of the person there, and stays open until both have followed.
