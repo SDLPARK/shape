@@ -1392,6 +1392,20 @@ rc, last, doc = flow(proj, "cad", "M01", "--proceed")
 check("stage 2: a change on request, then --proceed ends it without starting the interview",
       [t for t, _ in SEEN4[n4 - 1:]] == ["chat0_1"] and AF.state(g4) == "prep1" and doc["stages"]["cad"]["status"] == "done"
       and doc["modules"][0]["sim"]["status"] == "idle" and doc["todo"] is None, AF.state(g4))
+again4 = TMP / "starts_over"
+shutil.copytree(proj, again4)
+ga4, n4 = again4 / g4.relative_to(proj), len(SEEN4)
+old4 = ga4.parent / "_old"
+had4 = len(list(old4.iterdir())) if old4.exists() else 0
+rc_all = flow(again4, "cad", "--restart")[0]
+left4 = (AF.state(ga4), len(SEEN4) - n4, len(list(old4.iterdir())) if old4.exists() else 0)
+rc_one = flow(again4, "cad", "M01", "--restart")[0]
+went4 = (AF.state(ga4), [t for t, _ in SEEN4[n4:]], len(list(old4.iterdir())) if old4.exists() else 0)
+del SEEN4[n4:]
+check("stage 2: a module whose CAD is accepted starts over when the person names it (the folder is moved aside, round 0 runs again and waits); "
+      "the command for every module leaves an accepted CAD alone",
+      left4 == ("prep1", 0, had4) and went4 == ("chat0", ["round0"], had4 + 1) and rc_one == 0
+      and RI.read_json(again4 / "project.json")["modules"][0]["cad"]["status"] == "waiting" and AF.state(g4) == "prep1", (left4, went4, rc_all, rc_one))
 rc, last, doc = flow(proj, "sim")
 p4 = next(p for t, p in SEEN4 if t == "prep1")
 check("stage 3: the interview prompt takes the documents as the proposal the person reviews; the questionnaire waits",

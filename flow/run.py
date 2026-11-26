@@ -1011,7 +1011,8 @@ def cad(p: Path, a) -> int:
             AF.reopen_cad(mdir / model, print)
             st = module_state(mdir, model)
         asked = bool(a.reply or getattr(a, "fix", None))
-        if given or st not in CAD_STATES:
+        again = bool(a.restart and a.module and not getattr(a, "child", False))
+        if given or (st not in CAD_STATES and not again):
             if asked:
                 rc |= 1
                 print(f"{mdir.name}: nothing was changed. " + (
