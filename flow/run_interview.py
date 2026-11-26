@@ -38,6 +38,7 @@ LOCKS, PAUSE = TOOL, TOOL / "PAUSE.json"
 MODELS = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5", "gpt": "gpt-6.1-sol"}
 HARNESS = {"opus": "claude", "sonnet": "claude", "gpt": "codex"}
 EFFORT = "high"
+MCP_START_S = 120
 BASE_TOOLS = ["Bash", "Edit", "Glob", "Grep", "Read", "Write"]
 WEB_TOOLS = ["WebFetch", "WebSearch"]
 WEB_TAGS = ("concept", "reply_", "round0", "chat0")
@@ -162,7 +163,8 @@ def clean_env(harness: str = "claude") -> dict:
     env = {k: v for k, v in os.environ.items()
            if not (k.upper().startswith("CLAUDE") or k.upper().startswith("MCP_") or k.upper() == "VIRTUAL_ENV")}
     env.update({"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "DISABLE_AUTOUPDATER": "1",
-                "CLAUDE_CODE_HARBOR_KITE": "0"})
+                "CLAUDE_CODE_HARBOR_KITE": "0",
+                "MCP_TIMEOUT": str(MCP_START_S * 1000)})
     if harness == "codex":
         env = {k: v for k, v in env.items() if not k.upper().startswith("CODEX_")}
         env["CODEX_MANAGED_BY_NPM"] = "1"

@@ -1500,7 +1500,7 @@ one line in your own words where it helps. [answer_guide_en.md](answer_guide_en.
 ## Isolation and audits
 
 1. Claude Code runs with `--restricted`, without user settings, memory or skills, with six built-in tools (and the two
-   web tools in a session that may search the web) and the session's MCP servers, and with deny rules for the other modules and models, the forbidden places and words,
+   web tools in a session that may search the web) and the session's MCP servers (each has 120 s to start), and with deny rules for the other modules and models, the forbidden places and words,
    parent paths and the commands that kill processes. Codex runs in its elevated Windows sandbox: a sandbox user
    that can write only in the model folder, without network, user configuration, rules or sub-agents, and with web
    search only in a session that may search the web.

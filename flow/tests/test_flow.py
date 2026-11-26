@@ -729,6 +729,12 @@ head = RI.code_commit(TOOL.parent)
 check("the code root's commit is read from COMMIT.txt or from the checkout", RI.code_commit(TMP / "archive") == "abc1234"
       and (head is None or re.fullmatch(r"[0-9a-f]{40}", head)) and RI.code_commit(TMP / "no_such_code") is None, head)
 
+_os.environ["MCP_TIMEOUT"], _os.environ["MCP_ANY"] = "5", "x"
+env0 = RI.clean_env()
+del _os.environ["MCP_TIMEOUT"], _os.environ["MCP_ANY"]
+check("a session's MCP servers get 120 s to start, whatever the caller's environment says",
+      env0.get("MCP_TIMEOUT") == "120000" and "MCP_ANY" not in env0 and RI.MCP_START_S == 120, {k: v for k, v in env0.items() if k.startswith("MCP_")})
+
 RI.FORBIDDEN_PLACES, RI.FORBIDDEN_WORDS = [TMP / "private"], ["Answer_Key"]
 rules = RI.isolation_rules(mmd)
 RI.FORBIDDEN_PLACES, RI.FORBIDDEN_WORDS = [], []
