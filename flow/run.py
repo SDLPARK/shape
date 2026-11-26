@@ -291,6 +291,15 @@ def plan_module(p: Path, mdir: Path, model: str) -> dict:
     return out
 
 
+def plan_reference(p: Path, md: Path, model: str) -> list:
+    mods = [plan_module(p, m, model) for m in modules(p)]
+    (md / "reference").mkdir(parents=True, exist_ok=True)
+    RI.write_json(md / "reference" / "modules.json", {"note": "the modules of the project as the flow knows them: keep id and name; `model` is the finished "
+                                                             "simulation model where there is one (joints with limits, bodies, seats, the motion sequence it plays "
+                                                             "today, the box of its CAD), in metres and radians, up = +Z", "modules": mods})
+    return mods
+
+
 def plan_setup(p: Path, md: Path, model: str) -> str:
     for sub in ("logs", "input", "tools", "reference"):
         (md / sub).mkdir(parents=True, exist_ok=True)
@@ -298,14 +307,11 @@ def plan_setup(p: Path, md: Path, model: str) -> str:
     if src.is_dir():
         shutil.copytree(src, md / "input", dirs_exist_ok=True)
     concept_files(md)
-    mods = [plan_module(p, m, model) for m in modules(p)]
+    mods = plan_reference(p, md, model)
     for m, mdir in zip(mods, modules(p), strict=True):
         for q in RI.pictures(mdir):
             (md / "input" / "photos" / m["id"]).mkdir(parents=True, exist_ok=True)
             shutil.copy2(q, md / "input" / "photos" / m["id"] / q.name)
-    RI.write_json(md / "reference" / "modules.json", {"note": "the modules of the project as the flow knows them: keep id and name; `model` is the finished "
-                                                             "simulation model where there is one (joints with limits, bodies, seats, the motion sequence it plays "
-                                                             "today, the box of its CAD), in metres and radians, up = +Z", "modules": mods})
     frames, desc = VIDEO.read(src / "video"), (src / "workflow.md").is_file() and bool((src / "workflow.md").read_text(encoding="utf-8").strip())
     photos = [m["id"] for m in mods if m["photos"]]
     ev = []
@@ -472,6 +478,10 @@ def concept(p: Path, a, log) -> int:
                 words = "`guidelines.md` has changed since you read it: read it again first.\n\n" + words
             if asked_here := asked_now(p, "concept"):
                 words += "\n\n" + asked_here
+            if plans(facts(p)):
+                plan_reference(p, md, model)
+                if told := plan_told(plan_left(p, model)):
+                    words += "\n\n" + told
             concept_session(md, p.name, model, n, words, f"reply_{n}", log)
         if (md / "logs" / "CONTAMINATED.json").exists():
             log("Stage 1 touched material outside its folder (logs\\CONTAMINATED.json). Run it again with --retry.")
@@ -635,6 +645,7 @@ def apply_plan(p: Path, mdir: Path, model: str, a, log) -> str | None:
                                        "text": "the motion sequence planned in stage 1 from the evidence of the existing device",
                                        "answered_by": "unattended" if getattr(a, "by", None) else "person"}]})
     was, rounds = seen(p, "sim", mdir), len(AF.measurements(md))
+    why = ""
     r = module_run(p, mdir, model, ["--measure", str(table)], getattr(a, "lane", 1) or 1)
     if len(AF.measurements(md)) > rounds:
         built = not r and module_state(mdir, model) == "done"
@@ -642,12 +653,51 @@ def apply_plan(p: Path, mdir: Path, model: str, a, log) -> str | None:
         decide(p, "sim", mid, "set", a, seen(p, "sim", mdir), was, result, {"plan": mark})
     else:
         result = "refused"
-    RI.write_json(RI.module_info(mdir), {**RI.module_facts(mdir), "steps_applied": {"steps": mark, "result": result, "time": RI.now(), "table": rel(p, table)}})
+        why = (STOPPED.get(mdir.name) or "").removeprefix("Nothing was changed. ").strip()
+    RI.write_json(RI.module_info(mdir), {**RI.module_facts(mdir), "steps_applied": {"steps": mark, "result": result, "time": RI.now(), "table": rel(p, table),
+                                                                                     **({"why": why} if result == "refused" and why else {})}})
     log(f"{mdir.name}: the planned motion steps ({len(steps)}) " + {"applied": "are in the model and the package is built again",
                                                                     "failed": "went into the model, but the package was not built (logs\\build_result.json)",
-                                                                    "refused": "did not fit the model and were refused (its log says which); change them "
-                                                                               f"with sim {mid} --set, or correct the plan with concept --reply"}[result] + ".")
+                                                                    "refused": f"did not fit the model and were refused ({why or plan_why(md, steps)}); "
+                                                                               f"change them with sim {mid} --set, or reply to the plan (concept --reply): it "
+                                                                               "then reads the joints of the model"}[result] + ".")
     return result
+
+
+def plan_left(p: Path, model: str) -> dict:
+    out = {"refused": [], "waiting": []}
+    for mdir in modules(p) if plans(facts(p)) else []:
+        f = RI.module_facts(mdir)
+        steps, tried = f.get("steps") or [], f.get("steps_applied") or {}
+        if not steps:
+            continue
+        if module_state(mdir, model) != "done":
+            out["waiting"].append(RI.module_id(mdir))
+        elif tried.get("result") == "refused" and tried.get("steps") == REQ.digest(steps):
+            out["refused"].append({"module": RI.module_id(mdir), "steps": len(steps), "why": tried.get("why") or plan_why(mdir / model, steps)})
+    return out
+
+
+def plan_why(md: Path, steps: list) -> str:
+    try:
+        have = sorted(j["name"] for j in RI.read_json(md / "result" / "package" / "report.json").get("joints") or []
+                      if isinstance(j, dict) and j.get("name") and j.get("type") != "fixed")
+    except (OSError, ValueError, TypeError):
+        return "the model did not take them"
+    off = sorted({str(s.get("joint")) for s in steps if isinstance(s, dict)} - set(have))
+    return f"the model has no moving joint {', '.join(off)} (it has: {', '.join(have) or 'none'})" if off else "the model did not take them"
+
+
+def plan_told(left: dict) -> str:
+    if not left["refused"]:
+        return ""
+    return ("The flow tried the motion steps of the plan on the models that are finished now. These did not fit and are not in the model:\n"
+            + "\n".join(f"- {x['module']} ({x['steps']} steps): {x['why']}" for x in left["refused"])
+            + "\n`reference/modules.json` is written anew: it lists the moving joints of every finished model (name, type, unit, limits, home) and "
+            "the motion sequence the model plays today. The steps of these modules cannot be played as they are: write them again with the "
+            "joints of their models, each target in the unit of its joint and within its limits, and keep what the steps show (the order, how "
+            "far, the moves back). What the reply says about a step comes first."
+            + (f" The models of {', '.join(left['waiting'])} are not finished: their steps stay as they are." if left["waiting"] else ""))
 
 
 def gate_check(step: Path, out: Path) -> None:
@@ -725,14 +775,19 @@ def reference(p: Path) -> None:
         (ref / "README.md").write_bytes(notes.encode("utf-8"))
 
 
+STOPPED: dict = {}
+
+
 def module_run(p: Path, mdir: Path, model: str, extra: list[str], lane: int = 1) -> int:
     keep = sys.argv
+    STOPPED.pop(mdir.name, None)
     sys.argv = ["run_interview.py", mdir.name, "--model", model, "--root", str(p / "modules"), "--lane", str(lane), *extra]
     try:
         return RI.main() or 0
     except SystemExit as e:
         if e.code not in (None, 0):
-            print(e.code if isinstance(e.code, str) else f"stopped ({e.code})")
+            STOPPED[mdir.name] = e.code if isinstance(e.code, str) else f"stopped ({e.code})"
+            print(STOPPED[mdir.name])
         return 0 if e.code in (None, 0) else 1
     finally:
         sys.argv = keep
@@ -1420,6 +1475,16 @@ def status(p: Path) -> dict:
     if c["status"] == "done" and d:
         REQ.ledger(p, d, REQ.records(p, {"model": model, "modules": rows}))
         todos += REQ.todos(p)
+    left = plan_left(p, model) if c["status"] == "done" else {"refused": [], "waiting": []}
+    if left["refused"]:
+        ids = [x["module"] for x in left["refused"]]
+        todos.append({"kind": "review", "stage": "concept", "module": None, "plan": ids,
+                      "text": f"The motion steps the plan gave {', '.join(ids)} did not fit the finished model and are not in it ("
+                              + "; ".join(f"{x['module']}: {x['why']}" for x in left["refused"][:6]) + "). The plan named those joints "
+                              "before the models existed. Reply to the plan: it then reads the joints of the models and writes the steps for them "
+                              f"(concept --reply), or set the steps of a module yourself (sim {ids[0]} --set)."
+                              + (f" Not finished yet, their steps are tried when they are: {', '.join(left['waiting'])}." if left["waiting"] else ""),
+                      "files": {}})
     scene = p / "system" / "scene.json"
     try:
         sc = RI.read_json(scene)
@@ -1975,6 +2040,11 @@ def main() -> int:
             raise SystemExit("Stage 1 is open again after a change request: accept it first (concept --proceed).")
         if cmd in ("system", "isaac") and plans(f) and concept_state(p) != "done":
             raise SystemExit("The plan of the existing device (stage 1) is not accepted yet: the system reads it. Run concept, then concept --proceed.")
+        if cmd == "system" and plans(f) and (left := plan_left(p, f["model"]))["refused"]:
+            raise SystemExit("The motion steps of the plan are not in the model of " + ", ".join(x["module"] for x in left["refused"])
+                             + " (they did not fit: " + "; ".join(f"{x['module']}: {x['why']}" for x in left["refused"][:6])
+                             + "), so the system would play nothing for them. Reply to the plan (concept --reply \"...\") or set the steps "
+                             "(sim M --set), then run system.")
         if cmd == "input":
             rc = add_input(p, a)
         elif cmd in ("pause", "resume"):

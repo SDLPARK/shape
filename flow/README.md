@@ -164,8 +164,13 @@ arm's ways, the evidence (an operation without evidence fails, one on an assumpt
 module files (`steps` included; a given CAD is never restarted or redrawn), and puts the planned steps into every finished
 model as `sim M01 --set` with rule `motions` would (no session; `result_before_m<k>` kept; a decision `set` with `plan`;
 `steps_applied` in the module file says what became of them: `applied`, `failed`, `refused` when the names or targets did
-not fit the model, which its log names). A model finished later takes its planned steps when `sim` finishes it. The
-system stage then replays exactly these steps. For such a project `status` does not skip stage 1, `system` and `isaac`
+not fit the model, with the words of the refusal in `why`). A model finished later takes its planned steps when `sim`
+finishes it. The system stage then replays exactly these steps. A project that starts from CAD alone has no model when
+the plan is written: the plan names the moving parts as the CAD does, and those steps are refused once the model is
+there. `status` then has a to-do at stage 1 (`plan`: the modules, with the reason), `system` does not start while such
+steps are left, and a reply to the plan (`concept --reply "..."`) writes `reference/modules.json` anew, so the session
+and its checker see the joints of the finished models, and carries the refusals after the person's words; the plan
+writes the steps with those joints and waits to be accepted again. `sim M01 --set` sets the steps of one module by hand. For such a project `status` does not skip stage 1, `system` and `isaac`
 need the plan accepted, and `sim` may run before it.
 
 Before stage 3 of a module whose CAD is given and not revised in stage 2, the gate: `sim M01` (or `cad M01`, when there

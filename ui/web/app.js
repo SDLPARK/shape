@@ -243,6 +243,10 @@
       notify("The plan of the equipment (stage 1) is not accepted yet: the system reads it.");
       return;
     }
+    if (stageKey === "system" && todos().some((t) => t.plan)) {
+      notify("The motion steps of the plan are not in every model yet: see the note at stage 1.");
+      return;
+    }
     try {
       S.job = await api("POST", "/api/p/" + S.name + "/run", Object.assign({ stage: stageKey, module: moduleId || null, args: args || [] }, more || {}));
       S.stamp = "";
@@ -291,7 +295,7 @@
           onclick: () => run(key, null, ["--proceed", "--keep", modules().filter((m) => m.cad).map((m) => m.id).join(",")]) }) : null,
         t.kind === "proceed" ? h("button", { class: "primary", text: "Accept", disabled: busy(),
           onclick: () => run(key, t.module || moduleId, ["--proceed"]) }) : null,
-        t.kind === "review" && !t.request ? h("button", { class: "primary", text: "Accept as it is", disabled: busy(), title: "You looked at it again and accept it; no step runs",
+        t.kind === "review" && !t.request && !t.plan ? h("button", { class: "primary", text: "Accept as it is", disabled: busy(), title: "You looked at it again and accept it; no step runs",
           onclick: () => run(key, t.module || moduleId, ["--confirm"]) }) : null));
   }
   function changeConcept(start, title) {

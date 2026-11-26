@@ -2399,6 +2399,69 @@ try:
           and tbl["answers"][0]["answer"] == [{"joint": "lid", "to": 1.2, "start_s": 0.0, "operation": "O01"}, {"joint": "lid", "to": 0.0, "after": 0, "wait_s": 0.5, "operation": "O01"}]
           and info_t["steps_applied"]["result"] == "applied" and rows_t[-1]["action"] == "set" and rows_t[-1]["stage"] == "sim" and rows_t[-1]["module"] == "M01"
           and rows_t[-1]["plan"] == info_t["steps_applied"]["steps"], (r1, r2, tbl.get("answers"), info_t.get("steps_applied"), rows_t[-1]))
+    pkg_t = mdir_t / "gpt" / "result" / "package"
+    pkg_t.mkdir(parents=True, exist_ok=True)
+    RI.write_json(pkg_t / "report.json", {"joints": [{"name": "lid_hinge", "type": "revolute", "parent": "base", "child": "lid", "limits": {"lower": 0.0, "upper": 1.5}}],
+                                          "bodies": {"base": {}, "lid": {}}})
+    RI.write_json(pkg_t / "scene.json", {"up_axis": {"axis": "+Z"}, "motions": []})
+    REFUSAL = "motions: step 0: joint must be one of the moving joints"
+
+    def run_no(p, mdir, model, extra, lane=1):
+        FLOW.STOPPED[mdir.name] = "Nothing was changed. " + REFUSAL
+        return 1
+
+    def run_m2(p, mdir, model, extra, lane=1):
+        k = len(AF.measurements(mdir / model)) + 1
+        RI.write_json(mdir / model / "logs" / f"measure_m{k}.json", {"table": extra[1]})
+        return 0
+
+    def plan_steps(joint):
+        RI.write_json(RI.module_info(mdir_t), {**RI.module_facts(mdir_t), "steps": [{"joint": joint, "to": 1.2, "start_s": 0.0, "operation": "O01"}]})
+    plan_steps("cover")
+    FLOW.module_run = run_no
+    r3 = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    tried = RI.module_facts(mdir_t)["steps_applied"]
+    _, _, doc_l = flow_t(projt, "status")
+    todo_l = [t for t in doc_l["todos"] if t.get("plan")]
+    rc_sy, last_sy, _ = flow_t(projt, "system")
+    check("planned steps that do not fit the finished model: refused with the words of the refusal kept, a to-do at stage 1 that names the module, why and "
+          "both ways on, and system does not start",
+          r3 == "refused" and tried["result"] == "refused" and tried["why"] == REFUSAL and FLOW.plan_left(projt, "gpt")["refused"] == [{"module": "M01", "steps": 1, "why": REFUSAL}]
+          and len(todo_l) == 1 and todo_l[0]["plan"] == ["M01"] and todo_l[0]["stage"] == "concept" and todo_l[0]["kind"] == "review" and todo_l[0]["module"] is None
+          and "M01: " + REFUSAL in todo_l[0]["text"] and "concept --reply" in todo_l[0]["text"] and "sim M01 --set" in todo_l[0]["text"]
+          and rc_sy == 1 and "The motion steps of the plan are not in the model of M01" in last_sy["message"] and REFUSAL in last_sy["message"],
+          (r3, tried, todo_l, rc_sy, last_sy))
+    plan_steps("lid_hinge")
+    FLOW.module_run = run_m2
+    r4 = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    _, _, doc_g = flow_t(projt, "status")
+    check("once the steps are in the model nothing is left of it: no to-do, nothing a reply would carry",
+          r4 == "applied" and "why" not in RI.module_facts(mdir_t)["steps_applied"] and FLOW.plan_left(projt, "gpt") == {"refused": [], "waiting": []}
+          and not [t for t in doc_g["todos"] if t.get("plan")] and FLOW.plan_told(FLOW.plan_left(projt, "gpt")) == ""
+          and FLOW.plan_why(mdir_t / "gpt", [{"joint": "cover"}, {"joint": "lid_hinge"}]) == "the model has no moving joint cover (it has: lid_hinge)"
+          and FLOW.plan_why(mdir_t / "gpt", [{"joint": "lid_hinge"}]) == "the model did not take them", (r4, doc_g["todos"]))
+    plan_steps("cover")
+    FLOW.module_run = run_no
+    r5 = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    RI.run_session, n_seen = session_t, len(SEEN_T)
+    try:
+        rc_rp, last_rp, doc_rp = flow_t(projt, "concept", "--reply", "Fit the steps to the model.")
+    finally:
+        RI.run_session = session_4
+    refm2 = RI.read_json(projt / "concept" / "reference" / "modules.json")["modules"]
+    said_rp = SEEN_T[-1][1]
+    checks_rp = [c for c in RI.read_json(projt / "concept" / "design.json").get("checks") or [] if "moving joint" in str(c.get("reason"))]
+    kept_rp = json.loads((projt / "concept" / "logs" / "replies.jsonl").read_text(encoding="utf-8").splitlines()[-1])["text"]
+    check("a reply to the plan after the model exists: reference/modules.json is written anew with the joints of the model, the session gets the person's "
+          "words and after them which steps did not fit and why, the record of replies keeps the person's words only, and the checker holds the steps of "
+          "the plan against the joints of the model (the fake session wrote the old joint name: the check fails and names the joint the model has)",
+          r5 == "refused" and rc_rp == 0 and len(SEEN_T) == n_seen + 1 and SEEN_T[-1][0].startswith("reply_")
+          and refm2[0]["model"] is not None and [(j["name"], j["unit"], j["lower"], j["upper"]) for j in refm2[0]["model"]["joints"]] == [("lid_hinge", "rad", 0.0, 1.5)]
+          and "Fit the steps to the model." in said_rp and "These did not fit and are not in the model" in said_rp and f"- M01 (1 steps): {REFUSAL}" in said_rp
+          and said_rp.index("Fit the steps to the model.") < said_rp.index("These did not fit") and "`reference/modules.json` is written anew" in said_rp
+          and kept_rp == "Fit the steps to the model."
+          and len(checks_rp) == 1 and checks_rp[0]["status"] == "fail" and "the model of M01 has no moving joint lid (it has: lid_hinge)" in checks_rp[0]["reason"],
+          (r5, rc_rp, last_rp, refm2[0].get("model"), said_rp[-900:], kept_rp, checks_rp))
 finally:
     FLOW.gate_check, FLOW.module_run = real_gate, real_mr
 projc = TMP / "compare"
