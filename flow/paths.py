@@ -7,7 +7,7 @@ from pathlib import Path
 
 TOOL = Path(__file__).resolve().parent
 FILE = TOOL / "paths.json"
-KEYS = ("code", "code_measure", "python", "agent_env", "agent_env_codex", "claude_bin", "claude_version", "codex_dir",
+KEYS = ("code", "python", "agent_env", "agent_env_codex", "claude_bin", "claude_version", "codex_dir",
         "codex_version", "isaac_runner", "ffmpeg", "forbidden_places", "forbidden_words", "parallel")
 
 
@@ -41,7 +41,6 @@ def load(file: Path = FILE) -> dict:
     codex_dir = folder(raw["codex_dir"]) if raw.get("codex_dir") else None
     return {
         "code": code,
-        "code_measure": folder(raw.get("code_measure") or code),
         "python": folder(raw.get("python") or sys.executable),
         "agent_env": agent_env,
         "agent_env_codex": folder(raw.get("agent_env_codex") or agent_env),

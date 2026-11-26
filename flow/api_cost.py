@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -80,15 +79,3 @@ def add_to_run(run: Path) -> dict | None:
         res["usage_round"] = c["usage_round"]
     run.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     return c
-
-
-def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8")
-    for a in sys.argv[1:]:
-        meta = json.loads(Path(a).read_text(encoding="utf-8"))
-        print(json.dumps(round_cost(meta.get("model_id"), meta.get("session_id"), meta.get("start"), meta.get("end")), indent=1))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

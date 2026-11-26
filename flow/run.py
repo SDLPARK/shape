@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import contextlib
 import hashlib
-import importlib.util
 import io
 import json
 import os
@@ -18,13 +17,14 @@ TOOL = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOL))
 import aflow as AF  # noqa: E402
 import change_requests as REQ  # noqa: E402
+import diagnose as DG  # noqa: E402
 import paths as PATHS  # noqa: E402
 import run_interview as RI  # noqa: E402
 import video as VIDEO  # noqa: E402
 
 REPO = TOOL.parent
 STAGE1, LIBRARY, ROBOTS = REPO / "1_concept", REPO / "2_cad" / "library", REPO / "robots"
-SCHEMA, CONCEPT_FLOW, PLAN_FLOW, MODEL = "cadtwin.project.v3", "concept-v3", "plan-v1", "opus"
+SCHEMA, MODEL = "cadtwin.project.v3", "opus"
 GATE = "cad_gate.json"
 STEP_KEYS = ("joint", "to", "start_s", "after", "wait_s", "speed", "operation", "wave")
 CAD_STATES = ("new", "failed0", "chat0")
@@ -53,10 +53,7 @@ def robots() -> dict:
 
 
 def concept_tool():
-    spec = importlib.util.spec_from_file_location("cadtwin_concept", STAGE1 / "concept.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return AF.load_module("cadtwin_concept", STAGE1 / "concept.py")
 
 
 def rel(p: Path, path: Path | None) -> str | None:
@@ -153,7 +150,7 @@ def design_before(md: Path) -> dict | None:
         return None
 
 
-def concept_review(p: Path, d: dict, log) -> list[str]:
+def concept_review(p: Path, d: dict, log) -> None:
     import review as REV
     failed = [{"id": c["id"], "rule": c.get("test") or c.get("kind"), "reason": c.get("reason")} for c in (d.get("checks") or [])[1:] if c.get("status") == "fail"]
     model = facts(p).get("model")
@@ -161,7 +158,6 @@ def concept_review(p: Path, d: dict, log) -> list[str]:
                         REV.record_of(p, "concept", "design", model, failed)) if failed else []
     if freed and d.get("status") != "questions":
         d["status"] = "complete" if all(c["status"] == "pass" for c in d["checks"]) else "conditional"
-    return freed
 
 
 def concept_finish(md: Path, log, by: str = "agent") -> None:
@@ -183,8 +179,7 @@ def concept_finish(md: Path, log, by: str = "agent") -> None:
         log(f"Stage 1 is not accepted: {d['checks'][0]['reason']}. To try again: concept --retry")
         return
     concept_review(md.parent, d, log)
-    if d.get("schema") == C.SCHEMA:
-        C.stamp(d, design_before(md), by, RI.now())
+    C.stamp(d, design_before(md), by, RI.now())
     C.write(md / "design.json", d)
     C.render(d, md)
     bad = [c for c in d["checks"] if c["status"] != "pass"]
@@ -217,7 +212,7 @@ def concept_files(md: Path) -> bool:
     return old not in (None, RI.sha256(g))
 
 
-def concept_setup(p: Path, md: Path, model: str, a) -> str:
+def concept_setup(p: Path, md: Path, model: str) -> str:
     for sub in ("logs", "input", "tools"):
         (md / sub).mkdir(parents=True, exist_ok=True)
     src = p / "input"
@@ -230,7 +225,7 @@ def concept_setup(p: Path, md: Path, model: str, a) -> str:
     web = facts(p).get("web") is not False
     RI.write_json(md / "logs" / "session.json", {
         "session_id": None, "project": p.name, "model": RI.MODELS[model], "harness": RI.HARNESS[model], "created": RI.now(),
-        "flow": CONCEPT_FLOW, "tool_sha256": RI.tool_hashes(), "web": web,
+        "tool_sha256": RI.tool_hashes(), "web": web,
         "input": {"workflow_sha256": RI.sha256(src / "workflow.md"), "files": files}})
     frames = VIDEO.read(src / "video")
     shown = (f"; attachments are in `input/files/` ({', '.join(files)})" if files else "") + (
@@ -245,11 +240,13 @@ def plan_module(p: Path, mdir: Path, model: str) -> dict:
     md, mid = mdir / model, RI.module_id(mdir)
     info = RI.module_facts(mdir)
     try:
-        step = RI.module_step(mdir) if given_cad(mdir) else None
+        step = cad_of(mdir, model) if given_cad(mdir) else None
     except SystemExit:
         step = None
+    told = mdir / "text" / RI.TEXT_FILE
     out = {"id": mid, "name": mdir.name.split("_", 1)[-1], "folder": rel(p, mdir), "kind": "existing", "needs_cad": True,
            "cad": rel(p, step) if step else None, "photos": [rel(p, q) for q in RI.pictures(mdir)], "state": module_state(mdir, model),
+           "description": told.read_text(encoding="utf-8", errors="replace").strip() if told.is_file() else None,
            "planned": {k: info[k] for k in ("steps", "operations") if info.get(k)}, "model": None}
     pkg = md / "result" / "package"
     if not (pkg / "report.json").is_file():
@@ -287,7 +284,7 @@ def plan_module(p: Path, mdir: Path, model: str) -> dict:
     return out
 
 
-def plan_setup(p: Path, md: Path, model: str, a) -> str:
+def plan_setup(p: Path, md: Path, model: str) -> str:
     for sub in ("logs", "input", "tools", "reference"):
         (md / sub).mkdir(parents=True, exist_ok=True)
     src = p / "input"
@@ -317,6 +314,11 @@ def plan_setup(p: Path, md: Path, model: str, a) -> str:
                   "unknown is unknown).")
     if photos:
         ev.append(f"- Photos of the modules {', '.join(photos)}: `input/photos/<module id>/`.")
+    other = [q.relative_to(src / "files").as_posix() for q in attached(src) if q.name != (frames or {}).get("video")]
+    if other:
+        ev.append(f"- Other files the person gave about the device, such as photos of the whole set-up, its control code, its configuration or notes: "
+                  f"`input/files/` ({', '.join(other[:30])}{', ...' if len(other) > 30 else ''}). They can say what the device does and in which order; "
+                  "read the ones that help, and name the file as the source of what you take from it.")
     ev.append("- The CAD of every module, and the joints, bodies and seats of its model where one exists: `reference/modules.json`.")
     if len(ev) == 1:
         ev.append("No video, description or photos were given: plan from the CAD and the models by your own judgement, and give every operation and "
@@ -325,7 +327,7 @@ def plan_setup(p: Path, md: Path, model: str, a) -> str:
     web = facts(p).get("web") is not False
     RI.write_json(md / "logs" / "session.json", {
         "session_id": None, "project": p.name, "model": RI.MODELS[model], "harness": RI.HARNESS[model], "created": RI.now(),
-        "flow": PLAN_FLOW, "tool_sha256": RI.tool_hashes(), "web": web,
+        "tool_sha256": RI.tool_hashes(), "web": web,
         "input": {"workflow_sha256": RI.sha256(src / "workflow.md") if desc else None, "files": files, "video": (frames or {}).get("video"),
                   "frames": len((frames or {}).get("frames") or []), "modules": [m["id"] for m in mods]}})
     ref = (REF_INDEX if (md / "reference" / "LIBRARY.md").exists() else "") + (REF_ROBOTS if (md / "reference" / "ROBOTS.md").exists() else "")
@@ -350,8 +352,6 @@ def concept_edit(p: Path, a, log) -> int:
         raise SystemExit("--edit: the file needs {\"requirements\": [{\"id\": ..., <fields>}]} with at least one requirement.")
     C = concept_tool()
     d = C.read(md / "design.json")
-    if d.get("schema") != C.SCHEMA:
-        raise SystemExit(f"--edit needs a concept of the format {C.SCHEMA}; this one is {d.get('schema')}.")
     top = {r["id"]: (r, "top") for r in d["requirements"]}
     top |= {q["id"]: (q, "derived") for m in d["modules"] for q in m.get("requires") or [] if isinstance(q, dict) and q.get("id")}
     bad = [str(r["id"]) for r in rows if r["id"] not in top]
@@ -444,7 +444,7 @@ def concept(p: Path, a, log) -> int:
         if st == "new" or (st == "failed" and a.retry and not a.reply):
             if st == "failed":
                 RI.move_aside(md, p / "_old" / f"concept_failed_{AF.stamp()}")
-            prompt = plan_setup(p, md, model, a) if plans(facts(p)) else concept_setup(p, md, model, a)
+            prompt = plan_setup(p, md, model) if plans(facts(p)) else concept_setup(p, md, model)
             concept_session(md, p.name, model, 0, prompt, "concept", log)
         else:
             n = len(list((md / "logs").glob("reply_*_run.json"))) + 1
@@ -575,7 +575,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
         ops, loops = times_of(d, m["id"])
         given = [{"id": c["id"], "name": c.get("name"), **{k: c["provided_by"].get(k) for k in ("robot", "part", "tool")}}
                  for c in m.get("components") or [] if c.get("id") and (c.get("provided_by") or {}).get("verified")]
-        RI.write_json(RI.module_info(mdir), {**({} if own else {"create_from": "text"}), "extra_rounds": False,
+        RI.write_json(RI.module_info(mdir), {**({} if own else {"create_from": "text"}),
                                              **{k: v for k, v in RI.module_facts(mdir).items() if k not in ("cad_tool", "steps")},
                                              **({"steps": m["steps"]} if tw and m.get("steps") else {}),
                                              "envelope_mm": envelope(m), "seats": seats_of(d, m["id"]),
@@ -586,10 +586,9 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              "operations": ops, "repeats": loops, "clearance_mm": (d.get("clearances") or {}).get("passing_mm"),
                                              "components": [c["id"] for c in m.get("components") or [] if c.get("id") and c["id"] not in {g["id"] for g in given}],
                                              "components_from_asset": given,
-                                             **({"safety": C.notes(m),
-                                                 "unknowns": [u for u in d.get("unknowns") or [] if m["id"] in (u.get("modules") or [])],
-                                                 "ways": C.chosen(d, m)}
-                                                if d.get("schema") == C.SCHEMA else {}),
+                                             "safety": C.notes(m),
+                                             "unknowns": [u for u in d.get("unknowns") or [] if m["id"] in (u.get("modules") or [])],
+                                             "ways": C.chosen(d, m),
                                              "connections": [w.get("id") for w in d.get("connections") or []
                                                              if m["id"] in (w["from"]["module"], w["to"]["module"]) and w.get("id")],
                                              "asset": {**m["asset"], "name": robots().get(m["asset"]["robot"], {}).get("name")} if m.get("asset") else None})
@@ -608,7 +607,8 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
         + (f" The description changed, the CAD starts over: {', '.join(again)}." if again else "")
         + (f" The description changed, the CAD is kept as the person asked: {', '.join(kept)}." if kept else "")
         + (" The planned motion steps: " + ", ".join(f"{k} {v}" for k, v in went.items()) + "." if went else "")
-        + (" Next: sim (the gate before stage 3 checks every given CAD first)" if tw else " Next: cad"))
+        + (" Next: sim (a CAD that waits to be revised from its photos or the video: cad first; the gate before stage 3 checks every other "
+           "given CAD)" if tw else " Next: cad"))
     return 0
 
 
@@ -803,6 +803,31 @@ def given_cad(mdir: Path) -> bool:
     return not RI.create_from(mdir) and (mdir / "cad").is_dir()
 
 
+def revised(mdir: Path, model: str) -> bool:
+    return given_cad(mdir) and AF.revised_first(mdir / model)
+
+
+def revisable(p: Path, mdir: Path, model: str) -> bool:
+    return (given_cad(mdir) and module_state(mdir, model) == "new" and not AF.revised_first(mdir / model)
+            and bool(RI.pictures(mdir) or AF.project_video(mdir)) and not cad_accepted(p, mdir))
+
+
+def as_given(p: Path, mdir: Path, model: str) -> bool:
+    return given_cad(mdir) and not revised(mdir, model) and not revisable(p, mdir, model)
+
+
+def cad_of(mdir: Path, model: str) -> Path | None:
+    md = mdir / model
+    if given_cad(mdir) and not (revised(mdir, model) and RI.revised_path(md).exists()):
+        return RI.module_step(mdir)
+    return RI.revised_path(md) if (md / "logs" / "session.json").exists() else None
+
+
+def evidence_words(mdir: Path) -> str:
+    n = len(RI.pictures(mdir))
+    return " and ".join([*([f"{n} photo{'s' if n > 1 else ''} of the module"] if n else []), *(["the video of the set-up"] if AF.project_video(mdir) else [])])
+
+
 def pick(p: Path, key: str | None) -> list[Path]:
     mods = modules(p)
     if not mods:
@@ -820,12 +845,33 @@ def who(a) -> str:
     return (getattr(a, "by", None) or "").strip() or "person"
 
 
+def pause(p: Path, a, on: bool) -> int:
+    f, run = p / RI.PAUSE_FILE, facts(p).get("running")
+    if not on:
+        if f.is_file():
+            f.unlink()
+            print("Resumed: what was paused goes on.")
+        else:
+            print("This project is not paused.")
+        return 0
+    if not (run and pid_alive(run.get("pid"))):
+        print("No command runs in this project: there is nothing to pause.")
+        return 1
+    if not f.is_file():
+        RI.write_json(f, {"asked": RI.now(), "by": who(a)})
+    print(f"Pause asked ({run.get('stage')}): an agent session or a package build stops within seconds and keeps what it made; "
+          "a step of another kind ends first. Go on with: resume")
+    return 0
+
+
 def decide(p: Path, stage: str, module: str | None, action: str, a, of: dict | None = None, was: dict | None = None,
            result: str = "applied", more: dict | None = None) -> None:
     with open(p / "decisions.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"time": RI.now(), "stage": stage, "module": module, "action": action, "by": who(a), **({"from": was} if was else {}),
                             **({"of": of} if of else {}), "result": result, **{k: v for k, v in (more or {}).items() if v},
-                            **({"problem": a.problem} if getattr(a, "problem", None) else {})}, ensure_ascii=False) + "\n")
+                            **({"problem": a.problem} if getattr(a, "problem", None) else {}),
+                            **({"diagnosis": DG.sent(p, a.diagnosis, a.reply)} if action == "reply" and getattr(a, "diagnosis", None) else {})},
+                           ensure_ascii=False) + "\n")
 
 
 def model_version(md: Path) -> str | None:
@@ -836,7 +882,7 @@ def seen(p: Path, stage: str, mdir: Path | None = None) -> dict:
     if mdir is None:
         return {"concept": ver(p / "concept" / "design.json")}
     md = mdir / facts(p)["model"]
-    step = RI.module_step(mdir) if given_cad(mdir) else RI.revised_path(md)
+    step = RI.module_step(mdir) if given_cad(mdir) and not revised(mdir, md.name) else RI.revised_path(md)
     try:
         record = REQ.digest(RI.read_json(md / "work" / "trace.json"))
     except (OSError, ValueError, AttributeError, KeyError, TypeError):
@@ -880,12 +926,13 @@ def session_failed(md: Path, since: float, tags: tuple) -> bool:
         r = RI.read_json(max(runs, key=lambda f: f.stat().st_mtime))
     except (OSError, ValueError):
         return True
-    return bool(r.get("exit") or r.get("timed_out") or r.get("interrupted") or r.get("usage_limit") or r.get("problems"))
+    return bool(r.get("exit") or r.get("interrupted") or r.get("usage_limit") or r.get("problems"))
 
 
 def confirm(p: Path, stage: str, mdir: Path | None, a) -> int:
     name = mdir.name if mdir else "stage 1"
-    done = concept_state(p) == "done" if mdir is None else (given_cad(mdir) or module_state(mdir, facts(p)["model"]) not in CAD_STATES) \
+    done = concept_state(p) == "done" if mdir is None else ((given_cad(mdir) and not revised(mdir, facts(p)["model"]))
+                                                           or module_state(mdir, facts(p)["model"]) not in CAD_STATES) \
         if stage == "cad" else module_state(mdir, facts(p)["model"]) == "done"
     if not done:
         print(f"{name}: --confirm is for a finished {stage}; finish it first.")
@@ -949,7 +996,7 @@ def drawn_at(p: Path, mdir: Path, model: str) -> None:
 
 def cad(p: Path, a) -> int:
     model, rc = facts(p)["model"], 0
-    side = fan_out(p, a, "cad", [m for m in pick(p, a.module) if not given_cad(m)]) if not a.module else None
+    side = fan_out(p, a, "cad", [m for m in pick(p, a.module) if not as_given(p, m, model)]) if not a.module else None
     if side is not None:
         return side
     for mdir in pick(p, a.module):
@@ -957,20 +1004,21 @@ def cad(p: Path, a) -> int:
         if getattr(a, "confirm", False):
             rc |= confirm(p, "cad", mdir, a)
             continue
-        if not given_cad(mdir) and st not in CAD_STATES and st not in ("old", "contaminated") and (getattr(a, "fix", None) or a.reply):
+        given = as_given(p, mdir, model)
+        if not given and st not in CAD_STATES and st not in ("old", "contaminated") and (getattr(a, "fix", None) or a.reply):
             if getattr(a, "fix", None):
                 fix_check(mdir / model, a.fix)
             AF.reopen_cad(mdir / model, print)
             st = module_state(mdir, model)
         asked = bool(a.reply or getattr(a, "fix", None))
-        if given_cad(mdir) or st not in CAD_STATES:
+        if given or st not in CAD_STATES:
             if asked:
                 rc |= 1
                 print(f"{mdir.name}: nothing was changed. " + (
                     "Its CAD is given, not drawn in stage 2, so stage 2 takes no change for it: the CAD of a given device is corrected in the review "
                     f"of stage 3 (sim {RI.module_id(mdir)} --reply \"...\"); a finished model takes the words in a correction round (the same "
-                    f"command) and values without a session (sim {RI.module_id(mdir)} --set FILE)." if given_cad(mdir) else f"The module is at {st}, where stage 2 takes no change."))
-            elif given_cad(mdir) and st == "new":
+                    f"command) and values without a session (sim {RI.module_id(mdir)} --set FILE)." if given else f"The module is at {st}, where stage 2 takes no change."))
+            elif given and st == "new":
                 g = cad_gate(p, mdir, model, print)
                 if g["verdict"] != "pass" and not cad_accepted(p, mdir):
                     rc |= 1
@@ -979,7 +1027,7 @@ def cad(p: Path, a) -> int:
                 else:
                     print(f"{mdir.name}: the CAD is given and passes the gate; next: sim {RI.module_id(mdir)}")
             else:
-                print(f"{mdir.name}: the CAD is {'given' if given_cad(mdir) else 'accepted'}; next: sim {RI.module_id(mdir)}")
+                print(f"{mdir.name}: the CAD is {'given' if given else 'accepted'}; next: sim {RI.module_id(mdir)}")
             continue
         if getattr(a, "fix", None) and st != "chat0":
             rc |= 1
@@ -999,7 +1047,8 @@ def cad(p: Path, a) -> int:
             except (OSError, ValueError):
                 before = {}
         extra = ["--until", "cad", *(["--restart", "--yes", "--prepare"] if a.restart else
-                                    person(a) if st == "chat0" else ["--prepare", *(["--retry"] if a.retry else [])])]
+                                    person(a) if st == "chat0" else ["--prepare", *(["--retry"] if a.retry else [])]),
+                 *(["--photo-revise", "yes"] if given_cad(mdir) else [])]
         r = module_run(p, mdir, model, extra, a.lane)
         rc |= r
         AF.trace_finish(mdir / model)
@@ -1069,7 +1118,7 @@ def sim(p: Path, a) -> int:
                     r = 1
             rc |= r
             continue
-        if st in CAD_STATES and not given_cad(mdir):
+        if st in CAD_STATES and (not given_cad(mdir) or revised(mdir, model)):
             print(f"{mdir.name}: accept the CAD first (cad {RI.module_id(mdir)} --proceed).")
             continue
         if given_cad(mdir) and st == "new":
@@ -1121,12 +1170,12 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
     md, mid = mdir / model, RI.module_id(mdir)
     st = module_state(mdir, model)
     L = md / "logs"
-    given = given_cad(mdir)
+    given, waits = as_given(p, mdir, model), revisable(p, mdir, model)
     todo = None
     cs = "done" if given or st not in CAD_STATES else {"new": "idle", "failed0": "failed", "chat0": "waiting"}[st]
     if st in ("contaminated", "old"):
         cs = "failed"
-    step = RI.module_step(mdir) if given else (RI.revised_path(md) if (L / "session.json").exists() else None)
+    step = cad_of(mdir, model)
     sec, cost = spent(L, is_cad_tag)
     c = {"status": cs, "step": rel(p, step), "bom": rel(p, md / "bom.csv"), "trace": rel(p, md / "work" / "trace.json"), "check": rel(p, md / "work" / "cad_check.json"),
          "parts": rel(p, md / "work" / AF.PARTS), "fetched": rel(p, md / FETCHED),
@@ -1144,7 +1193,7 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
     c["criteria"] = {r["id"]: r["status"] for r in found.get("criteria") or [] if isinstance(r, dict)} or None
     c["verdict"] = verdict(bool(step and Path(step).exists()),
                            ["fail"] * len(found.get("problems") or []) + ["unknown"] * len(found.get("not_checked") or [])
-                           + (["pass"] if c["check"] and not found.get("problems") else []) + ([] if c["check"] or given else ["unknown"]),
+                           + (["pass"] if c["check"] and not found.get("problems") else []) + ([] if c["check"] or given or waits else ["unknown"]),
                            [*(found.get("problems") or []), *(f"not checked: {x}" for x in found.get("not_checked") or []),
                             *(f"{marks.count(x)} cautions {'not looked at' if x == 'unreviewed' else 'that only the real device can settle'}" for x in left)])
     c["fix_log"] = rel(p, L / "fixes.json")
@@ -1156,7 +1205,7 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
     c |= {"version": ver(step) if step else None, "from": {"concept": used, **({"checked_for": seen} if seen and seen != used else {})},
           "stale": bool(dv and used and dv != used and seen != dv)}
     c["gate"] = None
-    if given:
+    if given or waits:
         try:
             g = RI.read_json(md / "work" / GATE)
         except (OSError, ValueError):
@@ -1169,8 +1218,14 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
                 cs = c["status"] = "waiting"
                 todo = {"kind": "checks", "stage": "cad", "module": mid, "failed": g.get("reasons") or [],
                         "text": f"The CAD of {mid} did not pass the gate before stage 3: " + "; ".join(g.get("reasons") or [])[:600]
-                        + f". Fix the CAD file (the gate runs again), or accept it as it is (cad {mid} --confirm).",
+                        + ". Fix the CAD file (the gate runs again), " + (f"have it revised from {evidence_words(mdir)} (cad {mid}), " if waits else "")
+                        + f"or accept it as it is (cad {mid} --confirm).",
                         "files": {"check": c["check"], "gate": c["gate"]["file"], "review": g.get("review"), "step": c["step"]}}
+    c["revise"] = {"photos": [rel(p, q) for q in RI.pictures(mdir)], "video": bool(AF.project_video(mdir))} if waits or revised(mdir, model) else None
+    if waits and not todo:
+        todo = {"kind": "revise", "stage": "cad", "module": mid,
+                "text": f"The CAD of {mid} came as a file. Have it revised from {evidence_words(mdir)} (cad {mid}), or take it as it is (cad {mid} --confirm).",
+                "files": {"step": c["step"], "photos": c["revise"]["photos"]}}
     if cs == "waiting" and not todo:
         todo = {"kind": "proceed", "stage": "cad", "module": mid, "text": "Look at the CAD; fix chosen cautions or parts (--fix), ask for a change (--reply) or accept it (--proceed).",
                 "files": {"review": c["review"], "step": c["step"]}}
@@ -1299,7 +1354,7 @@ def status(p: Path) -> dict:
     for mdir in modules(p):
         row, todo = module_status(p, mdir, model, by_id.get(RI.module_id(mdir), {}))
         rows.append(row)
-        if todo and c["status"] == "done":
+        if todo and (c["status"] == "done" or (plans(f) and todo["stage"] == "cad")):
             todos.append(todo)
     listed = {r["id"] for r in rows}
     for m in (d or {}).get("modules") or []:
@@ -1380,6 +1435,11 @@ def status(p: Path) -> dict:
     running = f.get("running")
     if running and not pid_alive(running.get("pid")):
         running = None
+    if running:
+        try:
+            running = {**running, "paused": RI.read_json(p / RI.PAUSE_FILE)}
+        except (OSError, ValueError):
+            running = {**running, "paused": None}
     entry = f.get("entry", "workflow")
     doc = {"schema": SCHEMA, "name": f["name"], "model": model, "entry": entry, "created": f.get("created"),
            "goal": f.get("goal") or ("twin" if entry in ("cad", "photos") else "build"), "web": f.get("web") is not False,
@@ -1442,8 +1502,12 @@ def show(doc: dict) -> None:
     st = doc["stages"]
     print(f"{doc['name']} ({doc['model']}): concept {st['concept']['status']} | cad {st['cad']['status']} | "
           f"sim {st['sim']['status']} | system {st['system']['status']}")
+    if (doc.get("running") or {}).get("paused"):
+        print(f"  paused (asked {doc['running']['paused'].get('asked')}): go on with resume")
     if plans(doc) and st["concept"]["status"] == "idle":
-        print("  next: concept (the plan of the existing device: its workflow, operations and motion steps from the CAD, the video and the description)")
+        waits = [t["module"] for t in doc.get("todos") or [] if t.get("kind") == "revise"]
+        print("  next: " + (f"cad (the CAD of {', '.join(waits)} waits to be revised from its photos or the video, or taken as it is), then " if waits else "")
+              + "concept (the plan of the existing device: its workflow, operations and motion steps from the CAD, the video and the description)")
     for m in doc["modules"]:
         if m["cad"]:
             print(f"  {m['id']} {m['name']:<24} cad {m['cad']['status']:<8} sim {m['sim']['status']:<8} ({m['state']})")
@@ -1475,8 +1539,12 @@ def ver(*files) -> str | None:
     return word(*[f"{f.name}:{RI.sha256(f)}" for f in found])
 
 
+def attached(folder: Path) -> list[Path]:
+    return sorted(q for q in (folder / "files").rglob("*") if q.is_file()) if (folder / "files").is_dir() else []
+
+
 def given(folder: Path) -> str | None:
-    return ver(folder / "workflow.md", *(sorted((folder / "files").glob("*")) if (folder / "files").is_dir() else []))
+    return ver(folder / "workflow.md", *attached(folder))
 
 
 def system_from(c: dict, rows: list[dict]) -> dict:
@@ -1498,7 +1566,7 @@ def isaac_state(p: Path, version: str | None) -> dict:
     made = (s.get("from") or {}).get("system")
     ran = st in ("done", "failed") and s.get("answer") == "yes"
     return {"status": st, "video": rel(p, home / "workflow.mp4"), "report": rel(p, home / "report.json"), "note": note,
-            "version": ver(home / "report.json"), "from": {"system": made},
+            "version": ver(home / "report.json"), "from": {"system": made}, "diagnosis": DG.state(p),
             "stale": bool(version and ((made and made != version) or (ran and not made)))}
 
 
@@ -1575,7 +1643,48 @@ def isaac(p: Path, a) -> int:
     RI.write_json(home / "state.json", {**state, "answer": "yes", "status": "failed" if bad else "done", "note": note,
                                         "counts": {k: n.get(k, 0) for k in ("events", "released", "failed", "hard_failures")}, **({"compare": cmp_} if cmp_ else {})})
     print(f"Isaac Sim: {note}. Report: {home / 'report.json'}" + (f"\n  Against the real device: {cmp_['summary']}" if cmp_ else ""))
+    diagnosis_run(p, facts(p)["model"])
     return 0
+
+
+def diagnosis_run(p: Path, model: str, again: bool = False) -> dict | None:
+    try:
+        if not again and (not DG.REV.enabled() or (DG.state(p) or {}).get("current")):
+            return None
+        return DG.run(p, model, print)
+    except Exception as e:  # noqa: BLE001
+        print(f"Note: the run was not diagnosed ({type(e).__name__}: {e}).")
+        return None
+
+
+def diagnose(p: Path, a) -> int:
+    isa = status(p)["stages"]["system"].get("isaac") or {}
+    if isa.get("status") not in ("done", "failed") or isa.get("stale") or not isa.get("report"):
+        raise SystemExit("The diagnosis reads a run of Isaac Sim of the assets as they are now, and there is none: run isaac --yes first.")
+    of = {"system": DG.ran(p)}
+    if a.dismiss or a.reply:
+        if not (isa.get("diagnosis") or {}).get("current"):
+            raise SystemExit("There is no diagnosis of this run yet: run diagnose first.")
+        if a.dismiss:
+            ids = sorted(DG.entries(p, a.dismiss))
+            if not ids:
+                raise SystemExit(f"--dismiss: the diagnosis has no entry {a.dismiss}.")
+            decide(p, "system", None, "diagnosis_dismiss", a, of, more={"diagnosis": {"of": of["system"], "entries": ids}, "note": a.note})
+            print(f"Diagnosis: {', '.join(ids)} set aside by {who(a)}.")
+            return 0
+        try:
+            given = json.loads(a.reply)
+        except ValueError:
+            given = None
+        took = DG.answer(p, given, who(a)) if isinstance(given, dict) else []
+        if not took:
+            raise SystemExit("diagnose --reply takes the answers as JSON, {\"<question id>\": \"<answer>\"}, for questions of the diagnosis.")
+        decide(p, "system", None, "diagnosis_answer", a, of, more={"diagnosis": {"of": of["system"], "questions": took}})
+        print(f"Diagnosis: {len(took)} answers kept ({', '.join(took)}). They ride with the requests that are sent; to have the diagnosis "
+              "made again with them: diagnose")
+        return 0
+    doc = diagnosis_run(p, facts(p)["model"], again=True)
+    return 0 if doc and not doc.get("error") else 1
 
 
 def compare_run(p: Path, version: str | None, model: str) -> dict | None:
@@ -1589,9 +1698,19 @@ def compare_run(p: Path, version: str | None, model: str) -> dict | None:
             "applicable": bool(doc.get("applicable"))}
 
 
-def put_input(p: Path, video=None, description=None, photos=()) -> list[str]:
+def put_input(p: Path, video=None, description=None, photos=(), view=None, more=()) -> list[str]:
     files, said = p / "input" / "files", []
     files.mkdir(parents=True, exist_ok=True)
+    gone = [str(q) for q in more or () if not Path(q).exists()]
+    if gone:
+        raise SystemExit(f"--files takes files and folders; not there: {', '.join(gone)}")
+    for q in map(Path, more or ()):
+        if q.is_dir():
+            shutil.copytree(q, files / q.name, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", ".git"))
+        else:
+            shutil.copy2(q, files / q.name)
+    if more:
+        said.append(f"{len(attached(p / 'input'))} files are in input/files/")
     if description:
         if not Path(description).is_file():
             raise SystemExit(f"--description: {description} is not a file.")
@@ -1604,6 +1723,18 @@ def put_input(p: Path, video=None, description=None, photos=()) -> list[str]:
         shutil.copy2(q, files / Path(q).name)
     if photos:
         said.append(f"{len(photos)} photos are in input/files/")
+    if view:
+        try:
+            cam = RI.read_json(Path(view))
+            cam = cam["view"] if isinstance(cam.get("view"), dict) else cam
+            usable = bool(cam.get("eye") and cam.get("target"))
+        except (OSError, ValueError, AttributeError, TypeError):
+            usable = False
+        if not usable:
+            raise SystemExit("--view takes a JSON file with the camera of the recording, {\"eye\": [x, y, z], \"target\": [x, y, z], \"up\", "
+                             f"\"focal_mm\", \"aperture_mm\": [h, v]}} (also under a key `view`); not usable: {view}")
+        shutil.copy2(view, p / "input" / "view.json")
+        said.append("the camera of the Isaac recording is in input/view.json")
     if video:
         v = Path(video)
         if v.suffix.lower() not in VIDEO.VIDEO_EXT or not v.is_file():
@@ -1615,10 +1746,78 @@ def put_input(p: Path, video=None, description=None, photos=()) -> list[str]:
     return said
 
 
+STEP_EXT = (".step", ".stp")
+PHOTO_DIRS = ("photos", "picture", "pictures")
+
+
+def step_modules(given: list, name: str | None) -> list[dict]:
+    def folder(d: Path) -> dict:
+        steps = [f for f in sorted(d.iterdir()) if f.is_file() and f.suffix.lower() in STEP_EXT]
+        if len(steps) != 1:
+            raise SystemExit(f"--step: {d} must hold exactly one STEP file (now {len(steps)}).")
+        pics = [f for sub in (d, *(d / s for s in PHOTO_DIRS)) if sub.is_dir() for f in sorted(sub.iterdir())
+                if f.is_file() and f.suffix.lower() in RI.PICTURE_EXT]
+        m = RI.ID_RE.match(d.name) if "_" in d.name else None
+        return {"step": steps[0], "photos": pics, "text": d / RI.TEXT_FILE if (d / RI.TEXT_FILE).is_file() else None,
+                "id": m.group(1) if m else None, "name": d.name.split("_", 1)[1] if m else d.name}
+    found = []
+    for g in given:
+        q = Path(g)
+        if q.is_file() and q.suffix.lower() in STEP_EXT:
+            found.append({"step": q, "photos": [], "text": None, "id": None, "name": q.stem})
+        elif q.is_dir() and any(f.is_file() and f.suffix.lower() in STEP_EXT for f in q.iterdir()):
+            found.append(folder(q))
+        elif q.is_dir() and any(d.is_dir() for d in q.iterdir()):
+            found += [folder(d) for d in sorted(q.iterdir()) if d.is_dir()]
+        else:
+            raise SystemExit(f"--step takes STEP files ({', '.join(STEP_EXT)}), a folder that holds one, or a folder of such folders; not usable: {g}")
+    if name and len(found) == 1:
+        found[0]["name"] = name
+    taken, n = [m["id"] for m in found if m["id"]], 0
+    if len(taken) != len(set(taken)):
+        raise SystemExit(f"--step: two module folders have the same id ({', '.join(sorted(i for i in set(taken) if taken.count(i) > 1))}).")
+    for m in found:
+        m["name"] = "".join(ch if ch.isalnum() else "_" for ch in m["name"]).strip("_").lower() or "module"
+        while not m["id"]:
+            n += 1
+            if f"M{n:02d}" not in taken:
+                m["id"] = f"M{n:02d}"
+                taken.append(m["id"])
+    return found
+
+
+def module_input(mdir: Path, photos=(), text=None) -> list[str]:
+    said = []
+    if photos:
+        (mdir / "picture").mkdir(parents=True, exist_ok=True)
+        for q in photos:
+            shutil.copy2(q, mdir / "picture" / Path(q).name)
+        said.append(f"{len(photos)} photos are in {mdir.name}/picture/")
+    if text:
+        if not Path(text).is_file():
+            raise SystemExit(f"--description: {text} is not a file.")
+        (mdir / "text").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(text, mdir / "text" / RI.TEXT_FILE)
+        said.append(f"the description is in {mdir.name}/text/{RI.TEXT_FILE}")
+    return said
+
+
 def add_input(p: Path, a) -> int:
-    if not (a.video or a.description or a.photos):
-        raise SystemExit("input takes --video FILE, --description FILE or --photos A B ..")
-    said = put_input(p, a.video, a.description, a.photos)
+    if not (a.video or a.description or a.photos or a.view or a.files):
+        raise SystemExit("input takes --video FILE, --description FILE, --photos A B .., --files A B .. or --view FILE")
+    if a.module:
+        if a.video or a.view or a.files:
+            raise SystemExit("A video shows the whole set-up, the camera of the recording looks at it, and files about the device are read for its plan: "
+                             "give them to the project (input --video FILE | --view FILE | --files A B .., without a module).")
+        mdir = RI.find_module(p / "modules", a.module)
+        bad = [f for f in a.photos or [] if Path(f).suffix.lower() not in RI.PICTURE_EXT or not Path(f).is_file()]
+        if bad:
+            raise SystemExit(f"--photos takes picture files ({', '.join(RI.PICTURE_EXT)}); not usable: {', '.join(bad)}")
+        said = module_input(mdir, a.photos or (), a.description)
+        print("; ".join(said) + "." + ("" if module_state(mdir, facts(p)["model"]) == "new" else
+                                       f" The module is under way already: its CAD takes them when it starts over (cad {RI.module_id(mdir)} --restart)."))
+        return 0
+    said = put_input(p, a.video, a.description, a.photos, a.view, a.files)
     print("; ".join(said) + "." + (" Stage 1 was made from the input as it was (`stale` in status says so): ask for it to take the new input with "
                                    "concept --reply \"...\"." if concept_state(p) in ("ready", "done") else ""))
     return 0
@@ -1629,9 +1828,9 @@ def new(a) -> int:
     if (p / "project.json").exists():
         raise SystemExit(f"{p} is a project already.")
     told = a.description if a.description and (a.step or a.photos) else None
-    if sum(bool(x) for x in (a.workflow, a.description and not told, a.step, a.photos)) > 1:
+    if sum(bool(x) for x in (a.workflow, a.description and not told, a.step, a.photos and not a.step)) > 1:
         raise SystemExit("Give one of --workflow, --description, --step, --photos (--description beside --step or --photos is the description of the "
-                         "existing device, for its plan).")
+                         "existing device, for its plan; --photos beside --step are photos of that device).")
     bad = [f for f in a.photos or [] if Path(f).suffix.lower() not in RI.PICTURE_EXT or not Path(f).is_file()]
     if bad:
         raise SystemExit(f"--photos takes picture files ({', '.join(RI.PICTURE_EXT)}); not usable: {', '.join(bad)}")
@@ -1639,34 +1838,36 @@ def new(a) -> int:
     (p / "input" / "files").mkdir(parents=True, exist_ok=True)
     if a.workflow:
         shutil.copy2(a.workflow, p / "input" / "workflow.md")
-    if entry != "workflow":
-        src = Path(a.step or a.description or a.photos[0])
+    mods = step_modules(a.step, a.name) if a.step else []
+    for m in mods:
+        mdir = p / "modules" / f"{m['id']}_{m['name']}"
+        (mdir / "cad").mkdir(parents=True)
+        shutil.copy2(m["step"], mdir / "cad" / m["step"].name)
+        module_input(mdir, [*m["photos"], *(a.photos or [] if len(mods) == 1 else [])], m["text"])
+        RI.write_json(RI.module_info(mdir), {"step_file": m["step"].name, "step_sha256": RI.sha256(m["step"]), "question_cap": 0})
+    if entry in ("photos", "description"):
+        src = Path(a.description or a.photos[0])
         name = "".join(ch if ch.isalnum() else "_" for ch in (a.name or src.stem)).strip("_").lower() or "module"
         mdir = p / "modules" / f"M01_{name}"
-        if a.step:
-            (mdir / "cad").mkdir(parents=True)
-            shutil.copy2(src, mdir / "cad" / src.name)
-            RI.write_json(RI.module_info(mdir), {"step_file": src.name, "step_sha256": RI.sha256(src), "extra_rounds": False})
-        elif a.photos:
-            (mdir / "picture").mkdir(parents=True)
-            for f in a.photos:
-                shutil.copy2(f, mdir / "picture" / Path(f).name)
-            RI.write_json(RI.module_info(mdir), {"create_from": "photos", "extra_rounds": False})
-            reference(p)
+        if a.photos:
+            module_input(mdir, a.photos)
+            RI.write_json(RI.module_info(mdir), {"create_from": "photos", "question_cap": 0})
         else:
-            (mdir / "text").mkdir(parents=True)
-            shutil.copy2(src, mdir / "text" / RI.TEXT_FILE)
-            RI.write_json(RI.module_info(mdir), {"create_from": "text", "extra_rounds": False})
-            reference(p)
-    said = put_input(p, getattr(a, "video", None), told)
+            module_input(mdir, text=src)
+            RI.write_json(RI.module_info(mdir), {"create_from": "text", "question_cap": 0})
+        reference(p)
+    said = put_input(p, getattr(a, "video", None), told, a.photos if len(mods) > 1 else (), getattr(a, "view", None), getattr(a, "files", None))
     RI.write_json(p / "project.json", {"schema": SCHEMA, "name": p.name, "model": a.model or MODEL, "entry": entry, "created": RI.now(),
                                        "goal": a.goal or ("twin" if entry in ("cad", "photos") else "build"), "web": not a.no_web,
                                        "code": {"commit": RI.code_commit(RI.CODE), "tool_sha256": RI.sha256(Path(__file__))}})
     status(p)
-    nxt = {"workflow": "write input\\workflow.md if it is not there, then: concept", "description": "cad", "photos": "cad", "cad": "sim"}[entry]
+    model = a.model or MODEL
+    fix = [RI.module_id(m) for m in modules(p) if revisable(p, m, model)] if mods else []
+    nxt = {"workflow": "write input\\workflow.md if it is not there, then: concept", "description": "cad", "photos": "cad",
+           "cad": f"cad (round 0 revises the CAD of {', '.join(fix)} from its photos and the video of the set-up), then sim" if fix else "sim"}[entry]
     if plans(facts(p)):
-        nxt = ("concept (the plan of the existing device from its CAD" + (", the video" if getattr(a, "video", None) else "") + (", the description" if told else "")
-               + "), then " + ("cad" if entry == "photos" else "sim"))
+        plan = "concept (the plan of the existing device from its CAD" + (", the video" if getattr(a, "video", None) else "") + (", the description" if told else "") + ")"
+        nxt = f"{plan}, then cad" if entry == "photos" else f"{nxt.rsplit(', then sim', 1)[0]}, then {plan}, then sim" if fix else f"{plan}, then sim"
     print(f"Project {p} made (entry: {entry}). " + "".join(f"{s[0].upper()}{s[1:]}. " for s in said) + f"Next: {nxt}")
     return 0
 
@@ -1678,15 +1879,20 @@ def main() -> int:
         pass
     ap = argparse.ArgumentParser(description="cadtwin flow: workflow -> description -> CAD -> simulation asset, one step per call")
     ap.add_argument("first", help="'new', or the project folder")
-    ap.add_argument("second", help="with new: the project folder; else: status | concept | cad | sim | system | isaac")
-    ap.add_argument("module", nargs="?", help="cad, sim: one module (M01); without it every module")
+    ap.add_argument("second", help="with new: the project folder; else: status | concept | cad | sim | system | isaac | input | pause | resume")
+    ap.add_argument("module", nargs="?", help="cad, sim: one module (M01); without it every module. input: the module the photos or the description are of")
     ap.add_argument("--model", choices=sorted(RI.MODELS), help=f"new: the model of this project (default {MODEL})")
     ap.add_argument("--workflow", help="new: the written request; copied to input\\workflow.md")
     ap.add_argument("--description", help="new: start at stage 2 with one module description; beside --step or --photos (and with `input`): the "
                                           "written description of the existing device, for its plan (input\\workflow.md)")
-    ap.add_argument("--step", help="new: start at stage 3 with one STEP file")
-    ap.add_argument("--photos", nargs="+", help="new: start at stage 2 with photos of one device the person has (no CAD); input: more photos (input\\files)")
+    ap.add_argument("--step", nargs="+", help="new: start with the CAD of an existing device: STEP files, one module each; or a folder that holds one "
+                    "STEP file with photos (in it or in photos\\) and description.txt, or a folder of such folders (a folder <id>_<name> keeps its id)")
+    ap.add_argument("--photos", nargs="+", help="new: start at stage 2 with photos of one device the person has (no CAD), or beside --step photos of "
+                    "that device; input: more photos of the set-up (input\\files), with a module (input M03 --photos ..) photos of that module")
+    ap.add_argument("--files", nargs="+", help="new, input: files and folders about the set-up or the request (control code, configuration, documents); kept in "
+                                              "input\\files, a folder as it is, and read by stage 1")
     ap.add_argument("--video", help="new, input: a video of the existing device; sampled into frames and contact sheets (input\\video) for the plan")
+    ap.add_argument("--view", help="new, input: a JSON file with the camera of the Isaac recording (eye, target, up, focal_mm, aperture_mm); kept as input\view.json")
     ap.add_argument("--name", help="new, with --description, --step or --photos: the module's name")
     ap.add_argument("--goal", choices=("build", "twin"), help="new: design a new set-up, or turn an existing one into simulation assets")
     ap.add_argument("--no-web", action="store_true", help="new: the agent sessions of this project do not search the web")
@@ -1712,6 +1918,9 @@ def main() -> int:
                     "is now and accepts it, without a step (after a tool changed it, or after what counts as met was changed)")
     ap.add_argument("--problem", help="with --reply, --fix or --set: the key of the problem of system/verification.json this change answers; kept "
                     "in decisions.jsonl")
+    ap.add_argument("--diagnosis", metavar="D01[+D02]", help="with --reply: the entries of the diagnosis whose request these words are; "
+                    "decisions.jsonl keeps whether they went as drafted or changed")
+    ap.add_argument("--dismiss", metavar="D01[+D02]", help="diagnose: the person sets entries of the diagnosis aside")
     ap.add_argument("--select", nargs="+", metavar="K02 | F02=F02-B", help="concept: the person takes another combination of the chart of "
                     "candidates, or other candidates for some functions; the concept session examines it and designs it")
     ap.add_argument("--edit", help="concept: a JSON file of requirement records the person changed, {\"requirements\": [{\"id\": \"R03\", "
@@ -1725,12 +1934,14 @@ def main() -> int:
         a.project = Path(a.second)
         return new(a)
     p, cmd = Path(a.first).resolve(), a.second
-    if cmd not in ("status", "concept", "cad", "sim", "system", "isaac", "input"):
-        raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, isaac or input.")
+    if cmd not in ("status", "concept", "cad", "sim", "system", "isaac", "diagnose", "input", "pause", "resume"):
+        raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, isaac, diagnose, input, pause or resume.")
     f = facts(p)
     rc, message = 0, ""
     try:
-        if cmd not in ("status", "input") and not a.child:
+        if cmd not in ("status", "input", "pause", "resume") and not a.child:
+            if not pid_alive((f.get("running") or {}).get("pid")):
+                (p / RI.PAUSE_FILE).unlink(missing_ok=True)
             f["running"] = {"stage": cmd, "module": a.module, "since": RI.now(), "pid": os.getpid(),
                             "log": "concept/logs/run.log" if cmd == "concept" else None}
             save(p, f)
@@ -1740,6 +1951,8 @@ def main() -> int:
             raise SystemExit("The plan of the existing device (stage 1) is not accepted yet: the system reads it. Run concept, then concept --proceed.")
         if cmd == "input":
             rc = add_input(p, a)
+        elif cmd in ("pause", "resume"):
+            rc = pause(p, a, cmd == "pause")
         elif cmd == "concept":
             rc = concept(p, a, RI.Log(p / "concept"))
         elif cmd == "cad":
@@ -1751,6 +1964,8 @@ def main() -> int:
             rc = SY.run(p, a)
         elif cmd == "isaac":
             rc = isaac(p, a)
+        elif cmd == "diagnose":
+            rc = diagnose(p, a)
         if (rc == 0 or (cmd in ("cad", "sim") and not a.module)) and not a.child and (cmd in ("cad", "sim") or (cmd == "concept" and a.proceed)):
             refresh(p)
     except SystemExit as e:

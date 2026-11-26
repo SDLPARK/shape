@@ -42,6 +42,7 @@ SHAPE (Self-driving laboratory Hardware design through an Agentic Planning and E
 | 3 | **Simulation assets** | finds the rigid bodies and joints with [CADTwin MCP](https://github.com/SDLPARK/cadtwin-mcp) and proposes every value it needs | review the proposed answers on a page and submit | URDF, meshes, collision shapes, a report of what is still assumed |
 | – | **System** | places the modules, plans the robot arm, replays a whole batch and checks it | read the problems | scene, workflow replay, verification, `assets.zip` |
 | – | **Isaac Sim** | runs the replay with physics, only when you say yes | `isaac --yes` | videos and a report per row |
+| – | **Diagnosis** | after a run that left failures, reads the report and the frames of the simulation video (and of the real video, for existing equipment) and says what happened, why, and what to change at which stage | send its request as drafted or changed, or set it aside | `system/diagnosis/<version>/diagnosis.json`, shown in the Problems tab |
 
 SHAPE maintains identifiers across stages, linking requirements (`R12`), functions (`F06`), modules (`M05`), module requirements (`M05-R01`), operations (`O13`), parts (`P11`), and their corresponding rigid bodies and joints. If a system check or Isaac Sim detects a problem (`PB05`: *the arm meets the spring pusher of M05*), the report identifies the related elements, the stage requiring revision and a proposed fix. The fix can be submitted with one command, after which the affected stage and system checks are rerun.
 
@@ -97,8 +98,12 @@ The same steps run from the command line. Each command runs until user input is 
 | System | `system` | the scene, the replay of one batch and the checks; the Problems tab says where each failure goes back to |
 | Isaac Sim | `isaac --yes` or `isaac --no` | the job is in `system/isaac/job/`; see [Isaac Sim](#isaac-sim) |
 | Fix a problem | `cad M05 --reply "..." --problem PB05` | or `concept --reply ... --problem ...`, as the problem says; then `system` again |
+| Diagnose a run | `diagnose` | starts by itself after an Isaac Sim run that left failures; read the entries in the Problems tab, send a request with `--diagnosis D01` on the `--reply`, or set one aside with `diagnose --dismiss D03` |
+| Hold a run | `pause`, `resume` | an agent session or a package build stops within seconds and keeps its work; `resume` lets it go on, and the time in between is not counted |
 
-Projects can also start at later stages. `new <project> --description FILE` starts at stage 2 with a single module, and `--photos A.jpg B.jpg` generates CAD for an existing device from photographs. `--step FILE` turns the CAD of an existing device into simulation assets: add `--video FILE` (needs ffmpeg) and `--description FILE` when available, run `concept` for the plan of its workflow and motions, accept it, then `sim`; after an Isaac Sim run the replay is compared with the video, operation by operation. Decisions made during unattended runs (`--by NAME`) are recorded separately and are not counted as human review.
+Agent sessions have no time limit. Each is held by a cost limit and a turn limit; a module that stops there waits, and `status` says how to go on.
+
+Projects can also start at later stages. `new <project> --description FILE` starts at stage 2 with a single module, and `--photos A.jpg B.jpg` generates CAD for an existing device from photographs. `--step` turns the CAD of existing equipment into simulation assets: give STEP files, or a folder with one folder per module (`M03_press/` with the STEP file, `photos/` and `description.txt`), and add `--video FILE` (needs ffmpeg), `--description FILE` and `--files A B ..` (its control code, configuration or documents, files or folders) when available. `cad` first revises each given CAD from the photos of its module and the frames of the video (`cad M03 --confirm` takes the file as it is), `concept` then plans the workflow and motions of the equipment from the CADs as they stand, and `sim` makes the assets; after an Isaac Sim run the replay is compared with the video, operation by operation. Decisions made during unattended runs (`--by NAME`) are recorded separately and are not counted as human review.
 
 See [flow/README.md](flow/README.md) for commands, project structure and file formats, and [CADTwin MCP](https://github.com/SDLPARK/cadtwin-mcp), included as `3_sim/`, for simulation asset generation.
 
@@ -110,7 +115,7 @@ See [flow/README.md](flow/README.md) for commands, project structure and file fo
 <Isaac Sim folder>/python.sh job/isaac_motion.py --job job/job.json --out results --ffmpeg <ffmpeg>
 ```
 
-Put what is in `results` into `<project>\system\isaac\results\` and run `isaac`: the report and the videos are read in, and a failed row comes back as a problem with the stage to fix. The arm's USD is taken from the Isaac Sim assets (`--assets-root`) unless `robots/<id>/usd` holds it (see `robots/ROBOTS.md`). Without `--ffmpeg` only the frames are kept; `--no-video` runs the physics alone. To let `isaac --yes` run the job by itself, copy `flow\paths.example.json` to `flow\paths.json` and set `isaac_runner` to your command as a list, with `{job}` and `{results}` for the two folders.
+Put what is in `results` into `<project>\system\isaac\results\` and run `isaac`: the report and the videos are read in, and a failed row comes back as a problem with the stage to fix. The arm's USD is taken from the Isaac Sim assets (`--assets-root`) unless `robots/<id>/usd` holds it (see `robots/ROBOTS.md`). Without `--ffmpeg` only the frames are kept; `--no-video` runs the physics alone. A camera file in the project (`new --view FILE` or `input --view FILE`, kept as `input/view.json`) fixes the camera of the recording, for example at the place a real video was taken from. To let `isaac --yes` run the job by itself, copy `flow\paths.example.json` to `flow\paths.json` and set `isaac_runner` to your command as a list, with `{job}` and `{results}` for the two folders.
 
 ## Repository Layout
 
@@ -119,7 +124,9 @@ flow/        the runner: one command per step, agent sessions with their limits 
 1_concept/   stage 1: prompt, guidelines and checker of the concept
 2_cad/       stage 2: prompts, the Python CAD kit, the CAD check, the check of the modules together
 3_sim/       stage 3: CADTwin MCP (git submodule): MCP server, interview prompts, Isaac Sim scripts
-robots/      robot arms as their makers provide them (xArm 6, UR5e, Franka FR3): used as they are, never drawn
+robots/      robot arms as their makers provide them (xArm 6, UR5e, Franka FR3): used as they are, never drawn;
+             ufactory_xarm6_lab is the xArm 6 with a laboratory-made tool (a suction cup and two rods), the arm of the
+             existing platform in the paper and an example of a record with a tool of your own
 ui/          the browser interface over the runner
 examples/    the request of the vial-preparation cell shown in the film
 projects/    example: the run of that request shown in the film, listed first in the interface; your own projects go here (not tracked)

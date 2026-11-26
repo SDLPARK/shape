@@ -5,8 +5,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ROOT = next(d for d in (HERE, *HERE.parents) if (d / "cadkit.py").exists())
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import cadkit as K  # noqa: E402
 import integrate as IG  # noqa: E402
@@ -92,36 +91,31 @@ flat = K.Module("M03_flat").add("Sheet", BRepBuilderAPI_MakeFace(gp_Pln(), 0, 10
 check("a part without a solid stops the save", raises(lambda: flat.save(TMP / "f.step"), "Sheet: no solid")[0] and not (TMP / "f.step").exists())
 check("... and is listed when the save is not strict", flat.save(TMP / "f.step", strict=False)["problems"] == ["Sheet: no solid"])
 
-spec = importlib.util.spec_from_file_location("check_cad", next(d / "check_cad.py" for d in (ROOT, ROOT / "2_cad", *ROOT.parents) if (d / "check_cad.py").exists())) \
-    if any((d / "check_cad.py").exists() for d in (ROOT, ROOT / "2_cad", *ROOT.parents)) else None
-if spec:
-    CC = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(CC)
-    leaves = CC.load(step)
-    check("check_cad reads the same part names", [n for n, _ in leaves] == mod.names())
-else:
-    check("check_cad reads the same part names (check_cad.py not found beside this test)", False)
+spec = importlib.util.spec_from_file_location("check_cad", ROOT / "check_cad.py")
+CC = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(CC)
+leaves = CC.load(step)
+check("check_cad reads the same part names", [n for n, _ in leaves] == mod.names())
 
-if spec:
-    lm = K.Module("M04_lines")
-    lm.add("Base plate", K.box(300, 100, 10)).add("Post 1", K.cylinder(12, 80, (20, 50, 10))).add("Post 2", K.cylinder(12, 80, (280, 50, 10)))
-    lm.add("Cable on the plate", K.tube([(20, 20, 13), (280, 20, 13)], 6)).add("Cable over the air", K.tube([(20, 50, 90), (280, 50, 90)], 6))
-    lm.add("Cable up a little", K.tube([(150, 80, 13), (150, 80, 40)], 6))
-    lstep = TMP / "lines" / "M04_lines_revised.step"
-    lm.save(lstep)
-    ltrace = TMP / "lines" / "trace.json"
-    ltrace.write_text(json.dumps({"schema": "cadtwin.trace.v3", "parts": [{"id": f"P0{i + 1}", "name": n} for i, n in enumerate(lm.names())], "routes": [
-        {"id": "W01", "kind": "power", "part": "P04", "path_mm": [[20, 20, 13], [280, 20, 13]], "diameter_mm": 6},
-        {"id": "W02", "kind": "signal", "part": "P05", "path_mm": [[20, 50, 90], [280, 50, 90]], "diameter_mm": 6},
-        {"id": "W03", "kind": "air", "part": "P06", "path_mm": [[150, 80, 13], [150, 80, 40]], "diameter_mm": 6},
-        {"id": "W04", "kind": "air", "part": "P06", "diameter_mm": 6}]}), encoding="utf-8")
-    lc = CC.check(lstep, ltrace)
-    air = lc.get("lines_in_the_air") or []
-    check("lines: a cable laid on the plate and one that leaves it for a short way are held; one carried across the air between two posts is "
-          "listed with its free stretch; a route without points is not checked and says so",
-          [x["route"] for x in air] == ["W02"] and 200 < air[0]["free_mm"] < 260 and air[0]["part"] == "Cable over the air"
-          and any("hangs in the air" in p for p in lc["problems"]) and lc.get("lines_unreadable") == ["W04"]
-          and any("cables and hoses without the points" in p for p in lc["not_checked"]), (air, lc.get("lines_unreadable"), lc["problems"]))
+lm = K.Module("M04_lines")
+lm.add("Base plate", K.box(300, 100, 10)).add("Post 1", K.cylinder(12, 80, (20, 50, 10))).add("Post 2", K.cylinder(12, 80, (280, 50, 10)))
+lm.add("Cable on the plate", K.tube([(20, 20, 13), (280, 20, 13)], 6)).add("Cable over the air", K.tube([(20, 50, 90), (280, 50, 90)], 6))
+lm.add("Cable up a little", K.tube([(150, 80, 13), (150, 80, 40)], 6))
+lstep = TMP / "lines" / "M04_lines_revised.step"
+lm.save(lstep)
+ltrace = TMP / "lines" / "trace.json"
+ltrace.write_text(json.dumps({"schema": "cadtwin.trace.v3", "parts": [{"id": f"P0{i + 1}", "name": n} for i, n in enumerate(lm.names())], "routes": [
+    {"id": "W01", "kind": "power", "part": "P04", "path_mm": [[20, 20, 13], [280, 20, 13]], "diameter_mm": 6},
+    {"id": "W02", "kind": "signal", "part": "P05", "path_mm": [[20, 50, 90], [280, 50, 90]], "diameter_mm": 6},
+    {"id": "W03", "kind": "air", "part": "P06", "path_mm": [[150, 80, 13], [150, 80, 40]], "diameter_mm": 6},
+    {"id": "W04", "kind": "air", "part": "P06", "diameter_mm": 6}]}), encoding="utf-8")
+lc = CC.check(lstep, ltrace)
+air = lc.get("lines_in_the_air") or []
+check("lines: a cable laid on the plate and one that leaves it for a short way are held; one carried across the air between two posts is "
+      "listed with its free stretch; a route without points is not checked and says so",
+      [x["route"] for x in air] == ["W02"] and 200 < air[0]["free_mm"] < 260 and air[0]["part"] == "Cable over the air"
+      and any("hangs in the air" in p for p in lc["problems"]) and lc.get("lines_unreadable") == ["W04"]
+      and any("cables and hoses without the points" in p for p in lc["not_checked"]), (air, lc.get("lines_unreadable"), lc["problems"]))
 
 m2_ = K.Module("M01_test")
 got = m2_.load(step)
@@ -222,9 +216,9 @@ conns = [{"id": "W01", "kind": "power", "from": {"module": "MA", "port": "X1"}, 
          {"id": "W03", "kind": "air", "from": {"module": "MA", "port": "P"}, "to": {"module": "MZ", "port": "Q"}}]
 
 
-def integ(pose_b, **more):
+def integ(pose_b):
     return IG.run({"modules": [{"id": "MA", "step": str(a_step), "pose": I4, "trace": str(ta)},
-                               {"id": "MB", "step": str(b_step), "pose": pose_b, "trace": str(tb), **more}], "connections": conns})
+                               {"id": "MB", "step": str(b_step), "pose": pose_b, "trace": str(tb)}], "connections": conns})
 
 
 far = integ(shifted(300))

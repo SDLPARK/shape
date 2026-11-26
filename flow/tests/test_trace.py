@@ -3,7 +3,7 @@ import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
 row of the simulator belongs to (said by the job, never read from a name), failures that do not follow from each other,
 a run that covers a part of what was asked, and results made by other tools. The fixture is a temporary folder.
 
-    python -I flow/tests/test_v8_trace.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+    python -I flow/tests/test_trace.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import importlib.util
 import shutil
 import sys
@@ -22,7 +22,7 @@ RI = FLOW.RI
 spec = importlib.util.spec_from_file_location("isaac_motion", SY.RUNNER)
 IM = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(IM)
-TMP = Path(tempfile.mkdtemp(prefix="cadtwin_v8_trace_")).resolve()
+TMP = Path(tempfile.mkdtemp(prefix="cadtwin_trace_")).resolve()
 RUN = SY.code_version(SY.RUNNER)
 ok = []
 
@@ -51,14 +51,14 @@ STEPS = [{"n": 1, "operation": "O01", "module": "M03", "start_s": 0.0, "seconds"
 
 
 def probs(p, rep, checks=(), steps=STEPS, d=D):
-    return SY.problems(p, d, {}, list(checks), steps, LINKS, rep, {}, [], SY.REQ.digest)
+    return SY.problems(p, d, list(checks), steps, LINKS, rep, {}, [], SY.REQ.digest)
 
 
 mim = {"urdf": "base", "joint": "chain", "leader": "slide", "by": "job", "expected": 0.07, "moved": 0.01, "ok": False, "why": "it went +0.01 m for +0.07"}
 JOB = {"of": {"system": "v1", "job": "j1"}, "entries": [
-    {"name": "M03__module", "model": "M03", "variant": "module", "urdfs": [{"name": "base"}]},
-    {"name": "M04__module", "model": "M04", "variant": "module", "urdfs": [{"name": "base"}]},
-    {"name": "system", "urdfs": [{"name": "M03_base"}, {"name": "M04_base"}]}]}
+    {"name": "M03__module", "model": "M03", "variant": "module", "urdfs": [{"name": "base"}], "owners": {"base": "M03"}},
+    {"name": "M04__module", "model": "M04", "variant": "module", "urdfs": [{"name": "base"}], "owners": {"base": "M04"}},
+    {"name": "system", "urdfs": [{"name": "M03_base"}, {"name": "M04_base"}], "owners": {"M03_base": "M03", "M04_base": "M04"}}]}
 late = {"urdf": "M04_base", "joint": "lid", "from": 0.0, "to": 0.1, "reached": False, "ok": None, "event": True, "why": "it went +0.08 m for +0.1"}
 GOT = {"of": {"system": "v1", "job": "j1"}, "entries": {
     "M03__module": {"status": "complete", "drives": {"mimic": [mim]}}, "M04__module": {"status": "complete", "drives": {"mimic": [mim]}},
@@ -264,12 +264,6 @@ check("mimic: without a recording of the leader such a row cannot tell (not judg
       b["ok"] is None and "event" not in b and "cannot be judged" in b["why"] and c["ok"] is None and c["event"] and c["why"].startswith("it went"), (b, c))
 fast = chain(leader=False, joints={**SLOW, "U/slide": {**SLOW["U/slide"], "velocity": 1.0}})
 check("mimic: a leader that was not recorded and can follow the test is taken to have gone as asked, as before", fast["ok"] is None and fast["event"] and fast["expected"] == 0.0735, fast)
-REAL = next((d / "archive" / "flow" for d in Path(__file__).resolve().parents if (d / "archive" / "flow" / "work").is_dir()), Path("none")) / "work" / "main6" / "system" / "isaac"
-if (REAL / "results" / "M03__module_timeline.json").is_file() and (REAL / "job" / "job.json").is_file():
-    e6 = next(e for e in RI.read_json(REAL / "job" / "job.json")["entries"] if e["name"] == "M03__module")
-    (m6,) = IM.judge(e6, RI.read_json(REAL / "results" / "M03__module_timeline.json"))["drives"]["mimic"]
-    check("mimic: the stored run of 2026-11-17 (main6, M03 drag chain loop) is not a failed coupling: its leader was asked for 3.3 times its speed "
-          "limit and not recorded", m6["ok"] is None and m6["moved"] == 0.03488, m6)
 
 root = TMP / "tools"
 for name in SY.TOOLS:

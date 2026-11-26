@@ -96,7 +96,7 @@
  ],
  "prompt_sha256": "b180ea1a15c5d9503828300151c81a96d0dbc858ab9a0f9d228d72e357f9739c",
  "code_snapshot": {
-  "path": "<workspace>\\archive\\flow\\freeze_261117\\MAIN_wt\\3_sim",
+  "path": "<repo>\\3_sim",
   "commit": "aafd9070bec3d10a092db60466a4dda0f9b8bce5"
  },
  "tool_sha256": {

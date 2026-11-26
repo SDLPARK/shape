@@ -60,6 +60,18 @@ def times_of_sim(steps: list, op: str) -> list[float]:
     return sorted({round(t0 + k * dt, 2) for k in SHARES}) if dt > 0 else [round(t0, 2)]
 
 
+def lead_s(home: Path) -> float:
+    for name, seen in (("motion_report.json", lambda d: [(e.get("transfer") or {}).get("rest_s") for e in (d.get("entries") or {}).values() if isinstance(e, dict)]),
+                       ("system_timeline.json", lambda d: [d.get("rest")])):
+        try:
+            got = [x for x in seen(RI.read_json(home / "results" / name)) if isinstance(x, (int, float)) and not isinstance(x, bool)]
+        except (OSError, ValueError, AttributeError, TypeError):
+            got = []
+        if got:
+            return float(got[0])
+    return 0.0
+
+
 def times_of_real(o: dict) -> list[float]:
     out = []
     for e in o.get("evidence") or []:
@@ -101,7 +113,7 @@ def summary(doc: dict) -> str:
 def run(p: Path, version: str | None, model: str, log=print) -> dict:
     home = p / "system" / "isaac"
     out = home / "compare.json"
-    doc = {"schema": SCHEMA, "time": RI.now(), "of": {"system": version}, "applicable": False, "note": None, "sim_video": None, "real_video": None,
+    doc = {"schema": SCHEMA, "time": RI.now(), "of": {"system": version}, "applicable": False, "note": None, "sim_video": None, "sim_lead_s": None, "real_video": None,
            "description": None, "sources": [], "operations": [], "counts": {}, "cost_usd": None, "records": []}
 
     def done(note=None):
@@ -126,7 +138,8 @@ def run(p: Path, version: str | None, model: str, log=print) -> dict:
     sim = next((f for f in (home / "workflow.mp4", home / "results" / "system.mp4") if f.is_file()), None)
     if not sim:
         return done("no video of the simulation (system/isaac/results/system.mp4): the runner renders one only when asked")
-    doc["sim_video"] = sim.relative_to(p).as_posix()
+    lead = lead_s(home)
+    doc |= {"sim_video": sim.relative_to(p).as_posix(), "sim_lead_s": lead}
     if not VIDEO.ffmpeg():
         return done(VIDEO.NO_FFMPEG)
     folder = home / "compare"
@@ -136,7 +149,7 @@ def run(p: Path, version: str | None, model: str, log=print) -> dict:
     rows = []
     for o in ops:
         st, rt = times_of_sim(steps, o["id"]), times_of_real(o) if real else []
-        sims = [(f, f"sim {t:g} s") for k, t in enumerate(st) for f in [folder / f"{o['id']}_sim_{k}.jpg"] if VIDEO.frame_at(sim, t, f)]
+        sims = [(f, f"sim {t:g} s") for k, t in enumerate(st) for f in [folder / f"{o['id']}_sim_{k}.jpg"] if VIDEO.frame_at(sim, t + lead, f)]
         reals = [(f, f"real {t:g} s") for k, t in enumerate(rt) for f in [folder / f"{o['id']}_real_{k}.jpg"] if VIDEO.frame_at(real, t, f)]
         sheet = folder / f"{o['id']}.jpg"
         made = VIDEO.sheet([x for x in (sims, reals) if x], sheet) if sims else False

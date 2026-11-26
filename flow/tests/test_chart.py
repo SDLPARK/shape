@@ -1,9 +1,9 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""The chart of candidates of concept v5, without agents: the functions the workflow needs, the candidates for each and
+"""The chart of candidates of the concept, without agents: the functions the workflow needs, the candidates for each and
 how they stand against the requirements, the combinations and their examination, the recommendation, the record of the
 order of the work, and the way from a chosen candidate to the CAD and the verification table. Temporary folders only.
 
-    python -I flow/tests/test_v5_morph.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+    python -I flow/tests/test_chart.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import copy
 import importlib.util
@@ -192,6 +192,15 @@ check("combinations: a candidate that stands and that no combination examines is
 de = design(lambda x: (x["functions"][1]["candidates"].append({"id": "F02-B", "name": "swing arm", "principle": "an arm swings the tube over",
                                                                   "meets": [row("R05")], "unused": "its swing leaves the bench outline"})))
 check("combinations: unless it says why it goes with nothing", not found(de, "no combination examines"))
+dz = design(lambda x: (cand(x, "F02-A")["meets"][0].update(status="open"),
+                       x["functions"][1]["candidates"].append({"id": "F02-B", "name": "swing arm", "principle": "an arm swings the tube over",
+                                                               "meets": [row("R05")]})))
+check("combinations: the summary says how many the candidates that stand allow, how many were examined, the centre (for every function the "
+      "candidate that stands with the fewest open points) and how many picks each combination changes of it",
+      d["morph"]["centre"] == {"F01": "F01-A", "F02": "F02-A"} and d["morph"]["differs"]["K01"] == 0 and d["morph"]["differs"]["K02"] == 1
+      and (d["morph"]["possible"], d["morph"]["examined"]) == (1, 3) and dz["morph"]["centre"]["F02"] == "F02-B"
+      and dz["morph"]["differs"]["K01"] == 1 and dz["morph"]["possible"] == 2,
+      (d["morph"]["centre"], d["morph"]["differs"], d["morph"]["possible"], dz["morph"]["centre"], dz["morph"]["differs"], dz["morph"]["possible"]))
 check("combinations: picks name one candidate for every function, of that function or one that also does it",
       "picks names one candidate for every function" in design(lambda x: combo(x, "K01").update(picks={"F01": "F01-A"}))["checks"][0]["reason"]
       and "picks names one candidate" in design(lambda x: combo(x, "K01").update(picks={"F01": "F01-A", "F02": "F01-A"}))["checks"][0]["reason"])

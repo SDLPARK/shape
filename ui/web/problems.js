@@ -7,7 +7,6 @@
   const SHORT = { concept: "Concept", cad: "CAD", sim: "Simulation", system: "System", isaac: "Isaac Sim" };
   const FOUND = { concept: "checks of the concept", cad: "CAD check", system: "checks of the system", isaac: "Isaac Sim run" };
   const STANDS = { open: "not decided", needs_person: "needs your agreement", dropped: "dropped" };
-  const when = (t) => String(t || "").slice(0, 16).replace("T", " ");
   const idOf = (p) => p.key || p.id;
   let logged = [];
   const together = (p) => logged.filter((d) => /\+/.test(String(d.problem || "")) && String(d.problem).split("+").indexOf(p.key) >= 0);
@@ -16,6 +15,10 @@
   const freshFor = (p) => sentFor(p).filter((x) => !madeAt || new Date(x.time) > new Date(madeAt));
   const place = (x) => (x && x.stage ? (x.name || STAGE[x.stage] || x.stage) + (x.module ? " of " + x.module : "") : "");
   const few = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
+  const dgOf = (p) => (U.diagnosis ? U.diagnosis.of(p) : null);
+  const fixOf = (p) => { const d = dgOf(p); return d && d.fix !== undefined ? d.fix : p.fix; };
+  const toSend = (f, text) => (f.diagnosis ? U.diagnosis.words(f, text) : text);
+  const keysOf = (f, p) => (f.keys && f.keys.length ? f.keys : p.key ? [p.key] : []);
   const rich = (text) => String(text || "").split("`").map((part, i) => (i % 2 ? h("code", { text: part }) : part));
   function said(command) {
     const w = String(command).split(/\s+/), mod = w.filter((x) => /^M\d+$/.test(x))[0], of = mod ? " of " + mod : "", go = w.indexOf("--proceed") >= 0;
@@ -27,7 +30,7 @@
   const ITEM = { waiting: "waiting", running: "running", accept: "waits for you to accept the concept", sent: "sent", failed: "failed", refused: "not started", skipped: "not sent" };
   let batch = null, redraw = () => {};
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
-  const sendable = (p) => !!p.fix && p.fix.paid !== false && p.fix.stage in ORDER && !freshFor(p).length;
+  const sendable = (p) => { const f = fixOf(p); return !!f && f.paid !== false && f.stage in ORDER && !freshFor(p).length; };
   const conceptOpen = () => A.reopened() || ((A.stage("concept") || {}).status || "done") !== "done";
   async function sendAll(items) {
     batch = { project: S.name, items: items, active: true, stop: false, why: "" };
@@ -235,7 +238,8 @@
     redraw = () => { if (node.isConnected) draw(); };
     const shown = () => (list || []).filter((p) => idOf(p) === open || p.id === open)[0] || null;
     function send(p, text) {
-      const f = p.fix, extra = (f.args || []).concat([text], p.key ? ["--problem", p.key] : []);
+      const f = fixOf(p), keys = keysOf(f, p);
+      const extra = (f.args || []).concat([toSend(f, text)], keys.length ? ["--problem", keys.join("+")] : [], f.diagnosis ? ["--diagnosis", f.diagnosis] : []);
       A.confirmThen((f.paid === false ? "This is applied at once, without an agent session: " : "This starts an agent session: ") + place(f) + " takes these words as its change.",
         "Send", () => A.run(f.stage, f.module || null, extra).then((ok) => { if (ok) { delete words[idOf(p)]; draw(); } }));
     }
@@ -248,7 +252,7 @@
     }
     function one(p) {
       const k = idOf(p), on = !!open && (open === k || open === p.id), back = p.back_to || {}, error = p.severity === "error", sent = sentFor(p);
-      const f = p.fix, box = f ? h("textarea", { rows: 7, "aria-label": "The fix to send", oninput: (e) => { words[k] = e.target.value; state(); } }) : null;
+      const dg = dgOf(p), f = fixOf(p), box = f ? h("textarea", { rows: 7, "aria-label": "The fix to send", oninput: (e) => { words[k] = e.target.value; state(); } }) : null;
       if (box) box.value = k in words ? words[k] : f.text || "";
       const button = f ? h("button", { class: "primary", type: "button", onclick: (e) => { e.stopPropagation(); if (box.value.trim()) send(p, box.value.trim()); } }) : null;
       const reset = f ? h("button", { class: "ghost", type: "button", text: "Recommended words", title: "Put the recommended fix back", onclick: (e) => { e.stopPropagation(); delete words[k]; box.value = f.text || ""; state(); } }) : null;
@@ -263,8 +267,11 @@
       return h("li", { class: "pick prob" + (on ? " on" : ""), "data-id": k, onclick: () => { open = on ? null : k; draw(); reveal(); if (opts.onOpen) opts.onOpen(open ? p : null); } },
         h("div", { class: "head req" }, h("span", { class: "dot " + (error ? "error" : "fail"), title: error ? "A check or a run did not finish" : "A check failed" }),
           A.chip(p.id || "", "id"), h("span", { class: "text" + (on ? "" : " clamp"), text: p.reason || "" }),
-          h("span", { class: "states" }, freshFor(p).length ? A.chip("fix sent", "stale", { title: "A change was sent for it; it stays until the system is made again and no longer finds it" }) : null,
-            back.stage ? A.chip("← " + A.join([SHORT[back.stage] || back.stage, back.module]), "back", { title: "Go back to " + place(back) }) : A.chip("no stage", "back none", { title: "It is tied to no element of the design" }))),
+          h("span", { class: "states" }, dg ? A.chip(dg.entry.id, "id", { title: "Diagnosed: " + (dg.entry.title || "") }) : null,
+            freshFor(p).length ? A.chip("fix sent", "stale", { title: "A change was sent for it; it stays until the system is made again and no longer finds it" }) : null,
+            dg && dg.to === "tools" ? A.chip("tools", "back none", { title: "The diagnosis finds the cause in the tools: nothing is sent to a design agent" })
+              : dg && dg.to ? A.chip("← " + A.join([SHORT[dg.to.stage] || dg.to.stage, dg.to.module]), "back", { title: "The request of the diagnosis goes to " + place(dg.to) })
+              : back.stage ? A.chip("← " + A.join([SHORT[back.stage] || back.stage, back.module]), "back", { title: "Go back to " + place(back) }) : A.chip("no stage", "back none", { title: "It is tied to no element of the design" }))),
         on ? h("div", { class: "reqdetail", onclick: (e) => e.stopPropagation() },
           h("div", { class: "sectn" }, h("h2", { text: "What is wrong" }), h("div", { class: "row wrap" }, A.chip(error ? "Run error" : "Fail", "rs " + (error ? "error" : "fail")),
             h("span", { class: "sub", text: A.join(["found by the " + (FOUND[p.found_at] || p.found_at || "checks"), p.kind ? String(p.kind).replace(/_/g, " ") : ""]) })),
@@ -273,43 +280,46 @@
           chips(p, "Replay rows", p.rows, 8, (n) => follow({ kind: "row", id: n }, null, opts), "Show the row in the replay"),
           chips(p, (p.requirements || []).length === 1 ? "Requirement" : "Requirements", p.requirements, 12, (id) => follow({ kind: "requirement", id: id }, null, opts), "Open the requirement")),
           (p.chain || []).length ? h("div", { class: "sectn" }, h("h2", { text: "From the requirement to the problem" }), chain(p.chain, { opts: opts })) : null,
-          h("div", { class: "sectn" }, h("h2", { text: "Where to go back" }), back.stage ? h("div", { class: "row wrap" }, h("b", { text: "Go back to " + place(back) }),
+          dg ? U.diagnosis.section(dg) : null,
+          h("div", { class: "sectn" }, h("h2", { text: dg ? "Where the trace goes back" : "Where to go back" }), back.stage ? h("div", { class: "row wrap" }, h("b", { text: "Go back to " + place(back) }),
             h("button", { class: "chip", type: "button", text: "open it ›", onclick: (e) => { e.stopPropagation(); S.query = {}; A.go(back.stage, back.module || null, true); } }))
             : h("b", { text: "No stage to go back to" }),
           back.why ? h("div", { text: back.why }) : null),
-          h("div", { class: "sectn" }, h("h2", { text: "Recommended fix" }),
+          h("div", { class: "sectn" }, h("h2", { text: f && f.diagnosis ? "Request drafted by the diagnosis" : "Recommended fix" }),
             f ? [h("div", { class: "sub", text: "Goes to " + place(f) + (f.paid === false ? "; it is applied at once." : "; it starts an agent session.") + " Change the words, or send them as they are." }), box,
               (f.then || []).length ? h("div", { class: "note", title: f.then.join("  →  "), text: "Before the check runs again: " + f.then.map(said).join(" → ") + "." }) : null,
               h("div", { class: "row" }, h("span", { class: "grow sub", text: A.waitNote() }), reset, button)]
-              : h("div", { class: "note" }, rich(p.no_fix || "No change is recommended for it."))),
+              : h("div", { class: "note" }, rich((dg && dg.why) || p.no_fix || "No change is recommended for it."))),
           (p.also || []).length ? h("div", { class: "sectn" }, h("h2", { text: "Other ways" }), h("ul", { class: "list" }, p.also.map((x) => h("li", { class: "pick", title: "Open that stage",
             onclick: (e) => { e.stopPropagation(); S.query = {}; A.go(x.stage, x.module || null, true); } },
           h("div", { class: "head" }, A.chip(A.join([SHORT[x.stage] || x.stage, x.module]), "back"), h("span", { class: "text", text: x.why || "" })),
           x.how ? h("div", { class: "note" }, rich(x.how)) : null)))) : null,
           sent.length ? h("div", { class: "sectn" }, h("h2", { text: "Sent for it" }), h("div", { class: "sub", text: "It stays in this list until the system is made again and no longer finds it." }),
             h("table", { class: "t tight" }, h("tbody", {}, sent.map((x) => h("tr", {},
-            h("td", { class: "sub", style: "white-space:nowrap", text: when(x.time) }), h("td", { text: x.by || "" }), h("td", { text: A.join([SHORT[x.stage] || x.stage, x.module]) }), h("td", { text: x.action || "" })))))) : null) : null);
+            h("td", { class: "sub", style: "white-space:nowrap", text: A.when(x.time) }), h("td", { text: x.by || "" }), h("td", { text: A.join([SHORT[x.stage] || x.stage, x.module]) }), h("td", { text: x.action || "" })))))) : null) : null);
     }
     function reveal() { const x = node.querySelector("li.prob.on"); if (x && x.scrollIntoView) x.scrollIntoView({ block: "nearest" }); }
-    const wordsOf = (p) => String(idOf(p) in words ? words[idOf(p)] : p.fix.text || "").trim();
+    const wordsOf = (p) => String(idOf(p) in words ? words[idOf(p)] : fixOf(p).text || "").trim();
     const endWords = (p, x) => "The concept changes in this same round for problem " + (p.id || idOf(p)) + ": " + String(p.reason || "").trim()
       + " When the concept gives the connection anew, draw the end of " + x.module + " as it stands there now. Change only what this needs and keep everything else as it is.";
     function plan(can, ends) {
       const groups = {}, order = [];
-      const add = (stage, module, p, text) => {
+      const add = (stage, module, p, text, f) => {
         const k = stage + " " + (module || "");
-        if (!groups[k]) { groups[k] = { stage: stage, module: module || null, parts: [], keys: [] }; order.push(k); }
+        if (!groups[k]) { groups[k] = { stage: stage, module: module || null, parts: [], keys: [], entries: [] }; order.push(k); }
         if (!groups[k].parts.some((x) => x.id === (p.id || idOf(p)))) groups[k].parts.push({ id: p.id || idOf(p), text: text });
-        if (p.key && groups[k].keys.indexOf(p.key) < 0) groups[k].keys.push(p.key);
+        keysOf(f || {}, p).forEach((key) => { if (groups[k].keys.indexOf(key) < 0) groups[k].keys.push(key); });
+        if (f && f.diagnosis && groups[k].entries.indexOf(f.diagnosis) < 0) groups[k].entries.push(f.diagnosis);
       };
       can.forEach((p) => {
-        add(p.fix.stage, p.fix.module, p, wordsOf(p));
-        if (p.fix.stage === "concept" && p.kind === "change_request") (p.also || []).filter((x) => x.stage === "cad" && x.module).forEach((x) => add("cad", x.module, p, endWords(p, x)));
+        const f = fixOf(p);
+        add(f.stage, f.module, p, toSend(f, wordsOf(p)), f);
+        if (f.stage === "concept" && p.kind === "change_request") (p.also || []).filter((x) => x.stage === "cad" && x.module).forEach((x) => add("cad", x.module, p, endWords(p, x)));
       });
       (ends || []).forEach((p) => (p.also || []).filter((x) => x.stage === "cad" && x.module).forEach((x) => add("cad", x.module, p, endWords(p, x))));
       const later = order.filter((k) => groups[k].stage === "sim" && groups["cad " + groups[k].module]);
       const items = order.filter((k) => later.indexOf(k) < 0).map((k) => groups[k]).sort((a, b) => ORDER[a.stage] - ORDER[b.stage]).map((g) => ({
-        ids: g.parts.map((x) => x.id), keys: g.keys, stage: g.stage, module: g.module, state: "waiting",
+        ids: g.parts.map((x) => x.id), keys: g.keys, entries: g.entries, stage: g.stage, module: g.module, state: "waiting",
         text: g.parts.length === 1 ? g.parts[0].text : "This change answers " + g.parts.length + " problems of the system check at once: make one change that settles all of them.\n\n"
           + g.parts.map((x, i) => (i + 1) + ". Problem " + x.id + ": " + x.text).join("\n\n") }));
       return { items: items, later: later.map((k) => groups[k]) };
@@ -318,7 +328,7 @@
       const P = plan(can, ends), items = P.items, dialog = document.getElementById("dialog");
       const boxes = items.map((x) => { const box = h("textarea", { rows: 6, "aria-label": "The change to send" }); box.value = x.text; return box; });
       const send = h("button", { class: "primary", text: "Send all", onclick: () => {
-        items.forEach((x, i) => { x.text = boxes[i].value.trim(); x.args = ["--reply", x.text].concat(x.keys.length ? ["--problem", x.keys.join("+")] : []); });
+        items.forEach((x, i) => { x.text = boxes[i].value.trim(); x.args = ["--reply", x.text].concat(x.keys.length ? ["--problem", x.keys.join("+")] : [], x.entries.length ? ["--diagnosis", x.entries.join("+")] : []); });
         if (items.some((x) => !x.text)) return;
         dialog.close();
         sendAll(items);
@@ -352,10 +362,13 @@
     function draw() {
       node.textContent = "";
       if (!list) return;
+      if (U.diagnosis) U.diagnosis.load(redraw);
       const typing = node.contains(document.activeElement) && /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.closest(".adder");
       if (!typing) { added.textContent = ""; added.appendChild(adder(() => redraw())); }
       node.appendChild(added);
-      if (!list.length) { node.appendChild(h("div", { class: "empty", text: "No problem was found by the checks of the system." })); return; }
+      const band = U.diagnosis ? U.diagnosis.bar() : null, more = U.diagnosis ? U.diagnosis.extra(redraw) : null;
+      if (band) node.appendChild(band);
+      if (!list.length) { node.appendChild(h("div", { class: "empty", text: "No problem was found by the checks of the system." })); if (more) node.appendChild(more); return; }
       const n = (s) => list.filter((p) => (p.severity || "fail") === s).length;
       node.appendChild(h("p", { class: "sub", text: A.join([n("fail") ? few(n("fail"), "finding") + " failed" : "", n("error") ? n("error") + " did not finish" : ""])
         + ". Each is followed back through the design to the stage where it can be changed." }));
@@ -363,7 +376,7 @@
       A.decisions().then((rows) => { if (rows !== logged) { logged = rows; redraw(); } });
       const vf = (A.stage("system") || {}).verification;
       if (vf) A.readJson(vf).then((v) => { if (v && v.time && v.time !== madeAt) { madeAt = v.time; redraw(); } }).catch(() => null);
-      const can = list.filter((p) => sendable(p) && wordsOf(p)), fixes = list.filter((p) => p.fix).length;
+      const can = list.filter((p) => sendable(p) && wordsOf(p)), fixes = list.filter((p) => fixOf(p)).length;
       const ends = list.filter((p) => p.kind === "change_request" && p.fix && p.fix.stage === "concept" && freshFor(p).some((x) => x.stage === "concept") && !freshFor(p).some((x) => x.stage === "cad"));
       if (batch && batch.project === S.name) node.appendChild(progress());
       else if (can.length + ends.length > 1) node.appendChild(h("div", { class: "sendall row wrap" },
@@ -371,10 +384,11 @@
         h("button", { class: "primary", type: "button", text: "Send all fixes (" + (can.length + ends.length) + ")", disabled: A.busy(), title: A.waitNote() || null,
           onclick: (e) => { e.stopPropagation(); askAll(can, fixes - can.length - ends.length, ends); } })));
       node.appendChild(h("ul", { class: "list" }, list.map(one)));
+      if (more) node.appendChild(more);
     }
     return { node: node, set: (rows) => { list = rows || null; if (open && list && !shown()) open = null; draw(); if (open && list && opts.onOpen) opts.onOpen(shown()); },
       open: (id) => { open = id; draw(); reveal(); if (opts.onOpen) opts.onOpen(shown()); }, reveal: reveal, shown: shown };
   }
 
-  U.problems = { pane: pane, follow: follow, chain: chain, linkRows: linkRows, hint: hint, SHORT: SHORT, idOf: idOf };
+  U.problems = { pane: pane, chain: chain, linkRows: linkRows, hint: hint, SHORT: SHORT, idOf: idOf };
 })();

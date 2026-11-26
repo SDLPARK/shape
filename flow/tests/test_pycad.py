@@ -4,7 +4,7 @@ import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
 part is which after a change; a CAD that came as a file is changed the same way; the model follows a part that got
 another name; and the modules of a stage run side by side as processes of their own. The fixture is a temporary folder.
 
-    python -I flow/tests/test_v7_pycad.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+    python -I flow/tests/test_pycad.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import io
 import json
@@ -70,8 +70,8 @@ def main(root, *args, model="gpt"):
 
 
 REAL_MCP = AF.mcp
-RI.CODE = RI.CODE_M = TOOL.parent / "3_sim"
-RI.LOCKS, RI.PAUSE, RI.ORDER_FILE = TMP / "locks", TMP / "PAUSE.json", TMP / "model_order.json"
+RI.CODE = TOOL.parent / "3_sim"
+RI.LOCKS, RI.PAUSE = TMP / "locks", TMP / "PAUSE.json"
 RI.USAGE, RI.USAGE_SEEN = TMP / "USAGE.json", TMP / "usage_seen.json"
 RI.FORBIDDEN_PLACES, RI.FORBIDDEN_WORDS = [], []
 RI.AGENT_ENV = TMP / "no_such_env"
@@ -307,7 +307,8 @@ check("five modules, two at a time: each a process of its own on its own lane, n
       rc == 0 and sorted(r["module"] for r in rows) == ["M01", "M02", "M03", "M04", "M05"] and together(rows) == 2
       and all(r["args"][:2] == ["--lane", r["lane"]] and "--child" in r["args"] for r in rows)
       and all(a["lane"] != b["lane"] for a in rows for b in rows if a is not b and a["start"] < b["end"] and b["start"] < a["end"]), (rc, rows, said))
-check("side by side takes less time than one after the other", took < sum(r["end"] - r["start"] for r in rows) * 0.8, took)
+own = [x["seconds"] for x in RI.read_json(sorted((proj / "logs").glob("cad_parallel_*.json"))[-1])["modules"].values()]
+check("side by side takes less time than one after the other", took < sum(own) * 0.8, (took, own))
 check("each module writes its own log; the run is recorded with the time of every module",
       all("module M0" in (proj / "logs" / f"cad_M0{i}.log").read_text(encoding="utf-8") for i in range(1, 6))
       and len(list((proj / "logs").glob("cad_parallel_*.json"))) == 1

@@ -46,10 +46,12 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-TOUCH_MM = 0.5
-FIT_MM = 1.0
+TOUCH_MM = 0.5  # two solids closer than this count as touching
+FIT_MM = 1.0  # how far off an item may be when it is put into its place, when the seat does not say: the room the place leaves beside it
+# a cable or hose rests within REST_MM beyond its radius of what holds it, may cross FREE_SPAN_MM of air (from a port to its
+# support, from clip to clip), and its route is looked at every LINE_STEP_MM
 REST_MM, FREE_SPAN_MM, LINE_STEP_MM = 3.0, 50.0, 10.0
-POSES, TURN = 5, 12
+POSES, TURN = 5, 12  # a motion is looked at at 5 places of its range; a rotation without ends or an orbit at 12 of one turn
 SCOPE = ["as drawn: every pair of solids for overlap, every part for contact with another, every part against the module's envelope",
          f"each motion alone, the other parts as drawn, at {POSES} places of its range (both ends and between; a rotation without ends "
          f"and an orbit at {TURN} places of one turn); a motion named in `with` moves with the one it names",
@@ -65,14 +67,17 @@ SCOPE = ["as drawn: every pair of solids for overlap, every part for contact wit
          "of a place and how wide jaws open are stated in `fits`, not measured",
          "not looked at: the places between those of a motion, two motions away from the drawn pose at once, a motion of type other, "
          "cables and hoses that bend, strength, the tolerances of made parts and how a part is made"]
-MODELS = ("official", "generated", "library", "designed")
-OVERLAP_MM3, OVERLAP_SHARE = 1.0, 0.005
+MODELS = ("official", "generated", "library", "designed")  # where the shape of a part comes from
+OVERLAP_MM3, OVERLAP_SHARE = 1.0, 0.005  # an overlap counts above both: 1 mm3 and 0.5 % of the smaller solid
 UP = {"+Z": ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "-Z": ((1, 0, 0), (0, -1, 0), (0, 0, -1)),
       "+Y": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "-Y": ((1, 0, 0), (0, 0, 1), (0, -1, 0)),
       "+X": ((0, 0, -1), (0, 1, 0), (1, 0, 0)), "-X": ((0, 0, 1), (0, 1, 0), (-1, 0, 0))}
 
 
 def outside(boxes: list, env: list, up: str = "+Z", room: list | None = None) -> tuple[list, list]:
+    """(room, parts that reach out of it). boxes: (part name, (x0, y0, z0, x1, y1, z1)) in mm. The room is W x D x H:
+    with X, Y and a CAD drawn around that point it stands there on z = 0 (the coordinates of the space), otherwise it
+    is centred on the CAD and stands on its lowest point. A room that is given is taken as it is."""
     m = UP.get(up, UP["+Z"])
     turned = []
     for name, b in boxes:
@@ -94,6 +99,7 @@ def outside(boxes: list, env: list, up: str = "+Z", room: list | None = None) ->
 
 
 def load(path: Path):
+    """[(part name, located shape)] of the leaves of the assembly, or None when the file cannot be read."""
     from OCP.IFSelect import IFSelect_RetDone
     from OCP.STEPCAFControl import STEPCAFControl_Reader
     from OCP.TCollection import TCollection_ExtendedString
@@ -137,6 +143,7 @@ def load(path: Path):
 
 
 def told(t: dict, names: list, concept: dict | None) -> dict:
+    """What the trace says beyond the list of parts: bought parts, routes and the explanation."""
     parts = [p for p in t.get("parts") or [] if isinstance(p, dict)]
     ids = {p.get("id") for p in parts}
     out = {"bought_without_source": sorted(p.get("name") or "" for p in parts if p.get("source") == "buy" and not (
@@ -158,14 +165,13 @@ def told(t: dict, names: list, concept: dict | None) -> dict:
         out["connections_without_route"] = sorted(set(concept.get("connections") or []) - {r.get("connection") for r in routes})
         steps = [s for s in ex.get("steps") or [] if isinstance(s, dict)]
         ops = [o for o in concept.get("operations") or [] if isinstance(o, dict) and o.get("id")]
-        if ops:
+        if ops:  # the work stage 1 gave the module: each operation has its steps, and a step that moves says how far
             ranged = {m.get("name"): as_drawn(m).get("range") for m in moves if m.get("type") in ("prismatic", "revolute")}
             done = {s.get("operation") for s in steps}
             out["operations_without_step"] = sorted(o["id"] for o in ops if o["id"] not in done)
             out["steps_of_unknown_operation"] = sorted(str(s.get("n")) for s in steps if s.get("operation") and s["operation"] not in {o["id"] for o in ops})
-            to = {id(s): s["to_cad"] if "to_cad" in s else s.get("to") for s in steps}
-            out["steps_without_target"] = sorted(str(s.get("n")) for s in steps if s.get("motion") in ranged and not (
-                isinstance(to[id(s)], (int, float)) and not isinstance(to[id(s)], bool)))
+            to = {id(s): s["to_cad"] if "to_cad" in s else s.get("to") for s in steps}  # as the agent wrote it (mm, deg)
+            out["steps_without_target"] = sorted(str(s.get("n")) for s in steps if s.get("motion") in ranged and not number(to[id(s)]))
             out["steps_out_of_range"] = sorted(str(s.get("n")) for s in steps if s.get("motion") in ranged and isinstance(to[id(s)], (int, float))
                                                and isinstance(ranged[s["motion"]], list) and len(ranged[s["motion"]]) == 2
                                                and not min(ranged[s["motion"]]) - 1e-6 <= to[id(s)] <= max(ranged[s["motion"]]) + 1e-6)
@@ -174,13 +180,14 @@ def told(t: dict, names: list, concept: dict | None) -> dict:
             out["steps_time_mismatch"] = [{"operation": i, "concept_seconds": timed[i], "steps_seconds": said[i]}
                                           for i in sorted(timed) if abs(said[i] - timed[i]) > 0.5]
             out["steps_repeated"] = rounds(steps, ops)
+            # others hand items to this module: a motion that only steps without an operation move is never played, so what it moves stays as drawn
             out["motions_never_played"] = sorted({str(s["motion"]) for s in steps if s.get("motion") and not s.get("operation")}
                                                  - {str(s.get("motion")) for s in steps if s.get("operation")}) if concept.get("handovers") else []
         given = {c.get("id") for c in concept.get("components_from_asset") or [] if isinstance(c, dict)}
         if concept.get("components") or given:
             out["components_without_part"] = sorted(set(concept.get("components") or []) - {p.get("component") for p in parts} - given)
             out["components_from_asset"] = sorted(given)
-        if "safety" in concept:
+        if "safety" in concept:  # a module designed against the review criteria: its safety notes and the access to it
             said = {x.get("note"): x for x in t.get("safety") or [] if isinstance(x, dict)}
             marks = {c.get("id") for c in t.get("cautions") or [] if isinstance(c, dict)} - {None}
             out["safety_not_answered"] = sorted(str(n.get("id")) for n in concept["safety"] or [] if isinstance(n, dict) and not (
@@ -188,14 +195,14 @@ def told(t: dict, names: list, concept: dict | None) -> dict:
             ac = t.get("access") if isinstance(t.get("access"), dict) else {}
             out["access_not_stated"] = [] if str(ac.get("assembly") or "").strip() and isinstance(ac.get("maintenance"), list) else [
                 "access needs assembly (how it is put together) and maintenance (what must be reached later, and how)"]
-        if concept.get("ways"):
+        if concept.get("ways"):  # the ways of working the concept chose for this module: each is carried out by parts
             done = {x.get("id"): x for x in t.get("ways") or [] if isinstance(x, dict)}
             out["ways_not_answered"] = sorted(str(w.get("id")) for w in concept["ways"] if isinstance(w, dict) and not (
                 done.get(w.get("id"), {}).get("parts") and all(i in ids for i in done[w["id"]]["parts"])))
     return out
 
 
-CRITERIA = (
+CRITERIA = (  # what a review of an embodiment design asks, and the findings of this check that speak to each: (fails), (leaves open)
     ("function", "every operation, component and requirement of the description is carried out by parts of the CAD, and the numbers it needs are reached",
      ("operations_without_step", "steps_of_unknown_operation", "components_without_part", "unresolved_requirements", "parts_without_requirement",
       "openings_blocked", "margins_short", "steps_time_mismatch", "steps_repeated", "explanation_missing", "ways_not_answered"),
@@ -219,6 +226,9 @@ NOT_DETAILED = ["tolerance classes of made parts", "surface finish and treatment
 
 
 def review(out: dict, t: dict | None) -> tuple[list, dict]:
+    """The findings of the check under the criteria of an embodiment review, one row each, and what the CAD covers as a
+    detailed CAD for review and simulation and what it leaves to a manufacturing design. A criterion fails when a finding
+    under it is a problem, is open when the check could not decide one, and is only `stated` when no tool looks at it."""
     t = t if isinstance(t, dict) else {}
     parts = [p for p in t.get("parts") or [] if isinstance(p, dict)]
     moves = [as_drawn(m) for m in (t.get("explain") or {}).get("motions") or [] if isinstance(m, dict)] if isinstance(t.get("explain"), dict) else []
@@ -249,6 +259,9 @@ def number(v) -> bool:
 
 
 def rounds(steps: list, ops: list) -> list:
+    """The operations of a repeat that the explanation carries out more than once: their steps come back after a step of
+    another operation, or their moves are one run of moves twice or more. The repeat is the concept's: its operations
+    are explained once. [{repeat, operation, steps}]."""
     out = []
     for o in ops:
         at = [k for k, s in enumerate(steps) if s.get("operation") == o["id"]] if o.get("repeat") else []
@@ -261,14 +274,35 @@ def rounds(steps: list, ops: list) -> list:
 
 
 def as_drawn(m) -> dict:
+    """A motion with its axis, point, range and unit as the agent gave them, in the coordinates of the STEP file. The
+    tool rewrites a trace for the viewer and keeps those four under `cad`; the parts, the name and the type stay outside."""
     return {**m, **(m.get("cad") or {})} if isinstance(m, dict) else {}
 
 
 def num3(v) -> bool:
-    return isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v)
+    return isinstance(v, list) and len(v) == 3 and all(number(x) for x in v)
+
+
+def across(axis: list) -> tuple[list, list]:
+    """Two unit directions across a unit axis, at right angles to it and to each other."""
+    a = [1.0, 0.0, 0.0] if abs(axis[0]) < 0.9 else [0.0, 1.0, 0.0]
+    u = [a[1] * axis[2] - a[2] * axis[1], a[2] * axis[0] - a[0] * axis[2], a[0] * axis[1] - a[1] * axis[0]]
+    n = math.sqrt(sum(v * v for v in u))
+    u = [v / n for v in u]
+    return u, [axis[1] * u[2] - axis[2] * u[1], axis[2] * u[0] - axis[0] * u[2], axis[0] * u[1] - axis[1] * u[0]]
+
+
+def box_gap(a, b) -> float:
+    """How far apart two boxes (x0, y0, z0, x1, y1, z1) are; below 0 they reach into each other along every axis."""
+    return max(a[0] - b[3], b[0] - a[3], a[1] - b[4], b[1] - a[4], a[2] - b[5], b[2] - a[5])
 
 
 def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -> tuple[list, list, list]:
+    """Each motion of the trace alone, the other parts as drawn, at POSES places of its range (a rotation without ends
+    at TURN places of one turn, an orbit at TURN places of its circle): (overlaps with the parts that stay, parts out
+    of the room, what was looked at). A motion that names another in `with` moves with it over the same share of its
+    range. The third list has one row per motion: `checked` with the places and the number of solids moved, or
+    `not_checked` with the reason; a motion none of whose parts is in the CAD is never a pass."""
     from OCP.Bnd import Bnd_Box
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
     from OCP.BRepBndLib import BRepBndLib
@@ -282,6 +316,7 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
     hits, out, looked = [], [], []
 
     def shares(m) -> tuple[list, str | None]:
+        """The places of a motion as (share of its range, transform); else why it cannot be looked at."""
         ax, rng, kind = m.get("axis"), m.get("range"), m.get("type")
         if kind == "other":
             return [], "a motion of type other has no axis and no range: the room it sweeps is not looked at"
@@ -293,11 +328,7 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
             r = m.get("radius_mm")
             if not (isinstance(r, (int, float)) and r > 0):
                 return [], "an orbit needs radius_mm"
-            a = [1.0, 0.0, 0.0] if abs(unit[0]) < 0.9 else [0.0, 1.0, 0.0]
-            u = [a[1] * unit[2] - a[2] * unit[1], a[2] * unit[0] - a[0] * unit[2], a[0] * unit[1] - a[1] * unit[0]]
-            n = math.sqrt(sum(v * v for v in u))
-            u = [v / n for v in u]
-            w = [unit[1] * u[2] - unit[2] * u[1], unit[2] * u[0] - unit[0] * u[2], unit[0] * u[1] - unit[1] * u[0]]
+            u, w = across(unit)
             rows = []
             for k in range(TURN):
                 c, s = math.cos(2 * math.pi * k / TURN), math.sin(2 * math.pi * k / TURN)
@@ -308,7 +339,7 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
         turn = m.get("unit") == "deg" or (m.get("unit") is None and kind in ("revolute", "continuous"))
         if turn and not num3(m.get("point_mm")):
             return [], "a rotation needs a point on its axis (point_mm)"
-        if isinstance(rng, list) and len(rng) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in rng):
+        if isinstance(rng, list) and len(rng) == 2 and all(number(v) for v in rng):
             places = [(rng[0] + (rng[1] - rng[0]) * k / (POSES - 1), k / (POSES - 1)) for k in range(POSES)]
         elif kind == "continuous" and turn:
             places = [(360 * k / TURN, None) for k in range(1, TURN)]
@@ -317,7 +348,7 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
         rows = []
         for q, share in places:
             if abs(q) < 1e-9:
-                continue
+                continue  # the drawn pose: the check of the CAD as drawn looks at it
             tr = gp_Trsf()
             if turn:
                 tr.SetRotation(gp_Ax1(gp_Pnt(*m["point_mm"]), gp_Dir(*unit)), math.radians(q))
@@ -329,7 +360,7 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
     for m in motions:
         row = {"motion": m.get("name"), "type": m.get("type")}
         lead = next((x for x in motions if x.get("name") == m.get("with") and x is not m), None) if m.get("with") else None
-        if lead is not None:
+        if lead is not None:  # its row takes the status of the motion it moves with, below
             looked.append({**row, "status": None, "moves_with": lead.get("name")})
             continue
         places, why = shares(m)
@@ -340,7 +371,7 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
         if why:
             looked.append({**row, "status": "not_checked", "why": why})
             continue
-        ride = []
+        ride = []  # the motions that always move with this one, each with the places of its own range
         for f in motions:
             if f.get("with") == m.get("name") and f is not m:
                 fp, _ = shares(f)
@@ -361,7 +392,7 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
                     if far:
                         out.append({"motion": m.get("name"), "at": q, "part": name, "by_mm": far[0]["by_mm"]})
                 for other, solid2, c, vol2, _ in stay:
-                    if max(a[0] - c[3], c[0] - a[3], a[1] - c[4], c[1] - a[4], a[2] - c[5], c[2] - a[5]) > -1e-6:
+                    if box_gap(a, c) > -1e-6:
                         continue
                     try:
                         common = BRepAlgoAPI_Common(s, solid2)
@@ -388,6 +419,9 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
 
 
 def passages(solids: list, t: dict) -> tuple[list, list]:
+    """Every opening of the trace (a way that powder, liquid, an item or a tool takes through the module): points along
+    its line and on a ring at 0.35 of its diameter around it, every 2 mm; the first place where a point lies inside a
+    solid other than the parts that close it. (blocked: [{opening, at_mm, part}], openings the check cannot read)."""
     from OCP.BRepClass3d import BRepClass3d_SolidClassifier
     from OCP.gp import gp_Pnt
     from OCP.TopAbs import TopAbs_IN
@@ -403,11 +437,7 @@ def passages(solids: list, t: dict) -> tuple[list, list]:
         ax = [b[i] - a[i] for i in range(3)]
         length = math.sqrt(sum(v * v for v in ax))
         ax = [v / length for v in ax]
-        side = [1.0, 0.0, 0.0] if abs(ax[0]) < 0.9 else [0.0, 1.0, 0.0]
-        u = [side[1] * ax[2] - side[2] * ax[1], side[2] * ax[0] - side[0] * ax[2], side[0] * ax[1] - side[1] * ax[0]]
-        n = math.sqrt(sum(v * v for v in u))
-        u = [v / n for v in u]
-        w = [ax[1] * u[2] - ax[2] * u[1], ax[2] * u[0] - ax[0] * u[2], ax[0] * u[1] - ax[1] * u[0]]
+        u, w = across(ax)
         r, found = 0.35 * d, None
         for k in range(max(2, int(length / 2) + 1)):
             c = [a[i] + ax[i] * length * k / max(1, int(length / 2)) for i in range(3)]
@@ -429,6 +459,11 @@ def passages(solids: list, t: dict) -> tuple[list, list]:
 
 
 def lines(solids: list, t: dict) -> tuple[list, list]:
+    """Cables and hoses that hang in the air. Along every route of the trace (`path_mm`, `diameter_mm`), every LINE_STEP_MM:
+    whether the centre line comes within its radius and REST_MM of a solid that is not a line itself (a plate, a frame, a
+    wall, a duct, a carrier, a clip, the port it ends at). A route whose longest stretch away from all of them is longer
+    than FREE_SPAN_MM is listed with that stretch: a real line is laid on something and does not float, and the simulator
+    shows it as drawn. (in the air: [{part, route, kind, moving, free_mm, from_mm}], routes the check cannot read)."""
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
     from OCP.gp import gp_Pnt
@@ -477,10 +512,12 @@ def lines(solids: list, t: dict) -> tuple[list, list]:
 
 
 def numbers(t: dict) -> tuple[list, list]:
+    """The margins of the trace (a requirement with a number, and what the design reaches): (those the design falls
+    short of, those without two numbers and a sense)."""
     short, unread = [], []
     for m in t.get("margins") or []:
         need, has, sense = (m.get("needs"), m.get("has"), m.get("sense")) if isinstance(m, dict) else (None, None, None)
-        if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (need, has)) or sense not in ("at_least", "at_most"):
+        if not all(number(v) for v in (need, has)) or sense not in ("at_least", "at_most"):
             unread.append(str(m.get("requirement") if isinstance(m, dict) else m))
         elif (has < need) if sense == "at_least" else (has > need):
             short.append({k: m.get(k) for k in ("requirement", "what", "needs", "has", "unit", "sense", "part")})
@@ -506,7 +543,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
     leaves = load(step)
     if leaves is None:
         return {"reads": False, "problems": [f"{step.name} cannot be read as a STEP assembly"]}
-    solids = []
+    solids = []  # (part name, solid, box, volume, valid)
     empty = []
     for name, shape in leaves:
         ex, n = TopExp_Explorer(shape, TopAbs_SOLID), 0
@@ -525,7 +562,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         a = solids[i][2]
         for j in range(i + 1, n):
             b = solids[j][2]
-            gap = max(a[0] - b[3], b[0] - a[3], a[1] - b[4], b[1] - a[4], a[2] - b[5], b[2] - a[5])
+            gap = box_gap(a, b)
             if gap > TOUCH_MM:
                 continue
             if gap < -1e-6:
@@ -563,15 +600,14 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
             out["parts_without_requirement"] = sorted(p.get("name") or "" for p in t.get("parts") or []
                                                       if isinstance(p, dict) and not p.get("requirements"))
             out["unresolved_requirements"] = [u.get("requirement") for u in t.get("unresolved") or [] if isinstance(u, dict)]
-            if t.get("schema") != "cadtwin.trace.v1":
-                out |= told(t, names, concept)
+            out |= told(t, names, concept)
     try:
         up = json.loads((trace.parent / "cad_revisions.json").read_text(encoding="utf-8")).get("up_axis") if trace else None
     except (OSError, ValueError, AttributeError):
         up = None
     if envelope and solids:
         out["envelope_mm"], out["outside_envelope"] = outside([(s[0], s[2]) for s in solids], envelope, up or "+Z")
-    if trace and trace.exists() and isinstance(t, dict) and solids and t.get("schema") != "cadtwin.trace.v1":
+    if trace and trace.exists() and isinstance(t, dict) and solids:
         out["motion_overlaps"], out["motion_outside_envelope"], out["motion_checks"] = moved(solids, t, envelope, out.get("envelope_mm"), up or "+Z")
         out["motions_not_checked"] = [r["motion"] for r in out["motion_checks"] if r["status"] != "checked"]
         out["openings"] = len(t.get("openings") or [])
@@ -584,7 +620,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
         from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
 
-        def upright(shape, s, at):
+        def upright(shape, s, at):  # an item standing with the centre of its bottom at `at`: (solid, box)
             (x, y, z), (w, dp, h) = at, (s[0], s[0], s[1]) if shape == "cylinder" else s
             solid = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(x, y, z), gp_Dir(0, 0, 1)), w / 2, h).Shape() if shape == "cylinder" \
                 else BRepPrimAPI_MakeBox(gp_Pnt(x - w / 2, y - dp / 2, z), w, dp, h).Shape()
@@ -599,17 +635,17 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
             out["seats_without_fit"] = sorted(str(q["id"]) for q in seats if q["id"] not in fits)
         for q in seats:
             room = q.get("clearance_mm", (concept or {}).get("clearance_mm"))
-            room = room if number(room) and told_ is not None else 0.0
+            room = room if number(room) and told_ is not None else 0.0  # without a trace nothing says which parts stay
             fit = q.get("fit_mm", FIT_MM)
             fit = fit if number(fit) and fit > 0 and told_ is not None and q["size_mm"][-1] > fit else 0.0
-            if fit:
+            if fit:  # the room the item needs to be put in: wider by the allowance on every side, from that far above its bottom
                 wide, wb = upright(q["shape"], [*(v + 2 * fit for v in q["size_mm"][:-1]), q["size_mm"][-1] - fit],
                                    [*q["at_mm"][:2], q["at_mm"][2] + fit])
-                closes = fits[q["id"]].get("closes") if q["id"] in fits else None
+                closes = fits[q["id"]].get("closes") if q["id"] in fits else None  # without a word of the record: every part a motion moves
                 opening = moving if not isinstance(closes, list) else {ids.get(i) for m in (told_.get("explain") or {}).get("motions") or []
                                                                          if isinstance(m, dict) and m.get("name") in closes for i in m.get("parts") or []}
                 for name, solid, b, _, _ in solids:
-                    if name in opening or max(wb[0] - b[3], b[0] - wb[3], wb[1] - b[4], b[1] - wb[4], wb[2] - b[5], b[2] - wb[5]) > 0:
+                    if name in opening or box_gap(wb, b) > 0:
                         continue
                     try:
                         common = BRepAlgoAPI_Common(wide, solid)
@@ -623,7 +659,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
             held, near = False, {}
             for name, solid, b, _, _ in solids:
                 for rider, item, a in stack:
-                    gap = max(a[0] - b[3], b[0] - a[3], a[1] - b[4], b[1] - a[4], a[2] - b[5], b[2] - a[5])
+                    gap = box_gap(a, b)
                     if gap > max(TOUCH_MM, room):
                         continue
                     try:
@@ -641,6 +677,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                         near[name] = (far, rider)
             if not held:
                 out["seats_unsupported"].append(q["id"])
+            # a part that stays (no motion moves it) and neither touches the item and what stands on it nor keeps the clearance
             out["seats_tight"] += [{"seat": q["id"], "part": name, "gap_mm": round(far, 2), "clearance_mm": room, **({"rider": rider} if rider else {})}
                                    for name, (far, rider) in sorted(near.items()) if name not in moving and TOUCH_MM < far < room - 1e-6]
     problems = []
@@ -692,7 +729,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         ("openings_unreadable", "openings without two points and a diameter"),
         ("lines_unreadable", "cables and hoses without the points of their route (path_mm) or a diameter"),
         ("margins_unreadable", "margins without two numbers and a sense")) if out.get(key)]
-    if trace and trace.exists() and isinstance(t, dict) and t.get("schema") != "cadtwin.trace.v1":
+    if trace and trace.exists() and isinstance(t, dict):
         out["criteria"], out["detail_scope"] = review(out, t)
     return out
 

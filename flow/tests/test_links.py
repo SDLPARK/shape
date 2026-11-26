@@ -3,7 +3,7 @@ import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
 structure, behaviour, with ids and what each element does) and the problems of system/verification.json, each followed
 back to its design elements, the stage that owns the cause and the fix recommended for that stage. Temporary folders only.
 
-    python -I flow/tests/test_v5_links.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+    python -I flow/tests/test_links.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import copy
 import json
 import sys
@@ -318,6 +318,12 @@ downs = SY.set_downs([{"row": 6, "item": "I01.1", "by": {"module": "M01"}, "t0":
 check("isaac: an item taken in one row and held through the next is looked at after the row that sets it down; one set down where two rows "
       "meet belongs to the earlier row; what the arm sets down and what is still held is not listed",
       downs == [{"row": 8, "item": "I01.1", "t": 82.0, "pose": [[1]]}, {"row": 7, "item": "I01.2", "t": 77.0, "pose": [[2]]}], downs)
+downs = SY.set_downs([{"row": 7, "item": "I01.1", "by": {"module": "M01"}, "t0": 72.5, "t1": 74.0, "pose": [[1]]},
+                      {"row": 7, "item": "I01.1", "by": {"arm": True, "suction": True}, "t0": 74.0, "t1": 76.0, "pose": [[2]]},
+                      {"row": 8, "item": "I01.1", "by": {"module": "M02"}, "t0": 80.0, "t1": 81.0, "pose": [[3]]}], rows8)
+check("isaac: an item that is handed on within the row (lifted by a module, then taken by the cup) is looked at where the last carry of the row sets it "
+      "down, not also where the first one let go of it; a carry of a later row does not hide it",
+      downs == [{"row": 7, "item": "I01.1", "t": 77.0, "pose": [[2]]}, {"row": 8, "item": "I01.1", "t": 82.0, "pose": [[3]]}], downs)
 pairs = SY.no_contact([{"check": "clearance", "status": "unknown", "works_on": "I02.1", "select": {"module": "M01", "body": "jaw", "item": "I01.1"}},
                        {"check": "clearance", "status": "unknown", "works_on": "I02.1", "select": {"module": "M01", "body": "jaw", "item": "I01.1"}},
                        {"check": "clearance", "status": "fail", "select": {"module": "M01", "body": "arm", "item": "I01.2"}}])

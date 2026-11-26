@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S;
+  const U = window.SHAPE_UI, A = U.app, h = A.h;
   const STANDS = { kept: ["Stands", "Nothing speaks against it."], open: ["Not decided", "Something is missing to decide it."],
     needs_person: ["Needs your agreement", "It changes the way the request writes a step: only the person can allow that."],
     dropped: ["Dropped", "It does not meet a requirement that must hold."] };
@@ -11,9 +11,7 @@
   const ASPECT = { requirements: "Requirements", order: "Order of the steps", handover: "Handover of the item", interface: "Interfaces", shared: "Shared parts" };
   const MEETS = { yes: ["meets", "pass"], no: ["does not meet", "fail"], open: ["not decided", "unknown"] };
   const LEFT = { candidate: "candidate", unknown: "open value", combination: "combination", depends: "would change it", confirm: "to confirm", person: "your agreement" };
-  const when = (t) => String(t || "").slice(0, 16).replace("T", " ");
   const stChip = (map, s) => (s ? A.chip((map[s] || [s])[0], "st " + s, { title: (map[s] || [])[1] || null }) : null);
-  const who = (by) => (by === "agent" ? "the agent" : by === "person" ? "the person" : by + " in the person's place");
 
   function pane(opts) {
     opts = opts || {};
@@ -60,9 +58,9 @@
       return h("div", { class: "optsum" },
         h("div", { class: "row wrap" }, h("span", { class: "sub", text: "Recommended" }), rec ? [A.chip(rec.id, "id"), h("b", { text: rec.name || "" })] : h("b", { text: "no combination" }),
           h("span", { class: "grow" }),
-          st.chosen_by ? A.chip("chosen by " + who(st.chosen_by), st.chosen_by === "agent" || st.chosen_by === "person" ? "" : "stale") : null,
-          "accepted" in st ? A.chip(st.accepted ? "accepted by " + who(st.accepted.by) : "not accepted by a person yet", st.accepted && st.accepted.by === "person" ? "" : "stale",
-            { title: st.accepted ? when(st.accepted.time) : "Accepting the concept takes this combination to the CAD." }) : null),
+          st.chosen_by ? A.chip("chosen by " + A.who(st.chosen_by), st.chosen_by === "agent" || st.chosen_by === "person" ? "" : "stale") : null,
+          "accepted" in st ? A.chip(st.accepted ? "accepted by " + A.who(st.accepted.by) : "not accepted by a person yet", st.accepted && st.accepted.by === "person" ? "" : "stale",
+            { title: st.accepted ? A.when(st.accepted.time) : "Accepting the concept takes this combination to the CAD." }) : null),
         X.why ? h("p", { text: X.why }) : null,
         refused(st, X),
         h("div", { class: "row wrap" }, Object.keys(picksNow()).map((F) => { const c = cand(picksNow()[F]); return A.chip(F + " → " + (c ? c.name : picksNow()[F]), "", { title: c ? c.principle || "" : "" }); })),
@@ -160,7 +158,7 @@
       if (b) node.appendChild(b);
     }
     let told = false;
-    return { node: node, show: (id) => { open[id] = true; if (D) draw(); },
+    return { node: node,
       set: (d) => {
         D = d;
         if (choice && choice.combo && !combo(choice.combo)) choice = null;

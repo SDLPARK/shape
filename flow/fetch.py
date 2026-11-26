@@ -1,3 +1,19 @@
+"""Save a PDF from the web into the session's folder, so that the agent can read it as a file.
+
+    python tools/fetch.py <url> [name]
+
+The web tools of an agent session cannot read a PDF (a data sheet, a manual, a paper). This tool saves it as
+`work/vendor/<name>.pdf` under the current folder and writes its text beside it as `<name>.txt`, one block per page
+(`=== page 3 ===`), when the Python environment has pypdf; a page that is a picture gives no text. It prints one JSON
+line with the paths, the size and the sha256; `work/vendor/fetched.json` lists every file saved with the address it
+came from. It only saves:
+
+- from http or https on the usual port, at a public address (a private, local or link-local address is refused, also
+  after a redirect);
+- a file that is a PDF (it starts with `%PDF-`), at most 40 MB.
+
+Nothing that is saved is run. The runner puts this file into `tools/` only for a session that may use the web.
+"""
 from __future__ import annotations
 
 import hashlib
@@ -13,7 +29,7 @@ import urllib.request
 from pathlib import Path
 
 MAX_BYTES, TIMEOUT_S, HOPS = 40 * 1024 * 1024, 60, 5
-MAX_PAGES, TEXT_S = 400, 90
+MAX_PAGES, TEXT_S = 400, 90  # the text of at most this many pages, within this time
 OUT = Path("work") / "vendor"
 AGENT = "Mozilla/5.0 (compatible; cadtwin-fetch)"
 
@@ -22,14 +38,13 @@ class Refused(Exception):
     pass
 
 
-def public(url: str, allow_private: bool = False) -> str:
+def public(url: str) -> str:
+    """The URL when it may be asked: http(s), no user name, the usual port, and every address of its host is public."""
     u = urllib.parse.urlsplit(url)
     if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password:
         raise Refused("only http and https addresses without a user name")
-    if u.port not in (None, 80, 443) and not allow_private:
+    if u.port not in (None, 80, 443):
         raise Refused(f"port {u.port} is not the usual port of the web")
-    if allow_private:
-        return url
     try:
         found = {a[4][0] for a in socket.getaddrinfo(u.hostname, u.port or (443 if u.scheme == "https" else 80), proto=socket.IPPROTO_TCP)}
     except OSError as e:
@@ -41,11 +56,12 @@ def public(url: str, allow_private: bool = False) -> str:
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *a, **k):
+    def redirect_request(self, *a, **k):  # every hop is checked by fetch() before it is followed
         return None
 
 
 def text_of(pdf: Path) -> dict:
+    """Writes the text of the PDF as <name>.txt, page by page; says how many pages it has and how many gave no text."""
     try:
         from pypdf import PdfReader
     except ImportError:
@@ -58,22 +74,22 @@ def text_of(pdf: Path) -> dict:
                 break
             try:
                 words = (page.extract_text() or "").strip()
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001 - one page that cannot be read does not stop the others
                 words = ""
             empty += not words
             blocks.append(f"=== page {i} ===\n{words}\n")
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001 - a PDF the reader cannot open is still saved
         return {"text": None, "note": f"the text could not be taken out ({type(e).__name__})"}
     f = pdf.with_suffix(".txt")
     f.write_text("\n".join(blocks), encoding="utf-8")
     return {"text": f.as_posix(), "pages": len(pages), "pages_in_text": len(blocks), "pages_without_text": empty}
 
 
-def fetch(url: str, name: str | None = None, out: Path = OUT, allow_private: bool = False) -> dict:
+def fetch(url: str, name: str | None = None, out: Path = OUT) -> dict:
     opener = urllib.request.build_opener(NoRedirect)
     asked = url
     for _ in range(HOPS + 1):
-        req = urllib.request.Request(public(url, allow_private), headers={"User-Agent": AGENT, "Accept": "application/pdf,*/*;q=0.5"})
+        req = urllib.request.Request(public(url), headers={"User-Agent": AGENT, "Accept": "application/pdf,*/*;q=0.5"})
         try:
             with opener.open(req, timeout=TIMEOUT_S) as r:
                 data = r.read(MAX_BYTES + 1)

@@ -3,7 +3,7 @@ import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
 and the actions a hand-over needs from the module that owns the seat (concept.check, run.times_of, the replay of
 system.py). No agents, no Isaac Sim.
 
-    python -I flow/tests/test_v8_motion.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+    python -I flow/tests/test_motion.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import importlib.util
 import json
 import math
@@ -41,6 +41,28 @@ check("tool: the middle of the pad faces comes from the tool's entry in the list
       arm["pad"] == GRIPPER["room_mm"]["pads"]["above_grasp"] / 2000 == 0.015 and bare["pad"] == 0.0 and bare["pads"] == {}
       and ARM.load({**ROBOT, "tools": [{**GRIPPER, "name": "another gripper"}]})["pad"] == 0.0 and C.pad_centre(GRIPPER) == 15 and C.pad_centre(None) == 0,
       (arm["pad"], bare["pad"]))
+LAB = json.loads((ROOT / "robots" / "ufactory_xarm6_lab" / "robot.json").read_text(encoding="utf-8"))
+lab = ARM.load(LAB)
+check("rest: the pose an arm rests in is its record's (`kinematics.home`): the xArm 6 with joints 2, 3 and 5 at -45, -45 and 90 deg, its tool "
+      "pointing straight down, and the same arm with the laboratory's tool alike; a record that states none rests with every joint at zero",
+      arm["home"] == ROBOT["kinematics"]["home"] == lab["home"] == [0.0, -math.pi / 4, -math.pi / 4, 0.0, math.pi / 2, 0.0]
+      and abs(ARM.fk(arm, arm["home"])["tcp"][2][2] + 1) < 1e-9
+      and ARM.load({**ROBOT, "kinematics": {k: v for k, v in ROBOT["kinematics"].items() if k != "home"}})["home"] == [0.0] * 6, (arm["home"], lab["home"]))
+PART = {"item": "I04.1", "shape": "cylinder", "size_m": [0.02, 0.012], "from": [0.35, 0.10, 0.02], "to": [0.30, -0.20, 0.05]}
+held = {g: ARM.plan(lab, np.eye(4), [{**PART, "grip": g}])["holds"][0] for g in ("top", "side", "suction", "rods")}
+LAB_BOXES = REACH.link_boxes(ROOT / "robots" / "ufactory_xarm6_lab")
+check("tool points: a tool whose record has a vacuum cup and rods (`kinematics.tool.suction`, `.rods`) holds an item with them, and the hold "
+      "names the point (`by`), which the system level takes as an item that goes with the tool; a hold of the fingers names none, and the "
+      "maker's gripper has neither point. The boxes of a tool link the maker's USD does not have (`kinematics.usd.links` null) are what "
+      "the Isaac job carries as `tool_boxes`: those of the laboratory's tool, none for the maker's gripper",
+      {g: h.get("by") for g, h in held.items()} == {"top": None, "side": None, "suction": "suction", "rods": "rods"}
+      and {h["link"] for h in held.values()} == {LAB["kinematics"]["tool"]["mount"]["child"]}
+      and [ARM.plan(arm, np.eye(4), [{**PART, "grip": g}])["problems"] for g in ("suction", "rods")] == [
+          ["I04.1: the tool has no vacuum cup (`kinematics.tool.suction`)"], ["I04.1: the tool has no rods (`kinematics.tool.rods`)"]]
+      and [k for k, v in LAB["kinematics"]["usd"]["links"].items() if v is None] == ["lab_tool"]
+      and SY.tool_boxes(LAB, LAB_BOXES) == [[lo.tolist(), hi.tolist()] for lo, hi in LAB_BOXES["lab_tool"]] and len(SY.tool_boxes(LAB, LAB_BOXES)) == 20
+      and SY.tool_boxes(ROBOT, REACH.link_boxes(ROOT / "robots" / "ufactory_xarm6")) == [] and SY.tool_boxes({}, {}) == [],
+      ({g: (h.get("by"), h["link"]) for g, h in held.items()}, len(SY.tool_boxes(LAB, LAB_BOXES))))
 
 
 def pad_in_item(T, G, pad):
@@ -232,7 +254,7 @@ check("system: of a body in the way of another module's operation the replay say
 import tempfile  # noqa: E402
 
 AF, RI = FLOW.AF, FLOW.RI
-md = Path(tempfile.mkdtemp(prefix="cadtwin_v8_motion_")).resolve() / "M01_clamp" / "opus"
+md = Path(tempfile.mkdtemp(prefix="cadtwin_motion_")).resolve() / "M01_clamp" / "opus"
 (md / "work").mkdir(parents=True)
 (md / "logs").mkdir()
 RI.write_json(md / "work" / "contract.json", {"schema": "rigid_contract.v2"})

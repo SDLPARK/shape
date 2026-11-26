@@ -339,11 +339,11 @@
   },
   "inputs": {
    "inventory": {
-    "path": "<runs>/main\\modules\\M01_robot_arm\\opus\\work\\inventory\\inventory.json",
+    "path": "<runs>/<another run>\\modules\\M01_robot_arm\\opus\\work\\inventory\\inventory.json",
     "sha256": "4a1b6df8621b1360a79885d034880f8e6a11c7f916ba5740cf111c6637815cd8"
    },
    "contract": {
-    "path": "<runs>/main\\modules\\M01_robot_arm\\opus\\work\\contract_final.json",
+    "path": "<runs>/<another run>\\modules\\M01_robot_arm\\opus\\work\\contract_final.json",
     "sha256": "8cd1895a28c475746b9646ce11fcd03a28e74af16350d2d619cfa6204e531c9b"
    }
   }

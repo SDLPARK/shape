@@ -3,7 +3,7 @@
  "module": "M06_control_cabinet",
  "model": "claude-opus-5-5",
  "harness": "claude",
- "step": "<runs>/main_rev_B\\modules\\M06_control_cabinet\\cad\\M06_control_cabinet.step",
+ "step": "<runs>/<another run>\\modules\\M06_control_cabinet\\cad\\M06_control_cabinet.step",
  "step_sha256": null,
  "created": "2026-11-18T14:49:23+09:00",
  "flow": "a-live-261031",

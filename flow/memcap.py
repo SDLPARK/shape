@@ -1,7 +1,5 @@
 import ctypes
 import ctypes.wintypes as wt
-import json
-import sys
 
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
@@ -86,13 +84,3 @@ class MemCap:
         return {"mem_cap_gb": self.limit_gb, "peak_job_memory_gb": round(info.PeakJobMemoryUsed / g, 3),
                 "peak_process_memory_gb": round(info.PeakProcessMemoryUsed / g, 3),
                 "mem_cap_hits": self.hits, "mem_cap_hit": self.hits > 0}
-
-
-if __name__ == "__main__":
-    import subprocess
-    cap = MemCap(float(sys.argv[1]))
-    cap.assign_self()
-    r = subprocess.run([sys.executable, "-I", "-c",
-                        f"import sys\ntry:\n    b = bytearray(int({float(sys.argv[2])} * 1024**3)); print('allocated')\n"
-                        f"except MemoryError:\n    print('MemoryError')"], capture_output=True, text=True)
-    print(r.stdout.strip(), r.returncode, json.dumps(cap.report()))

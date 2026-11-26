@@ -147,6 +147,13 @@ def arm_page(robot: dict, arm: dict, folder: Path) -> tuple:
     return ({"bodies": bodies, "joints": joints} if bodies else None), boxes
 
 
+def tool_boxes(robot: dict, boxes: dict) -> list:
+    k = robot.get("kinematics") or {}
+    usd = (k.get("usd") or {}).get("links") or {}
+    return [[lo.tolist(), hi.tolist()] for j in (k.get("tool") or {}).get("joints") or [] if j.get("child") in usd and usd[j["child"]] is None
+            for lo, hi in boxes.get(j["child"]) or []]
+
+
 def solid(file: Path, pose: list, report: dict, packaged: bool = True) -> dict | None:
     import base64
 
@@ -260,25 +267,29 @@ def things(d: dict, C) -> tuple:
 
 def seat_bodies(mods: dict, spots: dict, kinds: dict) -> dict:
     import numpy as np
-    out = {}
+    out, drawn = {}, {}
     for sid, s in spots.items():
         if s["on"] is not None:
             out[sid] = {"item": s["on"]}
             continue
-        mod, kind = mods.get(s["module"]), kinds.get(s.get("item"))
-        if not mod or not kind:
+        kind = kinds.get(s.get("item"))
+        if not mods.get(s["module"]) or not kind:
             continue
         half, best = max(kind["size_mm"][:-1]) / 2000, None
-        for name, M in frames(mod, mod["zero"]).items():
-            P = mod["bodies"][name]["points"]
-            d = P @ M[:3, :3].T + M[:3, 3] - [s["x"], s["y"], s["z"]]
-            r = np.hypot(d[:, 0], d[:, 1])
-            near = (r < half) & (d[:, 2] > -0.010) & (d[:, 2] < 0.005)
-            n = int(near.sum())
-            if n and (best is None or n > best[0]):
-                best = (n, name, bool((near & (r < half - 0.002) & (d[:, 2] < 0.001)).any()))
+        for mid in [s["module"], *(m for m in mods if m != s["module"])]:
+            if best and best[3] == s["module"]:
+                break
+            if mid not in drawn:
+                drawn[mid] = {name: mods[mid]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3] for name, M in frames(mods[mid], mods[mid]["zero"]).items()}
+            for name, P in drawn[mid].items():
+                d = P - [s["x"], s["y"], s["z"]]
+                r = np.hypot(d[:, 0], d[:, 1])
+                near = (r < half) & (d[:, 2] > -0.010) & (d[:, 2] < 0.005)
+                n = int(near.sum())
+                if n and (best is None or n > best[0]):
+                    best = (n, name, bool((near & (r < half - 0.002) & (d[:, 2] < 0.001)).any()), mid)
         if best:
-            out[sid] = {"module": s["module"], "body": best[1], **({} if best[2] else {"holds": True})}
+            out[sid] = {"module": best[3], "body": best[1], **({} if best[2] else {"holds": True})}
     return out
 
 
@@ -292,7 +303,7 @@ def set_downs(carries: list, steps: list) -> list:
         if c["t1"] is None or not c["pose"] or (c["by"].get("arm") and not c["by"].get("suction")):
             continue
         r = row_at(steps, c["t1"]) or next((s for s in steps if s["n"] == c["row"]), None)
-        if r:
+        if r and not any(d is not c and d["item"] == c["item"] and c["t1"] - 1e-6 <= d["t0"] < r["start_s"] + r["seconds"] - 1e-6 for d in carries):
             out.append({"row": r["n"], "item": c["item"], "t": round(r["start_s"] + r["seconds"], 3), "pose": c["pose"]})
     return out
 
@@ -328,7 +339,8 @@ def seat_room(p: Path, rows: list, mods: dict, reports: dict, spots: dict, kinds
             flat = ([(f * size[0] / 2 * np.cos(a), f * size[0] / 2 * np.sin(a)) for f in (1.0, 0.7, 0.35) for a in ring] + [(0.0, 0.0)]
                     if kind["shape"] == "cylinder" else [(u * size[0] / 2, v * size[1] / 2) for u in np.linspace(-1, 1, 9) for v in np.linspace(-1, 1, 9)])
             P = np.array([[s["x"] + a, s["y"] + b, s["z"] + z] for z in zs for a, b in flat])
-            holder, worst = (on.get(key) or {}).get("body") if (on.get(key) or {}).get("holds") else None, None
+            c = on.get(key) or {}
+            holder, worst = c.get("body") if c.get("holds") and c.get("module") == r["id"] else None, None
             looked += 1
             for body, files in pieces.items():
                 o = ((rep.get("bodies") or {}).get(body) or {}).get("frame_origin_world_m")
@@ -348,9 +360,11 @@ def seat_room(p: Path, rows: list, mods: dict, reports: dict, spots: dict, kinds
     return out, looked
 
 
+def norm(x) -> str:
+    return "".join(ch for ch in str(x).lower() if ch.isalnum())
+
+
 def joint_of(joints: dict, motion: str) -> str | None:
-    def norm(x):
-        return "".join(ch for ch in str(x).lower() if ch.isalnum())
     return next((name for name, j in joints.items() if norm(name) == norm(motion) or any(
         isinstance(e, dict) and e.get("kind") == "document" and norm(e.get("ref")) == norm(motion) for e in j.get("evidence") or [])), None)
 
@@ -415,8 +429,6 @@ def blocked_words(b: dict, op: str) -> str:
 
 
 def orbit_body(report: dict, motion: str) -> str | None:
-    def norm(x):
-        return "".join(ch for ch in str(x).lower() if ch.isalnum())
     for j in report.get("joints") or []:
         if isinstance(j, dict) and (norm(j.get("name")) == norm(motion) or any(
                 isinstance(e, dict) and e.get("kind") == "document" and norm(e.get("ref")) == norm(motion) for e in j.get("evidence") or [])):
@@ -425,8 +437,6 @@ def orbit_body(report: dict, motion: str) -> str | None:
 
 
 def orbit_joints(report: dict, motion: str) -> dict | None:
-    def norm(x):
-        return "".join(ch for ch in str(x).lower() if ch.isalnum())
     return next((o for o in report.get("orbits") or [] if isinstance(o, dict) and norm(o.get("name")) == norm(motion)
                  and len(o.get("joints") or []) == 2), None)
 
@@ -584,16 +594,7 @@ def tools_version(root: Path = ROOT, robots: Path | None = None) -> str:
 
 
 def owners(job: dict, got: dict) -> dict:
-    out, named = {}, {}
-    for e in job.get("entries") or []:
-        if e.get("owners"):
-            out[e["name"]] = dict(e["owners"])
-        elif e.get("model") and e.get("urdfs"):
-            out[e["name"]] = {u["name"]: e["model"] for u in e["urdfs"]}
-            named.update({f"{e['model']}_{u['name']}": e["model"] for u in e["urdfs"]})
-    for e in job.get("entries") or []:
-        if e["name"] not in out and e.get("urdfs"):
-            out[e["name"]] = {u["name"]: named[u["name"]] for u in e["urdfs"] if u["name"] in named}
+    out = {e["name"]: dict(e["owners"]) for e in job.get("entries") or [] if e.get("owners")}
     for name, r in (got.get("entries") or {}).items():
         if isinstance(r, dict) and r.get("owners"):
             out[name] = dict(r["owners"])
@@ -826,25 +827,30 @@ LEVEL = {"record": "records", "sum": "records", "geometry": "positions", "proces
          "replay": "positions", "simulation": "forces"}
 
 
+def read(f) -> dict:
+    try:
+        return RI.read_json(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def decisions(p: Path) -> list:
+    try:
+        return [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    except (OSError, ValueError):
+        return []
+
+
 def verification(p: Path, d: dict, doc: dict, checks: list, steps: list, version: str | None, write: bool = True) -> dict:
     import run as FLOW
     C = FLOW.concept_tool()
     stages, mods = doc.get("stages") or {}, {m["id"]: m for m in doc.get("modules") or []}
     cv = (stages.get("concept") or {}).get("version")
-
-    def read(f):
-        try:
-            return RI.read_json(f)
-        except (OSError, ValueError):
-            return {}
     home = p / "system" / "isaac"
     came, state = read(home / "report.json"), read(home / "state.json")
     isaac = came if version and came.get("of") == version and came.get("current", True) else {}
     broke = state.get("status") == "failed" and (state.get("from") or {}).get("system") == version and not isaac
-    try:
-        said = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
-    except (OSError, ValueError):
-        said = []
+    said = decisions(p)
     work = {i: f"{m['folder']}/{doc['model']}/work" for i, m in mods.items() if m.get("folder") and m.get("cad")}
     cad = {i: (read(p / w / "trace.json"), read(p / w / "cad_check.json")) for i, w in work.items()}
     step_of = {w.get("n"): w.get("requirement") for w in d.get("workflow") or []}
@@ -940,7 +946,7 @@ def verification(p: Path, d: dict, doc: dict, checks: list, steps: list, version
             if timed and per and isinstance(r.get("limit"), (int, float)) and v.get("sense") in C.SENSES:
                 want = r["limit"] * per
                 got = round(max(s["start_s"] + s["seconds"] for s in timed) - min(s["start_s"] for s in timed)
-                            + sum(whole_seconds(s) - s["seconds"] for s in timed), 2) if whole else                     (min if least else max)(whole_seconds(s) for s in timed)
+                            + sum(whole_seconds(s) - s["seconds"] for s in timed), 2) if whole else (min if least else max)(whole_seconds(s) for s in timed)
                 longer = [s["n"] for s in timed if cut_turns(s)]
                 ev.append({"stage": "system", "check": "time", "name": "time", "kind": "replay", "version": version, "file": "system/workflow.json", "value": got,
                            "status": "pass" if (got >= want - 1e-6 if least else got <= want + 1e-6) else "fail",
@@ -1054,7 +1060,7 @@ def verification(p: Path, d: dict, doc: dict, checks: list, steps: list, version
                     "judged": judged, "evidence": ev})
     whole = [{"check": c["check"], "id": c["id"], "status": c["status"], "reason": str(c["reason"])[:240]}
              for c in checks if c.get("check") in ("end_state", "workflow_shown", "workflow_complete")]
-    probs = problems(p, d, doc, checks, steps, links(p, d, doc, steps), isaac, cad, said, C.digest)
+    probs = problems(p, d, checks, steps, links(p, d, doc, steps), isaac, cad, said, C.digest)
     for x in out:
         x["problems"] = [q["id"] for q in probs if x["id"] in q["requirements"]]
     stand = sorted({str(x["by"]) for x in accepted if x["by"] != "person"})
@@ -1098,11 +1104,7 @@ def selection_state(p: Path, d: dict, cv: str | None) -> dict | None:
     M = d.get("morph") or {}
     if not M:
         return None
-    try:
-        said = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
-    except (OSError, ValueError):
-        said = []
-    mine = [x for x in said if x.get("stage") == "concept"]
+    mine = [x for x in decisions(p) if x.get("stage") == "concept"]
     pick = next((x for x in reversed(mine) if x.get("action") == "select"), None)
     acc = next((x for x in reversed(mine) if x.get("action") == "accept"), None)
     asked = ((pick or {}).get("of") or {}).get("picks") or {}
@@ -1118,12 +1120,6 @@ def links(p: Path, d: dict, doc: dict, steps: list | None = None) -> dict:
     took, real = morph.get("picks") or {}, morph.get("realized_by") or {}
     cands = {c["id"]: c for f in d.get("functions") or [] for c in f.get("candidates") or []}
     loop = {i: x["id"] for x in d.get("repeats") or [] for i in x["operations"]}
-
-    def read(f):
-        try:
-            return RI.read_json(f)
-        except (OSError, ValueError):
-            return {}
 
     def nm(x):
         return " ".join(str(x or "").lower().split())
@@ -1228,7 +1224,7 @@ SURE = ("concept_check", "margin", "cad_check_error", "seat_room", "joint_not_fo
 TOOL = ("cad_check_error", "joint_not_found", "entry", "run", "unmapped", "blowup", "contact_report", "carrier_filter")
 
 
-def problems(p: Path, d: dict, doc: dict, checks: list, steps: list, L: dict, isaac: dict, cad: dict, said: list, digest) -> list:
+def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, cad: dict, said: list, digest) -> list:
     reqs = {r["id"]: r for r in d.get("requirements") or []}
     dm = {m["id"]: m for m in d.get("modules") or []}
     ops = {o["id"]: o for o in d.get("operations") or []}
@@ -1331,7 +1327,7 @@ def problems(p: Path, d: dict, doc: dict, checks: list, steps: list, L: dict, is
                    if parts else "") \
                 + (f"It stands in the way of {', '.join(rr)}. " if rr else "") \
                 + ("" if a["sure"] else "The check shows what fails, not what causes it: find out first whether the cause lies here, and if it lies "
-                                        "elsewhere change nothing and say where it lies. ") + (a["ask"].replace("this operation", "these operations") if len(mine) > 1 else a["ask"])                 + " Change only what this needs and keep everything else as it is."
+                                        "elsewhere change nothing and say where it lies. ") + (a["ask"].replace("this operation", "these operations") if len(mine) > 1 else a["ask"]) + " Change only what this needs and keep everything else as it is."
         if len(mine) > 1:
             q["reason"] = q["reason"].rstrip(".") + f". The same in {', '.join(list(mine)[1:])}."
         q["rows"].sort()
@@ -1767,6 +1763,15 @@ def drive_of(j: dict, basis: dict) -> dict:
             **({"mimic": j["mimic"]} if j.get("mimic") else {})}
 
 
+def fixed_view(p: Path) -> dict | None:
+    try:
+        v = RI.read_json(p / "input" / "view.json")
+        v = v["view"] if isinstance(v.get("view"), dict) else v
+        return {k: v[k] for k in ("eye", "target", "up", "focal_mm", "aperture_mm") if v.get(k) is not None} if v.get("eye") and v.get("target") else None
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+
+
 def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict | None = None, of: dict | None = None) -> str:
     home, mine, more = p / "system" / "isaac", [r for r in rows if r["package"]], more or {}
     videos(p, rows)
@@ -1802,7 +1807,7 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
     fixed = [{"item": x["item"], "t0": x["t0"], "t1": x["t1"], **({"at": x["at"]} if x.get("at") else {}),
               "to": {"item": x["to"]["item"]} if x["to"].get("item") else {"urdf": bodies[(x["to"]["module"], x["to"]["body"])], "link": x["to"]["body"]}}
              for x in more.get("attach") or [] if x["to"].get("item") or (x["to"].get("module"), x["to"].get("body")) in bodies]
-    fixed += [{"item": h["item"], "t0": h["t0"], "t1": h["t1"], "at": h["at0"], "to": {"arm": h["body"]}, "by": h.get("by") or "suction"}
+    fixed += [{"item": h["item"], "t0": h["t0"], "t1": h["t1"], "at": h["at0"], "to": {"arm": h["body"]}, "by": h["by"]}
               for h in (carried.get("holds") or []) if h.get("suction")]
     job["entries"].append({
         "name": "system", "owners": whose, "urdfs": urdfs,
@@ -1830,6 +1835,8 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
                   for x in more.get("apart") or [] if (x["module"], x["body"]) in bodies],
         "seconds": more.get("seconds"), "left_out": list(left)})
     job["of"] = {**(of or {}), "runner": code_version(RUNNER), "job": hashlib.sha256(json.dumps(job["entries"], sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]}
+    if fixed_view(p):
+        job["view"] = fixed_view(p)
     RI.write_json(home / "job" / "job.json", job)
     shutil.copy2(SIM / "simulator" / "isaac_motion.py", home / "job" / "isaac_motion.py")
     return f"Isaac job: {home / 'job'} ({len(job['entries'])} entries)"
@@ -1995,7 +2002,7 @@ def run(p: Path, a=None) -> int:
             P[:3, 3] += P[:3, :3] @ (np.asarray(s["at_mm"], float) / 1000)
             return P
         P, c = np.asarray(spot(s["x"], s["y"], s["z"]), float), on.get(key)
-        if c and c.get("body"):
+        if c and c.get("body") and c["module"] == s["module"]:
             mid = s["module"]
             return frames(mods[mid], state.get(mid) or {})[c["body"]] @ np.linalg.inv(rest[mid][c["body"]]) @ P
         return P
@@ -2020,7 +2027,7 @@ def run(p: Path, a=None) -> int:
 
     def carrier(key):
         c = on.get(key) or {}
-        return {"item": c["item"]} if c.get("item") else             {"module": c["module"], "body": c["body"], **({"holds": True} if c.get("holds") else {})} if c.get("body") else {"world": True}
+        return {"item": c["item"]} if c.get("item") else {"module": c["module"], "body": c["body"], **({"holds": True} if c.get("holds") else {})} if c.get("body") and c["module"] == spots[key]["module"] else {"world": True}
 
     def mark(inst, when, where, P, state=None, held=False):
         state, ref, held = q if state is None else state, np.eye(4), held or bool(where.pop("holds", False))
@@ -2159,7 +2166,7 @@ def run(p: Path, a=None) -> int:
                 at[inst] = dst
                 held.pop(inst, None)
                 mark(inst, ta + hold["t1"], carrier(dst), item_pose(inst))
-                cup = hold.get("by") in ("suction", "rods")
+                cup = bool(hold.get("by"))
                 holds.append({"item": inst, "body": hold["link"], "t0": round(ta + hold["t0"], 4), "t1": round(ta + hold["t1"], 4),
                               "pose": item_pose(inst).round(6).tolist(), **({"suction": True, "by": hold["by"], "at0": a_.round(6).tolist()} if cup else {})})
                 carry(row, inst, {"arm": who, "body": hold["link"], **({"suction": True} if cup else {})}, ta + hold["t0"], ta + hold["t1"], item_pose(inst), a_)
@@ -2205,12 +2212,13 @@ def run(p: Path, a=None) -> int:
                      + ": nothing in the asset carries this out", "no_step")
                 jump()
             else:
-                skip = {i: {(on.get(key) or {}).get("body")} for i, key in at.items() if home_module(key) == who}
+                seated = {key: c.get("body") for key, c in on.items() if c.get("module") == who}
+                skip = {i: {seated.get(key)} for i, key in at.items() if home_module(key) == who}
                 for i, (mid, body, _) in held.items():
                     if mid == who:
                         skip.setdefault(i, set()).add(body)
                 if inst and dst:
-                    skip.setdefault(inst, set()).add((on.get(dst) or {}).get("body"))
+                    skip.setdefault(inst, set()).add(seated.get(dst))
 
                 def play(seq, who=who, op=op, lead=lead):
                     state, tt, gone, notes, moves, ends = {m: dict(v) for m, v in q.items()}, lead, [], [], [], []
@@ -2362,9 +2370,12 @@ def run(p: Path, a=None) -> int:
                     if give is not None and n == give:
                         at[inst] = dst
                         c, P = carrier(dst), seat_pose(dst, shot)
-                        if not by or c != {"world": True}:
+                        other = on.get(dst) if c == {"world": True} else None
+                        if other:
+                            notes.append(f"{other['body']} of {other['module']} stands under seat {dst}: {inst} is let go there")
+                        if not by or c != {"world": True} or other:
                             held.pop(inst, None)
-                            if c == {"world": True}:
+                            if c == {"world": True} and not other:
                                 Fn = frames(mods[who], shot.get(who) or {})
                                 gaps = {name: apart(b["points"] @ Fn[name][:3, :3].T + Fn[name][:3, 3], P, size(inst)) for name, b in mods[who]["bodies"].items()}
                                 name = min(gaps, key=gaps.get) if gaps else None
@@ -2535,9 +2546,10 @@ def run(p: Path, a=None) -> int:
         kin = arm_["robot"]["kinematics"]
         if arm_["model"].get("pads"):
             kin = {**kin, "tool": {**(kin.get("tool") or {}), "pads_mm": arm_["model"]["pads"]}}
+        extra = tool_boxes(arm_["robot"], arm_["boxes"])
         carried = {"arm": {**carried["arm"], "robot": arm_["robot"]["id"], "pose": arm_["pose"], "usd": files.get("usd"),
                            "files": FLOW.ROBOTS / arm_["robot"]["id"] / (files.get("usd_local") or "usd"), "kinematics": kin,
-                           **({"tool_boxes": [[lo.tolist(), hi.tolist()] for lo, hi in arm_["boxes"]["lab_tool"]]} if arm_.get("boxes", {}).get("lab_tool") else {})},
+                           **({"tool_boxes": extra} if extra else {})},
                    "holds": holds}
     carried["items"] = job_items
     bad = [c for c in checks if c["status"] != "pass"]

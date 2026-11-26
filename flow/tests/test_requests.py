@@ -4,7 +4,7 @@ of a record is open until the connection of the concept, the module that is aske
 followed; one of them alone does not answer it; a module that is not named keeps what it has. The fixture is a
 temporary folder.
 
-    python -I flow/tests/test_v8_requests.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+    python -I flow/tests/test_requests.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import copy
 import re
 import sys

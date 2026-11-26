@@ -18,8 +18,6 @@
     result: ["Result only", "Only the outcome of the step is asked; the way is the system's to choose."] };
   const STATE = { pass: "passes", fail: "fails", unknown: "could not be told", stated: "stated, not checked", error: "did not finish" };
   const word = (map, k) => (map[k] ? [].concat(map[k])[0] : String(k || "").replace(/_/g, " "));
-  const none = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
-  const when = (t) => String(t || "").slice(0, 16).replace("T", " ");
   const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : "");
   const planned = (v) => (v && (v.by || v.at) ? A.join([word(BY, v.by), v.at ? "at: " + word(AT, v.at) : ""]) : "");
 
@@ -43,7 +41,7 @@
         : Object.keys(needs).filter((k) => (needs[k].from || []).indexOf(id) >= 0).map((k) => Object.assign({ parts: null, status: null }, needs[k]));
       return { id: id, text: of("text") || "", group: of("group") || "", level: of("level"), limit: d.limit, unit: d.unit, source: d.source, parent: d.parent, rationale: d.rationale,
         assumptions: d.assumptions || [], accept: of("accept"), verify: of("verify"), binding: of("binding"), rev: of("rev"), history: d.history || [],
-        link: p.link || (v.link || {}).status || null, modules: (v.link || {}).modules || owners, owners: owners, derived: derived,
+        link: p.link || (v.link || {}).status || null, modules: (v.link || {}).modules || owners, derived: derived,
         result: p.result || v.result || null, stale: !!p.stale, stale_why: p.stale_why || null,
         how: v.how, checked: v.checked, outside: v.outside, why: v.why, judged: v.judged, written: !!byD[id],
         functions: v.functions || ((D || {}).functions || []).filter((f) => (f.requirements || []).indexOf(id) >= 0).map((f) => {
@@ -104,7 +102,7 @@
     if (!groups.length) return h("span", { class: "sub", text: "Nothing is recorded yet on how it is carried out." });
     return h("div", { class: "carried" }, h("div", { class: "sub", text: "How it is carried out" }), groups.map((g) => h("details", { class: "sect", open: (g[0] === "behaviour" && mode === "result") || groups.length === 1 },
       h("summary", { title: g[2] }, g[1], h("span", { class: "sub num", text: "  " + g[3] })),
-      U.problems.chain(R[g[0]], { tree: true, opts: { toRow: opts.toRow, toCheck: opts.toCheck, toRequirement: opts.toRequirement } }))));
+      U.problems.chain(R[g[0]], { tree: true, opts: { toRow: opts.toRow } }))));
   }
 
   function detail(M, row, opts) {
@@ -117,10 +115,10 @@
     const v = row.verify || {}, kids = M.rows.filter((r) => r.parent === row.id), j = row.judged;
 
     const source = sect("Source and rationale", mode === "plan", kv([
-      ["Source", none(row.source) ? blank() : row.source],
+      ["Source", A.none(row.source) ? blank() : row.source],
       row.parent ? ["Parent", [other(row.parent), " ", h("span", { class: "sub", text: (M.row(row.parent) || {}).text || "" })]] : null,
       kids.length ? ["Refined by", h("span", { class: "row wrap" }, kids.map((r) => other(r.id)))] : null,
-      ["Rationale", none(row.rationale) ? blank() : row.rationale],
+      ["Rationale", A.none(row.rationale) ? blank() : row.rationale],
       row.assumptions.length ? ["Assumptions", h("ul", { class: "plain" }, row.assumptions.map((t) => h("li", { text: t })))] : null,
       row.limit != null ? ["Limit", A.join([String(row.limit), row.unit]).replace(" · ", " ")] : null,
       row.binding ? ["Binding", [word(BINDING, row.binding), (BINDING[row.binding] || [])[1] ? h("div", { class: "sub", text: BINDING[row.binding][1] }) : null]] : null,
@@ -128,10 +126,10 @@
 
     const canEdit = !!opts.edit && row.written;
     const plan = sect("Verification plan", mode !== "result" || row.result === "not_run", [kv([
-      ["Acceptance", none(row.accept) ? blank() : row.accept],
+      ["Acceptance", A.none(row.accept) ? blank() : row.accept],
       ["Verified by", planned(v) || blank()],
-      ["Conditions", none(v.conditions) ? blank() : v.conditions],
-      ["Method", none(v.method) ? blank() : v.method]]),
+      ["Conditions", A.none(v.conditions) ? blank() : v.conditions],
+      ["Method", A.none(v.method) ? blank() : v.method]]),
     canEdit ? h("div", { class: "row wrap" }, h("span", { class: "grow sub", text: A.waitNote() }),
       h("button", { type: "button", text: "Edit plan", disabled: A.busy(), title: "Source, rationale, acceptance and how it is verified: saved at once, nothing is designed again",
         onclick: (e) => { e.stopPropagation(); editPlan(M, row); } }),
@@ -143,8 +141,8 @@
         h("span", { class: "grow" }), q.parts ? h("span", { class: "sub num", text: q.parts.length + (q.parts.length === 1 ? " part" : " parts") }) : null,
         opts.toModule && q.module ? h("span", { class: "sub", text: "in " + q.module + " ›" }) : null),
       q.text ? h("div", { class: "note", text: q.text }) : null, q.why ? h("div", { class: "note", text: "Why not: " + q.why }) : null,
-      !none(q.accept) ? h("div", { class: "note", text: "Acceptance: " + q.accept }) : null);
-    const toFunction = opts.toFunction || ((f) => { S.query = Object.assign({ tab: "options" }, f.chosen ? { cand: f.chosen.id } : {}); A.go("concept", null, true); });
+      !A.none(q.accept) ? h("div", { class: "note", text: "Acceptance: " + q.accept }) : null);
+    const toFunction = (f) => { S.query = Object.assign({ tab: "options" }, f.chosen ? { cand: f.chosen.id } : {}); A.go("concept", null, true); };
     const STANDS = (U.options || {}).STANDS || {};
     const chain = (f) => h("li", { class: "pick", title: "Open the candidates of this function", onclick: (e) => { e.stopPropagation(); toFunction(f); } },
       h("div", { class: "head" }, A.chip(f.id, "id"), h("span", { class: "text", text: f.text || "" }), h("span", { class: "grow" }),
@@ -196,7 +194,7 @@
 
     const record = sect("Record", false, [h("div", { class: "sub", text: row.rev != null ? "Revision " + row.rev : "No revision is recorded for it." }),
       row.history.length ? h("table", { class: "t tight" }, h("tbody", {}, row.history.slice().reverse().map((x) => h("tr", {}, h("td", { class: "num", text: "rev " + x.rev }),
-        h("td", { class: "sub", style: "white-space:nowrap", text: when(x.time) }), h("td", { text: x.by || "" }), h("td", { text: x.change || "" }))))) : null]);
+        h("td", { class: "sub", style: "white-space:nowrap", text: A.when(x.time) }), h("td", { text: x.by || "" }), h("td", { text: x.change || "" }))))) : null]);
 
     const order = { plan: [source, plan, design, result, record], cad: [design, plan, result, source, record], result: [result, plan, design, source, record] }[mode];
     return h("div", { class: "reqdetail", onclick: (e) => e.stopPropagation() }, order);
@@ -285,9 +283,8 @@
       });
     }
     return { node: node, set: (m) => { M = m; if (picked && !M.row(picked)) picked = null; draw(); reveal(); if (picked && opts.onPick) opts.onPick(M.row(picked)); },
-      pick: pick, reveal: reveal, picked: () => picked, row: () => (M && picked ? M.row(picked) : null), model: () => M };
+      pick: pick, reveal: reveal, picked: () => picked, row: () => (M && picked ? M.row(picked) : null) };
   }
 
-  U.reqs = { load: load, pane: pane, detail: detail, editPlan: editPlan, linkChip: linkChip, resultChips: resultChips, needChips: needChips, toEvidence: toEvidence,
-    planned: planned, LINK: LINK, RESULT: RESULT };
+  U.reqs = { load: load, pane: pane, editPlan: editPlan, linkChip: linkChip, resultChips: resultChips, needChips: needChips, toEvidence: toEvidence, planned: planned };
 })();

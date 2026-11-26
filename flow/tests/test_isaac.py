@@ -6,7 +6,7 @@ blow-ups. The code holds one number (NOISE_M) and no verdicts of its own: what i
 (`ok` None, `event`) for the review agent of the flow; what the run or the stage could not do is a failure (`ok` False)
 and sets the exit code. Every rule is fed a made-up recording. Temporary folders only.
 
-    python -I flow/tests/test_v6_isaac.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+    python -I flow/tests/test_isaac.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import importlib.util
 import json
 import math
@@ -345,6 +345,25 @@ track = next(x for x in C["rows"] if x["kind"] == "arm_track")
 check("contact: the arm off the frames of its plan is one event, the worst link first, every link above the noise listed, from when it began",
       track["ok"] is None and track["event"] and track["a"] == "arm:link6" and track["max_mm"] == 12.4 and set(track["links"]) == {"link6", "link5"} and track["first_s"] == 19.5
       and "link6 by 12.4 mm" in track["why"], track)
+check("contact: a recording that has only the time of each link's largest stand-off does not say when the arm left its frames",
+      "does not say when that began" in track["why"] and "since_s" not in track and "end_mm" not in track, track)
+
+
+def tracked(links):
+    return next(x for x in IM.collision_rows(CONTACT, {**REC, "contacts": {**REC["contacts"], "arm": {"status": "on", "links": links}}})["rows"] if x["kind"] == "arm_track")
+
+
+track = tracked({"link1": {"max_mm": 0.3, "t": 5.0, "since": None, "end_mm": 0.1}, "link5": {"max_mm": 4.0, "t": 20.5, "first": 19.2, "since": 19.2, "end_mm": 3.5},
+                 "link6": {"max_mm": 12.4, "t": 21.0, "first": 6.0, "since": 19.0, "end_mm": 11.0}})
+check("contact: an arm that still stands off its frames at the last sample says since when its links do so together (not when it was furthest off) and "
+      "how far off it ends; each link has its own times",
+      (track["first_s"], track["since_s"], track["end_mm"], track["last_s"]) == (18.2, 18.2, 11.0, 20.0) and track["links"]["link6"] == {"max_mm": 12.4, "t_s": 20.0, "first_s": 5.0, "since_s": 18.0, "end_mm": 11.0}
+      and "2 of them stand off them together from 18.2 s to the end of the run, at most 11.0 mm at the last sample" in track["why"] and track["ok"] is None and track["event"], track)
+track = tracked({"pad": {"max_mm": 1.2, "t": 9.0, "first": 0.1, "since": 0.1, "end_mm": 1.1}, "link6": {"max_mm": 300.0, "t": 30.0, "first": 6.0, "since": 21.0, "end_mm": 299.0}})
+check("contact: a link that is a little off all the time does not move the time the arm left its frames", (track["first_s"], track["end_mm"]) == (20.0, 299.0), track)
+track = tracked({"link6": {"max_mm": 12.4, "t": 21.0, "first": 6.0, "since": None, "end_mm": 0.2}})
+check("contact: an arm that follows its frames again at the end says when it first stood off them",
+      track["first_s"] == 5.0 and "since_s" not in track and "the first stood off them at 5.0 s and all follow them again" in track["why"], track)
 bad = IM.collision_rows(CONTACT, {**REC, "contacts": {**REC["contacts"], "error": "step 50: timeout", "carrier_leaks": 3}})["rows"]
 check("contact: a contact report not read to its end, and a carrier filter that was not taken, are failures of the run (no events)",
       [(x["kind"], x["ok"]) for x in bad if x["ok"] is False] == [("contact_report", False), ("carrier_filter", False)] and not any("event" in x for x in bad if x["ok"] is False), bad)
@@ -361,6 +380,19 @@ check("blowup: a body 0.5 m on from one sample to the next (15 m/s) and one that
       "one over) are not", [(x["body"], x["ok"], x.get("speed_m_s") is not None) for x in B] == [("U/lid", False, True), ("V/arm", False, False)]
       and all("event" not in x for x in B) and abs(B[0]["speed_m_s"] - 15.0) < 0.1 and "flew off" in B[0]["why"] and "no longer a number" in B[1]["why"], B)
 check("blowup: the tally counts them as failed rows", IM.tally({"blowup": B})["failed_rows"] == 2)
+twice = [at(0.1 + (0.4 if u > 1.5 else 0.0) + (0.9 if u > 2.5 else 0.0), 0.0, 0.1).tolist() for u in t12]
+r = IM.blowup_rows({"t": t12.tolist(), "rest": 1.0, "poses": {"U/lid": twice}})[0]
+check("blowup: the row is read at the first sample that shows the flight, not at the fastest one", abs(r["t_s"] - 0.533) < 0.002 and abs(r["speed_m_s"] - 12.0) < 0.1, r)
+B = IM.blowup_rows({"t": t12.tolist(), "rest": 1.0, "poses": {"item:vial": flown, "item:cap": flown, "item:lid": flown, "item:tip": still}},
+                   {"sets": [{"item": "vial", "t": 1.0}], "attach": [{"item": "lid", "to": {"urdf": "U", "link": "jaw"}, "t0": 1.02, "t1": None}]})
+check("blowup: with the plan an item that flies off is a failed row like any body; one the plan sets over or fixes to its carrier in that sample is not",
+      [(x["body"], x["ok"]) for x in B] == [("item:cap", False)] and abs(B[0]["t_s"] - 1.033) < 0.002 and "flew off" in B[0]["why"], B)
+
+row13, near13, far13 = {"t0": 2.0, "at": at(0.3, 0.0, 0.1).tolist()}, at(0.305, 0.0, 0.1), at(0.3, 0.085, 0.1)
+check("attach: a body of a module takes an item as the cup does, within attach_m of where the plan has it; further off it is not taken, with how far and from "
+      "what; a row without the plan's place is not judged",
+      IM.attach_gap({"urdf": "U", "link": "jaw"}, row13, near13, None, []) is None and IM.attach_gap({"urdf": "U", "link": "jaw"}, row13, far13, None, []) == (85.0, "where the plan has U/jaw take it")
+      and IM.attach_gap({"arm": "link6"}, row13, far13, None, []) == (85.0, "where the plan has the cup take it") and IM.attach_gap({"urdf": "U", "link": "jaw"}, {"t0": 2.0}, far13, None, []) is None)
 
 check("report: an entry that ran to its end with a failed row is a failed entry; one without is not; one that did not end is",
       IM.failed_entries({"a": {"status": "complete", "failed_rows": 2}, "b": {"status": "complete", "failed_rows": 0, "events": 5}, "c": {"status": "incomplete", "failed_rows": 0}}) == ["a", "c"])
@@ -396,6 +428,13 @@ check("rejudge: a stored recording is judged again by the runner itself, without
       and out2["drives"]["mimic"][0]["ok"] and out2["drives"]["mimic"][0]["leader_moved"] == 6.28319
       and out2["drives"]["mimic"][0]["expected"] == -6.28319
       and rc3 == 1 and out3["failed_rows"] >= 1 and out3["drives"]["moves"][0]["ok"] is False and out3["drives"]["moves"][0]["why"].startswith("not run"), (rc, out, rc2, out2, rc3, out3))
+
+KIN = {r: json.loads((RUNNER.parents[2] / "robots" / r / "robot.json").read_text(encoding="utf-8"))["kinematics"] for r in ("ufactory_xarm6_lab", "ufactory_xarm6")}
+check("the link the boxes of a tool hang on comes from the robot's record: the parent of the tool link the maker's USD lacks; a tool the USD has whole, "
+      "or a record without a tool, has none",
+      IM.tool_parent(KIN["ufactory_xarm6_lab"]) == "xarm_gripper_base_link" and IM.tool_parent(KIN["ufactory_xarm6"]) is None and IM.tool_parent({}) is None
+      and IM.tool_parent({"usd": {"links": {"jaw": "jaw", "claw": None}}, "tool": {"joints": [{"parent": "flange", "child": "jaw"}, {"parent": "wrist", "child": "claw"}]}}) == "wrist",
+      {r: IM.tool_parent(k) for r, k in KIN.items()})
 
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)

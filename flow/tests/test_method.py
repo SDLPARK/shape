@@ -1,9 +1,9 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""What concept v5 adds for a design review, without agents: what counts as met for a requirement and how it is shown,
+"""What the concept holds for a design review, without agents: what counts as met for a requirement and how it is shown,
 open values and what rests on them, the ways not taken, the fit of a device, the review criteria of a CAD, and the
 table of the system stage that sets every requirement against its checks. The fixture is a temporary folder.
 
-    python -I flow/tests/test_v5_method.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+    python -I flow/tests/test_method.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import copy
 import importlib.util
 import json
@@ -17,7 +17,7 @@ import run as FLOW  # noqa: E402
 import run_interview as RI  # noqa: E402
 import system as SY  # noqa: E402
 
-TMP = Path(tempfile.mkdtemp(prefix="cadtwin_v5_test_")).resolve()
+TMP = Path(tempfile.mkdtemp(prefix="cadtwin_method_test_")).resolve()
 ok = []
 
 
@@ -78,14 +78,14 @@ def rows(d, **want):
 
 
 d = design()
-check("v5: a design whose must requirements all say where they come from, why they stand, what counts as met and how it is shown has that as one "
+check("a design whose must requirements all say where they come from, why they stand, what counts as met and how it is shown has that as one "
       "passed check", any("what counts as met" in c["reason"] and c["status"] == "pass" for c in d["checks"]), [c["reason"][:80] for c in d["checks"]])
 d1 = design(lambda x: (x["requirements"][0].pop("accept"), x["requirements"][3].pop("binding"), x["requirements"][1].pop("rationale")))
 bare = rows(d1, requirement="R01", status="unknown") + rows(d1, requirement="R04", status="unknown") + rows(d1, requirement="R02", status="unknown")
-check("v5: a must requirement whose record lacks `accept` or its rationale, or a workflow one without `binding`, is left undecided and the design is "
+check("a must requirement whose record lacks `accept` or its rationale, or a workflow one without `binding`, is left undecided and the design is "
       "conditional", len(bare) == 3 and "accept" in bare[0]["reason"] and "binding" in bare[1]["reason"] and "rationale" in bare[2]["reason"]
       and d1["status"] == "conditional", bare)
-check("v5: the parent of a requirement is another requirement",
+check("the parent of a requirement is another requirement",
       "parent is the id of another requirement" in design(lambda x: x["requirements"][3].update(parent="R09"))["checks"][0]["reason"])
 h0 = [(r["id"], r["rev"], r["history"][-1]["change"]) for r in d["requirements"]] if CT.stamp(d, None, "agent", "t0") == [] else None
 import copy as _copy  # noqa: E402
@@ -94,79 +94,76 @@ d_new = _copy.deepcopy(d)
 d_new["requirements"][0]["accept"] = "each tube stands in the block for at least 120 s"
 d_new["modules"][0]["requires"][0]["rationale"] = "the rack has two holes"
 changed = CT.stamp(d_new, d, "person", "t1")
-check("v5: every requirement has a version and a history: written at 1, one up with the fields that changed and who changed them, the others as they were",
+check("every requirement has a version and a history: written at 1, one up with the fields that changed and who changed them, the others as they were",
       h0 and h0[0] == ("R01", 1, "written") and changed == ["R01", "M01-R01"] and d_new["requirements"][0]["rev"] == 2
       and d_new["requirements"][0]["history"][-1] == {"rev": 2, "time": "t1", "by": "person", "change": "changed: accept"}
       and d_new["requirements"][1]["rev"] == 1 and d_new["modules"][0]["requires"][0]["rev"] == 2, (h0, changed))
-check("v5: a result is made against the statement and the plan of a requirement: a change of its plan changes that mark, a change of its rationale "
+check("a result is made against the statement and the plan of a requirement: a change of its plan changes that mark, a change of its rationale "
       "does not; the design without the records stays the same through both",
       CT.req_hash(d_new["requirements"][0]) != CT.req_hash(d["requirements"][0]) and CT.req_hash(d_new["requirements"][1]) == CT.req_hash(d["requirements"][1])
       and CT.core_hash(d_new) != CT.core_hash(d) and CT.core_hash({**d, "requirements": d_new["requirements"]}) == CT.core_hash(d))
-old = design(lambda x: (x.update(schema="cadtwin.concept.v4"), [r.pop("accept") for r in x["requirements"]]))
-check("v4: a design of the earlier format is read as before, without these checks", not any("not stated: accept" in c["reason"] for c in old["checks"]))
 bad = design(lambda x: x["requirements"][0].update(verify={"by": "guess", "at": "system"}))
-check("v5: `verify` names how and where from fixed lists", bad["checks"][0]["status"] == "fail" and "verify is" in bad["checks"][0]["reason"])
+check("`verify` names how and where from fixed lists", bad["checks"][0]["status"] == "fail" and "verify is" in bad["checks"][0]["reason"])
 bad_c = design(lambda x: x["requirements"][0]["verify"].update(checks=["replay", "looks fine"]))
-check("v5: a plan names its checks out of the list of the tool; another name is refused",
+check("a plan names its checks out of the list of the tool; another name is refused",
       bad_c["checks"][0]["status"] == "fail" and "verify.checks is a list of names out of" in bad_c["checks"][0]["reason"], bad_c["checks"][0]["reason"])
 d_p = design(lambda x: x["requirements"][0]["verify"].pop("checks"))
-check("v5: a plan a tool decides that names no check and nothing left uncovered leaves the record of its requirement undecided",
+check("a plan a tool decides that names no check and nothing left uncovered leaves the record of its requirement undecided",
       any("verify.checks" in c["reason"] and "which checks of the tools test what counts as met" in c["reason"] for c in rows(d_p, requirement="R01", status="unknown"))
       and not any("verify.checks" in c["reason"] for c in rows(design(lambda x: x["requirements"][0]["verify"].update(checks=[], uncovered=["the time is not measured"])),
                                                                  requirement="R01", status="unknown")), rows(d_p, requirement="R01"))
 d_w = design()
 d_w["requirements"][0]["accept"] = "each of the 2 tubes stands in the block for 300 s"
-check("v5: after what counts as met was changed a plan that keeps the mark of the earlier wording is a check that stays unknown",
+check("after what counts as met was changed a plan that keeps the mark of the earlier wording is a check that stays unknown",
       any("changed after its checks were chosen" in c["reason"] for c in rows(CT.check(d_w), requirement="R01", status="unknown"))
       and CT.crit_hash(d_w["requirements"][0]) != d_w["requirements"][0]["verify"]["for"] == CT.crit_hash(design()["requirements"][0]))
-check("v5: stage 1 tests what a plan can name: the sums, the placed footprints, one batch on paper for the steps of each requirement and its end",
+check("stage 1 tests what a plan can name: the sums, the placed footprints, one batch on paper for the steps of each requirement and its end",
       {c["test"] for c in d["checks"] if c.get("test")} == {"space", "batch", "batch_end"} and rows(d, requirement="R01", test="batch")[0]["status"] == "pass"
       and "6 rows of one batch carry out its steps:" in rows(d, requirement="R01", test="batch")[0]["reason"], [c for c in d["checks"] if c.get("test")])
 GUIDE = (TOOL.parent / "1_concept" / "guidelines.md").read_text(encoding="utf-8")
-check("v5: the guidelines of stage 1 and the README list every check a plan can name, with its stage",
+check("the guidelines of stage 1 and the README list every check a plan can name, with its stage",
       all(f"`{k}` ({stage}):" in GUIDE for k, (stage, _) in CT.CHECKS.items())
       and all(f"`{k}`" in (TOOL / "README.md").read_text(encoding="utf-8") for k in CT.CHECKS), [k for k, (s, _) in CT.CHECKS.items() if f"`{k}` ({s}):" not in GUIDE])
 
 U = {"id": "U01", "what": "the viscosity of the content", "needed_for": "the heating time", "modules": ["M01"], "requirements": ["R01"],
      "assumed": "like water", "decided_by": "person", "critical": True}
 d2 = design(lambda x: x.update(unknowns=[U]))
-check("v5: a requirement that rests on an open value is not counted as met, also when a value is assumed for now",
+check("a requirement that rests on an open value is not counted as met, also when a value is assumed for now",
       any("rests on the open value U01" in c["reason"] and "taken as like water" in c["reason"] for c in rows(d2, requirement="R01", status="unknown"))
       and d2["status"] == "conditional")
 d3 = design(lambda x: x.update(unknowns=[{**U, "assumed": None}]))
-check("v5: a critical open value that is neither asked nor assumed fails", any(c["status"] == "fail" and "ask the person or state the value assumed" in c["reason"]
+check("a critical open value that is neither asked nor assumed fails", any(c["status"] == "fail" and "ask the person or state the value assumed" in c["reason"]
                                                                               for c in d3["checks"]))
 d4 = design(lambda x: x.update(unknowns=[{**U, "assumed": None}], status="questions", questions=[{"id": "Q01", "text": "how viscous is it?"}]))
-check("v5: asked of the person, it does not fail", not any("ask the person or state" in c["reason"] for c in d4["checks"]))
-check("v5: an open value names modules and requirements that exist",
+check("asked of the person, it does not fail", not any("ask the person or state" in c["reason"] for c in d4["checks"]))
+check("an open value names modules and requirements that exist",
       "unknown module M09" in design(lambda x: x.update(unknowns=[{**U, "modules": ["M09"]}]))["checks"][0]["reason"])
 
-check("v5: the way chosen, what it was compared on and the way not taken are one passed check of the module",
+check("the way chosen, what it was compared on and the way not taken are one passed check of the module",
       any("chosen over 1 other ways (water bath)" in c["reason"] and c["status"] == "pass" for c in rows(d, module="M01")))
 d5 = design(lambda x: x["modules"][0].pop("alternatives"))
-check("v5: a choice without an alternative cannot be followed", any("no other way of doing the task is named" in c["reason"] for c in rows(d5, module="M01", status="unknown")))
+check("a choice without an alternative cannot be followed", any("no other way of doing the task is named" in c["reason"] for c in rows(d5, module="M01", status="unknown")))
 d6 = design(lambda x: (x["modules"][0].pop("alternatives"), x["modules"][0].update(selection={"given": True, "why": "the request names a dry block"})))
-check("v5: a way the request fixes needs none", any("the request fixes the way" in c["reason"] and c["status"] == "pass" for c in rows(d6, module="M01")))
+check("a way the request fixes needs none", any("the request fixes the way" in c["reason"] and c["status"] == "pass" for c in rows(d6, module="M01")))
 
-check("v5: the device is set against what the task needs, row by row", any("1 rows set what the task needs" in c["reason"] and c["status"] == "pass"
+check("the device is set against what the task needs, row by row", any("1 rows set what the task needs" in c["reason"] and c["status"] == "pass"
                                                                            for c in rows(d, module="M01")))
 d7 = design(lambda x: x["modules"][0]["equipment"].update(fit=[]))
-check("v5: without rows nothing shows that the device suits", any("equipment.fit has no rows" in c["reason"] for c in rows(d7, module="M01", status="unknown")))
+check("without rows nothing shows that the device suits", any("equipment.fit has no rows" in c["reason"] for c in rows(d7, module="M01", status="unknown")))
 d8 = design(lambda x: x["modules"][0]["equipment"].update(fit=[{"for": "R01", "needs": "120 s timer", "basis": "open"}]))
-check("v5: a row that is open leaves what it is for not shown, and a condition without a row is named",
+check("a row that is open leaves what it is for not shown, and a condition without a row is named",
       any("no row for the conditions: temperature" in c["reason"] for c in rows(d8, module="M01", status="unknown"))
       and any("is not shown to meet it" in c["reason"] for c in rows(d8, requirement="R01", status="unknown")))
 
 text, page = CT.description(d2, d2["modules"][0]), CT.system(d2)
-check("v5: the description carries the safety notes with their ids and the open values to stage 2, and not the plan of the requirements: a change "
+check("the description carries the safety notes with their ids and the open values to stage 2, and not the plan of the requirements: a change "
       "of a plan leaves the input of stage 2 as it is",
       "M01-N1: the block is hot" in text and "M01-N2: the lift can pinch" in text and "U01: the viscosity of the content" in text
       and "stands in the block for 120 s" not in text, text[-900:])
-check("v5: system.md has the records of the requirements, the open values, the ways considered and the fit of the devices",
+check("system.md has the records of the requirements, the open values, the ways considered and the fit of the devices",
       all(x in page for x in ("| met when | shown by | bound | from | rev |", "R04 / request, workflow step 2".replace("R04", "R01"), "## Open values",
                               "## Ways considered", "## Equipment fit", "| water bath |",
                               "R01: why: the content dissolves at 60 C within 2 min. assumes: tubes are closed. conditions: one batch of 2 tubes")), page[:1500])
-check("v4: a description of the earlier format keeps its safety lines as they were", "- the block is hot" in CT.description(old, old["modules"][0]))
 
 CC = importlib.util.spec_from_file_location("check_cad", FLOW.REPO / "2_cad" / "check_cad.py")
 CAD = importlib.util.module_from_spec(CC)
@@ -302,11 +299,11 @@ check("verification: the time of the whole batch, from its first row to the end 
       and t4["result"] == "fail" and [e for e in t4["evidence"] if e.get("name") == "time"][0]["value"] == 320.0, (t3["why"], t4["why"]))
 ok_t = design(lambda x: (x["requirements"][0].update(limit=2, unit="h"), x["requirements"][0]["verify"].update(checks=["time"], sense="at_most", span="batch")))
 no_t = design(lambda x: (x["requirements"][0].update(limit=2, unit="h"), x["requirements"][0]["verify"].update(checks=["time"], sense="at_most", span="all")))
-check("v5: the check `time` over the whole batch needs no operations; another span is not taken",
+check("the check `time` over the whole batch needs no operations; another span is not taken",
       "the check `time` needs" not in str(ok_t["checks"][0].get("reason")) and "time" in ok_t["requirements"][0]["verify"]["checks"]
       and "the check `time` needs a numeric limit" in str(no_t["checks"][0].get("reason")), (ok_t["checks"][0], no_t["checks"][0]))
 bad_t = design(lambda x: x["requirements"][0]["verify"].update(checks=["replay", "time"]))
-check("v5: the check `time` needs a limit in a unit of time, a sense and the operations whose time is meant",
+check("the check `time` needs a limit in a unit of time, a sense and the operations whose time is meant",
       bad_t["checks"][0]["status"] == "fail" and "the check `time` needs a numeric limit" in bad_t["checks"][0]["reason"], bad_t["checks"][0]["reason"])
 said({"stage": "concept", "module": None, "action": "accept", "by": "person", "of": {"concept": "c1"}, "requirements": MET},
      {"stage": "cad", "module": "M01", "action": "accept", "by": "person", "of": {"cad": "k1"}, "requirements": MET},

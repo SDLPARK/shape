@@ -30,7 +30,7 @@ def toml_str(s: str) -> str:
     return json.dumps(s)
 
 
-def config_overrides(md: Path, py: Path, code: Path, state_dir: Path, workers: str, web: bool = False) -> list[str]:
+def config_overrides(py: Path, code: Path, state_dir: Path, workers: str, web: bool = False) -> list[str]:
     fs = {":root": "read", ":workspace_roots": "write"}
     fs_toml = "{" + ", ".join(f"{toml_str(k)} = {toml_str(v)}" for k, v in fs.items()) + "}"
     env = {"CADTWIN_STATE_DIR": str(state_dir), "PYTHONPATH": str(code / "src"), "CADTWIN_COACD_WORKERS": workers, "CADTWIN_REVIEW": "1"}
@@ -49,7 +49,7 @@ def config_overrides(md: Path, py: Path, code: Path, state_dir: Path, workers: s
 
 def session_cmd(md: Path, model_id: str, thread_id: str | None, last_msg: Path, images: list | tuple = (), **cfg) -> list[str]:
     common = [*(x for im in images for x in ("--image", str(im))), "--json", "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules", "-m", model_id,
-              "-o", str(last_msg), *config_overrides(md, **cfg)]
+              "-o", str(last_msg), *config_overrides(**cfg)]
     if thread_id:
         return [str(CODEX_BIN), "exec", "-C", str(md), "resume", *common, thread_id, "-"]
     return [str(CODEX_BIN), "exec", "-C", str(md), *common, "-"]

@@ -3,9 +3,9 @@
  "contract_sha256": "8cd1895a28c475746b9646ce11fcd03a28e74af16350d2d619cfa6204e531c9b",
  "build": {
   "label": "final result",
-  "contract": "<runs>/main\\modules\\M01_robot_arm\\opus\\work\\contract_final.json",
+  "contract": "<runs>/<another run>\\modules\\M01_robot_arm\\opus\\work\\contract_final.json",
   "contract_sha256": "8cd1895a28c475746b9646ce11fcd03a28e74af16350d2d619cfa6204e531c9b",
-  "output_dir": "<runs>/main\\modules\\M01_robot_arm\\opus\\work\\final_build",
+  "output_dir": "<runs>/<another run>\\modules\\M01_robot_arm\\opus\\work\\final_build",
   "wall_sec": 7.5,
   "returncode": 0,
   "ok": true,
@@ -15,7 +15,7 @@
   "stderr_tail": "",
   "coacd_workers": "3",
   "end": "2026-11-18T09:03:20+09:00",
-  "inventory": "<runs>/main\\modules\\M01_robot_arm\\opus\\work\\inventory\\inventory.json",
+  "inventory": "<runs>/<another run>\\modules\\M01_robot_arm\\opus\\work\\inventory\\inventory.json",
   "inventory_note": null,
   "build_slot": 2
  },

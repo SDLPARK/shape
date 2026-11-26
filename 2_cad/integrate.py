@@ -8,6 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cadkit import bbox as box  # noqa: E402
 from check_cad import load  # noqa: E402
 
+TOLERANCE_MM3 = 1.0
+
 
 def placed(shape, pose):
     from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
@@ -18,8 +20,8 @@ def placed(shape, pose):
     return BRepBuilderAPI_Transform(shape, t, True).Shape()
 
 
-def apart(a: list, b: list, gap: float = 0.0) -> bool:
-    return any(a[i] > b[i + 3] + gap or b[i] > a[i + 3] + gap for i in range(3))
+def apart(a: list, b: list) -> bool:
+    return any(a[i] > b[i + 3] or b[i] > a[i + 3] for i in range(3))
 
 
 def shared(a, b) -> float:
@@ -43,7 +45,7 @@ def routes(trace: Path | None) -> list:
 
 
 def run(spec: dict) -> dict:
-    tol, out, parts, unread = float(spec.get("tolerance_mm3", 1.0)), [], {}, []
+    out, parts, unread = [], {}, []
 
     def add(check, modules, status, reason, **more):
         out.append({"id": f"A{len(out) + 1:02d}", "check": check, "modules": modules, "status": status, "reason": reason, **more})
@@ -82,7 +84,7 @@ def run(spec: dict) -> dict:
                     except Exception:  # noqa: BLE001
                         failed += 1
                         continue
-                    if v > tol:
+                    if v > TOLERANCE_MM3:
                         hits.append({"a": na, "b": nb, "volume_mm3": round(v, 1)})
             if hits:
                 worst = max(hits, key=lambda h: h["volume_mm3"])
@@ -96,7 +98,7 @@ def run(spec: dict) -> dict:
     has_trace = {m["id"] for m in spec["modules"] if m.get("trace") and Path(m["trace"]).exists()}
     for c in spec.get("connections") or []:
         ends = [e.get("module") for e in (c.get("from") or {}, c.get("to") or {})]
-        if len(ends) != 2 or not all(e in ids for e in ends) or ends[0] == ends[1]:
+        if not all(e in ids for e in ends) or ends[0] == ends[1]:
             continue
         seen = {e: [r for r in drawn[e] if r.get("connection") == c["id"]] for e in ends}
         no_record = [e for e in ends if e not in has_trace]

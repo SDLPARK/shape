@@ -11,7 +11,7 @@ import run_interview as RI
 
 CAP_USD = 1.0
 CHUNK = 12
-TIMEOUT_S = 900
+TURNS = 40
 TOOLS = ["Read", "Grep", "Glob"]
 PROMPT = """You review the rule checks of the {stage} stage of SHAPE, a flow that designs laboratory automation and turns it into
 simulation assets, that failed. A rule check is code: it follows its rule to the letter and can call a case its rule did not
@@ -55,23 +55,23 @@ def _parse(text: str, ids: set) -> dict:
     return out
 
 
-def _ask(project: Path, model: str, prompt: str, rec: Path) -> tuple[str | None, float | None, str | None]:
+def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD, turns: int = TURNS) -> tuple[str | None, float | None, str | None]:
     model_id, harness = RI.MODELS[model], RI.HARNESS[model]
     try:
         if harness == "codex":
             last = rec.with_suffix(".answer.txt")
             cmd = [str(CX.CODEX_BIN), "exec", "-C", str(project), "--sandbox", "read-only", "--skip-git-repo-check", "--ignore-user-config",
                    "--ignore-rules", "-m", model_id, "-o", str(last), "-"]
-            r = subprocess.run(cmd, input=prompt.encode("utf-8"), capture_output=True, timeout=TIMEOUT_S, env=RI.clean_env("codex"), cwd=str(project))
+            r = subprocess.run(cmd, input=prompt.encode("utf-8"), capture_output=True, env=RI.clean_env("codex"), cwd=str(project))
             return (last.read_text(encoding="utf-8") if last.is_file() else None), None, None if r.returncode == 0 else f"codex exit {r.returncode}"
         RI.check_usage()
         cmd = [str(RI.CLAUDE_BIN), "-p", prompt, "--model", model_id, "--setting-sources", "", "--strict-mcp-config",
                "--tools", ",".join(TOOLS), "--allowedTools", " ".join(TOOLS), "--permission-prompts", "none", "--disable-slash-commands",
-               "--max-turns", "40", "--max-budget-usd", str(CAP_USD), "--session-id", str(uuid.uuid4()), "--output-format", "json"]
-        r = subprocess.run(cmd, capture_output=True, timeout=TIMEOUT_S, env=RI.clean_env(), cwd=str(project), stdin=subprocess.DEVNULL)
+               "--max-turns", str(turns), "--max-budget-usd", str(cap), "--session-id", str(uuid.uuid4()), "--output-format", "json"]
+        r = subprocess.run(cmd, capture_output=True, env=RI.clean_env(), cwd=str(project), stdin=subprocess.DEVNULL)
         doc = json.loads(r.stdout.decode("utf-8", "replace") or "{}")
         return doc.get("result"), doc.get("total_cost_usd"), None if r.returncode == 0 else f"claude exit {r.returncode}"
-    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+    except (OSError, ValueError) as e:
         return None, None, f"{type(e).__name__}: {e}"
 
 

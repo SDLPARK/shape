@@ -1,9 +1,9 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""Stage 3 of the v4 changes, without agents: what the runner takes from the CAD record (followers, orbits, drives,
+"""Stage 3, without agents: what the runner takes from the CAD record (followers, orbits, drives,
 masses), the proposals and open values it writes from the package's dynamics, and answers that only give values
 applied by the tool itself. The fixture is a temporary folder; the rigid tools run for real on a small STEP file.
 
-    python -I flow/tests/test_v4_sim.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+    python -I flow/tests/test_sim.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import copy
 import json
@@ -21,7 +21,7 @@ import run_interview as RI  # noqa: E402
 from cadtwin.rigid.inventory import inventory_step  # noqa: E402
 from fixtures import write_hinged_box  # noqa: E402
 
-TMP = Path(tempfile.mkdtemp(prefix="cadtwin_v4_sim_test_")).resolve()
+TMP = Path(tempfile.mkdtemp(prefix="cadtwin_sim_test_")).resolve()
 ok, said = [], []
 
 

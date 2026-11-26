@@ -59,7 +59,7 @@
       "above_grasp": 39,
       "across": 20
      },
-     "basis": "the inner faces of the two rods near their tips (boxes.json lab_tool 0 and 1, 39 mm high in the tool's z); the width across is taken as the pads' (the part of a rod that meets a 20 mm cell), to be measured"
+     "basis": "the inner faces of the two rods near their tips (boxes.json lab_tool 0 to 15, the rods in slices; 39 mm high in the tool's z at the gripper, 15 mm at the tips); the width across is taken as the pads' (the part of a rod that meets a 20 mm cell), to be measured"
     },
     "basis": "Measured on the maker's visual meshes of the gripper (xarm_description, meshes/gripper/xarm) at pad distances of 40, 48 and 84 mm: every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics below, which lies at the finger tips. Fingers: pad distance + 33 mm along the closing direction by 34 mm across, from 4 mm below the grasp line (the finger tips; 1.6 to 4.0 mm at pad distances of 4 to 48 mm) to 30 mm above it. Linkage and body above them: 136 mm + 0.45 x pad distance along the closing direction (156 mm at 48 mm, 174 mm at 84 mm) by 77 mm across, up to 195 mm above the grasp line. pads are the faces of the two fingers that hold a part, as the simulator of this flow gives them to the gripper (3_sim/simulator/isaac_motion.py): from the grasp line 30 mm up the fingers and 20 mm across, so their middle lies 15 mm behind the TCP; the planner holds a part from the side with that middle on the part's axis. These two numbers are the pad of that simulation model, not a size from the maker's drawing: on the maker's mesh the finger link is 67 mm long and 32 mm across and ends 3 mm beyond the TCP, so the faces lie within it; the real pad face is still to be measured. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower): from above, too, the middle of the pad faces is put at that point, so the grasp line lies up to 15 mm below it, as far as the finger tips stay above the part's bottom."
    },
@@ -69,9 +69,9 @@
      "diameter": 8,
      "length": 15,
      "assumed": true,
-     "from": "2_cad/library/components/coin_cell_parts A_P_7; length 15 mm since 2026-11-23 (the person's decision): at 10 mm the finger rods ended 1.8 mm above the cup's face and met the 12-well table of ALBATROSS M05 (Isaac g43b, system check S118); the real length is still to be measured"
+     "from": "the shape of 2_cad/library/components/coin_cell_parts A_P_7, an estimate that is 10 mm long there; the length is taken as 15 mm (at 10 mm the finger rods end 1.8 mm above the cup's face and met the 12-well table of the lab's platform); the real length is still to be measured"
     },
-    "source": "01_MCP/archive/flow/albatross_261120/gripper_parts.json, measured 2026-11-20 on 2_cad/library/components/grippers/albatross_robot_gripper.step"
+    "source": "measured 2026-11-20 on 2_cad/library/components/grippers/albatross_robot_gripper.step"
    }
   }
  ],
@@ -136,7 +136,7 @@
    "path": "usd/Isaac/Robots/Ufactory/xarm6, usd/Isaac/Robots/Ufactory/xarm_gripper",
    "fetched": "2026-11-05T00:30:05",
    "license": "NVIDIA 3D Content Sharing Agreement (Isaac Sim asset page)",
-   "copied_from": "Paper_Dataset/Figure_4/isaac_validation/arm_261104/isaac_assets_61 (its manifest.json and README.md section 2-1), copied 2026-11-15",
+   "copied_from": "a copy of the files downloaded from the url above, copied 2026-11-15",
    "files": [
     {
      "file": "usd/Isaac/Robots/Ufactory/xarm6/configuration/xarm6_base.usd",
@@ -229,11 +229,11 @@
    ],
    "measured": "2026-11-20",
    "assumed": [
-    "the cup: 8 mm across, 15 mm long (A_P_7 of the library, an estimate; 10 mm until 2026-11-23)"
+    "the cup: 8 mm across, 15 mm long (the shape of A_P_7 of the library, an estimate that is 10 mm long there)"
    ]
   }
  ],
- "notes": "The xArm 6 with the gripper of the ALBATROSS lab: the xArm Gripper whose fingers are two rods, and a vacuum cup that sits 86.8 mm beside the gripper's axis. `kinematics.tool.suction` is the cup's contact face; `lab_tool` (boxes.json) is the rods, the tip piece, the pedestal, the connector and the cup; the maker's fingers are not boxes here. The cup is the library's A_P_7, an estimate (8 mm across, 15 mm long; 10 mm until 2026-11-23, when the rods met the 12-well table of ALBATROSS M05). The maker's arm and gripper files are those of ufactory_xarm6. The files are xacro and were not expanded here: expand xarm_device.urdf.xacro with dof:=6 robot_type:=xarm (add_gripper:=true attaches the xArm Gripper) while the folder urdf/xarm_description is visible as the ROS package xarm_description. Both published mesh sets are kept (meshes/xarm6 in STL, meshes/xarm6_1305 in DAE and OBJ for arms of model 1305 and later); launch files, other arm models and other tools are left out; cad/ holds the maker's STEP of the XI1305 arm and of the Gripper G2 (the xacro uses its G2 gripper meshes only with gripper_version:=G2). usd/ holds the Isaac Sim 6.1 asset files (xarm6.usd is the arm with the xArm Gripper as a variant), and kinematics holds the default joint frames read from the xacro, not a per-robot calibration.",
+ "notes": "The xArm 6 with the gripper of the ALBATROSS lab: the xArm Gripper whose fingers are two rods, and a vacuum cup that sits 86.8 mm beside the gripper's axis. `kinematics.tool.suction` is the cup's contact face; `lab_tool` (boxes.json) is the rods, the tip piece, the pedestal, the connector and the cup; the maker's fingers are not boxes here. The cup is an estimate (the shape of the library's A_P_7, 8 mm across; its length is taken as 15 mm: `tools[0].lab.cup_mm`). The maker's arm and gripper files are those of ufactory_xarm6. The files are xacro and were not expanded here: expand xarm_device.urdf.xacro with dof:=6 robot_type:=xarm (add_gripper:=true attaches the xArm Gripper) while the folder urdf/xarm_description is visible as the ROS package xarm_description. Both published mesh sets are kept (meshes/xarm6 in STL, meshes/xarm6_1305 in DAE and OBJ for arms of model 1305 and later); launch files, other arm models and other tools are left out; cad/ holds the maker's STEP of the XI1305 arm and of the Gripper G2 (the xacro uses its G2 gripper meshes only with gripper_version:=G2). usd/ holds the Isaac Sim 6.1 asset files (xarm6.usd is the arm with the xArm Gripper as a variant), and kinematics holds the default joint frames read from the xacro, not a per-robot calibration.",
  "kinematics": {
   "base": "link_base",
   "flange": "link_eef",
@@ -920,7 +920,7 @@
      0.0,
      0.0
     ],
-    "basis": "the grasp line between the tips of the two finger rods (boxes.json lab_tool 0 and 1: x -0.005 to 0.080, z 0.142 to 0.181 in the gripper's frame), 70 mm beside the tool's axis as the lab's program 15 holds the stacked cell at the crimper (recovered 2026-11-25 from the 11-10 replay, arm_cell_real_a14b); the rods close with the fingers along the tool's y axis"
+    "basis": "the grasp line between the tips of the two finger rods (boxes.json lab_tool 0 to 15, the rods in slices: x -0.005 to 0.080, z 0.142 to 0.181 in the gripper's frame), 70 mm beside the tool's axis, as the lab's own program holds a part between the rods (read from a replay of that program); the rods close with the fingers along the tool's y axis"
    }
   },
   "usd": {
@@ -998,7 +998,7 @@
    },
    "differences": "Joint frames, arm limits and speeds are the same as here. The asset has no link_base body (world is the fixed base), and link_eef and link_tcp are frames, not bodies. Its drive force limits are 50, 50, 32, 32, 32, 20 N m and 1000 for the gripper drive (xacro effort 163.2, 163.2, 81.6, 81.6, 30.6, 30.6 and 50). Its follower joints are limited to -0.17..1.02 rad (xacro 0..0.85) and follow the drive through PhysX mimic joints with gearing -1, which is the same angle as the drive. Its default drive targets are not zero (joint3 -84.3 deg, drive_joint 40.6 deg)."
   },
-  "source": "Read as data, without running xacro or ROS, from the maker's files under urdf/xarm_description (xarm_ros2 commit ac736c92): urdf/xarm_device_macro.xacro, urdf/xarm6/xarm6_robot_macro.xacro, urdf/xarm6/xarm6.urdf.xacro, urdf/gripper/xarm_gripper_macro.xacro, urdf/gripper/xarm_gripper.urdf.xacro, urdf/common/common.link.xacro, config/kinematics/default/xarm6_default_kinematics.yaml and config/xarm6/joint_limits.yaml, with dof 6, robot_type xarm, add_gripper true and every other argument at the maker's default (no robot serial, mesh_suffix stl, limited false, gripper_version G1). These are the default kinematics, not a per-robot calibration. Units are m, rad, rad/s and N m; each joint origin is the child frame in the parent frame (rotation Rz(yaw) Ry(pitch) Rx(roll)) and the axis is in the child frame. open, closed and tool.opening_mm were measured between the inner finger faces of the maker's meshes at the two ends of drive_joint. Checked on 2026-11-15: flange and TCP agree with the Isaac 6.1 asset's joint frames and with arm_261104/tools/xarm_fk.py within 0.0018 mm at four poses.",
+  "source": "Read as data, without running xacro or ROS, from the maker's files under urdf/xarm_description (xarm_ros2 commit ac736c92): urdf/xarm_device_macro.xacro, urdf/xarm6/xarm6_robot_macro.xacro, urdf/xarm6/xarm6.urdf.xacro, urdf/gripper/xarm_gripper_macro.xacro, urdf/gripper/xarm_gripper.urdf.xacro, urdf/common/common.link.xacro, config/kinematics/default/xarm6_default_kinematics.yaml and config/xarm6/joint_limits.yaml, with dof 6, robot_type xarm, add_gripper true and every other argument at the maker's default (no robot serial, mesh_suffix stl, limited false, gripper_version G1). These are the default kinematics, not a per-robot calibration. Units are m, rad, rad/s and N m; each joint origin is the child frame in the parent frame (rotation Rz(yaw) Ry(pitch) Rx(roll)) and the axis is in the child frame. open, closed and tool.opening_mm were measured between the inner finger faces of the maker's meshes at the two ends of drive_joint. Checked on 2026-11-15: flange and TCP agree with the Isaac 6.1 asset's joint frames and with a separate forward-kinematics script within 0.0018 mm at four poses.",
   "home": [
    0.0,
    -0.7853981633974483,

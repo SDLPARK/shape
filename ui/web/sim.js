@@ -342,7 +342,7 @@
       return (t && t.module) || (mods().filter((m) => m.sim.status !== "done")[0] || mods()[0] || {}).id || null;
     };
     let active = S.module && A.moduleOf(S.module) ? S.module : first(), design = null, stage3d = null, play = null, review = null, shown = null, turn = 0;
-    let sources = {}, collision = S.query.collision === "1";
+    let collision = S.query.collision === "1";
     const traces = {}, notes = {};
     host.className = "cols v-sim";
     const list = h("section", { class: "box" }), page = h("section", { class: "box" }), side = h("section", { class: "box" });
@@ -597,7 +597,7 @@
       list.textContent = "";
       list.appendChild(h("header", {}, h("h2", { text: "Modules" })));
       list.appendChild(h("div", { class: "body" }, h("ul", { class: "list" }, mods().map((m) =>
-        h("li", { class: "pick" + (m.id === active ? " on" : ""), onclick: () => { active = m.id; S.module = m.id; S.query = {}; H.setHash(); draw(); } },
+        h("li", { class: "pick" + (m.id === active ? " on" : ""), onclick: () => { active = m.id; S.module = m.id; S.query = {}; A.setHash(); draw(); } },
           h("div", { class: "head" }, A.dot(stateOf(m) === "done" && A.unverified(m.sim) ? "made" : stateOf(m)), A.chip(m.id, "id"), h("span", { class: "title", text: H.titleOf(m, design) })),
           stateOf(m) === "waiting" ? h("div", { class: "note", style: "color:var(--orange)", text: "needs you" })
             : still(m) ? h("div", { class: "note", text: "nothing moves" })
@@ -699,7 +699,6 @@
     Promise.all([cs.design ? A.readJson(cs.design).catch(() => null) : null].concat(mods().filter((m) => (m.cad || {}).trace).map((m) =>
       A.readJson(m.cad.trace).then((t) => { traces[m.id] = t; }).catch(() => {})))).then((got) => {
       design = got[0];
-      sources = H.sourcesOf(design, traces);
       draw();
       A.ready();
     });

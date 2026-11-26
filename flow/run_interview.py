@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import time
+import uuid
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -29,12 +30,11 @@ from paths import CFG  # noqa: E402
 AF.RI = sys.modules[__name__]
 
 CODE = CFG["code"]
-CODE_M = CFG["code_measure"]
 PY = CFG["python"]
 AGENT_ENV = CFG["agent_env"]
 CLAUDE_BIN = CFG["claude_bin"]
 CLI_VERSION = CFG["claude_version"]
-LOCKS, PAUSE, ORDER_FILE = TOOL, TOOL / "PAUSE.json", TOOL / "model_order.json"
+LOCKS, PAUSE = TOOL, TOOL / "PAUSE.json"
 MODELS = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5", "gpt": "gpt-6.1-sol"}
 HARNESS = {"opus": "claude", "sonnet": "claude", "gpt": "codex"}
 EFFORT = "high"
@@ -42,11 +42,11 @@ BASE_TOOLS = ["Bash", "Edit", "Glob", "Grep", "Read", "Write"]
 WEB_TOOLS = ["WebFetch", "WebSearch"]
 WEB_TAGS = ("concept", "reply_", "round0", "chat0")
 KILL_GUARD = "Bash(taskkill:*) Bash(Stop-Process:*) Bash(pkill:*) Bash(killall:*)"
-LIMITS = {"max_turns": 120, "budget_usd": 15.0, "timeout_min": 120,
+LIMITS = {"max_turns": 120, "budget_usd": 15.0,
           "max_turns_cad": 600, "budget_usd_cad": 40.0,
-          "max_turns_fix": 150, "budget_usd_fix": 15.0, "timeout_min_fix": 20,
+          "max_turns_fix": 150, "budget_usd_fix": 15.0,
           "max_turns_concept": 300, "budget_usd_concept": 30.0}
-FREE_GB, MEM_CAP_GB, COACD_WORKERS, BUILD_TIMEOUT_H = 7.0, 10.0, "3", 12
+FREE_GB, MEM_CAP_GB, COACD_WORKERS = 7.0, 10.0, "3"
 BUILD_SLOTS, POLL_S = 2, 20
 LANES = 16
 PARTS = ("kinematics", "dynamics")
@@ -58,7 +58,6 @@ QUESTION_CAP = AF.CAP
 PHOTO_Q = "Revise the CAD from the photos before round 0?"
 CREATE_Q = "Make the CAD from the input in round 0 (no CAD is given)?"
 TEXT_FILE = "description.txt"
-ON_BEHALF = "claude_on_behalf_of_user (test setup: the user looked at the photos and approved)"
 
 
 now = ASK.now
@@ -116,10 +115,6 @@ def console(stream) -> bool:
                 and ctypes.windll.kernel32.GetConsoleMode(msvcrt.get_osfhandle(stream.fileno()), ctypes.byref(mode)))
 
 
-def code_for(md: Path) -> Path:
-    return CODE_M if any((md / "logs").glob("measure_m*.json")) else CODE
-
-
 def code_commit(code: Path) -> str | None:
     f = code / "COMMIT.txt"
     if f.exists():
@@ -141,8 +136,7 @@ def lane(n: int = 1) -> str:
 def tool_hashes() -> dict:
     files = [*sorted(TOOL.glob("*.py")), TOOL / "answer_guide_en.md", TOOL / "api_prices.json"]
     out = {f.relative_to(TOOL).as_posix(): sha256(f) for f in files}
-    out |= {f"{d.parent.name}/prompts/{f.name}": sha256(f) for d in AF.PROMPT_DIRS for f in sorted(d.glob("*.md"))}
-    return out | ({ORDER_FILE.name: sha256(ORDER_FILE)} if ORDER_FILE.exists() else {})
+    return out | {f"{d.parent.name}/prompts/{f.name}": sha256(f) for d in AF.PROMPT_DIRS for f in sorted(d.glob("*.md"))}
 
 
 class Log:
@@ -239,7 +233,7 @@ def cad_edit(md: Path, tag: str | None = None) -> bool:
     return cad_made_here(md) or str(tag or "").startswith(FIX_TAGS)
 
 
-FIX_TAGS = ("apply_round", "chat2", "chatx")
+FIX_TAGS = ("apply_round", "chat2")
 
 
 def photo_answers(mdir: Path, a, interactive: bool) -> dict | None:
@@ -248,14 +242,17 @@ def photo_answers(mdir: Path, a, interactive: bool) -> dict | None:
     if c:
         return {"photos": [q.name for q in pics] if c["kind"] == "photos" else [], "question": CREATE_Q, "answer": "yes",
                 "create_from": c["kind"], "answered_by": "module file", "via": "module file", "time": now()}
-    if not pics:
+    video = AF.project_video(mdir)
+    if not (pics or video):
         return None
     rev, via = a.photo_revise, "options"
     if rev is None:
         if not interactive:
-            raise SystemExit(f"{mdir.name}: picture\\ holds {len(pics)} photos. Add --photo-revise yes or no, or run it in PowerShell to be asked.")
+            raise SystemExit(f"{mdir.name}: picture\\ holds {len(pics)} photos" + (", and the project has a video of the set-up" if video else "")
+                             + ". Add --photo-revise yes or no, or run it in PowerShell to be asked.")
         via = "terminal"
-        print(f"\nPhotos of the real device in {mdir / 'picture'}: {', '.join(q.name for q in pics)}")
+        print(f"\nPhotos of the real device in {mdir / 'picture'}: {', '.join(q.name for q in pics) or 'none'}"
+              + (f"; frames of a video of the set-up in {video}" if video else ""))
         while rev is None:
             r = ASK.ask_line(f"{PHOTO_Q} (yes / no) > ")
             if r is None:
@@ -263,7 +260,7 @@ def photo_answers(mdir: Path, a, interactive: bool) -> dict | None:
             r = r.strip().lower()
             rev = "yes" if r in ASK.YES else "no" if r in ASK.NO else None
     return {"photos": [q.name for q in pics], "question": PHOTO_Q, "answer": rev,
-            "answered_by": ON_BEHALF if a.answered_by == "claude" else "user", "via": via, "time": now()}
+            "answered_by": "user", "via": via, "time": now()}
 
 
 def step_link(md: Path) -> Path:
@@ -318,8 +315,7 @@ def state_text(st: str) -> str:
         return f"waiting for round {st[6:]} answers"
     if st.startswith("failedapply"):
         return f"session after round {st[11:]} failed (--retry)"
-    p = next((p for p in AF.TEXT_X if st.startswith(p + "x")), None)
-    return AF.TEXT_X[p].format(st[len(p):]) if p else st
+    return st
 
 
 def blanks(path: Path) -> tuple[list[str], str | None]:
@@ -327,15 +323,7 @@ def blanks(path: Path) -> tuple[list[str], str | None]:
         doc = read_json(path)
     except json.JSONDecodeError as e:
         return [], f"JSON error {path.name} line {e.lineno} column {e.colno}: {e.msg}"
-    empty = []
-    for q in doc.get("questions") or []:
-        a = q.get("answer")
-        has = not (a is None or (isinstance(a, str) and not a.strip()) or (isinstance(a, list) and not a))
-        if not has and q.get("kind") == "text" and str(q.get("text") or "").strip():
-            has = True
-        if not has:
-            empty.append(q.get("id"))
-    return empty, None
+    return [q.get("id") for q in doc.get("questions") or [] if not ASK.has_answer(q)], None
 
 
 def count_q(path: Path) -> int:
@@ -355,6 +343,51 @@ def guidelines_text(code: Path) -> str:
 
 def kill_tree(pid: int) -> None:
     subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+
+
+def records(path: Path) -> list:
+    rows = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            rows.append(json.loads(line))
+        except json.JSONDecodeError:
+            pass
+    return [r for r in rows if isinstance(r, dict)]
+
+
+PAUSE_FILE, PAUSE_POLL_S = "pause.json", 2
+GO_ON = ("The person paused your session before the work was finished and has now started it again. What you made is still in the "
+         "working directory. Go on from where you stopped and finish the steps of your instructions.")
+
+
+def pause_asked(md: Path) -> Path | None:
+    f = next((d / PAUSE_FILE for d in (md, *md.parents) if (d / "project.json").is_file()), None)
+    return f if f is not None and f.is_file() else None
+
+
+def wait_pause(md: Path, log: Log, what: str) -> float:
+    f, t = pause_asked(md), time.time()
+    if f is None:
+        return 0.0
+    log(f"Paused ({what}). What was made is kept; `resume` goes on from here.")
+    while f.is_file():
+        time.sleep(PAUSE_POLL_S)
+    log(f"Resumed after {(time.time() - t) / 60:.1f} min of pause.")
+    return time.time() - t
+
+
+def freeze(pid: int, on: bool) -> bool:
+    try:
+        import psutil
+        tree = [psutil.Process(pid), *psutil.Process(pid).children(recursive=True)]
+    except Exception:
+        return False
+    for q in tree:
+        try:
+            q.suspend() if on else q.resume()
+        except psutil.Error:
+            pass
+    return True
 
 
 FORBIDDEN_PLACES, FORBIDDEN_WORDS = CFG["forbidden_places"], CFG["forbidden_words"]
@@ -416,12 +449,12 @@ def session_cmd(md: Path, model: str, prompt: str, sid: str, resume: bool, tag: 
     cfg = md / "logs" / "mcp.json"
     servers = {"cadtwin-rigid": {
         "type": "stdio", "command": str(PY), "args": ["-u", "-m", "cadtwin.rigid.server"],
-        "env": {"CADTWIN_STATE_DIR": str(md / "work" / "_jobs"), "PYTHONPATH": str(code_for(md) / "src"),
+        "env": {"CADTWIN_STATE_DIR": str(md / "work" / "_jobs"), "PYTHONPATH": str(CODE / "src"),
                 "CADTWIN_COACD_WORKERS": COACD_WORKERS, "CADTWIN_REVIEW": "1"}}}
     write_json(cfg, {"mcpServers": servers})
     tools = BASE_TOOLS + (WEB_TOOLS if web_on(md, tag) else [])
     draws = "_fix" if str(tag or "").startswith("chat0fix") else "_cad" if cad_edit(md, tag) and str(tag or "").startswith(("round0", "chat0")) else         "_concept" if str(tag or "").startswith(("concept", "reply_")) else ""
-    return [str(CLAUDE_BIN), "-p", prompt, "--model", MODEL_ID_OVERRIDE.get(model, MODELS[model]), "--effort", EFFORT,
+    return [str(CLAUDE_BIN), "-p", prompt, "--model", MODELS[model], "--effort", EFFORT,
             "--setting-sources", "", "--restricted",
             "--strict-mcp-config", "--mcp-config", str(cfg), "--tools", ",".join(tools),
             "--allowedTools", " ".join([*tools, "mcp__cadtwin-rigid"]),
@@ -438,12 +471,9 @@ def session_pictures(md: Path, tag: str = "") -> list[Path]:
 
 def codex_cmd(md: Path, model: str, sid: str | None, resume: bool, rnd: int | str) -> list[str]:
     tag = rnd if isinstance(rnd, str) else f"round{rnd}"
-    return CX.session_cmd(md, MODEL_ID_OVERRIDE.get(model, MODELS[model]), sid if resume else None,
-                          md / "logs" / f"{tag}_last_message.txt", images=session_pictures(md, tag), py=PY, code=code_for(md),
+    return CX.session_cmd(md, MODELS[model], sid if resume else None,
+                          md / "logs" / f"{tag}_last_message.txt", images=session_pictures(md, tag), py=PY, code=CODE,
                           state_dir=md / "work" / "_jobs", workers=COACD_WORKERS, web=web_on(md, tag))
-
-
-MODEL_ID_OVERRIDE: dict[str, str] = {}
 
 
 def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str | None, resume: bool, log: Log,
@@ -453,7 +483,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     if HARNESS[model] == "claude":
         check_usage()
     fetch_tool(md, tg)
-    timeout_min = LIMITS["timeout_min_fix" if tg.startswith("chat0fix") else "timeout_min"]
+    wait_pause(md, log, f"before the agent session {tg}")
     harness = HARNESS[model]
     if harness == "codex":
         prompt = CX.codex_prompt(prompt)
@@ -464,18 +494,16 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
         cmd = session_cmd(md, model, prompt, sid, resume, tg)
         shown_cmd = cmd[:2] + ["<prompt>"] + cmd[3:]
     (L / f"{tg}_prompt.txt").write_bytes(prompt.encode("utf-8"))
-    model_id = MODEL_ID_OVERRIDE.get(model, MODELS[model])
+    model_id = MODELS[model]
     meta = {"module": mid, "model": model, "model_id": model_id, "harness": harness, "round": rnd, "tag": tg, "session_id": sid,
             "resume": resume, "effort": CX.CODEX_EFFORT if harness == "codex" else EFFORT, "cmd": shown_cmd,
             "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
-            "code_snapshot": {"path": str(code_for(md)), "commit": code_commit(code_for(md))},
+            "code_snapshot": {"path": str(CODE), "commit": code_commit(CODE)},
             "tool_sha256": tool_hashes(),
             "guidelines_sha256": sha256(md / "guidelines.md") if (md / "guidelines.md").exists() else None,
             "limits": LIMITS,
             "kill_guard": KILL_GUARD if harness == "claude" else "sandbox user (cannot stop the user's processes)",
             "start": now(), "mem_free_gb_start": free_gb()}
-    if model_id != MODELS[model]:
-        meta["test_model_override"] = True
     if harness == "codex":
         meta["cli"] = {"path": str(CX.CODEX_BIN), "version": CX.CODEX_VERSION,
                        "sha256": sha256(CX.CODEX_BIN) if CX.CODEX_BIN.is_file() else None}
@@ -485,34 +513,51 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     stream = L / f"{tg}_stream.jsonl"
     raw = L / f"{tg}_codex.jsonl" if harness == "codex" else stream
     log(f"Agent session started: {tg}, model {model_id}, session {sid or '(new Codex thread)'} (free memory {meta['mem_free_gb_start']} GB)")
-    t0, timed_out, interrupted = time.time(), False, False
+    t0, idle, pauses, interrupted = time.time(), 0.0, 0, False
     with open(raw, "w", encoding="utf-8") as out, open(L / f"{tg}_stderr.txt", "w", encoding="utf-8") as err:
-        if harness == "codex":
-            p = subprocess.Popen(cmd, cwd=md, env=clean_env("codex"), stdin=subprocess.PIPE, stdout=out, stderr=err, text=True,
-                                 encoding="utf-8")
-            p.stdin.write(prompt)
-            p.stdin.close()
-        else:
-            p = subprocess.Popen(cmd, cwd=md, env=clean_env(), stdout=out, stderr=err, text=True, encoding="utf-8")
+        def start(c: list, words: str) -> subprocess.Popen:
+            if harness == "codex":
+                q = subprocess.Popen(c, cwd=md, env=clean_env("codex"), stdin=subprocess.PIPE, stdout=out, stderr=err, text=True, encoding="utf-8")
+                q.stdin.write(words)
+                q.stdin.close()
+                return q
+            return subprocess.Popen(c, cwd=md, env=clean_env(), stdout=out, stderr=err, text=True, encoding="utf-8")
+
+        def go_on() -> tuple[list, str]:
+            out.flush()
+            seen = records(raw)
+            if harness == "codex":
+                thread = sid if resume else CX.summarize(seen)["thread_id"]
+                return (codex_cmd(md, model, thread, True, tg), CX.codex_prompt(GO_ON)) if thread else (cmd, prompt)
+            if any(e.get("type") == "assistant" for e in seen):
+                return session_cmd(md, model, claude_prompt(GO_ON), meta["session_id"], True, tg), ""
+            if not resume:
+                meta["session_id"] = str(uuid.uuid4())
+            return session_cmd(md, model, prompt, meta["session_id"], resume, tg), ""
+
+        p = start(cmd, prompt)
         meta["claude_pid" if harness == "claude" else "codex_pid"] = p.pid
-        rule, watch, said, stopped = usage_rule() if harness == "claude" else None, UsageWatch(raw), t0, None
+        rule, watch, said, read, stopped = usage_rule() if harness == "claude" else None, UsageWatch(raw), t0, t0, None
         try:
             while True:
                 try:
-                    p.wait(timeout=USAGE_POLL_S if rule else 120)
+                    p.wait(timeout=min(PAUSE_POLL_S, USAGE_POLL_S) if rule else PAUSE_POLL_S)
                     break
                 except subprocess.TimeoutExpired:
-                    mins = (time.time() - t0) / 60
                     if time.time() - said >= 115:
                         said = time.time()
-                        print(f"  running {mins:.0f} min (record {raw.stat().st_size // 1024} KB)", flush=True)
-                    if rule:
-                        stopped = usage_over(watch.read(), rule["stop_at"])
-                    if mins >= timeout_min or stopped:
-                        timed_out = not stopped
+                        print(f"  running {(said - t0 - idle) / 60:.0f} min (record {raw.stat().st_size // 1024} KB)", flush=True)
+                    if rule and time.time() - read >= USAGE_POLL_S:
+                        read, stopped = time.time(), usage_over(watch.read(), rule["stop_at"])
+                    if stopped:
                         kill_tree(p.pid)
                         p.wait()
                         break
+                    if pause_asked(md):
+                        kill_tree(p.pid)
+                        p.wait()
+                        idle, pauses = idle + wait_pause(md, log, f"the agent session {tg}"), pauses + 1
+                        p = start(*go_on())
         except KeyboardInterrupt:
             interrupted = True
             kill_tree(p.pid)
@@ -522,27 +567,16 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
             if stopped:
                 meta["usage_stop"] = stopped
                 log(f"The session was stopped: {stopped}. Run the same command with --retry after the reset.")
-        if timed_out:
-            log(f"The session was stopped at its time limit ({timeout_min} min). What it made is kept.")
-    meta.update(wall_sec=round(time.time() - t0, 1), exit=p.returncode, timed_out=timed_out, interrupted=interrupted, end=now())
+    meta.update(wall_sec=round(time.time() - t0 - idle, 1), exit=p.returncode, interrupted=interrupted, end=now(),
+                **({"paused": {"times": pauses, "seconds": round(idle, 1)}} if pauses else {}))
     cx = None
     if harness == "codex":
-        raw_events = []
-        for line in raw.read_text(encoding="utf-8").splitlines():
-            try:
-                raw_events.append(json.loads(line))
-            except json.JSONDecodeError:
-                pass
+        raw_events = records(raw)
         stream.write_bytes("\n".join(json.dumps(e, ensure_ascii=False) for e in CX.to_claude_stream(raw_events)).encode("utf-8"))
         cx = CX.summarize(raw_events)
         if not resume:
             meta["session_id"] = cx["thread_id"]
-    events = []
-    for line in stream.read_text(encoding="utf-8").splitlines():
-        try:
-            events.append(json.loads(line))
-        except json.JSONDecodeError:
-            pass
+    events = records(stream)
     init = next((e for e in events if e.get("type") == "system" and e.get("subtype") == "init"), None)
     results = [e for e in events if e.get("type") == "result"]
     tools, inputs = Counter(), []
@@ -559,7 +593,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
                   "builtin_tools": sorted(x for x in t if not x.startswith("mcp__")) == sorted(BASE_TOOLS + (WEB_TOOLS if web_on(md, tg) else [])),
                   "mcp_connected": {s["name"] for s in init.get("mcp_servers") or []} == {"cadtwin-rigid"}
                   and all(s.get("status") == "connected" for s in init.get("mcp_servers") or []),
-                  "no_skills": not init.get("skills"), "model": init.get("model") == MODEL_ID_OVERRIDE.get(model, MODELS[model])}
+                  "no_skills": not init.get("skills"), "model": init.get("model") == MODELS[model]}
     if cx is not None:
         items = cx["items"]
         checks = {"thread_started": bool(cx["thread_id"]), "same_thread": (cx["thread_id"] == sid) if resume else True,
@@ -614,7 +648,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
                 tool_calls=dict(tools), memory=None, result=result,
                 problems=[k for k, v in checks.items() if not v] + (["no_init"] if not init and harness == "claude" else []) +
                 (["contaminated_outside_paths"] if pa["contaminated"] else []) + (["usage_limit"] if limit else []) +
-                (["timed_out"] if timed_out else []) + (["interrupted"] if interrupted else []))
+                (["interrupted"] if interrupted else []))
     write_json(L / f"{tg}_run.json", meta)
     if cx is not None:
         try:
@@ -730,23 +764,24 @@ def _build(md: Path, contract: Path, out: Path, label: str, log: Log, extras: di
     f = wait_free(log)
     log(f"Package build started ({label}, CoACD workers {COACD_WORKERS}, free memory {f} GB). A large model can take hours. "
         "Do not close this window until it ends (closing stops the build; run the same command again to build it again).")
-    env = dict(clean_env(), PYTHONPATH=str(code_for(md) / "src"), CADTWIN_COACD_WORKERS=COACD_WORKERS)
+    env = dict(clean_env(), PYTHONPATH=str(CODE / "src"), CADTWIN_COACD_WORKERS=COACD_WORKERS)
     t0 = time.time()
     code, more = (BUILD_CODE_X, [json.dumps(extras)]) if extras else (BUILD_CODE, [])
     p = subprocess.Popen([str(PY), "-c", code, str(inv), str(contract), str(out), *more], env=env,
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+    said, idle = t0, 0.0
     try:
         while True:
             try:
-                so, se = p.communicate(timeout=300)
+                so, se = p.communicate(timeout=PAUSE_POLL_S)
                 break
             except subprocess.TimeoutExpired:
-                h = (time.time() - t0) / 3600
-                print(f"  building {h * 60:.0f} min", flush=True)
-                if h >= BUILD_TIMEOUT_H:
-                    kill_tree(p.pid)
-                    so, se = p.communicate()
-                    break
+                if time.time() - said >= 300:
+                    said = time.time()
+                    print(f"  building {(said - t0 - idle) / 60:.0f} min", flush=True)
+                if pause_asked(md) and freeze(p.pid, True):
+                    idle += wait_pause(md, log, f"the package build {label}")
+                    freeze(p.pid, False)
     except KeyboardInterrupt:
         kill_tree(p.pid)
         so, se = p.communicate()
@@ -760,7 +795,7 @@ def _build(md: Path, contract: Path, out: Path, label: str, log: Log, extras: di
     failed = re.findall(r"'([^']+)'", (re.search(r"checks failed: \[(.*?)\]", r.get("error", "")) or [None, ""])[1]) \
         if not ok and written else []
     rec = {"label": label, "contract": str(contract), "contract_sha256": sha256(contract), "output_dir": str(out),
-           "wall_sec": round(time.time() - t0, 1), "returncode": p.returncode, "ok": ok, "package_written": written,
+           "wall_sec": round(time.time() - t0 - idle, 1), "returncode": p.returncode, "ok": ok, "package_written": written,
            "checks_failed": failed, "result": res[:1000], "stderr_tail": se[-1500:], "coacd_workers": COACD_WORKERS, "end": now(),
            "inventory": str(inv), "inventory_note": inv_note}
     if ok:
@@ -880,7 +915,7 @@ def reuse_review_build(md: Path, contract: Path, out: Path, log: Log, seats: Pat
     t0 = time.time()
     shutil.copytree(src, out / "contract", ignore=shutil.ignore_patterns("review"))
     p = subprocess.run([str(PY), "-c", RENDER_CODE, str(out / "contract")], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", env=dict(clean_env(), PYTHONPATH=str(code_for(md) / "src")))
+                       encoding="utf-8", errors="replace", env=dict(clean_env(), PYTHONPATH=str(CODE / "src")))
     if p.returncode or not (out / "contract" / "review" / "review.html").exists():
         shutil.rmtree(out, ignore_errors=True)
         log(f"Could not reuse the review-page build ({rec['label']}): building the final result as usual.", show=False)
@@ -902,7 +937,7 @@ def final_build(md: Path, log: Log) -> bool:
     res.mkdir(exist_ok=True)
     tmp = W / "final_build"
     if tmp.exists():
-        shutil.move(str(tmp), str(W / f"final_build_failed_{datetime.now():%Y%m%dT%H%M%S}"))
+        shutil.move(str(tmp), str(W / f"final_build_failed_{AF.stamp()}"))
     AF.couple(md, log)
     shutil.copy2(W / "contract.json", W / "contract_final.json")
     seats = AF.seats_file(md)
@@ -914,7 +949,7 @@ def final_build(md: Path, log: Log) -> bool:
         log("The final build failed. See logs\\build_result.json. To try again, run the same command again.")
         return False
     if (res / "package").exists():
-        shutil.move(str(res / "package"), str(res / f"package_old_{datetime.now():%Y%m%dT%H%M%S}"))
+        shutil.move(str(res / "package"), str(res / f"package_old_{AF.stamp()}"))
     shutil.move(str(pkg), str(res / "package"))
     shutil.copy2(W / "contract.json", res / "contract.json")
     for extra in ("contract.history", "contract.log.jsonl"):
@@ -923,24 +958,17 @@ def final_build(md: Path, log: Log) -> bool:
             shutil.copytree(src, res / extra, dirs_exist_ok=True)
         elif src.exists():
             shutil.copy2(src, res / extra)
-    xr = AF.xrecord(md)
     ms = AF.measure_record(md)
-    for k in SEQ + tuple(x["round"] for x in xr) + tuple(m["round"] for m in ms):
+    for k in SEQ + tuple(m["round"] for m in ms):
         a = md / f"round{k}" / "applied.json"
         if a.exists():
             shutil.copy2(a, res / f"applied_round{k}.json")
-    for x in xr:
-        c = md / f"round{x['round']}" / "compressed.json"
-        if c.exists():
-            shutil.copy2(c, res / f"compressed_round{x['round']}.json")
-    if xr:
-        write_json(res / "extra_rounds.json", xr)
     cad = cad_check(md)
     if not cad["inventory_matches_base"]:
         log(f"Note: the build inventory is not the inventory of {cad['base']} (logs\\build_result.json).")
     never = None
     if ready_dirs(md):
-        last = md / f"round{AF.last_shown(md)}" / "deferred.json"
+        last = md / f"round{ready_dirs(md)[-1]}" / "deferred.json"
         if last.exists():
             never = {"file": str(last.relative_to(md)), "count": len(read_json(last).get("deferred") or [])}
             shutil.copy2(last, res / "never_asked.json")
@@ -951,7 +979,7 @@ def final_build(md: Path, log: Log) -> bool:
     corr = AF.correction_record(md)
     write_json(res / "DONE", {"time": now(), "contract_sha256": sha256(res / "contract.json"), "build": rec,
                               "cad": cad, **({"never_asked": never} if never else {}),
-                              **({"extra_rounds": xr} if xr else {}), **({"corrections": corr} if corr else {}),
+                              **({"corrections": corr} if corr else {}),
                               **({"measurements": ms} if ms else {})})
     if rec["checks_failed"]:
         log(f"Note: checks failed in the final package {rec['checks_failed']} (shown in result\\package\\report.json and the review page)")
@@ -973,7 +1001,7 @@ def next_sub(t: str) -> str | None:
 
 
 def is_cad_question(q: dict) -> bool:
-    return q.get("topic") == "cad_revision" or q.get("rule") in ("split", "broken", "floating", "support")
+    return q.get("rule") in ("split", "broken", "floating", "support")
 
 
 def question_cap(md: Path) -> int | None:
@@ -1025,7 +1053,7 @@ def keep_cad_version(md: Path, label: str) -> None:
 
 
 def set_aside(md: Path, tags: list[str], why: str) -> None:
-    stamp = f"{datetime.now():%Y%m%dT%H%M%S}"
+    stamp = AF.stamp()
     for t in tags:
         d = md / f"round{t}"
         if d.exists():
@@ -1034,7 +1062,7 @@ def set_aside(md: Path, tags: list[str], why: str) -> None:
 
 def carry_skips(md: Path, t: str) -> list[str]:
     earlier = {}
-    for x in SEQ[:SEQ.index(t)] if t in SEQ else SEQ + tuple(f"x{i}" for i in range(1, int(t[1:]))):
+    for x in SEQ[:SEQ.index(t)]:
         f = md / "logs" / f"answers_round{x}" / "dynamics.json"
         if f.exists():
             for q in read_json(f).get("questions") or []:
@@ -1077,10 +1105,11 @@ def receive_answers(md: Path, t, note: str | None, model: str, retry: bool, by: 
         return
     term = ASK.terminal_seconds(md, t)
     spent = f" · about {term['seconds_on_questions'] / 60:.0f} min spent on the questions in the terminal" if term else ""
-    while not (note or "").strip():
+    while console(sys.stdin) and not (note or "").strip():
         note = ASK.ask_line(f"Round {t} one-line memo (source material, time taken{spent}): ")
         if note is None:
             raise SystemExit("Ended without a memo. The answers are saved; run the same command again and the memo is asked first.")
+    note = note or ""
     with open(md / "notes.txt", "a", encoding="utf-8") as f:
         f.write(f"{now()} round{t} {MODELS[model]}: {note.strip()}\n")
     keep = md / "logs" / f"answers_round{t}"
@@ -1110,36 +1139,24 @@ def restore_answers(md: Path, t, tag: str, log: Log) -> None:
 
 
 def rename_logs(md: Path, tag: str) -> None:
-    stamp = f"{datetime.now():%Y%m%dT%H%M%S}"
+    stamp = AF.stamp()
     ends = ("run.json", "stream.jsonl", "codex.jsonl", "stderr.txt", "prompt.txt", "last_message.txt")
     for f in (md / "logs").glob(f"{tag}_*"):
         if f.name[len(tag) + 1:] in ends:
             f.rename(f.with_name(f"{tag}_failed_{stamp}_" + f.name[len(tag) + 1:]))
 
 
-def model_order(mid: str) -> list[str]:
-    o = (read_json(ORDER_FILE).get("order") or {}).get(mid) if ORDER_FILE.exists() else None
-    return list(o) if o else []
-
-
-def order_blockers(mdir: Path, model: str) -> list[str]:
-    order = model_order(module_id(mdir))
-    before = order[:order.index(model)] if model in order else []
-    return [m for m in before if not ((mdir / m).exists() and AF.state(mdir / m) == "done")]
-
-
 def status(root: Path) -> None:
     mods = sorted(p for p in root.iterdir() if p.is_dir() and ID_RE.match(p.name))
-    print(f"{'module':<28} {'order':<7} " + " ".join(f"{m:<24}" for m in MODELS) + " next")
+    print(f"{'module':<28} " + " ".join(f"{m:<24}" for m in MODELS))
     for m in mods:
-        cells, states = [], {}
+        cells = []
         for model in MODELS:
             md = m / model
             if not md.exists():
                 cells.append("not started")
-                states[model] = "new"
                 continue
-            st = states[model] = AF.state(md)
+            st = AF.state(md)
             txt = state_text(st)
             if st.startswith("answer"):
                 k = st[6:]
@@ -1148,9 +1165,7 @@ def status(root: Path) -> None:
             runs = sorted((md / "logs").glob("round*_run.json"))
             cost = (read_json(runs[-1]).get("result") or {}).get("total_cost_usd") if runs else None
             cells.append(txt + (f" ${cost:.2f}" if cost else ""))
-        order = model_order(module_id(m))
-        nxt = next((x for x in order if states.get(x) != "done"), None) or ("end" if order else "")
-        print(f"{m.name:<28} {'→'.join(x[:1].upper() for x in order) or '-':<7} " + " ".join(f"{c:<24}" for c in cells) + f" {nxt}")
+        print(f"{m.name:<28} " + " ".join(f"{c:<24}" for c in cells))
 
 
 class RunLock:
@@ -1229,7 +1244,6 @@ def main() -> int:
 
 
 def _main() -> int:
-    global FREE_GB
     try:
         sys.stdout.reconfigure(errors="replace")
     except AttributeError:
@@ -1242,17 +1256,10 @@ def _main() -> int:
     ap.add_argument("--retry", action="store_true", help="run the last failed step again")
     ap.add_argument("--restart", action="store_true", help="start this model over; the old folder is moved to <module>\\_old\\")
     ap.add_argument("--yes", action="store_true", help="do not ask before --restart")
-    ap.add_argument("--out-of-order", action="store_true", help="start this model before the ones before it in model_order.json")
-    ap.add_argument("--test-model-id", help=argparse.SUPPRESS)
     ap.add_argument("--prepare", action="store_true",
                     help="only the steps that need no person: agent sessions and review pages, no questions")
-    ap.add_argument("--test-tty", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--photo-revise", choices=("yes", "no"),
                     help="a module with a STEP file and photos: revise the CAD from them in round 0 (otherwise the tool asks)")
-    ap.add_argument("--answered-by", choices=("user", "claude"), default="user",
-                    help="who gave --photo-revise/--extra-round: claude = an assistant session for the person (test setup)")
-    ap.add_argument("--extra-round", choices=("yes", "no"),
-                    help="the answer to the extra-round question at the end (otherwise the tool asks)")
     ap.add_argument("--reply", help="one reply in round 0, round 2 or a live check, without a terminal; the agent answers and the run ends")
     ap.add_argument("--submit", action="store_true", help="round 1: the person has looked at the proposed answers and submits the questionnaire")
     ap.add_argument("--by", help="who sends the answers when it is not the person (a test run without a person): recorded, and no answer counts as looked at")
@@ -1273,38 +1280,22 @@ def _main() -> int:
         return 0
     if not a.model:
         raise SystemExit("Add --model opus, --model sonnet or --model gpt.")
-    if a.test_model_id:
-        if a.root is None:
-            raise SystemExit("--test-model-id is only for a test folder (--root).")
-        MODEL_ID_OVERRIDE[a.model] = a.test_model_id
     mdir = find_module(root, a.target)
-    if a.test_model_id:
-        FREE_GB = 6.0
     md = mdir / a.model
-    deviation = None
     if a.prepare:
-        if a.out_of_order:
-            raise SystemExit("--prepare is not used together with --out-of-order.")
         st_p = "new" if a.restart or not md.exists() else AF.state(md)
-        if st_p not in ("new", "failed0", "prep1", "failedprep1", "open2") \
-                and not st_p.startswith(("compressx", "failedcompressx", "offerx", "openx")):
+        if st_p not in ("new", "failed0", "prep1", "failedprep1", "open2"):
             print(f"{mdir.name} / {a.model}: not prepared (state {state_text(st_p)}).")
             return 0
         if st_p.startswith("failed") and not a.retry:
             print(f"{mdir.name} / {a.model}: {state_text(st_p)}. To prepare it again use --prepare --retry.")
             return 1
-    if (not md.exists() or AF.state(md) == "new" or a.restart) and not a.prepare and (blockers := order_blockers(mdir, a.model)):
-        order = model_order(module_id(mdir))
-        if not a.out_of_order:
-            raise SystemExit(f"The model order of {mdir.name} is {' → '.join(order)}. Models to finish first: {', '.join(blockers)}.\n"
-                             f"  To start out of order add --out-of-order (it is recorded in logs\\order_deviation.json).")
-        deviation = {"time": now(), "order": order, "not_done_before": blockers}
     mlock = RunLock(f"{mdir.name} {a.model} lane {a.lane}", f".{mdir.name}.{a.model}", LOCKS / ".model_locks")
     if not mlock.take():
         raise SystemExit(f"Another run is in progress for {mdir.name} / {a.model} (another window or lane): {mlock.holder()}\n"
                          "  Run the same command again after it ends.")
     HELD.append(mlock)
-    interactive = console(sys.stdin) or bool(sys.stdin and a.test_tty and a.test_model_id)
+    interactive = console(sys.stdin)
     lock = RunLock(f"{mdir.name} {a.model}", lane(a.lane))
     who = f"{mdir.name} / {a.model}"
     st0 = AF.state(md) if md.exists() else "new"
@@ -1329,17 +1320,15 @@ def _main() -> int:
     if a.restart and md.exists():
         if not a.yes and input(f"{md} will be moved to {mdir / '_old'} and everything starts again. Continue? (yes): ").strip() != "yes":
             return 1
-        move_aside(md, mdir / "_old" / f"{a.model}_{datetime.now():%Y%m%dT%H%M%S}")
+        move_aside(md, mdir / "_old" / f"{a.model}_{AF.stamp()}")
     md.mkdir(parents=True, exist_ok=True)
-    if deviation:
-        write_json(md / "logs" / "order_deviation.json", deviation)
     log = Log(md)
     try:
         return AF.loop(mdir, md, a, log, lock, interactive, photo)
     finally:
         rep = cap.report()
         log(f"peak memory {rep.get('peak_job_memory_gb')} GB (cap {MEM_CAP_GB:.0f} GB, cap reached {rep.get('mem_cap_hits')} times)", show=False)
-        write_json(md / "logs" / f"memory_{datetime.now():%Y%m%dT%H%M%S}.json", rep)
+        write_json(md / "logs" / f"memory_{AF.stamp()}.json", rep)
         lock.release()
 
 

@@ -54,14 +54,14 @@ that this was done before any module existed.
                "confirm": ["<what the person should look at before accepting>"]},
  "evidence": [{"id": "E01", "kind": "paper" | "manual" | "catalogue" | "standard" | "page", "title": "...", "url": "https://...",
                "doi": "10...." | null, "read": "abstract" | "full text" | "page", "checked": "2026-11-15", "note": "<what you took from it>"}],
- "modules": [{"id": "M01", "name": "powder_doser", "title": "Powder doser",
+ "modules": [{"id": "M01", "name": "plate_sealer", "title": "Plate sealer",
               "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility",
-              "asset": {"robot": "ufactory_xarm6", "at": {"x": 0.60, "y": 0.40, "z": 0.012, "yaw_deg": 0}},
+              "asset": {"robot": "<its id in ROBOTS.md>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0}},
               "requirements": ["R01", "R09"], "realizes": ["F01-A"],
               "purpose": "...", "principle": "...",
               "method": {"summary": "...",
-                         "conditions": [{"name": "rotation speed", "value": "...", "basis": "source" | "estimate" | "open", "evidence": ["E02"]}],
-                         "quality": [{"name": "blend uniformity", "target": "...", "check": "<how it is measured>", "basis": "...", "evidence": ["E02"]}]},
+                         "conditions": [{"name": "sealing temperature", "value": "...", "basis": "source" | "estimate" | "open", "evidence": ["E02"]}],
+                         "quality": [{"name": "seal tightness", "target": "...", "check": "<how it is measured>", "basis": "...", "evidence": ["E02"]}]},
               "selection": {"criteria": ["<what the ways were compared on>"], "why": "..."} | {"given": true, "why": "<the request names it>"},
               "alternatives": [{"what": "<another way to do the task>", "rejected": "<why it was not taken>", "evidence": ["E05"]}],
               "equipment": {"mode": "automatic" | "automated_manual" | "custom", "maker": "...", "model": "...", "why": "...",
@@ -69,8 +69,8 @@ that this was done before any module existed.
                             "fit": [{"for": "R03" | "M01-R02" | "<name of a condition or quality target>", "needs": "<what the task needs>",
                                      "gives": "<what the device gives>", "basis": "source" | "estimate" | "open", "evidence": ["E03"]}]},
               "components": [{"id": "C01", "name": "...", "role": "...", "source": "buy" | "make" | "existing", "note": "...",
-                              "provided_by": {"robot": "ufactory_xarm6", "part": "arm" | "tool", "tool": "<its name in ROBOTS.md>"},
-                              "kind": "<linear actuator, motor, balance, press, power supply ...>", "maker": "...", "model": "...", "candidate": true,
+                              "provided_by": {"robot": "<its id in ROBOTS.md>", "part": "arm" | "tool", "tool": "<its name in ROBOTS.md>"},
+                              "kind": "<linear actuator, motor, heater, press, power supply ...>", "maker": "...", "model": "...", "candidate": true,
                               "shape": "box" | "cylinder", "size_mm": [60, 60, 300], "axis": "z",
                               "at": {"x": 0.20, "y": 0.25, "z": 0.02, "yaw_deg": 0}, "motion": "<name in motions>",
                               "end": {"x": 0.20, "y": 0.35, "z": 0.02}, "sweep": {"size_mm": [w, d, h], "at": {...}},
@@ -80,30 +80,30 @@ that this was done before any module existed.
               "sequence": ["..."],
               "input_state": "...", "output_state": "...",
               "requires": [{"id": "M01-R01", "text": "...", "from": ["R01"]}],
-              "size_m": [0.25, 0.30, 0.45], "place": {"x": 0.20, "y": 0.20, "yaw_deg": 0},
-              "seats": [{"id": "S01", "name": "cup on the balance", "item": "I01", "x": 0.20, "y": 0.22, "z": 0.085, "filled": false},
-                        {"id": "S02", "name": "rack", "item": "I01", "x": 0.12, "y": 0.10, "z": 0.02, "grid": [4, 1], "pitch_mm": [35, 0], "filled": true}],
+              "size_m": [0.45, 0.30, 0.25], "place": {"x": 0.20, "y": 0.20, "yaw_deg": 0},
+              "seats": [{"id": "S01", "name": "nest of the sealer", "item": "I01", "x": 0.20, "y": 0.22, "z": 0.085, "filled": false},
+                        {"id": "S02", "name": "shelf", "item": "I01", "x": 0.12, "y": 0.10, "z": 0.02, "grid": [3, 2], "pitch_mm": [140, 100], "filled": true}],
               "power_w": 40, "cost": {"low": 0, "high": 0, "basis": "..."},
               "safety": ["..."], "sources": ["..."], "assumptions": ["..."], "open": ["..."]}],
- "items": [{"id": "I01", "name": "vial", "title": "20 mL vial", "shape": "cylinder" | "box", "size_mm": [28, 57],
-            "mass_g": 18, "file": "input/files/vial.step", "basis": "...", "grip_below_top_mm": 15,
-            "seats": [{"id": "S20", "name": "cap on the vial", "item": "I02", "at_mm": [0, 0, 57], "filled": true}]}],
- "batch": {"item": "I01", "count": 4, "ends": [{"item": "I01", "seat": "S07"}, {"item": "I02", "seat": "S20"}]},
+ "items": [{"id": "I01", "name": "plate", "title": "96-well plate", "shape": "cylinder" | "box", "size_mm": [128, 86, 14],
+            "mass_g": 40, "file": "input/files/plate.step", "basis": "...", "grip_below_top_mm": 8,
+            "seats": [{"id": "S15", "name": "lid on the plate", "item": "I02", "at_mm": [0, 0, 12], "filled": true}]}],
+ "batch": {"item": "I01", "count": 6, "ends": [{"item": "I01", "seat": "S07"}, {"item": "I02", "seat": "S15"}]},
  "links": [{"id": "L01", "from": "M01", "to": "M02", "item": "...", "by": "M05" | "operator", "note": "..."}],
  "operations": [{"id": "O01", "step": 1, "kind": "transfer", "item": "I01", "from": "S06", "to": "S01", "by": "M05" | "operator", "text": "..."},
-                {"id": "O02", "step": 1, "kind": "transfer", "item": "I02", "from": "S20", "to": "S02", "by": "M02",
-                 "motions": ["capper lift", "cap jaws", "cap rotation"], "text": "..."},
-                {"id": "O03", "step": 2, "kind": "act", "module": "M02", "motions": ["plunger"], "item": "I01", "from": "S01", "text": "...",
+                {"id": "O02", "step": 1, "kind": "transfer", "item": "I02", "from": "S15", "to": "S02", "by": "M02",
+                 "motions": ["lid lift", "lid clamp"], "text": "..."},
+                {"id": "O03", "step": 2, "kind": "act", "module": "M02", "motions": ["press"], "item": "I01", "from": "S01", "text": "...",
                  "wait_s": 60, "seconds": 600, "basis": "source" | "estimate" | "open"},
                 {"id": "O04", "step": 3, "kind": "present", "item": "I03", "from": "S10", "to": "S10", "by": "M05", "grip": "top" | "side",
-                 "at": {"seat": "S01", "above_mm": 12, "tilt_deg": 120, "hold_s": 3}, "text": "..."}],
+                 "at": {"seat": "S01", "above_mm": 20, "tilt_deg": 90, "hold_s": 5}, "text": "..."}],
  "repeats": [{"id": "X01", "operations": ["O05", "O06"], "until": "<the condition in words>", "decided_by": "O06", "max": 6, "expect": 1,
               "basis": "source" | "estimate" | "open", "else": "fail"}],
  "clearances": {"passing_mm": 2.0, "placing_mm": 1.0, "basis": "source" | "estimate" | "open", "why": "..."},
  "connections": [{"id": "W01", "kind": "power" | "signal" | "air" | "vacuum" | "liquid" | "dust",
                   "from": {"module": "M06", "port": "24 V DC out"}, "to": {"module": "M02", "port": "motor driver"}, "note": "..."}],
  "workflow": [{"n": 1, "text": "<the step in the person's words>", "requirement": "R01", "module": "M01", "per": "sample" | "batch"}],
- "space": {"outline_m": [[0, 0], [1.2, 0], [1.2, 0.75], [0, 0.75]], "height_m": 0.9,
+ "space": {"outline_m": [[0, 0], [2.0, 0], [2.0, 1.0], [0, 1.0]], "height_m": 1.2,
            "blocked": [{"outline_m": [[...]], "note": "..."}], "surface": "..."},
  "power_plan": {"peak_w": 0, "basis": "..."},
  "questions": [{"id": "Q01", "text": "...", "why": "..."}]}
@@ -129,13 +129,13 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    what the task needs it for and mark it as your reading. `assumptions`: what it takes for granted (a sample
    property, a room condition, an existing utility). `rev` and `history` are written by the tool: leave them out.
    `accept`: what must be true for the requirement to count as met, as one sentence that can be decided, with its
-   number where it has one ("each of the 4 vials ends closed in its rack slot", "the high estimates add up to at
-   most 100,000,000 KRW"). Do not repeat the requirement; say what is looked at. `verify`: how that is shown (`by`)
+   number where it has one ("each of the 6 plates ends covered on its shelf", "the high estimates add up to at
+   most 40,000 EUR"). Do not repeat the requirement; say what is looked at. `verify`: how that is shown (`by`)
    and at which stage (`at`): `check` (a check a tool runs on the records and the geometry: `concept`, `cad`, `sim`
    or `system`), `replay` (the batch replayed with the assets, positions only: `system`), `simulation` (a run in the
    physics simulator, with forces: `isaac`), `person` (a person looks at the result and says so) or `test` (a test
    on the real device: `device`; this project does not carry it out, and the requirement then stays open here).
-   Name the earliest stage that can really decide it: a dosing accuracy is not decided by a replay. `conditions`
+   Name the earliest stage that can really decide it: a sealing strength is not decided by a replay. `conditions`
    says under which conditions it is shown (which batch, which load, which positions, which settings of the run) and
    `method` what is measured or looked at and how the pass is decided from it, so that the check can be repeated; they
    are written before anything is run, and the results are filled in by the later stages, not by you.
@@ -165,11 +165,11 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    - `run` (isaac): what the physics simulator reports for the rows of its steps and for the modules that carry it:
      an item set down stays where the replay puts it, the joints reach their targets
    Name every check that compares what `accept` states and none that does not: a count or a place of the batch is
-   compared by `batch`, `replay` or `end_state`; a duration the request states (stir for at least 5 min) by `time`,
+   compared by `batch`, `replay` or `end_state`; a duration the request states (hold for at least 5 min) by `time`,
    with its number in `limit` and `unit` and never by `replay`, which does not read how long a row lasts; a number the CAD must reach (a stroke, a clearance, a
    capacity) by `margin`, and then an entry of a module's `requires` that comes `from` this requirement states that
    number; a force, a grip or an item that must stay where it is set down by `run`. What `accept` states and none of
-   these compares (a dosing accuracy, a temperature the content reaches, how clean something is) goes into
+   these compares (a measuring accuracy, a temperature the content reaches, how clean something is) goes into
    `uncovered`, one sentence each: the requirement then stays undecided in this project and says why, which is the
    right result for it. A plan whose `by` is `check`, `replay` or `simulation` has `checks` or `uncovered`; one
    whose `by` is `person` or `test` needs neither. The tool marks every plan it finds without a mark as stated for the
@@ -208,12 +208,12 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    does not miss it. A gripper or tool the list does not have for that robot is a component of its own, to be
    bought or made and drawn.
 4. `method` (a process module): how the task is done as an experiment. `summary`: the method in two or three
-   sentences. `conditions`: every setting the result depends on (for mixing: the kind of motion, the vessel and its
-   fill level, the speed, the time; for pressing: the pressure, the hold time, the release), each with its value and
+   sentences. `conditions`: every setting the result depends on (for heating: the temperature, the ramp, the hold
+   time, the atmosphere; for pressing: the pressure, the hold time, the release), each with its value and
    its `basis`. A value from a paper is `source` only if that paper's material, scale and vessel are close enough to
    this request, and you say in `note` of the evidence what differs; a value from a paper of which you read only the
    abstract is `open`. A value for another material is never a verified default: mark it `estimate` or `open`.
-   `quality`: what a good result is (dosing error, uniformity, recovered fraction, density, cracks), each with a
+   `quality`: what a good result is (yield, uniformity, recovered fraction, density, cracks), each with a
    target, the way to check it and its basis. A request that leaves a method, a material or a target to you asks for
    exactly this: propose it here and give the basis.
    `selection` and `alternatives` (a process module): how the way of doing the task was chosen. `alternatives`
@@ -243,7 +243,7 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `principle`: how it does its job physically, in two to four sentences a designer can draw from.
    `components`: the main parts, each with its role and whether it is bought, made or already there. Start from
    parts that can be bought: for a bought part give its `kind` (linear actuator, stepper motor, linear guide,
-   balance, press, pump, power supply ...), a `maker` and `model` that exist, and `candidate: true` while the CAD
+   heater, press, pump, power supply ...), a `maker` and `model` that exist, and `candidate: true` while the CAD
    stage may still choose another one; its `size_mm` then comes from its data sheet (`basis` `source`, with
    `evidence`) or is your estimate. Made parts (a frame, a bracket, a holder, an adapter) are designed around the
    bought ones. Place every main component: `shape` and `size_mm` of its outer box (`box`: [width, depth, height];
@@ -261,16 +261,15 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    its clearances (a door or lid, a slide, a gantry axis, a lift) always gets its travel or angle as a number: the
    value the workflow fixes or the bought part's data sheet gives, or else your estimate from the sizes and the
    layout, written with its mark, as in "about 0.15 m (estimate from the layout)". A continuous rotation and the
-   stroke inside a bought device need no range. A part that goes round a small circle without turning (the platform
-   of an orbital shaker) has the type `orbit` and its `radius_mm`. Any other motion that is neither one slide along
+   stroke inside a bought device need no range. A part that goes round a small circle without turning has the type `orbit` and its `radius_mm`. Any other motion that is neither one slide along
    a line nor one turn about an axis (a vibration) has the type `other`: its `note` says what it is and how large.
    Do not write either as a rotation.
    `sequence`: one use of the module, step by step, including who brings and who takes the item.
    `input_state`, `output_state`: the item as it arrives and as it leaves: container, open or closed, upright or
    not, held or standing free, what it contains.
    `requires`: what the geometry of this module must provide, as short sentences that can be checked on a CAD
-   model, each with an id `<module>-R<n>` and the requirements it comes from. For example "holds one 20 mL vial
-   (28 mm diameter) upright with its mouth free from above".
+   model, each with an id `<module>-R<n>` and the requirements it comes from. For example "holds one 96-well plate
+   (128 x 86 mm) flat with its wells free from above".
    `safety`: the points of the request's environment and safety block that this module's design must take up, and
    places that need a second look: a spill path, a pinch point at a moving part, room for a connector or a cable
    that moves, a guard. These are notes for the designer, not proof that the point is solved.
@@ -289,19 +288,19 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
 8. `power_w`: the most the module draws while it works. `cost`: a range in the currency of the budget with its
    basis (a quoted part, a price class, an estimate). An item the budget does not cover is
    `{"excluded": true, "basis": "..."}`.
-9. `items`: the things the system handles and moves: a vial, a tip rack, a plate, a cap. One entry per kind with its
+9. `items`: the things the system handles and moves: a plate, a tip rack, a tube, a lid. One entry per kind with its
    outer shape (`cylinder`: `size_mm` is [diameter, height]; `box`: [width, depth, height]), its mass and, when the
    request comes with a drawing or a STEP file of it, that file in `file`. Take the sizes from the request and its
    files; a size they do not give is your estimate, and `basis` says so. An item is not a module and no module
    draws it: the system stage sets the items on their seats.
-   Everything that is handled apart at any moment is an item of its own: a cap that comes off its vial, a lid, a
-   weighing boat, a tip. An item that stands on another one has a seat there: `seats` of the carrying item, with
-   `at_mm`, the centre of its bottom face seen from the centre of the carrier's bottom face (a cap on a vial:
-   [0, 0, <height of the vial up to where the cap sits>]). Such a seat moves with its item.
+   Everything that is handled apart at any moment is an item of its own: a lid that comes off its plate, a cover, a
+   filter, a tip. An item that stands on another one has a seat there: `seats` of the carrying item, with
+   `at_mm`, the centre of its bottom face seen from the centre of the carrier's bottom face (a lid on a plate:
+   [0, 0, <height of the plate up to where the lid sits>]). Such a seat moves with its item.
    `grip_below_top_mm` (optional): how far below the item's top a gripper holds it, when 15 mm does not suit (an
    item that is poured from is held near its middle, so that the gripper stays clear of its mouth).
-   `seats` (in a module): every place where an item stands or is held in that module: a rack slot, the cup on a
-   balance, the holder of a mixer, the gripper of a capper that holds the cap while the vial is open, and the place
+   `seats` (in a module): every place where an item stands or is held in that module: a rack slot, the nest of an
+   instrument, the holder of a heater, the gripper of a lid lifter that holds the lid while the plate is open, and the place
    where every item waits when a batch starts and where it must be when the batch ends. `x`, `y`, `z` are the centre of the item's bottom face in the frame of
    `space.outline_m`, in metres, `z` above the floor of the space; the item stands upright there. A row or a grid of
    equal seats is one entry with `grid` [along x, along y] and `pitch_mm`; its seats are counted `S02.1`, `S02.2`, ...
@@ -324,28 +323,28 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `batch`: which item is the sample (`item`), how many of it one batch has (`count`), and where every kind of item
    must stand when the batch is over (`ends`: the kind and a seat, the id of a row of seats, or a list of them when it may be any of several). A request that
    ends with the samples back in a store, a rack or an output place says so here; every item that was taken apart
-   (a cap) or used (a weighing tube) ends somewhere too.
+   (a lid) or used (a tip) ends somewhere too.
    `operations`: everything that happens to the items in one batch, in order, each under the workflow step it
    belongs to. The checker follows every item through the whole batch with them, so nothing may be left to be
-   understood: taking a cap off and where it waits, putting it back, every carry between two seats, every pour,
+   understood: taking a lid off and where it waits, putting it back, every carry between two seats, every pour,
    the way back to the store. Three kinds:
    `transfer`: an item goes from the seat `from` to the seat `to`. `by` is who moves it: a robot arm (the module
    with the `asset`), `operator`, or a module that moves the item between two of its own seats with its own
-   mechanism (a capper lifting the cap, a shuttle); then `motions` names the motions of that module that do it, in
+   mechanism (a lid lifter, a shuttle); then `motions` names the motions of that module that do it, in
    order.
    `present`: who carries the item (`by`) takes it from `from`, holds it over the seat `at.seat` with the centre
    of its top `above_mm` above the top of what stands there, turned `tilt_deg` from upright, for `hold_s`, and sets
    it on `to` (often the seat it came from): pouring one container into another, showing a sample to a camera.
    `act`: a module (`module`) works with the motions it names in `motions` while the item (`item`, on the seat
-   `from`) stays where it is: clamping, dispensing into it, shaking it, weighing it. `motions` is empty when
+   `from`) stays where it is: clamping, sealing it, heating it, measuring it. `motions` is empty when
    nothing of the module moves.
    A seat is named by its key (`S01`, `S06.3`), by the id of a row, a grid or a seat on an item that exists several
-   times (`S06`, `S20`: for the n-th sample the n-th one), or by a list of keys, one per sample.
+   times (`S06`, `S15`: for the n-th sample the n-th one), or by a list of keys, one per sample.
    Times are numbers, never words alone. Whenever the request or your method states how long something takes or
-   how long to wait, the operation carries it: `seconds` (how long the operation lasts: "shake for 10 min" is 600)
-   and `wait_s` (a fixed wait before it acts: "after 60 s the camera looks" is 60), with their `basis`. The text may
+   how long to wait, the operation carries it: `seconds` (how long the operation lasts: "heat for 10 min" is 600)
+   and `wait_s` (a fixed wait before it acts: "after 60 s the sensor reads" is 60), with their `basis`. The text may
    say it too; the later stages and the replay read the numbers.
-   `repeats`: whenever operations are done again until something holds ("mix, check, mix again if it is not clear,
+   `repeats`: whenever operations are done again until something holds ("wash, measure, wash again if the reading is too high,
    at most 6 times"), write them once as operations and name the repeat: `operations` (the ones that are done again,
    in order; they follow each other in the list), `until` (the condition in words), `decided_by` (the operation
    whose result decides: a check, a measurement), `max` (the most rounds in all, counting the first), `expect` (the
@@ -372,14 +371,14 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    Keep the lines short: stand the cabinet where its cables to the modules are short and where a person can reach
    it, and do not lead a line through the way of a moving part or of the carrier.
 12. `workflow`: the steps of the request in order, each with the module that does it and `per`: `sample` when the
-   step is done for each sample, `batch` when it is done once for all of them (shaking a whole rack). Steps per
+   step is done for each sample, `batch` when it is done once for all of them (heating a whole tray). Steps per
    sample that follow each other are gone through for the first sample, then for the second, and so on; give two
    such steps different values of `block` (any word) when the first is to be done for every sample before the
    second starts.
 13. `power_plan` (optional): when not everything runs at once, the highest power drawn at one time and why.
     `clearances`: `passing_mm` is how far a moving part (a gripper body, a slide, a head) stays from an item it
     passes and does not hold, and from what stands on that item, with its `basis` and one sentence `why`. Lay out
-    travel heights with it, and count an item with what stands on it (a vial with its cap is as high as both).
+    travel heights with it, and count an item with what stands on it (a plate with its lid is as high as both).
     Without it 2 mm applies. The descriptions carry it, and the later stages check it. `placing_mm` is how far off an
     item may be when something puts it into a place: the error of the arm with its grip, of a mechanism or of a
     person, and of where the place itself was mounted (about a millimetre for made parts), not the repeatability
@@ -402,7 +401,7 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
 16. `functions`, `combinations`, `selection`: how the ways of doing the tasks were found, combined and chosen. They
    are written before any module is designed (steps 2 to 5 of the session), and the tool records when.
    `functions`: what must physically happen to the items for the workflow to run, one each, as a verb and an object
-   with no device in it ("meter 0.1 to 1.5 g of powder", "open the vial", "move a vial between two places"): every
+   with no device in it ("heat the plate to 60 to 90 degrees C", "take the lid off the plate", "move a plate between two places"): every
    task of the workflow, and the supporting functions it cannot run without (rule 2). `requirements` names the
    requirements a function comes from; every `must` requirement of the workflow has one.
    `candidates`: the ways to carry out a function that work on different principles (another physical effect,
@@ -422,12 +421,16 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    and marked: `merges` names the other functions it also does (two steps of the request done as one), `changes`
    says in a sentence what else it changes (a step skipped or moved, another tool or vessel than the one named).
    Such a candidate is not designed unless the person allowed it (`agreed`: their words, quoted word for word from the request or
-   from a reply; the tool looks for them there, and words it does not find allow nothing). "Weigh the powder, then add it to the vial" is not met by dispensing straight into the vial, however well
+   from a reply; the tool looks for them there, and words it does not find allow nothing). "Wash the plate, then dry it" is not met by a step that does both at once, however well
    that works: offer it to the person as an alternative.
    `combinations`: candidates put together, one for every function (`picks`; a candidate that merges another
    function is named for both). Do not list every product of the table: leave out what the screen dropped and form
-   the combinations that really differ. Every candidate that stands is examined in at least one combination, or
-   says in `unused` why it goes with nothing. A combination is examined on five points, with one or more rows of
+   the combinations that really differ. Start from the centre, which takes for every function the candidate that
+   stands with the fewest open points (open rows of `meets`, open values), and form the others by changing one or
+   two picks of it, so that each shows what one other choice gains or costs. The tool records how many combinations
+   the candidates that stand allow, how many you examined and how many picks each changes of the centre. Every
+   candidate that stands is examined in at least one combination, or says in `unused` why it goes with nothing.
+   A combination is examined on five points, with one or more rows of
    `checks` each: `requirements` (the conditions no single function carries: the space, the budget, the power,
    safety, taken together), `order` (the steps in the order the request gives, each done as its `binding` says),
    `handover` (the item leaves one candidate in the state the next one needs: its container, open or closed, held

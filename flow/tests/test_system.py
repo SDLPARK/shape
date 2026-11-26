@@ -1,9 +1,9 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""The system level and the Isaac job of contract v4, without agents and without Isaac Sim: a CAD that goes along with
+"""The system level and the Isaac job, without agents and without Isaac Sim: a CAD that goes along with
 its place, the seats where a CAD was drawn, the table of values a person changes on a finished model, and the plan of
 an Isaac job (waves, followers, items that go with a body). The fixture is a temporary folder.
 
-    python -I flow/tests/test_v4_system.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+    python -I flow/tests/test_system.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import argparse
 import json
 import shutil
@@ -18,7 +18,7 @@ import run as FLOW  # noqa: E402
 import system as SY  # noqa: E402
 
 AF, RI = FLOW.AF, FLOW.RI
-TMP = Path(tempfile.mkdtemp(prefix="cadtwin_v4_system_")).resolve()
+TMP = Path(tempfile.mkdtemp(prefix="cadtwin_system_")).resolve()
 ok = []
 
 
@@ -132,7 +132,12 @@ check("system: a collision piece that reaches into the place of an item on its s
       and 0.9 <= tight[0]["depth_mm"] <= 1.1 and tight[0]["to_mm"] <= 10.0, tight)
 check("system: a piece the item only comes within half a millimetre of does not keep it out",
       SY.seat_room(TMP / "proj", [{"id": "M01", "package": "pkg"}], {"M01": mod}, {"M01": rep}, {"S01": {**spots["S01"], "x": -0.0007}}, kinds, {})[0] == [])
-old = SY.seat_room(TMP / "proj", [{"id": "M01", "package": "pkg"}], {"M01": mod}, {"M01": {"bodies": rep["bodies"]}}, {"S01": {**spots["S01"], "x": -0.0007}}, kinds, {})[0]
+check("system: the body that holds the item at its seat is left out only when it is a body of the seat's own module: a seat that lies on a "
+      "body of another module with the same name is still looked at",
+      SY.seat_room(TMP / "proj", [{"id": "M01", "package": "pkg"}], {"M01": mod}, {"M01": rep}, spots, kinds, {"S01": {"module": "M01", "body": "base", "holds": True}})[0] == []
+      and [x["body"] for x in SY.seat_room(TMP / "proj", [{"id": "M01", "package": "pkg"}], {"M01": mod}, {"M01": rep}, spots, kinds,
+                                           {"S01": {"module": "M02", "body": "base", "holds": True}})[0]] == ["base"])
+old =SY.seat_room(TMP / "proj", [{"id": "M01", "package": "pkg"}], {"M01": mod}, {"M01": {"bodies": rep["bodies"]}}, {"S01": {**spots["S01"], "x": -0.0007}}, kinds, {})[0]
 check("system: a package whose report does not say what its build did at the seats was built by a tool that did not keep them free: the "
       "module is listed with those seats, so that it is built again", [(x["module"], x["unkept"], x["body"]) for x in old] == [("M01", ["S01"], None)], old)
 

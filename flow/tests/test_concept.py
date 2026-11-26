@@ -1,8 +1,8 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""Stage 1 and stage 2 checks of concept v4, without agents: times and repeats of operations, the clearance and the
+"""Stage 1 and stage 2 checks of the concept, without agents: times and repeats of operations, the clearance and the
 item stacks, and the components a robot asset brings along. The fixture is a temporary folder.
 
-    python -I flow/tests/test_v4_concept.py      (from the repository root, no arguments; exit code 0 = all passed)"""
+    python -I flow/tests/test_concept.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import copy
 import importlib.util
@@ -17,7 +17,7 @@ TOOL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOL))
 import run as FLOW  # noqa: E402
 
-TMP = Path(tempfile.mkdtemp(prefix="cadtwin_v4_test_")).resolve()
+TMP = Path(tempfile.mkdtemp(prefix="cadtwin_concept_test_")).resolve()
 ok = []
 
 
@@ -40,7 +40,7 @@ def quiet():
 
 
 CT = FLOW.concept_tool()
-BASE = {"schema": "cadtwin.concept.v3", "requirements": [{"id": "R01", "text": "treat every jar and soak them", "group": "workflow", "level": "must"}],
+BASE = {"schema": "cadtwin.concept.v5", "requirements": [{"id": "R01", "text": "treat every jar and soak them", "group": "workflow", "level": "must"}],
         "modules": [
             {"id": "M01", "name": "station", "kind": "new", "needs_cad": True, "requirements": ["R01"], "purpose": "Treats jars.",
              "principle": "A lift and a clamp.", "components": [{"id": "C01", "name": "plate", "role": "carries the jars", "source": "make"}],
@@ -69,11 +69,10 @@ BASE = {"schema": "cadtwin.concept.v3", "requirements": [{"id": "R01", "text": "
             {"id": "O07", "step": 2, "kind": "act", "module": "M01", "motions": [], "text": "after 60 s a camera looks; if one is not done, again, at most 4 times"}]}
 
 
-def design(change=None, v4=True):
+def design(change=None, timed=True):
     d = copy.deepcopy(BASE)
-    if v4:
+    if timed:
         ops = {o["id"]: o for o in d["operations"]}
-        d["schema"] = "cadtwin.concept.v4"
         ops["O03"].update(seconds=30, basis="estimate")
         ops["O06"].update(seconds=600, basis="source")
         ops["O07"].update(wait_s=60)
@@ -89,11 +88,11 @@ def first(d):
     return d["checks"][0]["status"], d["checks"][0]["reason"]
 
 
-d3 = design(v4=False)
+d3 = design(timed=False)
 r3 = d3["process"]["rows"]
-check("v3 is still read: the same rows as before (one per operation and sample), no loop, no time; the checker adds the default "
+check("a design without times and repeats: one row per operation and sample, no loop, no time; the checker adds the default "
       "clearance, the stated times (none) and the loops (none)",
-      first(d3)[0] == "pass" and d3["schema"] == "cadtwin.concept.v3" and len(r3) == 12
+      first(d3)[0] == "pass" and len(r3) == 12
       and [(r["n"], r["sample"], r["operation"]) for r in r3[:6]] == [(1, 1, "O01"), (2, 1, "O02"), (3, 1, "O03"), (4, 1, "O04"), (5, 1, "O05"), (6, 2, "O01")]
       and all(r["status"] == "pass" for r in r3) and not any(k in r for r in r3 for k in ("loop", "round", "decides", "seconds", "wait_s"))
       and d3["process"]["loops"] == [] and d3["process"]["stopped"] is None and all(e["ok"] for e in d3["process"]["end"])
@@ -103,7 +102,7 @@ check("v3 is still read: the same rows as before (one per operation and sample),
 
 d4 = design()
 r4, lp = d4["process"]["rows"], {x["id"]: x for x in d4["process"]["loops"]}
-check("v4: an operation carries its seconds and its wait into its rows; a repeat is played the rounds the design expects (1 when it names "
+check("an operation carries its seconds and its wait into its rows; a repeat is played the rounds the design expects (1 when it names "
       "none), every row with its loop and round, the row that decides with the outcome, marked as assumed",
       first(d4)[0] == "pass" and len(r4) == 14 and [r["n"] for r in r4] == list(range(1, 15))
       and [(r["operation"], r["sample"], r.get("loop"), r.get("round"), r.get("seconds"), r.get("wait_s")) for r in r4[2:3] + r4[10:]] == [
@@ -173,7 +172,7 @@ check("stage 1: a seat on whose item another item stands at some moment of the b
       "a seat the item only stands on alone does not",
       st["S01.1"]["stack_mm"] == 55.0 and st["S01.1"]["riders"] == [{"item": "I02", "shape": "cylinder", "size_mm": [32, 10], "at_mm": [0, 0, 45]}]
       and st["S02"]["stack_mm"] == 55.0 and "stack_mm" not in st["S03"] and "stack_mm" not in st["S20.1"]
-      and "stack_mm" not in design(lambda d: d["items"][0]["seats"][0].update(filled=False), v4=False)["process"]["seats"]["S01.1"], st["S01.1"])
+      and "stack_mm" not in design(lambda d: d["items"][0]["seats"][0].update(filled=False), timed=False)["process"]["seats"]["S01.1"], st["S01.1"])
 low = design(lambda d: (d["modules"][0].update(size_m=[0.4, 0.3, 0.072]), d["modules"][0]["seats"][2].update(z=0.05)))
 flat = design(lambda d: (d["modules"][0].update(size_m=[0.4, 0.3, 0.072]), d["modules"][0]["seats"][2].update(z=0.05),
                          d["items"][0]["seats"][0].update(at_mm=[0, 0, 40])))
@@ -224,7 +223,6 @@ KNOWN = {"r1": {"name": "Maker Arm 1", "reach_mm": 900, "tools": []}}
 
 def asset(change=None, folder=home):
     d = copy.deepcopy(BASE)
-    d["schema"] = "cadtwin.concept.v4"
     d["modules"][1].update(asset={"robot": "r1", "at": {"x": 0.7, "y": 0.2, "z": 0.0}}, needs_cad=True, components=[
         {"id": "C01", "name": "arm", "source": "existing", "provided_by": {"robot": "r1", "part": "arm"}},
         {"id": "C02", "name": "gripper", "source": "existing", "provided_by": {"robot": "r1", "part": "tool", "tool": "Grip 1"}},

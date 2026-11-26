@@ -6,7 +6,7 @@
  "created": "2026-11-18T04:00:28+09:00",
  "goal": "build",
  "web": true,
- "updated": "2026-11-26T10:14:56+09:00",
+ "updated": "2026-11-26T20:30:56+09:00",
  "code": {
   "commit": "aafd9070bec3d10a092db60466a4dda0f9b8bce5",
   "tool_sha256": "c5d995b411cf49268b3824394e23f9c8ec42d9915db882b4dce55fb454184ccb"
@@ -156,12 +156,12 @@
    "video": null,
    "assets": "system/assets.zip",
    "verification": "system/verification.json",
-   "version": "23b848770910",
+   "version": "b6abe380da02",
    "from": {
     "concept": "4cd2366a6862",
     "cad": "71d4aaa3b769",
     "sim": "4c4426d430dd",
-    "tools": "9fe8f2754372"
+    "tools": "b62855d19d0a"
    },
    "stale": false,
    "scenarios": [],
@@ -170,10 +170,11 @@
     "video": null,
     "report": "system/isaac/report.json",
     "note": "90 ran, 12 skipped, 8 failed",
-    "version": "aba7e490a2f8",
+    "version": "eac05c2b9ef1",
     "from": {
      "system": "c35ad616abe7"
     },
+    "diagnosis": null,
     "stale": true
    },
    "verdict": {
@@ -289,6 +290,7 @@
     },
     "stale": false,
     "gate": null,
+    "revise": null,
     "stopped": null,
     "accepted": {
      "by": "person",
@@ -395,6 +397,7 @@
     },
     "stale": false,
     "gate": null,
+    "revise": null,
     "stopped": null,
     "accepted": {
      "by": "person",
@@ -502,6 +505,7 @@
     },
     "stale": false,
     "gate": null,
+    "revise": null,
     "stopped": null,
     "accepted": {
      "by": "person",
@@ -612,6 +616,7 @@
     },
     "stale": false,
     "gate": null,
+    "revise": null,
     "stopped": null,
     "accepted": {
      "by": "person",
@@ -721,6 +726,7 @@
     },
     "stale": false,
     "gate": null,
+    "revise": null,
     "stopped": null,
     "accepted": {
      "by": "person",
@@ -830,6 +836,7 @@
     },
     "stale": false,
     "gate": null,
+    "revise": null,
     "stopped": null,
     "accepted": {
      "by": "person",

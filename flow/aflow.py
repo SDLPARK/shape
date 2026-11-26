@@ -38,16 +38,8 @@ WEB_ON = ("\nYou can search the web and read pages with your web tools. Use them
 WEB_OFF = ("\nThe web is switched off in this session. Work from the input and `reference/`; what you would have looked up (a "
            "method, a device, a catalogue size) is an estimate or open, and you name only sources that lie in this folder.\n")
 ENDED = "ended by the person: no change asked"
-EXTRA = 3
-OFFER = "{n} more questions are left after the last round of the interview. Go on with an extra round? (y/n)"
-OPENER_X = ("The extra questions are applied. Please open the review page {page}. Is any body grouped wrongly, or does a "
-            "joint move the wrong way or too far now? If it all looks right, say so.")
 OPENER_C = ("Correction round after the simulation check: the person compared the finished asset in Isaac Sim with the "
             "video of the real device.")
-XNOTE = ("\n- This questionnaire was compressed: a question with `covers` stands for the questions it lists. Write its "
-         "answer into each of them in the contract as `rigid_apply` would (their words as evidence, ref = its id), unless "
-         "the person said otherwise. `{dir}/compressed.json` lists questions left out because earlier answers settle "
-         "them: carry those answers into the contract where the person's words make it clear.")
 INVENTORY = ("import json,sys; from cadtwin.rigid.inventory import inventory_step\n"
              "print(json.dumps(inventory_step(sys.argv[1], sys.argv[2])))")
 VIEW = ("import json,sys; from cadtwin.jsonio import read_json, write_json; from cadtwin.rigid.contract import draft_contract\n"
@@ -66,7 +58,18 @@ def session(md: Path) -> dict:
 
 
 def revised_first(md: Path) -> bool:
-    return bool((session(md).get("revision_mode") or {}).get("cad_revision_before_round0"))
+    try:
+        return bool((session(md).get("revision_mode") or {}).get("cad_revision_before_round0"))
+    except (OSError, ValueError):
+        return False
+
+
+def project_video(mdir: Path) -> Path | None:
+    v = mdir.parent.parent / "input" / "video"
+    try:
+        return v if RI.read_json(v / "frames.json").get("frames") else None
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 def state(md: Path) -> str:
@@ -100,9 +103,8 @@ def state(md: Path) -> str:
         return "open2"
     if not (r2 / "DONE").exists():
         return "chat2"
-    st = extra_state(md, cur) if extra_on(md) else "build"
-    c = correction_open(md) if st == "build" else None
-    return f"chat{c}" if c else st
+    c = correction_open(md)
+    return f"chat{c}" if c else "build"
 
 
 def corrections(md: Path) -> list[str]:
@@ -188,7 +190,7 @@ def start_measure(md: Path, table_path: Path, log) -> str:
     rd, contract = md / f"round{m}", md / "work" / "contract.json"
     inv, note = RI.build_inventory(md, contract)
     old = md / f"result_before_{m}"
-    env = dict(RI.clean_env(), PYTHONPATH=str(RI.CODE_M / "src"))
+    env = dict(RI.clean_env(), PYTHONPATH=str(RI.CODE / "src"))
     change = bool(table.get("change"))
     asked = _mcp(MCP_QUESTIONS, [inv, contract, rd, ",".join(("=" if change else "") + r for r in table.get("reopen") or [])], env)
     if asked.get("status") == "error" or "files" not in asked:
@@ -225,7 +227,7 @@ def start_measure(md: Path, table_path: Path, log) -> str:
             RI.write_json(rd / f"{part}.json", data)
     RI.move_aside(md / "result", old)
     rec = {"round": m, "time": RI.now(), "table": str(table_path), "table_sha256": RI.sha256(table_path),
-           "source": table.get("source"), "code": str(RI.CODE_M), "inventory": str(inv), "result_before": old.name,
+           "source": table.get("source"), "code": str(RI.CODE), "inventory": str(inv), "result_before": old.name,
            "not_placed": [{k: e.get(k) for k in ("rule", "joints", "bodies")} for e in lost], "left_out": refused}
     RI.write_json(md / "logs" / f"measure_{m}.json", rec)
     applied = _mcp(MCP_APPLY, [inv, contract, rd], env)
@@ -240,85 +242,22 @@ def start_measure(md: Path, table_path: Path, log) -> str:
     return m
 
 
-def extra_on(md: Path) -> bool:
-    return RI.module_facts(md.parent).get("extra_rounds") is not False
-
-
-def deferred_n(md: Path, t: str) -> int:
-    f = md / f"round{t}" / "deferred.json"
-    return len(RI.read_json(f).get("deferred") or []) if f.exists() else 0
-
-
-def decision(md: Path, x: str) -> dict | None:
-    f = md / "logs" / f"extra_round{x}.json"
-    return RI.read_json(f) if f.exists() else None
-
-
-def done_mark(t: str) -> str:
-    return f"work/ROUND{t.upper()}_DONE" if t.startswith("x") else "work/ROUND1_DONE"
-
-
-def extra_state(md: Path, last: str) -> str:
-    L = md / "logs"
-    for k in range(1, EXTRA + 1):
-        x, c = f"x{k}", f"x{k}_check"
-        if not deferred_n(md, last):
-            break
-        if not (L / f"compress_{x}_run.json").exists():
-            return f"compress{x}"
-        if not (md / f"round{x}" / "READY").exists():
-            return f"failedcompress{x}"
-        d = decision(md, x)
-        if d is None:
-            return f"offer{x}"
-        if d.get("answer") != "yes":
-            break
-        if not (L / f"apply_round{x}_run.json").exists():
-            return f"answer{x}"
-        if not (md / done_mark(x)).exists():
-            return f"failedapply{x}"
-        if not (md / f"round{c}" / "READY").exists():
-            return f"open{c}"
-        if not (md / f"round{c}" / "DONE").exists():
-            return f"chat{c}"
-        last = x
-    return "build"
-
-
-def xrounds(md: Path) -> list[str]:
-    return [f"x{k}" for k in range(1, EXTRA + 1) if (md / "logs" / f"compress_x{k}_run.json").exists()]
-
-
-def last_shown(md: Path) -> str:
-    shown = [x for x in xrounds(md) if (decision(md, x) or {}).get("answer") == "yes"]
-    return shown[-1] if shown else RI.ready_dirs(md)[-1]
-
-
-def xrecord(md: Path) -> list[dict]:
-    keys = ("remaining", "count", "asked", "answer", "via", "answered_by")
-    return [{"round": x, **{k: (decision(md, x) or {}).get(k) for k in keys}} for x in xrounds(md)]
-
-
 def after(t: str) -> list[str]:
     return list(QUESTIONNAIRES[QUESTIONNAIRES.index(t) + 1:]) if t in QUESTIONNAIRES else []
 
 
 def is_chat(st: str) -> bool:
-    return st in ("chat0", "chat2") or st.startswith(("chatx", "chatc"))
+    return st in ("chat0", "chat2") or st.startswith("chatc")
 
 
 TEXT = {"old": "prepared with another version of the flow (start again with --restart)",
         "chat0": "round 0 CAD ready: ask for changes or go on (--proceed)", "prep1": "round 1 not prepared yet",
         "failedprep1": "round 1 preparation failed (--retry)", "open2": "round 2 page not built yet",
         "chat2": "round 2 (optional): ask for fixes or go on (--proceed)"}
-TEXT_X = {"failedcompress": "compressing the questions for extra round {} failed (--retry)",
-          "compress": "the questions left for extra round {} not compressed yet",
-          "offer": "waiting for yes or no to extra round {} (--extra-round)", "open": "page of live check {} not built yet",
-          "chat": "waiting for live check {}"}
 
 
 def mcp(md: Path, code: str, *args) -> dict:
-    env = dict(RI.clean_env(), PYTHONPATH=str(RI.code_for(md) / "src"))
+    env = dict(RI.clean_env(), PYTHONPATH=str(RI.CODE / "src"))
     p = subprocess.run([str(RI.PY), "-c", code, *map(str, args)], env=env, capture_output=True, text=True,
                        encoding="utf-8", errors="replace")
     try:
@@ -458,12 +397,16 @@ def cad_words(md: Path, tag: str) -> dict:
                               "step asks for it."}
 
 
-def kit():
+def load_module(name: str, file: Path):
     import importlib.util
-    spec = importlib.util.spec_from_file_location("cadkit", CADKIT)
+    spec = importlib.util.spec_from_file_location(name, file)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def kit():
+    return load_module("cadkit", CADKIT)
 
 
 def parts_of(md: Path, step: Path, out: Path) -> dict | None:
@@ -735,28 +678,32 @@ def first(mdir: Path, md: Path, model: str, log, photo: dict | None) -> None:
             RI.write_json(md / "tools" / SEATS, seats_drawn(md))
         if concept_facts(mdir):
             RI.write_json(md / "tools" / CONCEPT, concept_facts(mdir))
-    pics = RI.pictures(mdir)
-    if pics and not photo:
+    pics, video = RI.pictures(mdir), None if create else project_video(mdir)
+    if (pics or video) and not photo:
         raise SystemExit("The photo question of this run was not answered (--photo-revise).")
     use = pics if photo and photo["answer"] == "yes" else []
+    video = video if photo and photo["answer"] == "yes" else None
     if text:
         use = []
         (md / "input").mkdir(exist_ok=True)
         shutil.copy2(text, md / "input" / text.name)
-    if use or create:
+    if use or video or create:
         (md / "round0").mkdir(exist_ok=True)
     ref = reference(mdir, md) + robot_files(mdir, md) if create else []
     if use:
         (md / "picture").mkdir(exist_ok=True)
         for q in use:
             shutil.copy2(q, md / "picture" / q.name)
+    if video:
+        shutil.copytree(video, md / "video", dirs_exist_ok=True)
     RI.write_json(md / "logs" / "session.json", {
-        "session_id": None, "module": mdir.name, "model": RI.MODEL_ID_OVERRIDE.get(model, RI.MODELS[model]),
+        "session_id": None, "module": mdir.name, "model": RI.MODELS[model],
         "harness": RI.HARNESS[model], "step": str(step or mdir / "cad" / link.name), "step_sha256": RI.sha256(step) if step else None,
         "created": RI.now(),
         "flow": FLOW, "tool_sha256": RI.tool_hashes(),
         "revision_mode": {"pictures": [{"name": q.name, "sha256": RI.sha256(q)} for q in pics], "photo_question": photo,
-                          "cad_revision_before_round0": bool(use or create), "cad": "python" if use or create else None,
+                          "cad_revision_before_round0": bool(use or video or create), "cad": "python" if use or video or create else None,
+                          "video": bool(video),
                           "create_from": create and create["kind"],
                           "input_text": {"name": text.name, "sha256": RI.sha256(text)} if text else None,
                           "revised_name": f"{link.stem}_revised.step", "question_cap": CAP, "reference": ref}})
@@ -765,8 +712,9 @@ def first(mdir: Path, md: Path, model: str, log, photo: dict | None) -> None:
             + (f"{len(use)} photos" if use else f"the text {text.name}") + ", written as Python code")
     else:
         log(f"First run: {mdir.name} / {model}. STEP {step.name} · "
-            + (f"{len(use)} photos: the CAD is revised first (round 0)" if use else "no CAD revision: round 1 first"))
-    if not (use or create):
+            + (" and ".join([*([f"{len(use)} photos"] if use else []), *(["the video of the set-up"] if video else [])])
+               + ": the CAD is revised first (round 0)" if use or video else "no CAD revision: round 1 first"))
+    if not (use or video or create):
         return
     RI.wait_free(log)
     if create:
@@ -779,18 +727,23 @@ def first(mdir: Path, md: Path, model: str, log, photo: dict | None) -> None:
                        "{WEB}": WEB_ON if RI.web_on(md, "round0") else WEB_OFF, **cad_words(md, "round0")})
     else:
         prompt = fill("round0.md", {"{STEP_NAME}": step.name, "{REVISED_NAME}": RI.revised_path(md).name,
-                                    "{PICTURES}": RI.picture_note(md, RI.HARNESS[model]), **cad_words(md, "round0")})
+                                    "{EVIDENCE}": " and ".join([*([PHOTOS_GIVEN.replace("{PICTURES}", RI.picture_note(md, RI.HARNESS[model]))] if use else []),
+                                                               *([VIDEO_GIVEN] if video else [])]), **cad_words(md, "round0")})
     run(md, mdir, model, 0, prompt, "round0", log)
     ready0(mdir, md, model, log, "round0")
 
 
+PHOTOS_GIVEN = "photos of the real device in the folder `picture/` ({PICTURES})"
+VIDEO_GIVEN = ("frames of a video of the whole set-up at work, of which this device is one part, in the folder `video/` (`video/frames.json` "
+               "gives the second of each frame; read the contact sheets `video/sheet_01.jpg` ... first, then single frames in `video/frames/` "
+               "where you need detail; what the steps below say of the photos holds for these frames too)")
 MORE0 = ("Your session reached a limit or was stopped before the work was finished. What you made is still in the working "
          "directory. Go on from where you stopped, finish the steps of your "
          "instructions and write `round0/READY` last.")
 
 
 def limit_text(lim: str) -> str:
-    return {"time": f"stopped at its time limit ({RI.LIMITS['timeout_min']} min)", "turns": "stopped at its turn limit", "cost": "stopped at its cost limit",
+    return {"turns": "stopped at its turn limit", "cost": "stopped at its cost limit",
             "usage": "stopped at the usage limit of the plan", "stop": "was cut off (stopped by hand, or its process was lost)"}[lim]
 
 
@@ -802,7 +755,7 @@ def at_limit(md: Path) -> str | None:
     res = r.get("result") or {}
     sub = res.get("subtype")
     cut = bool(r.get("interrupted") or r.get("exit")) and not res.get("num_turns") and sub in (None, "success")
-    lim = ("time" if r.get("timed_out") else "turns" if sub == "error_max_turns" else "cost" if sub == "error_max_budget_usd"
+    lim = ("turns" if sub == "error_max_turns" else "cost" if sub == "error_max_budget_usd"
            else "usage" if r.get("usage_limit") else "stop" if cut else None)
     return lim if session(md).get("session_id") else None
 
@@ -905,7 +858,7 @@ def junction(link: Path, target: Path) -> None:
 
 
 def guidelines(md: Path) -> None:
-    (md / "guidelines.md").write_bytes(RI.guidelines_text(RI.code_for(md)).encode("utf-8"))
+    (md / "guidelines.md").write_bytes(RI.guidelines_text(RI.CODE).encode("utf-8"))
 
 
 DIGEST = "documents.json"
@@ -1238,7 +1191,7 @@ def reset_sim(md: Path, why: str, log) -> None:
         if d.is_dir() and d.name != "round0":
             shutil.move(str(d), str(old / d.name))
     for f in list((md / "logs").glob("*")):
-        if f.is_file() and f.name.startswith(("prep1", "apply_round", "open2", "chat2", "compress", "measure_", "correct_", "build_result", "demoted")):
+        if f.is_file() and f.name.startswith(("prep1", "apply_round", "open2", "chat2", "measure_", "correct_", "build_result", "demoted")):
             shutil.move(str(f), str(old / "logs" / f.name))
     log(f"Stage 3 starts over on the CAD as it is now; what it had made is kept in {old.relative_to(md)}.")
 
@@ -1352,7 +1305,7 @@ def cad_review(md: Path, out: Path) -> list[str]:
                 moved.append(key)
         try:
             t = RI.read_json(md / "work" / "trace.json") if moved else None
-            if isinstance(t, dict) and t.get("schema") != "cadtwin.trace.v1" and "criteria" in found:
+            if isinstance(t, dict) and "criteria" in found:
                 found["criteria"], found["detail_scope"] = check_cad_module().review(found, t)
         except (OSError, ValueError, AttributeError):
             pass
@@ -1361,11 +1314,7 @@ def cad_review(md: Path, out: Path) -> list[str]:
 
 
 def check_cad_module():
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("check_cad", CHECK_CAD)
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
+    return load_module("check_cad", CHECK_CAD)
 
 
 def problem_keys() -> dict:
@@ -1466,7 +1415,7 @@ def part_meshes(md: Path, R) -> None:
         return
     try:
         subprocess.run([str(RI.PY), str(Path(__file__).resolve().parent / "part_mesh.py"), str(step), json.dumps(R), str(out)],
-                       env=dict(RI.clean_env(), PYTHONPATH=str(RI.code_for(md) / "src")), capture_output=True, timeout=300,
+                       env=dict(RI.clean_env(), PYTHONPATH=str(RI.CODE / "src")), capture_output=True, timeout=300,
                        stdin=subprocess.DEVNULL)
     except (subprocess.TimeoutExpired, OSError):
         out.unlink(missing_ok=True)
@@ -1490,7 +1439,7 @@ def trace_finish(md: Path) -> None:
     boxes: dict[str, list] = {}
     for o in inv.get("occurrences") or []:
         b = o.get("bbox_world_m")
-        lo, hi = (b.get("min"), b.get("max")) if isinstance(b, dict) else (b[:3], b[3:]) if isinstance(b, list) and len(b) == 6 else (None, None)
+        lo, hi = (b.get("min"), b.get("max")) if isinstance(b, dict) else (None, None)
         if lo is None or hi is None:
             continue
         corners = [[sum(R[i][k] * (lo[k] if (n >> k) & 1 == 0 else hi[k]) for k in range(3)) for i in range(3)] for n in range(8)]
@@ -1830,7 +1779,7 @@ def is_static(mdir: Path, md: Path) -> bool:
     return bool(f.get("static")) and not f.get("seats") and not moves
 
 
-def static1(mdir: Path, md: Path, log) -> None:
+def static1(md: Path, log) -> None:
     inventories(md, log)
     try:
         up = RI.read_json(md / "work" / "cad_revisions.json").get("up_axis") or ""
@@ -1890,9 +1839,7 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
              "That was the person's last reply: end the interview now.",
              "{FIXES_LEFT}": f"You can make {FIXES - fixes} more fixes." if fixes < FIXES else
              "No fix is left: do not change the model; say what is still wrong in your summary.", **cad_words(md, tag)}
-    extra, corr = r.startswith("x"), r.startswith("c")
-    if extra:
-        words |= {"{K}": r[1:r.index("_")], "{QDIR}": f"round{r.split('_')[0]}", "{DIR}": f"round{r}"}
+    corr = r.startswith("c")
     words["{R}"] = r
     if items or r == "0":
         tools_now(md)
@@ -1905,7 +1852,7 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
     before, code0 = cad_key(md), code_key(md)
     RI.wait_free(log)
     run(md, mdir, model, (60 if corr else 10) + people,
-        fill("fix0.md" if items else "chat_extra.md" if extra else "chat_correct.md" if corr else f"chat{r}.md", words), tag, log)
+        fill("fix0.md" if items else "chat_correct.md" if corr else f"chat{r}.md", words), tag, log)
     if (md / "logs" / "CONTAMINATED.json").exists():
         return
     code = cad_built(md, tag, log) if RI.cad_edit(md, tag) and (cad_key(md)[0] != before[0] or code_key(md) != code0) else None
@@ -2042,8 +1989,6 @@ def chat(mdir: Path, md: Path, model: str, r: str, log, interactive: bool, lock,
             chat_log(md, r, "person", reply.strip(), f"chat{r}")
         elif r in OPTIONAL:
             (rd / "DONE").write_text(ENDED, encoding="utf-8")
-    if r != "0" and not (md / "work" / "FINAL").exists():
-        (md / "work" / "FINAL").write_text("written by the tool at the end of round 2", encoding="utf-8")
     rows = chat_rows(md, r)
     (rd / "chat.txt").write_text("\n\n".join(f"{x['who'].upper()}: {x['text']}" for x in rows), encoding="utf-8")
     while interactive and not (memo or "").strip():
@@ -2132,11 +2077,11 @@ def apply_by_tool(md: Path, t: str, tag: str, log) -> bool:
         return False
     why = next((f"{q.get('id')}: {w}" for q in asked if (w := needs_session(q))), None) or (
         "questions wait to be shown" if left else "checks of the review page failed" if failed else
-        "the contract has splits" if doc.get("splits") else "an extra round" if t not in QUESTIONNAIRES else None)
+        "the contract has splits" if doc.get("splits") else None)
     if why:
         log(f"The answers of round {t} go to a session ({why}).", show=False)
         return False
-    t0, env = time.time(), dict(RI.clean_env(), PYTHONPATH=str(RI.code_for(md) / "src"), CADTWIN_REVIEW="1")
+    t0, env = time.time(), dict(RI.clean_env(), PYTHONPATH=str(RI.CODE / "src"), CADTWIN_REVIEW="1")
     trial = W / f"apply_trial_{t}"
     shutil.rmtree(trial, ignore_errors=True)
     (trial / "round").mkdir(parents=True)
@@ -2154,7 +2099,7 @@ def apply_by_tool(md: Path, t: str, tag: str, log) -> bool:
             show=False)
         return False
     got = _mcp(MCP_APPLY, [inv, W / "contract.json", rd], env)
-    (md / done_mark(t)).write_text("", encoding="utf-8")
+    (W / "ROUND1_DONE").write_text("", encoding="utf-8")
     RI.write_json(L / f"{tag}_run.json", {"tag": tag, "tool": True, "session_id": None, "problems": [], "wall_sec": round(time.time() - t0, 1),
                                          "result": {"round_cost_usd": 0.0}, "time": RI.now(),
                                          "applied": {k: got.get(k) for k in ("applied", "unknown", "kept", "skipped", "rejected", "conflict")}})
@@ -2167,8 +2112,8 @@ def apply(mdir: Path, md: Path, model: str, t: str, note: str | None, log, retry
     rd, L = md / f"round{t}", md / "logs"
     RI.check_pause()
     RI.receive_answers(md, t, note, model, retry, by)
-    extra, mark = t.startswith("x"), done_mark(t)
-    sub = None if extra else RI.next_sub(t)
+    mark = "work/ROUND1_DONE"
+    sub = RI.next_sub(t)
     tag = f"apply_round{t}"
     tool = RI.cad_edit(md, tag)
     rev = (f", or a revision of the CAD: make it in `work/cad/build.py` (with `tools/cadkit.py`{cad_words(md, tag)['{CAD_BASE}']}) and run that "
@@ -2176,8 +2121,7 @@ def apply(mdir: Path, md: Path, model: str, t: str, note: str | None, log, retry
            f"`revised_log.txt` and a change to {CHANGES}, move `work/inventory/` to "
            f"`work/inventory_before_round{t}/`, make the inventory of the revised CAD into `work/inventory/` and bring the "
            "contract over (same names, confirmed values and interview record)") if tool else ""
-    end = ("make sure `work/contract.json` is the contract the person checks "
-           + ("next on the review page" if extra else "in round 2") + " and its last version is recorded "
+    end = ("make sure `work/contract.json` is the contract the person checks in round 2 and its last version is recorded "
            f"with `rigid_contract`, and write the empty file `{mark}` last. Do not build the package.")
     dfile = rd / "deferred.json"
     left = (RI.read_json(dfile).get("deferred") or []) if dfile.exists() else []
@@ -2187,7 +2131,7 @@ def apply(mdir: Path, md: Path, model: str, t: str, note: str | None, log, retry
             f"so a sub-round follows. First make any change the answers call for {change}. Then write the sub-round "
             f"interview with `rigid_questions`, `interview_dir` = `round{sub}`, without `follow_up_path`: the MCP asks its "
             f"own open questions again. Add your own questions from `round{t}/deferred.json` that are still open, with the "
-            "same words, and your own new questions only about what you changed") if sub and nkin and not extra else \
+            "same words, and your own new questions only about what you changed") if sub and nkin else \
         (f"3. If the answers call for a change the person should confirm {change}, make it, then write the sub-round "
          f"interview with `rigid_questions`, `interview_dir` = `round{sub}`, without `follow_up_path`. Your own questions "
          "only about what you changed")
@@ -2195,7 +2139,6 @@ def apply(mdir: Path, md: Path, model: str, t: str, note: str | None, log, retry
              f"each, answerable on the review page, with `targets`; write nothing else into `round{sub}/`. If the two files hold at least one question, write "
              f"the empty file `round{sub}/READY` last and stop (sub-round {sub[-1]} of at most 2).\n"
              f"4. Otherwise round 1 ends: {end}\n") if sub else \
-        f"3. An extra round has no sub-round; values still open stay pending. It ends: {end}\n" if extra else \
         f"3. No sub-round is left; values still open stay pending. Round 1 ends: {end}\n"
     try:
         failed = RI.read_json(L / f"build_review_{t}.json").get("checks_failed") or []
@@ -2212,8 +2155,7 @@ def apply(mdir: Path, md: Path, model: str, t: str, note: str | None, log, retry
                           "own (type `orbit` for an orbit) with evidence of kind `document` whose `ref` is the motion's name; the tool "
                           "then writes the coupling itself." if failed else ""),
              "{DEFERRED_NOTE}": (f"\n- `round{t}/deferred.json` lists {n} questions not shown yet (at most {RI.question_cap(md) or CAP} per "
-                                 "interview); the MCP asks its own again in the next interview." if n else "")
-             + (XNOTE.format(dir=f"round{t}") if extra else ""),
+                                 "interview); the MCP asks its own again in the next interview." if n else ""),
              **cad_words(md, tag)}
     before = RI.sha256(RI.base_step(md))
     if not apply_by_tool(md, t, tag, log):
@@ -2254,98 +2196,16 @@ def apply(mdir: Path, md: Path, model: str, t: str, note: str | None, log, retry
         propose(md, nxt)
         log(f"\nSub-round {nxt} is ready ({cap['asked']} questions).\n  Review page: {shown}")
     elif (md / mark).exists():
-        log(f"Extra round {t[1:]} is applied; the model is checked live on the review page again." if extra else
-            "Round 1 is done; round 2 checks the model live on the review page.")
+        log("Round 1 is done; round 2 checks the model live on the review page.")
     else:
         log(f"The session after round {t} did not finish (no new interview or {Path(mark).name}). To try again: --retry")
 
 
-def open2(md: Path, log, r: str = "2") -> None:
-    (md / f"round{r}").mkdir(exist_ok=True)
-    shown = page(md, md / "work" / "contract.json", r, log)
-    chat_log(md, r, "agent", (OPENER if r == "2" else OPENER_X).format(page=shown or "(not built)"), "opener")
-    (md / f"round{r}" / "READY").write_text("", encoding="utf-8")
-
-
-def previous(md: Path, x: str) -> str:
-    k = int(x[1:])
-    return f"x{k - 1}" if k > 1 else [t for t in QUESTIONNAIRES if (md / f"round{t}" / "READY").exists()][-1]
-
-
-def remaining(md: Path, t: str) -> list[dict]:
-    want = {(d.get("part"), d.get("id")) for d in RI.read_json(md / f"round{t}" / "deferred.json").get("deferred") or []}
-    full = md / "logs" / f"questions_full_round{t}"
-    return [q for p in RI.PARTS for q in RI.read_json(full / f"{p}.json").get("questions") or [] if (p, q.get("id")) in want]
-
-
-def compress(mdir: Path, md: Path, model: str, x: str, log) -> None:
-    rd, W, last = md / f"round{x}", md / "work", previous(md, x)
-    if rd.exists():
-        RI.set_aside(md, [x], "unfinished")
-    inventories(md, log)
-    rem = remaining(md, last)
-    RI.write_json(W / f"remaining_{x}.json", {"time": RI.now(), "from": f"round{last}", "questions": rem})
-    words = {"{K}": x[1:], "{DIR}": f"round{x}", "{N}": str(len(rem)), "{LAST}": f"round{last}", "{CAP}": str(CAP),
-             "{REMAINING}": f"work/remaining_{x}.json", "{BASE}": RI.base_step(md).name}
-    before = RI.sha256(W / "contract.json")
-    RI.wait_free(log)
-    run(md, mdir, model, 30 + int(x[1:]), fill("compress.md", words), f"compress_{x}", log)
-    if (md / "logs" / "CONTAMINATED.json").exists():
-        return
-    if not (rd / "READY").exists():
-        log(f"The questions for extra round {x[1:]} were not compressed (no READY). To try again: --retry")
-        return
-    try:
-        heads = {RI.read_json(rd / f"{p}.json").get("contract_sha256") for p in RI.PARTS}
-    except (OSError, ValueError):
-        heads = set()
-    sha = RI.sha256(W / "contract.json")
-    why = ("work/contract.json was changed" if sha != before else
-           "its questionnaire is not one rigid_questions call on work/contract.json" if heads != {sha} else None)
-    if why:
-        (rd / "READY").rename(rd / f"READY_rejected_{stamp()}")
-        log(f"Extra round {x[1:]} is not accepted: {why} (--retry).")
-        return
-    cap = RI.cap_round(md, x, RI.carry_skips(md, x))
-    log(f"The {len(rem)} questions never asked are compressed to {cap['written']} (round{x}\\compressed.json).")
-
-
-def offer(mdir: Path, md: Path, a, x: str, log, interactive: bool, lock) -> bool:
-    RI.ensure_cap(md, x)
-    cap = RI.read_json(md / "logs" / f"questions_cap_round{x}.json")
-    n, line = cap["written"], OFFER.format(n=cap["written"])
-    rec = {"round": x, "question": line, "count": n, "asked": cap["asked"],
-           "remaining": len(RI.read_json(md / "work" / f"remaining_{x}.json").get("questions") or [])}
-    if not n:
-        RI.write_json(md / "logs" / f"extra_round{x}.json", rec | {"answer": "none", "via": "tool", "time": RI.now()})
-        log(f"No question is left after the compression ({rec['remaining']} before): no extra round.")
-        return True
-    log(line)
-    ans, via = a.extra_round, "option"
-    if ans is None and interactive:
-        via = "terminal"
-        lock.release()
-        while ans is None:
-            r = RI.ASK.ask_line("> ")
-            if r is None:
-                return False
-            r = r.strip().lower()
-            ans = "yes" if r in RI.ASK.YES else "no" if r in RI.ASK.NO else None
-            if ans is None:
-                print("  y or n")
-        lock.take(wait=True)
-    if ans is None:
-        print(f"Answer in a terminal ({RI.again(mdir, a.model)}) or add --extra-round yes|no.")
-        return False
-    a.extra_round = None
-    RI.write_json(md / "logs" / f"extra_round{x}.json", rec | {
-        "answer": ans, "via": via, "answered_by": RI.ON_BEHALF if a.answered_by == "claude" else "user", "time": RI.now()})
-    log(f"Extra round {x[1:]}: {ans} ({via}).", show=via == "option")
-    if ans == "yes":
-        shown = page(md, md / "work" / "contract.json", x, log, interview=x)
-        more = f"; {len(cap['deferred'])} more can follow in the next extra round" if cap["deferred"] else ""
-        log(f"\nExtra round {x[1:]}: the questionnaire is ready ({cap['asked']} questions{more}).\n  Review page: {shown}")
-    return True
+def open2(md: Path, log) -> None:
+    (md / "round2").mkdir(exist_ok=True)
+    shown = page(md, md / "work" / "contract.json", "2", log)
+    chat_log(md, "2", "agent", OPENER.format(page=shown or "(not built)"), "opener")
+    (md / "round2" / "READY").write_text("", encoding="utf-8")
 
 
 def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | None) -> int:
@@ -2393,7 +2253,7 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
             return 0
         if st == "new":
             first(mdir, md, a.model, log, photo)
-        elif st in ("failed0", "failedprep1") or st.startswith(("failedapply", "failedcompress")):
+        elif st in ("failed0", "failedprep1") or st.startswith("failedapply"):
             if not retry:
                 print(f"{st}: see logs; add --retry to try again.")
                 return 1
@@ -2409,9 +2269,6 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
                 RI.rename_logs(md, "prep1")
                 RI.set_aside(md, list(QUESTIONNAIRES), "unfinished")
                 prep1(mdir, md, a.model, log)
-            elif st.startswith("failedcompress"):
-                RI.rename_logs(md, f"compress_{st[14:]}")
-                compress(mdir, md, a.model, st[14:], log)
             else:
                 t = st[11:]
                 RI.rename_logs(md, f"apply_round{t}")
@@ -2424,14 +2281,9 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
             a.proceed = False
             if not done:
                 return 0
-        elif st.startswith("compressx"):
-            compress(mdir, md, a.model, st[8:], log)
-        elif st.startswith("offerx"):
-            if not offer(mdir, md, a, st[5:], log, interactive and not a.prepare, lock):
-                return 0
         elif st == "prep1":
             if is_static(mdir, md):
-                static1(mdir, md, log)
+                static1(md, log)
             else:
                 prep1(mdir, md, a.model, log)
         elif st.startswith("answer"):
@@ -2459,8 +2311,8 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
                 return 0
             apply(mdir, md, a.model, t, a.note, log, by=getattr(a, "by", None))
             a.note, a.submit = None, False
-        elif st == "open2" or st.startswith("openx"):
-            open2(md, log, st[4:])
+        elif st == "open2":
+            open2(md, log)
         elif st == "build":
             if RI.final_build(md, log):
                 log(f"\nDone. Result: {md / 'result'}")
