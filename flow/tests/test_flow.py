@@ -1401,26 +1401,37 @@ rc_all = flow(again4, "cad", "--restart")[0]
 left4 = (AF.state(ga4), len(SEEN4) - n4, len(list(old4.iterdir())) if old4.exists() else 0)
 rc_one = flow(again4, "cad", "M01", "--restart")[0]
 went4 = (AF.state(ga4), [t for t, _ in SEEN4[n4:]], len(list(old4.iterdir())) if old4.exists() else 0)
-ASKS4 = {"schema": FLOW.REQ.SCHEMA, "requests": [
-    {"key": "M02:Q01", "from": "M02", "of": "M01", "connection": "W03", "what": "a second outlet for the rinse line", "why": "the rinse valve is new",
-     "status": "open", "now": {"concept": False, "of": False, "from": False}, "answer": None},
-    {"key": "M02:Q02", "from": "M02", "of": "M01", "connection": None, "what": "a drain port under the tray", "why": None,
-     "status": "open", "now": {"concept": True, "of": False, "from": True}, "answer": "W07"}]}
-RI.write_json(again4 / FLOW.REQ.FILE, ASKS4)
+real_asked = FLOW.asked_now
+FLOW.asked_now = lambda p, stage, module=None: f"WAITING HERE: {stage} {module}"
 flow(again4, "cad", "M01", "--reply", "draw what the other module asks")
 told_cad = SEEN4[-1]
-RI.write_json(again4 / FLOW.REQ.FILE, ASKS4)
 flow(again4, "concept", "--reply", "take up the request of M02")
 told_concept = SEEN4[-1]
+FLOW.asked_now = real_asked
 said4 = [json.loads(x)["text"] for x in (again4 / "concept" / "logs" / "replies.jsonl").read_text(encoding="utf-8").splitlines()]
-check("a reply of the person reaches the agent with the requests between modules that wait there, in full: the concept gets those whose connection is as it was, "
-      "a module those the concept answered and it has not followed; the record of the person's words holds the person's words only",
-      told_cad[0] == "chat0_1" and "draw what the other module asks" in told_cad[1]
-      and "- M02:Q02: M02 asks of M01, no connection named (the concept answered it with connection W07): a drain port under the tray" in told_cad[1]
-      and "M02:Q01" not in told_cad[1] and not (ga4 / "work" / AF.ASKED).exists()
-      and told_concept[0].startswith("reply_") and "take up the request of M02" in told_concept[1]
-      and "- M02:Q01: M02 asks of M01, connection W03: a second outlet for the rinse line Why: the rinse valve is new" in told_concept[1]
-      and "M02:Q02" not in told_concept[1] and said4[-1] == "take up the request of M02", (told_cad[1][-700:], told_concept[1][-700:]))
+check("a reply of the person reaches the agent together with the requests between modules that wait there: after the person's words, for that session only; "
+      "the record of the person's words holds the person's words only",
+      told_cad[0] == "chat0_1" and "draw what the other module asks" in told_cad[1] and told_cad[1].rstrip().endswith("WAITING HERE: cad M01")
+      and not (ga4 / "work" / AF.ASKED).exists() and told_concept[0].startswith("reply_") and "take up the request of M02" in told_concept[1]
+      and told_concept[1].rstrip().endswith("WAITING HERE: concept None") and said4[-1] == "take up the request of M02", (told_cad[1][-300:], told_concept[1][-300:]))
+rq4 = TMP / "asks"
+W4 = {"id": "W03", "kind": "water", "from": {"module": "M01", "port": "outlet"}, "to": {"module": "M02", "port": "rinse valve"}}
+RI.write_json(rq4 / "project.json", {"schema": "cadtwin.project.v3", "model": "gpt"})
+RI.write_json(rq4 / "concept" / "design.json", {"connections": [W4]})
+for i4, t4 in (("M01", {"routes": [{"connection": "W03"}]}),
+               ("M02", {"routes": [{"connection": "W03"}], "requests": [{"id": "Q01", "of": "M01", "connection": "W03", "what": "a second outlet for the rinse line",
+                                                                         "why": "the rinse valve is new"}]})):
+    RI.write_json(rq4 / "modules" / f"{i4}_x" / "gpt" / "work" / "trace.json", t4)
+    RI.write_json(rq4 / "modules" / f"{i4}_x" / "gpt" / "logs" / "session.json", {"step": f"{i4}.step"})
+    (rq4 / "modules" / f"{i4}_x" / "gpt" / f"{i4}_revised.step").write_text(i4, encoding="utf-8")
+first4, none4 = FLOW.asked_now(rq4, "concept"), FLOW.asked_now(rq4, "cad", "M01")
+RI.write_json(rq4 / "concept" / "design.json", {"connections": [{**W4, "from": {"module": "M01", "port": "outlet 2"}}]})
+second4, then4, own4 = FLOW.asked_now(rq4, "concept"), FLOW.asked_now(rq4, "cad", "M01"), FLOW.asked_now(rq4, "cad", "M02")
+check("the concept is told a request in full while its connection is as it was; once the concept has changed that connection a second reply no longer carries it, "
+      "and it goes to the module that has not followed, with the connection it was answered with",
+      "- M02:Q01: M02 asks of M01, connection W03: a second outlet for the rinse line Why: the rinse valve is new" in first4 and none4 == "" and second4 == ""
+      and "- M02:Q01: M02 asks of M01, connection W03 (the concept answered it with connection W03): a second outlet for the rinse line" in then4 and own4 == "",
+      (first4[-300:], second4, then4[-300:], own4))
 del SEEN4[n4:]
 check("stage 2: a module whose CAD is accepted starts over when the person names it (the folder is moved aside, round 0 runs again and waits); "
       "the command for every module leaves an accepted CAD alone",

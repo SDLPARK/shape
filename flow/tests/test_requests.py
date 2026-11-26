@@ -91,6 +91,10 @@ was = copy.deepcopy(design)
 W09["to"]["port"] = "hood cylinder and door cylinder"
 W09["note"] = "two valves, four tubes"
 write()
+early = state()[0]
+check("a change the asked module made before the concept answered does not follow the answer: it has to change after it",
+      early["now"] == {"concept": True, "of": False, "from": True, "of_changed": True} and early["answered"]["answer"] == "W09"
+      and "M05 has not followed: its CAD is as it was when the concept answered" in early["reason"] and early["status"] == "open", early)
 (p / REQ.FILE).unlink()
 design_now, design["connections"][0] = copy.deepcopy(design), was["connections"][0]
 write()

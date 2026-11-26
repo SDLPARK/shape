@@ -838,11 +838,12 @@ confirm, and `round0/review_before/` keeps the page as it was.
 A session cannot change another module or a connection of the concept, and a caution in words reaches nobody, so the
 tool carries the request (`flow/change_requests.py`). `requests.json` in the project folder (`cadtwin.requests.v1`)
 keeps each one as `{"key": "M03:Q01", "from", "of", "connection", "what", "why", "part", "caution", "seen": {"time",
-"concept", "connection", "between", "cad"}, "now": {"concept", "of", "from", "of_changed"}, "answer", "at", "status",
-"reason"}`. `seen` is what stood when the request was first read (`status` reads the records after every command). It
+"concept", "connection", "between", "cad"}, "now": {"concept", "of", "from", "of_changed"}, "answer", "answered":
+{"answer", "time", "cad"}, "at", "status", "reason"}`. `seen` is what stood when the request was first read (`status` reads the records after every command). It
 is answered at three places: the connection it names has changed in the concept (or a new connection joins the two
-modules: `answer`), the module that is asked has changed its CAD and draws a route of that connection, and the module
-that asks draws one too. One of them alone leaves it `open` (`reason` says what is still as it was), all three make it
+modules: `answer`), the module that is asked has changed its CAD after that (`answered` keeps its CAD as it was when
+the answer was first seen; a change it made before does not count) and draws a route of that connection, and the
+module that asks draws one too. One of them alone leaves it `open` (`reason` says what is still as it was), all three make it
 `ready`, and `system` sets it `closed` when `connection_ends` and `connection_kind` pass for that connection with the
 CADs standing together; it stays closed while the connection and the two CADs are those it was closed on (`at`). A
 request that left its record is `withdrawn`. Every request that stands is a check of the system level

@@ -97,6 +97,13 @@ def design(p: Path) -> dict | None:
         return None
 
 
+def asked_now(p: Path, stage: str, module: str | None = None) -> str:
+    d = design(p)
+    if d:
+        REQ.ledger(p, d, REQ.records(p, {"model": facts(p)["model"], "modules": [{"id": RI.module_id(m), "folder": rel(p, m)} for m in modules(p)]}))
+    return REQ.brief(REQ.waiting(p, stage, module), stage)
+
+
 def spent(L: Path, tags) -> tuple[float, float | None]:
     sec, cost, any_cost = 0.0, 0.0, False
     for f in L.glob("*_run.json") if L.is_dir() else []:
@@ -463,7 +470,7 @@ def concept(p: Path, a, log) -> int:
             words = AF.prompt_file("plan_twin_reply.md" if plans(facts(p)) else "concept_reply.md").read_text(encoding="utf-8").replace("{REPLY}", a.reply)
             if concept_files(md):
                 words = "`guidelines.md` has changed since you read it: read it again first.\n\n" + words
-            if asked_here := REQ.brief(REQ.waiting(p, "concept"), "concept"):
+            if asked_here := asked_now(p, "concept"):
                 words += "\n\n" + asked_here
             concept_session(md, p.name, model, n, words, f"reply_{n}", log)
         if (md / "logs" / "CONTAMINATED.json").exists():
@@ -1053,7 +1060,7 @@ def cad(p: Path, a) -> int:
                                     person(a) if st == "chat0" else ["--prepare", *(["--retry"] if a.retry else [])]),
                  *(["--photo-revise", "yes"] if given_cad(mdir) else [])]
         told = mdir / model / "work" / AF.ASKED
-        if a.reply and told.parent.is_dir() and (asked_here := REQ.brief(REQ.waiting(p, "cad", RI.module_id(mdir)), "cad")):
+        if a.reply and told.parent.is_dir() and (asked_here := asked_now(p, "cad", RI.module_id(mdir))):
             told.write_text(asked_here, encoding="utf-8")
         r = module_run(p, mdir, model, extra, a.lane)
         told.unlink(missing_ok=True)
