@@ -1166,6 +1166,14 @@ def sim(p: Path, a) -> int:
     return rc
 
 
+def last_said(log: Path, n: int = 4) -> list:
+    try:
+        lines = [x.split(" ", 1)[-1] for x in log.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]
+    except OSError:
+        return []
+    return [x for x in lines if not x.startswith(("command:", "peak memory"))][-n:]
+
+
 def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, dict | None]:
     md, mid = mdir / model, RI.module_id(mdir)
     st = module_state(mdir, model)
@@ -1180,6 +1188,8 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
     c = {"status": cs, "step": rel(p, step), "bom": rel(p, md / "bom.csv"), "trace": rel(p, md / "work" / "trace.json"), "check": rel(p, md / "work" / "cad_check.json"),
          "parts": rel(p, md / "work" / AF.PARTS), "fetched": rel(p, md / FETCHED),
          "review": rel(p, md / "round0" / "review" / "review.html"), "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost}
+    if cs == "failed":
+        c["said"] = last_said(L / "run.log")
     try:
         marks = [x.get("status") or "unreviewed" for x in RI.read_json(md / "work" / "trace.json").get("cautions") or []] if c["trace"] else []
     except (OSError, ValueError, AttributeError):
@@ -1267,6 +1277,8 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
          "package": rel(p, pkg), "report": rel(p, pkg / "report.json"), "video": rel(p, md / "result" / "isaac" / "motion.mp4"),
          "record": rel(p, md / "result" / "review_record.json"),
          "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost}
+    if ss == "failed":
+        s["said"] = last_said(L / "run.log")
     try:
         bound = str(RI.read_json(md / "result" / "contract.json").get("step_sha256") or "")[:12] or None
     except (OSError, ValueError, AttributeError):

@@ -340,6 +340,7 @@ Ids connect the stages and are never renumbered: a requirement `R01`, a module `
                       "parts": ".../work/parts_data.js" | null, "fetched": ".../work/vendor/fetched.json" | null,
                       "review": ".../round0/review/review.html", "log": "...", "seconds": 0, "cost_usd": null,
                       "stopped": null | "turns" | "cost" | "usage" | "stop" (the session that draws it stopped at this limit, or was cut off: todo `resume`),
+                      "said": ["..."] (only while the status is "failed", also under "sim": the last lines of the module's log),
                       "cautions": {"unreviewed": 0, "resolved": 0, "needs_check": 0} | null,
                       "fix_log": ".../logs/fixes.json" | null, "verdict": VERDICT,
                       "gate": {"verdict": "pass" | "fail", "reviewed": true, "accepted": false, "file": ".../work/cad_gate.json", "review": "review/..."} | null

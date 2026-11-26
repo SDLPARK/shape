@@ -246,6 +246,28 @@ plain = TMP / "given" / "G02_plain" / "gpt"
 (plain / "G02_plain.step").write_bytes(src.read_bytes())
 RI.write_json(plain / "logs" / "session.json", {"step": str(plain / "G02_plain.step"), "harness": "claude", "revision_mode": {}})
 check("a CAD nobody changed has no code and needs none", AF.cad_built(plain, "chat2_1", RI.Log(plain)) is None)
+real_code, came = (given / AF.BUILD).read_text(encoding="utf-8"), RI.read_json(given / "work" / AF.CAD_BEFORE)
+SAYS = ('import json, os, shutil\nout = os.environ["CADKIT_DIR"]\nshutil.copy(os.environ["CADKIT_OWN_STEP"], os.path.join(out, "G01_rack_revised.step"))\n'
+        'json.dump({"parts": [], "problems": %r}, open(os.path.join(out, "cad_parts.json"), "w"))\n')
+
+
+def built_with(problems, bad_before=("Post",)):
+    RI.write_json(given / "work" / AF.CAD_BEFORE, {**came, "parts": [{**p, "valid": p["name"] not in bad_before} for p in came["parts"]]})
+    (given / AF.BUILD).write_text(SAYS % (problems,), encoding="utf-8")
+    return AF.cad_built(given, "chat2_2", RI.Log(given))
+
+
+kept, worse, strict = built_with(["Post: the solid is not valid"]), built_with(["Post: the solid is not valid", "Stop block: no solid"]), built_with(["Post: the solid is not valid"], ())
+(given / AF.BUILD).write_text(real_code, encoding="utf-8")
+RI.write_json(given / "work" / AF.CAD_BEFORE, came)
+said = (given / "logs" / "run.log").read_text(encoding="utf-8")
+check("code that keeps a part as unusable as the CAD had it before the session makes the CAD (it is said, and does not hold the round back); a part the code "
+      "makes unusable, or one that was sound before, does not",
+      kept is True and worse is False and strict is False and "1 parts were unusable in the CAD before this session and are as they came (Post: the solid is not valid)" in said
+      and "with 1 parts that cannot be used (Stop block: no solid)" in said and "with 1 parts that cannot be used (Post: the solid is not valid)" in said
+      and AF.kit().problems_of([{"name": "a", "solids": 1, "volume_mm3": 5.0, "valid": True}, {"name": "b", "solids": 0, "volume_mm3": 0.0, "valid": True},
+                                {"name": "c", "solids": 2, "volume_mm3": 9.0, "valid": False}]) == ["b: no solid", "c: the solid is not valid"],
+      (kept, worse, strict, said[-600:]))
 
 AF.mcp = REAL_MCP
 contract = TMP / "contract.json"

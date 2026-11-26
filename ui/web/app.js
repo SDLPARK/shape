@@ -103,6 +103,11 @@
     return h("span", { class: "chip stale", text: "out of date", title: (why || "An earlier step has changed") + ": look at it again." });
   }
   const unverified = (x) => !!(x && x.verdict && x.verdict.made && !x.verdict.verified);
+  function failedNote(st) {
+    const said = st && st.status === "failed" ? st.said || [] : [];
+    return said.length ? h("div", { class: "verdict" }, h("div", { class: "row wrap" }, dot("fail"), h("b", { text: "The last step failed" }),
+      h("span", { class: "sub", text: "the last lines of its log:" })), h("ul", {}, said.map((t) => h("li", { text: t })))) : null;
+  }
   function verdictNote(v) {
     if (!v) return null;
     const c = v.checks || {}, open = v.open || [];
@@ -1126,7 +1131,7 @@
 
   window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
-    join: join, span: span, money: money, notify: notify, unverified: unverified, verdictNote: verdictNote, decisions: decisions, standIns: standIns, standChip: standChip, tally: tally, openValues: openValues,
+    join: join, span: span, money: money, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
     run: run, go: go, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready } });
 

@@ -173,7 +173,7 @@
     let M = null, otab = !active && S.query.tab === "requirements" ? "requirements" : "modules";
     const reqs = U.reqs.pane({ mode: "cad", edit: true, picked: !active ? S.query.req || null : null, onPick: (r) => litAll(r),
       toModule: (q) => { setActive(q.module); if (q.id && (traces[q.module] || {}).parts) { tab = "requirements"; choose({ requirement: q.id }); } } });
-    const traces = {}, texts = {}, checks = {}, fixes = {}, fixlogs = {}, picks = {}, had = {}, whole = {}, slides = {}, pdfs = {};
+    const traces = {}, texts = {}, checks = {}, fixes = {}, fixlogs = {}, picks = {}, had = {}, whole = {}, slides = {}, pdfs = {}, revised = {};
     const show = { labels: S.query.labels !== "0", routes: S.query.routes !== "0" };
     const hidden = {};
     let spots = {};
@@ -372,7 +372,7 @@
       if (!keep) S.query = {};
       A.setHash();
       sel = {};
-      tab = (traces[active] || {}).explain ? "explain" : partsOf(active).length ? "requirements" : "description";
+      tab = (traces[active] || {}).explain ? "explain" : partsOf(active).length ? "requirements" : ((revised[active] || {}).changes || []).length ? "parts" : "description";
       if (stage3d) {
         Object.keys(stage3d.modules).forEach((k) => stage3d.showBoxes(k, []));
         play.stop();
@@ -440,6 +440,8 @@
       if (back) right.appendChild(h("div", { class: "hintwrap" }, back));
       const body = h("div", { class: "body" });
       right.appendChild(body);
+      const why = A.failedNote(cad);
+      if (why) body.appendChild(why);
       const openReq = {};
       (trace.unresolved || []).forEach((u) => { openReq[u.requirement] = u.why; });
       const found = (id) => (!trace.parts ? null : parts.some((p) => (p.requirements || []).indexOf(id) >= 0) ? "linked" : openReq[id] ? "unresolved" : "not_linked");
@@ -501,13 +503,21 @@
         const rest = read.filter((r) => !cited[r.file]);
         if (rest.length) body.appendChild(h("div", { class: "stack", style: "gap:2px;margin-top:10px" }, h("h2", { text: (trace.evidence || []).length ? "Read as PDF, named by no source" : "Read as PDF so far" }),
           rest.map((r) => h("div", {}, h("div", { class: "one", title: r.url, text: String(r.file).split("/").pop() }), A.pdfLine(r)))));
-      } else if (!trace.parts) {
-        body.appendChild(h("div", { class: "empty" }, h("div", { class: "stack", style: "align-items:center" },
+      } else if (!trace.parts && !(tab === "cautions" && check)) {
+        const changes = tab === "parts" ? (revised[active] || {}).changes || [] : [];
+        const button = m.needs_cad ? A.runButton("cad", m.id, cad.status, cad.revise ? "Revise the CAD" : "Design the CAD") : null;
+        if (changes.length) body.appendChild(h("div", { class: "stack", style: "gap:8px" },
+          h("p", { class: "sub", text: "The CAD came as a file: its parts are not listed with their sources. What the revision changed in it:" }),
+          h("ul", { class: "list" }, changes.map((c) => h("li", {},
+            h("div", { class: "head" }, h("b", { text: c.name || "" }), c.change ? A.chip(c.change) : null, h("span", { class: "grow" }),
+              (c.parts || []).length > 1 ? h("span", { class: "sub num", text: c.parts.length + " parts" }) : null),
+            c.note ? h("div", { class: "note", text: c.note }) : null, c.estimate ? h("div", { class: "note", text: "Estimated: " + c.estimate }) : null)))));
+        else body.appendChild(h("div", { class: "empty" }, h("div", { class: "stack", style: "align-items:center" },
           h("p", { text: !m.needs_cad ? "This module needs no new CAD." : cad.status === "running" ? "The agent is drawing the CAD."
             : cad.revise && cad.status === "idle" ? "The CAD came as a file. It can be revised from " + [(cad.revise.photos || []).length
               ? "the photos of the module (" + cad.revise.photos.length + ")" : "", cad.revise.video ? "the video of the set-up" : ""].filter(Boolean).join(" and ") + "."
-              : cad.status === "done" ? "No trace file for this CAD." : "No CAD yet." }),
-          m.needs_cad ? A.runButton("cad", m.id, cad.status, cad.revise ? "Revise the CAD" : "Design the CAD") : null)));
+              : cad.revise && cad.step ? "The CAD came as a file: its parts are not listed with their sources."
+                : cad.status === "done" ? "No trace file for this CAD." : "No CAD yet." }), button)));
       } else if (tab === "requirements") {
         const open = openReq;
         const named = {};
@@ -837,6 +847,8 @@
         if (m.cad && m.cad.trace) traces[m.id] = await A.readJson(m.cad.trace).catch(() => ({}));
         if (m.cad && m.cad.trace) fixes[m.id] = await lastFix(m.cad.trace);
         if (m.cad && m.cad.check) checks[m.id] = await A.readJson(m.cad.check).catch(() => null);
+        if (m.cad && m.cad.check && m.cad.revise && !(traces[m.id] || {}).parts)
+          revised[m.id] = await A.readJson(m.cad.check.replace(/cad_check\.json$/, "cad_revisions.json")).catch(() => null);
         if (m.cad && m.cad.fix_log) fixlogs[m.id] = await A.readJson(m.cad.fix_log).catch(() => null);
         if (m.cad && m.cad.fetched) pdfs[m.id] = await A.fetched(m.cad.fetched);
         sources = sourcesOf(design, traces);

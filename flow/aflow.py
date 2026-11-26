@@ -503,10 +503,21 @@ def cad_built(md: Path, tag: str, log) -> bool | None:
             code = RI.read_json(out / "cad_parts.json") if rc == 0 and made.exists() else None
         except (OSError, ValueError):
             code = None
-        ok = code is not None and not code.get("problems")
-        if not ok:
+        try:
+            came = set(K.problems_of(RI.read_json(W / CAD_BEFORE).get("parts") or []))
+        except (OSError, ValueError, KeyError, TypeError):
+            came = set()
+        bad = [x for x in (code or {}).get("problems") or [] if x not in came]
+        ok = code is not None and not bad
+        if code is None:
             log(f"work\\cad\\build.py did not make {step.name} when the tool ran it (logs\\{tag}_build.log): the STEP the session left stays, "
                 "and the next change of the CAD has no code to start from.")
+        elif bad:
+            log(f"work\\cad\\build.py makes {step.name} with {len(bad)} parts that cannot be used ({'; '.join(bad[:4])}{' ...' if len(bad) > 4 else ''}): "
+                "the STEP the session left stays, and the next change of the CAD has no code to start from.")
+        elif code.get("problems"):
+            log(f"{len(code['problems'])} parts were unusable in the CAD before this session and are as they came "
+                f"({'; '.join(code['problems'][:4])}{' ...' if len(code['problems']) > 4 else ''}): they do not hold the round back.", show=False)
         elif (same := kit_says(out / "same.json", "same", made, step, out / "same.json") or {}).get("same") is not True:
             shutil.copy2(made, step)
             now, took = parts_of(md, step, W / CAD_PARTS) or code, True

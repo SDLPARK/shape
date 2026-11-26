@@ -973,6 +973,13 @@ check("status asks whether a CAD session that stopped at a limit goes on or star
       row_t["cad"]["status"] == "failed" and row_t["cad"]["stopped"] == "cost" and todo_t["kind"] == "resume" and todo_t["module"] == "A72"
       and "cost limit" in todo_t["text"] and "--retry" in todo_t["text"] and "--restart" in todo_t["text"]
       and FLOW.module_status(root, mt.parent, "gpt", {})[0]["cad"]["stopped"] is None, (row_t["cad"], todo_t))
+log_t = TMP / "said.log"
+log_t.write_text("\n".join(f"2026-01-01T10:00:0{n}+00:00 {x}" for n, x in enumerate(
+    ("Session ended: round0", "one", "two", "three", "Round 0 is not accepted: the reason", "command: A72 --prepare | state failed0", "peak memory 2 GB"))) + "\n\n", encoding="utf-8")
+check("a step that failed carries the last lines of its log for the page (no time, not the line of the command or of the memory); a step that did not fail carries none",
+      FLOW.last_said(log_t) == ["one", "two", "three", "Round 0 is not accepted: the reason"] and FLOW.last_said(TMP / "no_such.log") == []
+      and row_t["cad"]["said"] and all(not x[:4].isdigit() and not x.startswith("command:") for x in row_t["cad"]["said"]) and len(row_t["cad"]["said"]) <= 4
+      and "said" not in FLOW.module_status(root, mt.parent, "gpt", {})[0]["cad"], row_t["cad"].get("said"))
 
 
 def session_cut(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None):
