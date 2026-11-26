@@ -783,7 +783,7 @@
       const bar = A.todoBar("cad", m.id), button = m.needs_cad ? A.runButton("cad", m.id, cad.status, cad.revise ? "Revise the CAD" : "Design the CAD") : null;
       const again = m.needs_cad && (cad.status === "done" || cad.status === "failed" || cad.status === "waiting")
         ? h("button", { class: "ghost", text: "Start over", disabled: A.busy(), onclick: () => A.confirmThen(
-          "Draw the CAD of " + m.id + " again from its description? The present CAD is moved aside.", "Start over",
+          "Start " + m.id + " over from its beginning (its description, or the CAD that was given)? What was made so far is moved aside.", "Start over",
           () => A.run("cad", m.id, ["--restart"])) }) : null;
       const first = !!cad.revise && cad.status === "idle";
       if (bar || again || (button && (trace.parts || first))) right.appendChild(h("footer", { style: "align-items:flex-end" },

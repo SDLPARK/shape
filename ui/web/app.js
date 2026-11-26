@@ -279,7 +279,7 @@
     if (t.kind === "resume") {
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text) }),
         moduleId ? null : h("button", { text: "Start over", disabled: busy(), onclick: () => confirmThen(
-          "Draw the CAD of " + t.module + " again from its description? What the stopped session made is moved aside.", "Start over",
+          "Start " + t.module + " over from its beginning (its description, or the CAD that was given)? What the stopped session made is moved aside.", "Start over",
           () => run(key, t.module, ["--restart"])) }),
         h("button", { class: "primary", text: "Resume", disabled: busy(), onclick: () => run(key, t.module || moduleId, ["--retry"]) }));
     }

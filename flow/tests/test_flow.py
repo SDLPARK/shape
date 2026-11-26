@@ -2462,6 +2462,31 @@ try:
           and kept_rp == "Fit the steps to the model."
           and len(checks_rp) == 1 and checks_rp[0]["status"] == "fail" and "the model of M01 has no moving joint lid (it has: lid_hinge)" in checks_rp[0]["reason"],
           (r5, rc_rp, last_rp, refm2[0].get("model"), said_rp[-900:], kept_rp, checks_rp))
+    (mdir_t / "gpt" / "result" / "DONE").unlink()
+    RI.write_json(mdir_t / "gpt" / "logs" / "CONTAMINATED.json", {"tag": "prep1"})
+    FLOW.module_run, n_runs = run_t, len(RUNS_T)
+    olds0 = {x.name for x in (mdir_t / "_old").iterdir()} if (mdir_t / "_old").is_dir() else set()
+    st_c = FLOW.module_state(mdir_t, "gpt")
+    rc_ro, last_ro, _ = flow_t(projt, "sim", "M01", "--restart")
+    olds1 = {x.name for x in (mdir_t / "_old").iterdir()} - olds0
+    kept_ro = [(mdir_t / "_old" / o / "logs" / "CONTAMINATED.json").is_file() for o in olds1]
+    st_ro, run_ro = FLOW.module_state(mdir_t, "gpt"), RUNS_T[n_runs:]
+    (mdir_t / "gpt" / "logs").mkdir(parents=True, exist_ok=True)
+    RI.write_json(mdir_t / "gpt" / "logs" / "CONTAMINATED.json", {"tag": "round0"})
+    rc_rc, last_rc, _ = flow_t(projt, "cad", "M01", "--restart")
+    olds2 = {x.name for x in (mdir_t / "_old").iterdir()} - olds0 - olds1
+    drawn = next((proj / "modules").glob("M01_*"))
+    was_rd = (FLOW.module_state(drawn, "gpt"), sorted(x.name for x in drawn.iterdir()))
+    rc_rd, last_rd, _ = flow(proj, "sim", "M01", "--restart")
+    now_rd = (FLOW.module_state(drawn, "gpt"), sorted(x.name for x in drawn.iterdir()))
+    check("sim M01 --restart on a module whose CAD is given: what was made moves to _old (the stopped session with it), the gate before stage 3 is made "
+          "anew and the module runs as a first start does; cad M01 --restart hands the same module to that step; a module whose CAD stage 2 makes is "
+          "left as it is and the command fails",
+          st_c == "contaminated" and rc_ro == 0 and len(olds1) == 1 and kept_ro == [True] and st_ro == "new" and run_ro == [["--photo-revise", "no"]]
+          and (mdir_t / "gpt" / "work" / "cad_gate.json").is_file()
+          and rc_rc == 0 and len(olds2) == 1 and RUNS_T[-1] == ["--photo-revise", "no"] and len(RUNS_T) == n_runs + 2
+          and rc_rd == 1 and not FLOW.given_cad(drawn) and now_rd == was_rd,
+          (st_c, rc_ro, olds1, kept_ro, st_ro, run_ro, rc_rc, olds2, RUNS_T[n_runs:], rc_rd, was_rd, now_rd))
 finally:
     FLOW.gate_check, FLOW.module_run = real_gate, real_mr
 projc = TMP / "compare"

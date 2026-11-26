@@ -1076,6 +1076,9 @@ def cad(p: Path, a) -> int:
             st = module_state(mdir, model)
         asked = bool(a.reply or getattr(a, "fix", None))
         again = bool(a.restart and a.module and not getattr(a, "child", False))
+        if given and again:
+            rc |= sim(p, a)
+            continue
         if given or (st not in CAD_STATES and not again):
             if asked:
                 rc |= 1
@@ -1171,6 +1174,18 @@ def sim(p: Path, a) -> int:
         if getattr(a, "confirm", False):
             rc |= confirm(p, "sim", mdir, a)
             continue
+        if a.restart and a.module and not getattr(a, "child", False):
+            if not given_cad(mdir) or revised(mdir, model):
+                rc |= 1
+                print(f"{mdir.name}: nothing was changed. Its CAD is made in stage 2, so the module starts over there (cad {RI.module_id(mdir)} --restart).")
+                continue
+            if (mdir / model).exists():
+                old = mdir / "_old" / f"{model}_{AF.stamp()}"
+                while old.exists():
+                    old = old.with_name(old.name + "_")
+                RI.move_aside(mdir / model, old)
+                print(f"{mdir.name}: the module starts over from the CAD that was given; what was made is kept in {rel(p, old)}.")
+            st = module_state(mdir, model)
         if getattr(a, "set", None) or getattr(a, "rebuild", False):
             if st != "done":
                 print(f"{mdir.name}: --set and --rebuild are for a finished model; this one is at: {st}.")
@@ -2003,7 +2018,8 @@ def main() -> int:
     ap.add_argument("--yes", action="store_true", help="isaac: test the finished assets in Isaac Sim")
     ap.add_argument("--no", action="store_true", help="isaac: keep the assets without a test in Isaac Sim")
     ap.add_argument("--retry", action="store_true", help="run a failed step again")
-    ap.add_argument("--restart", action="store_true", help="cad: start the module over (the old folder moves to _old)")
+    ap.add_argument("--restart", action="store_true", help="cad, sim: start the module over (the old folder moves to _old); a module whose CAD is given "
+                                                           "starts over at its model")
     ap.add_argument("--keep", help="concept --proceed: modules (M01,M03) whose CAD stays although their description changed")
     ap.add_argument("--confirm", action="store_true", help="concept, cad, sim: the person has looked at the finished result of the stage as it "
                     "is now and accepts it, without a step (after a tool changed it, or after what counts as met was changed)")

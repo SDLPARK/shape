@@ -32,6 +32,9 @@ python flow/run.py <project> concept --select K02 | F02=F02-B ..   stage 1: the 
 python flow/run.py <project> cad [M01]          stage 2 for every module that needs CAD, or for one; a CAD that came as a file is revised from its photos and the video
 python flow/run.py <project> cad M01 --fix FILE stage 2: fix chosen cautions, checks and parts of a CAD (one that was accepted is opened again)
 python flow/run.py <project> sim [M01]          stage 3: up to the questionnaire with its proposed answers
+python flow/run.py <project> cad M01 --restart  the module starts over from its beginning (what was made moves to _old): a CAD that stage 2
+                                                draws or revises is made again; a module whose CAD is given starts over at its model
+                                                (`sim M01 --restart` is the same command for such a module)
 python flow/run.py <project> sim M01 --submit   stage 3: the person has looked at the answers and submits them
 python flow/run.py <project> sim M01 --submit --by NAME   the same with no person there: NAME sends them in the person's place
 python flow/run.py <project> sim M01 --set FILE stage 3, a finished model: the values the person changed; the tool applies them, no agent session
@@ -1514,7 +1517,7 @@ one line in your own words where it helps. [answer_guide_en.md](answer_guide_en.
    search only in a session that may search the web.
 2. After every session the path audit reads all tool calls. A call that names a path outside the model folder, a
    parent path or a forbidden word is recorded; if it got an answer, the run is marked `logs\CONTAMINATED.json` and
-   goes no further until `--restart`. The kill audit records every command that stops a process and whose it was.
+   goes no further until the module starts over (`cad M01 --restart`, the button "Start over"). The kill audit records every command that stops a process and whose it was.
 
 On Windows this detects more than it prevents. The shell of Claude Code is not sandboxed, so a script can get
 around a deny rule, and the Codex sandbox can read the whole disk. The audit reads command text and can miss a
