@@ -1,4 +1,4 @@
-r"""SDLForma UI: a local web page over project folders. Standard library only.
+r"""SHAPE UI: a local web page over project folders. Standard library only.
 
     3_sim\.venv\Scripts\python.exe ui\app.py --projects <folder that holds project folders>
 
@@ -29,10 +29,11 @@ UI = Path(__file__).resolve().parent
 WEB = UI / "web"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")
 FILE_NAME = re.compile(r"[^\\/:*?\"<>|\x00-\x1f]{1,120}")
-STAGES = ("concept", "cad", "sim", "system", "isaac")
+STAGES = ("concept", "cad", "sim", "system", "isaac", "diagnose")
 MODELS = ("opus", "sonnet", "gpt")
 ENTRIES = {"workflow": None, "description": "--description", "cad": "--step", "photos": "--photos"}
-OPTIONS = ("--reply", "--proceed", "--note", "--retry", "--restart", "--yes", "--no", "--submit", "--select", "--problem")
+OPTIONS = ("--reply", "--proceed", "--note", "--retry", "--restart", "--yes", "--no", "--submit", "--select", "--problem", "--confirm", "--keep",
+           "--diagnosis", "--dismiss")
 SECTIONS = (("workflow", "workflow", "## 1. Experimental workflow (required)"),
             ("space", "space", "## 2. Installation space (required)"), ("budget", "budget", "## 3. Budget (required)"),
             ("power", "power", "## 4. Power (required)"),
@@ -173,13 +174,11 @@ def list_projects() -> list[dict]:
         index = d / "project.json"
         if not d.is_dir() or not NAME.fullmatch(d.name) or not index.exists():
             continue
-        row = {"name": d.name, "modified": index.stat().st_mtime}
+        row = {"name": d.name}
         try:
-            p = read_json(index)
-            row["stages"] = {k: v.get("status") for k, v in (p.get("stages") or {}).items()}
-            row["todo"] = bool(p.get("todo"))
-        except (OSError, ValueError, AttributeError) as e:
-            row["error"] = str(e)
+            row["todo"] = bool(read_json(index).get("todo"))
+        except (OSError, ValueError, AttributeError):
+            pass
         out.append(row)
     return out
 
@@ -331,7 +330,7 @@ def write_answers(root: Path, files: dict) -> dict:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "sdlforma-ui"
+    server_version = "shape-ui"
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt: str, *args) -> None:
@@ -398,7 +397,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json({"lines": lines[-int(query["tail"] or 100):]})
             return self.file(path)
         if parts == ["api", "projects"]:
-            return self.json({"projects": list_projects(), "root": str(CFG.projects), "job": JOB.state(),
+            return self.json({"projects": list_projects(), "job": JOB.state(),
                               "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by)})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
@@ -409,7 +408,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(404, "no such project")
             if "fresh" in query and not CFG.read_only:
                 fresh_status(root)
-            return self.json({"name": root.name, "project": read_json(index), "input": read_input(root), "job": JOB.state()})
+            return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state()})
         self.fail(404, "not found")
 
     def change(self, method: str, parts: list[str], query: dict) -> None:
@@ -444,6 +443,11 @@ class Handler(BaseHTTPRequestHandler):
         root, what = project_dir(parts[2]), parts[3]
         if not root.is_dir():
             return self.fail(404, "no such project")
+        if method == "POST" and what in ("pause", "resume"):
+            if not CFG.runner.is_file():
+                return self.fail(503, f"flow runner not found: {CFG.runner}")
+            done = subprocess.run([CFG.python, str(CFG.runner), str(root), what, *(["--by", CFG.by] if CFG.by else [])], capture_output=True, timeout=60, **POPEN)
+            return self.json({"ok": done.returncode == 0, "said": (done.stdout or "").strip().splitlines()[-1:], "job": JOB.state()})
         if method == "PUT" and what == "input":
             write_input(root, json.loads(self.body()))
             return self.json(read_input(root))
@@ -520,13 +524,13 @@ def main() -> None:
         sys.exit(f"Not started: the flow's tool server does not start, so every stage would fail at once.\n  {fault}\n"
                  "Start the page with the interpreter of the environment the flow is installed in "
                  r"(3_sim\.venv\Scripts\python.exe ui\app.py ...), name that interpreter with --python, or add --read-only to look only.")
-    CFG.incoming, CFG.read_only, CFG.lane = Path(tempfile.mkdtemp(prefix="sdlforma_ui_")), a.read_only, a.lane
+    CFG.incoming, CFG.read_only, CFG.lane = Path(tempfile.mkdtemp(prefix="shape_ui_")), a.read_only, a.lane
     CFG.by = a.by
     if not (CFG.assets / "three.min.js").is_file():
         print(f"three.min.js not found in {CFG.assets}: name its folder with --assets (the 3D views need it)")
     server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}/"
-    print(f"SDLForma UI {url}\nprojects    {CFG.projects}\nflow        {CFG.runner}", flush=True)
+    print(f"SHAPE UI {url}\nprojects    {CFG.projects}\nflow        {CFG.runner}", flush=True)
     if not a.no_browser:
         threading.Timer(0.4, webbrowser.open, args=(url,)).start()
     try:

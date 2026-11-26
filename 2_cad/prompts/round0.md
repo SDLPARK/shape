@@ -1,4 +1,4 @@
-You are given a CAD assembly of a laboratory device as a STEP file in the current working directory: `{STEP_NAME}`, and photos of the real device in the folder `picture/` ({PICTURES}).
+You are given a CAD assembly of a laboratory device as a STEP file in the current working directory: `{STEP_NAME}`, and {EVIDENCE}.
 You work in three rounds with a person who knows the device. Round 0 (now): make the CAD match the real device, without asking the person anything; afterwards the person may ask for changes. Round 1: turn the CAD into a rigid-body simulation model for NVIDIA Isaac Sim through a written interview. Round 2 (optional): fixes the person asks for after seeing that model.
 
 Read `guidelines.md` in the working directory.

@@ -1,4 +1,4 @@
-"""Stage 1 checker and writer for a concept design (design.json, cadtwin.concept.v5; v4 and v3 are still read). Standard library only.
+"""Stage 1 checker and writer for a concept design (design.json, cadtwin.concept.v5). Standard library only.
 
     python concept.py chart design.json          the functions and their candidates: which stand, what is missing; recorded in logs/morph.jsonl
     python concept.py combine design.json        the combinations of the candidates: which can be designed, what was not looked at; recorded too
@@ -35,12 +35,11 @@ import sys
 from pathlib import Path
 
 SCHEMA = "cadtwin.concept.v5"
-SCHEMAS = (SCHEMA, "cadtwin.concept.v4", "cadtwin.concept.v3")
-METHODS = ("check", "replay", "simulation", "person", "test")
-STAGES = ("concept", "cad", "sim", "system", "isaac", "device")
-TOOLED = ("check", "replay", "simulation")
-TIME_UNITS, SENSES = {"s": 1, "min": 60, "h": 3600}, ("at_least", "at_most")
-CHECKS = {
+METHODS = ("check", "replay", "simulation", "person", "test")  # how a requirement is shown to be met
+STAGES = ("concept", "cad", "sim", "system", "isaac", "device")  # and where
+TOOLED = ("check", "replay", "simulation")  # the ways a tool decides; `person` and `test` are decided by people
+TIME_UNITS, SENSES = {"s": 1, "min": 60, "h": 3600}, ("at_least", "at_most")  # of a requirement whose time the check `time` measures
+CHECKS = {  # the checks of the tools a plan can name as the test of what counts as met (verify.checks): its stage, what it compares
     "cost_sum": ("concept", "the high cost estimates of the modules add up to at most the limit of the requirement"),
     "power_peak": ("concept", "the peak power of the modules is at most the limit of the requirement"),
     "space": ("concept", "the footprints of the modules, as the concept sizes and places them, lie inside the outline, do not overlap and stay "
@@ -61,34 +60,35 @@ CHECKS = {
     "run": ("isaac", "what the physics simulator reports for the rows of its steps and for the modules that carry it: an item set down stays "
                      "where the replay puts it, the joints reach their targets"),
 }
-BINDINGS = ("as_written", "result")
-DECIDERS = ("person", "test", "supplier", "cad")
-RECORD = ("text", "level", "limit", "unit", "group", "source", "parent", "rationale", "assumptions", "accept", "verify", "binding")
-DERIVED = ("text", "from", "rationale", "accept", "verify")
-JUDGED = ("text", "level", "limit", "unit", "accept", "verify", "binding")
-ASPECTS = ("requirements", "order", "handover", "interface", "shared")
-FITS = ("yes", "no", "open")
-STANDS = ("kept", "open", "needs_person", "dropped")
-STATES = ("feasible", "open", "needs_person", "infeasible")
+BINDINGS = ("as_written", "result")  # a workflow step: done the way the request says, or only its result counts
+DECIDERS = ("person", "test", "supplier", "cad")  # who settles an open value
+RECORD = ("text", "level", "limit", "unit", "group", "source", "parent", "rationale", "assumptions", "accept", "verify", "binding")  # of a requirement
+DERIVED = ("text", "from", "rationale", "accept", "verify")  # of what a module needs for one (requires)
+JUDGED = ("text", "level", "limit", "unit", "accept", "verify", "binding")  # what a verification result was made against
+ASPECTS = ("requirements", "order", "handover", "interface", "shared")  # what a combination of candidates is examined on
+FITS = ("yes", "no", "open")  # a candidate against one requirement
+STATES = ("feasible", "open", "needs_person", "infeasible")  # a combination after its examination
 VERDICTS = ("recommended", "alternative", "rejected")
-SCORES = ("score", "scores", "total", "weight", "weights", "rank", "points")
+SCORES = ("score", "scores", "total", "weight", "weights", "rank", "points")  # a comparison is words and numbers with units, not a sum
 GROUPS = ("workflow", "space", "budget", "power", "safety", "optional")
 LEVELS = ("must", "prefer", "open")
 KINDS = ("new", "existing", "manual")
-MOTIONS = ("prismatic", "revolute", "continuous", "orbit", "other")
-OPS = ("transfer", "present", "act")
+MOTIONS = ("prismatic", "revolute", "continuous", "orbit", "other")  # orbit: a circle without turning; other: a vibration
+OPS = ("transfer", "present", "act")  # an item goes from seat to seat; it is held over a place on the way; a module works
 PERS = ("sample", "batch")
-GRIPS = ("top", "side")
+GRIPS = ("top", "side", "suction", "rods")  # rods: between the tips of the tool's finger rods, from above (a tool that has them)
 TEXT_FIELDS = ("purpose", "principle", "input_state", "output_state")
 LIST_FIELDS = ("components", "sequence", "requires")
-SHAPES = {"cylinder": 2, "box": 3}
-BASES = ("source", "estimate", "open")
+SHAPES = {"cylinder": 2, "box": 3}  # size_mm: [diameter, height] and [width, depth, height]
+BASES = ("source", "estimate", "open")  # a value taken from a source, the system's estimate, to be confirmed
 ROLES = ("process", "carrier", "utility")
 MODES = ("automatic", "automated_manual", "custom")
 WIRES = ("power", "signal", "air", "vacuum", "liquid", "dust")
 READS = ("abstract", "full text", "page")
-PASSING_MM = 2.0
-PLACING_MM = 1.0
+PASSING_MM = 2.0  # how far a moving part stays from an item it passes, when the design does not say
+PLACING_MM = 1.0  # how far off an item may be when it is put into a place, when the design does not say
+EVIDENCE = ("video", "description", "photo", "cad", "assumption")  # what a planned operation or motion step of an existing device rests on
+SOURCES = ("cad", "video", "description", "photos")  # what a plan of an existing device was made from (plan.sources)
 
 
 def read(path) -> dict:
@@ -104,6 +104,7 @@ def num(x) -> bool:
 
 
 def robots(folder) -> dict:
+    """reference/robots.json next to the design: the robots whose makers provide their models, by id."""
     try:
         return json.loads((Path(folder) / "reference" / "robots.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -111,12 +112,18 @@ def robots(folder) -> dict:
 
 
 def amt(x) -> str:
+    """A number the way a person writes it: 15,000,000 and 0.25, never 1.5e+07."""
     if not num(x):
         return "?"
     return f"{x:,.0f}" if abs(x) >= 1000 or float(x).is_integer() else f"{x:g}"
 
 
 def seats(d: dict) -> dict:
+    """Every seat of the design by its key, in order. The seats of the modules come first, each with its place in
+    metres (a row or grid counts S03.1, S03.2, ... along x first). Then the seats on items (`items[].seats`): such a
+    seat exists once for every one of its item that stands somewhere when a batch starts (S20.1 on I01.1, S20.2 on
+    I01.2, ...; S20 when there is one). `holds` is the item that stands on a seat at the start: the items of a kind
+    are counted I01.1, I01.2, ... in this order."""
     out, count = {}, {}
 
     def put(key, t, **where):
@@ -134,7 +141,7 @@ def seats(d: dict) -> dict:
                     put(t["id"] if nx * ny == 1 else f"{t['id']}.{j * nx + i + 1}", t, module=m["id"], on=None,
                         x=t["x"] + i * dx, y=t["y"] + j * dy, z=t["z"])
     todo = [(x["id"], t) for x in d.get("items") or [] for t in x.get("seats") or []]
-    while todo:
+    while todo:  # a seat on an item comes after every seat that can hold that item
         ready = [(o, t) for o, t in todo if not any(t2["item"] == o for _, t2 in todo)]
         if not ready:
             break
@@ -151,6 +158,7 @@ def seat_words(ref) -> str:
 
 
 def item_box(x: dict) -> tuple[float, float, float]:
+    """Width, depth and height of an item in metres."""
     s = x["size_mm"]
     return (s[0] / 1000, s[0] / 1000, s[1] / 1000) if x["shape"] == "cylinder" else (s[0] / 1000, s[1] / 1000, s[2] / 1000)
 
@@ -167,6 +175,8 @@ def pose_ok(a) -> bool:
 
 
 def part_box(c: dict, at: dict) -> tuple[list, float, float]:
+    """A placed component as its footprint (four corners, metres) and its bottom and top heights. `at` is the centre of
+    the bottom face of its box; a cylinder lies along `axis` (z when none is given)."""
     s, ax = [v / 1000 for v in c["size_mm"]], c.get("axis") or "z"
     w, dp, h = (s if c["shape"] == "box" else (s[0], s[0], s[1]) if ax == "z" else (s[1], s[0], s[0]) if ax == "x" else (s[0], s[1], s[0]))
     return footprint({"size_m": [w, dp, h], "place": {"x": at["x"], "y": at["y"], "yaw_deg": at.get("yaw_deg") or 0}}), at["z"], at["z"] + h
@@ -181,27 +191,41 @@ def role(d: dict, m: dict) -> str:
 
 
 def tool_room(tool: dict, x: dict) -> dict | None:
+    """The room a gripper needs around an item it takes straight from above, from its outer size in the list (`room_mm`),
+    in mm: `fingers` and `body` as [along the closing direction, across, from, to], heights from the item's top (minus =
+    below it). The gripper comes down opened wider than the item and grips below its top, as `room_mm` says: the middle
+    of its pad faces at the grasp point, so the grasp line (the TCP) lies `pad_centre` lower, but the finger tips do not
+    pass the bottom of the item (flow/arm.py, `top_pad`)."""
     r = (tool or {}).get("room_mm")
     if not r:
         return None
     w, h, below = min(item_box(x)[:2]) * 1000, item_box(x)[2] * 1000, grip_below(tool, x)
     gap, grasp = w + r["approach_wider"], below if h > 2 * below else h / 2
     f, b = r["fingers"], r["body"]
-    grasp += min(pad_centre(tool), max(0.0, h - grasp - f["below_grasp"]))
+    grasp += min(pad_centre(tool), max(0.0, h - grasp - f["below_grasp"]))  # the grasp line under the item's top
     return {"tool": tool.get("name"),
             "fingers": [math.ceil(gap + f["along_plus_opening"]), f["across"], -round(grasp + f["below_grasp"]), round(f["above_grasp"] - grasp)],
             "body": [math.ceil(b["along"] + b["along_per_opening"] * gap), b["across"], round(f["above_grasp"] - grasp), round(b["above_grasp"] - grasp)]}
 
 
 def grip_below(tool: dict | None, x: dict) -> float:
+    """How far below its top an item is gripped, in mm: what the item says, else what the gripper's list says, else 15."""
     return x.get("grip_below_top_mm") or ((tool or {}).get("room_mm") or {}).get("grasp_below_top") or 15
 
 
 def pad_centre(tool: dict | None) -> float:
+    """How far behind the grasp line (the TCP, at the finger tips) the middle of the gripper's pad faces lies, in mm
+    (`room_mm.pads.above_grasp` / 2; 0 when the list states no pads). The arm's planner holds an item from the side
+    with that point on the item's axis (flow/arm.py, `_down`)."""
     return float((((tool or {}).get("room_mm") or {}).get("pads") or {}).get("above_grasp") or 0) / 2
 
 
 def side_room(tool: dict, x: dict) -> dict | None:
+    """The room a gripper needs beside an item it holds from the side (the tool level, its body beside the item), in mm:
+    `wide` across the direction the body lies in, from `past` beyond the item's axis to `back` on the body's side,
+    from `low` below the grasp line upward (the gripper comes down like that and leaves upward). The middle of the pad
+    faces is on the item's axis, so the finger tips reach `pad_centre` further past it and the body ends that much
+    nearer than its length from the grasp line."""
     r = (tool or {}).get("room_mm")
     if not r:
         return None
@@ -216,9 +240,75 @@ def room_text(r: dict) -> str:
             f"(the fingers), and {b[0]:g} x {b[1]:g} mm from {b[2]:g} mm to {b[3]:g} mm above the item's top (the linkage and the body)")
 
 
+def twin(d: dict) -> bool:
+    """A plan of an existing device (goal twin, `plan` in the design): it reproduces what the evidence shows and designs nothing."""
+    return isinstance(d.get("plan"), dict)
+
+
+def evidence_text(e: dict) -> str:
+    k, t = e.get("kind"), e.get("t_s")
+    if k == "video":
+        when = f"{t[0]:g}-{t[1]:g}" if isinstance(t, list) else f"{t:g}" if num(t) else "?"
+        return f"video {when} s" + (f" ({e['note']})" if e.get("note") else "")
+    if k in ("description", "assumption"):
+        return ("assumed: " if k == "assumption" else "description: ") + f"\"{str(e.get('text') or '').strip()}\"" + (f" ({e['ref']})" if e.get("ref") else "")
+    return f"{k} {e.get('file') or ''}".strip() + (f" ({e['note']})" if e.get("note") else "")
+
+
+def evidence_errors(rows, where: str) -> list[str]:
+    if not isinstance(rows, list) or not all(isinstance(e, dict) for e in rows):
+        return [f"{where}: evidence is a list of {{kind, t_s | text | file, ref, note}}"]
+    err = []
+    for e in rows:
+        k, t = e.get("kind"), e.get("t_s")
+        if k not in EVIDENCE:
+            err.append(f"{where}: evidence kind must be one of {EVIDENCE}")
+        elif k == "video" and not (num(t) or (isinstance(t, list) and len(t) == 2 and all(num(v) for v in t))):
+            err.append(f"{where}: a video evidence needs t_s (a second of the video, or [from, to])")
+        elif k in ("description", "assumption") and not str(e.get("text") or "").strip():
+            err.append(f"{where}: a {k} evidence needs text (the sentence)")
+        elif k in ("photo", "cad") and not str(e.get("file") or "").strip():
+            err.append(f"{where}: a {k} evidence needs file")
+    return err
+
+
+def plan_errors(d: dict) -> list[str]:
+    """The format of a plan of an existing device: `plan`, the evidence of the operations and the motion steps of the modules
+    (`steps`: the fields of a step of the motion sequence of stage 3, each with what it was planned from)."""
+    err, p = [], d.get("plan")
+    if p is not None and not (isinstance(p, dict) and p.get("of") == "existing" and isinstance(p.get("sources"), list) and p["sources"]
+                              and set(p["sources"]) <= set(SOURCES) and all(isinstance(p.get(k) or [], list) for k in ("assumptions", "open"))):
+        err.append(f"plan needs of \"existing\", sources (a list out of {SOURCES}) and the lists assumptions and open")
+        d["plan"] = None
+    oid = {o.get("id") for o in d.get("operations") or [] if isinstance(o, dict)}
+    for o in d.get("operations") or []:
+        if isinstance(o, dict) and o.get("evidence") is not None:
+            err += evidence_errors(o["evidence"], f"operation {o.get('id')}")
+    for m in d.get("modules") or []:
+        steps = m.get("steps")
+        if steps is None:
+            continue
+        if not isinstance(steps, list) or not all(isinstance(s, dict) for s in steps):
+            err.append(f"module {m.get('id')}: steps is a list of {{joint, to, start_s | after, wait_s, speed, operation, wave, basis, evidence}}")
+            m["steps"] = []
+            continue
+        for k, s in enumerate(steps):
+            w = s.get("wave")
+            if (not str(s.get("joint") or "").strip() or not num(s.get("to")) or (s.get("start_s") is None) == (s.get("after") is None)
+                    or (s.get("after") is not None and not (isinstance(s["after"], int) and not isinstance(s["after"], bool) and 0 <= s["after"] < k))
+                    or any(s.get(x) is not None and not (num(s[x]) and s[x] >= 0) for x in ("start_s", "wait_s", "speed"))
+                    or s.get("operation") not in oid or s.get("basis") not in (None, *BASES)
+                    or (w is not None and not (isinstance(w, dict) and all(num(w.get(x)) and w[x] > 0 for x in ("amplitude", "frequency_hz", "seconds"))))):
+                err.append(f"module {m.get('id')} step {k}: needs joint, to (a number), start_s or after (the index of an earlier step) and operation (an id "
+                           f"of operations); wait_s and speed are numbers of 0 or more, basis one of {BASES}, wave {{amplitude, frequency_hz, seconds}}")
+            if s.get("evidence") is not None:
+                err += evidence_errors(s["evidence"], f"module {m.get('id')} step {k}")
+    return err
+
+
 def format_errors(d: dict) -> list[str]:
     err = []
-    if d.get("schema") not in SCHEMAS:
+    if d.get("schema") != SCHEMA:
         err.append(f"schema must be {SCHEMA}")
     for key in ("requirements", "modules", "links", "workflow"):
         if not isinstance(d.get(key), list):
@@ -236,6 +326,10 @@ def format_errors(d: dict) -> list[str]:
         if not (isinstance(x.get("id"), str) and x.get("shape") in SHAPES and isinstance(s, list) and len(s) == SHAPES[x["shape"]]
                 and all(num(v) and v > 0 for v in s)):
             err.append(f"item {x.get('id')}: needs id, shape and size_mm (cylinder: [diameter, height]; box: [width, depth, height])")
+        h = x.get("hollow")
+        if h is not None and not (x.get("shape") == "cylinder" and isinstance(h, dict) and all(num(h.get(k)) and h[k] > 0 for k in ("wall_mm", "floor_mm"))
+                                  and 2 * h["wall_mm"] < x["size_mm"][0] and h["floor_mm"] < x["size_mm"][1]):
+            err.append(f"item {x.get('id')}: hollow ({{wall_mm, floor_mm}}, a cylinder open at its top: a cup) needs a cylinder, a wall and a floor thinner than the item")
         if x.get("grip_below_top_mm") is not None and not (num(x["grip_below_top_mm"]) and x["grip_below_top_mm"] > 0):
             err.append(f"item {x.get('id')}: grip_below_top_mm must be a positive number")
         for t in x.get("seats") or []:
@@ -419,8 +513,6 @@ def format_errors(d: dict) -> list[str]:
     for k in d["links"]:
         if k.get("from") not in mid or k.get("to") not in mid or not k.get("item"):
             err.append(f"link {k.get('id')}: needs from and to (module ids) and item")
-        if any(k.get(x) is not None for x in ("moves", "from_seat", "to_seat", "step")):
-            err.append(f"link {k.get('id')}: moves, from_seat, to_seat and step are not read any more; write the move as an operation")
         if k.get("by") not in mid and k.get("by") not in ("operator", None):
             err.append(f"link {k.get('id')}: by must be a module id or \"operator\"")
     if not isinstance(d.get("operations") or [], list) or not all(isinstance(o, dict) for o in d.get("operations") or []):
@@ -459,7 +551,7 @@ def format_errors(d: dict) -> list[str]:
         for name in (o.get("motions") or []) if who in names else []:
             if name not in names[who]:
                 err.append(f"operation {i}: {who} has no motion named {name}")
-    err += repeat_errors(d)
+    err += repeat_errors(d) + plan_errors(d)
     cl = d.get("clearances")
     if cl is not None and not (isinstance(cl, dict) and num(cl.get("passing_mm")) and cl["passing_mm"] >= 0 and cl.get("basis") in (*BASES, "default")):
         err.append(f"clearances needs passing_mm (a number of mm, 0 or more) and basis in {BASES}")
@@ -499,6 +591,7 @@ def format_errors(d: dict) -> list[str]:
 
 
 def morph_errors(d: dict) -> list[str]:
+    """The format of the chart of functions and candidates, of their combinations and of the selection."""
     err = []
     for key in ("functions", "combinations"):
         if not (isinstance(d.get(key) or [], list) and all(isinstance(x, dict) for x in d.get(key) or [])):
@@ -582,16 +675,20 @@ def morph_errors(d: dict) -> list[str]:
 
 
 def chart_core(d: dict) -> list:
+    """The chart as the session wrote it, without what the tool adds."""
     return [{**{k: v for k, v in f.items() if k != "candidates"},
              "candidates": [{k: v for k, v in c.items() if k != "screen"} for c in f.get("candidates") or [] if isinstance(c, dict)]}
             for f in d.get("functions") or [] if isinstance(f, dict)]
 
 
 def combo_core(d: dict) -> list:
+    """What the examination of the combinations consists of: which candidates each takes and what was found between them."""
     return [{k: x.get(k) for k in ("id", "picks", "checks")} for x in d.get("combinations") or [] if isinstance(x, dict)]
 
 
 def procedure(d: dict, folder) -> dict:
+    """What logs/morph.jsonl shows about the order of the work: `chart` and `combine` write a line each time they run, with
+    the number of modules designed by then. The chart counts as set up before the design when both first passed with none."""
     rows = []
     try:
         for x in (Path(folder) / "logs" / "morph.jsonl").read_text(encoding="utf-8").splitlines():
@@ -620,6 +717,8 @@ def procedure(d: dict, folder) -> dict:
 
 
 def said_by(folder, words) -> str | None:
+    """Who said these words: "request" when the request has them word for word, the name on the reply that has them (the
+    person, or who replied in their place), None when neither has."""
     def flat(s):
         return " ".join(str(s).lower().split())
     w, md = flat(words), Path(folder)
@@ -639,6 +738,10 @@ def said_by(folder, words) -> str | None:
 
 
 def morph(d: dict, folder=None) -> dict | None:
+    """The chart read by the tool. Writes into the design which candidates stand (`screen` of a candidate) and which
+    combinations can be designed (`state` of a combination), and returns the summary (`morph` of the design): what is
+    recommended, what the recommendation rests on and what is left to confirm, with the findings for the checker under
+    `findings` and what a gate still asks for under `todo`. None when the design has no functions."""
     fs = d.get("functions") or []
     if not fs:
         return None
@@ -684,6 +787,7 @@ def morph(d: dict, folder=None) -> dict | None:
             if gap:
                 todo["chart"].append(f"candidate {c['id']} has no row of `meets` for {', '.join(gap)} (yes, no or open, each with its reason)")
             words = str(c.get("agreed") or "").strip()
+            # the words that allow a change must be the person's: with the folder of stage 1 at hand they are looked for in the request and the replies
             who = None if not (turns and words) else "not checked" if folder is None else said_by(folder, words)
             if no:
                 status, why = "dropped", [f"does not meet {x['requirement']}: {x['why']}" for x in no]
@@ -701,6 +805,10 @@ def morph(d: dict, folder=None) -> dict | None:
             c["screen"] = {"status": status, "why": why, **({"agreed": words, "agreed_by": who} if turns and status in ("kept", "open") else {})}
     stand = [i for i, (_, c) in of.items() if c["screen"]["status"] in ("kept", "open")]
     possible = math.prod(max(1, sum(c["screen"]["status"] in ("kept", "open") for c in f["candidates"])) for f in fs)
+    # the centre: for every function the candidate that stands with the fewest open points (of equals the first one)
+    centre = {f["id"]: min(live, key=lambda c: len(c["screen"]["why"]))["id"] for f in fs
+              if (live := [c for c in f["candidates"] if c["screen"]["status"] in ("kept", "open")])}
+    differs = {k["id"]: sum(k["picks"].get(f) != c for f, c in centre.items()) for k in combos}
     used = {c for k in combos for c in k["picks"].values()}
     for k in combos:
         chosen, rows = [of[c][1] for c in dict.fromkeys(k["picks"].values())], k.get("checks") or []
@@ -748,7 +856,8 @@ def morph(d: dict, folder=None) -> dict | None:
                  f"{sum(k['state']['status'] == 'feasible' for k in combos)} stand, "
                  f"{sum(k['state']['status'] == 'open' for k in combos)} are not decided, "
                  f"{sum(k['state']['status'] == 'infeasible' for k in combos)} have a conflict, "
-                 f"{sum(k['state']['status'] == 'needs_person' for k in combos)} need the person (the candidates that stand allow {possible})")
+                 f"{sum(k['state']['status'] == 'needs_person' for k in combos)} need the person (the candidates that stand allow {possible}; "
+                 f"{sum(n <= 2 for n in differs.values())} of those examined change at most two picks of the centre)")
         odd = [k["id"] for k in combos if (k["id"] == rec["id"]) != (k.get("verdict") == "recommended") or k.get("verdict") is None
                or (k["state"]["status"] == "infeasible" and k["verdict"] != "rejected") or (k["id"] != rec["id"] and not str(k.get("why") or "").strip())]
         if odd:
@@ -792,12 +901,15 @@ def morph(d: dict, folder=None) -> dict | None:
     left += [{"kind": "confirm", "id": None, "text": str(x)} for x in sel.get("confirm") or []]
     left += [{"kind": "person", "id": i, "text": "; ".join(c["screen"]["why"])} for i, (_, c) in of.items() if c["screen"]["status"] == "needs_person"]
     return {"functions": len(fs), "candidates": len(of), "standing": len(stand), "possible": possible, "examined": len(combos),
+            "centre": centre, "differs": differs,
             "states": {s: sum(k["state"]["status"] == s for k in combos) for s in STATES},
             "recommended": rec["id"] if rec else None, "picks": rec["picks"] if rec else None, "realized_by": real, "remaining": left,
             "procedure": proc, "findings": find, "todo": todo}
 
 
 def gate(d: dict, which: str, folder) -> tuple[bool, list[str]]:
+    """`chart` (the functions and their candidates stand) and `combine` (their combinations are examined): what is still to
+    do before the session goes on. Every run is one line of logs/morph.jsonl, with the number of modules designed by then."""
     import datetime
     bad = [str(r.get("id") if isinstance(r, dict) else r) for r in d.get("requirements") or []
            if not (isinstance(r, dict) and isinstance(r.get("id"), str) and r.get("group") in GROUPS and r.get("level") in LEVELS)]
@@ -823,6 +935,8 @@ def gate(d: dict, which: str, folder) -> tuple[bool, list[str]]:
 
 
 def passes(d: dict) -> list[tuple]:
+    """One batch as passes through the workflow: (sample number or None, [(step, operation), ...]). Steps done per sample
+    that follow each other in one block make one pass per sample; steps done per batch that follow each other make one."""
     steps = sorted(d.get("workflow") or [], key=lambda w: w.get("n") or 0)
     b = d.get("batch")
     count, ops, out, i = (b.get("count") or 0) if isinstance(b, dict) else 0, {}, [], 0
@@ -839,6 +953,8 @@ def passes(d: dict) -> list[tuple]:
 
 
 def repeat_errors(d: dict) -> list[str]:
+    """`repeats`: each names operations that follow each other in one pass of the workflow, the one that decides, and a
+    limit. A list that cannot be read is emptied, so that the batch can still be followed."""
     reps, err = d.get("repeats") or [], []
     if not isinstance(reps, list) or not all(isinstance(x, dict) for x in reps):
         d["repeats"] = []
@@ -896,6 +1012,7 @@ def edges(poly):
 
 
 def overlap(p, q) -> bool:
+    """Two polygons share area (touching edges do not count)."""
     if any(crosses(a, b, c, e) for a, b in edges(p) for c, e in edges(q)):
         return True
     cp = (sum(v[0] for v in p) / len(p), sum(v[1] for v in p) / len(p))
@@ -908,6 +1025,7 @@ def within(p, outer) -> bool:
 
 
 def far(pt, poly) -> tuple[float, float]:
+    """Horizontal distance from a point to a footprint: to its nearest point (0 inside) and to its centre."""
     def seg(a, b):
         dx, dy = b[0] - a[0], b[1] - a[1]
         t = max(0.0, min(1.0, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1.0)))
@@ -917,6 +1035,27 @@ def far(pt, poly) -> tuple[float, float]:
 
 
 def walk(d: dict, outcomes: dict | None = None) -> dict:
+    """One batch as the design states it, row by row in the order things happen. The steps of the workflow that are
+    done per sample and follow each other (with the same `block`, when they name one) are gone through for the first
+    sample, then for the second, and so on; a step done per batch comes once. Every operation of a step is one row.
+
+    The operations of a repeat (`repeats`) are played round after round until its condition is met: after `outcomes`
+    {repeat id: rounds, or "never"} rounds, else after the rounds the design expects (`expect`, 1 when it names none).
+    Their rows carry `loop` and `round`, and the row of the operation that decides carries `decides` {loop, met,
+    assumed}: nothing here can tell whether the condition holds, the outcome is given. A condition that is not met
+    within `max` rounds ends the batch there (`stopped`: {loop, row, why}); no later row is written.
+
+    A seat named by an operation is a key ("S01", "S06.3"), the id of a row, grid or seat on an item that exists
+    several times ("S06": the seat with the number of the sample; in a step done once per batch the first one that
+    holds the item, or the first free one for `to`), or a list of keys (one per sample).
+
+    Returns {samples, instances, rows, end, seats, problems, loops, stopped} and `geo`: the moves an arm makes, in metres,
+    for the planner. A row: {n, step, sample, operation, kind, item, from, to, by, module, from_module, to_module, at_module,
+    motions, at, grip, text, status, reason} and, when the operation states them, `seconds` and `wait_s`. An item with
+    others standing on it moves with them. A seat of a module on whose item another item stands at some moment of the
+    batch has `stack_mm` (the height of the two together, at its highest) and `riders` [{item, shape, size_mm, at_mm}]
+    (at_mm from the centre of the bottom of the item on the seat). `loops`: per repeat {id, operations, until,
+    decided_by, max, expect, played, met}."""
     spots, items = seats(d), {x["id"]: x for x in d.get("items") or []}
     mods = {m["id"]: m for m in d.get("modules") or []}
     at = {t["holds"]: key for key, t in spots.items() if t["holds"]}
@@ -948,7 +1087,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
         out = [i for i, k in at.items() if spots[k]["on"] == inst]
         return out + [r for i in out for r in riders(i)]
 
-    def top(inst):
+    def top(inst):  # the height of an item with what stands on it
         return max([item_box(items[inst.split(".")[0]])[2]]
                    + [spots[k]["at_mm"][2] / 1000 + top(i) for i, k in at.items() if spots[k]["on"] == inst])
 
@@ -966,7 +1105,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
 
     tall = {}
 
-    def above(inst, base=(0.0, 0.0, 0.0)):
+    def above(inst, base=(0.0, 0.0, 0.0)):  # what stands on an item, each with the centre of its bottom seen from the item's
         out = []
         for i, k in at.items():
             if spots[k]["on"] == inst:
@@ -974,10 +1113,15 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
                 out += [{"item": x["id"], "shape": x["shape"], "size_mm": list(x["size_mm"]), "at_mm": p}, *above(i, p)]
         return out
 
-    def stacks():
+    together = {}  # seat -> the other seats that hold an item at the same moment, at some moment of the batch
+
+    def stacks():  # the highest that an item and what stands on it reach on each seat of a module
         for i, k in at.items():
             if spots[k]["on"] is None and top(i) > tall.get(k, (item_box(items[i.split(".")[0]])[2] + 1e-9,))[0]:
                 tall[k] = (top(i), above(i))
+        filled = set(at.values())
+        for k in filled:
+            together.setdefault(k, set()).update(filled - {k})
 
     def play(w, o, k):
         kind, what, why = o["kind"], o.get("item"), []
@@ -1011,7 +1155,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
             elif inst and (inst == spots[dst]["on"] or spots[dst]["on"] in riders(inst)):
                 why.append(f"seat {dst} is on the item that is moved")
             by = mods.get(o.get("by"))
-            if by is not None and not by.get("asset"):
+            if by is not None and not by.get("asset"):  # the module's own mechanism carries the item
                 if not r["motions"]:
                     why.append(f"{by['id']} is no robot arm: the operation must name the motions of {by['id']} that carry the item")
                 if not why and {r["from_module"], r["to_module"]} != {by["id"]}:
@@ -1069,7 +1213,8 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
     end = ends(b, at, spots)
     return {"samples": count, "instances": start, "rows": rows, "end": end, "problems": problems, "geo": geo,
             "seats": {key: {**{x: v for x, v in t.items() if x != "holds"},
-                            **({"stack_mm": round(tall[key][0] * 1000, 3), "riders": tall[key][1]} if key in tall else {})}
+                            **({"stack_mm": round(tall[key][0] * 1000, 3), "riders": tall[key][1]} if key in tall else {}),
+                            "together": sorted(together.get(key, ()))}
                       for key, t in spots.items()},
             "loops": [{**{x: r.get(x) for x in ("id", "operations", "until", "decided_by", "max")}, "expect": r.get("expect") or 1,
                        **state.get(r["id"], {"played": 0, "met": None})} for r in reps],
@@ -1077,6 +1222,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
 
 
 def ends(batch: dict, at: dict, spots: dict) -> list[dict]:
+    """Where every item the batch names stands (`at`: item -> seat key) against where it must stand when the batch is over."""
     out = []
     for e in batch.get("ends") or []:
         want = e["seat"] if isinstance(e["seat"], list) else [e["seat"]]
@@ -1086,6 +1232,9 @@ def ends(batch: dict, at: dict, spots: dict) -> list[dict]:
 
 
 def provided(pb: dict, asset: dict | None, folder=None) -> tuple[bool, str]:
+    """Does the robot a module is built around contain the component that names it in `provided_by`? (yes or no, what
+    was found), read from robots/<id>/robot.json: `reference/robots` next to the design, else robots/ of the repository.
+    The mesh and USD files are looked for where the maker's files lie; a session's copy has robot.json alone."""
     rid = pb["robot"]
     if not asset or asset.get("robot") != rid:
         return False, f"it names {rid}, but " + (f"the module's asset is {asset['robot']}" if asset else "the module has no asset")
@@ -1109,7 +1258,7 @@ def provided(pb: dict, asset: dict | None, folder=None) -> tuple[bool, str]:
     if not joints or not meshes:
         return False, f"the kinematics of {rid} have no joints or no meshes for {what}"
     every = [m["file"] for x in (kin, kin.get("tool") or {}) for m in (x.get("meshes") or {}).values() if isinstance(m, dict) and m.get("file")]
-    here = next((h for h in homes if any((h / m).is_file() for m in every)), None)
+    here = next((h for h in homes if any((h / m).is_file() for m in every)), None)  # where the maker's files lie
     gone = [m for m in meshes.values() if not (here / m).is_file()] if here else []
     if gone:
         return False, f"{len(gone)} of {len(meshes)} mesh files of {what} are missing in robots/{rid} ({gone[0]})"
@@ -1123,6 +1272,9 @@ def provided(pb: dict, asset: dict | None, folder=None) -> tuple[bool, str]:
 
 
 def unfreed(d: dict, ways: list) -> dict:
+    """The parts that must give way for an arm and that no operation moves: {(name, module, motion): [operations of the
+    arm]}. `ways`: [(operation, the planner's result for one of its rows, with `away`)]. A part gives way in an operation
+    of its own module that names its motion; one that carries the seat of the move need not give way."""
     moved = {(o.get("module") or o.get("by"), mo) for o in d.get("operations") or [] for mo in o.get("motions") or []}
     idle = {}
     for op, x in ways:
@@ -1133,6 +1285,8 @@ def unfreed(d: dict, ways: list) -> dict:
 
 
 def reach_tool():
+    """reach.py from next to this file (a session's tools/) or from flow/ of the repository; None when it or what it
+    needs (numpy, scipy) is not there."""
     for p in (Path(__file__).resolve().parent, Path(__file__).resolve().parents[1] / "flow"):
         if (p / "reach.py").is_file():
             sys.path[:0] = [x for x in (str(p),) if x not in sys.path]
@@ -1149,9 +1303,14 @@ def worst(states: list[str]) -> str:
 
 
 def check(d: dict, known: dict | None = None, folder=None) -> dict:
+    """Fills d["checks"], d["totals"], d["process"] and d["status"]; returns d. known: robots(folder), for the modules
+    with an asset. folder: where design.json lies; `reference/robots/<id>/` there (else robots/ of the repository) has
+    what the planner of the arm's motions reads, and `tools/` keeps its results."""
     out, n = [], 0
 
     def add(status, reason, requirement=None, module=None, kind="record", test=None, value=None):
+        # `test`: the name under which a plan can call this check the test of what counts as met (CHECKS); without it the check only
+        # says where a requirement is carried or what it still rests on
         nonlocal n
         n += 1
         out.append({"id": f"C{n:02d}", "kind": kind, "requirement": requirement, "module": module, "status": status, "reason": reason,
@@ -1167,17 +1326,18 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         d["checks"], d["totals"] = out, {}
         d["status"] = "questions" if d.get("status") == "questions" and d.get("questions") else "conditional"
         return d
-    if d.get("status") == "infeasible" and str(d.get("infeasible") or "").strip():
+    if d.get("status") == "infeasible" and str(d.get("infeasible") or "").strip():  # the agent's own verdict: nothing to check
         d["infeasible"] = " ".join(str(d["infeasible"]).split())
         d["checks"], d["totals"] = out, {}
         return d
     mods = {m["id"]: m for m in d["modules"]}
     reqs = d["requirements"]
+    tw = twin(d)  # a plan of an existing device: the checks of a design (the chart, the descriptions for CAD, the layout inside) do not apply
 
     def group(g):
         return [r for r in reqs if r["group"] == g]
 
-    def numbered(g):
+    def numbered(g):  # the requirements that carry the limit of a group; a sentence of the group without one is not checked
         return [r for r in group(g) if num(r.get("limit"))] or group(g)
 
     carried = {r for m in d["modules"] for r in m.get("requirements") or []}
@@ -1190,9 +1350,8 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                 + ("" if r["id"] in stepped else "; no workflow step names it"), r["id"])
         else:
             add("fail" if r["level"] == "must" else "unknown", "no module carries this requirement", r["id"])
-    v5 = d.get("schema") == SCHEMA
     bare = 0
-    for r in reqs if v5 else []:
+    for r in reqs:  # what counts as met, and how and where that is shown
         gaps = [k for k in ("source", "rationale", "accept", "verify") if not r.get(k)] + (["binding"] if r["group"] == "workflow" and not r.get("binding") else [])
         v = r.get("verify") or {}
         if v.get("by") in TOOLED and not v.get("checks") and not v.get("uncovered"):
@@ -1205,11 +1364,11 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         if v.get("checks") and v.get("for") not in (None, crit_hash(r)):
             add("unknown", "what counts as met was changed after its checks were chosen (verify.checks): say which checks test it as it stands "
                 "now (concept --edit with `verify`, or a change request)", r["id"])
-    if v5 and reqs and not bare:
+    if reqs and not bare:
         add("pass", f"every must requirement ({sum(r['level'] == 'must' for r in reqs)}) says where it comes from, why it stands, what counts as met "
                     "and how and where that is shown")
     asked = d.get("status") == "questions" and bool(d.get("questions"))
-    for u in d.get("unknowns") or []:
+    for u in d.get("unknowns") or []:  # a value nobody has fixed: what rests on it is not met yet
         words = (f"{u['id']} ({u['what']}), needed for {u['needed_for']}: " + (f"taken as {u['assumed']} for now" if u.get("assumed") else "no value is assumed")
                  + f"; {u['decided_by']} decides")
         if u.get("critical") and not u.get("assumed") and not asked:
@@ -1217,14 +1376,14 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                 None, (u.get("modules") or [None])[0])
         for i in u.get("requirements") or [None]:
             add("unknown", ("rests on the open value " if i else "open value ") + words, i, None if i else (u.get("modules") or [None])[0])
-    M = morph(d, folder) if v5 else None
+    M = morph(d, folder) if not tw else None  # the functions, the candidates for each, their combinations and the recommendation
     d.pop("morph", None)
     if M:
         for status, reason, r, m in M.pop("findings"):
             add(status, reason, r, m, kind="selection")
         M.pop("todo")
         d["morph"] = M
-    elif v5:
+    elif not tw:
         add("unknown", "no chart of functions and candidates (functions): how the ways of doing the tasks were found, combined and chosen cannot "
             "be followed", kind="selection")
     ways = {c["id"]: (f, c) for f in d.get("functions") or [] for c in f["candidates"]} if M else {}
@@ -1232,7 +1391,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     if not steps:
         add("fail", "the workflow has no steps")
     pairs = {(k["from"], k["to"]) for k in d["links"]}
-    for a, b in zip(steps, steps[1:], strict=False):
+    for a, b in zip(steps, steps[1:], strict=False) if not tw else []:
         if a["module"] != b["module"] and (a["module"], b["module"]) not in pairs:
             add("fail", f"step {a.get('n')} ({a['module']}) is followed by step {b.get('n')} ({b['module']}) but no link "
                         "hands the item over", b.get("requirement"))
@@ -1243,7 +1402,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         gaps = [f"{m['id']}.{f}" for m, f in ((src, "output_state"), (dst, "input_state")) if not str(m.get(f) or "").strip()]
         if not k.get("by"):
             gaps.append("by (who carries it)")
-        ends = (k["from"], k["to"])
+        ends = (k["from"], k["to"])  # an item goes from one to the other, or is shown at one on its way (a pour, and the way back)
         done = [r["operation"] for r in P["rows"] if r["kind"] != "act" and (
             (r["from_module"], r["to_module"]) == ends or (r["at"] and ends in ((r["from_module"], r["at_module"]), (r["at_module"], r["to_module"]))))]
         add("fail" if not done and d.get("items") else "unknown" if gaps else "pass",
@@ -1252,6 +1411,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             f"link {k.get('id')}: missing {', '.join(gaps)}" if gaps else
             f"link {k.get('id')}: {k['item']} goes {k['from']} -> {k['to']} by {k['by']}; leaves as "
             f"\"{src['output_state']}\", arrives as \"{dst['input_state']}\"" + (f"; carried out by {', '.join(sorted(set(done)))}" if done else ""))
+    # space
     sp = d["space"]
     outline, height = sp.get("outline_m"), sp.get("height_m")
     placed, results = {}, []
@@ -1272,7 +1432,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             if isinstance(b, dict) and b.get("outline_m") and overlap(fp, [tuple(p) for p in b["outline_m"]]):
                 results.append(("fail", f"{m['id']} stands on a blocked area ({b.get('note') or 'blocked'})"))
     ids = sorted(placed)
-    for i, a in enumerate(ids):
+    for i, a in enumerate(ids) if not tw else []:  # the modules of an existing device stand where its CAD has them, also over each other
         for b in ids[i + 1:]:
             if overlap(placed[a], placed[b]):
                 results.append(("fail", f"the footprints of {a} and {b} overlap"))
@@ -1280,17 +1440,19 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         results.append(("unknown", "the space has no outline_m"))
     state = worst([s for s, _ in results] or ["pass"])
     why = ("; ".join(t for s, t in results if s != "pass") or
-           f"{len(placed)} footprints lie inside the outline, do not overlap and stay under the height limit") \
+           f"{len(placed)} footprints lie inside the outline{', do not overlap' if not tw else ''} and stay under the height limit") \
+        + ("; the footprints come from the CADs of the existing device and are not compared with each other" if tw else "") \
         + (f"; {', '.join(away)} stand{'s' if len(away) == 1 else ''} outside the space and {'is' if len(away) == 1 else 'are'} not checked here" if away else "")
     for r in group("space") or [{"id": None}]:
         add(state, why, r["id"], kind="geometry", test="space")
+    # items and their seats
     items, spots = {x["id"]: x for x in d.get("items") or []}, seats(d)
     bad = [f"no seat holds {i}" for i in items if not any(s["item"] == i for s in spots.values())]
     for key, s in spots.items():
-        if s["on"] is not None:
+        if s["on"] is not None or tw:  # a seat of an existing device is measured on its CAD, not laid out inside an envelope
             continue
         w, dp, h = item_box(items[s["item"]])
-        high = (P["seats"][key].get("stack_mm") or 0) / 1000
+        high = (P["seats"][key].get("stack_mm") or 0) / 1000  # with what stands on it at some moment of the batch
         fp, size = placed.get(s["module"]), mods[s["module"]].get("size_m")
         if fp and not all(inside((s["x"] + a * w / 2, s["y"] + b * dp / 2), fp, 1e-6) for a in (-1, 1) for b in (-1, 1)):
             bad.append(f"seat {key}: the item reaches out of the footprint of {s['module']}")
@@ -1300,7 +1462,9 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     if items or spots:
         add("fail" if bad else "pass", "; ".join(bad) if bad else
             f"{sum(t['on'] is None for t in spots.values())} seats in the modules and {sum(t['on'] is not None for t in spots.values())} on items, "
-            f"for {len(items)} kinds of item; every seat of a module lies inside its envelope with the whole item", kind="geometry")
+            f"for {len(items)} kinds of item; " + ("the seats are measured on the CADs of the existing device and not compared with the envelopes" if tw else
+                                                   "every seat of a module lies inside its envelope with the whole item"), kind="geometry")
+    # one batch, operation by operation
     if items or d.get("operations"):
         bare = [str(w.get("n")) for w in steps if mods[w["module"]]["kind"] != "manual" and not any(o.get("step") == w.get("n") for o in d.get("operations") or [])]
         add("fail" if P["problems"] or bare else "pass", "; ".join(P["problems"] + ([f"no operation says what happens in step {', '.join(bare)}"] if bare else []))
@@ -1320,6 +1484,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             f"when the batch ends, {len(P['end'])} items stand where it says: "
             + ", ".join(f"{e['item']} on {seat_words(e['seat'])}" for e in d["batch"]["ends"]), kind="process", test="batch_end")
     d["process"] = P
+    # cost and power
     priced = [m for m in d["modules"] if isinstance(m.get("cost"), dict) and not m["cost"].get("excluded")]
     unpriced = [m["id"] for m in d["modules"] if m["kind"] == "new" and not (isinstance(m.get("cost"), dict)
                 and (m["cost"].get("excluded") or (num(m["cost"].get("low")) and num(m["cost"].get("high")))))]
@@ -1354,17 +1519,17 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             add("pass", f"the peak is {peak:g} W of {lim:g} W" + (f" (all modules at once would be {total:g} W; "
                 f"{plan.get('basis') or 'no basis given for the lower peak'})" if peak < total else ""), r["id"], kind="sum", test="power_peak", value=peak)
     R, plan = None, None
-    if geo:
+    if geo:  # the ways of the arms, planned through the placed components
         R = reach_tool()
         here = Path(folder) if folder else None
         lib = next((p for p in ((here / "reference" / "robots") if here else None, Path(__file__).resolve().parents[1] / "robots") if p and p.is_dir()), None)
         try:
             plan = R.plan_concept(d, geo, lib, here / "tools" / "reach_cache.json" if here and (here / "tools").is_dir() else None) if R and lib else None
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001 - the planner is an extra: the other checks still count
             plan, R = None, f"{type(e).__name__}: {e}"
         for x in (plan or {}).get("rows") or []:
             P["rows"][x["n"] - 1]["motion"] = {k: x.get(k) for k in ("status", "reason", "meets", "turn_deg")}
-    for m in d["modules"]:
+    for m in d["modules"]:  # a robot its maker provides: it is in the list, and the seats it serves are within its reach
         a = m.get("asset")
         if not a or known is None:
             continue
@@ -1376,7 +1541,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         name = rb.get("name") or a["robot"]
         mine = [g for g in geo if g["by"] == m["id"]]
         tops = {key: (p[0], p[1], p[2] + g["size_m"][-1]) for g in mine for key, p in ((g["from_seat"], g["from"]), (g["to_seat"], g["to"]))}
-        if reach and tops:
+        if reach and tops:  # the seats it serves are known: the straight line from its base to the top of the item on each
             dist = {key: math.dist((a["at"]["x"], a["at"]["y"], a["at"].get("z") or 0), pt) for key, pt in tops.items()}
             out_of = sorted(key for key, v in dist.items() if v > reach)
             add("fail" if out_of else "pass", f"{name} (reach {reach:g} m) from its base to the top of the item on each seat it "
@@ -1390,7 +1555,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                 f"{tool.get('name')} opens {tool['opening_mm'][0]:g} to {tool['opening_mm'][1]:g} mm; it grips "
                 + ", ".join(f"{i} at {v:g} mm" for i, v in sorted(wide.items())) + (f"; does not fit: {', '.join(over)}" if over else ""),
                 None, m["id"], kind="geometry")
-            grips = {}
+            grips = {}  # seat of a module -> how the arm holds the item there
             for g in mine:
                 for key in (g["from_seat"], g["to_seat"]):
                     if spots[key]["on"] is None:
@@ -1399,7 +1564,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                 if s["on"] is not None or "top" not in grips.get(s["seat"], ()):
                     continue
                 r, top, free = tool_room(tool, items[s["item"]]), s["z"] * 1000 + item_box(items[s["item"]])[2] * 1000, []
-                for axis in "xy":
+                for axis in "xy":  # the fingers close along this axis: is the room free of the items on the other seats?
                     def hit(o, zone, axis=axis, s=s, top=top):
                         w, dp, h = (v * 1000 for v in item_box(items[o["item"]]))
                         dx, dy = abs(o["x"] - s["x"]) * 1000, abs(o["y"] - s["y"]) * 1000
@@ -1407,11 +1572,13 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                         mine, other = (w, dp) if axis == "x" else (dp, w)
                         return (along < (zone[0] + mine) / 2 - 0.5 and across < (zone[1] + other) / 2 - 0.5
                                 and o["z"] * 1000 < top + zone[3] and o["z"] * 1000 + h > top + zone[2])
-                    if not any(hit(o, zone) for k2, o in spots.items() if k2 != key and o["on"] is None
+                    # a seat that never holds an item while this one does (an item moved between the two) is no obstacle
+                    seen = P["seats"].get(key, {}).get("together") if P["rows"] else None
+                    if not any(hit(o, zone) for k2, o in spots.items() if k2 != key and o["on"] is None and (seen is None or k2 in seen)
                                and math.dist((o["x"], o["y"]), (s["x"], s["y"])) > 0.001 for zone in (r["fingers"], r["body"])):
                         free.append(axis)
                 rooms[key] = {**r, "arm": m["id"], "closing": free}
-            for key, s in spots.items() if tool and tool.get("room_mm") else []:
+            for key, s in spots.items() if tool and tool.get("room_mm") else []:  # held from the side: where the gripper's body lies
                 if s["on"] is None and "side" in grips.get(s["seat"], ()):
                     turns = sorted({(x["turn_deg"] + 180) % 360 for g in mine if g["grip"] == "side" and key in (g["from_seat"], g["to_seat"])
                                     for x in (plan or {}).get("rows") or [] if x["n"] == g["n"] and x["status"] == "pass" and x.get("turn_deg") is not None})
@@ -1439,6 +1606,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                 + (f"; and {len(bad) - 4} more rows" if len(bad) > 4 else "") + notes if bad else
                 f"{len(ways)} ways of {name} with its gripper and the item, planned from seat to seat through the placed components "
                 f"taken as boxes and past the items on their seats, meet nothing" + notes, None, m["id"], kind="motion")
+            # a part that must give way for the arm does so in an operation of its own module: one no operation moves is a missing action
             idle = unfreed(d, [(P["rows"][g["n"] - 1]["operation"], x) for g, x in ways])
             if any((x or {}).get("away") for _, x in ways):
                 add("fail" if idle else "pass", "; ".join(
@@ -1472,17 +1640,18 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         else:
             add("pass", f"taken up by {', '.join(m['id'] for m in who)} (stated, not verified)", r["id"])
     for m in d["modules"]:
-        if not m.get("needs_cad"):
+        if not m.get("needs_cad") or tw:
             continue
         gaps = [f for f in TEXT_FIELDS if not str(m.get(f) or "").strip()] + [f for f in LIST_FIELDS if not m.get(f)]
         gaps += ["size_m"] if not m.get("size_m") else []
         add("fail" if gaps else "pass", f"the description lacks {', '.join(gaps)}" if gaps else
             "the description has what the CAD stage reads", None, m["id"])
+    # the method of each process module, the device chosen for it, and where the numbers come from
     ev = {e["id"]: e for e in d.get("evidence") or []}
     for m in d["modules"]:
         m["role"] = role(d, m)
         m["static"] = bool(m.get("needs_cad")) and not m.get("motions")
-        if m["role"] != "process" or m["kind"] == "manual":
+        if m["role"] != "process" or m["kind"] == "manual" or tw:
             continue
         me, eq = m.get("method") or {}, m.get("equipment") or {}
         rows = [*(me.get("conditions") or []), *(me.get("quality") or [])]
@@ -1503,8 +1672,6 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             + ("; a bought device needs maker, model and evidence" if eq["mode"] != "custom" and not named else "")
             + ("" if eq.get("why") else "; why it suits the conditions is not stated")
             + (f"; added to run it without a person: {', '.join(eq['automation'])}" if eq.get("automation") else ""), None, m["id"])
-        if not v5:
-            continue
         sel, alt = m.get("selection") or {}, m.get("alternatives") or []
         mine = [ways[i] for i in m.get("realizes") or [] if i in ways]
         add("pass" if mine else "unknown" if not sel or (not sel.get("given") and not alt) else "pass",
@@ -1528,6 +1695,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             if x["for"] in {r["id"] for r in reqs}:
                 add("unknown", f"the device of {m['id']} is not shown to meet it: needs {x['needs']}, gives {x.get('gives') or 'not stated'} [{x['basis']}]",
                     x["for"], m["id"])
+    # placed components: inside the envelope of their module, at rest and at the end of their motion
     for m in d["modules"]:
         fp, size, bad = placed.get(m["id"]), m.get("size_m"), []
         shown = [c for c in m.get("components") or [] if c.get("size_mm") and c.get("at")]
@@ -1540,12 +1708,13 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                     bad.append(f"{c.get('name')}{words}")
         moving = {c.get("motion") for c in shown if c.get("motion") and (c.get("end") or c.get("sweep"))}
         loose = [mo.get("name") for mo in m.get("motions") or [] if mo["type"] in ("prismatic", "revolute") and mo.get("name") not in moving]
-        if m.get("needs_cad") and not m.get("asset"):
+        if m.get("needs_cad") and not m.get("asset") and not tw:
             add("fail" if bad else "unknown" if not shown or loose else "pass",
                 "no component is placed: the layout inside the module is not shown" if not shown else
                 f"{len(shown)} placed components" + (f"; out of the envelope: {', '.join(bad)}" if bad else " stay inside the envelope")
                 + (f"; no component shows where this motion ends: {', '.join(loose)}" if loose else
                    f", also at the end of {len(moving)} motions" if moving else ""), None, m["id"], kind="geometry")
+    # power and control parts in one shared cabinet; every powered new module connected
     wires = d.get("connections") or []
     cabinets = [m["id"] for m in d["modules"] if m["role"] == "utility" and any(c.get("control") for c in m.get("components") or [])]
     spread = [f"{m['id']} {c.get('name')}" for m in d["modules"] if m["id"] not in cabinets[:1] for c in m.get("components") or []
@@ -1553,12 +1722,13 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     powered_new = [m["id"] for m in d["modules"] if m["kind"] == "new" and m["role"] != "utility" and num(m.get("power_w")) and m["power_w"] > 0]
     fed = {w[k]["module"] for w in wires if w["kind"] == "power" for k in ("from", "to")}
     unfed = [i for i in powered_new if i not in fed]
-    if powered_new:
+    if powered_new and not tw:
         add("fail" if spread else "unknown" if not cabinets or unfed else "pass",
             (f"power and control parts stand outside the shared cabinet without a reason: {', '.join(spread)}" if spread else
              "no shared cabinet: no module of role utility holds the power and control parts" if not cabinets else
              f"power and control parts stand in {cabinets[0]}")
             + (f"; no power connection for {', '.join(unfed)}" if unfed else f"; {len(wires)} connections reach every powered new module" if cabinets else ""))
+    # a component the module's robot asset already contains
     for m in d["modules"]:
         a, comps = m.get("asset"), m.get("components") or []
         found = []
@@ -1573,6 +1743,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                 + ("; " if found and loose else "")
                 + (f"components that are already there and not linked to the asset {a['robot']}: {', '.join(loose)} (one the asset contains names "
                    "it in provided_by; it is then not drawn and the CAD check does not miss it)" if loose else ""), None, m["id"])
+    # repeats and the times the design states
     full = walk(d, {x["id"]: x["max"] for x in P["loops"]}) if P["loops"] else P
     for x in P["loops"]:
         late = [r for r in full["rows"] if r.get("loop") == x["id"] and r["status"] == "fail" and r["round"] > x["played"]]
@@ -1581,7 +1752,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             + (f"round {late[0]['round']} cannot be carried out as the round before leaves things: row {late[0]['n']} ({late[0]['operation']}): "
                f"{late[0]['reason']}" if late else "every round up to the last starts from where the round before ended"), kind="process")
     of_step = {w.get("n"): w.get("requirement") for w in steps}
-    for r in group("workflow"):
+    for r in group("workflow"):  # one batch on paper, for the steps of each requirement, every repeat played to its limit
         mine = [x for x in full["rows"] if of_step.get(x.get("step")) == r["id"]]
         wrong = [x for x in mine if x["status"] == "fail"]
         if mine:
@@ -1597,6 +1768,13 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         add("pass", f"{len(timed)} of {len(d['operations'])} operations state a time ({', '.join(timed[:8])}{', ...' if len(timed) > 8 else ''}): one normal "
             f"batch states {took(P['rows']):g} s of fixed durations and waits" + (f", {took(full['rows']):g} s with every repeat at its limit" if P["loops"] else "")
             + "; the moves themselves are not timed here", kind="sum")
+    if tw:
+        plan_checks(d, folder, add)
+        if d.get("status") == "questions" and d.get("questions"):  # a plan does not stop for the person: what it would ask is an open point
+            d["plan"]["open"] = [*(d["plan"].get("open") or []), *(f"{q.get('id')}: {q.get('text')}" for q in d["questions"])]
+            d["questions"] = []
+            add("unknown", "the plan asked questions; a plan of an existing device does not stop for them: they are kept as open points "
+                "(plan.open), what rests on them is assumed, and the person corrects the model after the simulation")
     d["checks"] = out
     budget = next((r for r in group("budget") if num(r.get("limit"))), {})
     d["totals"] = {"cost": {"low": low, "high": high, "unpriced": unpriced, "limit": budget.get("limit"), "unit": budget.get("unit")},
@@ -1609,15 +1787,74 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     return d
 
 
+def module_joints(folder) -> dict:
+    """reference/modules.json next to the design (written by the flow for a plan of an existing device): the moving joints
+    of every module that has a model, {module: {joint: {lower, upper}}}; {} without the file."""
+    try:
+        doc = json.loads((Path(folder) / "reference" / "modules.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return {}
+    return {m["id"]: {j["name"]: j for j in (m.get("model") or {}).get("joints") or [] if j.get("type") not in (None, "fixed") and not j.get("mimic")}
+            for m in doc.get("modules") or [] if isinstance(m, dict) and (m.get("model") or {}).get("joints") is not None}
+
+
+def plan_checks(d: dict, folder, add) -> None:
+    """A plan of an existing device: every operation says what it was planned from, and the motion steps of every module
+    name its operations and (when the model is there) its joints within their limits."""
+    p, ops = d["plan"], d.get("operations") or []
+    add("pass", f"a plan of an existing device from {', '.join(p['sources'])}; {len(p.get('assumptions') or [])} assumptions"
+        + (f", {len(p['open'])} open points" if p.get("open") else "") + "; nothing is designed, the motions reproduce the evidence")
+    kinds = {o["id"]: sorted({e.get("kind") for e in o.get("evidence") or [] if isinstance(e, dict)}) for o in ops}
+    none = [i for i, k in kinds.items() if not k]
+    assumed = [i for i, k in kinds.items() if k == ["assumption"]]
+    count = {k: sum(k in v for v in kinds.values()) for k in EVIDENCE}
+    add("fail" if none else "unknown" if assumed else "pass",
+        f"no evidence for {', '.join(none)}: every operation says what it was planned from (a second of the video, a sentence of the "
+        "description, a photo, the CAD, or an assumption stated as such)" if none else
+        f"{len(assumed)} of {len(ops)} operations rest on an assumption only ({', '.join(assumed[:8])}{', ...' if len(assumed) > 8 else ''}): "
+        "to be confirmed by the person or corrected after the simulation" if assumed else
+        f"{len(ops)} operations with evidence: " + ", ".join(f"{n} from the {k}" if k != "assumption" else f"{n} with an assumption"
+                                                             for k, n in count.items() if n), kind="record")
+    known = module_joints(folder)
+    for m in d["modules"]:
+        own = {o["id"] for o in ops if m["id"] in (o.get("module"), o.get("by"))}
+        acts = [o["id"] for o in ops if o.get("kind") == "act" and o.get("module") == m["id"]]
+        steps = m.get("steps") or []
+        if not steps:
+            if acts and m.get("needs_cad") and m.get("motions"):
+                add("unknown", f"no motion steps are planned for {m['id']}: its model keeps the sequence it has, and {', '.join(acts[:6])} "
+                    f"{'is' if len(acts) == 1 else 'are'} not shown by this plan", None, m["id"])
+            continue
+        wrong = [f"step {k}: {s['operation']} is not an operation of {m['id']}" for k, s in enumerate(steps) if s.get("operation") not in own]
+        joints = known.get(m["id"])
+        for k, s in enumerate(steps) if joints is not None else []:
+            j = joints.get(s["joint"])
+            if j is None:
+                wrong.append(f"step {k}: the model of {m['id']} has no moving joint {s['joint']} (it has: {', '.join(sorted(joints)) or 'none'})")
+            elif None not in (j.get("lower"), j.get("upper")) and not j["lower"] - 1e-9 <= s["to"] <= j["upper"] + 1e-9:
+                wrong.append(f"step {k}: {s['joint']} to {s['to']:g} lies outside its limits [{j['lower']:g}, {j['upper']:g}]")
+        guessed = sum(1 for s in steps if sorted({e.get("kind") for e in s.get("evidence") or [] if isinstance(e, dict)}) in ([], ["assumption"]))
+        missing = sorted(set(acts) - {s["operation"] for s in steps})
+        add("fail" if wrong else "pass", "; ".join(wrong[:6]) + (f"; and {len(wrong) - 6} more" if len(wrong) > 6 else "") if wrong else
+            f"{len(steps)} motion steps for {len({s['operation'] for s in steps})} operations"
+            + (", the joints and targets fit the model" if joints is not None else ", the model is not there yet: the joint names are checked when it is")
+            + (f"; {guessed} steps rest on an assumption or name no evidence" if guessed else ""), None, m["id"], kind="record")
+        if missing:
+            add("unknown", f"no step of {m['id']} carries out {', '.join(missing)}: the replay shows nothing for {'it' if len(missing) == 1 else 'them'}",
+                None, m["id"])
+
+
 def lines(items, mark="- ") -> str:
     return "\n".join(f"{mark}{x}" for x in items) if items else f"{mark}none"
 
 
 def notes(m: dict) -> list[dict]:
+    """The safety notes of a module with the ids the CAD record answers them by: [{id, text}]."""
     return [{"id": f"{m['id']}-N{k}", "text": str(x)} for k, x in enumerate(m.get("safety") or [], 1)]
 
 
 def shown(r: dict) -> str:
+    """How a requirement is shown to be met, in words."""
     v = r.get("verify") or {}
     return (f"{v['by']} at {v['at']}" + (f" ({', '.join(v['checks'])})" if v.get("checks") else "")
             + (f"; not covered: {'; '.join(v['uncovered'])}" if v.get("uncovered") else "")) if v else "not stated"
@@ -1628,23 +1865,30 @@ def digest(x) -> str:
 
 
 def req_hash(r: dict) -> str:
+    """What a verification result of a requirement was made against: its statement, its limit and its plan."""
     return digest({k: r.get(k) for k in JUDGED})
 
 
 def need_hash(q: dict) -> str:
+    """What a result for a thing a module needs was made against."""
     return digest({k: q.get(k) for k in DERIVED})
 
 
 def placing(d: dict) -> float:
+    """How far off an item may be when it is put into a place (mm): what the design states, else PLACING_MM."""
     v = (d.get("clearances") or {}).get("placing_mm")
     return float(v) if num(v) and v > 0 else PLACING_MM
 
 
 def crit_hash(r: dict) -> str:
+    """What counts as met for a requirement: its statement, its limit and its acceptance criterion, without the plan."""
     return digest({k: r.get(k) for k in ("text", "level", "limit", "unit", "accept", "binding")})
 
 
 def bind(d: dict) -> None:
+    """A plan that carries no mark (it was just written, or written again) is marked as stated for what counts as met as
+    it stands now (`verify.for`). A plan that keeps its mark while the criterion changed was not written again for the
+    new wording: its checks then decide nothing."""
     def rows(x):
         return [r for r in x if isinstance(r, dict)] if isinstance(x, list) else []
     for r in [*rows(d.get("requirements")), *(q for m in rows(d.get("modules")) for q in rows(m.get("requires")))]:
@@ -1653,6 +1897,8 @@ def bind(d: dict) -> None:
 
 
 def core_hash(d: dict) -> str:
+    """The design without what the checker writes and without the records of the requirements: a change of a rationale
+    or of a plan does not change it, a change of a module, an operation or the layout does."""
     made = ("checks", "totals", "rooms", "process", "status", "questions", "requirements", "morph", "functions", "combinations")
     return digest({**{k: v for k, v in d.items() if k not in made},
                    **({"functions": chart_core(d), "combinations": [{k: v for k, v in x.items() if k != "state"} for x in d.get("combinations") or []]}
@@ -1661,6 +1907,9 @@ def core_hash(d: dict) -> str:
 
 
 def stamp(d: dict, old: dict | None, by: str, when: str) -> list[str]:
+    """Version and history of every requirement and of what the modules need for them (`rev`, `history`), against the
+    design as it was: a new one starts at 1, one whose record changed goes up by one and says which fields. The ids
+    that changed."""
     was = {r.get("id"): r for r in (old or {}).get("requirements") or []}
     was |= {q.get("id"): q for m in (old or {}).get("modules") or [] for q in m.get("requires") or [] if isinstance(q, dict)}
     out = []
@@ -1679,12 +1928,14 @@ def stamp(d: dict, old: dict | None, by: str, when: str) -> list[str]:
 
 
 def chosen(d: dict, m: dict) -> list[dict]:
+    """The candidates of the chart that a module carries out, as stage 2 gets them: [{id, function, text, name, principle, conditions}]."""
     of = {c["id"]: (f, c) for f in d.get("functions") or [] for c in f.get("candidates") or []}
     return [{"id": i, "function": of[i][0]["id"], "text": of[i][0]["text"], "name": of[i][1]["name"], "principle": of[i][1]["principle"],
              "conditions": of[i][1].get("conditions") or []} for i in m.get("realizes") or [] if i in of]
 
 
 def morph_page(d: dict) -> list[str]:
+    """The chart of candidates, the combinations and the selection, as sections of system.md."""
     M, sel, combos = d.get("morph") or {}, d.get("selection") or {}, d.get("combinations") or []
     live = [k for k in combos if (k.get("state") or {}).get("status") != "infeasible"]
     out = ["## Functions and candidates", "",
@@ -1703,6 +1954,9 @@ def morph_page(d: dict) -> list[str]:
                 f"{M.get('examined')} combinations were examined (the candidates that stand allow {M.get('possible')}), each on the "
                 "requirements no single function carries, the order of the steps, the hand-over of the items, the interfaces and what is "
                 "shared. A finding without grounds stays open; it is not counted as met.", "",
+                *([f"The centre takes for every function the candidate that stands with the fewest open points: {', '.join(M['centre'].values())}. "
+                   "Picks each combination changes of it: " + ", ".join(f"{i} {n}" for i, n in (M.get("differs") or {}).items()) + ".", ""]
+                  if M.get("centre") else []),
                 table(["id", "name", "takes", "state", "found", "verdict", "why"],
                       [[k["id"], k.get("name"), ", ".join(dict.fromkeys(k["picks"].values())), (k.get("state") or {}).get("status"),
                         "; ".join(f"{x['on']}: {x['status']} ({x['why']})" for x in k.get("checks") or [])
@@ -1731,6 +1985,7 @@ def open_text(u: dict) -> str:
 
 
 def description(d: dict, m: dict) -> str:
+    """The text one module is designed from in stage 2."""
     mid = m["id"]
     ins = [k for k in d["links"] if k["to"] == mid]
     outs = [k for k in d["links"] if k["from"] == mid]
@@ -1801,7 +2056,7 @@ def description(d: dict, m: dict) -> str:
     mine_loops = [x for x in d.get("repeats") or [] if any(r["operation"] in x["operations"] for r in rows)]
     order = list(dict.fromkeys(r["operation"] for r in rows))
     own = [i for i in order if mid in (ops[i].get("module"), ops[i].get("by"))]
-    others = [i for i in order if i not in own and ops[i]["kind"] != "act"]
+    others = [i for i in order if i not in own and ops[i]["kind"] != "act"]  # another module takes, sets or shows an item at a seat here
 
     def around(i):
         a = next((x for x in reversed(own) if order.index(x) < order.index(i)), None)
@@ -1935,8 +2190,8 @@ def description(d: dict, m: dict) -> str:
                 if isinstance(m.get("cost"), dict) and not m["cost"].get("excluded") else ""), "",
              "Safety and environment to take up in the design",
              *(["Each note is answered in the record of the CAD (`safety` of the trace), by the parts that take it up or by a caution that names it."]
-               if m.get("safety") and d.get("schema") == SCHEMA else []),
-             lines([f"{x['id']}: {x['text']}" for x in notes(m)] if d.get("schema") == SCHEMA else m.get("safety") or []), "",
+               if m.get("safety") else []),
+             lines([f"{x['id']}: {x['text']}" for x in notes(m)]), "",
              *(["Open values this module rests on", "A value below is not fixed. Where one is taken for now, design with it, mark what rests on it "
                 "as an estimate and name its id; do not treat it as confirmed.", lines([open_text(u) for u in loose]), ""] if loose else []),
              "Sources", lines(m.get("sources") or []), "",
@@ -1965,6 +2220,7 @@ def req_table(d: dict) -> str:
 
 
 def req_notes(d: dict) -> list[str]:
+    """Why each requirement stands and under which conditions it is shown, one line each (those that say so)."""
     out = []
     for r in d["requirements"]:
         v = r.get("verify") or {}
@@ -1987,10 +2243,17 @@ def system(d: dict) -> str:
     if d.get("status") == "infeasible":
         return "\n".join(["# System concept", "", f"Status: infeasible. No design is proposed: {d.get('infeasible')}", "",
                           "## Requirements", "", req_table(d)]) + "\n"
-    out = ["# System concept", "",
+    p = d.get("plan") if twin(d) else None
+    out = ["# System concept" if not p else "# Plan of the existing device", "",
            f"Status: {d.get('status')}. A conditional concept has checks that failed or could not be decided; they are "
            "listed below. The checks compare the statements of this concept with each other; they do not show that a "
            "mechanism works, is safe or can be built.", "",
+           *([f"A plan of an existing device (goal twin), made from: {', '.join(p['sources'])}. Nothing here is designed: the workflow, the "
+              "operations and the motion steps reproduce what the evidence shows, each with what it rests on; a value the evidence does "
+              "not give is assumed and said so.", "",
+              *(["Assumptions:", "", lines(p["assumptions"]), ""] if p.get("assumptions") else []),
+              *(["Open points (not asked of anybody; the person corrects the model after the simulation):", "", lines(p["open"]), ""] if p.get("open") else [])]
+             if p else []),
            "## Requirements", "", req_table(d), "",
            *(["shown by: check = a check a tool runs on the records and the geometry; replay = the batch replayed with the assets, positions "
               "only; simulation = a run in the physics simulator, with forces; person = a person looks and says so; test = a test on the real "
@@ -2013,7 +2276,7 @@ def system(d: dict) -> str:
                      f"z {m['asset']['at'].get('z') or 0:g} m, turned {m['asset']['at'].get('yaw_deg') or 0:g} deg (used as provided, not drawn)"
                      for m in mm if m.get("asset")]), ""] if any(m.get("asset") for m in mm) else []),
            *(["## Items and seats", "",
-              lines([item_text(x) + (f", {x['count']} in a batch" if x.get("count") else "") for x in d.get("items") or []]), "",
+              lines([item_text(x) for x in d.get("items") or []]), "",
               table(["seat", "in", "what it is", "item", "x, y, z (m)", "filled at the start"],
                     [[k, v["module"] or f"on {v['on']}", v.get("name"), v["item"],
                       f"{v['x']:g}, {v['y']:g}, {v['z']:g}" if v["on"] is None else "{:g}, {:g}, {:g} mm from its bottom".format(*v["at_mm"]),
@@ -2056,13 +2319,20 @@ def system(d: dict) -> str:
               "What happens to the items, in order. A step done once per sample is gone through for the first sample, then the next; "
               f"one batch is {len((d.get('process') or {}).get('rows') or [])} rows.", "",
               table(["id", "step", "kind", "item", "from", "to", "by", "motions", "held over", *(["wait (s)", "takes (s)", "repeat"] if timed else []),
-                     "what happens"],
+                     "what happens", *(["basis", "evidence"] if p else [])],
                     [[o["id"], o["step"], o["kind"], o.get("item"), o.get("from"), o.get("to"), o.get("by") or o.get("module"),
                       ", ".join(o.get("motions") or []),
                       (f"{o['at'].get('seat')}, {o['at'].get('above_mm')} mm above, turned {o['at'].get('tilt_deg') or 0} deg, "
                        f"{o['at'].get('hold_s') or 0} s") if o.get("at") else "",
                       *([o.get("wait_s"), o.get("seconds"), next((x["id"] for x in reps if o["id"] in x["operations"]), "")] if timed else []),
-                      o.get("text")] for o in d.get("operations") or []]), "",
+                      o.get("text"), *([o.get("basis"), "; ".join(evidence_text(e) for e in o.get("evidence") or [] if isinstance(e, dict))] if p else [])]
+                     for o in d.get("operations") or []]), "",
+              *(["Motion steps planned for the modules (the motion sequence their models play; `to` in the joint's unit, from the CAD pose):", "",
+                 table(["module", "n", "joint", "to", "starts", "wait (s)", "speed", "operation", "basis", "evidence"],
+                       [[m["id"], k, s["joint"], s["to"], f"at {s['start_s']:g} s" if s.get("start_s") is not None else f"after step {s.get('after')}",
+                         s.get("wait_s"), s.get("speed"), s.get("operation"), s.get("basis"),
+                         "; ".join(evidence_text(e) for e in s.get("evidence") or [] if isinstance(e, dict))]
+                        for m in mm for k, s in enumerate(m.get("steps") or [])]), ""] if any(m.get("steps") for m in mm) else []),
               *([lines([f"repeat {x['id']}: {', '.join(x['operations'])} again until \"{x['until']}\" ({x['decided_by']} decides), at most "
                         f"{x['max']} rounds, {x.get('expect') or 1} expected; if it is still not met the batch stops as failed" for x in reps]), ""]
                 if reps else []),

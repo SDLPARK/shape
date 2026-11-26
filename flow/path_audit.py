@@ -129,11 +129,3 @@ def audit_stream(stream: Path, md: Path) -> dict:
     return {"tool_calls": len(uses), "flagged": flagged, "results_showing_reference": shown, "inbound_messages": inbound,
             "attempts_blocked": sum(f["outcome"] == "blocked" for f in flagged), "reached": len(reached),
             "contaminated": bool(reached)}
-
-
-if __name__ == "__main__":
-    md, tag = Path(sys.argv[1]), sys.argv[2]
-    res = audit_stream(md / "logs" / f"{'round' + tag if tag.isdigit() else tag}_stream.jsonl", md)
-    for f in res["flagged"]:
-        print(f["outcome"], f["tool"], f["why"], f["input"][:160])
-    print(json.dumps({k2: v for k2, v in res.items() if k2 not in ("flagged", "results_showing_reference", "inbound_messages")} | {"inbound": len(res["inbound_messages"])}, ensure_ascii=False))

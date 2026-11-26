@@ -4,47 +4,11 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cadkit import bbox as box  # noqa: E402
+from check_cad import load  # noqa: E402
 
-def load(path: Path):
-    from OCP.IFSelect import IFSelect_RetDone
-    from OCP.STEPCAFControl import STEPCAFControl_Reader
-    from OCP.TCollection import TCollection_ExtendedString
-    from OCP.TDataStd import TDataStd_Name
-    from OCP.TDF import TDF_Label, TDF_LabelSequence
-    from OCP.TDocStd import TDocStd_Document
-    from OCP.TopLoc import TopLoc_Location
-    from OCP.XCAFDoc import XCAFDoc_DocumentTool
-
-    def name_of(label) -> str:
-        attr = TDataStd_Name()
-        return attr.Get().ToExtString() if label.FindAttribute(TDataStd_Name.GetID_s(), attr) else ""
-
-    doc = TDocStd_Document(TCollection_ExtendedString("integrate"))
-    reader = STEPCAFControl_Reader()
-    reader.SetNameMode(True)
-    if reader.ReadFile(str(path)) != IFSelect_RetDone or not reader.Transfer(doc):
-        return None
-    tool, leaves = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main()), []
-
-    def walk(label, loc) -> None:
-        ref = TDF_Label()
-        target = ref if tool.IsReference_s(label) and tool.GetReferredShape_s(label, ref) else label
-        here = loc.Multiplied(tool.GetLocation_s(label)) if tool.IsReference_s(label) else loc
-        if tool.IsAssembly_s(target):
-            kids = TDF_LabelSequence()
-            tool.GetComponents_s(target, kids)
-            for i in range(1, kids.Length() + 1):
-                walk(kids.Value(i), here)
-        else:
-            shape = tool.GetShape_s(target)
-            if not shape.IsNull():
-                leaves.append((name_of(target) or name_of(label), shape.Moved(here)))
-
-    free = TDF_LabelSequence()
-    tool.GetFreeShapes(free)
-    for i in range(1, free.Length() + 1):
-        walk(free.Value(i), TopLoc_Location())
-    return leaves
+TOLERANCE_MM3 = 1.0
 
 
 def placed(shape, pose):
@@ -56,17 +20,8 @@ def placed(shape, pose):
     return BRepBuilderAPI_Transform(shape, t, True).Shape()
 
 
-def box(shape) -> list:
-    from OCP.Bnd import Bnd_Box
-    from OCP.BRepBndLib import BRepBndLib
-
-    b = Bnd_Box()
-    BRepBndLib.AddOptimal_s(shape, b, False, False)
-    return list(b.Get())
-
-
-def apart(a: list, b: list, gap: float = 0.0) -> bool:
-    return any(a[i] > b[i + 3] + gap or b[i] > a[i + 3] + gap for i in range(3))
+def apart(a: list, b: list) -> bool:
+    return any(a[i] > b[i + 3] or b[i] > a[i + 3] for i in range(3))
 
 
 def shared(a, b) -> float:
@@ -90,7 +45,7 @@ def routes(trace: Path | None) -> list:
 
 
 def run(spec: dict) -> dict:
-    tol, out, parts, unread = float(spec.get("tolerance_mm3", 1.0)), [], {}, []
+    out, parts, unread = [], {}, []
 
     def add(check, modules, status, reason, **more):
         out.append({"id": f"A{len(out) + 1:02d}", "check": check, "modules": modules, "status": status, "reason": reason, **more})
@@ -129,7 +84,7 @@ def run(spec: dict) -> dict:
                     except Exception:  # noqa: BLE001
                         failed += 1
                         continue
-                    if v > tol:
+                    if v > TOLERANCE_MM3:
                         hits.append({"a": na, "b": nb, "volume_mm3": round(v, 1)})
             if hits:
                 worst = max(hits, key=lambda h: h["volume_mm3"])
@@ -143,7 +98,7 @@ def run(spec: dict) -> dict:
     has_trace = {m["id"] for m in spec["modules"] if m.get("trace") and Path(m["trace"]).exists()}
     for c in spec.get("connections") or []:
         ends = [e.get("module") for e in (c.get("from") or {}, c.get("to") or {})]
-        if len(ends) != 2 or not all(e in ids for e in ends) or ends[0] == ends[1]:
+        if not all(e in ids for e in ends) or ends[0] == ends[1]:
             continue
         seen = {e: [r for r in drawn[e] if r.get("connection") == c["id"]] for e in ends}
         no_record = [e for e in ends if e not in has_trace]

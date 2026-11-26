@@ -3687,15 +3687,15 @@
   },
   "inputs": {
    "inventory": {
-    "path": "<runs>/main_rev_B\\modules\\M05_stirring_station\\opus\\work\\inventory\\inventory.json",
+    "path": "<runs>/<another run>\\modules\\M05_stirring_station\\opus\\work\\inventory\\inventory.json",
     "sha256": "c4009ee8166b567b5c152716873bea1dabc06f9187271e9e311d6fc0e44e90c4"
    },
    "contract": {
-    "path": "<runs>/main_rev_B\\modules\\M05_stirring_station\\opus\\work\\contract_final.json",
+    "path": "<runs>/<another run>\\modules\\M05_stirring_station\\opus\\work\\contract_final.json",
     "sha256": "7843bf3747574e96c42601cdb9e7e669500fef6ef11d5c1db3695fd6482fa3e7"
    },
    "seats": {
-    "path": "<runs>/main_rev_B\\modules\\M05_stirring_station\\opus\\tools\\seats.json",
+    "path": "<runs>/<another run>\\modules\\M05_stirring_station\\opus\\tools\\seats.json",
     "sha256": "3b87b96836c5c3d2e8099519364bad5d0974fc550309186a5aba1769215fa2e1"
    }
   }

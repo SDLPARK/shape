@@ -1,3 +1,11 @@
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
+"""Which part is which after a CAD was made again, told by the solids themselves and not by their hashes, without agents
+and without a CAD program: a change the hashes do not see (two holes on the other diagonal of a plate), a session that
+leaves a STEP its code does not make, a session that changes the code only, the same CAD saved again, names followed
+through two changes, equal solids that cannot be told apart, a removed part, and a CAD whose earlier solids are not
+there to compare. The fixture is a temporary folder.
+
+    python -I flow/tests/test_identity.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import io
 import subprocess
@@ -58,8 +66,8 @@ def main(root, *args, model="gpt"):
     return rc, buf.getvalue()
 
 
-RI.CODE = RI.CODE_M = TOOL.parent / "3_sim"
-RI.LOCKS, RI.PAUSE, RI.ORDER_FILE = TMP / "locks", TMP / "PAUSE.json", TMP / "model_order.json"
+RI.CODE = TOOL.parent / "3_sim"
+RI.LOCKS, RI.PAUSE = TMP / "locks", TMP / "PAUSE.json"
 RI.USAGE, RI.USAGE_SEEN = TMP / "USAGE.json", TMP / "usage_seen.json"
 RI.FORBIDDEN_PLACES, RI.FORBIDDEN_WORDS = [], []
 RI.AGENT_ENV = TMP / "no_such_env"

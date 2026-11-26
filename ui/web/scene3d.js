@@ -11,31 +11,14 @@
     return node;
   };
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const K = window.CADTWIN_KINEMATICS;
 
-  function decode(text, kind) {
-    const bin = atob(text), bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return kind === "f32" ? new Float32Array(bytes.buffer) : kind === "u16" ? new Uint16Array(bytes.buffer)
-      : new Uint32Array(bytes.buffer);
-  }
-  function geometry(data) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(decode(data.p, "f32"), 3));
-    g.setIndex(new THREE.BufferAttribute(decode(data.i, data.it), 1));
-    g.computeBoundingBox();
-    return g;
-  }
-  function jointMatrix(joint, q) {
-    const m = new THREE.Matrix4();
-    if (!q) return m;
-    const a = joint.axis;
-    if (joint.type === "prismatic") return m.makeTranslation(a[0] * q, a[1] * q, a[2] * q);
-    if (joint.type === "revolute" || joint.type === "continuous") {
-      const o = joint.origin, axis = new THREE.Vector3(a[0], a[1], a[2]).normalize();
-      m.makeTranslation(o[0], o[1], o[2]).multiply(new THREE.Matrix4().makeRotationAxis(axis, q));
-      return m.multiply(new THREE.Matrix4().makeTranslation(-o[0], -o[1], -o[2]));
-    }
-    return m;
+  function geometry(data) { return K.geometry(THREE, data); }
+  function jointMatrix(joint, q) { return K.jointMatrix(THREE, joint, q); }
+  function zeros(values) {
+    const out = {};
+    Object.keys(values).forEach((k) => { out[k] = 0; });
+    return out;
   }
   function fromRows(m) {
     return new THREE.Matrix4().set(m[0][0], m[0][1], m[0][2], m[0][3], m[1][0], m[1][1], m[1][2], m[1][3],
@@ -136,17 +119,15 @@
       this.axisMark = new THREE.Group();
       this.axisMark.matrixAutoUpdate = false;
       this.scene.add(this.floor, this.reach, this.routes, this.axisMark);
-      if (this.options.axes !== false) {
-        this.axes = svg("svg", { class: "axes3d", viewBox: "-40 -40 80 80", role: "img", "aria-label": "Axes X, Y, Z" });
-        this.axes.appendChild(svg("title")).textContent = "Axes of the space (the same as in the assets)";
-        this.axisNodes = AXES.map(([name, , colour]) => {
-          const g = svg("g"), line = g.appendChild(svg("line", { x1: 0, y1: 0, stroke: colour, "stroke-width": 2.2, "stroke-linecap": "round" }));
-          const text = g.appendChild(svg("text", { fill: colour, "text-anchor": "middle", "dominant-baseline": "central" }));
-          text.textContent = name;
-          return { g: g, line: line, text: text };
-        });
-        host.appendChild(this.axes);
-      }
+      this.axes = svg("svg", { class: "axes3d", viewBox: "-40 -40 80 80", role: "img", "aria-label": "Axes X, Y, Z" });
+      this.axes.appendChild(svg("title")).textContent = "Axes of the space (the same as in the assets)";
+      this.axisNodes = AXES.map(([name, , colour]) => {
+        const g = svg("g"), line = g.appendChild(svg("line", { x1: 0, y1: 0, stroke: colour, "stroke-width": 2.2, "stroke-linecap": "round" }));
+        const text = g.appendChild(svg("text", { fill: colour, "text-anchor": "middle", "dominant-baseline": "central" }));
+        text.textContent = name;
+        return { g: g, line: line, text: text };
+      });
+      host.appendChild(this.axes);
       this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
       this.controls.enableDamping = false;
       this.controls.addEventListener("change", () => { this.flight = null; this.dirty = true; });
@@ -199,7 +180,6 @@
       this.tags = [];
       this.setRoutes([]);
       this.showAxis(null);
-      this.showTransfers([]);
       while (this.floor.children.length) this.floor.remove(this.floor.children[0]);
       while (this.reach.children.length) this.reach.remove(this.reach.children[0]);
       if (this.overlay) this.overlay.textContent = "";
@@ -352,7 +332,7 @@
       const mod = mark && this.modules[mark.module];
       if (mod) {
         const o = new THREE.Vector3().fromArray(mark.origin), a = new THREE.Vector3().fromArray(mark.axis).normalize();
-        const half = mark.length || 0.5 * Math.max(mod.local.getSize(new THREE.Vector3()).length(), 0.05);
+        const half = 0.5 * Math.max(mod.local.getSize(new THREE.Vector3()).length(), 0.05);
         const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([o.clone().addScaledVector(a, -half), o.clone().addScaledVector(a, half)]),
           new THREE.LineDashedMaterial({ color: JOINT, dashSize: half / 14, gapSize: half / 22, depthTest: false }));
         line.computeLineDistances();
@@ -403,7 +383,6 @@
       if (this.modules[id]) this.modules[id].shifts = shifts || null;
       this.dirty = true;
     }
-    joint(id, name) { return (this.modules[id] ? this.modules[id].data.joints : []).filter((j) => j.name === name)[0]; }
 
     poses(mod) {
       const byChild = {}, body = {}, out = {};
@@ -422,38 +401,6 @@
       };
       mod.data.bodies.forEach((b) => visit(b.name, 0));
       return out;
-    }
-    showTransfers(list) {
-      if (!this.transfers) { this.transfers = new THREE.Group(); this.scene.add(this.transfers); }
-      const top = (id) => { const m = this.modules[id]; return m ? new THREE.Vector3((m.box.min.x + m.box.max.x) / 2, (m.box.min.y + m.box.max.y) / 2, m.box.max.z) : null; };
-      const arcs = list.map((c) => ({ a: top(c.from), b: top(c.to), phase: c.phase })).filter((c) => c.a && c.b);
-      const key = arcs.map((c) => c.a.toArray().concat(c.b.toArray()).join(",")).join("|");
-      if (key !== this.transferKey) {
-        while (this.transfers.children.length) {
-          const child = this.transfers.children[0];
-          this.transfers.remove(child);
-          child.geometry.dispose();
-          child.material.dispose();
-        }
-        arcs.forEach((c) => {
-          const d = c.a.distanceTo(c.b), mid = c.a.clone().add(c.b).multiplyScalar(0.5);
-          mid.z = Math.max(c.a.z, c.b.z) + 0.25 * d + 0.05;
-          const curve = new THREE.QuadraticBezierCurve3(c.a, mid, c.b);
-          const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(32)),
-            new THREE.LineDashedMaterial({ color: SAMPLE, dashSize: 0.02, gapSize: 0.012 }));
-          line.computeLineDistances();
-          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 16, 12), new THREE.MeshBasicMaterial({ color: SAMPLE }));
-          dot.userData.curve = curve;
-          this.transfers.add(line);
-          this.transfers.add(dot);
-        });
-        this.transferKey = key;
-      }
-      arcs.forEach((c, i) => {
-        const dot = this.transfers.children[2 * i + 1];
-        dot.position.copy(dot.userData.curve.getPoint(c.phase));
-      });
-      this.dirty = true;
     }
 
     seeInside() {
@@ -693,18 +640,16 @@
         pin.node.style.display = show ? "" : "none";
         if (show) pin.node.style.transform = "translate(-50%,-100%) translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
       });
-      if (this.axes) {
-        const seen = AXES.map(([, dir], k) => ({ k: k, v: new THREE.Vector3(dir[0], dir[1], dir[2]).transformDirection(this.camera.matrixWorldInverse) }));
-        seen.sort((a, b) => a.v.z - b.v.z).forEach((s) => {
-          const n = this.axisNodes[s.k];
-          n.line.setAttribute("x2", (s.v.x * 24).toFixed(1));
-          n.line.setAttribute("y2", (-s.v.y * 24).toFixed(1));
-          n.text.setAttribute("x", (s.v.x * 33).toFixed(1));
-          n.text.setAttribute("y", (-s.v.y * 33).toFixed(1));
-          n.g.setAttribute("opacity", s.v.z < -0.3 ? 0.55 : 1);
-          this.axes.appendChild(n.g);
-        });
-      }
+      const seen = AXES.map(([, dir], k) => ({ k: k, v: new THREE.Vector3(dir[0], dir[1], dir[2]).transformDirection(this.camera.matrixWorldInverse) }));
+      seen.sort((a, b) => a.v.z - b.v.z).forEach((s) => {
+        const n = this.axisNodes[s.k];
+        n.line.setAttribute("x2", (s.v.x * 24).toFixed(1));
+        n.line.setAttribute("y2", (-s.v.y * 24).toFixed(1));
+        n.text.setAttribute("x", (s.v.x * 33).toFixed(1));
+        n.text.setAttribute("y", (-s.v.y * 33).toFixed(1));
+        n.g.setAttribute("opacity", s.v.z < -0.3 ? 0.55 : 1);
+        this.axes.appendChild(n.g);
+      });
       this.dirty = false;
     }
     _resize() {
@@ -752,16 +697,12 @@
   }
 
   class Replay {
-    constructor(stage, workflow, seats, more) {
+    constructor(stage, workflow) {
       this.stage = stage;
-      this.start = (more || {}).start || {};
-      this.rides = (more || {}).rides || {};
-      this.tracks = workflow.tracks || null;
+      this.tracks = workflow.tracks || {};
       const arm = workflow.arm;
       this.arm = arm && (arm.frames || []).length ? Object.assign({ id: arm.module + "/arm" }, arm) : null;
-      this.holds = (workflow.holds || []).slice().sort((a, b) => a.t0 - b.t0);
       this.grips = (workflow.carries || []).slice().sort((a, b) => a.t0 - b.t0);
-      this.seats = seats || {};
       let t = 0;
       this.steps = (workflow.steps || []).map((s) => {
         const t0 = typeof s.start_s === "number" ? s.start_s : t;
@@ -770,15 +711,11 @@
       });
       this.total = workflow.seconds || t;
       this.moves = [];
-      this.carries = [];
       this.steps.forEach((s) => {
         (s.moves || []).forEach((m) => this.moves.push(Object.assign({}, m,
           { t0: s.t0 + (m.start_s || 0), dt: m.seconds || s.seconds || 1 })));
-        (s.carry || []).forEach((c) => this.carries.push(Object.assign({}, c, { t0: s.t0 + (c.start_s || 0), dt: c.seconds || 3 })));
       });
       this.moves.sort((x, y) => x.t0 - y.t0);
-      const held = (s) => this.holds.some((h) => h.item === s.item && h.t0 < s.t1 && h.t1 > s.t0);
-      this.hops = this.steps.filter((s) => s.kind === "transfer" && this.seats[s.from_seat] && this.seats[s.to_seat] && !held(s));
     }
     heldAt(t) {
       return this.grips.filter((c) => t >= c.t0 && (c.t1 == null || t < c.t1));
@@ -830,9 +767,8 @@
       const stage = this.stage, arm = on.arm !== undefined, id = arm ? (this.arm || {}).id : on.module, mod = stage.modules[id];
       if (on.item) return this.itemAt(on.item, t, (on.depth || 0) + 1);
       if (!mod) return new THREE.Matrix4();
-      const keep = [mod.values, mod.shifts], zero = {};
-      Object.keys(keep[0]).forEach((k) => { zero[k] = 0; });
-      mod.values = Object.assign(zero, arm ? this.armAt(t) : this.at(t).joints[id] || {});
+      const keep = [mod.values, mod.shifts];
+      mod.values = Object.assign(zeros(keep[0]), arm ? this.armAt(t) : this.at(t).joints[id] || {});
       mod.shifts = arm ? null : this.at(t).shifts[id] || null;
       const m = stage.bodyMatrix(id, on.body);
       mod.values = keep[0];
@@ -848,49 +784,9 @@
       if (!e.inv) e.inv = this.frameOf(on, e.t).invert().multiply(fromRows(e.pose));
       return this.frameOf(on, Math.max(t, e.t)).multiply(e.inv);
     }
-    ride(seat, t) {
-      const r = this.rides[seat], mod = r && this.stage.modules[r.module];
-      if (!mod) return null;
-      const keep = mod.values, zero = {};
-      Object.keys(keep).forEach((k) => { zero[k] = 0; });
-      mod.values = zero;
-      const drawn = this.stage.bodyMatrix(r.module, r.body);
-      mod.values = Object.assign({}, zero, this.jointsAt(t)[r.module] || {});
-      const there = this.stage.bodyMatrix(r.module, r.body);
-      mod.values = keep;
-      return there.multiply(drawn.invert());
-    }
     place(t) {
-      if (this.tracks) {
-        Object.keys(this.stage.items).forEach((id) => this.stage.setItem(id, this.tracks[id] ? this.itemAt(id, t, 0) : null));
-        if (this.arm) this.stage.setValues(this.arm.id, this.armAt(t));
-        return;
-      }
-      const stage = this.stage, now = {}, seat = {};
-      Object.keys(stage.items).forEach((id) => { seat[id] = this.start[id] || null; });
-      const grip = (h, at) => { stage.setValues(this.arm.id, this.armAt(at)); return stage.bodyMatrix(this.arm.id, h.body); };
-      const events = this.holds.map((h) => ({ t0: h.t0, hold: h })).concat(this.hops.map((s) => ({ t0: s.t0, hop: s }))).sort((a, b) => a.t0 - b.t0);
-      events.forEach((e) => {
-        const h = e.hold, s = e.hop, id = (h || s).item, it = stage.items[id];
-        if (!it || t < e.t0) return;
-        const moved = seat[id] && this.ride(seat[id], e.t0);
-        const before = moved ? moved.multiply(now[id] || it.rest) : now[id] || it.rest;
-        const step = h ? this.steps.filter((x) => x.kind === "transfer" && x.item === h.item && h.t0 < x.t1 && h.t1 > x.t0)[0] : s;
-        seat[id] = t >= (h ? h.t1 : s.t1) ? (step && step.to_seat) || null : null;
-        if (h) {
-          const a = this.arm && grip(h, h.t0), b = a && grip(h, Math.min(t, h.t1));
-          now[id] = t >= h.t1 && h.pose ? fromRows(h.pose) : a && b ? b.multiply(a.invert()).multiply(before) : before;
-        } else {
-          const p = this.seats[s.from_seat], q = this.seats[s.to_seat], x = ease((t - s.t0) / (s.t1 - s.t0));
-          const lift = Math.sin(Math.PI * x) * (0.25 * Math.hypot(q[0] - p[0], q[1] - p[1]) + 0.05);
-          now[id] = new THREE.Matrix4().makeTranslation(p[0] + (q[0] - p[0]) * x, p[1] + (q[1] - p[1]) * x, p[2] + (q[2] - p[2]) * x + lift);
-        }
-      });
-      Object.keys(stage.items).forEach((id) => {
-        const moved = seat[id] && this.ride(seat[id], t);
-        stage.setItem(id, moved ? moved.multiply(now[id] || stage.items[id].rest) : now[id]);
-      });
-      if (this.arm) stage.setValues(this.arm.id, this.armAt(t));
+      Object.keys(this.stage.items).forEach((id) => this.stage.setItem(id, this.tracks[id] ? this.itemAt(id, t, 0) : null));
+      if (this.arm) this.stage.setValues(this.arm.id, this.armAt(t));
     }
     stepAt(t) {
       for (let i = 0; i < this.steps.length; i++) if (t < this.steps[i].t1) return i;
@@ -904,12 +800,9 @@
       Object.keys(shifts).forEach((id) => stage.setShifts(id, shifts[id]));
       this.place(t);
       stage.seeInside();
-      const under = this.carries.filter((c) => t >= c.t0 && t < c.t0 + c.dt);
-      stage.showTransfers(under.map((c) => ({ from: c.from, to: c.to, phase: ease((t - c.t0) / c.dt) })));
       stage.dirty = true;
-      return under;
     }
   }
 
-  window.SDLFORMA_UI = { Stage3D: Stage3D, Replay: Replay, loadReview: loadReview, available: !!(THREE && THREE.OrbitControls) };
+  window.SHAPE_UI = { Stage3D: Stage3D, Replay: Replay, loadReview: loadReview, available: !!(THREE && THREE.OrbitControls) };
 })();

@@ -1,3 +1,8 @@
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
+"""Stage 1 and stage 2 checks of the concept, without agents: times and repeats of operations, the clearance and the
+item stacks, and the components a robot asset brings along. The fixture is a temporary folder.
+
+    python -I flow/tests/test_concept.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import copy
 import importlib.util
@@ -12,7 +17,7 @@ TOOL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOL))
 import run as FLOW  # noqa: E402
 
-TMP = Path(tempfile.mkdtemp(prefix="cadtwin_v4_test_")).resolve()
+TMP = Path(tempfile.mkdtemp(prefix="cadtwin_concept_test_")).resolve()
 ok = []
 
 
@@ -35,7 +40,7 @@ def quiet():
 
 
 CT = FLOW.concept_tool()
-BASE = {"schema": "cadtwin.concept.v3", "requirements": [{"id": "R01", "text": "treat every jar and soak them", "group": "workflow", "level": "must"}],
+BASE = {"schema": "cadtwin.concept.v5", "requirements": [{"id": "R01", "text": "treat every jar and soak them", "group": "workflow", "level": "must"}],
         "modules": [
             {"id": "M01", "name": "station", "kind": "new", "needs_cad": True, "requirements": ["R01"], "purpose": "Treats jars.",
              "principle": "A lift and a clamp.", "components": [{"id": "C01", "name": "plate", "role": "carries the jars", "source": "make"}],
@@ -64,11 +69,10 @@ BASE = {"schema": "cadtwin.concept.v3", "requirements": [{"id": "R01", "text": "
             {"id": "O07", "step": 2, "kind": "act", "module": "M01", "motions": [], "text": "after 60 s a camera looks; if one is not done, again, at most 4 times"}]}
 
 
-def design(change=None, v4=True):
+def design(change=None, timed=True):
     d = copy.deepcopy(BASE)
-    if v4:
+    if timed:
         ops = {o["id"]: o for o in d["operations"]}
-        d["schema"] = "cadtwin.concept.v4"
         ops["O03"].update(seconds=30, basis="estimate")
         ops["O06"].update(seconds=600, basis="source")
         ops["O07"].update(wait_s=60)
@@ -84,11 +88,11 @@ def first(d):
     return d["checks"][0]["status"], d["checks"][0]["reason"]
 
 
-d3 = design(v4=False)
+d3 = design(timed=False)
 r3 = d3["process"]["rows"]
-check("v3 is still read: the same rows as before (one per operation and sample), no loop, no time; the checker adds the default "
+check("a design without times and repeats: one row per operation and sample, no loop, no time; the checker adds the default "
       "clearance, the stated times (none) and the loops (none)",
-      first(d3)[0] == "pass" and d3["schema"] == "cadtwin.concept.v3" and len(r3) == 12
+      first(d3)[0] == "pass" and len(r3) == 12
       and [(r["n"], r["sample"], r["operation"]) for r in r3[:6]] == [(1, 1, "O01"), (2, 1, "O02"), (3, 1, "O03"), (4, 1, "O04"), (5, 1, "O05"), (6, 2, "O01")]
       and all(r["status"] == "pass" for r in r3) and not any(k in r for r in r3 for k in ("loop", "round", "decides", "seconds", "wait_s"))
       and d3["process"]["loops"] == [] and d3["process"]["stopped"] is None and all(e["ok"] for e in d3["process"]["end"])
@@ -98,7 +102,7 @@ check("v3 is still read: the same rows as before (one per operation and sample),
 
 d4 = design()
 r4, lp = d4["process"]["rows"], {x["id"]: x for x in d4["process"]["loops"]}
-check("v4: an operation carries its seconds and its wait into its rows; a repeat is played the rounds the design expects (1 when it names "
+check("an operation carries its seconds and its wait into its rows; a repeat is played the rounds the design expects (1 when it names "
       "none), every row with its loop and round, the row that decides with the outcome, marked as assumed",
       first(d4)[0] == "pass" and len(r4) == 14 and [r["n"] for r in r4] == list(range(1, 15))
       and [(r["operation"], r["sample"], r.get("loop"), r.get("round"), r.get("seconds"), r.get("wait_s")) for r in r4[2:3] + r4[10:]] == [
@@ -168,7 +172,7 @@ check("stage 1: a seat on whose item another item stands at some moment of the b
       "a seat the item only stands on alone does not",
       st["S01.1"]["stack_mm"] == 55.0 and st["S01.1"]["riders"] == [{"item": "I02", "shape": "cylinder", "size_mm": [32, 10], "at_mm": [0, 0, 45]}]
       and st["S02"]["stack_mm"] == 55.0 and "stack_mm" not in st["S03"] and "stack_mm" not in st["S20.1"]
-      and "stack_mm" not in design(lambda d: d["items"][0]["seats"][0].update(filled=False), v4=False)["process"]["seats"]["S01.1"], st["S01.1"])
+      and "stack_mm" not in design(lambda d: d["items"][0]["seats"][0].update(filled=False), timed=False)["process"]["seats"]["S01.1"], st["S01.1"])
 low = design(lambda d: (d["modules"][0].update(size_m=[0.4, 0.3, 0.072]), d["modules"][0]["seats"][2].update(z=0.05)))
 flat = design(lambda d: (d["modules"][0].update(size_m=[0.4, 0.3, 0.072]), d["modules"][0]["seats"][2].update(z=0.05),
                          d["items"][0]["seats"][0].update(at_mm=[0, 0, 40])))
@@ -219,7 +223,6 @@ KNOWN = {"r1": {"name": "Maker Arm 1", "reach_mm": 900, "tools": []}}
 
 def asset(change=None, folder=home):
     d = copy.deepcopy(BASE)
-    d["schema"] = "cadtwin.concept.v4"
     d["modules"][1].update(asset={"robot": "r1", "at": {"x": 0.7, "y": 0.2, "z": 0.0}}, needs_cad=True, components=[
         {"id": "C01", "name": "arm", "source": "existing", "provided_by": {"robot": "r1", "part": "arm"}},
         {"id": "C02", "name": "gripper", "source": "existing", "provided_by": {"robot": "r1", "part": "tool", "tool": "Grip 1"}},
@@ -381,6 +384,83 @@ check("stage 1: a module the request puts somewhere else says so (outside) and h
       lost == ("unknown", "M02 has no size_m or place") and out[0] == "pass" and out[1].endswith("M02 stands outside the space and is not checked here")
       and "outside says in words" in str(wrong(lambda d: d["modules"][1].update(outside="next to the bench")))
       and "outside says in words" in str(wrong(lambda d: away(d, needs_cad=True))), (lost, out))
+
+PLAN = {"schema": "cadtwin.concept.v5", "status": "complete", "requirements": [], "unknowns": [], "evidence": [],
+        "plan": {"of": "existing", "sources": ["cad", "video", "description"], "assumptions": ["the lid opens to its end: the video shows it reaching the stop"],
+                 "open": []},
+        "modules": [{"id": "M01", "name": "station", "kind": "existing", "needs_cad": True, "requirements": [], "purpose": "Treats jars.",
+                     "size_m": [0.4, 0.3, 0.3], "place": {"x": 0.2, "y": 0.15, "yaw_deg": 0},
+                     "motions": [{"name": "lid", "type": "revolute"}],
+                     "seats": [{"id": "S01", "name": "work place", "item": "I01", "x": 0.25, "y": 0.15, "z": 0.02, "filled": True}],
+                     "steps": [{"joint": "lid", "to": 1.2, "start_s": 0.0, "operation": "O01", "basis": "source", "evidence": [{"kind": "video", "t_s": [3, 5]}]},
+                               {"joint": "lid", "to": 0.0, "after": 0, "wait_s": 0.5, "operation": "O01", "basis": "open",
+                                "evidence": [{"kind": "assumption", "text": "it closes again; the video ends before"}]}]},
+                    {"id": "M02", "name": "stand", "kind": "existing", "needs_cad": True, "requirements": [], "purpose": "Holds a jar.",
+                     "size_m": [0.2, 0.2, 0.1], "place": {"x": 0.3, "y": 0.2, "yaw_deg": 0}, "motions": [], "seats": []}],
+        "items": [{"id": "I01", "name": "jar", "shape": "cylinder", "size_mm": [30, 50]}],
+        "batch": {"item": "I01", "count": 1, "ends": [{"item": "I01", "seat": "S01"}]},
+        "links": [], "space": {"outline_m": [[0, 0], [1, 0], [1, 0.5], [0, 0.5]], "height_m": 0.5},
+        "workflow": [{"n": 1, "text": "the lid opens and closes", "requirement": None, "module": "M01", "per": "sample"},
+                     {"n": 2, "text": "the camera looks", "requirement": None, "module": "M02", "per": "sample"}],
+        "operations": [{"id": "O01", "step": 1, "kind": "act", "module": "M01", "motions": ["lid"], "item": "I01", "from": "S01", "text": "the lid opens and closes",
+                        "basis": "source", "evidence": [{"kind": "video", "t_s": [3, 6]}, {"kind": "description", "text": "The lid opens.", "ref": "notes.md:3"}]},
+                       {"id": "O02", "step": 2, "kind": "act", "module": "M02", "motions": [], "text": "the camera looks", "basis": "open",
+                        "evidence": [{"kind": "assumption", "text": "a look takes 2 s"}], "seconds": 2}]}
+
+
+def plan(change=None, folder=None):
+    d = copy.deepcopy(PLAN)
+    if change:
+        change(d)
+    return CT.check(d, {}, folder)
+
+
+def kinds(d):
+    return [(c["status"], c.get("module"), c["reason"][:60]) for c in d["checks"]]
+
+
+p1 = plan()
+check("a plan of an existing device: the chart, the links between steps, the description fields for CAD, method, equipment, the placed components and the "
+      "overlap of footprints are not asked; the plan, the evidence of every operation and the motion steps are; an operation on an assumption alone is unknown",
+      first(p1)[0] == "pass" and CT.twin(p1) and p1["status"] == "conditional"
+      and not any(c["kind"] == "selection" or "no link hands" in c["reason"] or "description lacks" in c["reason"] or "no method" in c["reason"]
+                  or "no component is placed" in c["reason"] or "overlap" in c["reason"] for c in p1["checks"])
+      and any(c["status"] == "pass" and c["reason"].startswith("a plan of an existing device from cad, video, description; 1 assumptions") for c in p1["checks"])
+      and any(c["status"] == "unknown" and "1 of 2 operations rest on an assumption only (O02)" in c["reason"] for c in p1["checks"])
+      and any(c["status"] == "pass" and c["module"] == "M01" and c["reason"].startswith("2 motion steps for 1 operations, the model is not there yet") for c in p1["checks"])
+      and p1["operations"][0]["evidence"][1]["ref"] == "notes.md:3" and p1["modules"][0]["steps"][1]["evidence"][0]["kind"] == "assumption", kinds(p1))
+p2 = plan(lambda d: (d["operations"][0].pop("evidence"), d["modules"][0]["steps"].append({"joint": "lid", "to": 0.5, "after": 0, "operation": "O02"})))
+check("a plan: an operation without evidence fails, a step for an operation of another module fails",
+      any(c["status"] == "fail" and "no evidence for O01" in c["reason"] for c in p2["checks"])
+      and any(c["status"] == "fail" and c["module"] == "M01" and "step 2: O02 is not an operation of M01" in c["reason"] for c in p2["checks"]), kinds(p2))
+ref = TMP / "plan_ref"
+(ref / "reference").mkdir(parents=True)
+(ref / "reference" / "modules.json").write_text(json.dumps({"modules": [{"id": "M01", "model": {"joints": [
+    {"name": "lid", "type": "revolute", "lower": 0.0, "upper": 1.0}, {"name": "lid2", "type": "revolute", "mimic": {"joint": "lid"}}, {"name": "base", "type": "fixed"}]}}]}),
+    encoding="utf-8")
+p3 = plan(folder=ref)
+p4 = plan(lambda d: d["modules"][0]["steps"].__setitem__(0, {**d["modules"][0]["steps"][0], "joint": "door"}), folder=ref)
+check("a plan with the model's joints at hand (reference/modules.json): a target outside the limits fails, a joint the model does not have fails, a follower "
+      "is not a joint to name",
+      any(c["status"] == "fail" and c["module"] == "M01" and "lid to 1.2 lies outside its limits [0, 1]" in c["reason"] for c in p3["checks"])
+      and any(c["status"] == "fail" and "no moving joint door (it has: lid)" in c["reason"] for c in p4["checks"]), (kinds(p3), kinds(p4)))
+p5 = plan(lambda d: d.update(status="questions", questions=[{"id": "Q01", "text": "How far does the lid open?"}]))
+check("a plan does not stop for questions: they become open points of the plan, the status follows the checks, and one check says so",
+      p5["status"] == "conditional" and p5["questions"] == [] and p5["plan"]["open"] == ["Q01: How far does the lid open?"]
+      and any(c["status"] == "unknown" and c["reason"].startswith("the plan asked questions") for c in p5["checks"]), (p5["status"], p5["plan"]))
+bad_ev = str(wrong(lambda d: d.update(plan=PLAN["plan"], operations=[{**d["operations"][0], "evidence": [{"kind": "video"}]}])))
+bad_step = str(wrong(lambda d: d["modules"][0].update(steps=[{"joint": "lift", "to": 0.1, "start_s": 0.0, "after": 0, "operation": "O01"}])))
+bad_plan = str(wrong(lambda d: d.update(plan={"of": "new", "sources": ["cad"]})))
+check("the format: a video evidence needs t_s, a step gives start_s or after and names an operation, plan says of existing with known sources",
+      "a video evidence needs t_s" in bad_ev and "step 0: needs joint, to" in bad_step and 'plan needs of "existing"' in bad_plan, (bad_ev, bad_step, bad_plan))
+page = CT.system(p1)
+check("the page of a plan: its sources, assumptions and open points, the evidence of every operation and the table of motion steps",
+      page.startswith("# Plan of the existing device") and "made from: cad, video, description" in page and "the lid opens to its end" in page
+      and "video 3-6 s; description: \"The lid opens.\" (notes.md:3)" in page and "Motion steps planned for the modules" in page
+      and "| M01 | 1 | lid | 0.0 | after step 0 | 0.5 |" in page and "assumed: \"it closes again; the video ends before\"" in page, page[:400])
+d_plain = design()
+check("a design without `plan` is checked as before: no plan check, the chart asked for, the descriptions for CAD asked for",
+      not CT.twin(d_plain) and not any("a plan of an existing device" in c["reason"] for c in d_plain["checks"]), kinds(d_plain)[:4])
 
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 if all(ok):

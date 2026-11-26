@@ -40,7 +40,7 @@ def records(p: Path, doc: dict) -> dict:
     return out
 
 
-def ledger(p: Path, d: dict, mods: dict, checks: list | None = None, write: bool = True) -> list:
+def ledger(p: Path, d: dict, mods: dict, checks: list | None = None) -> list:
     f = p / FILE
     try:
         old = {r["key"]: r for r in RI.read_json(f).get("requests") or []}
@@ -87,7 +87,7 @@ def ledger(p: Path, d: dict, mods: dict, checks: list | None = None, write: bool
                          "reason": "answered in the concept and in both modules, and the connection is drawn in both" if closed else
                                    "answered in the concept and in both modules; the check of the connection has not passed yet" if ready else "; ".join(left)})
     rows += [{**r, "status": "withdrawn", "reason": "the record of the module no longer asks for it"} if r.get("status") != "closed" else r for r in old.values()]
-    if write and (rows or f.exists()):
+    if rows or f.exists():
         RI.write_json(f, {"schema": SCHEMA, "requests": rows})
     return rows
 

@@ -1,6 +1,5 @@
 {
  "code": null,
- "code_measure": null,
  "python": null,
  "agent_env": null,
  "agent_env_codex": null,
@@ -9,6 +8,7 @@
  "codex_dir": null,
  "codex_version": null,
  "isaac_runner": null,
+ "ffmpeg": null,
  "forbidden_places": [],
  "forbidden_words": [],
  "parallel": null

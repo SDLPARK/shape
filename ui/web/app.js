@@ -37,7 +37,7 @@
   const BASIS = { source: "from a source", estimate: "estimated by the system", open: "not known yet",
     calculated: "worked out from other values", assumed: "assumed: no source and nothing to work it out from" };
   const secs = (v) => (v >= 3600 ? Math.floor(v / 3600) + " h " + Math.round(v % 3600 / 60) + " min" : v >= 120 ? Math.round(v / 6) / 10 + " min" : Math.round(v * 10) / 10 + " s");
-  const S = { list: [], root: "", name: null, P: null, input: null, job: null, view: null, module: null, flow: true, stamp: "", query: {} };
+  const S = { list: [], name: null, P: null, input: null, job: null, view: null, module: null, flow: true, stamp: "", query: {} };
   const views = {};
   let mounted = null, timer = null, stale = false, polls = 0;
 
@@ -86,6 +86,9 @@
   function dot(status) { return h("span", { class: "dot " + (status || "idle"), title: status || "" }); }
   function basis(word) { return word ? h("span", { class: "basis " + word, text: word, title: BASIS[word] || null }) : null; }
   function short(version) { return version ? String(version).slice(0, 7) : ""; }
+  const when = (t) => String(t || "").slice(0, 16).replace("T", " ");
+  const none = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
+  const who = (by) => (by === "agent" ? "the agent" : by === "person" ? "the person" : by + " in the person's place");
   function behind(x, moduleId) {
     const from = (x && x.from) || {}, m = moduleOf(moduleId) || {}, st = (S.P && S.P.stages) || {};
     const now = { input: ((S.P || {}).input || {}).version, concept: (moduleId && m.description_version) || (st.concept || {}).version, cad: (m.cad || {}).version,
@@ -128,20 +131,17 @@
     decisions().then((rows) => {
       const d = rows.filter((x) => x.stage === stageKey && (x.module || null) === (moduleId || null) && (actions || ["accept", "fix", "submit"]).indexOf(x.action) >= 0).pop();
       if (d && d.by && d.by !== "person") slot.replaceWith(chip((word[d.action] || d.action) + " by " + d.by + " in the person's place", "stale",
-        { title: "No person did this. " + String(d.time || "").slice(0, 16).replace("T", " ") }));
+        { title: "No person did this. " + when(d.time) }));
     });
     return slot;
   }
   function tally(rec) {
     const rows = ((rec && (rec.questions || (Array.isArray(rec) ? rec : []))) || []).filter((x) => x && typeof x === "object");
-    const was = (x) => (x.proposed && typeof x.proposed === "object" && "answer" in x.proposed ? x.proposed.answer : x.proposed);
-    const had = (x) => was(x) !== null && was(x) !== undefined && was(x) !== "";
     const set = rows.filter((x) => x.changed || x.answered_by === "person"), looked = rows.filter((x) => set.indexOf(x) < 0 && x.seen);
     const alone = rows.filter((x) => set.indexOf(x) < 0 && !x.seen && x.answered_by === "unattended");
-    const none = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
     const empty = rows.filter((x) => set.indexOf(x) < 0 && alone.indexOf(x) < 0 && (x.status === "skipped" || ("final" in x && none(x.final))));
     const unseen = rows.filter((x) => set.indexOf(x) < 0 && !x.seen && alone.indexOf(x) < 0 && empty.indexOf(x) < 0);
-    return { rows: rows, was: was, had: had, set: set, looked: looked, alone: alone, unseen: unseen, empty: empty,
+    return { rows: rows, set: set, looked: looked, alone: alone, unseen: unseen, empty: empty,
       unknown: rows.filter((x) => x.final === "unknown" || x.status === "unknown"), refused: rows.filter((x) => x.status === "rejected"),
       kept: rows.filter((x) => x.status === "kept"), demoted: (rec && rec.demoted) || [] };
   }
@@ -192,16 +192,24 @@
     return out;
   }
   function inputDone() { return !!S.input && REQUIRED.every((k) => (S.input.fields[k] || "").trim()); }
+  function plans() {
+    const P = S.P || {};
+    return (P.entry === "cad" || P.entry === "photos") && (P.goal || "twin") === "twin";
+  }
   function applies(key) {
     const entry = (S.P && S.P.entry) || "workflow";
-    return entry === "workflow" || (entry === "cad" ? key === "sim" || key === "system" : key !== "input" && key !== "concept");
+    if (entry === "workflow") return true;
+    if (key === "input") return false;
+    if (key === "concept") return plans();
+    if (key === "cad") return entry !== "cad" || modules().some((m) => m.cad && (m.cad.revise || m.cad.status !== "done"));
+    return true;
   }
   function busy() { return !!(S.job && S.job.running) || !!(S.P && S.P.running); }
   function waitNote() {
     const r = S.job && S.job.running ? S.job : S.P && S.P.running;
     return r ? "Waits for " + join([r.stage, r.module]) + " to end" : "";
   }
-  function todos() { const P = S.P || {}; return P.todos && P.todos.length ? P.todos : P.todo ? [P.todo] : []; }
+  function todos() { return (S.P || {}).todos || []; }
   function todoFor(key, moduleId) {
     return todos().filter((t) => t.stage === key && (moduleId === undefined || !t.module || t.module === moduleId))[0] || null;
   }
@@ -250,6 +258,11 @@
         (t.failed || []).length > 8 ? h("span", { class: "sub num", text: t.failed.length + " checks" }) : (t.failed || []).map((id) => chip(id, "id")),
         S.view === t.stage ? null : h("button", { text: "Look", onclick: () => { S.query = { tab: t.stage === "cad" ? "cautions" : "checks" }; go(t.stage, t.module, true); } }));
     }
+    if (t.kind === "revise") {
+      return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\(cad [^)]*\)/g, "") }),
+        h("button", { text: "Take it as it is", disabled: busy(), onclick: () => run(key, t.module, ["--confirm"]) }),
+        h("button", { class: "primary", text: "Revise", disabled: busy(), onclick: () => run(key, t.module) }));
+    }
     if (t.kind === "resume") {
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text) }),
         moduleId ? null : h("button", { text: "Start over", disabled: busy(), onclick: () => confirmThen(
@@ -264,8 +277,13 @@
       box,
       h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() }),
         h("button", { text: t.kind === "proceed" ? "Ask for the change" : "Send", disabled: busy(), onclick: send }),
+        t.kind === "proceed" && key === "concept" && reopened() ? h("button", { text: "Accept, keep the CADs", disabled: busy(),
+          title: "A module whose description changed keeps its CAD (the change does not touch what is drawn); its CAD is checked against the new concept",
+          onclick: () => run(key, null, ["--proceed", "--keep", modules().filter((m) => m.cad).map((m) => m.id).join(",")]) }) : null,
         t.kind === "proceed" ? h("button", { class: "primary", text: "Accept", disabled: busy(),
-          onclick: () => run(key, t.module || moduleId, ["--proceed"]) }) : null));
+          onclick: () => run(key, t.module || moduleId, ["--proceed"]) }) : null,
+        t.kind === "review" && !t.request ? h("button", { class: "primary", text: "Accept as it is", disabled: busy(), title: "You looked at it again and accept it; no step runs",
+          onclick: () => run(key, t.module || moduleId, ["--confirm"]) }) : null));
   }
   function changeConcept(start, title) {
     const dialog = $("dialog"), box = h("textarea", { rows: 4, placeholder: "What should change", value: typeof start === "string" ? start : "" });
@@ -302,7 +320,7 @@
     if (j.running || r) {
       const what = j.running ? j : r;
       job.appendChild(h("span", { class: "spin" }));
-      job.appendChild(document.createTextNode(join([j.running && j.project !== S.name ? j.project : "", what.stage, what.module])));
+      job.appendChild(document.createTextNode(join([j.running && j.project !== S.name ? j.project : "", what.stage, what.module, r && r.paused ? "paused" : ""])));
       job.classList.remove("err");
     } else if (failed) {
       const taken = (j.tail || []).some((line) => line.indexOf("Another run is in progress") >= 0);
@@ -353,6 +371,10 @@
     pre.textContent = lines.join("\n") || "Nothing yet.";
     if (bottom) pre.scrollTop = pre.scrollHeight;
     $("stop").hidden = !j.running || !!logFile;
+    $("pause").hidden = !r || !!logFile;
+    $("pause").textContent = r && r.paused ? "Resume" : "Pause";
+    $("pause").title = r && r.paused ? "Paused since " + String(r.paused.asked || "").replace("T", " ").slice(0, 16) + ": go on from where it stopped"
+      : "An agent session or a build stops within seconds and keeps what it made; another step ends first. The time until Resume is not counted";
   }
   function renderRail() {
     const rail = $("rail");
@@ -407,14 +429,17 @@
     if (todos().length && todos()[0].stage) return todos()[0].stage;
     const order = ["system", "sim", "cad", "concept"];
     for (let i = 0; i < order.length; i++) if (applies(order[i]) && stage(order[i]).status !== "idle") return order[i];
-    return applies("input") ? "input" : applies("cad") ? "cad" : "sim";
+    return applies("input") ? "input" : applies("concept") ? "concept" : applies("cad") ? "cad" : "sim";
+  }
+  function setHash() {
+    const query = new URLSearchParams(S.query).toString();
+    history.replaceState(null, "", "#/" + [S.name, S.view, S.module].filter(Boolean).join("/") + (query ? "?" + query : ""));
   }
   function go(view, moduleId, keep) {
     S.view = view;
     S.module = moduleId || null;
     if (!keep) S.query = {};
-    const query = new URLSearchParams(S.query).toString();
-    history.replaceState(null, "", "#/" + [S.name, S.view, S.module].filter(Boolean).join("/") + (query ? "?" + query : ""));
+    setHash();
     renderRail();
     mount();
   }
@@ -422,7 +447,6 @@
   async function loadList() {
     const data = await api("GET", "/api/projects");
     S.list = data.projects;
-    S.root = data.root;
     S.job = data.job;
     S.flow = data.flow;
     S.remove = data.remove;
@@ -697,15 +721,16 @@
     const st = stage("concept");
     let D = null, robots = {}, pdfs = [], tab = S.query.tab || "modules", zoom = S.query.near === "1", hidden = {};
     let picked = { module: S.module, requirement: S.query.req || null, check: S.query.check || null };
-    const Q = window.SDLFORMA_UI.reqs, reqs = Q.pane({ mode: "plan", edit: true, picked: picked.requirement,
+    const Q = window.SHAPE_UI.reqs, reqs = Q.pane({ mode: "plan", edit: true, picked: picked.requirement,
       onPick: (r) => { if ((picked.requirement || null) !== (r ? r.id : null) || picked.module) pick({ requirement: r ? r.id : null }); },
       toModule: (q) => { S.query = q.id ? { tab: "requirements", req: q.id } : {}; go("cad", q.module, true); } });
     if (!st.design) {
       host.className = "";
       host.appendChild(h("div", { class: "empty" }, h("div", { class: "stack", style: "align-items:center" },
-        h("p", { text: st.status === "running" ? "The agent is designing the concept." : inputDone() ? "No concept yet." : "Fill in the input first." }),
-        st.status === "running" ? h("span", { class: "spin" }) : inputDone() ? runButton("concept", null, st.status, "Design the concept")
-          : h("button", { text: "Go to the input", onclick: () => go("input") }),
+        h("p", { text: st.status === "running" ? (plans() ? "The agent is planning what the equipment does." : "The agent is designing the concept.")
+          : plans() ? "No plan yet: the agent reads the CAD, the video and the description, and plans what the equipment does." : inputDone() ? "No concept yet." : "Fill in the input first." }),
+        st.status === "running" ? h("span", { class: "spin" }) : plans() ? runButton("concept", null, st.status, "Plan the existing set-up")
+          : inputDone() ? runButton("concept", null, st.status, "Design the concept") : h("button", { text: "Go to the input", onclick: () => go("input") }),
         todoBar("concept"))));
       return {};
     }
@@ -749,7 +774,7 @@
       return h("button", { class: "chip id", type: "button", text: id, title: e ? e.title : "not in the list of sources",
         onclick: (ev) => { ev.stopPropagation(); tab = "evidence"; pick({ module: picked.module, evidence: id }); } });
     };
-    const options = window.SDLFORMA_UI.options.pane({ cand: S.query.cand, combo: S.query.combo, cite: (id) => cite(id),
+    const options = window.SHAPE_UI.options.pane({ cand: S.query.cand, combo: S.query.combo, cite: (id) => cite(id),
       toRequirement: (id) => { tab = "requirements"; pick({ requirement: id }); },
       onPick: (ids) => { picked = { module: null, requirement: null, modules: ids && ids.length ? ids : null }; S.module = null; zoom = false; replan(); } });
     function replan() {
@@ -917,7 +942,6 @@
           lines("Open", (m.open || []).concat((eq && eq.open) || []).filter((t, i, all) => all.indexOf(t) === i)), lines("Sources", m.sources)));
     }
     function listing() {
-      const on = lit();
       if (tab === "options") return options.node;
       if (tab === "modules") return h("ul", { class: "list" }, D.modules.map((m) =>
         h("li", { class: "pick" + (picked.module === m.id ? " on" : ""), onclick: () => { const same = picked.module === m.id; zoom = !same; pick({ module: same ? null : m.id }); } },
@@ -1083,7 +1107,7 @@
     const backBox = h("div", { hidden: true });
     const judge = () => { options.set(D); if (tab === "options") options.reveal(); return Q.load(D).then((m) => {
       reqs.set(m);
-      const back = window.SDLFORMA_UI.problems.hint(m.problems, "concept");
+      const back = window.SHAPE_UI.problems.hint(m.problems, "concept");
       backBox.textContent = "";
       backBox.hidden = !back;
       if (back) backBox.appendChild(back);
@@ -1096,11 +1120,11 @@
     return { update: () => readJson(st.design).then((d) => { D = d; draw(); return judge(); }).catch(() => {}) };
   };
 
-  window.SDLFORMA_UI = Object.assign(window.SDLFORMA_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
-    readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, behind: behind, staleChip: staleChip, KINDS: KINDS,
+  window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
+    readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
     join: join, span: span, money: money, notify: notify, unverified: unverified, verdictNote: verdictNote, decisions: decisions, standIns: standIns, standChip: standChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
-    run: run, go: go, changeConcept: changeConcept, refresh: refresh, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready } });
+    run: run, go: go, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready } });
 
   document.addEventListener("DOMContentLoaded", async () => {
     $("project").addEventListener("change", (e) => open(e.target.value));
@@ -1109,6 +1133,8 @@
     $("job").addEventListener("click", () => { logFile = null; $("log").hidden = !$("log").hidden; renderLog(); });
     $("log-close").addEventListener("click", () => { $("log").hidden = true; logFile = null; });
     $("stop").addEventListener("click", () => api("POST", "/api/stop").then(refresh));
+    $("pause").addEventListener("click", () => api("POST", "/api/p/" + encodeURIComponent(S.name) + "/" + (S.P && S.P.running && S.P.running.paused ? "resume" : "pause"))
+      .then(refresh).catch((e) => notify(e.message)));
     document.addEventListener("focusout", () => { if (stale) setTimeout(() => { if (stale) refresh().then(() => { if (stale) mount(); }); }, 150); });
     window.addEventListener("hashchange", () => location.reload());
     try { await loadList(); } catch (e) { notify(e.message); }

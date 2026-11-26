@@ -3,9 +3,9 @@
  "contract_sha256": "97b15953b0e63f7fd9a2eed78cf6ef3df02b0abb1c398a135d72f3a9a47bfefb",
  "build": {
   "label": "final result",
-  "contract": "<runs>/main\\modules\\M03_capping_filling_station\\opus\\work\\contract_final.json",
+  "contract": "<runs>/<another run>\\modules\\M03_capping_filling_station\\opus\\work\\contract_final.json",
   "contract_sha256": "97b15953b0e63f7fd9a2eed78cf6ef3df02b0abb1c398a135d72f3a9a47bfefb",
-  "output_dir": "<runs>/main\\modules\\M03_capping_filling_station\\opus\\work\\final_build",
+  "output_dir": "<runs>/<another run>\\modules\\M03_capping_filling_station\\opus\\work\\final_build",
   "wall_sec": 8.8,
   "returncode": 0,
   "ok": true,
@@ -15,12 +15,12 @@
   "stderr_tail": "",
   "coacd_workers": "3",
   "end": "2026-11-18T09:23:48+09:00",
-  "inventory": "<runs>/main\\modules\\M03_capping_filling_station\\opus\\work\\inventory\\inventory.json",
+  "inventory": "<runs>/<another run>\\modules\\M03_capping_filling_station\\opus\\work\\inventory\\inventory.json",
   "inventory_note": null,
   "reused_review_build": {
    "record": "build_review_2.json",
    "label": "review page 2",
-   "output_dir": "<runs>/main\\modules\\M03_capping_filling_station\\opus\\work\\review_build_2\\package",
+   "output_dir": "<runs>/<another run>\\modules\\M03_capping_filling_station\\opus\\work\\review_build_2\\package",
    "end": "2026-11-18T09:22:42+09:00",
    "wall_sec": 12.7
   }
