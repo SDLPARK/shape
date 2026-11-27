@@ -175,6 +175,13 @@ steps are left, and a reply to the plan (`concept --reply "..."`) writes `refere
 and its checker see the joints of the finished models, and carries the refusals after the person's words; the plan
 writes the steps with those joints and waits to be accepted again. `sim M01 --set` sets the steps of one module by hand. For such a project `status` does not skip stage 1, `system` and `isaac`
 need the plan accepted, and `sim` may run before it.
+When the `sim` command that finishes the last model ends, every model is finished and steps are refused, the flow asks
+the plan session for this by itself: once per project, with fixed words and nobody's reply (the prompt
+`1_concept/prompts/plan_twin_again.md` and the refusals; only the steps of the modules listed are written again). The
+record of replies keeps the fixed words with `by` `flow` and `auto`, the decision is a `reply` by `flow`, and
+`concept/logs/plan_again.json` says when it ran, for which modules and what came of it (`written` or `failed`; a session
+that fails leaves the plan as it was, and nothing is asked a second time). The plan then waits for the person, who reads
+it and accepts it or replies; the to-do says that the flow wrote it (`plan_again`). Nothing is accepted by the flow.
 
 Before stage 3 of a module whose CAD is given and not revised in stage 2, the gate: `sim M01` (or `cad M01`, when there
 is nothing to revise the CAD from) runs the geometry check of the CAD

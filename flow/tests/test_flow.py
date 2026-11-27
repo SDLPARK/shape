@@ -691,7 +691,7 @@ RI.AGENT_ENV, CX.AGENT_ENV_CODEX = Path("C:/tools/agent-env"), Path("C:/tools/ag
 pcl, pcx = RI.claude_prompt(p0), CX.codex_prompt(p0)
 RI.AGENT_ENV, CX.AGENT_ENV_CODEX = keep_env
 check("the prompts name no interpreter: a placeholder stands for the shell and the agent's Python",
-      sorted(tools) == ["concept.md", "plan_twin.md", "round0.md", "round0_create.md", "round1.md"] and len(texts) == 12 and "{SHELL}" in p0 and "{PYTHON}" in p0
+      sorted(tools) == ["concept.md", "plan_twin.md", "round0.md", "round0_create.md", "round1.md"] and len(texts) == 13 and "{SHELL}" in p0 and "{PYTHON}" in p0
       and not any(re.search(r"(?<![A-Za-z])[A-Za-z]:[\\/]", t) for t in texts.values()))
 check("Claude Code gets Bash and the interpreter of the agent's environment in both spellings",
       "You can use the shell (Bash) and Python. Use the Python interpreter `C:/tools/agent-env/Scripts/python.exe` "
@@ -2462,6 +2462,45 @@ try:
           and kept_rp == "Fit the steps to the model."
           and len(checks_rp) == 1 and checks_rp[0]["status"] == "fail" and "the model of M01 has no moving joint lid (it has: lid_hinge)" in checks_rp[0]["reason"],
           (r5, rc_rp, last_rp, refm2[0].get("model"), said_rp[-900:], kept_rp, checks_rp))
+    mark_a = projt / "concept" / "logs" / FLOW.PLAN_AGAIN
+    rc_ac, _, _ = flow_t(projt, "concept", "--proceed")
+    left_a = FLOW.plan_left(projt, "gpt")["refused"]
+    (mdir_t / "gpt" / "result" / "DONE").unlink()
+    none_a = FLOW.plan_again(projt, argparse.Namespace(second="sim", module="M01", by=None, lane=1))
+    (mdir_t / "gpt" / "result" / "DONE").write_text("")
+    none_d = FLOW.plan_again(proj, argparse.Namespace(second="sim", module="M01", by=None, lane=1))
+    FLOW.module_run, RI.run_session, n_seen = run_m2, session_t, len(SEEN_T)
+    try:
+        rc_ag, last_ag, doc_ag = flow_t(projt, "sim", "M01", "--rebuild")
+        said_ag, note_ag = SEEN_T[-1], RI.read_json(mark_a) if mark_a.is_file() else {}
+        line_ag = json.loads((projt / "concept" / "logs" / "replies.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+        dec_ag = [json.loads(x) for x in (projt / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+        dec_ag = [x for x in dec_ag if x["stage"] == "concept"][-1]
+        todo_ag = [t for t in doc_ag["todos"] if t["stage"] == "concept"]
+        st_ag = FLOW.concept_state(projt)
+        rc_a2, _, _ = flow_t(projt, "concept", "--proceed")
+        FLOW.module_run = run_no
+        FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+        FLOW.module_run = run_m2
+        n_once = len(SEEN_T)
+        rc_a3, _, doc_a3 = flow_t(projt, "sim", "M01", "--rebuild")
+    finally:
+        RI.run_session = session_4
+    check("an existing device, every model finished, steps of the plan refused: the sim command that ends so has the plan session write the steps "
+          "again, by the flow itself (its own prompt, the refusals, no word of a reply), recorded as the flow's and not the person's; the plan waits "
+          "for the person and the to-do says who wrote it; it happens once per project, not for a design, and not while a model is unfinished",
+          rc_ac == 0 and [x["module"] for x in left_a] == ["M01"] and none_a is None and none_d is None and not (proj / "concept" / "logs" / FLOW.PLAN_AGAIN).exists()
+          and rc_ag == 0 and len(SEEN_T) >= n_seen + 1 and said_ag[0].startswith("reply_") and said_ag[1].startswith("Nobody replied.")
+          and "These did not fit and are not in the model" in said_ag[1] and "- M01 (2 steps)" in said_ag[1] and "What the reply says" not in said_ag[1]
+          and line_ag["by"] == "flow" and line_ag["auto"] is True and line_ag["text"] == FLOW.PLAN_AGAIN_WORDS
+          and dec_ag["action"] == "reply" and dec_ag["by"] == "flow"
+          and note_ag["result"] == "written" and [x["module"] for x in note_ag["refused"]] == ["M01"] and note_ag["after"] == {"stage": "sim", "module": "M01"}
+          and st_ag == "ready" and len(todo_ag) == 1 and todo_ag[0]["kind"] == "proceed" and todo_ag[0].get("plan_again") is True
+          and "nobody replied" in todo_ag[0]["text"] and "M01" in todo_ag[0]["text"]
+          and rc_a2 == 0 and FLOW.plan_left(projt, "gpt")["refused"] and rc_a3 == 0 and len(SEEN_T) == n_once
+          and not [t for t in doc_a3["todos"] if t.get("plan_again")],
+          (rc_ac, left_a, none_a, none_d, rc_ag, said_ag[0], said_ag[1][:200], line_ag, dec_ag, note_ag, st_ag, todo_ag, rc_a2, rc_a3, len(SEEN_T), n_once))
+    FLOW.module_run = run_no
     (mdir_t / "gpt" / "result" / "DONE").unlink()
     RI.write_json(mdir_t / "gpt" / "logs" / "CONTAMINATED.json", {"tag": "prep1"})
     FLOW.module_run, n_runs = run_t, len(RUNS_T)

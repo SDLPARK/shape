@@ -460,27 +460,28 @@ def concept(p: Path, a, log) -> int:
             prompt = plan_setup(p, md, model) if plans(facts(p)) else concept_setup(p, md, model)
             concept_session(md, p.name, model, 0, prompt, "concept", log)
         else:
-            n = len(list((md / "logs").glob("reply_*_run.json"))) + 1
+            n, auto = len(list((md / "logs").glob("reply_*_run.json"))) + 1, bool(getattr(a, "plan_again", False))
             if st == "done":
                 (md / "DONE").rename(md / "logs" / f"DONE_before_reply_{n}")
             for f in md.glob("READY*"):
                 f.rename(md / "logs" / f"{f.name}_before_reply_{n}")
             with open(md / "logs" / "replies.jsonl", "a", encoding="utf-8") as f:
-                f.write(json.dumps({"time": RI.now(), "n": n, "text": a.reply, "by": who(a)}, ensure_ascii=False) + "\n")
+                f.write(json.dumps({"time": RI.now(), "n": n, "text": a.reply, "by": who(a), **({"auto": True} if auto else {})}, ensure_ascii=False) + "\n")
             asked, before = "select" if chose else "reply", seen(p, "concept")
             if (md / "design.json").is_file():
                 shutil.copy2(md / "design.json", md / "logs" / f"design_before_reply_{n}.json")
                 for mdir in modules(p):
                     drawn_at(p, mdir, model)
-            said = f"agent, on the reply of {who(a)}"
-            words = AF.prompt_file("plan_twin_reply.md" if plans(facts(p)) else "concept_reply.md").read_text(encoding="utf-8").replace("{REPLY}", a.reply)
+            said = "agent, asked by the flow once the models were finished" if auto else f"agent, on the reply of {who(a)}"
+            words = AF.prompt_file("plan_twin_again.md" if auto else "plan_twin_reply.md" if plans(facts(p)) else "concept_reply.md").read_text(
+                encoding="utf-8").replace("{REPLY}", a.reply)
             if concept_files(md):
                 words = "`guidelines.md` has changed since you read it: read it again first.\n\n" + words
             if asked_here := asked_now(p, "concept"):
                 words += "\n\n" + asked_here
             if plans(facts(p)):
                 plan_reference(p, md, model)
-                if told := plan_told(plan_left(p, model)):
+                if told := plan_told(plan_left(p, model), reply=not auto):
                     words += "\n\n" + told
             concept_session(md, p.name, model, n, words, f"reply_{n}", log)
         if (md / "logs" / "CONTAMINATED.json").exists():
@@ -688,7 +689,7 @@ def plan_why(md: Path, steps: list) -> str:
     return f"the model has no moving joint {', '.join(off)} (it has: {', '.join(have) or 'none'})" if off else "the model did not take them"
 
 
-def plan_told(left: dict) -> str:
+def plan_told(left: dict, reply: bool = True) -> str:
     if not left["refused"]:
         return ""
     return ("The flow tried the motion steps of the plan on the models that are finished now. These did not fit and are not in the model:\n"
@@ -696,8 +697,44 @@ def plan_told(left: dict) -> str:
             + "\n`reference/modules.json` is written anew: it lists the moving joints of every finished model (name, type, unit, limits, home) and "
             "the motion sequence the model plays today. The steps of these modules cannot be played as they are: write them again with the "
             "joints of their models, each target in the unit of its joint and within its limits, and keep what the steps show (the order, how "
-            "far, the moves back). What the reply says about a step comes first."
+            "far, the moves back)." + (" What the reply says about a step comes first." if reply else "")
             + (f" The models of {', '.join(left['waiting'])} are not finished: their steps stay as they are." if left["waiting"] else ""))
+
+
+PLAN_AGAIN = "plan_again.json"
+PLAN_AGAIN_WORDS = "Every model is finished: write the motion steps that did not fit them again with the joints of the models."
+
+
+def plan_again(p: Path, a) -> int | None:
+    f = facts(p)
+    md, model = p / "concept", f["model"]
+    if not plans(f) or (md / "logs" / PLAN_AGAIN).exists() or concept_state(p) != "done":
+        return None
+    if any(module_state(m, model) != "done" for m in modules(p)):
+        return None
+    left = plan_left(p, model)
+    if not left["refused"]:
+        return None
+    note = {"time": RI.now(), "refused": left["refused"], "after": {"stage": getattr(a, "second", None), "module": getattr(a, "module", None)}}
+    RI.write_json(md / "logs" / PLAN_AGAIN, note)
+    print("Every model is finished and the motion steps the plan gave " + ", ".join(x["module"] for x in left["refused"]) + " did not fit: the plan "
+          "session writes them again from the joints of the models (once, by the flow itself). The plan then waits to be read and accepted.")
+    if (f.get("running") or {}).get("pid") == os.getpid():
+        f["running"] = {"stage": "concept", "module": None, "since": RI.now(), "pid": os.getpid(), "log": "concept/logs/run.log"}
+        save(p, f)
+    b = argparse.Namespace(**{**vars(a), "reply": PLAN_AGAIN_WORDS, "by": "flow", "plan_again": True, "module": None, "proceed": False, "retry": False,
+                              "select": None, "edit": None, "confirm": False, "keep": None, "note": None, "problem": None, "diagnosis": None})
+    rc = concept(p, b, RI.Log(md))
+    RI.write_json(md / "logs" / PLAN_AGAIN, {**note, "result": "failed" if rc else "written", "ended": RI.now()})
+    return rc
+
+
+def plan_auto(md: Path) -> dict | None:
+    try:
+        last = json.loads((md / "logs" / "replies.jsonl").read_text(encoding="utf-8").strip().splitlines()[-1])
+        return RI.read_json(md / "logs" / PLAN_AGAIN) if last.get("auto") else None
+    except (OSError, ValueError, IndexError):
+        return None
 
 
 def gate_check(step: Path, out: Path) -> None:
@@ -1440,11 +1477,15 @@ def status(p: Path) -> dict:
     if c["status"] == "waiting":
         asks, none = bool(d and d.get("status") == "questions"), bool(d and d.get("status") == "infeasible")
         c["infeasible"] = d.get("infeasible") if none else None
+        auto = plan_auto(md) if plans(f) and not (asks or none) else None
         todos.append({"kind": "reply" if asks or none else "proceed", "stage": "concept", "module": None,
                       "text": "; ".join(f"{q.get('id')}: {q.get('text')}" for q in d["questions"]) if asks else
                       f"No design is proposed: {d.get('infeasible')} Change the request (--reply)." if none else
+                      "Every model is finished, and the flow had the motion steps the plan gave "
+                      + ", ".join(str(x.get("module")) for x in auto.get("refused") or []) + " written again from the joints of the models (they had not "
+                      "fitted; nobody replied). Read the plan; accept it (--proceed) or ask for a change (--reply)." if auto else
                       "Read the concept; ask for a change (--reply) or accept it (--proceed).",
-                      "files": {"system": c["system"], "design": c["design"]}})
+                      "files": {"system": c["system"], "design": c["design"]}, **({"plan_again": True} if auto else {})})
     by_id = {m["id"]: m for m in (d or {}).get("modules") or []}
     rows = []
     for mdir in modules(p):
@@ -2079,6 +2120,8 @@ def main() -> int:
         elif cmd == "diagnose":
             rc = diagnose(p, a)
         if (rc == 0 or (cmd in ("cad", "sim") and not a.module)) and not a.child and (cmd in ("cad", "sim") or (cmd == "concept" and a.proceed)):
+            if cmd == "sim" and plan_again(p, a):
+                rc = 1
             refresh(p)
     except SystemExit as e:
         rc, message = (0, "") if e.code in (None, 0) else (1, str(e.code))
