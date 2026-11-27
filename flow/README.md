@@ -1237,6 +1237,13 @@ verdicts do not read `video`, and the job's hash (`of.job`, of its entries) does
 what was drawn (`settings.video`, and `video_frames` of the entry: shown, recorded, fps). A lighter video is for the
 runs between two changes; the frames a diagnosis reads are 960 px wide, so a video narrower than that shows it less.
 
+The contact report is read after every physics step: every pair of bodies that touch, with its least separation and
+its force (the impulses of its points times the rate). A job may ask for it less often with `contacts` at the top of
+`job.json`, `{"every": 4}`: the first steps, how the pieces stood before anything moved, and then every fourth. That
+is faster where many pieces touch all the time, but a contact shorter than four steps can go unseen, and the deepest
+reach and the largest force of a pair are those of the steps that were read. Without it every step is read
+(`settings.contacts` of the result says which).
+
 ### system/verification.json (`cadtwin.verification.v1`)
 
 Written by `system` with the assets, and again when a report of Isaac Sim is read in. It sets every requirement of

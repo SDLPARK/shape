@@ -10,6 +10,7 @@ and sets the exit code. Every rule is fed a made-up recording. Temporary folders
 import importlib.util
 import json
 import math
+import random
 import subprocess
 import sys
 import tempfile
@@ -529,6 +530,82 @@ check("video: without a word of the job every recorded frame is shown at the rat
       "third one at a third of the rate, so a second of the video stays a second of the run; a value that is no whole number from 1 on is not taken",
       v0 == (list(range(10)), 15.0, 4, {"every": 1, "subframes": 4}) and v3 == ([0, 3, 6, 9], 5.0, 2, {"every": 3, "subframes": 2})
       and vbad == v0 and IM.video_plan(0, 15, {"every": 3})[0] == [] and len(v3[0]) / v3[1] == 0.8 and IM.video_plan(7, 15, {"every": 2})[1] == 7.5, (v0, v3, vbad))
+
+class _Point:
+    def __init__(self, sep, imp):
+        self.separation, self.impulse = sep, imp
+
+
+class _Head:
+    def __init__(self, a0, a1, n, off):
+        self.actor0, self.actor1, self.num_contact_data, self.contact_data_offset = a0, a1, n, off
+
+
+def _report(rng, actors, n):
+    heads, data = [], []
+    for _ in range(n):
+        a0, a1 = rng.sample(actors, 2)
+        k = rng.choice((0, 1, 3, 4))
+        heads.append(_Head(a0, a1, k, len(data)))
+        data += [_Point(rng.uniform(-0.003, 0.001), (rng.uniform(-1e-3, 1e-3), rng.uniform(-1e-3, 1e-3), rng.uniform(0, 3e-3))) for _ in range(k)]
+    return heads, data
+
+
+def _read_as_before(cont, heads, data, t, hz, name_of, where_, filt, hand, passed, cuts):
+    cont["steps"] += 1
+    for h in heads:
+        if not h.num_contact_data:
+            continue
+        pts = [data[i] for i in range(h.contact_data_offset, h.contact_data_offset + h.num_contact_data)]
+        a, b = sorted((name_of(h.actor0), name_of(h.actor1)))
+        sep = min(float(d.separation) for d in pts)
+        for x_, y_ in ((a, b), (b, a)):
+            if x_.startswith("item:") and any((where_.get(y_) or "").startswith(c_)
+                                              for c_ in [*(filt.get(x_[5:]) or []), *(hand if x_[5:] in passed else [])]):
+                cont["carrier_leaks"] = cont.get("carrier_leaks", 0) + 1
+        force = sum(math.sqrt(sum(float(v) * float(v) for v in d.impulse)) for d in pts) * hz
+        IM.note_contact(cont["pairs"], a, b, t, sep, force, cont["steps"] <= IM.REAL["rest_steps"], cuts)
+
+
+def _contacts_both_ways(seed):
+    rng = random.Random(seed)
+    names = {i: f"item:I{i:02d}.1" if i % 3 == 0 else f"M{i % 4:02d}_base/part_{i}" for i in range(60)}
+    where_ = {}
+
+    def name_of(x):
+        where_.setdefault(names[x], "/World/" + names[x].replace(":", "_").replace(".", "_"))
+        return names[x]
+
+    filt = {"I03.1": ["/World/M03_base/part_"], "I06.1": ["/World/M02_base"]}
+    hand, passed, cuts = ["/World/M01_base/part_1", "/World/M01_base/part_5"], {"I09.1"}, [1.0, 2.5]
+    frames = [_report(rng, list(names), 140) for _ in range(30)]
+    old, new = {"steps": 0, "pairs": {}}, {"steps": 0, "pairs": {}}
+    pn = IM.PairNames(name_of, where_, filt, hand, passed)
+    for k, (heads, data) in enumerate(frames):
+        if k == 12:
+            filt["I12.1"] = ["/World/M00_base"]
+            passed.add("I15.1")
+            pn.forget()
+        t = 0.1 * k
+        _read_as_before(old, heads, data, t, 960, name_of, where_, filt, hand, passed, cuts)
+        new["steps"] += 1
+        leaks = IM.contact_step(new["pairs"], heads, data, t, 960, new["steps"] <= IM.REAL["rest_steps"], cuts, pn)
+        if leaks:
+            new["carrier_leaks"] = new.get("carrier_leaks", 0) + leaks
+    return old, new
+
+
+_same = [_contacts_both_ways(s) for s in (1, 2, 3)]
+check("contacts: the faster reading of the contact report gives the record of the pairs and the leaks it gave before, value for value, "
+      "also when a filter changes in the middle of the run",
+      all(o == n for o, n in _same) and all(o.get("carrier_leaks") for o, _ in _same) and all(len(o["pairs"]) > 50 for o, _ in _same),
+      [(len(o["pairs"]), o.get("carrier_leaks"), n.get("carrier_leaks")) for o, n in _same])
+check("contacts: the report is read every step unless the job asks for less (`contacts`: {every}); then the first steps, how the pieces "
+      "stood, and every k-th after; a value that is no whole number from 1 on is not taken",
+      IM.contacts_every(None) == 1 and IM.contacts_every({"every": 4}) == 4 and IM.contacts_every({"every": 0}) == 1
+      and IM.contacts_every({"every": True}) == 1 and IM.contacts_every({"every": 2.0}) == 1
+      and all(IM.read_now(s, 1, 3) for s in range(1, 50))
+      and [s for s in range(1, 20) if IM.read_now(s, 4, 3)] == [1, 2, 3, 5, 9, 13, 17])
 
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)
