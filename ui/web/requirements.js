@@ -24,7 +24,8 @@
   async function load(design) {
     const P = S.P || {}, R = P.requirements || null, st = A.stage("concept");
     const lf = R && typeof R.links === "string" ? R.links : null;
-    const [D, V, L] = await Promise.all([design || (st.design ? A.readJson(st.design).catch(() => null) : null), R && R.file ? A.readJson(R.file).catch(() => null) : null,
+    const vf = R ? R.file : (A.stage("system") || {}).verification || null;
+    const [D, V, L] = await Promise.all([design || (st.design ? A.readJson(st.design).catch(() => null) : null), vf ? A.readJson(vf).catch(() => null) : null,
       lf ? A.readJson(lf).catch(() => null) : null]);
     const links = {};
     ((L || {}).requirements || []).forEach((r) => { if (r && r.id) links[r.id] = r; });

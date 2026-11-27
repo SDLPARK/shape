@@ -3187,6 +3187,17 @@ new = {p.name for p in TOOL.iterdir()} - IN_TOOL - {"__pycache__"}
 check("the test wrote nothing into the tool folder", not new, new)
 
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
+tw = TMP / "twin_problems"
+(tw / "system").mkdir(parents=True)
+(tw / "system" / "verification.json").write_text(json.dumps({"problems": [
+    {"id": "PB01", "key": "k1", "severity": "fail", "back_to": {"stage": "cad", "module": "M03"}},
+    {"id": "PB02", "key": "k2", "severity": "error", "back_to": {"stage": "concept"}}]}), encoding="utf-8")
+fp = FLOW.found_problems(tw, [{"problem": "k1", "time": "t", "by": "person", "stage": "cad", "module": "M03", "action": "reply", "result": "applied"},
+                              {"problem": "gone", "time": "t"}])
+check("the problems the system found are given with or without requirements: how many, how many fail, where they lead back, what was sent for them",
+      fp == {"count": 2, "fail": 1, "back_to": ["cad M03", "concept"], "sent": {"k1": [{"time": "t", "by": "person", "stage": "cad", "module": "M03",
+                                                                                 "action": "reply", "result": "applied", "from": None, "of": None}]}}, fp)
+
 if all(ok):
     shutil.rmtree(TMP, ignore_errors=True)
 else:

@@ -1523,6 +1523,17 @@ def rollup(rows: list[dict], key: str) -> dict:
                         "open": [f"{i}: {x}" for i, v in vs for x in v["open"]]}}
 
 
+def found_problems(p: Path, said: list) -> dict:
+    found = RI.read_json(p / "system" / "verification.json").get("problems") or []
+    keys, sent = {q.get("key") for q in found}, {}
+    for x in said:
+        if x.get("problem") in keys:
+            sent.setdefault(x["problem"], []).append({k: x.get(k) for k in ("time", "by", "stage", "module", "action", "result", "from", "of")})
+    return {"count": len(found), "fail": sum(q.get("severity") == "fail" for q in found),
+            "back_to": sorted({" ".join(str(b[k]) for k in ("stage", "module") if b.get(k)) for b in ((q.get("back_to") or {}) for q in found) if b.get("stage")}),
+            "sent": sent}
+
+
 def status(p: Path) -> dict:
     f = facts(p)
     model = f["model"]
@@ -1670,18 +1681,13 @@ def status(p: Path) -> dict:
             doc["requirements"] = SY.requirement_states(p, d, doc)
             c["selection"] = SY.selection_state(p, d, c["version"])
             doc["requirements"]["links"] = SY.write_links(p, d, doc)
-            if system["verification"]:
-                found = RI.read_json(p / "system" / "verification.json").get("problems") or []
-                keys, sent = {q.get("key") for q in found}, {}
-                for x in said:
-                    if x.get("problem") in keys:
-                        sent.setdefault(x["problem"], []).append({k: x.get(k) for k in ("time", "by", "stage", "module", "action", "result", "from", "of")})
-                system["problems"] = {"count": len(found), "fail": sum(q.get("severity") == "fail" for q in found),
-                                      "back_to": sorted({" ".join(str(b[k]) for k in ("stage", "module") if b.get(k))
-                                                         for b in ((q.get("back_to") or {}) for q in found) if b.get("stage")}),
-                                      "sent": sent}
         except Exception as e:  # noqa: BLE001
             doc["requirements"] = {"file": None, "rows": [], "error": f"{type(e).__name__}: {e}"}
+    if system["verification"] and doc.get("requirements", {}).get("error") is None:
+        try:
+            system["problems"] = found_problems(p, said)
+        except (OSError, ValueError):
+            pass
     if running:
         key, mid = running.get("stage"), str(running.get("module") or "").split("_")[0].upper()
         stage = doc["stages"].get(key)
