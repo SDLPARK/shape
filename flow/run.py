@@ -1683,6 +1683,15 @@ def status(p: Path) -> dict:
             doc["requirements"]["links"] = SY.write_links(p, d, doc)
         except Exception as e:  # noqa: BLE001
             doc["requirements"] = {"file": None, "rows": [], "error": f"{type(e).__name__}: {e}"}
+    if (system["status"] == "done" and not system["stale"] and not running and d and not d.get("requirements")
+            and not (p / "system" / "verification.json").is_file()):
+        try:
+            import system as SY
+            SY.verification(p, d, doc, RI.read_json(p / "system" / "scene.json").get("checks") or [],
+                            RI.read_json(p / "system" / "workflow.json").get("steps") or [], system["version"])
+        except Exception:  # noqa: BLE001
+            pass
+        system["verification"] = rel(p, p / "system" / "verification.json")
     if system["verification"] and doc.get("requirements", {}).get("error") is None:
         try:
             system["problems"] = found_problems(p, said)
