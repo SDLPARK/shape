@@ -931,6 +931,15 @@ body keeps its direction and goes round when the two swing a quarter period apar
 (`{name, body, joints, radius_m, frequency_hz, normal}`), the joints carry `mimic` and `orbit`, and the build fails
 (`checks_failed`: `coupling: ...`, `orbit: ...`) while the contract lacks what the record says.
 
+A follower is of the kind of its leader: a slide follows a slide and a rotation a rotation. A motion the record couples
+to one of the other kind (a jaw that a crank pushes) therefore does not become a follower. The tool leaves its joint on
+its own: no `mimic`, `actuated`, the speed and the force of its drive from the leader's through the ratio of the two
+ranges (an ideal transmission: speed times the ratio, force the torque over it), and in the motion sequence a step of
+its own behind every step of the leader, to the place the record gives it there. The joint's evidence says so, and the
+build fails (`sequence: ...`) while the sequence gives the leader a step in an operation and the joint none. Three
+things this leaves out: the two joints move one after the other and not together; the drive of the joint stands in for
+the linkage, which is not simulated; and a joint the person says is not coupled (`"mimic": false`) gets none of this.
+
 `report.json` `dynamics` says for every mass and every drive value where it comes from: `{"bodies": {name: {"mass_kg",
 "basis", "from"}}, "joints": {name: {"effort" | "velocity" | "acceleration": {"value", "used", "basis", "from"}}}, "counts"}`,
 `basis` one of `source` (a document, or the person), `estimate`, `calculated` (mass from the parts' materials; acceleration =
