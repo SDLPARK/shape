@@ -293,6 +293,17 @@ check("what was sent stands to the draft: as drafted when the request is in the 
       DG.sent(p, "D01", draft) == {"of": "v1", "entries": {"D01": "as_drafted"}}
       and DG.sent(p, "D01", draft + "\n\n" + DG.FACTS + "\n- How far? 9 mm") == {"of": "v1", "entries": {"D01": "as_drafted"}, "answers": True}
       and DG.sent(p, "D01+D02+D07", "1. Problem PB01: " + draft.replace("stroke", "travel")) == {"of": "v1", "entries": {"D01": "edited", "D02": "edited"}}, DG.sent(p, "D01", draft))
+(p / "_old").mkdir(exist_ok=True)
+os.rename(p / "system", p / "_old" / "system_20260101T000000")
+moved = DG.sent(p, "D01", draft), DG.diagnosed(p).name
+(p / "system").mkdir()
+empty = DG.sent(p, "D01", draft)
+(p / "system").rmdir()
+os.rename(p / "_old" / "system_20260101T000000", p / "system")
+check("a change sent after an acceptance of the concept moved the system aside still stands to the diagnosis it answers: the run diagnosed "
+      "last is read, also once a new system without a run is there; with the system in place nothing changes",
+      moved == ({"of": "v1", "entries": {"D01": "as_drafted"}}, "system_20260101T000000") and empty == moved[0]
+      and DG.diagnosed(p) == p / "system" and DG.sent(p, "D01", draft) == {"of": "v1", "entries": {"D01": "as_drafted"}}, (moved, empty))
 doc2 = DG.run(p, "opus", logs.append)
 check("the diagnosis made again reads the answers, and the one before is kept under its number",
       "The person answered: 9 mm" in asked[-1]["prompt"] and doc2["answers"] == ["D01.Q1"] and (home / "diagnosis_1.json").is_file() and doc2["session"] == "session_2.json")

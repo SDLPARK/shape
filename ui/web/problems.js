@@ -30,6 +30,10 @@
   const ITEM = { waiting: "waiting", running: "running", accept: "waits for you to accept the concept", sent: "sent", failed: "failed", refused: "not started", skipped: "not sent" };
   let batch = null, redraw = () => {};
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  const AFTER = "This change was written before the concept changed in this same round. Look first at what the concept gives this module now "
+    + "(`tools/concept.json`: its motions, connections, operations and components; `tools/seats.json`: the items that stand in it; each where "
+    + "it is there). Where what is asked here (a connection, a seat, an operation) is no longer in the concept, do not make it: take what "
+    + "your record says of it out, and say so.\n\n";
   const sendable = (p) => { const f = fixOf(p); return !!f && f.paid !== false && f.stage in ORDER && !freshFor(p).length; };
   const conceptOpen = () => A.reopened() || ((A.stage("concept") || {}).status || "done") !== "done";
   async function sendAll(items) {
@@ -48,7 +52,8 @@
       }
       x.state = "running";
       redraw();
-      if (!(await A.run(x.stage, x.module, x.args))) { x.state = "refused"; batch.why = "The change for " + x.ids.join(", ") + " was not started."; break; }
+      const after = x.stage !== "concept" && x.args[0] === "--reply" && items.some((y) => y.stage === "concept" && y.state === "sent");
+      if (!(await A.run(x.stage, x.module, after ? ["--reply", AFTER + x.args[1]].concat(x.args.slice(2)) : x.args))) { x.state = "refused"; batch.why = "The change for " + x.ids.join(", ") + " was not started."; break; }
       await pause(1500);
       while (A.busy()) await pause(2000);
       const j = S.job || {};
@@ -301,7 +306,8 @@
     function reveal() { const x = node.querySelector("li.prob.on"); if (x && x.scrollIntoView) x.scrollIntoView({ block: "nearest" }); }
     const wordsOf = (p) => String(idOf(p) in words ? words[idOf(p)] : fixOf(p).text || "").trim();
     const endWords = (p, x) => "The concept changes in this same round for problem " + (p.id || idOf(p)) + ": " + String(p.reason || "").trim()
-      + " When the concept gives the connection anew, draw the end of " + x.module + " as it stands there now. Change only what this needs and keep everything else as it is.";
+      + " When the concept gives the connection anew, draw the end of " + x.module + " as it stands there now; when the concept no longer has the connection, take the end of "
+      + x.module + " and what its record says of the connection out. Change only what this needs and keep everything else as it is.";
     function plan(can, ends) {
       const groups = {}, order = [];
       const add = (stage, module, p, text, f) => {

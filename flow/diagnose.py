@@ -670,8 +670,18 @@ def entries(p: Path, ids: str) -> dict:
     return {i: by_id[i] for i in str(ids).split("+") if i in by_id}
 
 
+def diagnosed(p: Path) -> Path:
+    if (p / "system" / "isaac" / "report.json").is_file() or not (p / "_old").is_dir():
+        return p / "system"
+    old = sorted((q for q in (p / "_old").glob("system_*") if (q / "isaac" / "report.json").is_file()), key=lambda q: q.name)
+    return old[-1] if old else p / "system"
+
+
 def sent(p: Path, ids: str, words: str) -> dict:
-    version, by_id = ran(p), entries(p, ids)
+    home = diagnosed(p)
+    version = read(home / "isaac" / "report.json").get("of")
+    by_id = {e["id"]: e for e in read(home / "diagnosis" / str(version) / FILE).get("entries") or []}
+    by_id = {i: by_id[i] for i in str(ids).split("+") if i in by_id}
     flat = " ".join(str(words or "").split())
     return {"of": version, "entries": {i: ("as_drafted" if (e.get("request") or {}).get("text") and " ".join(e["request"]["text"].split()) in flat else "edited")
                                        for i, e in by_id.items()}, **({"answers": True} if FACTS in flat else {})}
