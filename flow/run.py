@@ -164,7 +164,7 @@ def flagged_reply(md: Path) -> int | None:
     return n if n and (md / "logs" / f"design_before_reply_{n}.json").is_file() else None
 
 
-def undo_reply(md: Path, n: int) -> None:
+def undo_reply(md: Path, n: int, by: str = "flow") -> None:
     L = md / "logs"
     if (md / "design.json").is_file():
         shutil.copy2(md / "design.json", L / f"design_not_accepted_reply_{n}.json")
@@ -175,7 +175,12 @@ def undo_reply(md: Path, n: int) -> None:
         mark = L / f"{name}_before_reply_{n}"
         if mark.exists():
             mark.rename(md / name)
-    (L / "CONTAMINATED.json").replace(L / f"CONTAMINATED_reply_{n}.json")
+    flag = L / f"CONTAMINATED_reply_{n}.json"
+    (L / "CONTAMINATED.json").replace(flag)
+    try:
+        RI.write_json(flag, {**RI.read_json(flag), "taken_back": {"time": RI.now(), "by": by}})
+    except (OSError, ValueError):
+        pass
     try:
         C = concept_tool()
         C.render(C.read(md / "design.json"), md)
@@ -496,9 +501,9 @@ def concept(p: Path, a, log) -> int:
     try:
         RI.wait_free(log)
         if st == "failed" and a.retry and not a.reply and (n := flagged_reply(md)):
-            undo_reply(md, n)
-            log(f"The session of reply {n} reached material outside its folder: that reply is taken back, and stage 1 stands as it was before it "
-                f"(logs\\CONTAMINATED_reply_{n}.json keeps what it reached). The reply can be sent again.")
+            undo_reply(md, n, who(a))
+            log(f"The session of reply {n} reached material outside its folder: that reply is taken back (asked by {who(a)}), and stage 1 stands as "
+                f"it was before it (logs\\CONTAMINATED_reply_{n}.json keeps what it reached). The reply can be sent again.")
             return 0
         if st == "new" or (st == "failed" and a.retry and not a.reply):
             if st == "failed":

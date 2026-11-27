@@ -2514,7 +2514,7 @@ try:
     RI.write_json(mark_a, {"result": "undone", "tries": 2})
     none_3 = FLOW.plan_again(projt, ns_sim)
     mark_a.unlink()
-    keep_undo, FLOW.undo_reply = FLOW.undo_reply, lambda md, n: None
+    keep_undo, FLOW.undo_reply = FLOW.undo_reply, lambda md, n, by="flow": None
     RI.run_session = session_flag
     try:
         rc_f1, _, _ = flow_t(projt, "sim", "M01", "--rebuild")
@@ -2522,32 +2522,35 @@ try:
         st_f1, note_f1, n_f1 = FLOW.concept_state(projt), RI.read_json(mark_a), FLOW.flagged_reply(projt / "concept")
         olds_f = {x.name for x in (projt / "_old").iterdir()} if (projt / "_old").is_dir() else set()
         RI.run_session, n_f2 = session_t, len(SEEN_T)
-        rc_f2, _, doc_f2 = flow_t(projt, "concept", "--retry")
+        rc_f2, _, doc_f2 = flow_t(projt, "concept", "--retry", "--by", "environment")
         note_f2, st_f2, said_f2, seen_f2 = RI.read_json(mark_a), FLOW.concept_state(projt), SEEN_T[-1], len(SEEN_T) - n_f2
         olds_f2 = ({x.name for x in (projt / "_old").iterdir()} if (projt / "_old").is_dir() else set()) - olds_f
-        flag_f2 = [(cl / "CONTAMINATED.json").exists(), (cl / f"CONTAMINATED_reply_{n_f1}.json").is_file(),
+        flag_f2 = [(cl / "CONTAMINATED.json").exists(), RI.read_json(cl / f"CONTAMINATED_reply_{n_f1}.json")["taken_back"]["by"],
                    RI.read_json(cl / f"design_not_accepted_reply_{n_f1}.json").get("flagged_note")]
+        by_f2 = [json.loads(x) for x in (projt / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()][-1]["by"]
+        line_f2 = json.loads((cl / "replies.jsonl").read_text(encoding="utf-8").splitlines()[-1])
         todo_f2 = [t for t in doc_f2["todos"] if t.get("plan_again")]
         RI.run_session, n_f3, ready_f = session_flag, len(SEEN_T), (projt / "concept" / "design.json").read_bytes()
         rc_f3, _, _ = flow_t(projt, "concept", "--reply", "Move the rack.")
         n_f4 = len(list(cl.glob("reply_*_run.json")))
         dec_f = [json.loads(x) for x in (projt / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()][-1]
         st_f3, same_f3 = FLOW.concept_state(projt), (projt / "concept" / "design.json").read_bytes() == ready_f
-        flag_f3 = [(cl / "CONTAMINATED.json").exists(), (cl / f"CONTAMINATED_reply_{n_f4}.json").is_file(), (cl / f"READY_of_reply_{n_f4}").is_file(),
+        flag_f3 = [(cl / "CONTAMINATED.json").exists(), RI.read_json(cl / f"CONTAMINATED_reply_{n_f4}.json")["taken_back"]["by"], (cl / f"READY_of_reply_{n_f4}").is_file(),
                    RI.read_json(cl / f"design_not_accepted_reply_{n_f4}.json").get("flagged_note")]
     finally:
         RI.run_session, FLOW.undo_reply = session_4, keep_undo
     check("a reply whose session reached material outside its folder is taken back, not the whole stage: the design and the marks stand as before "
           "the reply, what the session wrote and the flag stay in logs, and the request counts as failed; a stage left failed by such a reply is "
-          "taken back by --retry (nothing is moved aside, no plan is started over); the flow's own reply is then asked once more, told that its "
-          "last turn was not kept, and not a third time",
+          "taken back by --retry (nothing is moved aside, no plan is started over; the flag says who asked), the flow's own reply is then asked "
+          "once more under the flow's name, told that its last turn was not kept, and not a third time",
           left_f and st_f0 == "done" and none_3 is None and len(SEEN_T) >= n_f0
           and rc_f1 == 1 and st_f1 == "failed" and note_f1["result"] == "failed" and n_f1
           and rc_f2 == 0 and seen_f2 == 1 and said_f2[0] == f"reply_{n_f1 + 1}" and said_f2[1].startswith(FLOW.UNDONE_WORDS) and "Nobody replied." in said_f2[1]
-          and not [x for x in olds_f2 if x.startswith("concept_failed")] and flag_f2 == [False, True, "kept"]
+          and not [x for x in olds_f2 if x.startswith("concept_failed")] and flag_f2 == [False, "environment", "kept"]
+          and by_f2 == "flow" and line_f2["by"] == "flow" and line_f2["auto"] is True
           and st_f2 == "ready" and note_f2["result"] == "written" and note_f2["tries"] == 2 and note_f2["first"]["time"] == note_f1["time"] and len(todo_f2) == 1
           and rc_f3 == 1 and len(SEEN_T) == n_f3 + 1 and not SEEN_T[-1][1].startswith(FLOW.UNDONE_WORDS) and st_f3 == "ready" and same_f3
-          and flag_f3 == [False, True, True, "kept"] and dec_f["action"] == "reply" and dec_f["result"] == "failed" and dec_f["stage"] == "concept",
+          and flag_f3 == [False, "flow", True, "kept"] and dec_f["action"] == "reply" and dec_f["by"] == "person" and dec_f["result"] == "failed" and dec_f["stage"] == "concept",
           (left_f, st_f0, none_3, rc_f1, st_f1, note_f1.get("result"), n_f1, rc_f2, seen_f2, said_f2[0], said_f2[1][:120], olds_f2, flag_f2, st_f2,
            {k: note_f2.get(k) for k in ("result", "tries", "first")}, len(todo_f2), rc_f3, st_f3, same_f3, flag_f3, dec_f))
     RI.write_json(cl / "t_told_run.json", {"python": "C:/a/python.exe"})

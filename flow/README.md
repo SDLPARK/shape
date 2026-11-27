@@ -186,7 +186,8 @@ it (`plan_again`). Nothing is accepted by the flow.
 A reply to stage 1 whose session the isolation check flags (it reached something outside its folder) is taken back,
 not the stage: `design.json`, its documents and the marks `DONE` and `READY` stand as before the reply, the request
 counts as failed, and what the session wrote, its records, its cost and the flag stay in `concept/logs`
-(`design_not_accepted_reply_<n>.json`, `READY_of_reply_<n>`, `CONTAMINATED_reply_<n>.json`). The person can send the
+(`design_not_accepted_reply_<n>.json`, `READY_of_reply_<n>`, `CONTAMINATED_reply_<n>.json` with `taken_back`: when,
+and by whom). The person can send the
 reply again; the session is then told that its last turn was not kept. When the reply was the flow's own, it is asked
 once more (`undone`, `tries` in `plan_again.json`) and not a third time. `concept --retry` does the same for a stage 1
 that such a reply left failed, and starts the stage over only when its first session was the one flagged.
