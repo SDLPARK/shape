@@ -972,7 +972,7 @@ text, question, why}`, `state` being `rejected` (the answer could not be applied
  "items": [{"id": "I01.1", "type": "I01", "seat": "S03.1", "pose": [[...4x4, the centre of its bottom face...]], "on": "I01.1" (an item it stands on)}],
  "seats": {"S01": {"module": "M02", "body": "carriage"}, "S08": {"module": "M02", "body": "jaw", "holds": true}, "S20.1": {"item": "I01.1"}},
  "checks": [{"id": "S01", "check": "inside_space" | "under_height_limit" | "clear_of_each_other" | "moving_clear" | "seat_room" | "arm_ways" | "transfer"
-                                   | "operation" | "clearance" | "end_state" | "workflow_shown" | "workflow_complete",
+                                   | "operation" | "clearance" | "grip_on_rider" | "end_state" | "workflow_shown" | "workflow_complete",
              "modules": ["M01"], "status": "pass" | "fail" | "unknown", "reason": "...", "level": "kinematic",
              "scope": "record" | "static" | "poses" | "path", "checked": 12,
              "select": {"row": 5, "t": 31.2, "module": "M02", "body": "lid", "item": "I01.1"} | {"module": "M01"} | null,
@@ -987,7 +987,9 @@ text, question, why}`, `state` being `rejected` (the answer could not be applied
             "state": "shown" | "collides" | "missing", "why": "..." | null, "check": "S24" | null,
             "cause": "concept" | "arm" | "no_model" | "no_step" | "target" | "apart" (a missing row: what is missing, see verification.json `problems`),
             "meets": "M02 lid" (only when it collides),
-            "arm": {"grip": "top" | "side", "turn_deg": 90, "path": "straight", "approach": "folded, the other way round", "t_at": [t0, t1]}
+            "arm": {"grip": "top" | "side", "turn_deg": 90, "path": "straight", "approach": "folded, the other way round", "t_at": [t0, t1],
+                    "pads": {"closes_on": [{"item": "I04.1", "wide_mm": 29, "over_mm": 14}] (`passes` when it is locked on the item),
+                             "item_wide_mm": 28, "above_top_mm": 9, "on_item_mm": 6, "of_mm": 30} (only when the pad faces do not lie on the item alone)}
                    (a row the arm carries out),
             "nearest": {"mm": 0.4, "item": "I02.1", "module": "M02", "body": "lift", "t": 23.7} (a body that passes an item closely),
             "moves": [{"module": "M02", "joint": "carriage_slide", "from": 0.0, "to": 0.22, "start_s": 0.0, "seconds": 2.0},
@@ -1063,6 +1065,24 @@ Who carries a row out:
   other way; when every one of them does, and on the way back to rest too, over what is in the way: at the height of
   the higher end to the other end, then straight down (`arm.approach` names the way when it is not the straight one).
   Only the first robot arm of a design is planned; the arm against itself is not checked.
+  Where the pad faces of the gripper lie on the item is planned, not tested: a row says so when they do not lie on
+  the item alone (`arm.pads`, and in the words of its check). `closes_on`: something that stands on the item, is
+  wider than it along the line the fingers close along and reaches into the height of the faces, so the pads meet
+  it before the item (how wide, and how much of the faces it takes). `above_top_mm`: the middle of the faces, the
+  point the plan holds an item with, lies above the item's top (a low item whose bottom the finger tips do not pass),
+  with `on_item_mm` of the `of_mm` of the faces on it. Lengths are compared as they are and nothing is decided: the
+  check of the row stays what its path makes it, and whether the grip holds is seen in Isaac Sim. A grip that fails
+  there carries this sentence of its row in the trace (`problems`).
+  One thing is decided, in a check of its own (`grip_on_rider`, one for an item, what stands on it and the seat it
+  stands on, with the rows): pad faces that close on something wider that stands on the item do not hold the item, so
+  the check fails and goes back to the concept, unless the design says that the thing is locked on the item there
+  (`locked` of the seat on the item: a screwed cap). Then the two are taken as one (`passes` instead of `closes_on`,
+  the check passes), the tracks and the job say so (`on.locked`, `attach[].to.locked`), and the runner keeps the
+  gripper from colliding with what is locked on for as long as it is, so that the pads close on the item under it.
+  Three things this does not show: the weight of what is locked on is not in the grip (it is set where the item
+  under it stands, as everything that stands on an item is); pad faces that lie on the locked thing alone hold
+  nothing (`on_item_mm` 0 in the row); and while it is locked on, a collision of the arm with the locked thing is
+  not seen.
 - A module: the steps of the package's motion sequence that name the operation, in their order, each joint from where
   it stands to the step's `to` (the step's `speed`, else the joint's velocity limit, else 2 s), then its `wave`. A
   joint whose motion the CAD's explanation says moves `with` the step's motion, and that the sequence never names,
@@ -1182,7 +1202,7 @@ For Isaac Sim the entry `system` of `system/isaac/job/job.json` carries the whol
 module}`, in every entry), `moves` and `waves` of the
 modules' joints (every drive target with the `effort` and `velocity` of its model, their `basis`, and `mimic` for a
 follower; each move and wave with its `module`, the `row` and the `operation` of the batch it belongs to, and a move
-that plays a part of a longer turn with `turn_of`, the end of the whole turn), `items` (loose bodies), `attach` (`{item, to: {urdf, link} | {item}, t0, t1}`: an item goes with the body of a
+that plays a part of a longer turn with `turn_of`, the end of the whole turn), `items` (loose bodies), `attach` (`{item, to: {urdf, link} | {item, locked}, t0, t1}`: an item goes with the body of a
 module that carries it, or with the item it stands on), `sets` (an item set over without a motion), `expect` (where an
 item must be after the row that sets it down: an item taken in one row and held through the next ones is looked at
 after the row that lets go of it), `apart` (`{urdf, link, item}`: contacts the simulator leaves out, because the body

@@ -32,6 +32,11 @@
     "of_changed": true
    },
    "answer": "W09",
+   "answered": {
+    "answer": "W09",
+    "time": null,
+    "cad": "fcdc809b3103"
+   },
    "at": {
     "connection": "8cfb1a8d2662",
     "cad": {
@@ -73,6 +78,11 @@
     "of_changed": true
    },
    "answer": "W12",
+   "answered": {
+    "answer": "W12",
+    "time": null,
+    "cad": "fcdc809b3103"
+   },
    "at": {
     "connection": "40979fb11732",
     "cad": {
@@ -115,6 +125,7 @@
     "of_changed": false
    },
    "answer": null,
+   "answered": null,
    "at": {
     "connection": null,
     "cad": {
@@ -156,6 +167,11 @@
     "of_changed": true
    },
    "answer": "W15",
+   "answered": {
+    "answer": "W15",
+    "time": null,
+    "cad": null
+   },
    "at": {
     "connection": "02301effb407",
     "cad": {
@@ -197,6 +213,11 @@
     "of_changed": true
    },
    "answer": "W13",
+   "answered": {
+    "answer": "W13",
+    "time": null,
+    "cad": null
+   },
    "at": {
     "connection": "2909dc46ed28",
     "cad": {
@@ -238,6 +259,11 @@
     "of_changed": true
    },
    "answer": "W14",
+   "answered": {
+    "answer": "W14",
+    "time": null,
+    "cad": null
+   },
    "at": {
     "connection": "54a2b48d65da",
     "cad": {
@@ -279,6 +305,11 @@
     "of_changed": true
    },
    "answer": "W17",
+   "answered": {
+    "answer": "W17",
+    "time": null,
+    "cad": null
+   },
    "at": {
     "connection": "f62f5070b843",
     "cad": {
@@ -321,6 +352,11 @@
     "of_changed": true
    },
    "answer": "W18",
+   "answered": {
+    "answer": "W18",
+    "time": null,
+    "cad": "ee9750e2fea0"
+   },
    "at": {
     "connection": "7173d9044ace",
     "cad": {

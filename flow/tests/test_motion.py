@@ -161,6 +161,32 @@ check("from above: the TCP lies the pad's half length below the grasp point, so 
       and room_cap["fingers"][2:] == [-13, 21] and room_cap["body"][2:] == [21, 186] and room_top["fingers"][:2] == room_bare["fingers"][:2],
       ({k: (v.get("pad"), v.get("low")) for k, v in (("top", top), ("cap", cap), ("bare", top_bare))}, room_top, room_cap, room_bare))
 
+STACK = {"shape": "cylinder", "size_m": [0.028, 0.065], "grip": "top", "grip_below_top": 0.014}
+LOW = {"shape": "box", "size_m": [0.05, 0.04, 0.01], "grip": "top", "grip_below_top": 0.015}
+wide_, slim_ = (ARM.pads_on(arm, STACK, [0.028, 0.061], [["I04.1", w, 0.051, 0.014]]) for w in (0.029, 0.028))
+low_ = ARM.pads_on(arm, LOW, [0.04, 0.01], [])
+span_top, span_side = ARM.pad_span(arm, STACK), ARM.pad_span(arm, {**STACK, "grip": "side"})
+check("pad faces: the plan says when they close on something that stands on the item and is wider than it (which, how wide, how much of the "
+      "faces), and when their middle lies above a low item (how far, how much of them is on it); a rider that is not wider, an item alone, "
+      "a grip with the cup or the rods and a tool without pad faces say nothing; from the side the faces are as high as they are wide",
+      wide_ == {"closes_on": [{"item": "I04.1", "wide_mm": 29.0, "over_mm": 14.0}], "item_wide_mm": 28.0, "of_mm": 30.0} and slim_ is None
+      and low_ == {"above_top_mm": 9.0, "on_item_mm": 6.0, "of_mm": 30.0} and ARM.pads_on(arm, STACK, [0.028, 0.061], []) is None
+      and all(ARM.pads_on(arm, {**STACK, "grip": g}, [0.028, 0.061], [["I04.1", 0.029, 0.051, 0.014]]) is None for g in ("suction", "rods"))
+      and ARM.pads_on(bare, STACK, [0.028, 0.061], [["I04.1", 0.029, 0.051, 0.014]]) is None
+      and abs(span_top[0] - 0.036) < 1e-9 and abs(span_top[1] - 0.066) < 1e-9 and abs(span_side[0] - 0.041) < 1e-9 and abs(span_side[1] - 0.061) < 1e-9
+      and "close on I04.1 (29 mm wide, 14 of their 30 mm)" in ARM.pads_words(wide_) and "9 mm above the top of the item: 6 of their 30 mm" in ARM.pads_words(low_)
+      and ARM.pads_words(None) == "", (wide_, slim_, low_, span_top, span_side))
+fast_ = ARM.pads_on(arm, STACK, [0.028, 0.061], [["I04.1", 0.029, 0.051, 0.014, True]])
+only_ = ARM.pads_on(arm, {**STACK, "size_m": [0.028, 0.105], "grip_below_top": 0.015}, [0.028, 0.061], [["I04.1", 0.029, 0.061, 0.044, True]])
+check("pad faces: a wider rider the design says is locked on the item is passed, not closed on (the two are one body for the gripper), with how "
+      "much of the faces is on the item itself; faces that lie on the locked rider alone hold nothing, and the row says so; a rider that is "
+      "not locked reads as before",
+      fast_ == {"passes": [{"item": "I04.1", "wide_mm": 29.0, "over_mm": 14.0}], "item_wide_mm": 28.0, "on_item_mm": 25.0, "of_mm": 30.0}
+      and "pass I04.1 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item"
+      in ARM.pads_words(fast_) and "closes_on" not in fast_
+      and only_["on_item_mm"] == 0.0 and only_["passes"][0]["over_mm"] == 30.0 and "so nothing of them holds it" in ARM.pads_words(only_)
+      and ARM.pads_on(arm, STACK, [0.028, 0.061], [["I04.1", 0.029, 0.051, 0.014, False]]) == wide_, (fast_, only_))
+
 
 def self_test(model, robot, x, move):
     kin = robot["kinematics"]

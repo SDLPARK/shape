@@ -117,6 +117,22 @@ check("problems: the same item that fails again after a row about it passed is a
 rider = items({"failed": [gone("I01.1", 10.0, 1), gone("I02.1", 11.0, 2), gone("I05.1", 12.0, kind="attach", **{"with": "I01.1"})], "ran": []})
 check("problems: an item that goes with the one that failed follows from it (a reason); another item that merely fails later does not (an order in time)",
       rider == [(10.0, "I01.1", "set_down", 1), (11.0, "I02.1", "set_down", 0)], rider)
+NOTE = {"closes_on": [{"item": "I04.1", "wide_mm": 29.0, "over_mm": 14.0}], "item_wide_mm": 28.0, "of_mm": 30.0}
+held = [{**STEPS[0], "item": "I03.1", "arm": {"grip": "top", "turn_deg": 0, "path": "straight", **x}} for x in ({"pads": NOTE}, {})]
+said = [next(q["reason"] for q in probs(p, {"failed": [gone("I03.1", 5.0, 1, kind="hold", at="grip")], "ran": []}, steps=[s, STEPS[1]]) if q["kind"] == "grip")
+        for s in held]
+check("problems: a grip that fails in the run carries what the plan saw of the pad faces at that row (something wider than the item stands on "
+      "it between them); a row whose plan saw nothing says nothing of the kind",
+      "The plan of this row says of the grip: the pad faces close on I04.1 (29 mm wide, 14 of their 30 mm)" in said[0]
+      and "The plan of this row" not in said[1], said)
+ON = {"id": "S07", "check": "grip_on_rider", "modules": [], "reason": "rows 1, 4: the gripper takes I03 (28 mm wide where it closes) with I04 on it on "
+      "seat S30; 14 of the 30 mm of its pad faces lie at the height of I04, which is wider (29 mm): the pad faces close on I04, not on I03.",
+      "scope": "poses", "checked": 2, "select": {"row": 1, "t": 3.0, "module": None, "body": None, "item": "I03.1"}, "at_m": None, "rider": "I04", "seat": "S30"}
+on = [q for q in probs(p, {}, checks=[{**ON, "status": s} for s in ("fail", "pass")], steps=held) if q["kind"] == "grip_on_rider"]
+check("problems: pad faces that close on something wider that stands on the item go back to the concept as one problem, with the seat where "
+      "`locked` would say that the two are one; the same check passed (the design says locked) is no problem",
+      len(on) == 1 and on[0]["found_at"] == "system" and on[0]["fix"]["stage"] == "concept" and on[0]["checks"] == ["S07"]
+      and "`locked` on seat S30" in on[0]["fix"]["text"] and "hold I03 below it" in on[0]["fix"]["text"] and on[0]["back_to"]["cause"] == "confirmed", on)
 
 def turn(to=3.0, of=30.0):
     return {"n": 1, "step": 1, "operation": "O01", "module": "M03", "state": "shown", "start_s": 0.0, "seconds": 20.0,

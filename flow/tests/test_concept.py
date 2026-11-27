@@ -185,6 +185,15 @@ check("stage 1 writes the clearance and the height of the stack into the descrip
       and "A moving part stays 3 mm from an item it passes and does not hold (estimate: tolerance of the jar height)." in s4
       and "Clearance:" not in CT.description(d4, d4["modules"][1])
       and "stays at least 2 mm from it" in CT.description(d3, d3["modules"][0]), t1[:200])
+lk = design(lambda d: d["items"][0]["seats"][0].update(locked=True))
+check("stage 1: `locked` on a seat of an item (what stands there is fastened to the item) is in the seat map and in the table of system.md, "
+      "changes no check and no description of a module (no CAD starts again for it), and is true or false",
+      CT.seats(lk)["S20.1"].get("locked") is True and "locked" not in CT.seats(d4)["S20.1"]
+      and [(c["status"], c["reason"]) for c in lk["checks"]] == [(c["status"], c["reason"]) for c in d4["checks"]]
+      and all(CT.description(lk, m) == CT.description(d4, m0) for m, m0 in zip(lk["modules"], d4["modules"]))
+      and "mm from its bottom, locked on it" in CT.system(lk) and "locked on it" not in s4
+      and "true or false" in (wrong(lambda d: d["items"][0]["seats"][0].update(locked="yes")) or ""),
+      [k for k, v in CT.seats(lk).items() if v.get("locked")])
 so, (op, loops) = FLOW.seats_of(d4, "M01"), FLOW.times_of(d4, "M01")
 check("stage 2 gets them: every seat of the module with the clearance, and with the stack and what stands on the item where there is one; "
       "every operation with its times and its repeat, and the repeats",

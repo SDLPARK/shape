@@ -261,6 +261,14 @@ def fixed(pose, planned=None, log=None, more=()):
 
 
 x = fixed(GOAL @ at(0.0005), GOAL)
+LOCK = [{"item": "I04.1", "to": {"item": "I03.1", "locked": True}, "t0": 0.0, "t1": 40.0}, {"item": "I04.1", "to": {"urdf": "M02_base", "link": "chuck"}, "t0": 40.0, "t1": 60.0},
+        {"item": "I04.1", "to": {"item": "I03.1"}, "t0": 60.0, "t1": None}]
+check("attach: an item is locked on the one under it while its row says so (`to.locked`), not while a module holds it, it only lies on the item "
+      "or it stands loose; the gripper's bodies are its pads, their carriers and the links of the arm",
+      [IM.locked_on(IM.fixed_to(LOCK, "I04.1", t)) for t in (0.0, 39.9, 40.0, 60.0)] == [True, True, False, False] and not IM.locked_on(None)
+      and not IM.locked_on({"urdf": "M02_base", "link": "chuck", "locked": True}) and IM.hand_bodies(None) == []
+      and IM.hand_bodies({"pads": {"a": "/World/Grip/a_pad"}, "jaws": {"a": "/World/Grip/a_jaw"}, "links": {"l6": "/World/arm/l6"}})
+      == ["/World/Grip/a_jaw", "/World/Grip/a_pad", "/World/arm/l6"])
 check("attach: an item that is where the plan has it when it is taken is attached", x["result"] == "attached" and x["ok"] and x["against"] == "plan" and x["off_mm"] == 0.5 and "note" not in x, x)
 x = fixed(LYING, GOAL)
 check("attach: an item that lies on its side 130 mm from where the plan has it is an event with the numbers", x["result"] == "not where the plan has it" and x["ok"] is None
@@ -499,6 +507,22 @@ check("the link the boxes of a tool hang on comes from the robot's record: the p
       IM.tool_parent(KIN["ufactory_xarm6_lab"]) == "xarm_gripper_base_link" and IM.tool_parent(KIN["ufactory_xarm6"]) is None and IM.tool_parent({}) is None
       and IM.tool_parent({"usd": {"links": {"jaw": "jaw", "claw": None}}, "tool": {"joints": [{"parent": "flange", "child": "jaw"}, {"parent": "wrist", "child": "claw"}]}}) == "wrist",
       {r: IM.tool_parent(k) for r, k in KIN.items()})
+
+P0, NEAR, FAR = np.array([0.1, 0.2, 0.3]), np.array([0.1, 0.2, 0.33]), np.array([0.1, 0.2, 0.36])
+f1 = IM.filter_now([], ["/base"], ["/a/tray", "/a/pin"], True, {}, P0, 0.05)
+f2 = IM.filter_now(f1[0], ["/base"], [], True, f1[1], P0, 0.05)
+f3 = IM.filter_now(f2[0], ["/base"], [], True, f2[1], NEAR, 0.05)
+f4 = IM.filter_now(f3[0], ["/base"], [], True, f3[1], FAR, 0.05)
+f5 = IM.filter_now(f4[0], ["/base"], ["/b/cup"], True, f4[1], FAR, 0.05)
+f6 = IM.filter_now(f5[0], ["/base"], ["/a/tray", "/a/pin"], True, f5[1], FAR, 0.05)
+check("an item is kept from the module that carries it; once another carrier has it, the module it left collides with it again when the item is farther than "
+      "its own size from where it was taken over, and not before; what holds for the whole run stays",
+      f1 == (["/a/tray", "/a/pin"], {}) and f2[0] == ["/a/tray", "/a/pin"] and {k: v.tolist() for k, v in f2[1].items()} == {"/a/tray": P0.tolist(), "/a/pin": P0.tolist()}
+      and f3[0] == ["/a/tray", "/a/pin"] and f4 == ([], {}) and f5 == (["/b/cup"], {})
+      and f6[0] == ["/b/cup", "/a/tray", "/a/pin"] and list(f6[1]) == ["/b/cup"]
+      and IM.filter_now(["/base", "/a/tray"], ["/base"], [], True, {"/a/tray": P0}, FAR, 0.05) == (["/base"], {})
+      and IM.filter_now(["/base", "/a/tray"], ["/base"], [], True, {"/a/tray": P0}, FAR, None)[0] == ["/base", "/a/tray"]
+      and IM.filter_now(["/base", "/a/tray", "/b/cup"], ["/base"], [], False, {"/a/tray": P0}, None, 0.05) == (["/base"], {}), (f1, f2, f3, f4, f5, f6))
 
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)

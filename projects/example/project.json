@@ -6,7 +6,7 @@
  "created": "2026-11-18T04:00:28+09:00",
  "goal": "build",
  "web": true,
- "updated": "2026-11-26T21:48:10+09:00",
+ "updated": "2026-11-27T13:50:58+09:00",
  "code": {
   "commit": "aafd9070bec3d10a092db60466a4dda0f9b8bce5",
   "tool_sha256": "c5d995b411cf49268b3824394e23f9c8ec42d9915db882b4dce55fb454184ccb"
@@ -156,12 +156,12 @@
    "video": null,
    "assets": "system/assets.zip",
    "verification": "system/verification.json",
-   "version": "55955b72d2cf",
+   "version": "5c5d1bc99989",
    "from": {
     "concept": "4cd2366a6862",
     "cad": "71d4aaa3b769",
     "sim": "4c4426d430dd",
-    "tools": "c4f1aa40a49c"
+    "tools": "706768810672"
    },
    "stale": false,
    "scenarios": [],
@@ -170,7 +170,7 @@
     "video": null,
     "report": "system/isaac/report.json",
     "note": "90 ran, 12 skipped, 8 failed",
-    "version": "4f8a35db4280",
+    "version": "2aaac0a0835b",
     "from": {
      "system": "c35ad616abe7"
     },
@@ -892,7 +892,7 @@
   "stage": "concept",
   "module": null,
   "request": "M04:Q03",
-  "text": "A change one module asks of another is open (M04:Q03): M04 asks of M06 (connection W18): W18 ends at M04 on fuse terminal F1 (Phoenix UT 4-HESI, fuse 5 x 20 T 2 A, +24 V) and a 0 V terminal on a DIN rail at the front-right edge facing M06; the cable enters through exit hole X5. Load: the tapper solenoid only (Ledex STA 195205, 20.7 ohm), 24 V, 1.16 A while on (28 W), pulses at <= 25 % duty, mean <= 0.3 A. The solenoid's return comes back on W12 (exit hole X4): the solenoid output in M06 must switch the return to 0 V (low-side, sinking), with the flyback diode across the coil. Why: M06 asked for the M04 end of W18, its fuse, its loads and their current. Still open: the concept still has connection W18 as it was. What was accepted for M04 and M06 and for that connection stands on a design that is asked to change: change the concept (concept --reply), then the modules (cad M --reply), and run system again.",
+  "text": "A change one module asks of another is open (M04:Q03): M04 asks of M06 (connection W18): W18 ends at M04 on fuse terminal F1 (Phoenix UT 4-HESI, fuse 5 x 20 T 2 A, +24 V) and a 0 V terminal on a DIN rail at the front-right edge facing M06; the cable enters through exit hole X5. Load: the tapper solenoid only (Ledex STA 195205, 20.7 ohm), 24 V, 1.16 A while on (28 W), pulses at <= 25 % duty, mean <= 0.3 A. The solenoid's return comes back on W12 (exit hole X4): the solenoid output in M06 must switch the return to 0 V (low-side, sinking), with the flyback diode across the coil. Why: M06 asked for the M04 end of W18, its fuse, its loads and their current. Still open: the concept still has connection W18 as it was. What was accepted for M04 and M06 and for that connection stands on a design that is asked to change: change the concept (concept --reply), then the modules (cad M --reply), and run system again. Where the design already gives what is asked, M04 takes the request out of its record (cad M04 --reply).",
   "files": {}
  },
  "todos": [
@@ -901,7 +901,7 @@
    "stage": "concept",
    "module": null,
    "request": "M04:Q03",
-   "text": "A change one module asks of another is open (M04:Q03): M04 asks of M06 (connection W18): W18 ends at M04 on fuse terminal F1 (Phoenix UT 4-HESI, fuse 5 x 20 T 2 A, +24 V) and a 0 V terminal on a DIN rail at the front-right edge facing M06; the cable enters through exit hole X5. Load: the tapper solenoid only (Ledex STA 195205, 20.7 ohm), 24 V, 1.16 A while on (28 W), pulses at <= 25 % duty, mean <= 0.3 A. The solenoid's return comes back on W12 (exit hole X4): the solenoid output in M06 must switch the return to 0 V (low-side, sinking), with the flyback diode across the coil. Why: M06 asked for the M04 end of W18, its fuse, its loads and their current. Still open: the concept still has connection W18 as it was. What was accepted for M04 and M06 and for that connection stands on a design that is asked to change: change the concept (concept --reply), then the modules (cad M --reply), and run system again.",
+   "text": "A change one module asks of another is open (M04:Q03): M04 asks of M06 (connection W18): W18 ends at M04 on fuse terminal F1 (Phoenix UT 4-HESI, fuse 5 x 20 T 2 A, +24 V) and a 0 V terminal on a DIN rail at the front-right edge facing M06; the cable enters through exit hole X5. Load: the tapper solenoid only (Ledex STA 195205, 20.7 ohm), 24 V, 1.16 A while on (28 W), pulses at <= 25 % duty, mean <= 0.3 A. The solenoid's return comes back on W12 (exit hole X4): the solenoid output in M06 must switch the return to 0 V (low-side, sinking), with the flyback diode across the coil. Why: M06 asked for the M04 end of W18, its fuse, its loads and their current. Still open: the concept still has connection W18 as it was. What was accepted for M04 and M06 and for that connection stands on a design that is asked to change: change the concept (concept --reply), then the modules (cad M --reply), and run system again. Where the design already gives what is asked, M04 takes the request out of its record (cad M04 --reply).",
    "files": {}
   },
   {

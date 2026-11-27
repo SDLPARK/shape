@@ -1474,6 +1474,13 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                                 "at the other."),
                     check=c["id"], module=who, item=sel.get("item"), operation=op, row=n, cause=cause,
                     also=[("sim", who, set_.format(m=who), "when only a number of the model is wrong")] if cause in ("target", "apart") else [])
+        elif kind == "grip_on_rider":
+            what, rider = str(sel.get("item")).split(".")[0], c.get("rider")
+            add("system", kind, "fail", why, ("concept", None),
+                "what stands on an item, where a gripper holds it and whether the two are fastened to each other are stated in the concept",
+                f"State how the gripper holds {what} while {rider} stands on it. When {rider} is fastened to {what} there (a screwed cap, a clamped "
+                f"lid), say so with `locked` on seat {c.get('seat')}: the two are then taken as one. When it only lies on it, hold {what} below it "
+                "(`grip_below_top_mm`) or from another side.", check=c["id"], item=sel.get("item"), seat=c.get("seat"), row=n, cause=rider, sure=True)
         elif kind in ("operation", "clearance"):
             who = sel.get("module") or row.get("module")
             add("system", "collides" if kind == "operation" else "clearance", "fail", why, ("cad", who),
@@ -1545,6 +1552,8 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
             why += (f" {len(after)} more rows about this item, or about what goes with it, fail after it before a row about it passes again; "
                     "they are read again once this one is settled.") if after else ""
             grip = kind == "hold" and x.get("at") == "grip"
+            told = ARM.pads_words((row.get("arm") or {}).get("pads")) if grip else ""
+            why += f" The plan of this row says of the grip: {told}." if told else ""
             seat = None if grip else base(x.get("seat") or row.get("from_seat" if kind == "attach" else "to_seat")
                                           or (ops.get(row.get("operation")) or {}).get("from" if kind == "attach" else "to"))
             owner = seat_of.get(seat)
@@ -1817,7 +1826,8 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
     if arm and (arm["files"] / "Isaac").is_dir():
         shutil.copytree(arm["files"], home / "job" / "assets", dirs_exist_ok=True)
     fixed = [{"item": x["item"], "t0": x["t0"], "t1": x["t1"], **({"at": x["at"]} if x.get("at") else {}),
-              "to": {"item": x["to"]["item"]} if x["to"].get("item") else {"urdf": bodies[(x["to"]["module"], x["to"]["body"])], "link": x["to"]["body"]}}
+              "to": {"item": x["to"]["item"], **({"locked": True} if x["to"].get("locked") else {})} if x["to"].get("item") else
+              {"urdf": bodies[(x["to"]["module"], x["to"]["body"])], "link": x["to"]["body"]}}
              for x in more.get("attach") or [] if x["to"].get("item") or (x["to"].get("module"), x["to"].get("body")) in bodies]
     fixed += [{"item": h["item"], "t0": h["t0"], "t1": h["t1"], "at": h["at0"], "to": {"arm": h["body"]}, "by": h["by"]}
               for h in (carried.get("holds") or []) if h.get("suction")]
@@ -2033,13 +2043,29 @@ def run(p: Path, a=None) -> int:
         s = spots[key]
         return s["module"] if s["on"] is None else home_module(at[s["on"]])
 
-    def riders(inst):
-        mine = [i for i, k in at.items() if spots[k]["on"] == inst]
-        return mine + [r for i in mine for r in riders(i)]
+    on_rider = {}
+
+    def riders(inst, locked=False):
+        mine = [i for i, k in at.items() if spots[k]["on"] == inst and (spots[k].get("locked") or not locked)]
+        return mine + [r for i in mine for r in riders(i, locked)]
+
+    def pads_at(inst, move, model, turn):
+        if ARM.pad_span(model, move) is None:
+            return None
+        c, P = np.array([math.sin(math.radians(turn)), -math.cos(math.radians(turn)), 0.0]), item_pose(inst)
+
+        def wide(i):
+            s, R = size(i), item_pose(i)[:3, :3]
+            return s[0] if len(s) == 2 else float(sum(abs(R[:, k] @ c) * s[k] for k in range(3)))
+        fast = riders(inst, locked=True)
+        return ARM.pads_on(model, move, [wide(inst), size(inst)[-1]],
+                           [[i, wide(i), float((item_pose(i)[:3, 3] - P[:3, 3]) @ P[:3, 2]), size(i)[-1], i in fast] for i in riders(inst)])
 
     def carrier(key):
         c = on.get(key) or {}
-        return {"item": c["item"]} if c.get("item") else {"module": c["module"], "body": c["body"], **({"holds": True} if c.get("holds") else {})} if c.get("body") and c["module"] == spots[key]["module"] else {"world": True}
+        if c.get("item"):
+            return {"item": c["item"], **({"locked": True} if spots[key].get("locked") else {})}
+        return {"module": c["module"], "body": c["body"], **({"holds": True} if c.get("holds") else {})} if c.get("body") and c["module"] == spots[key]["module"] else {"world": True}
 
     def mark(inst, when, where, P, state=None, held=False):
         state, ref, held = q if state is None else state, np.eye(4), held or bool(where.pop("holds", False))
@@ -2169,6 +2195,10 @@ def run(p: Path, a=None) -> int:
                 jump()
             else:
                 mv, hold, B = got["moves"][0], got["holds"][0], np.asarray(arm["pose"], float)
+                pads = pads_at(inst, move, arm["model"], mv["turn_deg"])
+                for x, fast in [(x, k == "passes") for k in ("closes_on", "passes") for x in (pads or {}).get(k) or []]:
+                    on_rider.setdefault((inst.split(".")[0], x["item"].split(".")[0], spots[at[x["item"]]]["seat"], fast),
+                                        {"rows": [], "row": row, "t": ta + hold["t0"], "inst": inst, "x": x, "note": pads})["rows"].append(row["n"])
                 frames_ += [[0.0, *got["frames"][0][1:]]] if not frames_ and ta > 0 else []
                 frames_ += [[round(ta + f[0], 4), *f[1:]] for f in got["frames"] if not frames_ or ta + f[0] > frames_[-1][0] + 1e-6]
                 f0 = next(f for f in got["frames"] if f[0] >= hold["t0"] - 1e-6)
@@ -2185,12 +2215,13 @@ def run(p: Path, a=None) -> int:
                 row["seconds"] = round(lead + got["seconds"], 2)
                 row["arm"] = {"grip": mv.get("grip") or "top", "turn_deg": mv["turn_deg"], "path": mv["path"],
                               **({"approach": mv["approach"]} if mv.get("approach") else {}),
-                              **({"t_at": [round(ta + v, 2) for v in mv["t_at"]]} if mv.get("t_at") else {})}
+                              **({"t_at": [round(ta + v, 2) for v in mv["t_at"]]} if mv.get("t_at") else {}), **({"pads": pads} if pads else {})}
                 way = (f"{mv['path']}, the tool {mv['clear_z'] * 1000:.0f} mm high on the way, the item held from the {row['arm']['grip']}"
                        + (f", the arm coming to the item {mv['approach']}" if mv.get("approach") else "")
                        + (f", shown over seat {r['at']['seat']} for {mv['t_at'][1] - mv['t_at'][0]:.1f} s" if mv.get("t_at") else "")
                        + (f"; taken to have moved away: {', '.join(away)}" if away else "")
-                       + (f"; not checked: {ARM.NO_PADS}" if ARM.NO_PADS in got["not_checked"] else ""))
+                       + (f"; not checked: {ARM.NO_PADS}" if ARM.NO_PADS in got["not_checked"] else "")
+                       + (f"; {ARM.pads_words(pads)}" if pads else ""))
                 if mv.get("meets"):
                     mid, body = split(mv["meets"])
                     blocked = []
@@ -2467,6 +2498,17 @@ def run(p: Path, a=None) -> int:
                                              + ("; " + "; ".join(notes) if notes else ""), row, "poses", len(shots) - 1, module=who, item=inst)
         row["timed"] = "stated" if lead or stated is not None else "moves" if row["moves"] or row.get("arm") else "default"
         t += row["seconds"]
+    for (kind_, rider, seat_, fast), x in on_rider.items():
+        note, r, rows_ = x["note"], x["x"], x["rows"]
+        told = (f"row{'s' if len(rows_) > 1 else ''} {', '.join(map(str, rows_[:8]))}{' ..' if len(rows_) > 8 else ''}: the gripper takes {kind_} "
+                f"({note['item_wide_mm']:g} mm wide where it closes) with {rider} on it on seat {seat_}; {r['over_mm']:g} of the {note['of_mm']:g} mm of "
+                f"its pad faces lie at the height of {rider}, which is wider ({r['wide_mm']:g} mm)")
+        add_check("grip_on_rider", "pass" if fast else "fail", told + (
+            f": the design says {rider} is locked on {kind_} there, so the two are taken as one and the pad faces close on {kind_} "
+            f"({note['on_item_mm']:g} of their {note['of_mm']:g} mm are on it)" if fast else
+            f": the pad faces close on {rider}, not on {kind_}. The design does not say that {rider} is locked on {kind_} there (`locked` of the seat)"),
+            x["row"], "poses", len(rows_), item=x["inst"], when=x["t"])
+        checks[-1].update(rider=rider, seat=seat_)
     end = C.ends(d.get("batch") or {}, at, spots)
     loops, stopped = W.get("loops") or [], W.get("stopped")
     if steps:
@@ -2500,7 +2542,7 @@ def run(p: Path, a=None) -> int:
     attach = []
     for inst, marks in tracks.items():
         for k, m in enumerate(marks):
-            to = {"item": m["on"]["item"]} if m["on"].get("item") else \
+            to = {"item": m["on"]["item"], **({"locked": True} if m["on"].get("locked") else {})} if m["on"].get("item") else \
                 {"module": m["on"]["module"], "body": m["on"]["body"]} if m.get("held") and m["on"].get("module") else None
             if to:
                 t1 = marks[k + 1]["t"] if k + 1 < len(marks) else None

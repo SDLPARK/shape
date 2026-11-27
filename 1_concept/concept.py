@@ -148,7 +148,8 @@ def seats(d: dict) -> dict:
         for owner, t in ready:
             n = count.get(owner, 0)
             for k in range(1, n + 1):
-                put(t["id"] if n == 1 else f"{t['id']}.{k}", t, module=None, on=f"{owner}.{k}", at_mm=list(t["at_mm"]))
+                put(t["id"] if n == 1 else f"{t['id']}.{k}", t, module=None, on=f"{owner}.{k}", at_mm=list(t["at_mm"]),
+                    **({"locked": True} if t.get("locked") else {}))
         todo = [x for x in todo if x not in ready]
     return out
 
@@ -338,6 +339,9 @@ def format_errors(d: dict) -> list[str]:
                 err.append(f"item {x.get('id')}: each seat on it needs id, item (another id of items) and at_mm [x, y, z] from the centre of its bottom")
                 x["seats"] = []
                 break
+            if t.get("locked") is not None and not isinstance(t["locked"], bool):
+                err.append(f"item {x.get('id')}: `locked` of seat {t.get('id')} is true or false (what stands on the seat is fastened to the item)")
+                t.pop("locked")
             sid.append(t["id"])
     for key in ("evidence", "connections"):
         if not isinstance(d.get(key) or [], list):
@@ -2279,7 +2283,8 @@ def system(d: dict) -> str:
               lines([item_text(x) for x in d.get("items") or []]), "",
               table(["seat", "in", "what it is", "item", "x, y, z (m)", "filled at the start"],
                     [[k, v["module"] or f"on {v['on']}", v.get("name"), v["item"],
-                      f"{v['x']:g}, {v['y']:g}, {v['z']:g}" if v["on"] is None else "{:g}, {:g}, {:g} mm from its bottom".format(*v["at_mm"]),
+                      f"{v['x']:g}, {v['y']:g}, {v['z']:g}" if v["on"] is None else
+                      "{:g}, {:g}, {:g} mm from its bottom".format(*v["at_mm"]) + (", locked on it" if v.get("locked") else ""),
                       "yes" if v["filled"] else ""] for k, v in spots.items()]), "",
               *([f"A batch is {bt['count']} of {bt['item']}. When it ends: "
                  + (", ".join(f"every {e['item']} on {seat_words(e['seat'])}" for e in bt.get("ends") or []) or "not stated") + ".", ""] if bt else [])]
