@@ -441,6 +441,20 @@ def web_on(md: Path, tag: str | None) -> bool:
     return True
 
 
+PYTHON_AGAIN = "Use the Python interpreter {PYTHON} from here on, also where an earlier message of this session named another path.\n\n"
+
+
+def told_python(L: Path, tag: str) -> str | None:
+    try:
+        return read_json(L / f"{tag}_run.json").get("python")
+    except (OSError, ValueError):
+        return None
+
+
+def python_again(prompt: str, resume: bool, told: str | None, python: str) -> str:
+    return PYTHON_AGAIN + prompt if resume and told != python else prompt
+
+
 def claude_prompt(text: str) -> str:
     py = CX.python_exe(AGENT_ENV)
     bash = "/" + py[0].lower() + py[2:] if py[1:2] == ":" else py
@@ -487,6 +501,8 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     fetch_tool(md, tg)
     wait_pause(md, log, f"before the agent session {tg}")
     harness = HARNESS[model]
+    python = CX.python_exe(CX.AGENT_ENV_CODEX if harness == "codex" else AGENT_ENV)
+    prompt = python_again(prompt, resume, told_python(L, prev_tag or f"round{rnd - 1}"), python)
     if harness == "codex":
         prompt = CX.codex_prompt(prompt)
         cmd = codex_cmd(md, model, sid, resume, tg)
@@ -498,7 +514,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     (L / f"{tg}_prompt.txt").write_bytes(prompt.encode("utf-8"))
     model_id = MODELS[model]
     meta = {"module": mid, "model": model, "model_id": model_id, "harness": harness, "round": rnd, "tag": tg, "session_id": sid,
-            "resume": resume, "effort": CX.CODEX_EFFORT if harness == "codex" else EFFORT, "cmd": shown_cmd,
+            "resume": resume, "effort": CX.CODEX_EFFORT if harness == "codex" else EFFORT, "cmd": shown_cmd, "python": python,
             "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
             "code_snapshot": {"path": str(CODE), "commit": code_commit(CODE)},
             "tool_sha256": tool_hashes(),

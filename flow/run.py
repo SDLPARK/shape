@@ -149,6 +149,47 @@ def concept_session(md: Path, name: str, model: str, n: int, prompt: str, tag: s
     return meta
 
 
+UNDONE_WORDS = ("Your last turn was not kept. Its session ran a program from outside this folder and the interpreter of this run, so the "
+                "flow took the turn back: `design.json` and the documents stand as they were before it, and what you wrote then is not in "
+                "them. Use only the files of this folder and the interpreter named for this run, and do the work of this message on the "
+                "files as they are now.\n\n")
+
+
+def flagged_reply(md: Path) -> int | None:
+    try:
+        tag = str(RI.read_json(md / "logs" / "CONTAMINATED.json").get("tag") or "")
+    except (OSError, ValueError):
+        return None
+    n = int(tag[6:]) if tag.startswith("reply_") and tag[6:].isdigit() else None
+    return n if n and (md / "logs" / f"design_before_reply_{n}.json").is_file() else None
+
+
+def undo_reply(md: Path, n: int) -> None:
+    L = md / "logs"
+    if (md / "design.json").is_file():
+        shutil.copy2(md / "design.json", L / f"design_not_accepted_reply_{n}.json")
+    shutil.copy2(L / f"design_before_reply_{n}.json", md / "design.json")
+    for f in md.glob("READY*"):
+        f.replace(L / f"{f.name}_of_reply_{n}")
+    for name in ("DONE", "READY"):
+        mark = L / f"{name}_before_reply_{n}"
+        if mark.exists():
+            mark.rename(md / name)
+    (L / "CONTAMINATED.json").replace(L / f"CONTAMINATED_reply_{n}.json")
+    try:
+        C = concept_tool()
+        C.render(C.read(md / "design.json"), md)
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        pass
+    try:
+        last = json.loads((L / "replies.jsonl").read_text(encoding="utf-8").strip().splitlines()[-1])
+        note = RI.read_json(L / PLAN_AGAIN)
+        if last.get("auto") and last.get("n") == n and note.get("result") in (None, "failed"):
+            RI.write_json(L / PLAN_AGAIN, {**note, "result": "undone", "tries": note.get("tries") or 1})
+    except (OSError, ValueError, IndexError):
+        pass
+
+
 def design_before(md: Path) -> dict | None:
     old = sorted((md / "logs").glob("design_before_*.json"), key=lambda f: f.stat().st_mtime)
     try:
@@ -454,6 +495,11 @@ def concept(p: Path, a, log) -> int:
     cap.assign_self()
     try:
         RI.wait_free(log)
+        if st == "failed" and a.retry and not a.reply and (n := flagged_reply(md)):
+            undo_reply(md, n)
+            log(f"The session of reply {n} reached material outside its folder: that reply is taken back, and stage 1 stands as it was before it "
+                f"(logs\\CONTAMINATED_reply_{n}.json keeps what it reached). The reply can be sent again.")
+            return 0
         if st == "new" or (st == "failed" and a.retry and not a.reply):
             if st == "failed":
                 RI.move_aside(md, p / "_old" / f"concept_failed_{AF.stamp()}")
@@ -477,6 +523,8 @@ def concept(p: Path, a, log) -> int:
                 encoding="utf-8").replace("{REPLY}", a.reply)
             if concept_files(md):
                 words = "`guidelines.md` has changed since you read it: read it again first.\n\n" + words
+            if (md / "logs" / f"CONTAMINATED_reply_{n - 1}.json").exists():
+                words = UNDONE_WORDS + words
             if asked_here := asked_now(p, "concept"):
                 words += "\n\n" + asked_here
             if plans(facts(p)):
@@ -485,6 +533,12 @@ def concept(p: Path, a, log) -> int:
                     words += "\n\n" + told
             concept_session(md, p.name, model, n, words, f"reply_{n}", log)
         if (md / "logs" / "CONTAMINATED.json").exists():
+            if asked and st in ("done", "ready") and flagged_reply(md) == n:
+                undo_reply(md, n)
+                decide(p, "concept", None, asked, a, {**seen(p, "concept"), **(chose or {})}, before, "failed")
+                log(f"The session of this reply reached material outside its folder: the reply is taken back, and stage 1 stands as it was before it "
+                    f"(logs\\CONTAMINATED_reply_{n}.json keeps what it reached). The reply can be sent again.")
+                return 1
             log("Stage 1 touched material outside its folder (logs\\CONTAMINATED.json). Run it again with --retry.")
             return 1
         concept_finish(md, log, said)
@@ -708,14 +762,20 @@ PLAN_AGAIN_WORDS = "Every model is finished: write the motion steps that did not
 def plan_again(p: Path, a) -> int | None:
     f = facts(p)
     md, model = p / "concept", f["model"]
-    if not plans(f) or (md / "logs" / PLAN_AGAIN).exists() or concept_state(p) != "done":
+    try:
+        old = RI.read_json(md / "logs" / PLAN_AGAIN)
+    except (OSError, ValueError):
+        old = {} if (md / "logs" / PLAN_AGAIN).exists() else None
+    again = old is not None and old.get("result") == "undone" and (old.get("tries") or 1) < 2
+    if not plans(f) or (old is not None and not again) or concept_state(p) != "done":
         return None
     if any(module_state(m, model) != "done" for m in modules(p)):
         return None
     left = plan_left(p, model)
     if not left["refused"]:
         return None
-    note = {"time": RI.now(), "refused": left["refused"], "after": {"stage": getattr(a, "second", None), "module": getattr(a, "module", None)}}
+    note = {"time": RI.now(), "refused": left["refused"], "after": {"stage": getattr(a, "second", None), "module": getattr(a, "module", None)},
+            **({"tries": 2, "first": {k: old.get(k) for k in ("time", "ended")}} if again else {})}
     RI.write_json(md / "logs" / PLAN_AGAIN, note)
     print("Every model is finished and the motion steps the plan gave " + ", ".join(x["module"] for x in left["refused"]) + " did not fit: the plan "
           "session writes them again from the joints of the models (once, by the flow itself). The plan then waits to be read and accepted.")
@@ -725,7 +785,9 @@ def plan_again(p: Path, a) -> int | None:
     b = argparse.Namespace(**{**vars(a), "reply": PLAN_AGAIN_WORDS, "by": "flow", "plan_again": True, "module": None, "proceed": False, "retry": False,
                               "select": None, "edit": None, "confirm": False, "keep": None, "note": None, "problem": None, "diagnosis": None})
     rc = concept(p, b, RI.Log(md))
-    RI.write_json(md / "logs" / PLAN_AGAIN, {**note, "result": "failed" if rc else "written", "ended": RI.now()})
+    undone = bool(rc) and (md / "logs" / f"CONTAMINATED_reply_{len(list((md / 'logs').glob('reply_*_run.json')))}.json").exists()
+    RI.write_json(md / "logs" / PLAN_AGAIN, {**note, "result": "undone" if undone else "failed" if rc else "written",
+                                             **({"tries": note.get("tries") or 1} if undone else {}), "ended": RI.now()})
     return rc
 
 
@@ -2119,6 +2181,8 @@ def main() -> int:
             rc = isaac(p, a)
         elif cmd == "diagnose":
             rc = diagnose(p, a)
+        if rc == 0 and cmd == "concept" and a.retry and not a.child and plan_again(p, a):
+            rc = 1
         if (rc == 0 or (cmd in ("cad", "sim") and not a.module)) and not a.child and (cmd in ("cad", "sim") or (cmd == "concept" and a.proceed)):
             if cmd == "sim" and plan_again(p, a):
                 rc = 1
