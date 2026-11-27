@@ -1229,6 +1229,14 @@ joint reached its target, per wave the amplitude and frequency measured, and per
 leader. What the batch has beyond that (the orbit of an old package without joints, a row that is missing) is listed
 in the entry's `left_out` and comes back as `skipped` in the report, and so does every contact of `apart`.
 
+The video is drawn after the physics, from the record the verdicts were made of: one image for every recorded frame
+(`--fps`), at `--width` x `--height`. A job may ask for a lighter one with `video` at the top of `job.json`,
+`{"every": 3, "subframes": 2}`: every third recorded frame only, played at a third of the rate so that a second of the
+video stays a second of the run, with 2 ray-traced subframes an image instead of 4. Physics, the record and its
+verdicts do not read `video`, and the job's hash (`of.job`, of its entries) does not change with it. The result says
+what was drawn (`settings.video`, and `video_frames` of the entry: shown, recorded, fps). A lighter video is for the
+runs between two changes; the frames a diagnosis reads are 960 px wide, so a video narrower than that shows it less.
+
 ### system/verification.json (`cadtwin.verification.v1`)
 
 Written by `system` with the assets, and again when a report of Isaac Sim is read in. It sets every requirement of

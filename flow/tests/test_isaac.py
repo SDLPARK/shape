@@ -524,5 +524,11 @@ check("an item is kept from the module that carries it; once another carrier has
       and IM.filter_now(["/base", "/a/tray"], ["/base"], [], True, {"/a/tray": P0}, FAR, None)[0] == ["/base", "/a/tray"]
       and IM.filter_now(["/base", "/a/tray", "/b/cup"], ["/base"], [], False, {"/a/tray": P0}, None, 0.05) == (["/base"], {}), (f1, f2, f3, f4, f5, f6))
 
+v0, v3, vbad = IM.video_plan(10, 15, None), IM.video_plan(10, 15, {"every": 3, "subframes": 2}), IM.video_plan(10, 15, {"every": 0, "subframes": True})
+check("video: without a word of the job every recorded frame is shown at the rate of the record, with 4 subframes; `video` of the job shows every "
+      "third one at a third of the rate, so a second of the video stays a second of the run; a value that is no whole number from 1 on is not taken",
+      v0 == (list(range(10)), 15.0, 4, {"every": 1, "subframes": 4}) and v3 == ([0, 3, 6, 9], 5.0, 2, {"every": 3, "subframes": 2})
+      and vbad == v0 and IM.video_plan(0, 15, {"every": 3})[0] == [] and len(v3[0]) / v3[1] == 0.8 and IM.video_plan(7, 15, {"every": 2})[1] == 7.5, (v0, v3, vbad))
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)
