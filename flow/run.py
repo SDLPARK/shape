@@ -1523,6 +1523,13 @@ def rollup(rows: list[dict], key: str) -> dict:
                         "open": [f"{i}: {x}" for i, v in vs for x in v["open"]]}}
 
 
+def verified(p: Path) -> str | None:
+    try:
+        return (RI.read_json(p / "system" / "verification.json").get("of") or {}).get("system")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def found_problems(p: Path, said: list) -> dict:
     found = RI.read_json(p / "system" / "verification.json").get("problems") or []
     keys, sent = {q.get("key") for q in found}, {}
@@ -1684,7 +1691,7 @@ def status(p: Path) -> dict:
         except Exception as e:  # noqa: BLE001
             doc["requirements"] = {"file": None, "rows": [], "error": f"{type(e).__name__}: {e}"}
     if (system["status"] == "done" and not system["stale"] and not running and d and not d.get("requirements")
-            and not (p / "system" / "verification.json").is_file()):
+            and verified(p) != system["version"]):
         try:
             import system as SY
             SY.verification(p, d, doc, RI.read_json(p / "system" / "scene.json").get("checks") or [],
