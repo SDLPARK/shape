@@ -138,7 +138,10 @@ against the concept as it is now (`work/cad_check.json`: the times of its operat
 A change request on an accepted concept (`concept --reply "..."`) opens stage 1 again; when it is accepted anew, the
 modules whose description changed start their CAD over (the old folder moves to `_old`) and the others go on;
 `concept --proceed --keep M01` keeps the CAD of a module whose description changed in a way that does not touch
-what is drawn.
+what is drawn. Accepted without it, the CAD can still be kept afterwards: `concept --keep M01` on the accepted concept
+brings back the CAD that acceptance moved aside (`concept/logs/set_aside.json`), as long as the module has started no
+new CAD, and checks it against the concept as `--keep` does (`keep` in `decisions.jsonl`); `status` has a to-do `keep`
+at the module, the viewer's "Keep the CAD".
 
 ### The plan of an existing device (goal `twin`, entry `cad` or `photos`)
 

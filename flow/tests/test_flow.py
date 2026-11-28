@@ -1672,6 +1672,39 @@ rc, last, doc = flow(proj, "concept", "--proceed")
 check("accepted with a changed description: the CAD of that module starts over, the old one is kept in _old",
       not g4.exists() and len(list((m1 / "_old").glob("gpt_*"))) == 1 and "250 mm" in (m1 / "text" / RI.TEXT_FILE).read_text(encoding="utf-8")
       and doc["modules"][0]["cad"]["status"] == "idle" and doc["stages"]["cad"]["status"] == "idle", doc["modules"][0])
+mid4, old4k = doc["modules"][0]["id"], next((m1 / "_old").glob("gpt_*"))
+k4, rec4 = [t for t in doc["todos"] if t["kind"] == "keep"], cm / "logs" / FLOW.SET_ASIDE
+check("a CAD the acceptance moved aside is a to-do at its module (keep it, or draw it anew), and the acceptance writes down what it moved",
+      [(t["stage"], t["module"]) for t in k4] == [("cad", mid4)] and f"concept --keep {mid4}" in k4[0]["text"] and f"cad {mid4}" in k4[0]["text"]
+      and RI.read_json(rec4) == {"time": (cm / "DONE").read_text(encoding="utf-8").split()[-1], "modules": {m1.name: old4k.name}}, (k4, RI.read_json(rec4)))
+held4 = rec4.read_bytes()
+from datetime import datetime as DT4, timedelta as TD4  # noqa: E402
+rec4.unlink()
+when4 = DT4.fromisoformat((cm / "DONE").read_text(encoding="utf-8").split()[-1]).astimezone().replace(tzinfo=None)
+near4, far4 = (old4k.with_name(f"{g4.name}_{when4 - TD4(seconds=s):%Y%m%dT%H%M%S}") for s in (30, 3600))
+_os.rename(old4k, near4)
+fb4 = FLOW.set_aside(proj, g4.name)
+_os.rename(near4, far4)
+fb4b = FLOW.set_aside(proj, g4.name)
+_os.rename(far4, old4k)
+rec4.write_bytes(held4)
+check("an acceptance made before it wrote down what it moved: the folder named with its time, or up to two minutes before, is the one; an older one is not",
+      fb4 == {m1.name: near4} and fb4b == {}, (fb4, fb4b))
+bad4k = flow(proj, "concept", "--keep", "M09")[1]
+again4k = []
+AF.concept_again = lambda md: (again4k.append(md.parent.name), keep_again(md))[1]
+rc, last, doc = flow(proj, "concept", "--keep", mid4)
+AF.concept_again = keep_again
+twice4k = flow(proj, "concept", "--keep", mid4)[1]
+check("concept --keep on the accepted concept: the CAD that acceptance moved aside comes back as it was and is checked against the concept as it "
+      "is now, as if it had been kept at the acceptance; the to-do goes and the decision is kept; a module with nothing to bring back is refused",
+      not bad4k["ok"] and "M09 has no CAD that the last acceptance" in bad4k["message"] and f"can come back: {mid4}" in bad4k["message"]
+      and rc == 0 and AF.state(g4) == "done" and not old4k.exists() and again4k == [m1.name]
+      and not [t for t in doc["todos"] if t["kind"] == "keep"] and doc["modules"][0]["cad"]["status"] == "done"
+      and doc["modules"][0]["cad"]["stale"] is False and {k: FLOW.decision_rows(proj)[-1].get(k) for k in ("stage", "action", "modules", "result")}
+      == {"stage": "concept", "action": "keep", "modules": [mid4], "result": "applied"}
+      and not twice4k["ok"] and "No CAD can come back" in twice4k["message"], (bad4k, last, again4k, doc["modules"][0]["cad"], twice4k))
+_os.rename(g4, old4k)
 check("the room of a module for the CAD check: a quarter turn swaps width and depth, another angle gives none",
       FLOW.envelope({"size_m": [0.2, 0.1, 0.4], "place": {"x": 0.3, "y": 0.2, "yaw_deg": 90}}) == [100.0, 200.0, 400.0, 300.0, 200.0]
       and FLOW.envelope({"size_m": [0.2, 0.1, 0.4], "place": {"x": 0.3, "y": 0.2, "yaw_deg": 30}}) is None and FLOW.envelope({}) is None)

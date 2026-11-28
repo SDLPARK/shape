@@ -6,11 +6,13 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 TOOL = Path(__file__).resolve().parent
@@ -29,6 +31,7 @@ GATE = "cad_gate.json"
 STEP_KEYS = ("joint", "to", "start_s", "after", "wait_s", "speed", "operation", "wave")
 CAD_STATES = ("new", "failed0", "chat0")
 FETCHED = Path("work") / "vendor" / "fetched.json"
+SET_ASIDE = "set_aside.json"
 REF_INDEX = (" The folder `reference/` holds `LIBRARY.md`, the index of a library of CAD models of real laboratory devices "
              "and components: one line per model with what it is, its box size in mm and its source. Search it by keyword "
              "instead of reading it whole.\n")
@@ -477,6 +480,8 @@ def concept(p: Path, a, log) -> int:
             raise SystemExit(f"--select changes the selection of a finished concept; stage 1 is at: {st}.")
         words, chose = select_words(p, a)
         a.reply = words + (f" {a.reply}" if a.reply else "")
+    if st == "done" and getattr(a, "keep", None) and not a.reply and not a.proceed:
+        return concept_keep(p, {x.strip().upper() for x in a.keep.split(",") if x.strip()}, a, log)
     if st == "done" and not a.reply:
         print(f"Stage 1 is done: {md / 'system.md'}. A change request (--reply \"...\") opens it again.")
         return 0
@@ -634,7 +639,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
     if tw:
         plan_guard(p, d)
     need = {f"{m['id']}_{m['name']}": m for m in d["modules"] if m.get("needs_cad")}
-    again, kept, C = [], [], concept_tool()
+    again, kept, C, aside = [], [], concept_tool(), {}
     for mdir in modules(p):
         if mdir.name not in need:
             RI.move_aside(mdir, p / "_old" / f"{mdir.name}_{AF.stamp()}")
@@ -646,7 +651,8 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
             if RI.module_id(mdir) in keep:
                 kept.append(mdir.name)
             else:
-                RI.move_aside(mdir / model, mdir / "_old" / f"{model}_{AF.stamp()}")
+                aside[mdir.name] = f"{model}_{AF.stamp()}"
+                RI.move_aside(mdir / model, mdir / "_old" / aside[mdir.name])
                 again.append(mdir.name)
         (mdir / "text").mkdir(parents=True, exist_ok=True)
         text.write_bytes(new)
@@ -676,7 +682,9 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
     reference(p)
     if (p / "system").exists():
         RI.move_aside(p / "system", p / "_old" / f"system_{AF.stamp()}")
-    (md / "DONE").write_text(f"accepted by the person {RI.now()}", encoding="utf-8")
+    at = RI.now()
+    RI.write_json(md / "logs" / SET_ASIDE, {"time": at, "modules": aside})
+    (md / "DONE").write_text(f"accepted by the person {at}", encoding="utf-8")
     went = {}
     for mdir in modules(p) if tw else []:
         r = apply_plan(p, mdir, model, a, log)
@@ -688,6 +696,59 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
         + (" The planned motion steps: " + ", ".join(f"{k} {v}" for k, v in went.items()) + "." if went else "")
         + (" Next: sim (a CAD that waits to be revised from its photos or the video: cad first; the gate before stage 3 checks every other "
            "given CAD)" if tw else " Next: cad"))
+    return 0
+
+
+def set_aside(p: Path, model: str) -> dict:
+    md = p / "concept"
+    try:
+        at = (md / "DONE").read_text(encoding="utf-8").split()[-1]
+        when = datetime.fromisoformat(at).astimezone().replace(tzinfo=None)
+    except (OSError, ValueError, IndexError):
+        return {}
+    try:
+        rec = RI.read_json(md / "logs" / SET_ASIDE)
+        named = rec["modules"] if rec.get("time") == at else None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        named = None
+    out = {}
+    for mdir in modules(p):
+        if (mdir / model).exists() or given_cad(mdir) or not (mdir / "_old").is_dir():
+            continue
+        if named is not None:
+            old = mdir / "_old" / named[mdir.name] if mdir.name in named else None
+        else:
+            near = [q for q in (mdir / "_old").iterdir() if (x := re.fullmatch(rf"{re.escape(model)}_(\d{{8}}T\d{{6}})", q.name))
+                    and 0 <= (when - datetime.strptime(x.group(1), "%Y%m%dT%H%M%S")).total_seconds() <= 120]
+            old = max(near, key=lambda q: q.name, default=None)
+        if old is not None and old.is_dir():
+            out[mdir.name] = old
+    return out
+
+
+def concept_keep(p: Path, keep: set, a, log) -> int:
+    if not keep:
+        raise SystemExit("--keep names the modules whose CAD comes back (M01,M02).")
+    model = facts(p)["model"]
+    back = {RI.module_id(p / "modules" / n): (n, old) for n, old in set_aside(p, model).items()}
+    if bad := sorted(k for k in keep if k not in back):
+        raise SystemExit(f"--keep: {', '.join(bad)} has no CAD that the last acceptance of stage 1 moved aside, or its module has started a new "
+                         "CAD since. " + (f"Those that can come back: {', '.join(sorted(back))}." if back else "No CAD can come back."))
+    names, went = [], {}
+    try:
+        for k in sorted(keep):
+            name, old = back[k]
+            RI.move_aside(old, p / "modules" / name / model)
+            names.append(name)
+            AF.concept_again(p / "modules" / name / model)
+            if plans(facts(p)) and (r := apply_plan(p, p / "modules" / name, model, a, log)):
+                went[k] = r
+    finally:
+        if names:
+            decide(p, "concept", None, "keep", a, seen(p, "concept"), None, "applied", {"modules": [RI.module_id(p / "modules" / n) for n in names]})
+            log(f"The description changed, the CAD is kept as the person asked: {', '.join(names)}. Each came back from where the acceptance of "
+                "stage 1 had moved it and is checked against the concept as it is now."
+                + (" The planned motion steps: " + ", ".join(f"{k} {v}" for k, v in went.items()) + "." if went else ""))
     return 0
 
 
@@ -1600,6 +1661,12 @@ def status(p: Path) -> dict:
         rows.append(row)
         if todo and (c["status"] == "done" or (plans(f) and todo["stage"] == "cad")):
             todos.append(todo)
+    for name, old in set_aside(p, model).items() if c["status"] == "done" else ():
+        mid = RI.module_id(p / "modules" / name)
+        todos.append({"kind": "keep", "stage": "cad", "module": mid,
+                      "text": f"The acceptance of stage 1 moved the CAD of {mid} aside because its description changed ({rel(p, old)}). Keep it: it "
+                              f"comes back as it was and is checked against the concept as it is now (concept --keep {mid}); or design it anew (cad {mid}).",
+                      "files": {}})
     listed = {r["id"] for r in rows}
     for m in (d or {}).get("modules") or []:
         if m["id"] not in listed:
@@ -2175,7 +2242,8 @@ def main() -> int:
     ap.add_argument("--retry", action="store_true", help="run a failed step again")
     ap.add_argument("--restart", action="store_true", help="cad, sim: start the module over (the old folder moves to _old); a module whose CAD is given "
                                                            "starts over at its model")
-    ap.add_argument("--keep", help="concept --proceed: modules (M01,M03) whose CAD stays although their description changed")
+    ap.add_argument("--keep", help="concept --proceed: modules (M01,M03) whose CAD stays although their description changed; concept on an "
+                    "accepted concept: their CADs that the acceptance moved aside come back, checked against the concept")
     ap.add_argument("--confirm", action="store_true", help="concept, cad, sim: the person has looked at the finished result of the stage as it "
                     "is now and accepts it, without a step (after a tool changed it, or after what counts as met was changed)")
     ap.add_argument("--problem", help="with --reply, --fix or --set: the key of the problem of system/verification.json this change answers; kept "

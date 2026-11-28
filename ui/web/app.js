@@ -275,6 +275,11 @@
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\(sim [^)]*\)\.?$/, ".") }),
         h("button", { class: "primary", text: "Try again", disabled: busy(), onclick: () => run("sim", t.module || moduleId) }));
     }
+    if (t.kind === "keep") {
+      return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\((concept|cad) [^)]*\)/g, "") }),
+        h("button", { class: "primary", text: "Keep the CAD", disabled: busy(), title: "It comes back as it was and is checked against the concept as it is now",
+          onclick: () => run("concept", null, ["--keep", t.module]) }));
+    }
     if (t.kind === "revise") {
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\(cad [^)]*\)/g, "") }),
         h("button", { text: "Take it as it is", disabled: busy(), onclick: () => run(key, t.module, ["--confirm"]) }),
