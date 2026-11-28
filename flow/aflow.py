@@ -1056,6 +1056,10 @@ def reopen_cad(md: Path, log) -> str:
     if (md / "result").exists():
         RI.move_aside(md / "result", md / f"result_before_{k}")
     (md / "round0" / "DONE").unlink(missing_ok=True)
+    r0 = md / "round0"
+    if revised_first(md) and (r0 / "NO_CHANGE").exists() and not (r0 / "READY").exists():
+        (r0 / "NO_CHANGE").rename(r0 / f"NO_CHANGE_before_{k}")
+        (r0 / "READY").write_text(f"opened again ({k}): round 0 had kept the CAD as it was given", encoding="utf-8")
     try:
         record = viewed(RI.read_json(md / "work" / "trace.json"))
     except (OSError, ValueError):

@@ -3186,7 +3186,6 @@ check("system: the Isaac job carries the arm with its rows and kinematics, the i
 new = {p.name for p in TOOL.iterdir()} - IN_TOOL - {"__pycache__"}
 check("the test wrote nothing into the tool folder", not new, new)
 
-print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 tw = TMP / "twin_problems"
 (tw / "system").mkdir(parents=True)
 (tw / "system" / "verification.json").write_text(json.dumps({"problems": [
@@ -3198,6 +3197,21 @@ check("the problems the system found are given with or without requirements: how
       fp == {"count": 2, "fail": 1, "back_to": ["cad M03", "concept"], "sent": {"k1": [{"time": "t", "by": "person", "stage": "cad", "module": "M03",
                                                                                  "action": "reply", "result": "applied", "from": None, "of": None}]}}, fp)
 
+kept = TMP / "kept_given" / "opus"
+for sub in ("logs", "round0", "result", "work"):
+    (kept / sub).mkdir(parents=True)
+(kept / "logs" / "session.json").write_text(json.dumps({"flow": AF.FLOW, "step": "A10_given.step", "revision_mode": {"cad_revision_before_round0": True}}), encoding="utf-8")
+(kept / "logs" / "round0_run.json").write_text("{}", encoding="utf-8")
+(kept / "round0" / "NO_CHANGE").write_text("the given CAD stands", encoding="utf-8")
+(kept / "result" / "DONE").write_text("", encoding="utf-8")
+(kept / "A10_given.step").write_text("ISO-10303-21;", encoding="utf-8")
+was_st = AF.state(kept)
+k_ = AF.reopen_cad(kept, lambda *_: None)
+check("a finished model whose given CAD round 0 kept as it was opens again as a CAD to review (chat0), so stage 2 takes the change asked for",
+      was_st == "done" and AF.state(kept) == "chat0" and (kept / "round0" / f"NO_CHANGE_before_{k_}").exists()
+      and (kept / f"result_before_{k_}").exists() and not (kept / "result").exists(), (was_st, AF.state(kept)))
+
+print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 if all(ok):
     shutil.rmtree(TMP, ignore_errors=True)
 else:
