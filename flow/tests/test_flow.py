@@ -1630,11 +1630,40 @@ FLOW.PATHS.CFG["isaac_runner"] = keep_runner
 r4, i4 = RI.read_json(proj / "system" / "isaac" / "report.json"), doc["stages"]["system"]["isaac"]
 check("isaac --yes with a runner: the job runs, the report says per entry what ran and what failed, and names the version it tested",
       b4["status"] == "failed" and b4["note"] == "1 ran, 0 skipped, 0 events, 1 failed after review" and i4["status"] == "done" and not i4["stale"]
-      and i4["report"] == "system/isaac/report.json" and i4["video"] == "system/isaac/workflow.mp4"
+      and i4["report"] == "system/isaac/report.json" and i4["video"] is None
       and r4["schema"] == "cadtwin.isaac.v1" and r4["of"] == doc["stages"]["system"]["version"] and r4["seconds"] == 3.5
       and [(x["result"], x["level"]) for x in r4["ran"]] == [("complete", "kinematic"), ("carried, slip 0.3 mm", "dynamic")] and r4["failed"] == []
       and r4["skipped"] == [] and [x["item"] for x in RI.read_json(proj / "system" / "isaac" / "job" / "job.json")["entries"][-1]["sets"]] == ["I01.1"],
       (b4, i4, r4))
+v4, iso4 = doc["stages"]["system"]["version"], proj / "system" / "_isaac_old"
+old4i = sorted(iso4.iterdir(), key=lambda x: x.stat().st_mtime)
+check("a new run of Isaac Sim never overwrites the one before: what it left (state, log, report, comparison, results, video) moves to "
+      "system/_isaac_old/<version of its system>/ with the scene, workflow and verification it was judged against; a version that ran twice takes a new name",
+      [x.name for x in old4i] == ["unknown", v4] and i4["earlier"] == [f"system/_isaac_old/{x.name}" for x in old4i]
+      and (old4i[0] / "results" / "system.mp4").is_file() and (old4i[0] / "workflow.mp4").is_file() and not (old4i[0] / "report.json").exists()
+      and RI.read_json(old4i[1] / "report.json")["failed"] and RI.read_json(old4i[1] / "state.json")["status"] == "failed"
+      and (old4i[1] / "results" / "motion_report.json").is_file() and (old4i[1] / "runner.log").is_file() and (old4i[1] / "compare.json").is_file()
+      and RI.read_json(old4i[1] / "ran_on" / "workflow.json") == RI.read_json(proj / "system" / "workflow.json")
+      and (proj / "system" / "isaac" / "ran_on" / "verification.json").is_file() and not (proj / "system" / "isaac" / "results" / "system.mp4").exists()
+      and FLOW.isaac_old(proj, v4).name.startswith(f"{v4}_") and FLOW.isaac_old(proj, "fedcba987654").name == "fedcba987654",
+      ([x.name for x in old4i], i4["earlier"]))
+ka4 = TMP / "keep_aside"
+(ka4 / "results").mkdir(parents=True)
+(ka4 / "results" / "system.mp4").write_bytes(b"video")
+with open(ka4 / "results" / "system.mp4", "rb"):
+    FLOW.keep_aside(ka4 / "results", ka4 / "old" / "results")
+check("what cannot move while a file in it is open is copied aside instead and stays: the command goes on and nothing has only one copy",
+      (ka4 / "old" / "results" / "system.mp4").read_bytes() == b"video" and (ka4 / "results" / "system.mp4").is_file(), list(ka4.rglob("*")))
+got4 = RI.read_json(proj / "system" / "isaac" / "results" / "motion_report.json")
+RI.write_json(proj / "system" / "isaac" / "results" / "motion_report.json", {**got4, "of": {**got4["of"], "system": "0123456789ab"}})
+rc_h4, _, doc_h4 = flow(proj, "isaac")
+hand4 = sorted(iso4.iterdir(), key=lambda x: x.stat().st_mtime)[-1]
+check("results of another system put in by hand: the run before goes aside first, what came back stays where it is and is read as of that other system",
+      rc_h4 == 1 and hand4.name.startswith(f"{v4}_") and (hand4 / "report.json").is_file() and (hand4 / "ran_on").is_dir() and not (hand4 / "results").exists()
+      and (proj / "system" / "isaac" / "results" / "motion_report.json").is_file() and doc_h4["stages"]["system"]["isaac"]["stale"], (rc_h4, hand4.name))
+FLOW.PATHS.CFG["isaac_runner"] = [sys.executable, "-c", RUNNER, "{job}", "{results}", "good"]
+flow(proj, "isaac", "--yes")
+FLOW.PATHS.CFG["isaac_runner"] = keep_runner
 wf_in = proj / "input" / "workflow.md"
 keep_in = wf_in.read_bytes()
 wf_in.write_text("# Workflow\nPut salt into a vial.\n", encoding="utf-8")
@@ -2704,6 +2733,14 @@ check("the comparison reads the simulation video later by the rest the runner re
 projn = TMP / "compare_none"
 shutil.copytree(projc, projn, ignore=shutil.ignore_patterns("input"))
 c3 = CMP.run(projn, "abc123def456", "gpt", lambda *a: None)
+(projn / "system" / "isaac" / "compare").mkdir(exist_ok=True)
+(projn / "system" / "isaac" / "compare" / "O01.jpg").write_bytes(b"sheet")
+c3b = CMP.run(projn, "0123456789ab", "gpt", lambda *a: None)
+check("compare: the comparison of another system's run goes to system/_isaac_old, not away; only the system's own is made anew",
+      RI.read_json(projn / "system" / "_isaac_old" / "abc123def456" / "compare.json")["of"] == {"system": "abc123def456"}
+      and (projn / "system" / "_isaac_old" / "abc123def456" / "compare" / "O01.jpg").read_bytes() == b"sheet"
+      and RI.read_json(projn / "system" / "isaac" / "compare.json")["of"] == {"system": "0123456789ab"} and c3b["of"] == {"system": "0123456789ab"},
+      [x.name for x in (projn / "system").iterdir()])
 o1, o2 = c1["operations"]
 check("the comparison after an Isaac run: one sheet per operation (the simulation at three moments of its row over the real video at the seconds of the plan's "
       "evidence), one review session for the batch with its verdict and reason per operation, the counts and the cost; without an answer every operation is "

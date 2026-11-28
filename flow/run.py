@@ -1893,9 +1893,50 @@ def isaac_state(p: Path, version: str | None) -> dict:
         st, note = "failed", "the run stopped without a result (system/isaac/runner.log)"
     made = (s.get("from") or {}).get("system")
     ran = st in ("done", "failed") and s.get("answer") == "yes"
+    old = p / ISAAC_OLD
     return {"status": st, "video": rel(p, home / "workflow.mp4"), "report": rel(p, home / "report.json"), "note": note,
             "version": ver(home / "report.json"), "from": {"system": made}, "diagnosis": DG.state(p),
-            "stale": bool(version and ((made and made != version) or (ran and not made)))}
+            "stale": bool(version and ((made and made != version) or (ran and not made))),
+            "earlier": [rel(p, x) for x in sorted(old.iterdir(), key=lambda x: x.stat().st_mtime)] if old.is_dir() else []}
+
+
+ISAAC_OLD = Path("system") / "_isaac_old"
+RUN_FILES = ("state.json", "runner.log", "report.json", "compare.json", "compare", "results", "workflow.mp4", "ran_on")
+
+
+def isaac_old(p: Path, version: str | None) -> Path:
+    name = str(version or "unknown")
+    dst = p / ISAAC_OLD / name
+    return dst.with_name(f"{name}_{AF.stamp()}") if dst.exists() else dst
+
+
+def isaac_set_aside(p: Path, keep_results: bool = False) -> Path | None:
+    home = p / "system" / "isaac"
+    try:
+        s = RI.read_json(home / "state.json")
+    except (OSError, ValueError):
+        s = {}
+    if s.get("status") == "running" and pid_alive(s.get("pid")):
+        return None
+    names = [n for n in RUN_FILES if (home / n).exists() and not (keep_results and n == "results")]
+    if not any(n not in ("state.json", "results") or (n == "results" and any((home / n).iterdir())) for n in names):
+        return None
+    try:
+        version = RI.read_json(home / "report.json").get("of")
+    except (OSError, ValueError, AttributeError):
+        version = None
+    dst = isaac_old(p, version or (s.get("from") or {}).get("system"))
+    for n in names:
+        keep_aside(home / n, dst / n)
+    return dst
+
+
+def keep_aside(src: Path, dst: Path) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.rename(src, dst)
+    except OSError:
+        shutil.copytree(src, dst) if src.is_dir() else shutil.copy2(src, dst)
 
 
 def refresh(p: Path) -> None:
@@ -1930,6 +1971,8 @@ def isaac(p: Path, a) -> int:
         return 0
     rc = None
     if a.yes:
+        if gone := isaac_set_aside(p):
+            print(f"The run of Isaac Sim before this one is kept in {rel(p, gone)}.")
         runner = PATHS.CFG.get("isaac_runner")
         if not runner:
             note = ("no Isaac Sim runner is set up on this machine (isaac_runner in paths.json); the job is ready in "
@@ -1946,6 +1989,14 @@ def isaac(p: Path, a) -> int:
         except OSError as e:
             rc, text = 1, f"{type(e).__name__}: {e}"
         (home / "runner.log").write_text(text, encoding="utf-8")
+    else:
+        try:
+            came = (RI.read_json(home / "results" / "motion_report.json").get("of") or {}).get("system")
+            had = RI.read_json(home / "report.json").get("of")
+        except (OSError, ValueError, AttributeError):
+            came = had = None
+        if came and had and came != had and (gone := isaac_set_aside(p, keep_results=True)):
+            print(f"The run of Isaac Sim before this one is kept in {rel(p, gone)}.")
     rep = SY.report(p, st["version"])
     if rep is None:
         if rc is None:
@@ -1968,6 +2019,10 @@ def isaac(p: Path, a) -> int:
     n = rep.get("counts") or {}
     note = f"{len(rep['ran'])} ran, {len(rep['skipped'])} skipped, {n.get('events', 0)} events, {len(rep['failed'])} failed after review"
     cmp_ = compare_run(p, st["version"], facts(p)["model"])
+    (home / "ran_on").mkdir(exist_ok=True)
+    for name in ("scene.json", "workflow.json", "verification.json"):
+        if (p / "system" / name).is_file():
+            shutil.copy2(p / "system" / name, home / "ran_on" / name)
     RI.write_json(home / "state.json", {**state, "answer": "yes", "status": "failed" if bad else "done", "note": note,
                                         "counts": {k: n.get(k, 0) for k in ("events", "released", "failed", "hard_failures")}, **({"compare": cmp_} if cmp_ else {})})
     print(f"Isaac Sim: {note}. Report: {home / 'report.json'}" + (f"\n  Against the real device: {cmp_['summary']}" if cmp_ else ""))

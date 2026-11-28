@@ -336,6 +336,7 @@ The decision is recorded as `select` with the candidates asked for.
     isaac/job/                 the job for Isaac Sim; isaac/results/ is where its output comes back
     isaac/state.json, report.json, workflow.mp4   the person's choice, and what the run showed
     isaac/compare.json, compare/<operation>.jpg   the simulation against the real video or description, operation by operation
+    _isaac_old/<version>/      an earlier run, set aside when the next one started (with ran_on/: its scene, workflow, verification)
 ```
 
 Ids connect the stages and are never renumbered: a requirement `R01`, a module `M01`, a requirement of one module
@@ -477,7 +478,7 @@ Sim is, its output put into `system/isaac/results`, and `isaac` without an optio
 Isaac Sim before the person says yes. The job carries the versions it was made from (`job.json` `of`), the runner
 writes them into its report, and a result is read in as a result for the assets only when it names the version of the
 system that is there: one of another version, or one that names none, is kept with a note, `isaac.stale` is true and
-the todo asks again. The version of the system is made from the concept, the CADs, the models and the tools
+the todo asks again. A new run never overwrites an earlier one: when it starts (or when results of another system are read in), what the run before left in `system/isaac` (state, runner log, report, comparison and its sheets, results, video, and `ran_on/`, the scene, workflow and verification of the system it was judged against) moves to `system/_isaac_old/<version of that system>/` (`isaac.earlier` lists them); until then the report stays in place, so that its diagnosis can still be answered after the system is made again. The version of the system is made from the concept, the CADs, the models and the tools
 (`from.tools`: the planner and the checks of the system stage, the checks of the concept and of the CADs together, the
 Isaac job and its runner, and the robot files the arm is planned from), so a scene, a verification and a run made by
 other tools are stale like those of another CAD. A result also names the runner that moved and judged it (`runner`,

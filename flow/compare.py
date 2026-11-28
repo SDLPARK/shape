@@ -113,6 +113,16 @@ def summary(doc: dict) -> str:
 def run(p: Path, version: str | None, model: str, log=print) -> dict:
     home = p / "system" / "isaac"
     out = home / "compare.json"
+    try:
+        was = (RI.read_json(out).get("of") or {}).get("system")
+    except (OSError, ValueError, AttributeError):
+        was = None
+    if was and was != version:
+        import run as FLOW
+        dst = FLOW.isaac_old(p, was)
+        for f in (out, home / "compare"):
+            if f.exists():
+                FLOW.keep_aside(f, dst / f.name)
     doc = {"schema": SCHEMA, "time": RI.now(), "of": {"system": version}, "applicable": False, "note": None, "sim_video": None, "sim_lead_s": None, "real_video": None,
            "description": None, "sources": [], "operations": [], "counts": {}, "cost_usd": None, "records": []}
 
