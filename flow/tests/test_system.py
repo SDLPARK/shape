@@ -70,6 +70,14 @@ check("Isaac job: a drive target carries the limits of its model, how far each i
                   {"effort": {"basis": "source"}, "velocity": {"basis": "calculated"}})
       == {"effort": 42.0, "velocity": 0.05, "basis": {"effort": "source", "velocity": "calculated"}, "mimic": {"joint": "jaws", "multiplier": 1.0, "offset": 0.0}}
       and SY.drive_of({}, {}) == {"effort": None, "velocity": None, "basis": {"effort": None, "velocity": None}})
+check("Isaac job: a joint without an actuator is said to be passive, with the spring the model gives it; a passive step stays a step of its "
+      "operation, said to be passive",
+      SY.drive_of({"limits": {"effort": 0.0}, "actuated": False, "spring": {"stiffness": 0.3, "damping": 0.01}}, {})
+      == {"effort": 0.0, "velocity": None, "basis": {"effort": None, "velocity": None}, "passive": True, "spring": {"stiffness": 0.3, "damping": 0.01}}
+      and SY.sequence("O29", [{"joint": "lever", "to": 0.48, "start_s": 0.0, "operation": "O29", "passive": True}], {"lever": {}}, {})
+      == [{"joint": "lever", "to": 0.48, "speed": None, "wait_s": 0.0, "passive": True}]
+      and "nothing drives" in SY.blocked_words({"body": "lever", "module": "M12", "joint": "lever", "how": "passive", "operations": []}, "O29")
+      and "nothing drives" not in SY.blocked_words({"body": "lever", "module": "M12", "joint": "lever", "how": "passive", "operations": ["O29"], "at": 0.0}, "O31"))
 
 job = TMP / "job"
 job.mkdir()

@@ -377,7 +377,7 @@ def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | N
         if lead and mine and mine != lead and mine not in named and (joints[mine].get("type") or "fixed") != "fixed" and not joints[mine].get("mimic"):
             along.setdefault(lead, []).append(mine)
     out = [{"joint": s["joint"], "to": s["to"], "speed": s.get("speed"), "wait_s": s.get("wait_s") or 0.0, **({"wave": s["wave"]} if s.get("wave") else {}),
-            **({"along": along[s["joint"]]} if along.get(s["joint"]) else {})}
+            **({"along": along[s["joint"]]} if along.get(s["joint"]) else {}), **({"passive": True} if s.get("passive") else {})}
            for s in plays if s.get("operation") == op and s.get("joint") in joints]
     told = {}
     for s in ex.get("steps") or []:
@@ -416,7 +416,7 @@ def gives_way(mod: dict, known: dict, plays: list, body: str) -> dict | None:
 def blocked_words(b: dict, op: str) -> str:
     lead = b.get("follows") or b["joint"]
     what = f"{b['body']} of {b['module']} is moved by its joint {b['joint']}" + (f" (which follows {lead})" if b.get("follows") else "")
-    if b["how"] == "passive":
+    if b["how"] == "passive" and not b["operations"]:
         return (f"{what}, which nothing drives (it moves by contact only). The replay moves no part by contact, so it stands where it is drawn: "
                 "whether the item or the gripper pushes it aside is not shown here (not supported)")
     if b["operations"]:
@@ -717,6 +717,15 @@ def report(p: Path, version: str | None) -> dict | None:
                              "asked": m["turn_of"], "ran": m.get("to"),
                              "why": f"of the turn from {m.get('from')} to {m['turn_of']} the job ran the part to {m.get('to')} ({m.get('seconds')} s); "
                                     "the rest was not run, so what ran does not show the whole turn"} for m in moved if m.get("turn_of") is not None]
+            pressed = (r.get("pressed") or {}).get("rows") or []
+            if pressed:
+                ran.append({"what": f"{name}: {len(pressed)} joints another module presses", "level": "dynamic", "entry": name,
+                            "result": f"{sum(x.get('ok') is True for x in pressed)} taken where the plan has them and back at their home"})
+                for x in pressed:
+                    if x.get("ok") is not True:
+                        sort(x, {"what": f"{name}: {x.get('urdf')}/{x.get('joint')} pressed to {x.get('to')}", "level": "dynamic", "kind": "pressed",
+                                 **whose(x), "joint": x.get("joint"), "t": plan_s(x.get("t0")),
+                                 **{k: x[k] for k in ("to", "reached", "end") if x.get(k) is not None}}, "not taken there by the press")
             for x in D.get("infeasible") or []:
                 sort(x, {"what": f"{name}: {x.get('urdf')}/{x.get('joint')}: the {x.get('kind')} at {x.get('start_s')} s", "level": "kinematic", "kind": "command",
                          **whose(x), "joint": x.get("joint"), "t": plan_s(x.get("start_s")), "peak_speed": x.get("peak_speed"), "velocity_limit": x.get("velocity_limit")},
@@ -1781,7 +1790,8 @@ def bundle(p: Path, rows: list, version: str | None) -> Path:
 def drive_of(j: dict, basis: dict) -> dict:
     lim = j.get("limits") or {}
     return {"effort": lim.get("effort"), "velocity": lim.get("velocity"), "basis": {k: (basis.get(k) or {}).get("basis") for k in ("effort", "velocity")},
-            **({"mimic": j["mimic"]} if j.get("mimic") else {})}
+            **({"mimic": j["mimic"]} if j.get("mimic") else {}), **({"passive": True} if j.get("actuated") is False else {}),
+            **({"spring": j["spring"]} if j.get("spring") else {})}
 
 
 def fixed_view(p: Path) -> dict | None:
@@ -1849,7 +1859,10 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
                    "start_s": round(s["start_s"] + m["start_s"], 2), "seconds": m["seconds"], "module": m["module"], "row": s["n"],
                    **({"operation": s["operation"]} if s.get("operation") else {}),
                    **({"turn_of": m["turn_of"]} if m.get("turn_of") is not None else {})}
-                  for s in steps for m in s.get("moves") or [] if "to" in m and (m["module"], m.get("joint")) in owner],
+                  for s in steps for m in s.get("moves") or [] if "to" in m and not m.get("passive") and (m["module"], m.get("joint")) in owner],
+        "joint_expect": [{"urdf": owner[(m["module"], m["joint"])], "joint": m["joint"], "to": m["to"], "t0": round(s["start_s"], 2),
+                          "t1": round(s["start_s"] + s["seconds"], 2), "module": m["module"], "row": s["n"], **({"operation": s["operation"]} if s.get("operation") else {})}
+                         for s in steps for m in s.get("moves") or [] if m.get("passive") and (m["module"], m.get("joint")) in owner],
         "waves": [{"urdf": owner[(w["module"], w["joint"])], **w}
                   for w in more.get("waves") or [] if (w["module"], w["joint"]) in owner],
         "attach": fixed, "sets": more.get("sets") or [], "expect": more.get("expect") or [],
@@ -2307,6 +2320,7 @@ def run(p: Path, a=None) -> int:
                         if goes:
                             moves += [{"module": who, "joint": name, "from": round(x0, 6), "to": round(x1, 6), "start_s": round(tt, 3), "seconds": round(sec, 3),
                                        **({"turn_of": round(whole, 6)} if whole is not None else {}),
+                                       **({"passive": True} if mv.get("passive") and name == j else {}),
                                        **({"for_seat": mv["for_seat"]} if mv.get("for_seat") else {})} for name, x0 in goes]
                             fine = STEP_M if (joints[who][j].get("type") or "") == "prismatic" else STEP_RAD
                             for u in [(k + 1) / n_ for n_ in [min(200, max(5, math.ceil(far / fine)))] for k in range(n_)]:

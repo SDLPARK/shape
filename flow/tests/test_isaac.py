@@ -607,5 +607,34 @@ check("contacts: the report is read every step unless the job asks for less (`co
       and all(IM.read_now(s, 1, 3) for s in range(1, 50))
       and [s for s in range(1, 20) if IM.read_now(s, 4, 3)] == [1, 2, 3, 5, 9, 13, 17])
 
+def _turned(rad):
+    c, s = math.cos(rad), math.sin(rad)
+    return [[1, 0, 0, 0], [0, c, -s, 0], [0, s, c, 0], [0, 0, 0, 1]]
+
+
+_tp = [round(0.1 * k, 2) for k in range(41)]
+_open = [0.0 if t < 1.0 else min(0.45, 0.45 * (t - 1.0)) if t < 2.5 else max(0.0, 0.45 - 0.9 * (t - 2.5)) for t in _tp]
+_entry = {"urdfs": [{"name": "M12_base", "drive_hold_targets": [{"name": "lever", "type": "revolute", "home": 0.0}]}],
+          "joint_expect": [{"urdf": "M12_base", "joint": "lever", "to": 0.48, "t0": 1.0, "t1": 3.0, "module": "M12", "row": 7, "operation": "O29"}]}
+_J = {"M12_base/lever": {"type": "revolute", "axis": [1, 0, 0]}}
+_rows = IM.pressed_rows(_entry, {"rel": {"M12_base/lever": [_turned(a) for a in _open]}}, np.asarray(_tp), _J)
+_stuck = IM.pressed_rows(_entry, {"rel": {"M12_base/lever": [_turned(a if t < 2.5 else 0.45) for a, t in zip(_open, _tp)]}}, np.asarray(_tp), _J)
+_shut = IM.pressed_rows(_entry, {"rel": {"M12_base/lever": [_turned(0.0) for _ in _tp]}}, np.asarray(_tp), _J)
+_none = IM.pressed_rows(_entry, {"rel": {}}, np.asarray(_tp), _J)
+_sd = IM.spring_drive({"stiffness": 0.3, "damping": 0.01}, "angular")
+check("pressed: a joint another module presses passes when the press takes it within a tenth of the way to where the plan has it in its row and "
+      "it stands at its home again at the end; not taken there, or not back, is an event; nothing recorded is not judged",
+      _rows[0]["ok"] is True and abs(_rows[0]["reached"] - 0.45) < 1e-6 and _rows[0]["row"] == 7
+      and _stuck[0]["ok"] is None and _stuck[0].get("event") and "not at its home" in _stuck[0]["why"]
+      and _shut[0]["ok"] is None and "took it to 0 rad at most" in _shut[0]["why"]
+      and _none[0]["ok"] is None and not _none[0].get("event") and _none[0]["why"].startswith("not judged"), (_rows, _stuck, _shut, _none))
+check("pressed: the spring of a passive joint is its drive in USD units (per degree for a turning joint), with the cap of the passive drive; "
+      "no spring, no drive of its own",
+      abs(_sd["angular_stiffness"] - 0.3 * math.pi / 180) < 1e-12 and abs(_sd["angular_damping"] - 0.01 * math.pi / 180) < 1e-12
+      and _sd["angular_max_force"] == IM.PASSIVE["angular_max_force"] and IM.spring_drive(None, "angular") is None
+      and IM.spring_drive({"stiffness": 200.0}, "linear")["linear_stiffness"] == 200.0)
+check("pressed: the rows of a press count among the verdicts of an entry",
+      IM.tally({"pressed": {"rows": _rows + _stuck}})["verdicts"].get("pressed") == {"passed": 1, "failed": 0, "events": 1})
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)

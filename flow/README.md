@@ -1237,6 +1237,16 @@ verdicts do not read `video`, and the job's hash (`of.job`, of its entries) does
 what was drawn (`settings.video`, and `video_frames` of the entry: shown, recorded, fps). A lighter video is for the
 runs between two changes; the frames a diagnosis reads are 960 px wide, so a video narrower than that shows it less.
 
+A joint without an actuator that another module presses (a clip lever under a finger, a flap) is passive in its
+model (`actuated` false, effort empty) and may have a `spring` (stiffness and damping) for how it comes back. Its step
+in the motion sequence carries `"passive": true` and goes to where the press takes it, in the operation of the press.
+The system takes it as a step of that operation and its replay moves the joint there, so the body that presses it
+does not run into it; the Isaac job does not send it to the joint but asks whether the press takes it there
+(`joint_expect`: the joint, where to, and the row's time). The runner holds a passive joint only with its spring (or
+a weak return when the model gives none) toward its home, and judges each `joint_expect` as a row of `pressed`: it
+passes when the press took the joint within a tenth of the way to where the plan has it during the row and the joint
+stood at its home again when the record ends; else it is an event.
+
 The contact report is read after every physics step: every pair of bodies that touch, with its least separation and
 its force (the impulses of its points times the rate). A job may ask for it less often with `contacts` at the top of
 `job.json`, `{"every": 4}`: the first steps, how the pieces stood before anything moved, and then every fourth. That
