@@ -111,6 +111,11 @@ def corrections(md: Path) -> list[str]:
     return sorted((p.stem[len("correct_"):] for p in (md / "logs").glob("correct_c*.json")), key=lambda c: int(c[1:]))
 
 
+def next_round(md: Path, kind: str, known: list[str]) -> str:
+    left = [int(x.group(1)) for p in md.iterdir() if (x := re.fullmatch(rf"(?:round|result_before_){kind}(\d+)", p.name))] if md.is_dir() else []
+    return f"{kind}{max([int(k[1:]) for k in known] + left, default=0) + 1}"
+
+
 def correction_open(md: Path) -> str | None:
     return next((c for c in corrections(md) if not (md / f"round{c}" / "DONE").exists()), None)
 
@@ -121,7 +126,7 @@ def correction_record(md: Path) -> list[dict]:
 
 
 def start_correction(md: Path, text: str, log) -> str:
-    c = f"c{len(corrections(md)) + 1}"
+    c = next_round(md, "c", corrections(md))
     old = md / f"result_before_{c}"
     RI.move_aside(md / "result", old)
     rd = md / f"round{c}"
@@ -186,7 +191,7 @@ def start_measure(md: Path, table_path: Path, log) -> str:
     table = RI.read_json(table_path)
     if table.get("schema") != MEASURE_SCHEMA or table.get("module") != md.parent.name:
         raise SystemExit(f"{table_path} is not a {MEASURE_SCHEMA} file for {md.parent.name}")
-    m = f"m{len(measurements(md)) + 1}"
+    m = next_round(md, "m", measurements(md))
     rd, contract = md / f"round{m}", md / "work" / "contract.json"
     inv, note = RI.build_inventory(md, contract)
     old = md / f"result_before_{m}"
@@ -225,7 +230,11 @@ def start_measure(md: Path, table_path: Path, log) -> str:
                 if q["id"] in {x["question"] for x in refused}:
                     q.update(answer="", text="")
             RI.write_json(rd / f"{part}.json", data)
-    RI.move_aside(md / "result", old)
+    try:
+        RI.move_aside(md / "result", old)
+    except SystemExit:
+        shutil.move(str(rd), str(md / "work" / f"round{m}_not_applied_{stamp()}"))
+        raise
     rec = {"round": m, "time": RI.now(), "table": str(table_path), "table_sha256": RI.sha256(table_path),
            "source": table.get("source"), "code": str(RI.CODE), "inventory": str(inv), "result_before": old.name,
            "not_placed": [{k: e.get(k) for k in ("rule", "joints", "bodies")} for e in lost], "left_out": refused}

@@ -2431,6 +2431,32 @@ try:
           and "M01: " + REFUSAL in todo_l[0]["text"] and "concept --reply" in todo_l[0]["text"] and "sim M01 --set" in todo_l[0]["text"]
           and rc_sy == 1 and "The motion steps of the plan are not in the model of M01" in last_sy["message"] and REFUSAL in last_sy["message"],
           (r3, tried, todo_l, rc_sy, last_sy))
+    bres = mdir_t / "gpt" / "logs" / "build_result.json"
+    RI.write_json(bres, {"end": "2026-11-28T20:24:44+09:00"})
+    again_t = [FLOW.try_again(mdir_t / "gpt", t) for t in ({"result": "refused", "time": "2026-11-28T09:46:53+09:00"}, {"result": "refused", "time": "2026-11-28T21:00:00+09:00"},
+                                                           {"result": "refused", "stopped": True, "time": "2026-11-28T21:00:00+09:00"}, {"result": "applied", "time": "2026-11-28T09:00:00+09:00"})]
+    bres.unlink()
+
+    def run_stop(p, mdir, model, extra, lane=1):
+        FLOW.STOPPED[mdir.name] = "Could not move result to result_before_m1: a folder of that name is there already (left by an earlier run); nothing was moved."
+        return 1
+    RI.write_json(RI.module_info(mdir_t), {**RI.module_facts(mdir_t), "steps": [{"joint": "lid_hinge", "to": 1.0, "start_s": 0.0, "operation": "O01"}]})
+    FLOW.module_run = run_stop
+    r3s = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    tried_s, left_s = RI.module_facts(mdir_t)["steps_applied"], FLOW.plan_left(projt, "gpt")
+    _, _, doc_s = flow_t(projt, "status")
+    todo_s = [t for t in doc_s["todos"] if t.get("plan")]
+    rc_ss, last_ss, _ = flow_t(projt, "system")
+    FLOW.module_run = run_m2
+    r3a = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    check("planned steps a command stopped (a folder that could not move) are kept as stopped, not as steps that did not fit: the to-do is at the "
+          "module, the plan is not asked, system waits, and the next sim tries them again; a refusal is tried again once the model was built after it",
+          r3s == "refused" and tried_s.get("stopped") is True and "there already" in tried_s.get("why", "") and left_s["refused"][0].get("stopped") is True
+          and "not tried, the command stopped" in left_s["refused"][0]["why"] and FLOW.plan_told(left_s) == ""
+          and len(todo_s) == 1 and todo_s[0]["stage"] == "sim" and todo_s[0]["module"] == "M01" and "sim M01" in todo_s[0]["text"]
+          and rc_ss == 1 and "not tried, the command stopped" in last_ss["message"]
+          and r3a == "applied" and "stopped" not in RI.module_facts(mdir_t)["steps_applied"] and again_t == [True, False, True, False],
+          (r3s, tried_s, left_s, todo_s, rc_ss, last_ss, r3a, again_t))
     plan_steps("lid_hinge")
     FLOW.module_run = run_m2
     r4 = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)

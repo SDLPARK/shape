@@ -101,7 +101,8 @@ a failed step again. On a finished model `sim M01 --set FILE` takes the values t
 `acceleration`, `mass`, `motions`; a value that is already there is asked again so that it can be changed, one question per
 joint or body; a row that finds no value of the model stops the command before anything changes; a joint that follows another
 has no values of its own): the tool writes a short questionnaire on the final contract (`roundm<k>`), fills
-these answers in, applies them and builds the package again; the result before it is kept as `result_before_m<k>`. The
+these answers in, applies them and builds the package again; the result before it is kept as `result_before_m<k>` (k is
+the next number no log, round folder or kept result of the model has: a stage 3 that started over keeps the results). The
 values go in whole or not at all: the tool first applies them to a copy, and when one is refused nothing changes and
 the command says which and why. A value a person gave, confirmed or measured is never replaced by one that comes
 without the person (`--by NAME`, or a value taken over from a record): that answer is a `conflict`, and the person
@@ -167,7 +168,9 @@ arm's ways, the evidence (an operation without evidence fails, one on an assumpt
 module files (`steps` included; a given CAD is never restarted or redrawn), and puts the planned steps into every finished
 model as `sim M01 --set` with rule `motions` would (no session; `result_before_m<k>` kept; a decision `set` with `plan`;
 `steps_applied` in the module file says what became of them: `applied`, `failed`, `refused` when the names or targets did
-not fit the model, with the words of the refusal in `why`). A model finished later takes its planned steps when `sim`
+not fit the model, with the words of the refusal in `why`, and `stopped` when the command stopped before the model could
+take them; stopped steps are tried at the next `sim` of that module, refused ones once the model was built after the
+refusal). A model finished later takes its planned steps when `sim`
 finishes it. The system stage then replays exactly these steps. A project that starts from CAD alone has no model when
 the plan is written: the plan names the moving parts as the CAD does, and those steps are refused once the model is
 there. `status` then has a to-do at stage 1 (`plan`: the modules, with the reason), `system` does not start while such

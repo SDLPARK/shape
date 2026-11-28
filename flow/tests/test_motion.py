@@ -309,6 +309,51 @@ check("set: whether a joint is driven is not a value `sim --set` changes; the co
       and "sim <module> --reply" in said and AF.measurements(md) == [] and not (md / "roundm1").exists()
       and len(list((md / "work").glob("roundm1_not_applied_*"))) == 1, said)
 
+md2 = Path(tempfile.mkdtemp(prefix="cadtwin_motion_")).resolve() / "M03_post" / "opus"
+for d in ("work", "logs", "result", "result_before_m1", "roundm1"):
+    (md2 / d).mkdir(parents=True)
+RI.write_json(md2 / "work" / "contract.json", {"schema": "rigid_contract.v2"})
+RI.write_json(md2 / "logs" / "set_2.json", {"schema": AF.MEASURE_SCHEMA, "module": "M03_post", "reopen": ["limits"],
+                                            "answers": [{"rule": "limits", "joints": ["plunger"], "answer": [-0.004, 0.0], "text": "", "answered_by": "document"}]})
+
+
+def asked2(code, args, env):
+    if code == AF.MCP_QUESTIONS:
+        for part in ("kinematics", "dynamics"):
+            RI.write_json(Path(args[2]) / f"{part}.json", {"questions": [{"id": "K01", "rule": "limits", "targets": ["plunger"]}] if part == "kinematics" else []})
+        return {"files": []}
+    return {"applied": 1, "rejected": 0}
+
+
+keep = AF._mcp, RI.build_inventory, RI.move_aside
+AF._mcp, RI.build_inventory = asked2, lambda md_, contract: (md_ / "work" / "inventory.json", None)
+try:
+    got2 = AF.start_measure(md2, md2 / "logs" / "set_2.json", lambda *a, **k: None)
+    RI.move_aside = lambda src, dst: (_ for _ in ()).throw(SystemExit(f"Could not move {src}: in use"))
+    (md2 / "result").mkdir()
+    try:
+        AF.start_measure(md2, md2 / "logs" / "set_2.json", lambda *a, **k: None)
+        said3 = ""
+    except SystemExit as e:
+        said3 = str(e)
+finally:
+    AF._mcp, RI.build_inventory, RI.move_aside = keep
+src, dst = md2 / "result", md2 / "result_before_m1"
+try:
+    RI.move_aside(src, dst)
+    said4 = ""
+except SystemExit as e:
+    said4 = str(e)
+check("measure: the round takes the next number no log and no folder of the model has (m2 beside a kept result_before_m1 and a "
+      "roundm1 left half way); a round whose result could not move goes aside whole; a name that is taken is said as such",
+      got2 == "m2" and AF.measurements(md2) == ["m2"] and (md2 / "roundm2" / "DONE").exists() and (md2 / "result_before_m2").is_dir()
+      and (md2 / "result_before_m1").is_dir() and (md2 / "roundm1").is_dir()
+      and said3.startswith("Could not move") and not (md2 / "roundm3").exists() and len(list((md2 / "work").glob("roundm3_not_applied_*"))) == 1
+      and AF.measurements(md2) == ["m2"] and (md2 / "result").is_dir()
+      and "is there already" in said4 and "in use" not in said4 and src.is_dir()
+      and AF.next_round(md2, "c", AF.corrections(md2)) == "c1" and AF.next_round(md2 / "none", "c", []) == "c1"
+      and AF.next_round(md2, "m", []) == "m3", (got2, said3, said4))
+
 spec = importlib.util.spec_from_file_location("check_cad", ROOT / "2_cad" / "check_cad.py")
 CC = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(CC)

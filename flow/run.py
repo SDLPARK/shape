@@ -694,8 +694,8 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
 def apply_plan(p: Path, mdir: Path, model: str, a, log) -> str | None:
     f = RI.module_facts(mdir)
     steps = f.get("steps") or []
-    mark = REQ.digest(steps)
-    if not steps or (f.get("steps_applied") or {}).get("steps") == mark or module_state(mdir, model) != "done":
+    mark, tried = REQ.digest(steps), f.get("steps_applied") or {}
+    if not steps or (tried.get("steps") == mark and not try_again(mdir / model, tried)) or module_state(mdir, model) != "done":
         return None
     mid, md = RI.module_id(mdir), mdir / model
     table = md / "logs" / f"plan_{AF.stamp()}.json"
@@ -712,16 +712,31 @@ def apply_plan(p: Path, mdir: Path, model: str, a, log) -> str | None:
         result = "applied" if built else "failed"
         decide(p, "sim", mid, "set", a, seen(p, "sim", mdir), was, result, {"plan": mark})
     else:
-        result = "refused"
-        why = (STOPPED.get(mdir.name) or "").removeprefix("Nothing was changed. ").strip()
+        said = STOPPED.get(mdir.name) or ""
+        result, stopped = "refused", not said.startswith("Nothing was changed.")
+        why = said.removeprefix("Nothing was changed. ").strip()
     RI.write_json(RI.module_info(mdir), {**RI.module_facts(mdir), "steps_applied": {"steps": mark, "result": result, "time": RI.now(), "table": rel(p, table),
-                                                                                     **({"why": why} if result == "refused" and why else {})}})
-    log(f"{mdir.name}: the planned motion steps ({len(steps)}) " + {"applied": "are in the model and the package is built again",
-                                                                    "failed": "went into the model, but the package was not built (logs\\build_result.json)",
-                                                                    "refused": f"did not fit the model and were refused ({why or plan_why(md, steps)}); "
-                                                                               f"change them with sim {mid} --set, or reply to the plan (concept --reply): it "
-                                                                               "then reads the joints of the model"}[result] + ".")
+                                                                                     **({"why": why} if result == "refused" and why else {}),
+                                                                                     **({"stopped": True} if result == "refused" and stopped else {})}})
+    log(f"{mdir.name}: the planned motion steps ({len(steps)}) " + (
+        f"were not tried: the command stopped before the model took them ({why or 'no words'}); they are tried again at the next sim {mid}"
+        if result == "refused" and stopped else
+        {"applied": "are in the model and the package is built again",
+         "failed": "went into the model, but the package was not built (logs\\build_result.json)",
+         "refused": f"did not fit the model and were refused ({why or plan_why(md, steps)}); change them with sim {mid} --set, or reply to the "
+                    "plan (concept --reply): it then reads the joints of the model"}[result]) + ".")
     return result
+
+
+def try_again(md: Path, tried: dict) -> bool:
+    if tried.get("result") != "refused":
+        return False
+    if tried.get("stopped"):
+        return True
+    try:
+        return str(RI.read_json(md / "logs" / "build_result.json")["end"]) > str(tried["time"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
 
 
 def plan_left(p: Path, model: str) -> dict:
@@ -734,7 +749,9 @@ def plan_left(p: Path, model: str) -> dict:
         if module_state(mdir, model) != "done":
             out["waiting"].append(RI.module_id(mdir))
         elif tried.get("result") == "refused" and tried.get("steps") == REQ.digest(steps):
-            out["refused"].append({"module": RI.module_id(mdir), "steps": len(steps), "why": tried.get("why") or plan_why(mdir / model, steps)})
+            out["refused"].append({"module": RI.module_id(mdir), "steps": len(steps), **(
+                {"why": f"not tried, the command stopped ({tried.get('why') or 'no words'}): sim {RI.module_id(mdir)} tries them again", "stopped": True}
+                if tried.get("stopped") else {"why": tried.get("why") or plan_why(mdir / model, steps)})})
     return out
 
 
@@ -749,6 +766,7 @@ def plan_why(md: Path, steps: list) -> str:
 
 
 def plan_told(left: dict, reply: bool = True) -> str:
+    left = {**left, "refused": [x for x in left["refused"] if not x.get("stopped")]}
     if not left["refused"]:
         return ""
     return ("The flow tried the motion steps of the plan on the models that are finished now. These did not fit and are not in the model:\n"
@@ -777,6 +795,7 @@ def plan_again(p: Path, a) -> int | None:
     if any(module_state(m, model) != "done" for m in modules(p)):
         return None
     left = plan_left(p, model)
+    left["refused"] = [x for x in left["refused"] if not x.get("stopped")]
     if not left["refused"]:
         return None
     note = {"time": RI.now(), "refused": left["refused"], "after": {"stage": getattr(a, "second", None), "module": getattr(a, "module", None)},
@@ -1617,11 +1636,15 @@ def status(p: Path) -> dict:
         REQ.ledger(p, d, REQ.records(p, {"model": model, "modules": rows}))
         todos += REQ.todos(p)
     left = plan_left(p, model) if c["status"] == "done" else {"refused": [], "waiting": []}
-    if left["refused"]:
-        ids = [x["module"] for x in left["refused"]]
+    stopped = [x for x in left["refused"] if x.get("stopped")]
+    for x in stopped:
+        todos.append({"kind": "review", "stage": "sim", "module": x["module"], "plan": [x["module"]],
+                      "text": f"The motion steps the plan gave {x['module']} are not in its model: {x['why']} (sim {x['module']}).", "files": {}})
+    if refused := [x for x in left["refused"] if not x.get("stopped")]:
+        ids = [x["module"] for x in refused]
         todos.append({"kind": "review", "stage": "concept", "module": None, "plan": ids,
                       "text": f"The motion steps the plan gave {', '.join(ids)} did not fit the finished model and are not in it ("
-                              + "; ".join(f"{x['module']}: {x['why']}" for x in left["refused"][:6]) + "). The plan named those joints "
+                              + "; ".join(f"{x['module']}: {x['why']}" for x in refused[:6]) + "). The plan named those joints "
                               "before the models existed. Reply to the plan: it then reads the joints of the models and writes the steps for them "
                               f"(concept --reply), or set the steps of a module yourself (sim {ids[0]} --set)."
                               + (f" Not finished yet, their steps are tried when they are: {', '.join(left['waiting'])}." if left["waiting"] else ""),

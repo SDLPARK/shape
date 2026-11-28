@@ -295,6 +295,8 @@ def cad_check(md: Path) -> dict:
 
 def move_aside(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.exists():
+        raise SystemExit(f"Could not move {src} to {dst.name}: a folder of that name is there already (left by an earlier run); nothing was moved.")
     try:
         os.rename(src, dst)
     except OSError as e:
