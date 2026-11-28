@@ -749,9 +749,12 @@ def plan_left(p: Path, model: str) -> dict:
         if module_state(mdir, model) != "done":
             out["waiting"].append(RI.module_id(mdir))
         elif tried.get("result") == "refused" and tried.get("steps") == REQ.digest(steps):
-            out["refused"].append({"module": RI.module_id(mdir), "steps": len(steps), **(
-                {"why": f"not tried, the command stopped ({tried.get('why') or 'no words'}): sim {RI.module_id(mdir)} tries them again", "stopped": True}
-                if tried.get("stopped") else {"why": tried.get("why") or plan_why(mdir / model, steps)})})
+            mid = RI.module_id(mdir)
+            out["refused"].append({"module": mid, "steps": len(steps), **(
+                {"why": f"not tried, the command stopped ({tried.get('why') or 'no words'}): sim {mid} tries them again", "again": True}
+                if tried.get("stopped") else
+                {"why": f"refused before the model was built again ({tried.get('why') or 'no words'}): sim {mid} tries them again", "again": True}
+                if try_again(mdir / model, tried) else {"why": tried.get("why") or plan_why(mdir / model, steps)})})
     return out
 
 
@@ -766,7 +769,7 @@ def plan_why(md: Path, steps: list) -> str:
 
 
 def plan_told(left: dict, reply: bool = True) -> str:
-    left = {**left, "refused": [x for x in left["refused"] if not x.get("stopped")]}
+    left = {**left, "refused": [x for x in left["refused"] if not x.get("again")]}
     if not left["refused"]:
         return ""
     return ("The flow tried the motion steps of the plan on the models that are finished now. These did not fit and are not in the model:\n"
@@ -795,7 +798,7 @@ def plan_again(p: Path, a) -> int | None:
     if any(module_state(m, model) != "done" for m in modules(p)):
         return None
     left = plan_left(p, model)
-    left["refused"] = [x for x in left["refused"] if not x.get("stopped")]
+    left["refused"] = [x for x in left["refused"] if not x.get("again")]
     if not left["refused"]:
         return None
     note = {"time": RI.now(), "refused": left["refused"], "after": {"stage": getattr(a, "second", None), "module": getattr(a, "module", None)},
@@ -1636,11 +1639,10 @@ def status(p: Path) -> dict:
         REQ.ledger(p, d, REQ.records(p, {"model": model, "modules": rows}))
         todos += REQ.todos(p)
     left = plan_left(p, model) if c["status"] == "done" else {"refused": [], "waiting": []}
-    stopped = [x for x in left["refused"] if x.get("stopped")]
-    for x in stopped:
-        todos.append({"kind": "review", "stage": "sim", "module": x["module"], "plan": [x["module"]],
+    for x in [x for x in left["refused"] if x.get("again")]:
+        todos.append({"kind": "again", "stage": "sim", "module": x["module"], "plan": [x["module"]],
                       "text": f"The motion steps the plan gave {x['module']} are not in its model: {x['why']} (sim {x['module']}).", "files": {}})
-    if refused := [x for x in left["refused"] if not x.get("stopped")]:
+    if refused := [x for x in left["refused"] if not x.get("again")]:
         ids = [x["module"] for x in refused]
         todos.append({"kind": "review", "stage": "concept", "module": None, "plan": ids,
                       "text": f"The motion steps the plan gave {', '.join(ids)} did not fit the finished model and are not in it ("

@@ -244,7 +244,7 @@
       return;
     }
     if (stageKey === "system" && todos().some((t) => t.plan)) {
-      notify("The motion steps of the plan are not in every model yet: see the note at stage 1.");
+      notify("The motion steps of the plan are not in every model yet: see the " + (todos().some((t) => t.plan && t.kind !== "again") ? "note at stage 1." : "to-do of the module."));
       return;
     }
     try {
@@ -270,6 +270,10 @@
       return h("div", { class: "row wrap" }, dot("fail"), h("span", { class: "grow", text: plain(t.text) || "Some checks fail." }),
         (t.failed || []).length > 8 ? h("span", { class: "sub num", text: t.failed.length + " checks" }) : (t.failed || []).map((id) => chip(id, "id")),
         S.view === t.stage ? null : h("button", { text: "Look", onclick: () => { S.query = { tab: t.stage === "cad" ? "cautions" : "checks" }; go(t.stage, t.module, true); } }));
+    }
+    if (t.kind === "again") {
+      return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\(sim [^)]*\)\.?$/, ".") }),
+        h("button", { class: "primary", text: "Try again", disabled: busy(), onclick: () => run("sim", t.module || moduleId) }));
     }
     if (t.kind === "revise") {
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\(cad [^)]*\)/g, "") }),

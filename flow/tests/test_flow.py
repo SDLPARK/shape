@@ -2447,16 +2447,24 @@ try:
     _, _, doc_s = flow_t(projt, "status")
     todo_s = [t for t in doc_s["todos"] if t.get("plan")]
     rc_ss, last_ss, _ = flow_t(projt, "system")
+    RI.write_json(RI.module_info(mdir_t), {**RI.module_facts(mdir_t), "steps_applied": {**tried_s, "stopped": None, "time": "2026-11-28T09:46:53+09:00"}})
+    RI.write_json(bres, {"end": "2026-11-28T20:24:44+09:00"})
+    left_b = FLOW.plan_left(projt, "gpt")
+    _, _, doc_b = flow_t(projt, "status")
+    todo_b = [t for t in doc_b["todos"] if t.get("plan")]
     FLOW.module_run = run_m2
     r3a = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    bres.unlink()
     check("planned steps a command stopped (a folder that could not move) are kept as stopped, not as steps that did not fit: the to-do is at the "
-          "module, the plan is not asked, system waits, and the next sim tries them again; a refusal is tried again once the model was built after it",
-          r3s == "refused" and tried_s.get("stopped") is True and "there already" in tried_s.get("why", "") and left_s["refused"][0].get("stopped") is True
+          "module (Try again), the plan is not asked, system waits, and the next sim tries them again; so is a refusal once the model was built after it",
+          r3s == "refused" and tried_s.get("stopped") is True and "there already" in tried_s.get("why", "") and left_s["refused"][0].get("again") is True
           and "not tried, the command stopped" in left_s["refused"][0]["why"] and FLOW.plan_told(left_s) == ""
-          and len(todo_s) == 1 and todo_s[0]["stage"] == "sim" and todo_s[0]["module"] == "M01" and "sim M01" in todo_s[0]["text"]
+          and len(todo_s) == 1 and todo_s[0]["kind"] == "again" and todo_s[0]["stage"] == "sim" and todo_s[0]["module"] == "M01" and "sim M01" in todo_s[0]["text"]
           and rc_ss == 1 and "not tried, the command stopped" in last_ss["message"]
+          and left_b["refused"][0].get("again") is True and "refused before the model was built again" in left_b["refused"][0]["why"]
+          and len(todo_b) == 1 and todo_b[0]["kind"] == "again" and todo_b[0]["module"] == "M01"
           and r3a == "applied" and "stopped" not in RI.module_facts(mdir_t)["steps_applied"] and again_t == [True, False, True, False],
-          (r3s, tried_s, left_s, todo_s, rc_ss, last_ss, r3a, again_t))
+          (r3s, tried_s, left_s, todo_s, rc_ss, last_ss, left_b, todo_b, r3a, again_t))
     plan_steps("lid_hinge")
     FLOW.module_run = run_m2
     r4 = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)

@@ -169,8 +169,8 @@ module files (`steps` included; a given CAD is never restarted or redrawn), and 
 model as `sim M01 --set` with rule `motions` would (no session; `result_before_m<k>` kept; a decision `set` with `plan`;
 `steps_applied` in the module file says what became of them: `applied`, `failed`, `refused` when the names or targets did
 not fit the model, with the words of the refusal in `why`, and `stopped` when the command stopped before the model could
-take them; stopped steps are tried at the next `sim` of that module, refused ones once the model was built after the
-refusal). A model finished later takes its planned steps when `sim`
+take them; stopped steps, and refused ones once the model was built after the refusal, are tried at the next `sim` of
+that module: `status` has a to-do `again` at it, the viewer's Try again). A model finished later takes its planned steps when `sim`
 finishes it. The system stage then replays exactly these steps. A project that starts from CAD alone has no model when
 the plan is written: the plan names the moving parts as the CAD does, and those steps are refused once the model is
 there. `status` then has a to-do at stage 1 (`plan`: the modules, with the reason), `system` does not start while such
