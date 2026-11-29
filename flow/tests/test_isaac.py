@@ -270,6 +270,13 @@ check("attach: an item is locked on the one under it while its row says so (`to.
       and not IM.locked_on({"urdf": "M02_base", "link": "chuck", "locked": True}) and IM.hand_bodies(None) == []
       and IM.hand_bodies({"pads": {"a": "/World/Grip/a_pad"}, "jaws": {"a": "/World/Grip/a_jaw"}, "links": {"l6": "/World/arm/l6"}})
       == ["/World/Grip/a_jaw", "/World/Grip/a_pad", "/World/arm/l6"])
+HW = IM.hold_windows({"holds": [{"item": "I01.1", "link": "l6", "t0": 10.0, "t1": 20.0}, {"item": "I01.1", "link": "l6", "t0": 50.0, "t1": 55.0},
+                                {"item": "I02.1", "link": "l6", "t0": None, "t1": 3.0}]})
+check("depenetration: an item is in the gripper from a second before each of its holds to a second after it (then it leaves a body it was "
+      "pushed into as slowly as GRASP says); at every other time, and an item without holds, it leaves it as fast as a module's body (REAL)",
+      HW == {"I01.1": [(9.0, 21.0), (49.0, 56.0)]} and [IM.in_hand(HW, "I01.1", t) for t in (8.9, 9.0, 15.0, 21.0, 21.1, 30.0, 49.5, 56.5)]
+      == [False, True, True, True, False, False, True, False] and not IM.in_hand(HW, "I02.1", 2.0) and not IM.in_hand(HW, "I09.1", 15.0)
+      and IM.hold_windows({}) == {} and IM.GRASP["max_depenetration_m_s"] < IM.REAL["max_depenetration_m_s"], HW)
 check("attach: an item that is where the plan has it when it is taken is attached", x["result"] == "attached" and x["ok"] and x["against"] == "plan" and x["off_mm"] == 0.5 and "note" not in x, x)
 x = fixed(LYING, GOAL)
 check("attach: an item that lies on its side 130 mm from where the plan has it is an event with the numbers", x["result"] == "not where the plan has it" and x["ok"] is None
