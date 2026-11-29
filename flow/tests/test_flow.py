@@ -797,6 +797,29 @@ check("path audit: the notice that a fetched PDF was saved in the session's own 
 check("path audit: saving a PDF from a web address with tools/fetch.py is not a path outside the folder", not a11["flagged"] and not a11["contaminated"], a11)
 
 
+def stream_s(sid, *calls):
+    rows = [{"type": "system", "subtype": "init", "session_id": sid}]
+    for i, (name, inp, result, err) in enumerate(calls):
+        rows += [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": f"s{i}", "name": name, "input": inp}]}},
+                 {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": f"s{i}", "content": result, "is_error": err}]}}]
+    f = TMP / "stream_s.jsonl"
+    f.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    return PA.audit_stream(f, mmd)
+
+
+sid_w = "3cc47c6f-45e0-4b79-9d81-d23c2e31e26e"
+own_w = "C:\\Users\\me\\.claude\\projects\\" + slug_w + "\\" + sid_w + "\\tool-results\\mcp-cadtwin-rigid-rigid_contract-1.txt"
+note_w = "Error: result (111,644 characters) exceeds maximum allowed tokens. Output has been saved to " + own_w + ".\nFormat: JSON with schema"
+a12 = stream_s(sid_w, ("mcp__cadtwin-rigid__rigid_contract", {"action": "check"}, note_w, False),
+               ("Read", {"file_path": own_w, "offset": 1, "limit": 200}, '{"status": "ok"}', False),
+               ("Bash", {"command": "python -c \"import json; json.load(open(r'" + own_w + "'))\""}, "", True))
+a13 = stream_s("another-session", ("mcp__cadtwin-rigid__rigid_contract", {"action": "check"}, note_w, False))
+a14 = stream_s(sid_w, ("Read", {"file_path": own_w.replace(sid_w, "0a1b2c3d")}, "the results of another session", False))
+check("path audit: a result too large to show, which Claude Code saved in the session's own tool-results folder, is the session's own: the "
+      "notice and reading it are no reach; the notice in another session, or reading another session's results, is",
+      not a12["contaminated"] and not a12["flagged"] and a13["contaminated"] and a14["contaminated"], (a12, a13["reached"], a14["reached"]))
+
+
 def said(**more):
     f = TMP / "stream.jsonl"
     f.write_text(json.dumps({"type": "user", "message": {"content": [{"type": "text", "text": "This session is being continued from a previous "
@@ -1215,6 +1238,8 @@ def session_4(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=
         RI.write_json(W / "contract.json", {**RI.read_json(W / "contract.json"), "corrected": tag})
         if MODE4.get("chatc") == "end":
             (md / f"round{tag[4:tag.rindex('_')]}" / "DONE").write_text("")
+        if MODE4.get("chatc") == "outside":
+            RI.write_json(md / "logs" / "CONTAMINATED.json", {"round": rnd, "tag": tag, "time": RI.now(), "reached": [{"tool": "Read"}], "note": "x"})
     say(md, tag, "ok")
     meta = {"tag": tag, "session_id": "thread-4", "problems": [], "wall_sec": 2.0, "result": {"round_cost_usd": 0.5},
             **({"interrupted": True} if tag.startswith("chat0") and MODE4.get("chat0") == "stopped" else {})}
@@ -2134,6 +2159,33 @@ check("correction: words on a finished model open a correction round of stage 3 
       and AF.state(g4) == "done" and (g4 / "result_before_c1" / "DONE").exists()
       and RI.read_json(g4 / "result" / "DONE")["corrections"][0]["done"] is True
       and doc_k2["modules"][0]["sim"]["accepted"]["current"] is False, (rc_k1, st_k1, row_k1, rc_k2, row_k2, AF.state(g4)))
+v_c1 = doc_k2["modules"][0]["sim"]["version"]
+MODE4["chatc"] = "outside"
+rc_t1, _, doc_t1 = flow(proj, "sim", "M01", "--reply", "Let the lid stop 2 mm higher")
+MODE4.clear()
+st_t1, tk = AF.state(g4), [t for t in doc_t1["todos"] if t["kind"] == "takeback"]
+rc_t2, last_t2, doc_t2 = flow(proj, "sim", "M01", "--retry")
+flag_t = g4 / "logs" / "CONTAMINATED_c2.json"
+check("correction: a round whose session reached outside its folder is a to-do of the module (take it back, or start over); sim --retry takes "
+      "it back: the model stands as before it with its contract as the draft, the round is kept aside, the flag stays with who took it back, "
+      "and the take-back is a decision",
+      st_t1 == "contaminated" and [(t["stage"], t["module"], t["round"]) for t in tk] == [("sim", "M01", "c2")] and "sim M01 --retry" in tk[0]["text"]
+      and rc_t2 == 0 and AF.state(g4) == "done" and doc_t2["modules"][0]["sim"]["version"] == v_c1 and not (g4 / "result_before_c2").exists()
+      and not (g4 / "logs" / "CONTAMINATED.json").exists() and RI.read_json(flag_t)["taken_back"]["by"] == "person"
+      and len(list((g4 / "work").glob("roundc2_taken_back_*/roundc2"))) == 1 and RI.read_json(g4 / "logs" / "correct_c2.json").get("taken_back")
+      and RI.read_json(g4 / "work" / "contract.json") == RI.read_json(g4 / "result" / "contract.json")
+      and (said4()[-1]["action"], said4()[-1]["correction"], said4()[-1]["result"]) == ("take_back", "c2", "applied")
+      and not [t for t in doc_t2["todos"] if t["kind"] == "takeback"], (st_t1, tk, rc_t2, last_t2, AF.state(g4), said4()[-1]))
+MODE4["chatc"] = "open"
+flow(proj, "sim", "M01", "--reply", "Let the lid stop 2 mm higher")
+told_t = SEEN4[-1]
+MODE4["chatc"] = "end"
+flow(proj, "sim", "M01", "--reply", "That is right, finish")
+MODE4.clear()
+check("correction: after a take-back the next round takes the next number (c3), and its session is told once, first, that its last turn was not kept",
+      told_t[0] == "chatc3_1" and told_t[1].startswith("Your last correction round (c2) was not kept")
+      and SEEN4[-1][0] == "chatc3_2" and not SEEN4[-1][1].startswith("Your last correction round") and AF.state(g4) == "done"
+      and RI.read_json(flag_t).get("told"), (told_t[0], told_t[1][:80], SEEN4[-1][0], AF.state(g4)))
 flow(proj, "sim", "M01", "--confirm")
 rc_n, last_n, _ = flow(proj, "concept", "--confirm")
 check("versions: --confirm on stage 1 accepts the design as it is now with what counts as met for every requirement",

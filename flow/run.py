@@ -1373,6 +1373,14 @@ def sim(p: Path, a) -> int:
                 RI.move_aside(mdir / model, old)
                 print(f"{mdir.name}: the module starts over from the CAD that was given; what was made is kept in {rel(p, old)}.")
             st = module_state(mdir, model)
+        if st == "contaminated" and a.retry and (c := AF.flagged_correction(mdir / model)):
+            was = seen(p, "sim", mdir)
+            away = AF.take_back_correction(mdir / model, c, who(a))
+            decide(p, "sim", RI.module_id(mdir), "take_back", a, seen(p, "sim", mdir), was, "applied", {"correction": c})
+            print(f"{mdir.name}: the session of correction round {c} reached material outside its folder: that round is taken back (asked by "
+                  f"{who(a)}), and the model stands as it was before it; what the round left is kept in {rel(p, away)}. The words can be sent "
+                  f"again (sim {RI.module_id(mdir)} --reply \"...\").")
+            continue
         if getattr(a, "set", None) or getattr(a, "rebuild", False):
             if st != "done":
                 print(f"{mdir.name}: --set and --rebuild are for a finished model; this one is at: {st}.")
@@ -1588,6 +1596,11 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
     elif ss == "waiting":
         todo = {"kind": "proceed", "stage": "sim", "module": mid, "text": "Look at the model; say what to fix (--reply) or finish (--proceed).",
                 "files": {"review": rel(p, md / "round2" / "review" / "review.html")}}
+    elif st == "contaminated" and (cr := AF.flagged_correction(md)):
+        todo = {"kind": "takeback", "stage": "sim", "module": mid, "round": cr,
+                "text": f"The session of correction round {cr} of {mid} reached material outside its folder, so the model went no further. Take "
+                        f"that round back: the model stands as it was before it, and the words can be sent again (sim {mid} --retry); or start "
+                        f"the model over (sim {mid} --restart).", "files": {"flag": rel(p, md / "logs" / "CONTAMINATED.json")}}
     row = {"id": mid, "name": mdir.name.split("_", 1)[-1], "kind": info.get("kind", "new"), "needs_cad": True,
            "role": info.get("role") or "process", "static": AF.is_static(mdir, md),
            "folder": rel(p, mdir), "description": rel(p, mdir / "text" / RI.TEXT_FILE), "description_version": dv,

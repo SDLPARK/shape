@@ -275,6 +275,14 @@
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\(sim [^)]*\)\.?$/, ".") }),
         h("button", { class: "primary", text: "Try again", disabled: busy(), onclick: () => run("sim", t.module || moduleId) }));
     }
+    if (t.kind === "takeback") {
+      return h("div", { class: "row wrap" }, dot("fail"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\(sim [^)]*\)/g, "") }),
+        h("button", { text: "Start over", disabled: busy(), onclick: () => confirmThen(
+          "Start the model of " + t.module + " over? What it made is moved aside; the answers of its sessions are given again.", "Start over",
+          () => run("sim", t.module, ["--restart"])) }),
+        h("button", { class: "primary", text: "Take back", disabled: busy(), title: "The model stands as it was before round " + (t.round || "") + "; send the words again after",
+          onclick: () => run("sim", t.module || moduleId, ["--retry"]) }));
+    }
     if (t.kind === "keep") {
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\((concept|cad) [^)]*\)/g, "") }),
         h("button", { class: "primary", text: "Keep the CAD", disabled: busy(), title: "It comes back as it was and is checked against the concept as it is now",

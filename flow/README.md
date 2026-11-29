@@ -1597,7 +1597,14 @@ one line in your own words where it helps. [answer_guide_en.md](answer_guide_en.
    search only in a session that may search the web.
 2. After every session the path audit reads all tool calls. A call that names a path outside the model folder, a
    parent path or a forbidden word is recorded; if it got an answer, the run is marked `logs\CONTAMINATED.json` and
-   goes no further until the module starts over (`cad M01 --restart`, the button "Start over"). The kill audit records every command that stops a process and whose it was.
+   goes no further until the module starts over (`cad M01 --restart`, the button "Start over"). A correction round of a
+   finished model (`sim M01 --reply`) whose session is flagged can instead be taken back (`sim M01 --retry`, the button
+   "Take back"): the result from before it is the result again and its contract the draft, what the round left goes to
+   `work/round<c>_taken_back_<time>/`, the flag stays as `logs/CONTAMINATED_<c>.json` with `taken_back`, the decision
+   is `take_back`, and the next words to the model's session first say that its last turn was not kept. A result too
+   large to show that Claude Code saved in the session's own folder (`~/.claude/projects/<folder>/<session>/tool-results`)
+   is the session's own: neither the notice nor an attempt to read it counts as a reach. The folder stays closed to the
+   session like the rest of the Claude Code folder. The kill audit records every command that stops a process and whose it was.
 
 On Windows this detects more than it prevents. The shell of Claude Code is not sandboxed, so a script can get
 around a deny rule, and the Codex sandbox can read the whole disk. The audit reads command text and can miss a

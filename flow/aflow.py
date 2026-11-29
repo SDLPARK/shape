@@ -117,7 +117,8 @@ def next_round(md: Path, kind: str, known: list[str]) -> str:
 
 
 def correction_open(md: Path) -> str | None:
-    return next((c for c in corrections(md) if not (md / f"round{c}" / "DONE").exists()), None)
+    return next((c for c in corrections(md) if not (md / f"round{c}" / "DONE").exists()
+                 and not RI.read_json(md / "logs" / f"correct_{c}.json").get("taken_back")), None)
 
 
 def correction_record(md: Path) -> list[dict]:
@@ -142,6 +143,48 @@ def start_correction(md: Path, text: str, log) -> str:
     (rd / "READY").write_text("", encoding="utf-8")
     log(f"Correction round {c} opened; the finished result is kept in {old.name}.")
     return c
+
+
+def flagged_correction(md: Path) -> str | None:
+    try:
+        tag = str(RI.read_json(md / "logs" / "CONTAMINATED.json").get("tag") or "")
+    except (OSError, ValueError, AttributeError):
+        return None
+    m = re.fullmatch(r"chat(c\d+)(?:fix)?_\d+", tag)
+    return m.group(1) if m and (md / f"result_before_{m.group(1)}" / "DONE").exists() else None
+
+
+def take_back_correction(md: Path, c: str, by: str) -> Path:
+    away = md / "work" / f"round{c}_taken_back_{stamp()}"
+    away.mkdir(parents=True)
+    for rel in (f"round{c}", "result"):
+        if (md / rel).exists():
+            RI.move_aside(md / rel, away / rel)
+    if (md / "work" / "contract.json").exists():
+        shutil.copy2(md / "work" / "contract.json", away / "contract.json")
+    RI.move_aside(md / f"result_before_{c}", md / "result")
+    shutil.copy2(md / "result" / "contract.json", md / "work" / "contract.json")
+    flag = md / "logs" / f"CONTAMINATED_{c}.json"
+    (md / "logs" / "CONTAMINATED.json").replace(flag)
+    RI.write_json(flag, {**RI.read_json(flag), "taken_back": {"time": RI.now(), "by": by, "kept": away.name}})
+    if (log := md / "logs" / f"correct_{c}.json").is_file():
+        RI.write_json(log, {**RI.read_json(log), "taken_back": RI.now()})
+    return away
+
+
+def taken_back_note(md: Path) -> str:
+    for f in sorted((md / "logs").glob("CONTAMINATED_c*.json")):
+        try:
+            d = RI.read_json(f)
+        except (OSError, ValueError):
+            continue
+        if d.get("taken_back") and not d.get("told"):
+            RI.write_json(f, {**d, "told": RI.now()})
+            return (f"Your last correction round ({f.stem.split('_', 1)[1]}) was not kept. Its session reached material outside this "
+                    "folder, so the flow took the round back: the model, its contract and its package stand as they were before it, "
+                    "and what you changed then is not in them. Use only the files of this folder, and do the work of this message on "
+                    "the files as they are now.\n\n")
+    return ""
 
 
 MEASURE_SCHEMA = "measure_table.v1"
@@ -1881,7 +1924,7 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
     except OSError:
         asked = ""
     run(md, mdir, model, (60 if corr else 10) + people,
-        fill("fix0.md" if items else "chat_correct.md" if corr else f"chat{r}.md", words) + asked, tag, log)
+        (taken_back_note(md) if corr else "") + fill("fix0.md" if items else "chat_correct.md" if corr else f"chat{r}.md", words) + asked, tag, log)
     if (md / "logs" / "CONTAMINATED.json").exists():
         return
     code = cad_built(md, tag, log) if RI.cad_edit(md, tag) and (cad_key(md)[0] != before[0] or code_key(md) != code0) else None
