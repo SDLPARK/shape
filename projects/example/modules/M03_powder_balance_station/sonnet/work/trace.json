@@ -1,0 +1,6342 @@
+{
+ "schema": "cadtwin.trace.v3",
+ "module": "M03",
+ "parts": [
+  {
+   "id": "P01",
+   "name": "Base plate",
+   "source": "make",
+   "function": "Carries the whole station on the bench.",
+   "label": "Base plate",
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "C01: 15 mm aluminium plate 520 x 690 with a 3 mm x 6 mm lip on three edges; the front edge is left open for the cables and the connector panel.",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Mounting holes and feet not drawn; 3 mm lip drawn on three edges only.",
+   "mass_g": 14622.5,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.97,
+     0.03,
+     0.0
+    ],
+    [
+     1.49,
+     0.72,
+     0.021
+    ]
+   ]
+  },
+  {
+   "id": "P02",
+   "name": "Balance base",
+   "source": "buy",
+   "function": "Floor of the chamber and front of the balance; the weighing cell sits behind.",
+   "label": "Analytical balance",
+   "requirements": [
+    "M03-R06"
+   ],
+   "reason": "C02: balance body 210 x 295 x 45 mm in front of the rear housing (the C02 box of the input cut where the rear housing stands).",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "Feet, level bubble and inner cell not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "METTLER TOLEDO",
+   "product": "XPR204 analytical balance (class; candidate)",
+   "part_number": "XPR204",
+   "url": "https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "readability 0.1 mg",
+    "pan 78 x 73 mm",
+    "chamber 160 x 137 mm",
+    "capacity 220 g"
+   ],
+   "estimated": [
+    "housing footprint and heights",
+    "rear housing 210 x 95 x 325"
+   ],
+   "evidence": [
+    "E03"
+   ],
+   "box_m": [
+    [
+     1.135,
+     0.2,
+     0.015
+    ],
+    [
+     1.345,
+     0.495,
+     0.06
+    ]
+   ]
+  },
+  {
+   "id": "P03",
+   "name": "Balance rear housing",
+   "source": "buy",
+   "function": "Houses the weighing cell behind the chamber.",
+   "label": "Balance cell",
+   "requirements": [
+    "M03-R06"
+   ],
+   "reason": "C03: housing 210 x 95; height set to 325 mm (estimate) so that the gripper body stays 14 mm above it.",
+   "method": null,
+   "reference": null,
+   "component": "C03",
+   "simplified": "Inner cell not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "METTLER TOLEDO",
+   "product": "XPR204 analytical balance (class; candidate)",
+   "part_number": "XPR204",
+   "url": "https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "readability 0.1 mg",
+    "pan 78 x 73 mm",
+    "chamber 160 x 137 mm",
+    "capacity 220 g"
+   ],
+   "estimated": [
+    "housing footprint and heights",
+    "rear housing 210 x 95 x 325"
+   ],
+   "evidence": [
+    "E03"
+   ],
+   "box_m": [
+    [
+     1.135,
+     0.105,
+     0.015
+    ],
+    [
+     1.345,
+     0.2,
+     0.34
+    ]
+   ]
+  },
+  {
+   "id": "P04",
+   "name": "Balance display",
+   "source": "buy",
+   "function": "Colour touchscreen terminal of the balance.",
+   "label": null,
+   "requirements": [
+    "M03-R06"
+   ],
+   "reason": "Part of the balance; flat plate on the front edge (the real terminal is larger).",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "Plate only, no screen detail.",
+   "mass_g": null,
+   "material": null,
+   "maker": "METTLER TOLEDO",
+   "product": "XPR204 analytical balance (class; candidate)",
+   "part_number": "XPR204",
+   "url": "https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "7 in colour touchscreen terminal"
+   ],
+   "estimated": [
+    "plate size and place"
+   ],
+   "evidence": [
+    "E03"
+   ],
+   "box_m": [
+    [
+     1.19,
+     0.495,
+     0.025
+    ],
+    [
+     1.29,
+     0.4975,
+     0.05
+    ]
+   ]
+  },
+  {
+   "id": "P05",
+   "name": "Balance DC jack",
+   "source": "buy",
+   "function": "Low-voltage input from the own mains adapter of the balance (W06).",
+   "label": null,
+   "requirements": [
+    "M03-R06"
+   ],
+   "reason": "Port of the balance on the rear face.",
+   "method": null,
+   "reference": null,
+   "component": "C03",
+   "simplified": "Block, not a jack with pin.",
+   "mass_g": null,
+   "material": null,
+   "maker": "METTLER TOLEDO",
+   "product": "XPR204 analytical balance (class; candidate)",
+   "part_number": "XPR204",
+   "url": "https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "powered from an external mains adapter (description C02, W06)"
+   ],
+   "estimated": [
+    "jack place and size (not on the data sheet)"
+   ],
+   "evidence": [
+    "E03"
+   ],
+   "box_m": [
+    [
+     1.312,
+     0.103,
+     0.044
+    ],
+    [
+     1.328,
+     0.105,
+     0.056
+    ]
+   ]
+  },
+  {
+   "id": "P06",
+   "name": "Balance data port",
+   "source": "buy",
+   "function": "LAN / USB data port of the balance towards the PLC (W07).",
+   "label": null,
+   "requirements": [
+    "M03-R06"
+   ],
+   "reason": "Port of the balance on the rear face (the balance has 1 LAN and 4 USB ports).",
+   "method": null,
+   "reference": null,
+   "component": "C03",
+   "simplified": "Block, not a port.",
+   "mass_g": null,
+   "material": null,
+   "maker": "METTLER TOLEDO",
+   "product": "XPR204 analytical balance (class; candidate)",
+   "part_number": "XPR204",
+   "url": "https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "ports: 1 LAN and 4 USB"
+   ],
+   "estimated": [
+    "port place and size (not on the data sheet)"
+   ],
+   "evidence": [
+    "E03"
+   ],
+   "box_m": [
+    [
+     1.292,
+     0.103,
+     0.044
+    ],
+    [
+     1.308,
+     0.105,
+     0.056
+    ]
+   ]
+  },
+  {
+   "id": "P07",
+   "name": "Weighing pan",
+   "source": "buy",
+   "function": "Takes the pedestal with the boat; pan top at z = 100 mm.",
+   "label": null,
+   "requirements": [
+    "M03-R01",
+    "M03-R06"
+   ],
+   "reason": "Pan 78 x 73 mm of the XPR204 on its stem (E03).",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "Pan and stem fused; no pan holder or draft ring.",
+   "mass_g": null,
+   "material": null,
+   "maker": "METTLER TOLEDO",
+   "product": "XPR204 analytical balance (class; candidate)",
+   "part_number": "XPR204",
+   "url": "https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "pan 78 x 73 mm"
+   ],
+   "estimated": [
+    "stem 12 mm diameter",
+    "pan top height 100 mm"
+   ],
+   "evidence": [
+    "E03"
+   ],
+   "box_m": [
+    [
+     1.201,
+     0.2335,
+     0.06
+    ],
+    [
+     1.279,
+     0.3065,
+     0.1
+    ]
+   ]
+  },
+  {
+   "id": "P08",
+   "name": "Chamber wall left",
+   "source": "buy",
+   "function": "Glass draft-shield wall (left) of the chamber.",
+   "label": "Draft shield",
+   "requirements": [
+    "M03-R02",
+    "M03-R04"
+   ],
+   "reason": "C04: 6 mm glass wall of the chamber, its top, the rim, is at z = 344 mm.",
+   "method": null,
+   "reference": null,
+   "component": "C04",
+   "simplified": "Frame and sliding-door guides of the original shield not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "METTLER TOLEDO",
+   "product": "XPR204 draft shield wall (made taller)",
+   "part_number": "XPR204 shield",
+   "url": "https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "chamber 160 x 137 mm"
+   ],
+   "estimated": [
+    "wall thickness 6 mm",
+    "wall height 284 mm (taller made shield, U06)"
+   ],
+   "evidence": [
+    "E03"
+   ],
+   "box_m": [
+    [
+     1.154,
+     0.2,
+     0.06
+    ],
+    [
+     1.16,
+     0.3355,
+     0.344
+    ]
+   ]
+  },
+  {
+   "id": "P09",
+   "name": "Chamber wall right",
+   "source": "buy",
+   "function": "Glass draft-shield wall (right) of the chamber.",
+   "label": "Draft shield",
+   "requirements": [
+    "M03-R02",
+    "M03-R04"
+   ],
+   "reason": "C05: 6 mm glass wall of the chamber, its top, the rim, is at z = 344 mm.",
+   "method": null,
+   "reference": null,
+   "component": "C05",
+   "simplified": "Frame and sliding-door guides of the original shield not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "METTLER TOLEDO",
+   "product": "XPR204 draft shield wall (made taller)",
+   "part_number": "XPR204 shield",
+   "url": "https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "chamber 160 x 137 mm"
+   ],
+   "estimated": [
+    "wall thickness 6 mm",
+    "wall height 284 mm (taller made shield, U06)"
+   ],
+   "evidence": [
+    "E03"
+   ],
+   "box_m": [
+    [
+     1.32,
+     0.2,
+     0.06
+    ],
+    [
+     1.326,
+     0.3355,
+     0.344
+    ]
+   ]
+  },
+  {
+   "id": "P10",
+   "name": "Chamber wall front",
+   "source": "buy",
+   "function": "Glass draft-shield wall (front) of the chamber.",
+   "label": "Draft shield",
+   "requirements": [
+    "M03-R02",
+    "M03-R04"
+   ],
+   "reason": "C06: 6 mm glass wall of the chamber, its top, the rim, is at z = 344 mm (lowered from 360 so that the gripper body, which stands 24 mm above the boat, clears it by 10 mm; see caution).",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": "Frame and sliding-door guides of the original shield not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "METTLER TOLEDO",
+   "product": "XPR204 draft shield wall (made taller)",
+   "part_number": "XPR204 shield",
+   "url": "https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "chamber 160 x 137 mm"
+   ],
+   "estimated": [
+    "wall thickness 6 mm",
+    "wall height 284 mm (taller made shield, U06)"
+   ],
+   "evidence": [
+    "E03"
+   ],
+   "box_m": [
+    [
+     1.154,
+     0.3355,
+     0.06
+    ],
+    [
+     1.326,
+     0.3415,
+     0.344
+    ]
+   ]
+  },
+  {
+   "id": "P11",
+   "name": "Pedestal tube",
+   "source": "make",
+   "function": "Carries the boat seat 220 mm above the pan.",
+   "label": "Pedestal",
+   "requirements": [
+    "M03-R01"
+   ],
+   "reason": "C08: CFRP tube 30 x 1 mm on the pan, 208 mm long, under the printed head.",
+   "method": "bought CFRP tube cut to length",
+   "reference": null,
+   "component": "C08",
+   "simplified": null,
+   "mass_g": 30.3,
+   "material": "carbon-fibre tube",
+   "model": "designed",
+   "box_m": [
+    [
+     1.225,
+     0.255,
+     0.1
+    ],
+    [
+     1.255,
+     0.285,
+     0.308
+    ]
+   ]
+  },
+  {
+   "id": "P12",
+   "name": "Pedestal head",
+   "source": "make",
+   "function": "Boat seat: pocket 56 x 46 x 4 mm with 2 mm lead-in step and finger relief slots 40 mm wide at both short ends.",
+   "label": "Boat seat",
+   "requirements": [
+    "M03-R01"
+   ],
+   "reason": "C08 / M03-R01: pocket leaves the 50 x 40 boat 3 mm on each side; slots let the gripper fingers (34 mm) close along x.",
+   "method": "3D printed (PLA, 25 % infill)",
+   "reference": null,
+   "component": "C08",
+   "simplified": "Mass computed with 35 % of solid (shell and infill).",
+   "mass_g": 24.1,
+   "material": "PLA",
+   "model": "designed",
+   "box_m": [
+    [
+     1.204,
+     0.239,
+     0.308
+    ],
+    [
+     1.276,
+     0.301,
+     0.324
+    ]
+   ]
+  },
+  {
+   "id": "P13",
+   "name": "Catch tray",
+   "source": "make",
+   "function": "Catches powder that falls beside the boat; 6 mm lip.",
+   "label": "Catch tray",
+   "requirements": [
+    "M03-R08"
+   ],
+   "reason": "C15: 130 x 120 mm tray under the cradle and the left wall (shortened from 180 so it clears the balance).",
+   "method": "folded sheet",
+   "reference": null,
+   "component": "C15",
+   "simplified": "Mass from 60 % of the box (thin sheet).",
+   "mass_g": 60.1,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.0,
+     0.21,
+     0.015
+    ],
+    [
+     1.13,
+     0.33,
+     0.023
+    ]
+   ]
+  },
+  {
+   "id": "P14",
+   "name": "Boat tray",
+   "source": "make",
+   "function": "Holds four boats in pockets 56 x 46 x 4 mm with finger slots; closed by the lid.",
+   "label": "Boat tray",
+   "requirements": [
+    "M03-R05"
+   ],
+   "reason": "C16: tray 70 x 290 x 20 mm, pitch 75 mm along y, slots 40 mm wide at both short ends so fingers close along x.",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C16",
+   "simplified": "Seal groove on the top edge not drawn.",
+   "mass_g": 1409.2,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.985,
+     0.415,
+     0.015
+    ],
+    [
+     1.055,
+     0.705,
+     0.045
+    ]
+   ]
+  },
+  {
+   "id": "P15",
+   "name": "Tray lid",
+   "source": "make",
+   "function": "Closes the tray over the used boats; drawn open (90 deg, standing at the right of the tray).",
+   "label": "Tray lid",
+   "requirements": [
+    "M03-R05"
+   ],
+   "reason": "C17: shell 74 x 290 with two hinge arms, hinged on the right (+x) so that the open lid stays out of the gripper room; 90 deg instead of 100 and to the right instead of the left (see caution).",
+   "method": "bent sheet, 3 mm",
+   "reference": null,
+   "component": "C17",
+   "simplified": "Seal strip not drawn; mass from 35 % of the volume (hollow shell).",
+   "mass_g": 77.6,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.107,
+     0.411,
+     0.05
+    ],
+    [
+     1.119,
+     0.709,
+     0.189
+    ]
+   ]
+  },
+  {
+   "id": "P16",
+   "name": "Lid servo bracket",
+   "source": "make",
+   "function": "Stand-off plate under the lid servo.",
+   "label": null,
+   "requirements": [
+    "M03-R05"
+   ],
+   "reason": "Lifts the servo so its horn is on the hinge axis.",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C18",
+   "simplified": null,
+   "mass_g": 33.7,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.106,
+     0.381,
+     0.015
+    ],
+    [
+     1.126,
+     0.407,
+     0.039
+    ]
+   ]
+  },
+  {
+   "id": "P17",
+   "name": "Lid servo XL330",
+   "source": "buy",
+   "function": "Opens and closes the tray lid.",
+   "label": "Lid servo",
+   "requirements": [
+    "M03-R05"
+   ],
+   "reason": "C18: smart servo; stall torque 0.52 N m against about 0.1 N m needed.",
+   "method": null,
+   "reference": null,
+   "component": "C18",
+   "simplified": "No screws, no horn holes.",
+   "mass_g": 18,
+   "material": null,
+   "maker": "ROBOTIS",
+   "product": "DYNAMIXEL XL330-M288-T",
+   "part_number": "XL330-M288-T",
+   "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "20 x 34 x 26 mm",
+    "18 g",
+    "stall torque 0.52 N m at 5 V",
+    "103 rpm"
+   ],
+   "estimated": [
+    "horn position on the body",
+    "mounting holes"
+   ],
+   "evidence": [
+    "M03-E02"
+   ],
+   "box_m": [
+    [
+     1.106,
+     0.381,
+     0.039
+    ],
+    [
+     1.126,
+     0.407,
+     0.073
+    ]
+   ]
+  },
+  {
+   "id": "P18",
+   "name": "Lid servo horn",
+   "source": "make",
+   "function": "Hub that couples the lid arm to the output horn of the lid servo.",
+   "label": null,
+   "requirements": [
+    "M03-R05"
+   ],
+   "reason": "Made hub 14 mm on the horn of the XL330 (horn size is not on the page, so the hub is made to fit the real horn).",
+   "method": "turned aluminium",
+   "reference": null,
+   "component": "C18",
+   "simplified": "Drawn as a plain disk: no screw pattern.",
+   "mass_g": 1.7,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.109,
+     0.407,
+     0.049
+    ],
+    [
+     1.123,
+     0.411,
+     0.063
+    ]
+   ]
+  },
+  {
+   "id": "P19",
+   "name": "Lid servo connector",
+   "source": "buy",
+   "function": "TTL connector of the lid servo.",
+   "label": null,
+   "requirements": [
+    "M03-R05"
+   ],
+   "reason": "Port for the 5 V + TTL cable.",
+   "method": null,
+   "reference": null,
+   "component": "C18",
+   "simplified": "Block, not a JST.",
+   "mass_g": null,
+   "material": null,
+   "maker": "ROBOTIS",
+   "product": "DYNAMIXEL XL330-M288-T",
+   "part_number": "XL330-M288-T",
+   "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "TTL connector housing JST EHR-03 on header B3B-EH-A, 21 AWG"
+   ],
+   "estimated": [
+    "place and size of the block"
+   ],
+   "evidence": [
+    "M03-E02"
+   ],
+   "box_m": [
+    [
+     1.126,
+     0.392,
+     0.05
+    ],
+    [
+     1.129,
+     0.398,
+     0.056
+    ]
+   ]
+  },
+  {
+   "id": "P20",
+   "name": "Lid idler bracket",
+   "source": "make",
+   "function": "Carries the pin on which the far end of the lid turns.",
+   "label": null,
+   "requirements": [
+    "M03-R05"
+   ],
+   "reason": "Opposite the servo; pin 6 mm.",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C17",
+   "simplified": null,
+   "mass_g": 9.8,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.106,
+     0.709,
+     0.015
+    ],
+    [
+     1.126,
+     0.7149,
+     0.076
+    ]
+   ]
+  },
+  {
+   "id": "P21",
+   "name": "Connector panel",
+   "source": "make",
+   "function": "Front-edge panel of the module that holds connectors J1 to J7.",
+   "label": "Connectors J1-J7",
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "W06/W07 end at the edge of the module on the side of M05 (+y).",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 87.7,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.09,
+     0.692,
+     0.015
+    ],
+    [
+     1.41,
+     0.696,
+     0.045
+    ]
+   ]
+  },
+  {
+   "id": "P22",
+   "name": "Connector J1",
+   "source": "buy",
+   "function": "Panel connector J1: lid servo 5 V + TTL.",
+   "label": "J1",
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Seven connectors J1 to J7 on the front edge (W06, W07): M12 A-coded panel jacks with M16 x 1.5 rear nut.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": "Plain cylinder, no pins, no flats.",
+   "mass_g": null,
+   "material": null,
+   "maker": "Same Sky (CUI Devices)",
+   "product": "CDM1226-04A-FW-R16-050-67 M12 panel jack, 4 pin",
+   "part_number": "CDM1226-04A-FW-R16-050-67",
+   "url": "https://www.sameskydevices.com/product/resource/cdm1226.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "M12 x 1.0 coupling thread",
+    "M16 x 1.5 rear fastening nut",
+    "4 pins, A-coded, female"
+   ],
+   "estimated": [
+    "body length 28 mm",
+    "nut and body drawn as one cylinder of 16 mm"
+   ],
+   "evidence": [
+    "M03-E06"
+   ],
+   "box_m": [
+    [
+     1.107,
+     0.688,
+     0.016
+    ],
+    [
+     1.123,
+     0.7105,
+     0.032
+    ]
+   ]
+  },
+  {
+   "id": "P23",
+   "name": "Connector J2",
+   "source": "buy",
+   "function": "Panel connector J2: balance DC.",
+   "label": "J2",
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Seven connectors J1 to J7 on the front edge (W06, W07): M12 A-coded panel jacks with M16 x 1.5 rear nut.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": "Plain cylinder, no pins, no flats.",
+   "mass_g": null,
+   "material": null,
+   "maker": "Same Sky (CUI Devices)",
+   "product": "CDM1226-04A-FW-R16-050-67 M12 panel jack, 4 pin",
+   "part_number": "CDM1226-04A-FW-R16-050-67",
+   "url": "https://www.sameskydevices.com/product/resource/cdm1226.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "M12 x 1.0 coupling thread",
+    "M16 x 1.5 rear fastening nut",
+    "4 pins, A-coded, female"
+   ],
+   "estimated": [
+    "body length 28 mm",
+    "nut and body drawn as one cylinder of 16 mm"
+   ],
+   "evidence": [
+    "M03-E06"
+   ],
+   "box_m": [
+    [
+     1.152,
+     0.688,
+     0.016
+    ],
+    [
+     1.168,
+     0.7105,
+     0.032
+    ]
+   ]
+  },
+  {
+   "id": "P24",
+   "name": "Connector J3",
+   "source": "buy",
+   "function": "Panel connector J3: balance data (W07).",
+   "label": "J3",
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Seven connectors J1 to J7 on the front edge (W06, W07): M12 A-coded panel jacks with M16 x 1.5 rear nut.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": "Plain cylinder, no pins, no flats.",
+   "mass_g": null,
+   "material": null,
+   "maker": "Same Sky (CUI Devices)",
+   "product": "CDM1226-04A-FW-R16-050-67 M12 panel jack, 4 pin",
+   "part_number": "CDM1226-04A-FW-R16-050-67",
+   "url": "https://www.sameskydevices.com/product/resource/cdm1226.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "M12 x 1.0 coupling thread",
+    "M16 x 1.5 rear fastening nut",
+    "4 pins, A-coded, female"
+   ],
+   "estimated": [
+    "body length 28 mm",
+    "nut and body drawn as one cylinder of 16 mm"
+   ],
+   "evidence": [
+    "M03-E06"
+   ],
+   "box_m": [
+    [
+     1.197,
+     0.688,
+     0.016
+    ],
+    [
+     1.213,
+     0.7105,
+     0.032
+    ]
+   ]
+  },
+  {
+   "id": "P25",
+   "name": "Connector J4",
+   "source": "buy",
+   "function": "Panel connector J4: slide stepper.",
+   "label": "J4",
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Seven connectors J1 to J7 on the front edge (W06, W07): M12 A-coded panel jacks with M16 x 1.5 rear nut.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": "Plain cylinder, no pins, no flats.",
+   "mass_g": null,
+   "material": null,
+   "maker": "Same Sky (CUI Devices)",
+   "product": "CDM1226-04A-FW-R16-050-67 M12 panel jack, 4 pin",
+   "part_number": "CDM1226-04A-FW-R16-050-67",
+   "url": "https://www.sameskydevices.com/product/resource/cdm1226.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "M12 x 1.0 coupling thread",
+    "M16 x 1.5 rear fastening nut",
+    "4 pins, A-coded, female"
+   ],
+   "estimated": [
+    "body length 28 mm",
+    "nut and body drawn as one cylinder of 16 mm"
+   ],
+   "evidence": [
+    "M03-E06"
+   ],
+   "box_m": [
+    [
+     1.242,
+     0.688,
+     0.016
+    ],
+    [
+     1.258,
+     0.7105,
+     0.032
+    ]
+   ]
+  },
+  {
+   "id": "P26",
+   "name": "Connector J5",
+   "source": "buy",
+   "function": "Panel connector J5: tilt servo 12 V + TTL.",
+   "label": "J5",
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Seven connectors J1 to J7 on the front edge (W06, W07): M12 A-coded panel jacks with M16 x 1.5 rear nut.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": "Plain cylinder, no pins, no flats.",
+   "mass_g": null,
+   "material": null,
+   "maker": "Same Sky (CUI Devices)",
+   "product": "CDM1226-04A-FW-R16-050-67 M12 panel jack, 4 pin",
+   "part_number": "CDM1226-04A-FW-R16-050-67",
+   "url": "https://www.sameskydevices.com/product/resource/cdm1226.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "M12 x 1.0 coupling thread",
+    "M16 x 1.5 rear fastening nut",
+    "4 pins, A-coded, female"
+   ],
+   "estimated": [
+    "body length 28 mm",
+    "nut and body drawn as one cylinder of 16 mm"
+   ],
+   "evidence": [
+    "M03-E06"
+   ],
+   "box_m": [
+    [
+     1.287,
+     0.688,
+     0.016
+    ],
+    [
+     1.303,
+     0.7105,
+     0.032
+    ]
+   ]
+  },
+  {
+   "id": "P27",
+   "name": "Connector J6",
+   "source": "buy",
+   "function": "Panel connector J6: vibrator 3.7 V PWM.",
+   "label": "J6",
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Seven connectors J1 to J7 on the front edge (W06, W07): M12 A-coded panel jacks with M16 x 1.5 rear nut.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": "Plain cylinder, no pins, no flats.",
+   "mass_g": null,
+   "material": null,
+   "maker": "Same Sky (CUI Devices)",
+   "product": "CDM1226-04A-FW-R16-050-67 M12 panel jack, 4 pin",
+   "part_number": "CDM1226-04A-FW-R16-050-67",
+   "url": "https://www.sameskydevices.com/product/resource/cdm1226.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "M12 x 1.0 coupling thread",
+    "M16 x 1.5 rear fastening nut",
+    "4 pins, A-coded, female"
+   ],
+   "estimated": [
+    "body length 28 mm",
+    "nut and body drawn as one cylinder of 16 mm"
+   ],
+   "evidence": [
+    "M03-E06"
+   ],
+   "box_m": [
+    [
+     1.332,
+     0.688,
+     0.016
+    ],
+    [
+     1.348,
+     0.7105,
+     0.032
+    ]
+   ]
+  },
+  {
+   "id": "P28",
+   "name": "Connector J7",
+   "source": "buy",
+   "function": "Panel connector J7: panel stepper.",
+   "label": "J7",
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Seven connectors J1 to J7 on the front edge (W06, W07): M12 A-coded panel jacks with M16 x 1.5 rear nut.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": "Plain cylinder, no pins, no flats.",
+   "mass_g": null,
+   "material": null,
+   "maker": "Same Sky (CUI Devices)",
+   "product": "CDM1226-04A-FW-R16-050-67 M12 panel jack, 4 pin",
+   "part_number": "CDM1226-04A-FW-R16-050-67",
+   "url": "https://www.sameskydevices.com/product/resource/cdm1226.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "M12 x 1.0 coupling thread",
+    "M16 x 1.5 rear fastening nut",
+    "4 pins, A-coded, female"
+   ],
+   "estimated": [
+    "body length 28 mm",
+    "nut and body drawn as one cylinder of 16 mm"
+   ],
+   "evidence": [
+    "M03-E06"
+   ],
+   "box_m": [
+    [
+     1.377,
+     0.688,
+     0.016
+    ],
+    [
+     1.393,
+     0.7105,
+     0.032
+    ]
+   ]
+  },
+  {
+   "id": "P29",
+   "name": "Cable duct",
+   "source": "make",
+   "function": "Carries the cables on the plate from the rear of the module to the connector panel.",
+   "label": "Cable duct",
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Rear leg behind the balance, trunk between balance and panel column, front leg at the connector panel; floor 2 mm, walls 2 mm, 20 mm high.",
+   "method": "extruded plastic duct",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 50.8,
+   "material": "PVC",
+   "model": "designed",
+   "box_m": [
+    [
+     0.985,
+     0.038,
+     0.015
+    ],
+    [
+     1.392,
+     0.688,
+     0.035
+    ]
+   ]
+  },
+  {
+   "id": "P30",
+   "name": "Bench cable trough",
+   "source": "make",
+   "function": "Trough 15 x 30 mm along the front edge from x 1070 toward the arm side for the cables that M05 runs to M01, M02 and M04.",
+   "label": "M05 cable trough",
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "M05:Q01: keeps the strip beyond the front edge free; the trough lies inside this module.",
+   "method": "extruded plastic",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 3.5,
+   "material": "PVC",
+   "model": "designed",
+   "box_m": [
+    [
+     0.995,
+     0.705,
+     0.015
+    ],
+    [
+     1.07,
+     0.72,
+     0.045
+    ]
+   ]
+  },
+  {
+   "id": "P31",
+   "name": "Panel column left",
+   "source": "make",
+   "function": "Carries the left end of the panel guide bar.",
+   "label": null,
+   "requirements": [
+    "M03-R02"
+   ],
+   "reason": "Stands on the plate left of the balance so the guide bar does not rest on the balance.",
+   "method": "machined bar",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 355.3,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.105,
+     0.15,
+     0.015
+    ],
+    [
+     1.125,
+     0.17,
+     0.344
+    ]
+   ]
+  },
+  {
+   "id": "P32",
+   "name": "Panel column right",
+   "source": "make",
+   "function": "Carries the right end of the panel guide bar.",
+   "label": null,
+   "requirements": [
+    "M03-R02"
+   ],
+   "reason": "Stands on the plate right of the balance.",
+   "method": "machined bar",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 355.3,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.416,
+     0.15,
+     0.015
+    ],
+    [
+     1.436,
+     0.17,
+     0.344
+    ]
+   ]
+  },
+  {
+   "id": "P33",
+   "name": "Panel guide bar",
+   "source": "make",
+   "function": "Beam that carries the MGN9 rail of the top panel, 4 mm above the balance housing.",
+   "label": null,
+   "requirements": [
+    "M03-R02",
+    "M03-R06"
+   ],
+   "reason": "Rear of the module; 20 x 20 mm aluminium.",
+   "method": "machined bar",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 357.5,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.105,
+     0.15,
+     0.344
+    ],
+    [
+     1.436,
+     0.17,
+     0.364
+    ]
+   ]
+  },
+  {
+   "id": "P34",
+   "name": "Panel guide rail MGN9",
+   "source": "buy",
+   "function": "Guides the top panel along x.",
+   "label": null,
+   "requirements": [
+    "M03-R02"
+   ],
+   "reason": "Side-mounted miniature rail 9 mm wide, 235 mm long.",
+   "method": null,
+   "reference": "components/linear_guides/fc_linearslide_mgn9h.step, fc_linearslide_mgn9_rail.step (looked at, not brought in)",
+   "component": "C07",
+   "simplified": "Balls, seals and rail holes not drawn; block as a solid with the rail slot.",
+   "mass_g": null,
+   "material": null,
+   "maker": "HIWIN",
+   "product": "MGN09 rail",
+   "part_number": "MGNR09",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/hiwin/2025/MG Series-2025.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "block length 39.9 mm (MGN09H)"
+   ],
+   "estimated": [
+    "block width 20, height 10 and rail 9 x 6.5 from the library model",
+    "rail length"
+   ],
+   "evidence": [
+    "M03-E04"
+   ],
+   "box_m": [
+    [
+     1.19,
+     0.17,
+     0.3495
+    ],
+    [
+     1.425,
+     0.1765,
+     0.3585
+    ]
+   ]
+  },
+  {
+   "id": "P35",
+   "name": "Panel block 1 MGN9H",
+   "source": "buy",
+   "function": "Carriage block 1 of the top panel.",
+   "label": null,
+   "requirements": [
+    "M03-R02"
+   ],
+   "reason": "Runs on the rail; the panel flange is screwed to it.",
+   "method": null,
+   "reference": "components/linear_guides/fc_linearslide_mgn9h.step, fc_linearslide_mgn9_rail.step (looked at, not brought in)",
+   "component": "C07",
+   "simplified": "Balls, seals and rail holes not drawn; block as a solid with the rail slot.",
+   "mass_g": null,
+   "material": null,
+   "maker": "HIWIN",
+   "product": "MGN09H block",
+   "part_number": "MGN09H",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/hiwin/2025/MG Series-2025.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "block length 39.9 mm (MGN09H)"
+   ],
+   "estimated": [
+    "block width 20, height 10 and rail 9 x 6.5 from the library model",
+    "rail length"
+   ],
+   "evidence": [
+    "M03-E04"
+   ],
+   "box_m": [
+    [
+     1.325,
+     0.172,
+     0.344
+    ],
+    [
+     1.365,
+     0.18,
+     0.364
+    ]
+   ]
+  },
+  {
+   "id": "P36",
+   "name": "Panel block 2 MGN9H",
+   "source": "buy",
+   "function": "Carriage block 2 of the top panel.",
+   "label": null,
+   "requirements": [
+    "M03-R02"
+   ],
+   "reason": "Second block against tilting.",
+   "method": null,
+   "reference": "components/linear_guides/fc_linearslide_mgn9h.step, fc_linearslide_mgn9_rail.step (looked at, not brought in)",
+   "component": "C07",
+   "simplified": "Balls, seals and rail holes not drawn; block as a solid with the rail slot.",
+   "mass_g": null,
+   "material": null,
+   "maker": "HIWIN",
+   "product": "MGN09H block",
+   "part_number": "MGN09H",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/hiwin/2025/MG Series-2025.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "block length 39.9 mm (MGN09H)"
+   ],
+   "estimated": [
+    "block width 20, height 10 and rail 9 x 6.5 from the library model",
+    "rail length"
+   ],
+   "evidence": [
+    "M03-E04"
+   ],
+   "box_m": [
+    [
+     1.385,
+     0.172,
+     0.344
+    ],
+    [
+     1.425,
+     0.18,
+     0.364
+    ]
+   ]
+  },
+  {
+   "id": "P37",
+   "name": "Top panel",
+   "source": "make",
+   "function": "Made top panel that closes the chamber and slides 135 mm to the right to open a 130 x 135 mm aperture.",
+   "label": "Top panel",
+   "requirements": [
+    "M03-R02"
+   ],
+   "reason": "C07: 170 x 155 x 6 mm plate with a narrow strip and a flange to the blocks; z = 346 to 352, 2 mm over the walls and below the gripper-body room; drawn open.",
+   "method": "laser-cut and bent aluminium",
+   "reference": null,
+   "component": "C07",
+   "simplified": "Seal lip and aperture edge chamfer not drawn.",
+   "mass_g": 466.3,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.29,
+     0.18,
+     0.344
+    ],
+    [
+     1.46,
+     0.35,
+     0.364
+    ]
+   ]
+  },
+  {
+   "id": "P38",
+   "name": "Panel nut",
+   "source": "buy",
+   "function": "Flange nut that carries the top panel on the screw.",
+   "label": null,
+   "requirements": [
+    "M03-R02"
+   ],
+   "reason": "Included with the actuator.",
+   "method": null,
+   "reference": "components/stepper_motors/fc_nema_17_with_connector.step (looked at, not brought in)",
+   "component": "C07",
+   "simplified": "Body as a box; flange, boss and wires not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "AutomationDirect (SureStep)",
+   "product": "STP-LE17-2A09ANN stepper linear actuator, NEMA 17, external nut",
+   "part_number": "STP-LE17-2A09ANN",
+   "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "NEMA 17 frame",
+    "2 A",
+    "holding torque 40 oz-in",
+    "lead 0.25 in/rev",
+    "screw 0.25 in"
+   ],
+   "estimated": [
+    "body 42 x 42 x 47 mm",
+    "screw length drawn 150 to 185 mm",
+    "mass"
+   ],
+   "evidence": [
+    "M03-E03"
+   ],
+   "box_m": [
+    [
+     1.4,
+     0.184,
+     0.352
+    ],
+    [
+     1.416,
+     0.196,
+     0.388
+    ]
+   ]
+  },
+  {
+   "id": "P39",
+   "name": "Panel lead screw",
+   "source": "buy",
+   "function": "Lead screw of the panel actuator.",
+   "label": null,
+   "requirements": [
+    "M03-R02"
+   ],
+   "reason": "0.25 in lead screw 185 mm long.",
+   "method": null,
+   "reference": "components/stepper_motors/fc_nema_17_with_connector.step (looked at, not brought in)",
+   "component": "C07",
+   "simplified": "Body as a box; flange, boss and wires not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "AutomationDirect (SureStep)",
+   "product": "STP-LE17-2A09ANN stepper linear actuator, NEMA 17, external nut",
+   "part_number": "STP-LE17-2A09ANN",
+   "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "NEMA 17 frame",
+    "2 A",
+    "holding torque 40 oz-in",
+    "lead 0.25 in/rev",
+    "screw 0.25 in"
+   ],
+   "estimated": [
+    "body 42 x 42 x 47 mm",
+    "screw length drawn 150 to 185 mm",
+    "mass"
+   ],
+   "evidence": [
+    "M03-E03"
+   ],
+   "box_m": [
+    [
+     1.255,
+     0.18682,
+     0.37183
+    ],
+    [
+     1.44,
+     0.19318,
+     0.37818
+    ]
+   ]
+  },
+  {
+   "id": "P40",
+   "name": "Panel motor bracket",
+   "source": "make",
+   "function": "Holds the panel actuator on the end of the guide bar.",
+   "label": null,
+   "requirements": [
+    "M03-R02"
+   ],
+   "reason": "Plate 4 mm with the screw clearance hole.",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C07",
+   "simplified": null,
+   "mass_g": 23.7,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.436,
+     0.16,
+     0.354
+    ],
+    [
+     1.44,
+     0.211,
+     0.398
+    ]
+   ]
+  },
+  {
+   "id": "P41",
+   "name": "Panel stepper STP-LE17",
+   "source": "buy",
+   "function": "Drives the top panel (about 80 N for about 5 N needed).",
+   "label": "Panel stepper",
+   "requirements": [
+    "M03-R02"
+   ],
+   "reason": "C07: small stepper linear actuator at the rear.",
+   "method": null,
+   "reference": "components/stepper_motors/fc_nema_17_with_connector.step (looked at, not brought in)",
+   "component": "C07",
+   "simplified": "Body as a box; flange, boss and wires not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "AutomationDirect (SureStep)",
+   "product": "STP-LE17-2A09ANN stepper linear actuator, NEMA 17, external nut",
+   "part_number": "STP-LE17-2A09ANN",
+   "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "NEMA 17 frame",
+    "2 A",
+    "holding torque 40 oz-in",
+    "lead 0.25 in/rev",
+    "screw 0.25 in"
+   ],
+   "estimated": [
+    "body 42 x 42 x 47 mm",
+    "screw length drawn 150 to 185 mm",
+    "mass"
+   ],
+   "evidence": [
+    "M03-E03"
+   ],
+   "box_m": [
+    [
+     1.44,
+     0.169,
+     0.354
+    ],
+    [
+     1.487,
+     0.211,
+     0.396
+    ]
+   ]
+  },
+  {
+   "id": "P42",
+   "name": "Panel stepper connector",
+   "source": "buy",
+   "function": "6-pin connector of the panel actuator.",
+   "label": null,
+   "requirements": [
+    "M03-R02"
+   ],
+   "reason": "Port of the actuator.",
+   "method": null,
+   "reference": "components/stepper_motors/fc_nema_17_with_connector.step (looked at, not brought in)",
+   "component": "C07",
+   "simplified": "Body as a box; flange, boss and wires not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "AutomationDirect (SureStep)",
+   "product": "STP-LE17-2A09ANN stepper linear actuator, NEMA 17, external nut",
+   "part_number": "STP-LE17-2A09ANN",
+   "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "NEMA 17 frame",
+    "2 A",
+    "holding torque 40 oz-in",
+    "lead 0.25 in/rev",
+    "screw 0.25 in"
+   ],
+   "estimated": [
+    "body 42 x 42 x 47 mm",
+    "screw length drawn 150 to 185 mm",
+    "mass"
+   ],
+   "evidence": [
+    "M03-E03"
+   ],
+   "box_m": [
+    [
+     1.46,
+     0.166,
+     0.372
+    ],
+    [
+     1.47,
+     0.169,
+     0.378
+    ]
+   ]
+  },
+  {
+   "id": "P43",
+   "name": "Doser post",
+   "source": "make",
+   "function": "Carries the doser rail bar; stands on the plate beside the balance, not on it.",
+   "label": "Doser post",
+   "requirements": [
+    "M03-R03",
+    "M03-R06"
+   ],
+   "reason": "C09: aluminium block 50 x 100 x 359 mm, top at z = 374 mm (rail 30 mm over the rim).",
+   "method": "machined profile",
+   "reference": null,
+   "component": "C09",
+   "simplified": "Drawn solid; the real part is a hollow profile (mass from 30 % of the volume).",
+   "mass_g": 1454.0,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.98,
+     0.1,
+     0.015
+    ],
+    [
+     1.03,
+     0.2,
+     0.374
+    ]
+   ]
+  },
+  {
+   "id": "P44",
+   "name": "Doser rail bar",
+   "source": "make",
+   "function": "Bar along x that carries the cradle rail over the left wall.",
+   "label": "Doser rail",
+   "requirements": [
+    "M03-R03",
+    "M03-R04"
+   ],
+   "reason": "C10: 40 x 20 aluminium bar, z 374 to 394, rests on the post and the stay.",
+   "method": "machined bar",
+   "reference": null,
+   "component": "C10",
+   "simplified": null,
+   "mass_g": 445.0,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.0,
+     0.148,
+     0.374
+    ],
+    [
+     1.206,
+     0.188,
+     0.394
+    ]
+   ]
+  },
+  {
+   "id": "P45",
+   "name": "Rail stay arm",
+   "source": "make",
+   "function": "Carries the far end of the rail bar over the rear of the balance to a column behind it.",
+   "label": null,
+   "requirements": [
+    "M03-R03",
+    "M03-R06"
+   ],
+   "reason": "The stay of C10 cannot stand on the plate inside the balance footprint, so it goes behind the balance.",
+   "method": "machined bar",
+   "reference": null,
+   "component": "C10",
+   "simplified": null,
+   "mass_g": 267.6,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.206,
+     0.07,
+     0.374
+    ],
+    [
+     1.248,
+     0.188,
+     0.394
+    ]
+   ]
+  },
+  {
+   "id": "P46",
+   "name": "Rail stay column",
+   "source": "make",
+   "function": "Column behind the balance that carries the stay arm.",
+   "label": null,
+   "requirements": [
+    "M03-R06"
+   ],
+   "reason": "Stands on the plate at y 70 to 95, clear of the balance.",
+   "method": "machined bar",
+   "reference": null,
+   "component": "C10",
+   "simplified": null,
+   "mass_g": 242.3,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.228,
+     0.07,
+     0.015
+    ],
+    [
+     1.248,
+     0.095,
+     0.374
+    ]
+   ]
+  },
+  {
+   "id": "P47",
+   "name": "Cradle guide rail MGN9",
+   "source": "buy",
+   "function": "Guides the cradle carriage along x.",
+   "label": null,
+   "requirements": [
+    "M03-R03",
+    "M03-R04"
+   ],
+   "reason": "Side-mounted rail on the bar, 202 mm.",
+   "method": null,
+   "reference": "components/linear_guides/fc_linearslide_mgn9h.step, fc_linearslide_mgn9_rail.step (looked at, not brought in)",
+   "component": "C10",
+   "simplified": "Balls, seals and rail holes not drawn; block as a solid with the rail slot.",
+   "mass_g": null,
+   "material": null,
+   "maker": "HIWIN",
+   "product": "MGN09 rail",
+   "part_number": "MGNR09",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/hiwin/2025/MG Series-2025.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "block length 39.9 mm (MGN09H)"
+   ],
+   "estimated": [
+    "block width 20, height 10 and rail 9 x 6.5 from the library model",
+    "rail length"
+   ],
+   "evidence": [
+    "M03-E04"
+   ],
+   "box_m": [
+    [
+     1.002,
+     0.188,
+     0.3795
+    ],
+    [
+     1.204,
+     0.1945,
+     0.3885
+    ]
+   ]
+  },
+  {
+   "id": "P48",
+   "name": "Cradle block MGN9H",
+   "source": "buy",
+   "function": "Carriage block of the cradle.",
+   "label": null,
+   "requirements": [
+    "M03-R03",
+    "M03-R04"
+   ],
+   "reason": "One block carries the carriage plate.",
+   "method": null,
+   "reference": "components/linear_guides/fc_linearslide_mgn9h.step, fc_linearslide_mgn9_rail.step (looked at, not brought in)",
+   "component": "C11",
+   "simplified": "Balls, seals and rail holes not drawn; block as a solid with the rail slot.",
+   "mass_g": null,
+   "material": null,
+   "maker": "HIWIN",
+   "product": "MGN09H block",
+   "part_number": "MGN09H",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/hiwin/2025/MG Series-2025.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "block length 39.9 mm (MGN09H)"
+   ],
+   "estimated": [
+    "block width 20, height 10 and rail 9 x 6.5 from the library model",
+    "rail length"
+   ],
+   "evidence": [
+    "M03-E04"
+   ],
+   "box_m": [
+    [
+     1.04,
+     0.19,
+     0.374
+    ],
+    [
+     1.08,
+     0.198,
+     0.394
+    ]
+   ]
+  },
+  {
+   "id": "P49",
+   "name": "Carriage plate",
+   "source": "make",
+   "function": "Carries the tilt servo, the drive arm and the carrier moving run.",
+   "label": "Carriage",
+   "requirements": [
+    "M03-R03",
+    "M03-R04"
+   ],
+   "reason": "C11: 40 x 8 x 72 mm plate bolted to the block; its bottom is 26 mm above the rim.",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C11",
+   "simplified": null,
+   "mass_g": 62.2,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.04,
+     0.198,
+     0.37
+    ],
+    [
+     1.08,
+     0.206,
+     0.442
+    ]
+   ]
+  },
+  {
+   "id": "P50",
+   "name": "Tilt servo XM430",
+   "source": "buy",
+   "function": "Tilts the vial 110 degrees about the axis through the vial base.",
+   "label": "Tilt servo",
+   "requirements": [
+    "M03-R03",
+    "M03-R04"
+   ],
+   "reason": "C12: 4.1 N m stall against about 0.25 N m needed.",
+   "method": null,
+   "reference": null,
+   "component": "C12",
+   "simplified": "No screws, no horn holes.",
+   "mass_g": 82,
+   "material": null,
+   "maker": "ROBOTIS",
+   "product": "DYNAMIXEL XM430-W350-T",
+   "part_number": "XM430-W350-T",
+   "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "28.5 x 46.5 x 34 mm",
+    "82 g",
+    "stall torque 4.1 N m at 12 V",
+    "46 rpm"
+   ],
+   "estimated": [
+    "horn axis 14 mm from the body bottom",
+    "mounting holes"
+   ],
+   "evidence": [
+    "M03-E01"
+   ],
+   "box_m": [
+    [
+     1.04575,
+     0.206,
+     0.391
+    ],
+    [
+     1.07425,
+     0.24,
+     0.4375
+    ]
+   ]
+  },
+  {
+   "id": "P51",
+   "name": "Tilt servo connector",
+   "source": "buy",
+   "function": "TTL connector of the tilt servo.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Port for the 12 V + TTL cable.",
+   "method": null,
+   "reference": null,
+   "component": "C12",
+   "simplified": "Block, not a JST.",
+   "mass_g": null,
+   "material": null,
+   "maker": "ROBOTIS",
+   "product": "DYNAMIXEL XM430-W350-T",
+   "part_number": "XM430-W350-T",
+   "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "28.5 x 46.5 x 34 mm",
+    "82 g",
+    "stall torque 4.1 N m at 12 V",
+    "46 rpm"
+   ],
+   "estimated": [
+    "horn axis 14 mm from the body bottom",
+    "mounting holes"
+   ],
+   "evidence": [
+    "M03-E01"
+   ],
+   "box_m": [
+    [
+     1.054,
+     0.214,
+     0.4375
+    ],
+    [
+     1.062,
+     0.222,
+     0.441
+    ]
+   ]
+  },
+  {
+   "id": "P52",
+   "name": "Cradle frame",
+   "source": "make",
+   "function": "Tilting holder of the vial: hub on the servo horn, back plate, floor, cheek and base ring with lead-in.",
+   "label": "Cradle",
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "C11: ring inner 34 mm leaves the 28 mm vial 3 mm per side, lead-in to 38; back plate 3 mm from the vial; frame turns about the vial base.",
+   "method": "machined aluminium",
+   "reference": null,
+   "component": "C11",
+   "simplified": "Silicone V-pad on the back plate not drawn; V is flat.",
+   "mass_g": 126.0,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.036,
+     0.24,
+     0.397
+    ],
+    [
+     1.084,
+     0.308,
+     0.47
+    ]
+   ]
+  },
+  {
+   "id": "P53",
+   "name": "Vial clamp jaw",
+   "source": "make",
+   "function": "Front jaw (+y side) with silicone pad, two guide rods and an arm with the upper rack: moves 4.3 mm toward the vial and back.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Rack and pinion instead of crank pins in slots: the jaw travel is linear in the turn of the servo (travel = 6.829 mm x angle), so the linkage cannot jam or interpenetrate however the steps are timed; it closes 4.3 mm = 4 mm to touch + 0.3 mm of squeeze taken up by the pad and the springs.",
+   "method": "machined aluminium with silicone pad",
+   "reference": null,
+   "component": "C11",
+   "simplified": "Silicone pad and V faces not drawn: flat pad; rack teeth not drawn (smooth bar touching the pinion).",
+   "mass_g": 19.7,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.013,
+     0.262,
+     0.425
+    ],
+    [
+     1.074,
+     0.323,
+     0.462
+    ]
+   ]
+  },
+  {
+   "id": "P54",
+   "name": "Clamp spring 1",
+   "source": "make",
+   "function": "Preload spring of the clamp jaw: keeps the vial held if the clamp servo loses power.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Same place as before; the servo now holds the jaw open against the springs.",
+   "method": "wire spring",
+   "reference": null,
+   "component": "C11",
+   "simplified": "Drawn as a plain tube, not a coil.",
+   "mass_g": 0.7,
+   "material": "spring steel",
+   "model": "designed",
+   "box_m": [
+    [
+     1.048,
+     0.292,
+     0.439
+    ],
+    [
+     1.056,
+     0.304,
+     0.447
+    ]
+   ]
+  },
+  {
+   "id": "P55",
+   "name": "Clamp spring 2",
+   "source": "make",
+   "function": "Preload spring of the clamp jaw (second).",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Same place as before.",
+   "method": "wire spring",
+   "reference": null,
+   "component": "C11",
+   "simplified": "Drawn as a plain tube, not a coil.",
+   "mass_g": 0.7,
+   "material": "spring steel",
+   "model": "designed",
+   "box_m": [
+    [
+     1.064,
+     0.292,
+     0.439
+    ],
+    [
+     1.072,
+     0.304,
+     0.447
+    ]
+   ]
+  },
+  {
+   "id": "P56",
+   "name": "Vibration motor N20",
+   "source": "buy",
+   "function": "Eccentric motor that gives the short taps; fixed under the cradle floor against the vial base.",
+   "label": "Vibrator",
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "C13: the N20 candidate is replaced by the 8 mm eccentric motor Precision Microdrives 308-102 (sizes from its datasheet); driven with PWM at 3.7 V (below its rated 4.5 V, so a lower speed than 19 000 rpm).",
+   "method": null,
+   "reference": "components/motors_other/sfe_8449.step (looked at: a flat coin vibrator, not used)",
+   "component": "C13",
+   "simplified": "Eccentric weight drawn as a small block; no leads.",
+   "mass_g": 3,
+   "material": null,
+   "maker": "Precision Microdrives",
+   "product": "308-102 8 mm vibration motor, 15 mm type",
+   "part_number": "308-102",
+   "url": "https://precisionmicrodrives.com/cdn/catalog_product/826d8a66-dc5c-493a-8740-b0e05c5115ff/308-102-datasheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "body diameter 8 mm",
+    "body length 14.5 mm",
+    "eccentric weight radius 3.5 mm and length 2.3 mm",
+    "mass 3 g",
+    "rated 4.5 V, 19 000 rpm"
+   ],
+   "estimated": [
+    "shaft length",
+    "amplitude about 0.3 mm and frequency about 150 Hz at 3.7 V (description estimate)",
+    "place under the floor"
+   ],
+   "evidence": [
+    "M03-E05"
+   ],
+   "box_m": [
+    [
+     1.056,
+     0.258,
+     0.391
+    ],
+    [
+     1.064,
+     0.279,
+     0.399
+    ]
+   ]
+  },
+  {
+   "id": "P57",
+   "name": "Clamp servo bracket",
+   "source": "make",
+   "function": "Floor extension of the cradle and a spacer that carry the clamp servo at the -x side.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "PB02: the servo stands on the floor extension with its horn on the crank axis, out of the rooms of the gripper at S12.",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C11",
+   "simplified": null,
+   "mass_g": 23.6,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.98,
+     0.252,
+     0.399
+    ],
+    [
+     1.036,
+     0.288,
+     0.416
+    ]
+   ]
+  },
+  {
+   "id": "P58",
+   "name": "Clamp servo XM430",
+   "source": "buy",
+   "function": "Drives the clamp jaw through a crank: closes it on the vial and opens it again.",
+   "label": "Clamp servo",
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "PB06: second XM430 on the same 12 V TTL bus as the tilt servo (daisy chain); 4.1 N m stall against a clamp force of about 11 N needed (current limited).",
+   "method": null,
+   "reference": null,
+   "component": "C11",
+   "simplified": "No screws, no horn holes.",
+   "mass_g": 82,
+   "material": null,
+   "maker": "ROBOTIS",
+   "product": "DYNAMIXEL XM430-W350-T",
+   "part_number": "XM430-W350-T",
+   "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "28.5 x 46.5 x 34 mm",
+    "82 g",
+    "stall torque 4.1 N m at 12 V",
+    "46 rpm"
+   ],
+   "estimated": [
+    "horn axis 14 mm from the body bottom",
+    "mounting holes"
+   ],
+   "evidence": [
+    "M03-E01"
+   ],
+   "box_m": [
+    [
+     0.979,
+     0.25575,
+     0.416
+    ],
+    [
+     1.013,
+     0.28425,
+     0.4625
+    ]
+   ]
+  },
+  {
+   "id": "P59",
+   "name": "Clamp servo connector",
+   "source": "buy",
+   "function": "TTL connector of the clamp servo.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Port of the daisy chain cable.",
+   "method": null,
+   "reference": null,
+   "component": "C11",
+   "simplified": "Block, not a JST.",
+   "mass_g": null,
+   "material": null,
+   "maker": "ROBOTIS",
+   "product": "DYNAMIXEL XM430-W350-T",
+   "part_number": "XM430-W350-T",
+   "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "28.5 x 46.5 x 34 mm",
+    "82 g",
+    "stall torque 4.1 N m at 12 V",
+    "46 rpm"
+   ],
+   "estimated": [
+    "horn axis 14 mm from the body bottom",
+    "mounting holes"
+   ],
+   "evidence": [
+    "M03-E01"
+   ],
+   "box_m": [
+    [
+     0.982,
+     0.265,
+     0.412
+    ],
+    [
+     0.99,
+     0.273,
+     0.416
+    ]
+   ]
+  },
+  {
+   "id": "P60",
+   "name": "Tilt servo connector 2",
+   "source": "buy",
+   "function": "Second TTL port of the tilt servo: the daisy chain to the clamp servo starts here.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "The XM430 has two TTL ports.",
+   "method": null,
+   "reference": null,
+   "component": "C12",
+   "simplified": "Block, not a JST.",
+   "mass_g": null,
+   "material": null,
+   "maker": "ROBOTIS",
+   "product": "DYNAMIXEL XM430-W350-T",
+   "part_number": "XM430-W350-T",
+   "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "28.5 x 46.5 x 34 mm",
+    "82 g",
+    "stall torque 4.1 N m at 12 V",
+    "46 rpm"
+   ],
+   "estimated": [
+    "horn axis 14 mm from the body bottom",
+    "mounting holes"
+   ],
+   "evidence": [
+    "M03-E01"
+   ],
+   "box_m": [
+    [
+     1.04175,
+     0.226,
+     0.393
+    ],
+    [
+     1.04575,
+     0.234,
+     0.399
+    ]
+   ]
+  },
+  {
+   "id": "P61",
+   "name": "Clamp crank",
+   "source": "make",
+   "function": "Pinion on the clamp servo between the two racks: a turn of 36.08 degrees moves each jaw 4.3 mm.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Pitch radius 6.829 mm, so the jaw travel is linear in the angle; closed position +36.08 degrees.",
+   "method": "machined steel",
+   "reference": null,
+   "component": "C11",
+   "simplified": "Smooth cylinder, gear teeth not drawn.",
+   "mass_g": 5.5,
+   "material": "steel",
+   "model": "designed",
+   "box_m": [
+    [
+     1.013,
+     0.26317,
+     0.42317
+    ],
+    [
+     1.019,
+     0.27683,
+     0.43683
+    ]
+   ]
+  },
+  {
+   "id": "P62",
+   "name": "Vial back jaw",
+   "source": "make",
+   "function": "Back jaw (-y side): pad in a window of the back plate, arm in a channel of the plate with the lower rack: moves 4.3 mm toward the vial and back, equal and opposite to the front jaw.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Lower rack of the same pinion, so both jaws centre the vial on the seat; closes 4.3 mm = 4 mm to touch + 0.3 mm of squeeze.",
+   "method": "machined aluminium with silicone pad",
+   "reference": null,
+   "component": "C11",
+   "simplified": "Silicone pad and V faces not drawn: flat pad; rack teeth not drawn.",
+   "mass_g": 21.9,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.013,
+     0.247,
+     0.417
+    ],
+    [
+     1.074,
+     0.278,
+     0.462
+    ]
+   ]
+  },
+  {
+   "id": "P63",
+   "name": "Slide motor bracket",
+   "source": "make",
+   "function": "Holds the slide actuator on the post.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Plate on the post top.",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C14",
+   "simplified": null,
+   "mass_g": 27.4,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.016,
+     0.1,
+     0.374
+    ],
+    [
+     1.02,
+     0.147,
+     0.428
+    ]
+   ]
+  },
+  {
+   "id": "P64",
+   "name": "Slide stepper STP-LE17",
+   "source": "buy",
+   "function": "Drives the cradle slide of 123 mm.",
+   "label": "Slide stepper",
+   "requirements": [
+    "M03-R03",
+    "M03-R04"
+   ],
+   "reason": "C14: same actuator as the panel; behind the rail, outside the chamber.",
+   "method": null,
+   "reference": "components/stepper_motors/fc_nema_17_with_connector.step (looked at, not brought in)",
+   "component": "C14",
+   "simplified": "Body as a box; flange, boss and wires not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "AutomationDirect (SureStep)",
+   "product": "STP-LE17-2A09ANN stepper linear actuator, NEMA 17, external nut",
+   "part_number": "STP-LE17-2A09ANN",
+   "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "NEMA 17 frame",
+    "2 A",
+    "holding torque 40 oz-in",
+    "lead 0.25 in/rev",
+    "screw 0.25 in"
+   ],
+   "estimated": [
+    "body 42 x 42 x 47 mm",
+    "screw length drawn 150 to 185 mm",
+    "mass"
+   ],
+   "evidence": [
+    "M03-E03"
+   ],
+   "box_m": [
+    [
+     1.02,
+     0.105,
+     0.383
+    ],
+    [
+     1.067,
+     0.147,
+     0.425
+    ]
+   ]
+  },
+  {
+   "id": "P65",
+   "name": "Slide stepper connector",
+   "source": "buy",
+   "function": "6-pin connector of the slide actuator.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Port of the actuator.",
+   "method": null,
+   "reference": "components/stepper_motors/fc_nema_17_with_connector.step (looked at, not brought in)",
+   "component": "C14",
+   "simplified": "Body as a box; flange, boss and wires not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "AutomationDirect (SureStep)",
+   "product": "STP-LE17-2A09ANN stepper linear actuator, NEMA 17, external nut",
+   "part_number": "STP-LE17-2A09ANN",
+   "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "NEMA 17 frame",
+    "2 A",
+    "holding torque 40 oz-in",
+    "lead 0.25 in/rev",
+    "screw 0.25 in"
+   ],
+   "estimated": [
+    "body 42 x 42 x 47 mm",
+    "screw length drawn 150 to 185 mm",
+    "mass"
+   ],
+   "evidence": [
+    "M03-E03"
+   ],
+   "box_m": [
+    [
+     1.04,
+     0.102,
+     0.401
+    ],
+    [
+     1.046,
+     0.105,
+     0.407
+    ]
+   ]
+  },
+  {
+   "id": "P66",
+   "name": "Slide lead screw",
+   "source": "buy",
+   "function": "Lead screw of the slide actuator.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "0.25 in lead screw 148 mm long.",
+   "method": null,
+   "reference": "components/stepper_motors/fc_nema_17_with_connector.step (looked at, not brought in)",
+   "component": "C14",
+   "simplified": "Body as a box; flange, boss and wires not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "AutomationDirect (SureStep)",
+   "product": "STP-LE17-2A09ANN stepper linear actuator, NEMA 17, external nut",
+   "part_number": "STP-LE17-2A09ANN",
+   "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "NEMA 17 frame",
+    "2 A",
+    "holding torque 40 oz-in",
+    "lead 0.25 in/rev",
+    "screw 0.25 in"
+   ],
+   "estimated": [
+    "body 42 x 42 x 47 mm",
+    "screw length drawn 150 to 185 mm",
+    "mass"
+   ],
+   "evidence": [
+    "M03-E03"
+   ],
+   "box_m": [
+    [
+     1.067,
+     0.12283,
+     0.40083
+    ],
+    [
+     1.215,
+     0.12918,
+     0.40718
+    ]
+   ]
+  },
+  {
+   "id": "P67",
+   "name": "Slide nut",
+   "source": "buy",
+   "function": "Flange nut that moves the carriage.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Included with the actuator.",
+   "method": null,
+   "reference": "components/stepper_motors/fc_nema_17_with_connector.step (looked at, not brought in)",
+   "component": "C14",
+   "simplified": "Body as a box; flange, boss and wires not drawn.",
+   "mass_g": null,
+   "material": null,
+   "maker": "AutomationDirect (SureStep)",
+   "product": "STP-LE17-2A09ANN stepper linear actuator, NEMA 17, external nut",
+   "part_number": "STP-LE17-2A09ANN",
+   "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "NEMA 17 frame",
+    "2 A",
+    "holding torque 40 oz-in",
+    "lead 0.25 in/rev",
+    "screw 0.25 in"
+   ],
+   "estimated": [
+    "body 42 x 42 x 47 mm",
+    "screw length drawn 150 to 185 mm",
+    "mass"
+   ],
+   "evidence": [
+    "M03-E03"
+   ],
+   "box_m": [
+    [
+     1.068,
+     0.12,
+     0.398
+    ],
+    [
+     1.08,
+     0.132,
+     0.41
+    ]
+   ]
+  },
+  {
+   "id": "P68",
+   "name": "Drive arm",
+   "source": "make",
+   "function": "Joins the slide nut to the carriage plate above the rail bar.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Passes 10 mm over the bar.",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C14",
+   "simplified": null,
+   "mass_g": 12.8,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.068,
+     0.132,
+     0.404
+    ],
+    [
+     1.08,
+     0.198,
+     0.41
+    ]
+   ]
+  },
+  {
+   "id": "P69",
+   "name": "Carrier support bracket",
+   "source": "make",
+   "function": "Carries the left end of the cable carrier shelf.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Stands on the rail bar.",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C14",
+   "simplified": null,
+   "mass_g": 7.8,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.006,
+     0.15,
+     0.394
+    ],
+    [
+     1.01,
+     0.186,
+     0.414
+    ]
+   ]
+  },
+  {
+   "id": "P70",
+   "name": "Carrier support lug",
+   "source": "make",
+   "function": "Carries the right end of the cable carrier shelf.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Stands on the stay arm.",
+   "method": "machined plate",
+   "reference": null,
+   "component": "C14",
+   "simplified": null,
+   "mass_g": 38.9,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     1.228,
+     0.15,
+     0.394
+    ],
+    [
+     1.248,
+     0.186,
+     0.414
+    ]
+   ]
+  },
+  {
+   "id": "P71",
+   "name": "Carrier fixed run",
+   "source": "make",
+   "function": "Fixed run of the cable carrier (shelf with one wall).",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Cables of the tilt servo and the vibrator lie in it.",
+   "method": "extruded plastic",
+   "reference": null,
+   "component": "C11",
+   "simplified": "Drag-chain links and the bend are drawn as plain runs.",
+   "mass_g": 5.3,
+   "material": "PA",
+   "model": "designed",
+   "box_m": [
+    [
+     1.006,
+     0.16,
+     0.414
+    ],
+    [
+     1.228,
+     0.186,
+     0.426
+    ]
+   ]
+  },
+  {
+   "id": "P72",
+   "name": "Carrier moving run",
+   "source": "make",
+   "function": "Moving run of the cable carrier, fixed to the carriage plate.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Follows the carriage.",
+   "method": "extruded plastic",
+   "reference": null,
+   "component": "C11",
+   "simplified": "Drag-chain links and the bend are drawn as plain runs.",
+   "mass_g": 1.3,
+   "material": "PA",
+   "model": "designed",
+   "box_m": [
+    [
+     1.05,
+     0.162,
+     0.44
+    ],
+    [
+     1.094,
+     0.198,
+     0.452
+    ]
+   ]
+  },
+  {
+   "id": "P73",
+   "name": "Post cable clips",
+   "source": "make",
+   "function": "Three straps that hold the cables on the post face.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Cables run down the post to the plate.",
+   "method": "bent sheet",
+   "reference": null,
+   "component": "C09",
+   "simplified": null,
+   "mass_g": 5.3,
+   "material": "steel",
+   "model": "designed",
+   "box_m": [
+    [
+     0.98,
+     0.095,
+     0.06
+    ],
+    [
+     1.03,
+     0.1,
+     0.306
+    ]
+   ]
+  },
+  {
+   "id": "P74",
+   "name": "Cable lid servo",
+   "source": "make",
+   "function": "Cable from Lid servo connector to its connector on the front edge.",
+   "label": null,
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Laid on the post, in the carrier and in the duct; W06/W07.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 1.8,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.1135,
+     0.3935,
+     0.017
+    ],
+    [
+     1.1325,
+     0.688,
+     0.0545
+    ]
+   ]
+  },
+  {
+   "id": "P75",
+   "name": "Cable balance DC",
+   "source": "make",
+   "function": "Cable from Balance DC jack to its connector on the front edge.",
+   "label": null,
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Laid on the post, in the carrier and in the duct; W06/W07.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 4.8,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.1585,
+     0.0605,
+     0.017
+    ],
+    [
+     1.3575,
+     0.688,
+     0.0515
+    ]
+   ]
+  },
+  {
+   "id": "P76",
+   "name": "Cable balance data",
+   "source": "make",
+   "function": "Cable from Balance data port to its connector on the front edge.",
+   "label": null,
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Laid on the post, in the carrier and in the duct; W06/W07.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 4.7,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.2035,
+     0.0565,
+     0.017
+    ],
+    [
+     1.3625,
+     0.688,
+     0.0515
+    ]
+   ]
+  },
+  {
+   "id": "P77",
+   "name": "Cable slide stepper",
+   "source": "make",
+   "function": "Cable from Slide stepper connector to its connector on the front edge.",
+   "label": null,
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Laid on the post, in the carrier and in the duct; W06/W07.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 7.8,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.0265,
+     0.0525,
+     0.017
+    ],
+    [
+     1.3675,
+     0.688,
+     0.4055
+    ]
+   ]
+  },
+  {
+   "id": "P78",
+   "name": "Cable tilt servo moving",
+   "source": "make",
+   "function": "Cable from Tilt servo connector to its connector on the front edge.",
+   "label": null,
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Laid on the post, in the carrier and in the duct; W06/W07.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 0.6,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.0565,
+     0.1705,
+     0.419
+    ],
+    [
+     1.0995,
+     0.2195,
+     0.446
+    ]
+   ]
+  },
+  {
+   "id": "P79",
+   "name": "Cable tilt servo fixed",
+   "source": "make",
+   "function": "Cable from Tilt servo connector to its connector on the front edge.",
+   "label": null,
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Laid on the post, in the carrier and in the duct; W06/W07.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 8.7,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     0.997,
+     0.0485,
+     0.017
+    ],
+    [
+     1.3725,
+     0.688,
+     0.419
+    ]
+   ]
+  },
+  {
+   "id": "P80",
+   "name": "Cable vibrator cradle",
+   "source": "make",
+   "function": "Cable from Vibration motor N20 to its connector on the front edge.",
+   "label": null,
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Laid on the post, in the carrier and in the duct; W06/W07.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 0.1,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.05875,
+     0.24275,
+     0.39175
+    ],
+    [
+     1.07575,
+     0.25818,
+     0.39624
+    ]
+   ]
+  },
+  {
+   "id": "P81",
+   "name": "Cable vibrator moving",
+   "source": "make",
+   "function": "Cable from Vibration motor N20 to its connector on the front edge.",
+   "label": null,
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Laid on the post, in the carrier and in the duct; W06/W07.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 0.6,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.07575,
+     0.17675,
+     0.39175
+    ],
+    [
+     1.09925,
+     0.244,
+     0.44575
+    ]
+   ]
+  },
+  {
+   "id": "P82",
+   "name": "Cable vibrator fixed",
+   "source": "make",
+   "function": "Cable from Vibration motor N20 to its connector on the front edge.",
+   "label": null,
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Laid on the post, in the carrier and in the duct; W06/W07.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 6.0,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     0.99225,
+     0.04475,
+     0.01725
+    ],
+    [
+     1.37725,
+     0.688,
+     0.41875
+    ]
+   ]
+  },
+  {
+   "id": "P83",
+   "name": "Cable panel stepper",
+   "source": "make",
+   "function": "Cable from Panel stepper connector to its connector on the front edge.",
+   "label": null,
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "Laid on the post, in the carrier and in the duct; W06/W07.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 5.3,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.3795,
+     0.1325,
+     0.017
+    ],
+    [
+     1.4665,
+     0.6885,
+     0.3765
+    ]
+   ]
+  },
+  {
+   "id": "P84",
+   "name": "Cable clamp servo cradle",
+   "source": "make",
+   "function": "Cable from the clamp servo along the cradle cheek and floor to the hub region (follows the tilt).",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Daisy chain of the TTL bus.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C11",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 0.5,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     0.9845,
+     0.244,
+     0.3945
+    ],
+    [
+     1.036,
+     0.2705,
+     0.412
+    ]
+   ]
+  },
+  {
+   "id": "P85",
+   "name": "Cable clamp servo link",
+   "source": "make",
+   "function": "Cable from the hub region to the second TTL port of the tilt servo.",
+   "label": null,
+   "requirements": [
+    "M03-R03"
+   ],
+   "reason": "Short fixed stretch on the carriage.",
+   "method": "bought cable cut to length",
+   "reference": null,
+   "component": "C12",
+   "simplified": "Drawn as one round bar; no connector shells.",
+   "mass_g": 0.1,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     1.033,
+     0.2285,
+     0.3945
+    ],
+    [
+     1.04175,
+     0.244,
+     0.3975
+    ]
+   ]
+  },
+  {
+   "id": "P86",
+   "name": "Bench cable bundle W17",
+   "source": "make",
+   "function": "Bundle of the M05 bench cables lying in the trough and leaving over the left edge of the plate (pass-through, drawn for the route).",
+   "label": null,
+   "requirements": [
+    "M03-R07"
+   ],
+   "reason": "W17: shown as one 10 mm bar; the cables belong to M05.",
+   "method": "bought cables",
+   "reference": null,
+   "component": "C01",
+   "simplified": "Thirteen cables drawn as one bar.",
+   "mass_g": 7.5,
+   "material": "PUR cable",
+   "model": "designed",
+   "box_m": [
+    [
+     0.97,
+     0.7075,
+     0.017
+    ],
+    [
+     1.07,
+     0.7175,
+     0.027
+    ]
+   ]
+  },
+  {
+   "id": "P87",
+   "name": "Lid cable clips",
+   "source": "make",
+   "function": "Three straps that hold the lid-servo cable on the plate.",
+   "label": null,
+   "requirements": [
+    "M03-R05"
+   ],
+   "reason": "The cable runs 300 mm over the plate.",
+   "method": "bent sheet",
+   "reference": null,
+   "component": "C18",
+   "simplified": null,
+   "mass_g": 0.9,
+   "material": "steel",
+   "model": "designed",
+   "box_m": [
+    [
+     1.1275,
+     0.43,
+     0.015
+    ],
+    [
+     1.1345,
+     0.644,
+     0.022
+    ]
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "id": "M03-E01",
+   "kind": "catalogue",
+   "title": "ROBOTIS e-Manual: DYNAMIXEL XM430-W350",
+   "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+   "read": "page",
+   "checked": "2026-11-27",
+   "note": "28.5 x 46.5 x 34 mm, 82 g, stall torque 4.1 N m at 12 V (2.3 A), no-load 46 rpm, 10 to 14.8 V; mounting holes and horn position not read (estimated)"
+  },
+  {
+   "id": "M03-E02",
+   "kind": "catalogue",
+   "title": "ROBOTIS e-Manual: DYNAMIXEL XL330-M288",
+   "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+   "read": "page",
+   "checked": "2026-11-27",
+   "note": "20 x 34 x 26 mm, 18 g, stall torque 0.52 N m at 5 V (1.47 A), no-load 103 rpm, 3.7 to 6 V; mounting holes and horn position not read (estimated)"
+  },
+  {
+   "id": "M03-E03",
+   "kind": "catalogue",
+   "title": "AutomationDirect SureStep STP-LE17-2A09ANN cut sheet",
+   "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+   "read": "full text",
+   "checked": "2026-11-27",
+   "note": "NEMA 17 external-nut stepper linear actuator, double stack, 2 A, holding torque 40 oz-in, 0.25 in/rev lead, 0.25 in screw, 6-pin connector; body length and weight are on the drawing, not read (estimated)"
+  },
+  {
+   "id": "M03-E04",
+   "kind": "catalogue",
+   "title": "HIWIN MG series miniature linear guideway catalogue (MGN09H)",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/hiwin/2025/MG Series-2025.pdf",
+   "read": "abstract",
+   "checked": "2026-11-27",
+   "note": "block length 39.9 mm for MGN09H (search result of the catalogue); block width 20 / height 10 and rail 9 x 6.5 taken from the library model fc_linearslide_mgn9h, not from the page"
+  },
+  {
+   "id": "M03-E05",
+   "kind": "catalogue",
+   "title": "Precision Microdrives 308-102 datasheet: 8 mm vibration motor, 15 mm type",
+   "url": "https://precisionmicrodrives.com/cdn/catalog_product/826d8a66-dc5c-493a-8740-b0e05c5115ff/308-102-datasheet.pdf",
+   "read": "full text",
+   "checked": "2026-11-27",
+   "note": "body 8 mm x 14.5 mm, eccentric weight radius 3.5 mm and length 2.3 mm, 3 g, rated 4.5 V (max 5.5 V), 19 000 rpm, 200 mA"
+  },
+  {
+   "id": "M03-E06",
+   "kind": "catalogue",
+   "title": "Same Sky CDM1226 series: M12 female panel connector",
+   "url": "https://www.sameskydevices.com/product/resource/cdm1226.pdf",
+   "read": "full text",
+   "checked": "2026-11-27",
+   "note": "4-pin A-coded M12 female panel jack, M12 x 1.0 screw, M16 x 1.5 rear nut; body length and panel cut-out figure not read (estimated)"
+  },
+  {
+   "id": "M03-E07",
+   "kind": "catalogue",
+   "title": "SMC KQ2H04-00A push-in union for 4 mm tube (Zoro product page)",
+   "url": "https://www.zoro.com/smc-push-fit-union-fitting-push-to-connect-x-push-to-connect-4mm-tube-od-plastic-kq2h04-00a/i/G5000895/",
+   "read": "abstract",
+   "checked": "2026-11-27",
+   "note": "straight union, 4 mm tube OD on both ends (search result of the page); body size not read (estimated)"
+  }
+ ],
+ "routes": [
+  {
+   "id": "W01",
+   "kind": "power",
+   "from": {
+    "part": "P19",
+    "port": "cable port"
+   },
+   "to": {
+    "part": "P22",
+    "port": "J1"
+   },
+   "part": "P74",
+   "path_mm": [
+    [
+     1129.0,
+     395.0,
+     53.0
+    ],
+    [
+     1131.0,
+     395.0,
+     53.0
+    ],
+    [
+     1131.0,
+     395.0,
+     18.5
+    ],
+    [
+     1131.0,
+     686.0,
+     18.5
+    ],
+    [
+     1115.0,
+     686.0,
+     18.5
+    ],
+    [
+     1115.0,
+     686.0,
+     24.0
+    ],
+    [
+     1115.0,
+     688.0,
+     24.0
+    ]
+   ],
+   "diameter_mm": 3,
+   "moving": false,
+   "slack": null,
+   "connection": "W06",
+   "path_m": [
+    [
+     1.129,
+     0.395,
+     0.053
+    ],
+    [
+     1.131,
+     0.395,
+     0.053
+    ],
+    [
+     1.131,
+     0.395,
+     0.0185
+    ],
+    [
+     1.131,
+     0.686,
+     0.0185
+    ],
+    [
+     1.115,
+     0.686,
+     0.0185
+    ],
+    [
+     1.115,
+     0.686,
+     0.024
+    ],
+    [
+     1.115,
+     0.688,
+     0.024
+    ]
+   ]
+  },
+  {
+   "id": "W02",
+   "kind": "power",
+   "from": {
+    "part": "P05",
+    "port": "cable port"
+   },
+   "to": {
+    "part": "P23",
+    "port": "J2"
+   },
+   "part": "P75",
+   "path_mm": [
+    [
+     1320.0,
+     103.0,
+     50.0
+    ],
+    [
+     1320.0,
+     101.5,
+     50.0
+    ],
+    [
+     1320.0,
+     101.5,
+     18.5
+    ],
+    [
+     1320.0,
+     62.0,
+     18.5
+    ],
+    [
+     1356.0,
+     62.0,
+     18.5
+    ],
+    [
+     1356.0,
+     672.0,
+     18.5
+    ],
+    [
+     1160.0,
+     672.0,
+     18.5
+    ],
+    [
+     1160.0,
+     686.0,
+     18.5
+    ],
+    [
+     1160.0,
+     686.0,
+     24.0
+    ],
+    [
+     1160.0,
+     688.0,
+     24.0
+    ]
+   ],
+   "diameter_mm": 3,
+   "moving": false,
+   "slack": null,
+   "connection": "W06",
+   "path_m": [
+    [
+     1.32,
+     0.103,
+     0.05
+    ],
+    [
+     1.32,
+     0.1015,
+     0.05
+    ],
+    [
+     1.32,
+     0.1015,
+     0.0185
+    ],
+    [
+     1.32,
+     0.062,
+     0.0185
+    ],
+    [
+     1.356,
+     0.062,
+     0.0185
+    ],
+    [
+     1.356,
+     0.672,
+     0.0185
+    ],
+    [
+     1.16,
+     0.672,
+     0.0185
+    ],
+    [
+     1.16,
+     0.686,
+     0.0185
+    ],
+    [
+     1.16,
+     0.686,
+     0.024
+    ],
+    [
+     1.16,
+     0.688,
+     0.024
+    ]
+   ]
+  },
+  {
+   "id": "W03",
+   "kind": "signal",
+   "from": {
+    "part": "P06",
+    "port": "cable port"
+   },
+   "to": {
+    "part": "P24",
+    "port": "J3"
+   },
+   "part": "P76",
+   "path_mm": [
+    [
+     1300.0,
+     103.0,
+     50.0
+    ],
+    [
+     1300.0,
+     101.5,
+     50.0
+    ],
+    [
+     1300.0,
+     101.5,
+     18.5
+    ],
+    [
+     1300.0,
+     58.0,
+     18.5
+    ],
+    [
+     1361.0,
+     58.0,
+     18.5
+    ],
+    [
+     1361.0,
+     675.0,
+     18.5
+    ],
+    [
+     1205.0,
+     675.0,
+     18.5
+    ],
+    [
+     1205.0,
+     686.0,
+     18.5
+    ],
+    [
+     1205.0,
+     686.0,
+     24.0
+    ],
+    [
+     1205.0,
+     688.0,
+     24.0
+    ]
+   ],
+   "diameter_mm": 3,
+   "moving": false,
+   "slack": null,
+   "connection": "W07",
+   "path_m": [
+    [
+     1.3,
+     0.103,
+     0.05
+    ],
+    [
+     1.3,
+     0.1015,
+     0.05
+    ],
+    [
+     1.3,
+     0.1015,
+     0.0185
+    ],
+    [
+     1.3,
+     0.058,
+     0.0185
+    ],
+    [
+     1.361,
+     0.058,
+     0.0185
+    ],
+    [
+     1.361,
+     0.675,
+     0.0185
+    ],
+    [
+     1.205,
+     0.675,
+     0.0185
+    ],
+    [
+     1.205,
+     0.686,
+     0.0185
+    ],
+    [
+     1.205,
+     0.686,
+     0.024
+    ],
+    [
+     1.205,
+     0.688,
+     0.024
+    ]
+   ]
+  },
+  {
+   "id": "W04",
+   "kind": "power",
+   "from": {
+    "part": "P65",
+    "port": "cable port"
+   },
+   "to": {
+    "part": "P25",
+    "port": "J4"
+   },
+   "part": "P77",
+   "path_mm": [
+    [
+     1043.0,
+     102.0,
+     404.0
+    ],
+    [
+     1043.0,
+     100.5,
+     404.0
+    ],
+    [
+     1028.0,
+     100.5,
+     404.0
+    ],
+    [
+     1028.0,
+     100.5,
+     375.5
+    ],
+    [
+     1028.0,
+     98.5,
+     375.5
+    ],
+    [
+     1028.0,
+     98.5,
+     18.5
+    ],
+    [
+     1028.0,
+     54.0,
+     18.5
+    ],
+    [
+     1366.0,
+     54.0,
+     18.5
+    ],
+    [
+     1366.0,
+     678.0,
+     18.5
+    ],
+    [
+     1250.0,
+     678.0,
+     18.5
+    ],
+    [
+     1250.0,
+     686.0,
+     18.5
+    ],
+    [
+     1250.0,
+     686.0,
+     24.0
+    ],
+    [
+     1250.0,
+     688.0,
+     24.0
+    ]
+   ],
+   "diameter_mm": 3,
+   "moving": false,
+   "slack": null,
+   "connection": "W06",
+   "path_m": [
+    [
+     1.043,
+     0.102,
+     0.404
+    ],
+    [
+     1.043,
+     0.1005,
+     0.404
+    ],
+    [
+     1.028,
+     0.1005,
+     0.404
+    ],
+    [
+     1.028,
+     0.1005,
+     0.3755
+    ],
+    [
+     1.028,
+     0.0985,
+     0.3755
+    ],
+    [
+     1.028,
+     0.0985,
+     0.0185
+    ],
+    [
+     1.028,
+     0.054,
+     0.0185
+    ],
+    [
+     1.366,
+     0.054,
+     0.0185
+    ],
+    [
+     1.366,
+     0.678,
+     0.0185
+    ],
+    [
+     1.25,
+     0.678,
+     0.0185
+    ],
+    [
+     1.25,
+     0.686,
+     0.0185
+    ],
+    [
+     1.25,
+     0.686,
+     0.024
+    ],
+    [
+     1.25,
+     0.688,
+     0.024
+    ]
+   ]
+  },
+  {
+   "id": "W05",
+   "kind": "power",
+   "from": {
+    "part": "P51",
+    "port": "cable port"
+   },
+   "to": {
+    "part": "P26",
+    "port": "J5"
+   },
+   "parts": [
+    "P78",
+    "P79"
+   ],
+   "path_mm": [
+    [
+     1058.0,
+     218.0,
+     441.0
+    ],
+    [
+     1058.0,
+     218.0,
+     444.5
+    ],
+    [
+     1058.0,
+     172.0,
+     444.5
+    ],
+    [
+     1098.0,
+     172.0,
+     444.5
+    ],
+    [
+     1098.0,
+     172.0,
+     419.0
+    ],
+    [
+     1003.0,
+     172.0,
+     417.5
+    ],
+    [
+     1003.0,
+     172.0,
+     395.5
+    ],
+    [
+     998.5,
+     172.0,
+     395.5
+    ],
+    [
+     998.5,
+     172.0,
+     375.5
+    ],
+    [
+     998.5,
+     98.5,
+     375.5
+    ],
+    [
+     998.5,
+     98.5,
+     18.5
+    ],
+    [
+     998.5,
+     50.0,
+     18.5
+    ],
+    [
+     1371.0,
+     50.0,
+     18.5
+    ],
+    [
+     1371.0,
+     681.0,
+     18.5
+    ],
+    [
+     1295.0,
+     681.0,
+     18.5
+    ],
+    [
+     1295.0,
+     686.0,
+     18.5
+    ],
+    [
+     1295.0,
+     686.0,
+     24.0
+    ],
+    [
+     1295.0,
+     688.0,
+     24.0
+    ]
+   ],
+   "diameter_mm": 3,
+   "moving": true,
+   "slack": "runs in the cable carrier fixed to the carriage plate and to the shelf; stroke 123 mm; the bend radius of the real chain must be at least 5 x the cable diameter",
+   "connection": "W06",
+   "path_m": [
+    [
+     1.058,
+     0.218,
+     0.441
+    ],
+    [
+     1.058,
+     0.218,
+     0.4445
+    ],
+    [
+     1.058,
+     0.172,
+     0.4445
+    ],
+    [
+     1.098,
+     0.172,
+     0.4445
+    ],
+    [
+     1.098,
+     0.172,
+     0.419
+    ],
+    [
+     1.003,
+     0.172,
+     0.4175
+    ],
+    [
+     1.003,
+     0.172,
+     0.3955
+    ],
+    [
+     0.9985,
+     0.172,
+     0.3955
+    ],
+    [
+     0.9985,
+     0.172,
+     0.3755
+    ],
+    [
+     0.9985,
+     0.0985,
+     0.3755
+    ],
+    [
+     0.9985,
+     0.0985,
+     0.0185
+    ],
+    [
+     0.9985,
+     0.05,
+     0.0185
+    ],
+    [
+     1.371,
+     0.05,
+     0.0185
+    ],
+    [
+     1.371,
+     0.681,
+     0.0185
+    ],
+    [
+     1.295,
+     0.681,
+     0.0185
+    ],
+    [
+     1.295,
+     0.686,
+     0.0185
+    ],
+    [
+     1.295,
+     0.686,
+     0.024
+    ],
+    [
+     1.295,
+     0.688,
+     0.024
+    ]
+   ]
+  },
+  {
+   "id": "W06",
+   "kind": "power",
+   "from": {
+    "part": "P56",
+    "port": "cable port"
+   },
+   "to": {
+    "part": "P27",
+    "port": "J6"
+   },
+   "parts": [
+    "P80",
+    "P81",
+    "P82"
+   ],
+   "path_mm": [
+    [
+     1060.0,
+     258.0,
+     395.0
+    ],
+    [
+     1060.0,
+     244.0,
+     393.0
+    ],
+    [
+     1075.75,
+     244.0,
+     393.0
+    ],
+    [
+     1077.0,
+     244.0,
+     393.0
+    ],
+    [
+     1077.0,
+     207.5,
+     393.0
+    ],
+    [
+     1077.0,
+     207.5,
+     444.5
+    ],
+    [
+     1077.0,
+     178.0,
+     444.5
+    ],
+    [
+     1098.0,
+     178.0,
+     444.5
+    ],
+    [
+     1098.0,
+     178.0,
+     419.0
+    ],
+    [
+     1003.0,
+     178.0,
+     417.5
+    ],
+    [
+     1003.0,
+     178.0,
+     395.5
+    ],
+    [
+     998.5,
+     178.0,
+     395.5
+    ],
+    [
+     998.5,
+     178.0,
+     375.5
+    ],
+    [
+     993.5,
+     178.0,
+     375.5
+    ],
+    [
+     993.5,
+     98.5,
+     375.5
+    ],
+    [
+     993.5,
+     98.5,
+     18.5
+    ],
+    [
+     993.5,
+     46.0,
+     18.5
+    ],
+    [
+     1376.0,
+     46.0,
+     18.5
+    ],
+    [
+     1376.0,
+     684.0,
+     18.5
+    ],
+    [
+     1340.0,
+     684.0,
+     18.5
+    ],
+    [
+     1340.0,
+     686.0,
+     18.5
+    ],
+    [
+     1340.0,
+     686.0,
+     24.0
+    ],
+    [
+     1340.0,
+     688.0,
+     24.0
+    ]
+   ],
+   "diameter_mm": 2.5,
+   "moving": true,
+   "slack": "runs in the cable carrier fixed to the carriage plate and to the shelf; stroke 123 mm; the bend radius of the real chain must be at least 5 x the cable diameter",
+   "connection": "W06",
+   "path_m": [
+    [
+     1.06,
+     0.258,
+     0.395
+    ],
+    [
+     1.06,
+     0.244,
+     0.393
+    ],
+    [
+     1.07575,
+     0.244,
+     0.393
+    ],
+    [
+     1.077,
+     0.244,
+     0.393
+    ],
+    [
+     1.077,
+     0.2075,
+     0.393
+    ],
+    [
+     1.077,
+     0.2075,
+     0.4445
+    ],
+    [
+     1.077,
+     0.178,
+     0.4445
+    ],
+    [
+     1.098,
+     0.178,
+     0.4445
+    ],
+    [
+     1.098,
+     0.178,
+     0.419
+    ],
+    [
+     1.003,
+     0.178,
+     0.4175
+    ],
+    [
+     1.003,
+     0.178,
+     0.3955
+    ],
+    [
+     0.9985,
+     0.178,
+     0.3955
+    ],
+    [
+     0.9985,
+     0.178,
+     0.3755
+    ],
+    [
+     0.9935,
+     0.178,
+     0.3755
+    ],
+    [
+     0.9935,
+     0.0985,
+     0.3755
+    ],
+    [
+     0.9935,
+     0.0985,
+     0.0185
+    ],
+    [
+     0.9935,
+     0.046,
+     0.0185
+    ],
+    [
+     1.376,
+     0.046,
+     0.0185
+    ],
+    [
+     1.376,
+     0.684,
+     0.0185
+    ],
+    [
+     1.34,
+     0.684,
+     0.0185
+    ],
+    [
+     1.34,
+     0.686,
+     0.0185
+    ],
+    [
+     1.34,
+     0.686,
+     0.024
+    ],
+    [
+     1.34,
+     0.688,
+     0.024
+    ]
+   ]
+  },
+  {
+   "id": "W07",
+   "kind": "power",
+   "from": {
+    "part": "P42",
+    "port": "cable port"
+   },
+   "to": {
+    "part": "P28",
+    "port": "J7"
+   },
+   "part": "P83",
+   "path_mm": [
+    [
+     1465.0,
+     166.0,
+     375.0
+    ],
+    [
+     1465.0,
+     158.0,
+     375.0
+    ],
+    [
+     1438.0,
+     158.0,
+     375.0
+    ],
+    [
+     1438.0,
+     158.0,
+     18.5
+    ],
+    [
+     1438.0,
+     134.0,
+     18.5
+    ],
+    [
+     1381.0,
+     134.0,
+     18.5
+    ],
+    [
+     1381.0,
+     687.0,
+     18.5
+    ],
+    [
+     1385.0,
+     687.0,
+     18.5
+    ],
+    [
+     1385.0,
+     687.0,
+     24.0
+    ],
+    [
+     1385.0,
+     688.0,
+     24.0
+    ]
+   ],
+   "diameter_mm": 3,
+   "moving": false,
+   "slack": null,
+   "connection": "W06",
+   "path_m": [
+    [
+     1.465,
+     0.166,
+     0.375
+    ],
+    [
+     1.465,
+     0.158,
+     0.375
+    ],
+    [
+     1.438,
+     0.158,
+     0.375
+    ],
+    [
+     1.438,
+     0.158,
+     0.0185
+    ],
+    [
+     1.438,
+     0.134,
+     0.0185
+    ],
+    [
+     1.381,
+     0.134,
+     0.0185
+    ],
+    [
+     1.381,
+     0.687,
+     0.0185
+    ],
+    [
+     1.385,
+     0.687,
+     0.0185
+    ],
+    [
+     1.385,
+     0.687,
+     0.024
+    ],
+    [
+     1.385,
+     0.688,
+     0.024
+    ]
+   ]
+  },
+  {
+   "id": "W08",
+   "kind": "power",
+   "from": {
+    "part": "P59",
+    "port": "TTL port"
+   },
+   "to": {
+    "part": "P60",
+    "port": "TTL port 2"
+   },
+   "parts": [
+    "P84",
+    "P85"
+   ],
+   "path_mm": [
+    [
+     986.0,
+     269.0,
+     412.0
+    ],
+    [
+     986.0,
+     269.0,
+     403.5
+    ],
+    [
+     986.0,
+     250.5,
+     403.5
+    ],
+    [
+     986.0,
+     250.5,
+     396.0
+    ],
+    [
+     1034.5,
+     250.5,
+     396.0
+    ],
+    [
+     1034.5,
+     244.0,
+     396.0
+    ],
+    [
+     1034.5,
+     244.0,
+     396.0
+    ],
+    [
+     1034.5,
+     230.0,
+     396.0
+    ],
+    [
+     1041.75,
+     230.0,
+     396.0
+    ]
+   ],
+   "diameter_mm": 3,
+   "moving": true,
+   "slack": "follows the tilt of the cradle: leave a service loop; the bend radius must be at least 5 x the cable diameter",
+   "connection": "W06",
+   "path_m": [
+    [
+     0.986,
+     0.269,
+     0.412
+    ],
+    [
+     0.986,
+     0.269,
+     0.4035
+    ],
+    [
+     0.986,
+     0.2505,
+     0.4035
+    ],
+    [
+     0.986,
+     0.2505,
+     0.396
+    ],
+    [
+     1.0345,
+     0.2505,
+     0.396
+    ],
+    [
+     1.0345,
+     0.244,
+     0.396
+    ],
+    [
+     1.0345,
+     0.244,
+     0.396
+    ],
+    [
+     1.0345,
+     0.23,
+     0.396
+    ],
+    [
+     1.04175,
+     0.23,
+     0.396
+    ]
+   ]
+  },
+  {
+   "id": "W11",
+   "kind": "power",
+   "from": {
+    "part": "P30",
+    "port": "east end of the trough (x 1070), entry of the M05 cables"
+   },
+   "to": {
+    "module": "M01",
+    "port": "west edge of the plate, cables go on to M01, M02 and M04"
+   },
+   "part": "P86",
+   "path_mm": [
+    [
+     1070.0,
+     712.5,
+     22.0
+    ],
+    [
+     970.0,
+     712.5,
+     22.0
+    ]
+   ],
+   "diameter_mm": 10,
+   "moving": false,
+   "slack": null,
+   "connection": "W17",
+   "path_m": [
+    [
+     1.07,
+     0.7125,
+     0.022
+    ],
+    [
+     0.97,
+     0.7125,
+     0.022
+    ]
+   ]
+  }
+ ],
+ "explain": {
+  "summary": "A vial of powder is clamped in a cradle that slides on a rail over the left wall of an analytical balance, tips about 110 degrees over a boat on a raised pedestal and gives short taps while the balance reading closes the dosing loop. A motorised top panel opens the chamber for the arm; a hinged lid keeps the boats and the used boats in a closed tray.",
+  "steps": [
+   {
+    "n": 1,
+    "text": "The top panel slides 135 mm to the right and opens the aperture over the chamber.",
+    "parts": [
+     "P37",
+     "P38",
+     "P35",
+     "P36",
+     "P41",
+     "P39"
+    ],
+    "motion": "top panel slide",
+    "to": 0.0,
+    "seconds": 4,
+    "operation": "O20",
+    "to_cad": 0
+   },
+   {
+    "n": 2,
+    "text": "The tray lid turns up 90 degrees on the right-hand hinge and frees the four boat pockets.",
+    "parts": [
+     "P15",
+     "P18",
+     "P17"
+    ],
+    "motion": "tray lid",
+    "to": 0.0,
+    "seconds": 3,
+    "operation": "O21",
+    "to_cad": 0
+   },
+   {
+    "n": 3,
+    "text": "The lid turns back down and closes the tray after the arm has taken a boat to the pedestal.",
+    "parts": [
+     "P15",
+     "P18",
+     "P17"
+    ],
+    "motion": "tray lid",
+    "to": -1.570796,
+    "seconds": 3,
+    "operation": "O23",
+    "to_cad": -90
+   },
+   {
+    "n": 4,
+    "text": "The top panel slides back and closes the chamber.",
+    "parts": [
+     "P37",
+     "P38",
+     "P35",
+     "P36",
+     "P41",
+     "P39"
+    ],
+    "motion": "top panel slide",
+    "to": -0.135,
+    "seconds": 4,
+    "operation": "O24",
+    "to_cad": -135
+   },
+   {
+    "n": 5,
+    "text": "The controller waits for the balance to settle.",
+    "parts": [
+     "P07",
+     "P12",
+     "P02"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 3,
+    "operation": "O25"
+   },
+   {
+    "n": 6,
+    "text": "The balance is tared with the empty boat on the pedestal.",
+    "parts": [
+     "P07",
+     "P12",
+     "P02"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 2,
+    "operation": "O25"
+   },
+   {
+    "n": 7,
+    "text": "The top panel opens for the arm to set the powder vial in the cradle; the spring jaw takes the vial.",
+    "parts": [
+     "P37",
+     "P38",
+     "P35",
+     "P36",
+     "P41",
+     "P39",
+     "P53"
+    ],
+    "motion": "top panel slide",
+    "to": 0.0,
+    "seconds": 4,
+    "operation": "O27",
+    "to_cad": 0
+   },
+   {
+    "n": 8,
+    "text": "The clamp servo turns its pinion 36.08 degrees: both jaws close 4.3 mm (4 mm to touch, 0.3 mm of squeeze), centre the vial on the seat and hold it in the 12 mm deep ring for the slide, the tilt and the taps.",
+    "parts": [
+     "P58",
+     "P61",
+     "P53"
+    ],
+    "motion": "vial clamp drive",
+    "to": 0.629715,
+    "seconds": null,
+    "operation": "O27",
+    "to_cad": 36.08
+   },
+   {
+    "n": 9,
+    "text": "The cradle slides 123 mm on the rail over the left wall; the vial mouth comes over the middle of the boat.",
+    "parts": [
+     "P64",
+     "P66",
+     "P67",
+     "P68",
+     "P49",
+     "P48",
+     "P52",
+     "P50"
+    ],
+    "motion": "cradle slide",
+    "to": 0.123,
+    "seconds": 8,
+    "operation": "O28",
+    "to_cad": 123
+   },
+   {
+    "n": 10,
+    "text": "The tilt servo tips the vial 110 degrees: mouth 20 degrees below horizontal, about 54 mm over the boat rim.",
+    "parts": [
+     "P50",
+     "P62",
+     "P57",
+     "P58",
+     "P59",
+     "P61",
+     "P84",
+     "P80",
+     "P52",
+     "P53",
+     "P54",
+     "P55",
+     "P56"
+    ],
+    "motion": "cradle tilt",
+    "to": 1.919862,
+    "seconds": 7,
+    "operation": "O28",
+    "to_cad": 110
+   },
+   {
+    "n": 11,
+    "text": "The vibrator gives one short pulse; powder falls over the lip of the vial into the boat.",
+    "parts": [
+     "P56",
+     "P52"
+    ],
+    "motion": "vibrator",
+    "to": 0.0,
+    "seconds": 1,
+    "operation": "O29",
+    "wave": {
+     "amplitude": 0.3,
+     "frequency_hz": 150,
+     "seconds": 1
+    },
+    "to_cad": 0.0
+   },
+   {
+    "n": 12,
+    "text": "The controller waits for the balance to settle.",
+    "parts": [
+     "P07",
+     "P12",
+     "P02"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 3,
+    "operation": "O30"
+   },
+   {
+    "n": 13,
+    "text": "The balance is read and compared with the target window; the loop repeats O29 and O30 until the mass is inside it.",
+    "parts": [
+     "P07",
+     "P12",
+     "P02"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 1,
+    "operation": "O30"
+   },
+   {
+    "n": 14,
+    "text": "The tilt servo turns the vial upright again.",
+    "parts": [
+     "P50",
+     "P62",
+     "P57",
+     "P58",
+     "P59",
+     "P61",
+     "P84",
+     "P80",
+     "P52",
+     "P53",
+     "P54",
+     "P55",
+     "P56"
+    ],
+    "motion": "cradle tilt",
+    "to": 0.0,
+    "seconds": 7,
+    "operation": "O31",
+    "to_cad": 0
+   },
+   {
+    "n": 15,
+    "text": "The cradle slides back out over the left wall to its retracted place.",
+    "parts": [
+     "P64",
+     "P66",
+     "P67",
+     "P68",
+     "P49",
+     "P48"
+    ],
+    "motion": "cradle slide",
+    "to": 0.0,
+    "seconds": 8,
+    "operation": "O31",
+    "to_cad": 0
+   },
+   {
+    "n": 16,
+    "text": "The top panel closes the chamber.",
+    "parts": [
+     "P37",
+     "P38",
+     "P35",
+     "P36",
+     "P41",
+     "P39"
+    ],
+    "motion": "top panel slide",
+    "to": -0.135,
+    "seconds": 4,
+    "operation": "O32",
+    "to_cad": -135
+   },
+   {
+    "n": 17,
+    "text": "The controller waits for the balance to settle.",
+    "parts": [
+     "P07",
+     "P12",
+     "P02"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 3,
+    "operation": "O33"
+   },
+   {
+    "n": 18,
+    "text": "The final mass is read and recorded for this vial.",
+    "parts": [
+     "P07",
+     "P12",
+     "P02"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 2,
+    "operation": "O33"
+   },
+   {
+    "n": 19,
+    "text": "The clamp servo turns back to its open position: both jaws release the vial before the arm takes it back.",
+    "parts": [
+     "P58",
+     "P61",
+     "P53"
+    ],
+    "motion": "vial clamp drive",
+    "to": 0.0,
+    "seconds": null,
+    "operation": "O33",
+    "to_cad": 0.0
+   },
+   {
+    "n": 20,
+    "text": "The top panel opens for the arm to take the boat to M02.",
+    "parts": [
+     "P37",
+     "P38",
+     "P35",
+     "P36",
+     "P41",
+     "P39"
+    ],
+    "motion": "top panel slide",
+    "to": 0.0,
+    "seconds": 4,
+    "operation": "O35",
+    "to_cad": 0
+   },
+   {
+    "n": 21,
+    "text": "The top panel closes while the boat is away.",
+    "parts": [
+     "P37",
+     "P38",
+     "P35",
+     "P36",
+     "P41",
+     "P39"
+    ],
+    "motion": "top panel slide",
+    "to": -0.135,
+    "seconds": 4,
+    "operation": "O37",
+    "to_cad": -135
+   },
+   {
+    "n": 22,
+    "text": "The top panel opens for the arm to bring the emptied boat back.",
+    "parts": [
+     "P37",
+     "P38",
+     "P35",
+     "P36",
+     "P41",
+     "P39"
+    ],
+    "motion": "top panel slide",
+    "to": 0.0,
+    "seconds": 4,
+    "operation": "O39",
+    "to_cad": 0
+   },
+   {
+    "n": 23,
+    "text": "The top panel closes over the empty boat.",
+    "parts": [
+     "P37",
+     "P38",
+     "P35",
+     "P36",
+     "P41",
+     "P39"
+    ],
+    "motion": "top panel slide",
+    "to": -0.135,
+    "seconds": 4,
+    "operation": "O41",
+    "to_cad": -135
+   },
+   {
+    "n": 24,
+    "text": "The controller waits for the balance to settle.",
+    "parts": [
+     "P07",
+     "P12",
+     "P02"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 3,
+    "operation": "O42"
+   },
+   {
+    "n": 25,
+    "text": "The balance weighs the emptied boat; a residue of at most 1 mg ends the repeat.",
+    "parts": [
+     "P07",
+     "P12",
+     "P02"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 2,
+    "operation": "O42"
+   },
+   {
+    "n": 26,
+    "text": "The top panel opens for the arm to take the boat to M02 again if the residue is too high.",
+    "parts": [
+     "P37",
+     "P38",
+     "P35",
+     "P36",
+     "P41",
+     "P39"
+    ],
+    "motion": "top panel slide",
+    "to": 0.0,
+    "seconds": 4,
+    "operation": "O43",
+    "to_cad": 0
+   },
+   {
+    "n": 27,
+    "text": "The tray lid opens so the arm can return the used boat to its pocket.",
+    "parts": [
+     "P15",
+     "P18",
+     "P17"
+    ],
+    "motion": "tray lid",
+    "to": 0.0,
+    "seconds": 3,
+    "operation": "O44",
+    "to_cad": 0
+   },
+   {
+    "n": 28,
+    "text": "The tray lid closes: the used boat and its residue stay in the closed tray.",
+    "parts": [
+     "P15",
+     "P18",
+     "P17"
+    ],
+    "motion": "tray lid",
+    "to": -1.570796,
+    "seconds": 3,
+    "operation": "O46",
+    "to_cad": -90
+   },
+   {
+    "n": 29,
+    "text": "The top panel closes.",
+    "parts": [
+     "P37",
+     "P38",
+     "P35",
+     "P36",
+     "P41",
+     "P39"
+    ],
+    "motion": "top panel slide",
+    "to": -0.135,
+    "seconds": 4,
+    "operation": "O47",
+    "to_cad": -135
+   }
+  ],
+  "motions": [
+   {
+    "name": "top panel slide",
+    "type": "prismatic",
+    "parts": [
+     "P37",
+     "P38",
+     "P35",
+     "P36"
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "range": [
+     -0.135,
+     0.0
+    ],
+    "unit": "m",
+    "drive": {
+     "force_n": 80,
+     "speed": 34,
+     "basis": "estimate",
+     "evidence": [
+      "M03-E03"
+     ]
+    },
+    "basis": "estimate",
+    "evidence": [
+     "M03-E03"
+    ],
+    "note": "Drawn open; -135 is closed. Force from the holding torque 0.28 N m, lead 6.35 mm and an efficiency of 0.3; about 5 N is needed. 34 mm/s is the 4 s of the description.",
+    "cad": {
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "point_mm": null,
+     "range": [
+      -135,
+      0
+     ],
+     "unit": "mm"
+    },
+    "point_m": null
+   },
+   {
+    "name": "cradle slide",
+    "type": "prismatic",
+    "parts": [
+     "P62",
+     "P57",
+     "P58",
+     "P59",
+     "P61",
+     "P84",
+     "P85",
+     "P60",
+     "P80",
+     "P49",
+     "P48",
+     "P50",
+     "P51",
+     "P52",
+     "P53",
+     "P54",
+     "P55",
+     "P56",
+     "P67",
+     "P68",
+     "P72",
+     "P78",
+     "P81"
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "range": [
+     0.0,
+     0.123
+    ],
+    "unit": "m",
+    "drive": {
+     "force_n": 80,
+     "speed": 20,
+     "basis": "estimate",
+     "evidence": [
+      "M03-E03"
+     ]
+    },
+    "basis": "estimate",
+    "evidence": [
+     "M03-E03"
+    ],
+    "note": "Drawn retracted; 123 puts the vial mouth at x = 1240 over the boat (description estimate 120).",
+    "cad": {
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "point_mm": null,
+     "range": [
+      0,
+      123
+     ],
+     "unit": "mm"
+    },
+    "point_m": null
+   },
+   {
+    "name": "cradle tilt",
+    "type": "revolute",
+    "parts": [
+     "P62",
+     "P57",
+     "P58",
+     "P59",
+     "P61",
+     "P84",
+     "P80",
+     "P52",
+     "P53",
+     "P54",
+     "P55",
+     "P56"
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "range": [
+     0.0,
+     1.919862
+    ],
+    "unit": "rad",
+    "drive": {
+     "torque_nm": 4.1,
+     "speed": 276,
+     "basis": "source",
+     "evidence": [
+      "M03-E01"
+     ]
+    },
+    "basis": "estimate",
+    "evidence": [
+     "M03-E01"
+    ],
+    "note": "About the axis through the vial base along y; positive tips the mouth toward +x and down. 110 degrees is the description's estimate (open U03: tune per powder).",
+    "cad": {
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "point_mm": [
+      1060,
+      270,
+      405
+     ],
+     "range": [
+      0,
+      110
+     ],
+     "unit": "deg"
+    },
+    "point_m": [
+     1.06,
+     0.27,
+     0.405
+    ]
+   },
+   {
+    "name": "vibrator",
+    "type": "prismatic",
+    "parts": [
+     "P56"
+    ],
+    "drive": null,
+    "basis": "estimate",
+    "evidence": [],
+    "note": "Eccentric motor under the cradle floor (PMD 308-102 size); it shakes the cradle about 0.3 mm at about 150 Hz (description estimate) in pulses of 0.1 to 1 s along x; it stands at 0 after a pulse.",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "range": [
+     -0.0003,
+     0.0003
+    ],
+    "unit": "m",
+    "cad": {
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "point_mm": null,
+     "range": [
+      -0.3,
+      0.3
+     ],
+     "unit": "mm"
+    },
+    "point_m": null
+   },
+   {
+    "name": "tray lid",
+    "type": "revolute",
+    "parts": [
+     "P15",
+     "P18"
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "range": [
+     -1.570796,
+     0.0
+    ],
+    "unit": "rad",
+    "drive": {
+     "torque_nm": 0.52,
+     "speed": 618,
+     "basis": "source",
+     "evidence": [
+      "M03-E02"
+     ]
+    },
+    "basis": "estimate",
+    "evidence": [
+     "M03-E02"
+    ],
+    "note": "Drawn open (standing at the right of the tray); -90 is closed. Hinge on the +x side and 90 degrees so that the open lid stays out of the gripper room.",
+    "cad": {
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "point_mm": [
+      1116,
+      562,
+      56
+     ],
+     "range": [
+      -90,
+      0
+     ],
+     "unit": "deg"
+    },
+    "point_m": [
+     1.116,
+     0.562,
+     0.056
+    ]
+   },
+   {
+    "name": "vial clamp",
+    "type": "prismatic",
+    "parts": [
+     "P53"
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "range": [
+     0.0,
+     0.0043
+    ],
+    "unit": "m",
+    "drive": null,
+    "basis": "estimate",
+    "evidence": [],
+    "note": "Front jaw of the clamp, moved by one pin of the crank: drawn open (4 mm from the vial), 4.3 mm closes it on the vial with 0.3 mm of squeeze; the two preload springs keep it pressed if the servo loses power.",
+    "with": "vial clamp drive",
+    "cad": {
+     "axis": [
+      0,
+      -1,
+      0
+     ],
+     "point_mm": null,
+     "range": [
+      0,
+      4.3
+     ],
+     "unit": "mm"
+    },
+    "point_m": null
+   },
+   {
+    "name": "vial back jaw",
+    "type": "prismatic",
+    "parts": [
+     "P62"
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "range": [
+     0.0,
+     0.0043
+    ],
+    "unit": "m",
+    "with": "vial clamp drive",
+    "drive": null,
+    "basis": "estimate",
+    "evidence": [],
+    "note": "Back jaw: drawn open (4 mm from the vial); the lower rack of the pinion moves it 4.3 mm toward the vial, equal and opposite to the front jaw, so the vial ends centred on the seat.",
+    "cad": {
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "point_mm": null,
+     "range": [
+      0,
+      4.3
+     ],
+     "unit": "mm"
+    },
+    "point_m": null
+   },
+   {
+    "name": "vial clamp drive",
+    "type": "revolute",
+    "parts": [
+     "P61"
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "range": [
+     0.0,
+     0.629715
+    ],
+    "unit": "rad",
+    "drive": {
+     "torque_nm": 4.1,
+     "speed": 276,
+     "basis": "source",
+     "evidence": [
+      "M03-E01"
+     ]
+    },
+    "basis": "estimate",
+    "evidence": [
+     "M03-E01"
+    ],
+    "note": "Pinion of the second XM430 on the floor extension at the -x side of the cradle; drawn open (0), closed position +36.08 degrees (right-handed about +x): the pinion (pitch radius 6.829 mm) between two racks moves both jaws 4.3 mm, equal and opposite. Run with a current limit so the clamp force stays about 30 N.",
+    "cad": {
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "point_mm": [
+      1016,
+      270,
+      430
+     ],
+     "range": [
+      0,
+      36.08
+     ],
+     "unit": "deg"
+    },
+    "point_m": [
+     1.016,
+     0.27,
+     0.43
+    ]
+   }
+  ]
+ },
+ "openings": [
+  {
+   "id": "H01",
+   "what": "powder falls from the tipped vial mouth into the boat",
+   "part": "P12",
+   "from_mm": [
+    1240,
+    270,
+    384
+   ],
+   "to_mm": [
+    1240,
+    270,
+    330
+   ],
+   "diameter_mm": 17.5,
+   "closed_by": [],
+   "from_m": [
+    1.24,
+    0.27,
+    0.384
+   ],
+   "to_m": [
+    1.24,
+    0.27,
+    0.33
+   ],
+   "diameter_m": 0.0175
+  },
+  {
+   "id": "H02",
+   "what": "gripper and boat through the open top of the chamber",
+   "part": "P37",
+   "from_mm": [
+    1240,
+    270,
+    480
+   ],
+   "to_mm": [
+    1240,
+    270,
+    330
+   ],
+   "diameter_mm": 45,
+   "closed_by": [
+    "P37"
+   ],
+   "from_m": [
+    1.24,
+    0.27,
+    0.48
+   ],
+   "to_m": [
+    1.24,
+    0.27,
+    0.33
+   ],
+   "diameter_m": 0.045
+  },
+  {
+   "id": "H03",
+   "what": "gripper fingers and a boat into pocket S10.1 of the tray",
+   "part": "P14",
+   "from_mm": [
+    1020,
+    450,
+    120
+   ],
+   "to_mm": [
+    1020,
+    450,
+    51
+   ],
+   "diameter_mm": 34,
+   "closed_by": [
+    "P15"
+   ],
+   "from_m": [
+    1.02,
+    0.45,
+    0.12
+   ],
+   "to_m": [
+    1.02,
+    0.45,
+    0.051
+   ],
+   "diameter_m": 0.034
+  },
+  {
+   "id": "H04",
+   "what": "the powder vial from above into the cradle ring",
+   "part": "P52",
+   "from_mm": [
+    1060,
+    270,
+    520
+   ],
+   "to_mm": [
+    1060,
+    270,
+    411
+   ],
+   "diameter_mm": 28,
+   "closed_by": [],
+   "from_m": [
+    1.06,
+    0.27,
+    0.52
+   ],
+   "to_m": [
+    1.06,
+    0.27,
+    0.411
+   ],
+   "diameter_m": 0.028
+  }
+ ],
+ "fits": [
+  {
+   "seat": "S10.1",
+   "parts": [
+    "P14"
+   ],
+   "closes": [],
+   "room_mm": 3,
+   "lead_in_mm": 2,
+   "how": "The arm sets the boat down from above into a pocket 56 x 46 mm (3 mm per side, 2 mm lead-in step); the pocket floor carries it. Closing axis of the fingers: x of the space (along the 50 mm length of the boat, pads on its two short ends), because the relief slots drawn at the short ends are 40 mm wide along y; the 20 mm wide pads enter the slots with 10 mm to each side wall and stay 2 mm off the boat end; the lid is open (standing to the right)."
+  },
+  {
+   "seat": "S10.2",
+   "parts": [
+    "P14"
+   ],
+   "closes": [],
+   "room_mm": 3,
+   "lead_in_mm": 2,
+   "how": "The arm sets the boat down from above into a pocket 56 x 46 mm (3 mm per side, 2 mm lead-in step); the pocket floor carries it. Closing axis of the fingers: x of the space (along the 50 mm length of the boat, pads on its two short ends), because the relief slots drawn at the short ends are 40 mm wide along y; the 20 mm wide pads enter the slots with 10 mm to each side wall and stay 2 mm off the boat end; the lid is open (standing to the right)."
+  },
+  {
+   "seat": "S10.3",
+   "parts": [
+    "P14"
+   ],
+   "closes": [],
+   "room_mm": 3,
+   "lead_in_mm": 2,
+   "how": "The arm sets the boat down from above into a pocket 56 x 46 mm (3 mm per side, 2 mm lead-in step); the pocket floor carries it. Closing axis of the fingers: x of the space (along the 50 mm length of the boat, pads on its two short ends), because the relief slots drawn at the short ends are 40 mm wide along y; the 20 mm wide pads enter the slots with 10 mm to each side wall and stay 2 mm off the boat end; the lid is open (standing to the right)."
+  },
+  {
+   "seat": "S10.4",
+   "parts": [
+    "P14"
+   ],
+   "closes": [],
+   "room_mm": 3,
+   "lead_in_mm": 2,
+   "how": "The arm sets the boat down from above into a pocket 56 x 46 mm (3 mm per side, 2 mm lead-in step); the pocket floor carries it. Closing axis of the fingers: x of the space (along the 50 mm length of the boat, pads on its two short ends), because the relief slots drawn at the short ends are 40 mm wide along y; the 20 mm wide pads enter the slots with 10 mm to each side wall and stay 2 mm off the boat end; the lid is open (standing to the right)."
+  },
+  {
+   "seat": "S11",
+   "parts": [
+    "P12",
+    "P11",
+    "P07"
+   ],
+   "closes": [],
+   "room_mm": 3,
+   "lead_in_mm": 2,
+   "how": "The arm sets the boat from above into the 56 x 46 mm pocket of the pedestal head (3 mm per side, 2 mm lead-in step); the pocket floor carries it on the pan; closing axis of the fingers: x of the space (along the 50 mm length of the boat, pads on its two short ends), in the relief slots drawn at the two short ends (40 mm wide along y, so the 20 mm pads keep 10 mm to each side wall); the boat position then depends on the arm (+/-3 mm)."
+  },
+  {
+   "seat": "S12",
+   "parts": [
+    "P52",
+    "P53",
+    "P62",
+    "P54",
+    "P55"
+   ],
+   "closes": [
+    "vial clamp",
+    "vial back jaw"
+   ],
+   "room_mm": 3,
+   "lead_in_mm": 2,
+   "how": "The arm sets the vial from above into the base ring (3 mm per side, lead-in to 38 mm) on the cradle floor; the two jaws (each 4 mm open) then close 4.3 mm together, equal and opposite (0.3 mm of squeeze each), and centre it on the seat within the vial diameter tolerance; the ring is now 12 mm deep (6 before) and holds the base sideways in every tilt, the jaw pads hold it by friction; the jaws are the locating parts."
+  }
+ ],
+ "margins": [
+  {
+   "requirement": "M03-R01",
+   "what": "mass of the pedestal (CFRP tube about 30 g + printed head about 24 g)",
+   "needs": 60,
+   "has": 54,
+   "unit": "g",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P12"
+  },
+  {
+   "requirement": "M03-R01",
+   "what": "boat pocket room per side over the 50 x 40 mm boat",
+   "needs": 2,
+   "has": 3,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [],
+   "part": "P12"
+  },
+  {
+   "requirement": "M03-R01",
+   "what": "load on the pan (pedestal + boat + 1.5 g powder) against the 220 g capacity",
+   "needs": 220,
+   "has": 60,
+   "unit": "g",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "E03"
+   ],
+   "part": "P07"
+  },
+  {
+   "requirement": "M03-R02",
+   "what": "aperture along x with the panel open (chamber wall to panel edge)",
+   "needs": 115,
+   "has": 130,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P37"
+  },
+  {
+   "requirement": "M03-R02",
+   "what": "aperture along y (chamber interior)",
+   "needs": 45,
+   "has": 135.5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P10"
+  },
+  {
+   "requirement": "M03-R02",
+   "what": "gripper body (z = 354) above the rim of the walls (z = 344)",
+   "needs": 10,
+   "has": 10,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P08"
+  },
+  {
+   "requirement": "M03-R02",
+   "what": "gripper body above the balance housing top (z = 340)",
+   "needs": 10,
+   "has": 14,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P03"
+  },
+  {
+   "requirement": "M03-R03",
+   "what": "room per side between the 28 mm vial and the base ring",
+   "needs": 2,
+   "has": 3,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [],
+   "part": "P52"
+  },
+  {
+   "requirement": "M03-R03",
+   "what": "opening of the clamp jaw: gap to the vial on one side",
+   "needs": 2,
+   "has": 4,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P53"
+  },
+  {
+   "requirement": "M03-R03",
+   "what": "clamp stroke (4 mm to touch + 3 mm to push the vial to the back plate + spring)",
+   "needs": 7,
+   "has": 8,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P53"
+  },
+  {
+   "requirement": "M03-R04",
+   "what": "vial mouth height over the boat rim (z 330): at least",
+   "needs": 30,
+   "has": 54,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P52"
+  },
+  {
+   "requirement": "M03-R04",
+   "what": "vial mouth height over the boat rim: at most",
+   "needs": 60,
+   "has": 54,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P52"
+  },
+  {
+   "requirement": "M03-R04",
+   "what": "vial mouth offset from the boat centre in x (1183 + 61 sin 110 = 1240.3)",
+   "needs": 10,
+   "has": 0.3,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P66"
+  },
+  {
+   "requirement": "M03-R04",
+   "what": "cradle path over the left wall: carriage plate bottom above the rim",
+   "needs": 10,
+   "has": 26,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P49"
+  },
+  {
+   "requirement": "M03-R04",
+   "what": "cradle slide stroke: screw length behind the nut at the end of travel (123 + 12 mm nut)",
+   "needs": 135,
+   "has": 147,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P66"
+  },
+  {
+   "requirement": "M03-R04",
+   "what": "lowest point of the tipped vial and cradle above the rim at the slid-in place (z about 371 against 344)",
+   "needs": 10,
+   "has": 27,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P52"
+  },
+  {
+   "requirement": "M03-R05",
+   "what": "pitch of the boat pockets along y",
+   "needs": 75,
+   "has": 75,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [],
+   "part": "P14"
+  },
+  {
+   "requirement": "M03-R05",
+   "what": "open lid (x >= 1107) clear of the gripper body room (x <= 1101.5)",
+   "needs": 2,
+   "has": 5.5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P15"
+  },
+  {
+   "requirement": "M03-R06",
+   "what": "gap between the panel guide bar and the balance housing (bar stands on plate columns)",
+   "needs": 2,
+   "has": 4,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P33"
+  },
+  {
+   "requirement": "M03-R07",
+   "what": "envelope height of the module",
+   "needs": 600,
+   "has": 470,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": null
+  },
+  {
+   "requirement": "M03-R08",
+   "what": "lip of the catch tray above its floor",
+   "needs": 6,
+   "has": 6,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [],
+   "part": "P13"
+  },
+  {
+   "requirement": "M03-N",
+   "what": "tilt torque: vial 22 g + 20 g powder + cradle about 120 g at 80 mm lever = 0.15 N m, with a factor of 2",
+   "needs": 0.3,
+   "has": 4.1,
+   "unit": "N m",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M03-E01"
+   ],
+   "part": "P50"
+  },
+  {
+   "requirement": "M03-N",
+   "what": "tilt speed: 110 deg in 7 s",
+   "needs": 16,
+   "has": 276,
+   "unit": "deg/s",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M03-E01"
+   ],
+   "part": "P50"
+  },
+  {
+   "requirement": "M03-N",
+   "what": "lid torque: lid about 70 g at 65 mm = 0.05 N m, factor 2",
+   "needs": 0.1,
+   "has": 0.52,
+   "unit": "N m",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M03-E02"
+   ],
+   "part": "P17"
+  },
+  {
+   "requirement": "M03-N",
+   "what": "panel thrust: panel and blocks about 0.6 kg, friction and inertia about 5 N",
+   "needs": 5,
+   "has": 80,
+   "unit": "N",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M03-E03"
+   ],
+   "part": "P41"
+  },
+  {
+   "requirement": "M03-N",
+   "what": "panel speed: 135 mm in 4 s with the 6.35 mm lead (5.3 rev/s = 1060 full steps/s)",
+   "needs": 34,
+   "has": 100,
+   "unit": "mm/s",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M03-E03"
+   ],
+   "part": "P41"
+  },
+  {
+   "requirement": "M03-N",
+   "what": "slide speed: 123 mm in 8 s",
+   "needs": 15.4,
+   "has": 20,
+   "unit": "mm/s",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M03-E03"
+   ],
+   "part": "P64"
+  },
+  {
+   "requirement": "M03-R05",
+   "what": "slot width of the boat tray and the pedestal pocket (40 mm) against the 20 mm wide pads: room to each pocket wall",
+   "needs": 5,
+   "has": 10,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P14"
+  },
+  {
+   "requirement": "M03-R05",
+   "what": "pad (inner face 2 mm off the boat end) against the slot: free length between the boat end and the slot end or tray edge",
+   "needs": 6,
+   "has": 10,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P14"
+  },
+  {
+   "requirement": "M03-R03",
+   "what": "clamp force on the vial: friction of two silicone faces (mu 0.5) must hold the 42 g vial against 27 g taps (about 11 N) and the 110 degree tilt (pinion force on each rack = torque / 6.829 mm, current limit about 0.25 N m)",
+   "needs": 11,
+   "has": 37,
+   "unit": "N",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M03-E01"
+   ],
+   "part": "P61"
+  },
+  {
+   "requirement": "M03-R03",
+   "what": "clamp torque available (XM430 stall) against the 0.5 N m used at the crank pin (radius 10 mm, 0.6 efficiency of direction)",
+   "needs": 0.5,
+   "has": 4.1,
+   "unit": "N m",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M03-E01"
+   ],
+   "part": "P58"
+  },
+  {
+   "requirement": "M03-R03",
+   "what": "stroke of each jaw: 4 mm to touch the vial + 0.3 mm of squeeze, so the pads press on it",
+   "needs": 4.3,
+   "has": 4.3,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P61"
+  },
+  {
+   "requirement": "M03-R03",
+   "what": "clamped position of the vial against the seat centre (both jaws equal and opposite; vial diameter tolerance 0.2 mm)",
+   "needs": 1,
+   "has": 0.2,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P62"
+  },
+  {
+   "requirement": "M03-R03",
+   "what": "clamp speed: 36.08 degrees in at most 1 s",
+   "needs": 34,
+   "has": 276,
+   "unit": "deg/s",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M03-E01"
+   ],
+   "part": "P58"
+  },
+  {
+   "requirement": "M03-R07",
+   "what": "free strip beyond the front edge for M05 (nothing of M03 beyond y = 720 mm)",
+   "needs": 15,
+   "has": 15,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P30"
+  },
+  {
+   "requirement": "M03-R07",
+   "what": "section of the bench cable trough along the front edge (width x height)",
+   "needs": 15,
+   "has": 15,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P30"
+  }
+ ],
+ "cautions": [
+  {
+   "id": "K01",
+   "part": "P10",
+   "kind": "access",
+   "condition": "The gripper stands over the boat on the pedestal.",
+   "problem": "The seat file puts the gripper body 24 mm above the boat top (z 354) while the description wants the body 10 mm above a rim at z 360; both cannot hold, so the front wall, the side walls and the panel were kept below z 354: rim 344, panel 346 to 352.",
+   "action": "Confirm with the balance maker that a draft shield 284 mm high with a panel 2 mm over the rims is acceptable, or raise the pedestal.",
+   "basis": "M03-R02, seat S11",
+   "status": "unreviewed",
+   "position_m": [
+    1.24,
+    0.3385,
+    0.202
+   ]
+  },
+  {
+   "id": "K02",
+   "part": "P15",
+   "kind": "access",
+   "condition": "The lid opens for the arm at the boat tray.",
+   "problem": "The seat rooms of the gripper (163 x 77 mm body over x 938 to 1101) leave no place for a lid hinged on the left: the lid is hinged on the right and opens 90 degrees (description: left, 100 degrees).",
+   "action": "Confirm the right-hand hinge; the lid servo is at the +x side of the tray.",
+   "basis": "M03-R05, C17",
+   "status": "unreviewed",
+   "position_m": [
+    1.113,
+    0.56,
+    0.1195
+   ]
+  },
+  {
+   "id": "K03",
+   "part": "P52",
+   "kind": "safety",
+   "condition": "The vial is tipped 110 degrees and tapped.",
+   "problem": "The vial is held by the clamp servo through a crank and tapped at 110 degrees; the clamp force and the silicone pad friction are estimates, and both jaws are drawn open (4 mm clear each).",
+   "action": "Test the clamp with the full vial at 110 degrees and under the taps; set the current limit of the clamp servo; check that it opens before the arm takes the vial back.",
+   "basis": "M03-R03",
+   "status": "needs_check",
+   "resolution": "The clamp is driven by a second servo through a pinion and two racks with a defined closed position (36.08 degrees, jaws 4.3 mm with 0.3 mm of squeeze) and a ring 12 mm deep and speed, with a close step in O27 and a release step in O33; both jaws now close together, so the vial is centred on the seat; the real clamp force, the retention at 110 degrees under taps and the centring within 1 mm must still be tested.",
+   "position_m": [
+    1.06,
+    0.274,
+    0.4335
+   ]
+  },
+  {
+   "id": "K04",
+   "part": "P81",
+   "kind": "wiring",
+   "condition": "The cradle tilts 110 degrees.",
+   "problem": "The vibrator cable runs from the cradle floor to the carriage plate and has to flex with the tilt; it is drawn static.",
+   "action": "Add a service loop or a flexible cable and check the bend radius over the whole tilt.",
+   "basis": "C13",
+   "status": "unreviewed",
+   "position_m": [
+    1.0875,
+    0.21037,
+    0.41875
+   ]
+  },
+  {
+   "id": "K05",
+   "part": "P72",
+   "kind": "wiring",
+   "condition": "The carriage slides 123 mm.",
+   "problem": "The cable carrier is drawn as plain straight runs; the links, the bend and the cable length for the stroke are not drawn.",
+   "action": "Choose a drag chain for a 123 mm stroke and set the cable length.",
+   "basis": "C11",
+   "status": "unreviewed",
+   "position_m": [
+    1.072,
+    0.18,
+    0.446
+   ]
+  },
+  {
+   "id": "K06",
+   "part": "P33",
+   "kind": "electrical",
+   "condition": "The balance weighs the boat.",
+   "problem": "The panel guide bar stands on plate columns 4 mm over the housing; vibration of the doser and the panel drive could reach the cell through the plate.",
+   "action": "Check the weighing noise with the doser vibrating and calibrate with a reference mass.",
+   "basis": "M03-R06",
+   "status": "unreviewed",
+   "position_m": [
+    1.2705,
+    0.16,
+    0.354
+   ]
+  },
+  {
+   "id": "K07",
+   "part": "P37",
+   "kind": "safety",
+   "condition": "The panel closes at about 34 mm/s.",
+   "problem": "The 2 mm gap over the rims is a pinch point and an air gap of the draft shield.",
+   "action": "Add a gap seal or a stop, and check draft effects on the 0.1 mg reading.",
+   "basis": "M03-N1, U06",
+   "status": "unreviewed",
+   "position_m": [
+    1.375,
+    0.265,
+    0.354
+   ]
+  },
+  {
+   "id": "K08",
+   "part": "P14",
+   "kind": "electrical",
+   "condition": "Air for a lid cylinder (W16).",
+   "problem": "The concept no longer has the air line W16: the end of M03 (two unions, two tubes, two bulkhead unions) is taken out; the lid is driven by the servo.",
+   "action": "None: if a lid cylinder is wanted later, the air line has to be asked of the concept again.",
+   "basis": "W16",
+   "status": "resolved",
+   "resolution": "The air line W16 was taken out of the CAD and the record because the concept no longer has the connection; the lid servo does the work.",
+   "position_m": [
+    1.02,
+    0.56,
+    0.03
+   ]
+  },
+  {
+   "id": "K09",
+   "part": "P13",
+   "kind": "safety",
+   "condition": "Powder falls beside the boat.",
+   "problem": "The catch tray is under the retracted cradle only; strays from the tipped vial fall on the chamber floor, which is the balance body.",
+   "action": "Add a removable liner in the chamber or clean after each batch.",
+   "basis": "M03-N2",
+   "status": "unreviewed",
+   "position_m": [
+    1.065,
+    0.27,
+    0.019
+   ]
+  },
+  {
+   "id": "K10",
+   "part": "P43",
+   "kind": "access",
+   "condition": "Dust and extraction.",
+   "problem": "No extraction is drawn; the three powders are non-volatile solids at 0.1 to 1.5 g.",
+   "action": "The person confirms that no extraction is needed.",
+   "basis": "M03-N5",
+   "status": "unreviewed",
+   "position_m": [
+    1.005,
+    0.15,
+    0.1945
+   ]
+  },
+  {
+   "id": "K11",
+   "part": "P84",
+   "kind": "wiring",
+   "condition": "The cradle tilts 110 degrees.",
+   "problem": "The daisy chain cable from the tilt servo to the clamp servo has to flex with the tilt; it is drawn static, and the clamp servo shares the 12 V TTL bus (a new servo ID).",
+   "action": "Add a service loop and set the servo ID on the bus; M05 interface needs no new output.",
+   "basis": "PB06, C11",
+   "status": "unreviewed",
+   "position_m": [
+    1.01025,
+    0.25725,
+    0.40325
+   ]
+  }
+ ],
+ "requests": [
+  {
+   "id": "Q02",
+   "of": "M01",
+   "connection": null,
+   "what": "At the boat seats of the tray (S10.1 to S10.4) and of the pedestal (S11) the gripper fingers must close along x of the space, with pads 20 mm wide on the two short ends of the boat (the 50 mm edge): turn the grasp so that the fingers close along x there; M02 gives S06 as closing along y, so the arm needs a 90 degree turn of the gripper between S06 and these seats.",
+   "why": "The relief slots drawn at the short ends of the tray pockets and of the pedestal pocket are 40 mm wide along y, so the pads can only enter them closing along x; a grasp closing along y closes on nothing.",
+   "part": "P14",
+   "caution": null
+  }
+ ],
+ "safety": [
+  {
+   "note": "M03-N1",
+   "parts": [
+    "P37",
+    "P33",
+    "P53",
+    "P15"
+   ],
+   "caution": "K07",
+   "how": "The moving parts run only while the arm is parked (operation order); the panel moves 2 mm over the rims, the jaw is behind the cheek, the lid hinge is at the outside edge; no guard is drawn."
+  },
+  {
+   "note": "M03-N2",
+   "parts": [
+    "P13",
+    "P08",
+    "P09",
+    "P10"
+   ],
+   "caution": "K09",
+   "how": "The catch tray with a 6 mm lip lies under the cradle; the chamber walls keep strays inside; no extraction is drawn."
+  },
+  {
+   "note": "M03-N3",
+   "parts": [
+    "P13",
+    "P49",
+    "P52"
+   ],
+   "caution": null,
+   "how": "The servo, the stepper and the vibrator are on the carriage, the post and the cradle floor behind the vial base; the only parts under the tipped mouth are the pedestal and the balance."
+  },
+  {
+   "note": "M03-N4",
+   "parts": [
+    "P14",
+    "P15",
+    "P17"
+   ],
+   "caution": null,
+   "how": "The shell lid with 37 mm skirt closes over the tray and stays shut except while the arm works; the used boats stay in their pockets."
+  },
+  {
+   "note": "M03-N5",
+   "parts": [],
+   "caution": "K10",
+   "how": "Room air, no hood: nothing is drawn; the person confirms."
+  }
+ ],
+ "ways": [
+  {
+   "id": "F03-A",
+   "parts": [
+    "P52",
+    "P53",
+    "P56",
+    "P50",
+    "P58",
+    "P61",
+    "P48",
+    "P64",
+    "P07",
+    "P12",
+    "P02"
+   ],
+   "how": "The vial sits in a cradle on a rail beside the balance; it slides over the left wall, tips 110 degrees over the boat on the pedestal and the vibrator taps it while the balance reading closes the loop."
+  },
+  {
+   "id": "F05-A",
+   "parts": [
+    "P14",
+    "P15",
+    "P17",
+    "P12"
+   ],
+   "how": "Four boats stand in the tray, one per vial; each used boat goes back into its own pocket of the same tray, which a servo-driven lid closes (the tray is the closed bin; no separate waste bin is drawn)."
+  }
+ ],
+ "access": {
+  "assembly": "Plate first, then the balance on it, the columns, post and stay column; the guide bars with the rails and blocks go on the columns and the post; the panel, the cradle carriage, the actuators and the carriers are screwed on from above with a hex key; the pedestal is set on the pan last and the cables are clipped in the ducts before the connector panel is screwed to the plate edge.",
+  "maintenance": [
+   {
+    "what": "change the boats and empty the tray after a batch",
+    "part": "P14",
+    "how": "open the lid by the servo, take the boats from above by hand."
+   },
+   {
+    "what": "clean the chamber floor and the catch tray",
+    "part": "P13",
+    "how": "open the top panel, lift the tray out sideways, wipe the chamber."
+   },
+   {
+    "what": "replace the clamp springs and silicone pad",
+    "part": "P53",
+    "how": "unscrew the rod heads from the +y side of the cradle with a small hex key."
+   },
+   {
+    "what": "lubricate or replace the guide blocks",
+    "part": "P48",
+    "how": "slide the carriage to the end of the rail, remove the carriage plate screws from the front."
+   }
+  ],
+  "not_looked_at": [
+   "screw sizes, hole patterns and tool access of the bought parts, which are not drawn",
+   "vial slipping at 110 degrees",
+   "weighing noise and drafts",
+   "cable lengths and drag-chain bend",
+   "the gripper's real clearance in the drawn pose beyond the rooms of the seats"
+  ]
+ },
+ "unresolved": [],
+ "parts_not_in_cad": []
+}

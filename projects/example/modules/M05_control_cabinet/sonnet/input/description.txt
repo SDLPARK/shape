@@ -1,0 +1,88 @@
+Module M05: Shared control cabinet
+Kind: new (a CAD model is needed)
+
+Purpose
+Holds every power and control part of the cell in one place at the front edge: supplies, drivers, the safety relay with the emergency stop, the valve manifold with the air regulator, the PLC and the xArm control box.
+
+Working principle
+A closed enclosure on the bench at the front-right corner takes mains 220 V, 60 Hz through a breaker and an emergency-stop safety relay; a 24 V supply feeds the drivers of the steppers and servos, the valve manifold and the sensors; an air regulator and filter bring the 0.6 MPa bench line down to 0.5 MPa for a valve manifold from which tubes run to the cylinders and grippers of M02 and M03. The emergency-stop button stands on its top at the front edge.
+
+Chosen way of working
+The concept compared several ways of doing each task and took these. Keep them: when the drawing shows that one cannot work as described, do not draw another principle; say so in the record. The record names the parts that carry each of them out (`ways` of the trace).
+- F09-A, for F09 (Supply power, compressed air and the emergency stop to the actuators and sensors): One shared control cabinet with 24 V supplies, drivers, relays, emergency stop and an air manifold. Mains 220 V comes to the cabinet; 24 V supplies, drivers and the emergency-stop relay stand in it; one regulator and manifold feed the cells' air. Applies when: 220 V 60 Hz single phase.
+
+Requirements of this module
+- M05-R01: The enclosure stands at x 1.07 to 1.47 m, y 0.735 to 0.885 m, 0.32 m high (0.40 m with the stop button); its footprint touches no other module and the stop button on its top is within 0.3 m of the front edge of the bench (y = 0.9 m). (from R18, R10)
+- M05-R02: Every power and control part of M01 to M04 stands in this cabinet; air tubes leave it at the left side and cables at the back, none crosses the way of the arm. (from R12, R25)
+- M05-R03: The air side has one regulator and filter fed from the 0.6 MPa bench line and a manifold with at least 6 valve stations. (from R13)
+- M05-R04: Nothing liquid or powder is handled in or above the cabinet; its top is a roof sloped away from the stop button. (from R16)
+
+Main components (a bought one is a candidate until the CAD stage fixes maker and part number)
+- C01 Enclosure: Houses all control parts [buy] enclosure, Rittal AE (wall box, 400 x 300 x 150, candidate) (candidate), box 400 x 150 x 320 mm, the centre of its bottom at x 1270, y 810, z 0 mm in the space [estimate]. Stands on the bench; cable glands at the back, air fittings at the left side.
+- C02 24 V power supply: Feeds drivers, valves and sensors [buy] power supply, Mean Well NDR-480-24 (candidate), box 125 x 63 x 125 mm, the centre of its bottom at x 1135, y 810, z 20 mm in the space [estimate]. Power or control part. 480 W, DIN rail.
+- C03 Motor drivers: Closed-loop stepper and servo drivers for M02 and M03 (about 7 axes) [buy] motor driver, Oriental Motor / maxon AZ-series / EPOS4 (candidates) (candidate), box 200 x 60 x 110 mm, the centre of its bottom at x 1300, y 810, z 20 mm in the space [estimate]. Power or control part
+- C04 PLC / I/O controller: Reads balance, pump, mixer and sensors, switches the valves [buy] controller, Controllino MAXI (candidate) (candidate), box 90 x 60 x 40 mm, the centre of its bottom at x 1135, y 790, z 150 mm in the space [estimate]. Power or control part. Control software is out of scope; the controller gives the serial and I/O lines.
+- C05 Safety relay: Cuts the power of all actuators and the arm on the emergency stop [buy] safety relay, Pilz PNOZ s3 (candidate) (candidate), box 45 x 100 x 90 mm, the centre of its bottom at x 1250, y 810, z 150 mm in the space [estimate]. Power or control part
+- C06 Valve manifold: Switches 0.5 MPa air to the clamp and the chuck jaws of M02 and the lid of M03 [buy] solenoid valve manifold, SMC SY3000 8-station (candidate) (candidate), box 160 x 30 x 60 mm, the centre of its bottom at x 1360, y 860, z 150 mm in the space [estimate]. Power or control part. Kept here: the valve coils are an ignition source and stay at least 0.5 m from the open vial.
+- C07 Air regulator and filter: Brings the 0.6 MPa line to 0.5 MPa and dries it [buy] filter regulator, SMC AW20 (candidate) (candidate), box 60 x 60 x 120 mm, the centre of its bottom at x 1430, y 810, z 20 mm in the space [estimate]. Power or control part
+- C08 xArm control box: Controller of the arm [existing] robot controller, UFACTORY xArm control box, box 260 x 140 x 70 mm, the centre of its bottom at x 1250, y 810, z 245 mm in the space [estimate]. Power or control part. Provided with the arm; size estimated.
+- C09 Emergency-stop button: Stops arm and actuators; reachable from the front [buy] emergency-stop push button, Schneider Electric XB4 mushroom 40 mm (candidate) (candidate), box 50 x 50 x 45 mm, the centre of its bottom at x 1430, y 860, z 320 mm in the space [estimate]. Power or control part kept here: Stands on the top at the front edge so a person at the bench reaches it within 0.3 m of the front (R18).
+
+Connections (power, signal, air, vacuum, liquid, dust)
+- W01: power from M05 (motor driver outputs (swing actuator, chuck servo, lift stepper)) to M02 (back connector rail (x 220 to 266 mm, y 124 mm, back edge of the plate)). Motor cables of the swing actuator, the chuck servo and the lift stepper end on the back rail, away from the arm's way (request M02:Q01). The tilter drives are on W14 (front rail).
+- W02: signal from M05 (PLC I/O and encoder lines) to M02 (back connector rail (x 220 to 266 mm, y 124 mm): torque sensor, lift switch). Torque sensor signal in a shielded cable, lift switch with it, on the back rail (request M02:Q01). The tilter switch is on W15 (front rail).
+- W03: power from M05 (24 V DC out) to M02 (front connector rail (x 298 to 338 mm, y 656 mm): syringe pump 24 V). 24 V, 1 A peak, to the front rail where the pump stands (request M02:Q03).
+- W04: signal from M05 (RS-485 / RS-232 port) to M02 (front connector rail (x 298 to 338 mm, y 656 mm): syringe pump RS-485). RS-485 of the pump on the front rail (request M02:Q03).
+- W05: air from M05 (valve manifold outputs 0.5 MPa) to M02 (east air rail (x 476 mm, y 288 and 318 mm): clamp cylinder, two 6 mm tubes). Two 6 mm tubes at 0.5 MPa reach the east air rail through the 40 mm gap to M01, not across the arm's way (request M02:Q02). The twin 4 mm hose of the cap jaws is W13.
+- W06: power from M05 (doser supplies and drivers: 12 V and 5 V rails (or two converters), TTL servo interface, 3.7 V PWM channel, two bipolar chopper drivers) to M03 (connectors J1 to J7 on the front edge of the module). For the doser: 12 V and 5 V rails (or two converters) with a TTL servo interface for the Dynamixel XM430 (cradle tilt) and XL330 (tray lid); a 3.7 V PWM channel for the vibrator (pulses of 0.1 to 1 s); two bipolar chopper drivers set to 1.5 A for the two stepper actuators (panel, cradle slide); seven connectors J1 to J7 on the front edge of M03 (request M03:Q01). The balance has its own mains adapter.
+- W07: signal from M05 (PLC serial / USB) to M03 (balance interface). Balance reading and tare; the balance has its own mains adapter via W06.
+- W08: power from M05 (switched mains outlet) to M04 (J1 mains inlet of the mixer, on the +x edge (x 900 mm, y 94 mm, z 29 to 54 mm)). Mixer mains, about 20 W, from the back wall side through the 70 mm gap between M04 and M03; long enough to plug into J1 (request M04:Q02).
+- W09: signal from M05 (USB host port (or an RS-232 to USB converter in the cabinet)) to M04 (J2 USB feed-through, on the +x edge (x 900 mm, y 170 mm, z 29 to 54 mm)). USB B cable of up to 3 m for the remote start, stop and speed of the MS 3 control; arrives through the 70 mm gap between M04 and M03 (requests M04:Q01 and M04:Q02).
+- W10: signal from M04 (photodiode amplifier output) to M05 (PLC analog inputs, via J3 on the +x edge of M04 (x 900 mm, y 132 mm, z 29 to 54 mm)). 5 V and two analog lines of the photodiode amplifier to J3, through the 70 mm gap between M04 and M03; flexible loop at the orbiting blocks (request M04:Q02).
+- W11: power from M05 (xArm control box robot cable) to M01 (arm base connector). Standard arm cable, routed on the bench behind the arm, not across its way.
+- W12: signal from M05 (safety relay contacts) to M01 (arm emergency-stop input). Emergency stop of the whole system.
+- W13: air from M05 (valve manifold outputs 0.5 MPa (cap jaws)) to M02 (back connector rail (x 220 to 266 mm, y 124 mm): twin 4 mm hose to the chuck rotary union). Twin 4 mm air hose for the cap jaws, led to the same back rail as the motor and signal cables of W01 and W02 (request M02:Q01, which names the hose of W05).
+- W14: power from M05 (motor driver outputs and servo supply (tilter)) to M02 (front connector rail (x 298 to 338 mm, y 656 mm): tilt servo, tilter stepper). Tilt servo and tilter stepper cables to the front rail where the tilter stands (request M02:Q03).
+- W15: signal from M05 (PLC I/O) to M02 (front connector rail (x 298 to 338 mm, y 656 mm): tilter switch). Tilter end switch on the front rail (request M02:Q03).
+- W16: air from M05 (valve manifold outputs 0.5 MPa (lid cylinder), two 4 mm tubes) to M03 (two union ports at the left pocket of the boat tray (x 0.985 m, y 0.45 m side, left edge of M03)). Air for the lid cylinder of the boat tray that C06 of M05 switches; M03 now needs 0.5 MPa air (request M05:Q01). The M03 CAD stage fits the cylinder to the lid or drops it if the lid servo C18 does the work.
+
+What moves
+- none
+
+One use, step by step
+1. Mains is switched on at the breaker; the safety relay releases the arm and the drivers when the emergency stop is not pressed.
+2. During a batch the controller switches the valves and the drivers and reads the balance, the pump and the sensors.
+3. On the emergency stop, or when the operator opens the loading release before loading, the safety relay cuts the arm and all actuators.
+
+State of the item
+Arrives: Powered down.
+Leaves: Powered down, or standing by.
+
+Hand-over with the other modules
+- none
+
+Neighbours (read only)
+What stands next to this module in the space. No part of this module reaches into these envelopes in any position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour.
+- M01 xArm 6 robot arm with its base plate and the vial racks: envelope x 520 to 960 mm, y 240 to 880 mm, up to 600 mm; 110 mm away on the -x side
+- M03 Powder dosing and weighing station: envelope x 970 to 1490 mm, y 30 to 720 mm, up to 600 mm; 15 mm away on the -y side
+
+Size and place
+Envelope 400 x 150 x 400 mm (width x depth x height). Centre of the footprint at x 1270 mm, y 810 mm in the space, turned 0 deg. Height limit of the space 900 mm. Surface: Flat level bench top; the back edge at y = 0 is against a wall; the operator works from the front edge y = 0.9 m..
+
+Power and cost
+80 W. Cost 3,000 to 6,000 (Enclosure, 24 V supply, 7 drivers, PLC, safety relay, valve manifold, regulator, cables: estimated from catalogue price classes; the xArm control box is outside the budget.).
+
+Safety and environment to take up in the design
+Each note is answered in the record of the CAD (`safety` of the trace), by the parts that take it up or by a caution that names it.
+- M05-N1: The emergency stop is on the top at the front edge and cuts the arm and every actuator through the safety relay.
+- M05-N2: Valve coils and drivers are electrical parts: no liquid path or powder path leads to the cabinet.
+- M05-N3: Mains parts are behind a cover; the operator loads only while the system is stopped.
+
+Sources
+- Component classes after the Mean Well, SMC, Pilz and Schneider catalogues (sizes estimated).
+
+Assumptions
+- Single phase 220 V 60 Hz is available at the bench with at least 16 A.
+
+Not decided yet
+- Component models are candidates; sizes of the enclosure and parts are estimates.

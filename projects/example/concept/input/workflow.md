@@ -1,4 +1,4 @@
-# Workflow input: vial capping, solvent and powder dispensing, stirring and return to storage
+# Workflow input: solprep
 
 ## 1. Experimental workflow (required)
 
@@ -17,7 +17,8 @@ A batch starts with the empty, capped vials in the storage rack and ends with th
 
 Samples and containers:
 - Solvent: ethanol. 10.0 mL per vial, within ±1 %.
-- Powder: a non-hazardous powder that dissolves in ethanol at every target mass below. The material is not decided. Propose it and give the basis (published work, standards or supplier data).
+- Powder: citric acid (anhydrous), benzoic acid and methylparaben. All three dissolve in ethanol at any target mass in the range below. Each vial gets one powder; the batch list specifies the powder and its target mass.
+- Powder supply: each powder is in a separate capped 20 mL glass vial, which the operator loads before a batch.
 - Powder mass: each vial has its own target, 0.10 to 1.50 g, within ±1 % of the target or ±2 mg, whichever is larger.
 - Stirring: the stirring method, the speed and the time are not decided. Propose them and give the basis. Propose also how to check that the powder is dissolved.
 - Vial: 20 mL glass vial with a screw cap, about 28 mm outer diameter and 61 mm high without the cap. The vials arrive empty and capped in a storage rack with one place per vial; the finished vials go back into the same rack.
@@ -34,7 +35,7 @@ Samples and containers:
 
 ## 3. Budget (required)
 
-- Upper limit: KRW 100,000,000.
+- Upper limit: US$ 75,000.
 - Covers purchased equipment and parts, fabricated parts and control electronics for the new modules.
 - Does not cover the existing robot arm and gripper, the control PC, consumables or labor.
 
@@ -47,7 +48,7 @@ Samples and containers:
 ## 5. Environment and safety constraints (required)
 
 - Open bench in room air, 20 to 25 °C. No fume hood or glovebox.
-- The powder is non-hazardous. Ethanol is flammable: liquid and vapor stay away from ignition sources and hot surfaces, and a vial is open only between uncapping and capping.
+- Ethanol is flammable: liquid and vapor stay away from ignition sources and hot surfaces, and a vial is open only between uncapping and capping.
 - Powder and liquid must not spill onto the bench or reach electrical parts.
 - No carry-over between vials.
 - People work next to the bench. An emergency stop is reachable from the front, and the operator loads and unloads only while the system is stopped.

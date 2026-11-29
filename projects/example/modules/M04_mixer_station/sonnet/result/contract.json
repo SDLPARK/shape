@@ -1,0 +1,860 @@
+{
+ "schema": "rigid_contract.v2",
+ "step_sha256": "768a5c3a79782ab47eee3bd1326bd76fa4ec013025d29b19fd61996f78b5ceb1",
+ "up_axis": {
+  "axis": "+Z",
+  "status": "confirmed",
+  "evidence": [
+   {
+    "kind": "geometry",
+    "ref": "Base plate",
+    "text": "the base plate lies at z 0 to 15 mm and every other part stands above it; the mixer stands on its feet on the plate"
+   },
+   {
+    "kind": "document",
+    "ref": "M04-R03",
+    "text": "the mixer stands on the plate; module envelope is 250 mm high above the bench",
+    "basis": "estimate"
+   },
+   {
+    "kind": "interview",
+    "ref": "up_axis",
+    "text": "the proposal, looked at and left: +Z"
+   }
+  ]
+ },
+ "default_body": "base",
+ "bodies": [
+  {
+   "name": "base",
+   "select": [],
+   "status": "inferred"
+  },
+  {
+   "name": "orbit_platform",
+   "select": [
+    {
+     "name": "Mixer orbiting platform"
+    },
+    {
+     "name": "Vial holder collar"
+    },
+    {
+     "name": "Pad plug 1"
+    },
+    {
+     "name": "Pad plug 2"
+    },
+    {
+     "name": "Pad plug 3"
+    },
+    {
+     "name": "LED block housing"
+    },
+    {
+     "name": "LED board"
+    },
+    {
+     "name": "LED lower"
+    },
+    {
+     "name": "LED upper"
+    },
+    {
+     "name": "Photodiode block housing"
+    },
+    {
+     "name": "Photodiode board"
+    },
+    {
+     "name": "Photodiode lower"
+    },
+    {
+     "name": "Photodiode upper"
+    },
+    {
+     "name": "LED block bracket"
+    },
+    {
+     "name": "Photodiode block bracket"
+    },
+    {
+     "name": "LED lead moving stretch"
+    },
+    {
+     "name": "Photodiode lead moving stretch"
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vortex orbit",
+     "text": "The platform with the collar and the two blocks goes round a circle of 4.5 mm diameter at 1500 rpm without turning; the vial moves with it.",
+     "basis": "source",
+     "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf"
+    },
+    {
+     "kind": "assembly",
+     "ref": "Mixer orbiting platform",
+     "text": "collar, pad plugs, LED and photodiode blocks with brackets and the moving lead stretches are fixed to the platform"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[orbit_platform].status",
+     "text": "the proposal, looked at and left: yes"
+    }
+   ]
+  },
+  {
+   "name": "spring_pad_1",
+   "select": [
+    {
+     "name": "Spring pad 1"
+    },
+    {
+     "name": "Pad spring 1"
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "Passive spring plunger, pushed radially in by its spring (plunger and its spring move together).",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[spring_pad_1].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[spring_pad_1].mass_kg",
+     "text": "the proposal, looked at and left: 0.0002"
+    }
+   ],
+   "mass_kg": 0.0002
+  },
+  {
+   "name": "spring_pad_2",
+   "select": [
+    {
+     "name": "Spring pad 2"
+    },
+    {
+     "name": "Pad spring 2"
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "spring pad 2 closing",
+     "text": "Passive spring plunger, pushed radially in by its spring (plunger and its spring move together).",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[spring_pad_2].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[spring_pad_2].mass_kg",
+     "text": "the proposal, looked at and left: 0.0002"
+    }
+   ],
+   "mass_kg": 0.0002
+  },
+  {
+   "name": "spring_pad_3",
+   "select": [
+    {
+     "name": "Spring pad 3"
+    },
+    {
+     "name": "Pad spring 3"
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "spring pad 3 closing",
+     "text": "Passive spring plunger, pushed radially in by its spring (plunger and its spring move together).",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[spring_pad_3].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[spring_pad_3].mass_kg",
+     "text": "the proposal, looked at and left: 0.0002"
+    }
+   ],
+   "mass_kg": 0.0002
+  }
+ ],
+ "excluded": [],
+ "joints": [
+  {
+   "name": "vortex orbit",
+   "type": "orbit",
+   "parent": "base",
+   "child": "orbit_platform",
+   "origin_m": [
+    0.75,
+    0.125,
+    0.078
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "orbit": {
+    "radius_m": 0.00225,
+    "frequency_hz": 25.0
+   },
+   "limits": {
+    "lower": null,
+    "upper": null,
+    "effort": 0.05,
+    "velocity": 157.079633
+   },
+   "home": null,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vortex orbit",
+     "text": "orbit, axis vertical, radius 2.25 mm, 25 Hz (1500 rpm), up to 3000 rpm",
+     "basis": "source",
+     "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "vortex orbit",
+     "text": "drive 0.05 N*m (8 W motor output at 1500 rpm), 157.08 rad/s",
+     "basis": "estimate",
+     "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vortex orbit].status",
+     "text": "the proposal, looked at and left: yes"
+    }
+   ]
+  },
+  {
+   "name": "spring pad 1 closing",
+   "type": "prismatic",
+   "parent": "orbit_platform",
+   "child": "spring_pad_1",
+   "axis": [
+    0,
+    -1,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.0055,
+    "effort": 12.3,
+    "velocity": 0.1,
+    "acceleration": 37500.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "radially inward slide, range 0 to 4.5 mm from the drawn pose (pushed back 2 mm from the vial)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "spring force about 7.5 N at contact, speed 0.1 m/s (estimates)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[spring pad 1 closing].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[spring pad 1 closing].limits",
+     "text": "the proposal, looked at and left: [0, 0.0045]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[spring pad 1 closing].home",
+     "text": "the proposal, looked at and left: as drawn in the CAD"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[spring pad 1 closing].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[spring pad 1 closing].effort_velocity",
+     "text": "the proposal, looked at and left: [7.5, 0.1]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[spring pad 1 closing].acceleration",
+     "text": "the proposal, looked at and left: 37500"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "Take over the two values the CAD record changed: the limits of spring pad 1 closing, 0 to 0.0055 m, and its step in O51, to 0.0055 m.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
+     "basis": "estimate"
+    }
+   ]
+  },
+  {
+   "name": "spring pad 2 closing",
+   "type": "prismatic",
+   "parent": "orbit_platform",
+   "child": "spring_pad_2",
+   "axis": [
+    0.866,
+    0.5,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.0055,
+    "effort": 12.3,
+    "velocity": 0.1,
+    "acceleration": 37500.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "spring pad 2 closing",
+     "text": "radially inward slide, range 0 to 4.5 mm from the drawn pose (pushed back 2 mm from the vial)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 2 closing",
+     "text": "spring force about 7.5 N at contact, speed 0.1 m/s (estimates)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 2 closing",
+     "text": "moves with spring pad 1 closing",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[spring pad 2 closing].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "Take over the two values the CAD record changed: the limits of spring pad 1 closing, 0 to 0.0055 m, and its step in O51, to 0.0055 m.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
+     "basis": "estimate"
+    }
+   ],
+   "mimic": {
+    "joint": "spring pad 1 closing",
+    "multiplier": 1.0,
+    "offset": 0.0
+   }
+  },
+  {
+   "name": "spring pad 3 closing",
+   "type": "prismatic",
+   "parent": "orbit_platform",
+   "child": "spring_pad_3",
+   "axis": [
+    -0.866,
+    0.5,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.0055,
+    "effort": 12.3,
+    "velocity": 0.1,
+    "acceleration": 37500.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "spring pad 3 closing",
+     "text": "radially inward slide, range 0 to 4.5 mm from the drawn pose (pushed back 2 mm from the vial)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 3 closing",
+     "text": "spring force about 7.5 N at contact, speed 0.1 m/s (estimates)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 3 closing",
+     "text": "moves with spring pad 1 closing",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[spring pad 3 closing].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "Take over the two values the CAD record changed: the limits of spring pad 1 closing, 0 to 0.0055 m, and its step in O51, to 0.0055 m.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
+     "basis": "estimate"
+    }
+   ],
+   "mimic": {
+    "joint": "spring pad 1 closing",
+    "multiplier": 1.0,
+    "offset": 0.0
+   }
+  }
+ ],
+ "functional_spaces": [
+  {
+   "name": "vial_room",
+   "body": "orbit_platform",
+   "kind": "void",
+   "basis": "Seat S22: the capped vial (28 mm, 65 mm with cap) stands here; the collar pocket must stay open for it (M04-R01).",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.75,
+     0.125,
+     0.11574999999999999
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.014,
+    "length_m": 0.06449999999999999
+   }
+  },
+  {
+   "name": "gripper_room",
+   "body": "orbit_platform",
+   "kind": "void",
+   "basis": "Fingers of the gripper close along y, 34 mm across, from 29 mm below the item top to 5 mm above it (z 119 to 153 mm); nothing of the platform parts reaches into it (M04-R02).",
+   "shape": {
+    "shape": "box",
+    "min_m": [
+     0.733,
+     0.0845,
+     0.119
+    ],
+    "max_m": [
+     0.767,
+     0.1655,
+     0.153
+    ]
+   }
+  },
+  {
+   "name": "lower_beam",
+   "body": "orbit_platform",
+   "kind": "void",
+   "basis": "Lower light beam across the vial 6 mm above its base: window slot of the collar and slit of the blocks stay open (M04-R02).",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.75,
+     0.125,
+     0.089
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "radius_m": 0.0012,
+    "length_m": 0.05
+   }
+  },
+  {
+   "name": "upper_beam",
+   "body": "orbit_platform",
+   "kind": "void",
+   "basis": "Upper light beam across the vial 30 mm above its base passes over the collar rim and through the block notches (M04-R02).",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.75,
+     0.125,
+     0.113
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "radius_m": 0.0006,
+    "length_m": 0.05
+   }
+  }
+ ],
+ "collision": {
+  "default": "convex_decomposition",
+  "omit_select": [],
+  "omit_below_extent_m": null,
+  "max_hull_vertices": 64
+ },
+ "defaults": {
+  "density_kg_m3": null
+ },
+ "visual": {
+  "linear_deflection_m": 0.0002,
+  "relative_deflection": 0.002,
+  "angular_deflection_rad": 0.35
+ },
+ "budget": {
+  "max_collision_elements": null
+ },
+ "draft_notes": {
+  "leaf_occurrences": 48,
+  "structure": "assembly",
+  "top_level": [
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:1",
+    "name": "Base plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:2",
+    "name": "Spill lip frame",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:3",
+    "name": "Mixer housing",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:4",
+    "name": "Mixer isolator foot 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:5",
+    "name": "Mixer isolator foot 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:6",
+    "name": "Mixer isolator foot 3",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:7",
+    "name": "Mixer isolator foot 4",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:8",
+    "name": "Mixer orbiting platform",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:9",
+    "name": "Mixer display window",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:10",
+    "name": "Mixer speed knob",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:11",
+    "name": "Mixer mains inlet C14",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:12",
+    "name": "Mixer USB-B socket",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:13",
+    "name": "Vial holder collar",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:14",
+    "name": "Spring pad 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:15",
+    "name": "Pad spring 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:16",
+    "name": "Pad plug 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:17",
+    "name": "Spring pad 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:18",
+    "name": "Pad spring 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:19",
+    "name": "Pad plug 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:20",
+    "name": "Spring pad 3",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:21",
+    "name": "Pad spring 3",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:22",
+    "name": "Pad plug 3",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:23",
+    "name": "LED block housing",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:24",
+    "name": "LED board",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:25",
+    "name": "LED lower",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:26",
+    "name": "LED upper",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:27",
+    "name": "Photodiode block housing",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:28",
+    "name": "Photodiode board",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:29",
+    "name": "Photodiode lower",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:30",
+    "name": "Photodiode upper",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:31",
+    "name": "LED block bracket",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:32",
+    "name": "Photodiode block bracket",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:33",
+    "name": "Photodiode amplifier",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:34",
+    "name": "Connector panel",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:35",
+    "name": "J1 mains inlet C14",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:36",
+    "name": "J2 USB feed-through",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:37",
+    "name": "J3 M12 socket",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:38",
+    "name": "Cable post mains",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:39",
+    "name": "Cable post USB",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:40",
+    "name": "Wall cable clip",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:41",
+    "name": "Housing cable clip",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:42",
+    "name": "Mains cable",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:43",
+    "name": "USB cable",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:44",
+    "name": "Amplifier output wires",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:45",
+    "name": "LED lead moving stretch",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:46",
+    "name": "LED lead fixed stretch",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:47",
+    "name": "Photodiode lead moving stretch",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:48",
+    "name": "Photodiode lead fixed stretch",
+    "leaves": 1
+   }
+  ],
+  "units": [
+   "millimetre"
+  ]
+ },
+ "motions": {
+  "steps": [
+   {
+    "joint": "spring pad 1 closing",
+    "to": 0.002,
+    "start_s": 0.0,
+    "operation": "O51",
+    "evidence": [
+     {
+      "kind": "document",
+      "ref": "spring pad 1 closing",
+      "text": "Take over the two values the CAD record changed: the limits of spring pad 1 closing, 0 to 0.0055 m, and its step in O51, to 0.0055 m.",
+      "basis": "estimate"
+     },
+     {
+      "kind": "document",
+      "ref": "spring pad 1 closing",
+      "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
+      "basis": "estimate"
+     }
+    ]
+   },
+   {
+    "joint": "spring pad 1 closing",
+    "to": 0.0,
+    "after": 0,
+    "wait_s": 68.0,
+    "operation": "O52"
+   }
+  ],
+  "status": "confirmed",
+  "evidence": [
+   {
+    "kind": "interview",
+    "ref": "motions",
+    "text": "the proposal, looked at and left: [{'joint': 'spring pad 1 closing', 'to': 0.002, 'start_s': 0, 'operation': 'O51', 'status': 'inferred', 'evidence': [{'kind': 'document', 'ref': 'step 2', 'text': 'The three spring pads close 2 mm on the vial body and centre it.', 'basis': 'estimate'}]}, {'joint': 'spring pad 1 closing', 'to': 0, 'after': 0, 'wait_s': 68, 'operation': 'O52', 'status': 'inferred', 'evidence': [{'kind': 'document', 'ref': 'step 6', 'text': 'pads back off before the vial is taken; waits 60 s orbit (step 3) + 5 s rest (step 4) + 3 s reading (step 5)', 'basis': 'estimate'}]}]"
+   },
+   {
+    "kind": "document",
+    "ref": "spring pad 1 closing",
+    "text": "Take over the two values the CAD record changed: the limits of spring pad 1 closing, 0 to 0.0055 m, and its step in O51, to 0.0055 m.",
+    "basis": "estimate"
+   },
+   {
+    "kind": "document",
+    "ref": "spring pad 1 closing",
+    "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
+    "basis": "estimate"
+   }
+  ]
+ }
+}

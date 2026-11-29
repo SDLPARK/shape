@@ -1,0 +1,2782 @@
+{
+ "schema": "cadtwin.review_record.v2",
+ "questions": [
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "up_axis",
+   "rule": "up_axis",
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "targets": [],
+   "proposed": "+Z",
+   "basis": "estimate",
+   "final": "+Z",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[swing_column].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'swing_column'?",
+   "targets": [
+    "swing_column"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[lift_head].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'lift_head'?",
+   "targets": [
+    "lift_head"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[chuck_spin].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'chuck_spin'?",
+   "targets": [
+    "chuck_spin"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[finger_1].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'finger_1'?",
+   "targets": [
+    "finger_1"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[finger_2].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'finger_2'?",
+   "targets": [
+    "finger_2"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[finger_3].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'finger_3'?",
+   "targets": [
+    "finger_3"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[clamp_jaw].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'clamp_jaw'?",
+   "targets": [
+    "clamp_jaw"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[tilter_carriage].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'tilter_carriage'?",
+   "targets": [
+    "tilter_carriage"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[boat_cradle].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'boat_cradle'?",
+   "targets": [
+    "boat_cradle"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[syringe_plunger].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'syringe_plunger'?",
+   "targets": [
+    "syringe_plunger"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "default_body",
+   "rule": "default_body",
+   "question": "Do all remaining parts stay fixed together as 'base' (none of them moves on its own)?",
+   "targets": [
+    "base"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[swing].status",
+   "rule": "joint",
+   "question": "Is joint 'swing' right: 'swing_column' turns on 'base' (revolute) along/about axis [0, 0, 1] through [0.22, 0.38, 0.0] m?",
+   "targets": [
+    "swing"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[swing].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'swing', measured from the CAD pose? Positive turns right-handed about axis [0, 0, 1] (thumb along the axis).",
+   "targets": [
+    "swing"
+   ],
+   "proposed": [
+    0.0,
+    3.403392
+   ],
+   "basis": "estimate",
+   "final": [
+    0,
+    3.403392
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[swing].home",
+   "rule": "home",
+   "question": "Where does joint 'swing' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [0, 0, 1] (thumb along the axis).",
+   "targets": [
+    "swing"
+   ],
+   "proposed": 0.0,
+   "basis": "estimate",
+   "final": 0,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[lift].status",
+   "rule": "joint",
+   "question": "Is joint 'lift' right: 'lift_head' slides on 'swing_column' (prismatic) along/about axis [0, 0, 1] through None m?",
+   "targets": [
+    "lift"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[lift].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'lift', measured from the CAD pose? Positive slides along axis [0, 0, 1].",
+   "targets": [
+    "lift"
+   ],
+   "proposed": [
+    -0.106,
+    0.0
+   ],
+   "basis": "estimate",
+   "final": [
+    -0.106,
+    0
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[lift].home",
+   "rule": "home",
+   "question": "Where does joint 'lift' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, 0, 1].",
+   "targets": [
+    "lift"
+   ],
+   "proposed": 0.0,
+   "basis": "estimate",
+   "final": 0,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[chuck_spin].status",
+   "rule": "joint",
+   "question": "Is joint 'chuck_spin' right: 'chuck_spin' turns on 'lift_head' (continuous) along/about axis [0, 0, 1] through [0.07, 0.38, 0.0] m?",
+   "targets": [
+    "chuck_spin"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[chuck_spin].home",
+   "rule": "home",
+   "question": "Where does joint 'chuck_spin' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [0, 0, 1] (thumb along the axis).",
+   "targets": [
+    "chuck_spin"
+   ],
+   "proposed": 0.0,
+   "basis": "estimate",
+   "final": 0,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[chuck_jaws].status",
+   "rule": "joint",
+   "question": "Is joint 'chuck_jaws' right: 'finger_1' slides on 'chuck_spin' (prismatic) along/about axis [0, 1, 0] through None m?",
+   "targets": [
+    "chuck_jaws"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[chuck_jaws].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'chuck_jaws', measured from the CAD pose? Positive slides along axis [0, 1, 0].",
+   "targets": [
+    "chuck_jaws"
+   ],
+   "proposed": [
+    0.0,
+    0.00325
+   ],
+   "basis": "source",
+   "final": [
+    0,
+    0.00325
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[chuck_jaws].home",
+   "rule": "home",
+   "question": "Where does joint 'chuck_jaws' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, 1, 0].",
+   "targets": [
+    "chuck_jaws"
+   ],
+   "proposed": 0.0,
+   "basis": "source",
+   "final": 0,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[chuck_jaws_finger_2].status",
+   "rule": "joint",
+   "question": "Is joint 'chuck_jaws_finger_2' right: 'finger_2' slides on 'chuck_spin' (prismatic) along/about axis [-0.8660254037844386, -0.5, 0] through None m? It always moves together with 'chuck_jaws' (x 1).",
+   "targets": [
+    "chuck_jaws_finger_2"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[chuck_jaws_finger_3].status",
+   "rule": "joint",
+   "question": "Is joint 'chuck_jaws_finger_3' right: 'finger_3' slides on 'chuck_spin' (prismatic) along/about axis [0.8660254037844386, -0.5, 0] through None m? It always moves together with 'chuck_jaws' (x 1).",
+   "targets": [
+    "chuck_jaws_finger_3"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vial_clamp].status",
+   "rule": "joint",
+   "question": "Is joint 'vial_clamp' right: 'clamp_jaw' slides on 'base' (prismatic) along/about axis [0, 1, 0] through None m?",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vial_clamp].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'vial_clamp', measured from the CAD pose? Positive slides along axis [0, 1, 0].",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": [
+    0.0,
+    0.0203
+   ],
+   "basis": "estimate",
+   "final": [
+    0,
+    0.0203
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vial_clamp].home",
+   "rule": "home",
+   "question": "Where does joint 'vial_clamp' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, 1, 0].",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": 0.0,
+   "basis": "estimate",
+   "final": 0,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[tilter_slide].status",
+   "rule": "joint",
+   "question": "Is joint 'tilter_slide' right: 'tilter_carriage' slides on 'base' (prismatic) along/about axis [0, -1, 0] through None m?",
+   "targets": [
+    "tilter_slide"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[tilter_slide].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'tilter_slide', measured from the CAD pose? Positive slides along axis [0, -1, 0].",
+   "targets": [
+    "tilter_slide"
+   ],
+   "proposed": [
+    0.0,
+    0.0955
+   ],
+   "basis": "source",
+   "final": [
+    0,
+    0.0955
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[tilter_slide].home",
+   "rule": "home",
+   "question": "Where does joint 'tilter_slide' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, -1, 0].",
+   "targets": [
+    "tilter_slide"
+   ],
+   "proposed": 0.0,
+   "basis": "source",
+   "final": 0,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[tilter_tilt].status",
+   "rule": "joint",
+   "question": "Is joint 'tilter_tilt' right: 'boat_cradle' turns on 'tilter_carriage' (revolute) along/about axis [1, 0, 0] through [0.37, 0.49, 0.0975] m?",
+   "targets": [
+    "tilter_tilt"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[tilter_tilt].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'tilter_tilt', measured from the CAD pose? Positive turns right-handed about axis [1, 0, 0] (thumb along the axis).",
+   "targets": [
+    "tilter_tilt"
+   ],
+   "proposed": [
+    0.0,
+    2.094395
+   ],
+   "basis": "source",
+   "final": [
+    0,
+    2.094395
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[tilter_tilt].home",
+   "rule": "home",
+   "question": "Where does joint 'tilter_tilt' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [1, 0, 0] (thumb along the axis).",
+   "targets": [
+    "tilter_tilt"
+   ],
+   "proposed": 0.0,
+   "basis": "source",
+   "final": 0,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[syringe_plunger].status",
+   "rule": "joint",
+   "question": "Is joint 'syringe_plunger' right: 'syringe_plunger' slides on 'base' (prismatic) along/about axis [0, 0, 1] through None m?",
+   "targets": [
+    "syringe_plunger"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[syringe_plunger].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'syringe_plunger', measured from the CAD pose? Positive slides along axis [0, 0, 1].",
+   "targets": [
+    "syringe_plunger"
+   ],
+   "proposed": [
+    -0.06,
+    0.0
+   ],
+   "basis": "estimate",
+   "final": [
+    -0.06,
+    0
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[syringe_plunger].home",
+   "rule": "home",
+   "question": "Where does joint 'syringe_plunger' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, 0, 1].",
+   "targets": [
+    "syringe_plunger"
+   ],
+   "proposed": 0.0,
+   "basis": "estimate",
+   "final": 0,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "agent.cable_carriers_fixed",
+   "rule": "agent",
+   "question": "The lift cable chain, the tilter cable chain and the tilt servo cable are drawn as stiff solids: should they stay fixed with the column and the base?",
+   "targets": [
+    "swing_column",
+    "base"
+   ],
+   "proposed": "keep fixed",
+   "basis": "estimate",
+   "final": "keep fixed",
+   "text": "A rigid model cannot bend them; the CAD shows no clash with the moving parts when they stay fixed.",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "agent.swing_only_up",
+   "rule": "agent",
+   "question": "Should the head swing only at the top of the lift (not while it is lowered)?",
+   "targets": [
+    "swing_column",
+    "lift_head"
+   ],
+   "proposed": "yes, only at the top",
+   "basis": "source",
+   "final": "yes, only at the top",
+   "text": "The description says the swing only happens at the upper end of the lift.",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[swing_column].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'swing_column'?",
+   "targets": [
+    "swing_column"
+   ],
+   "proposed": 2.314,
+   "basis": "estimate",
+   "final": 2.314,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[lift_head].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'lift_head'?",
+   "targets": [
+    "lift_head"
+   ],
+   "proposed": 1.975,
+   "basis": "estimate",
+   "final": 1.975,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[chuck_spin].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'chuck_spin'?",
+   "targets": [
+    "chuck_spin"
+   ],
+   "proposed": 0.2934,
+   "basis": "estimate",
+   "final": 0.2934,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[finger_1].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'finger_1'?",
+   "targets": [
+    "finger_1"
+   ],
+   "proposed": 0.002916,
+   "basis": "estimate",
+   "final": 0.002916,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[finger_2].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'finger_2'?",
+   "targets": [
+    "finger_2"
+   ],
+   "proposed": 0.002916,
+   "basis": "estimate",
+   "final": 0.002916,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[finger_3].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'finger_3'?",
+   "targets": [
+    "finger_3"
+   ],
+   "proposed": 0.002916,
+   "basis": "estimate",
+   "final": 0.002916,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[clamp_jaw].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'clamp_jaw'?",
+   "targets": [
+    "clamp_jaw"
+   ],
+   "proposed": 0.0544,
+   "basis": "estimate",
+   "final": 0.0544,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[tilter_carriage].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'tilter_carriage'?",
+   "targets": [
+    "tilter_carriage"
+   ],
+   "proposed": 0.3243,
+   "basis": "estimate",
+   "final": 0.3243,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[boat_cradle].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'boat_cradle'?",
+   "targets": [
+    "boat_cradle"
+   ],
+   "proposed": 0.0736,
+   "basis": "estimate",
+   "final": 0.0736,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[syringe_plunger].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'syringe_plunger'?",
+   "targets": [
+    "syringe_plunger"
+   ],
+   "proposed": 0.01666,
+   "basis": "estimate",
+   "final": 0.01666,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[swing].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'swing' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "swing"
+   ],
+   "proposed": "actuated",
+   "basis": "estimate",
+   "final": "actuated",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[swing].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'swing' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "swing"
+   ],
+   "proposed": [
+    1.0,
+    0.523599
+   ],
+   "basis": "estimate",
+   "final": [
+    1,
+    0.523599
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[swing].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'swing' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "swing"
+   ],
+   "proposed": 21.51,
+   "basis": "estimate",
+   "final": 21.51,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[lift].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'lift' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "lift"
+   ],
+   "proposed": "actuated",
+   "basis": "estimate",
+   "final": "actuated",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[lift].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'lift' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "lift"
+   ],
+   "proposed": [
+    100,
+    0.015
+   ],
+   "basis": "estimate",
+   "final": [
+    100,
+    0.015
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[lift].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'lift' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "lift"
+   ],
+   "proposed": 43.91,
+   "basis": "estimate",
+   "final": 43.91,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[chuck_spin].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'chuck_spin' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "chuck_spin"
+   ],
+   "proposed": "actuated",
+   "basis": "estimate",
+   "final": "actuated",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[chuck_spin].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'chuck_spin' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "chuck_spin"
+   ],
+   "proposed": [
+    3.0,
+    6.283185
+   ],
+   "basis": "estimate",
+   "final": [
+    3,
+    6.283185
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[chuck_spin].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'chuck_spin' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "chuck_spin"
+   ],
+   "proposed": 35880.0,
+   "basis": "estimate",
+   "final": 35880,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[chuck_jaws].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'chuck_jaws' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "chuck_jaws"
+   ],
+   "proposed": "actuated",
+   "basis": "source",
+   "final": "actuated",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[chuck_jaws].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'chuck_jaws' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "chuck_jaws"
+   ],
+   "proposed": [
+    74,
+    0.02
+   ],
+   "basis": "source",
+   "final": [
+    74,
+    0.02
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[chuck_jaws].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'chuck_jaws' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "chuck_jaws"
+   ],
+   "proposed": 25380.0,
+   "basis": "estimate",
+   "final": 25380,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vial_clamp].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'vial_clamp' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": "actuated",
+   "basis": "estimate",
+   "final": "actuated",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vial_clamp].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'vial_clamp' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": [
+    157,
+    0.1
+   ],
+   "basis": "estimate",
+   "final": [
+    157,
+    0.1
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vial_clamp].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'vial_clamp' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": 2886.0,
+   "basis": "estimate",
+   "final": 2886,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[tilter_slide].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'tilter_slide' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "tilter_slide"
+   ],
+   "proposed": "actuated",
+   "basis": "source",
+   "final": "actuated",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[tilter_slide].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'tilter_slide' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "tilter_slide"
+   ],
+   "proposed": [
+    222,
+    0.02
+   ],
+   "basis": "source",
+   "final": [
+    222,
+    0.02
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[tilter_slide].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'tilter_slide' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "tilter_slide"
+   ],
+   "proposed": 557.9,
+   "basis": "estimate",
+   "final": 557.9,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[tilter_tilt].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'tilter_tilt' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "tilter_tilt"
+   ],
+   "proposed": "actuated",
+   "basis": "source",
+   "final": "actuated",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[tilter_tilt].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'tilter_tilt' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "tilter_tilt"
+   ],
+   "proposed": [
+    1.0,
+    3.490659
+   ],
+   "basis": "source",
+   "final": [
+    1,
+    3.490659
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[tilter_tilt].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'tilter_tilt' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "tilter_tilt"
+   ],
+   "proposed": 43980.0,
+   "basis": "estimate",
+   "final": 43980,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[syringe_plunger].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'syringe_plunger' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "syringe_plunger"
+   ],
+   "proposed": "actuated",
+   "basis": "estimate",
+   "final": "actuated",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[syringe_plunger].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'syringe_plunger' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "syringe_plunger"
+   ],
+   "proposed": [
+    20,
+    0.0042
+   ],
+   "basis": "estimate",
+   "final": [
+    20,
+    0.0042
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[syringe_plunger].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'syringe_plunger' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "syringe_plunger"
+   ],
+   "proposed": 1200.0,
+   "basis": "estimate",
+   "final": 1200,
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "motions",
+   "rule": "motions",
+   "question": "In what order do the actuated joints move when the device runs (one cycle, or a run you watched)? List the steps: joint, target position (to, in the joint's unit from the CAD pose), when each starts (start_s from the start, or after an earlier step's index plus wait_s) and, if known, the speed of that move, the operation of the workflow it belongs to, and a wave when the joint swings about that position.",
+   "targets": [],
+   "proposed": [
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O02",
+     "start_s": 0.0,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O03",
+     "after": 0,
+     "speed": 0.314159
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O03",
+     "after": 1,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.0,
+     "operation": "O03",
+     "after": 2
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O03",
+     "after": 3,
+     "wait_s": 8.0,
+     "speed": 0.0145
+    },
+    {
+     "joint": "swing",
+     "to": 2.094395,
+     "operation": "O03",
+     "after": 4,
+     "speed": 0.10472
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O03",
+     "after": 5
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O03",
+     "after": 6,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O03",
+     "after": 7
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.0,
+     "operation": "O04",
+     "after": 8,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O07",
+     "after": 9,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O08",
+     "after": 10,
+     "speed": 0.10472
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O08",
+     "after": 11,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.0,
+     "operation": "O08",
+     "after": 12,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O08",
+     "after": 13,
+     "wait_s": 8.0,
+     "speed": 0.0145
+    },
+    {
+     "joint": "swing",
+     "to": 1.396263,
+     "operation": "O08",
+     "after": 14,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O08",
+     "after": 15
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O08",
+     "after": 16,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O08",
+     "after": 17
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.0,
+     "operation": "O09",
+     "after": 18,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O12",
+     "after": 19,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O13",
+     "after": 20,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O13",
+     "after": 21,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.0,
+     "operation": "O13",
+     "after": 22,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O13",
+     "after": 23,
+     "wait_s": 8.0,
+     "speed": 0.0145
+    },
+    {
+     "joint": "swing",
+     "to": 0.698132,
+     "operation": "O13",
+     "after": 24,
+     "speed": 0.244346
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O13",
+     "after": 25
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O13",
+     "after": 26,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O13",
+     "after": 27
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.0,
+     "operation": "O14",
+     "after": 28,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O17",
+     "after": 29,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O18",
+     "after": 30,
+     "speed": 0.305433
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O18",
+     "after": 31,
+     "speed": 0.0116
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.0,
+     "operation": "O18",
+     "after": 32,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O18",
+     "after": 33,
+     "wait_s": 10.0,
+     "speed": 0.009667
+    },
+    {
+     "joint": "swing",
+     "to": 0.0,
+     "operation": "O18",
+     "after": 34,
+     "speed": 0.241661
+    },
+    {
+     "joint": "swing",
+     "to": 3.403392,
+     "operation": "O19",
+     "after": 35,
+     "speed": 0.425424
+    },
+    {
+     "joint": "lift",
+     "to": -0.044,
+     "operation": "O19",
+     "after": 36,
+     "speed": 0.011
+    },
+    {
+     "joint": "syringe_plunger",
+     "to": -0.06,
+     "operation": "O19",
+     "after": 37,
+     "speed": 0.004196
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O19",
+     "after": 38,
+     "speed": 0.011
+    },
+    {
+     "joint": "swing",
+     "to": 0.0,
+     "operation": "O19",
+     "after": 39,
+     "speed": 0.425424
+    },
+    {
+     "joint": "syringe_plunger",
+     "to": 0.0,
+     "operation": "O19",
+     "after": 40
+    },
+    {
+     "joint": "tilter_slide",
+     "to": 0.0955,
+     "operation": "O38",
+     "after": 41,
+     "speed": 0.015917
+    },
+    {
+     "joint": "tilter_tilt",
+     "to": 2.094395,
+     "operation": "O38",
+     "after": 42,
+     "speed": 0.232711
+    },
+    {
+     "joint": "tilter_tilt",
+     "to": 0.0,
+     "operation": "O38",
+     "after": 43,
+     "speed": 0.232711
+    },
+    {
+     "joint": "tilter_slide",
+     "to": 0.0,
+     "operation": "O38",
+     "after": 44,
+     "speed": 0.015917
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O48",
+     "after": 45,
+     "speed": 0.349066
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O48",
+     "after": 46,
+     "speed": 0.009667
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O48",
+     "after": 47,
+     "wait_s": 15.0,
+     "speed": 0.00065
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O48",
+     "after": 48,
+     "speed": 0.009667
+    },
+    {
+     "joint": "swing",
+     "to": 0.0,
+     "operation": "O48",
+     "after": 49,
+     "speed": 0.349066
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.0,
+     "operation": "O49",
+     "after": 50,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O55",
+     "after": 51,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 2.094395,
+     "operation": "O56",
+     "after": 52,
+     "speed": 0.261799
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O56",
+     "after": 53
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.0,
+     "operation": "O56",
+     "after": 54,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O56",
+     "after": 55
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O56",
+     "after": 56,
+     "speed": 0.10472
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O56",
+     "after": 57,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O56",
+     "after": 58,
+     "wait_s": 8.0,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O56",
+     "after": 59
+    },
+    {
+     "joint": "swing",
+     "to": 0.0,
+     "operation": "O56",
+     "after": 60
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.0,
+     "operation": "O57",
+     "after": 61,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O60",
+     "after": 62,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 1.396263,
+     "operation": "O61",
+     "after": 63,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O61",
+     "after": 64
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.0,
+     "operation": "O61",
+     "after": 65,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O61",
+     "after": 66
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O61",
+     "after": 67,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O61",
+     "after": 68,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O61",
+     "after": 69,
+     "wait_s": 8.0,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O61",
+     "after": 70
+    },
+    {
+     "joint": "swing",
+     "to": 0.0,
+     "operation": "O61",
+     "after": 71
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.0,
+     "operation": "O62",
+     "after": 72,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O65",
+     "after": 73,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 0.698132,
+     "operation": "O66",
+     "after": 74,
+     "speed": 0.087266
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O66",
+     "after": 75
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.0,
+     "operation": "O66",
+     "after": 76,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O66",
+     "after": 77
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O66",
+     "after": 78,
+     "speed": 0.244346
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O66",
+     "after": 79,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O66",
+     "after": 80,
+     "wait_s": 8.0,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0.0,
+     "operation": "O66",
+     "after": 81
+    },
+    {
+     "joint": "swing",
+     "to": 0.0,
+     "operation": "O66",
+     "after": 82
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.0,
+     "operation": "O67",
+     "after": 83,
+     "speed": 0.0075
+    }
+   ],
+   "basis": "estimate",
+   "final": [
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O02",
+     "start_s": 0,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O03",
+     "after": 0,
+     "speed": 0.314159
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O03",
+     "after": 1,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O03",
+     "after": 2
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O03",
+     "after": 3,
+     "wait_s": 8,
+     "speed": 0.0145
+    },
+    {
+     "joint": "swing",
+     "to": 2.094395,
+     "operation": "O03",
+     "after": 4,
+     "speed": 0.10472
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O03",
+     "after": 5
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O03",
+     "after": 6,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O03",
+     "after": 7
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O04",
+     "after": 8,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O07",
+     "after": 9,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O08",
+     "after": 10,
+     "speed": 0.10472
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O08",
+     "after": 11,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O08",
+     "after": 12,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O08",
+     "after": 13,
+     "wait_s": 8,
+     "speed": 0.0145
+    },
+    {
+     "joint": "swing",
+     "to": 1.396263,
+     "operation": "O08",
+     "after": 14,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O08",
+     "after": 15
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O08",
+     "after": 16,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O08",
+     "after": 17
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O09",
+     "after": 18,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O12",
+     "after": 19,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O13",
+     "after": 20,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O13",
+     "after": 21,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O13",
+     "after": 22,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O13",
+     "after": 23,
+     "wait_s": 8,
+     "speed": 0.0145
+    },
+    {
+     "joint": "swing",
+     "to": 0.698132,
+     "operation": "O13",
+     "after": 24,
+     "speed": 0.244346
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O13",
+     "after": 25
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O13",
+     "after": 26,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O13",
+     "after": 27
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O14",
+     "after": 28,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O17",
+     "after": 29,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O18",
+     "after": 30,
+     "speed": 0.305433
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O18",
+     "after": 31,
+     "speed": 0.0116
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O18",
+     "after": 32,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O18",
+     "after": 33,
+     "wait_s": 10,
+     "speed": 0.009667
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O18",
+     "after": 34,
+     "speed": 0.241661
+    },
+    {
+     "joint": "swing",
+     "to": 3.403392,
+     "operation": "O19",
+     "after": 35,
+     "speed": 0.425424
+    },
+    {
+     "joint": "lift",
+     "to": -0.044,
+     "operation": "O19",
+     "after": 36,
+     "speed": 0.011
+    },
+    {
+     "joint": "syringe_plunger",
+     "to": -0.06,
+     "operation": "O19",
+     "after": 37,
+     "speed": 0.004196
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O19",
+     "after": 38,
+     "speed": 0.011
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O19",
+     "after": 39,
+     "speed": 0.425424
+    },
+    {
+     "joint": "syringe_plunger",
+     "to": 0,
+     "operation": "O19",
+     "after": 40
+    },
+    {
+     "joint": "tilter_slide",
+     "to": 0.0955,
+     "operation": "O38",
+     "after": 41,
+     "speed": 0.015917
+    },
+    {
+     "joint": "tilter_tilt",
+     "to": 2.094395,
+     "operation": "O38",
+     "after": 42,
+     "speed": 0.232711
+    },
+    {
+     "joint": "tilter_tilt",
+     "to": 0,
+     "operation": "O38",
+     "after": 43,
+     "speed": 0.232711
+    },
+    {
+     "joint": "tilter_slide",
+     "to": 0,
+     "operation": "O38",
+     "after": 44,
+     "speed": 0.015917
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O48",
+     "after": 45,
+     "speed": 0.349066
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O48",
+     "after": 46,
+     "speed": 0.009667
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O48",
+     "after": 47,
+     "wait_s": 15,
+     "speed": 0.00065
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O48",
+     "after": 48,
+     "speed": 0.009667
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O48",
+     "after": 49,
+     "speed": 0.349066
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O49",
+     "after": 50,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O55",
+     "after": 51,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 2.094395,
+     "operation": "O56",
+     "after": 52,
+     "speed": 0.261799
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O56",
+     "after": 53
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O56",
+     "after": 54,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O56",
+     "after": 55
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O56",
+     "after": 56,
+     "speed": 0.10472
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O56",
+     "after": 57,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O56",
+     "after": 58,
+     "wait_s": 8,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O56",
+     "after": 59
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O56",
+     "after": 60
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O57",
+     "after": 61,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O60",
+     "after": 62,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 1.396263,
+     "operation": "O61",
+     "after": 63,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O61",
+     "after": 64
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O61",
+     "after": 65,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O61",
+     "after": 66
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O61",
+     "after": 67,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O61",
+     "after": 68,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O61",
+     "after": 69,
+     "wait_s": 8,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O61",
+     "after": 70
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O61",
+     "after": 71
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O62",
+     "after": 72,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O65",
+     "after": 73,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 0.698132,
+     "operation": "O66",
+     "after": 74,
+     "speed": 0.087266
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O66",
+     "after": 75
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O66",
+     "after": 76,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O66",
+     "after": 77
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O66",
+     "after": 78,
+     "speed": 0.244346
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O66",
+     "after": 79,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O66",
+     "after": 80,
+     "wait_s": 8,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O66",
+     "after": 81
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O66",
+     "after": 82
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O67",
+     "after": 83,
+     "speed": 0.0075
+    }
+   ],
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": true,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "targets": [],
+   "proposed": null,
+   "basis": "open",
+   "final": "",
+   "text": "",
+   "seen": true,
+   "changed": false,
+   "answered_by": "user",
+   "by_person": false,
+   "status": "skipped",
+   "why": null
+  }
+ ],
+ "submitted": [
+  {
+   "round": "1",
+   "by": "person",
+   "time": "2026-11-27T20:18:08+09:00"
+  }
+ ],
+ "demoted": [],
+ "counts": {
+  "questions": 75,
+  "proposed": 74,
+  "seen": 75,
+  "changed": 0,
+  "left_without_a_look": 0,
+  "by_person": 74,
+  "unattended": 0,
+  "kept": 0,
+  "unknown": 0,
+  "skipped": 1,
+  "rejected": 0,
+  "conflict": 0,
+  "demoted": 0
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "round": "f1",
+ "time": "2026-11-27T18:49:56+09:00",
+ "state_before": "done",
+ "step_sha256": "ac3ebe530032a1d5baf8ffb5f8bd2a1ff8362e118b070d3723f5b7f7714606d9",
+ "record": {
+  "motions": {},
+  "steps": {}
+ },
+ "taken_over": {
+  "time": "2026-11-27T19:43:20+09:00",
+  "took": [],
+  "left": []
+ }
+}

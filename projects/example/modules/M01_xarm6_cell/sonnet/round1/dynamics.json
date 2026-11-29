@@ -1,0 +1,42 @@
+{
+ "schema": "rigid_interview.v1",
+ "part": "dynamics",
+ "round": 0,
+ "contract_path": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\contract.json",
+ "contract_sha256": "99a9089acff92c8384cc8ffa0f7cce053a0cac1e32d12091186de48120126835",
+ "note": "For each question write the value in `answer`; `text` is your own words, optional but recommended (kept as evidence). choice: one of `options`; confirm: \"yes\" or \"no\"; number: one number in `unit`; numbers: a list in the order of `fields` (effort_velocity: null for a value you do not know); text: free text (`text` alone is enough); steps: a list of {joint, to, start_s or after, wait_s, speed}. \"unknown\" leaves the value unknown and it is not asked again. Leave `answer` and `text` empty to skip. answered_by: user, or measurement / document when the value comes from one (say which in `text`). Return kinematics.json and dynamics.json together.",
+ "questions": [
+  {
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "part": "dynamics",
+   "path": "/defaults/density_kg_m3",
+   "kind": "number",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "unit": "kg/m^3",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "bodies": [
+     "base"
+    ]
+   },
+   "why": "Masses and inertias are volume x density; without an answer 2700 kg/m^3 (aluminium) is assumed.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": "",
+   "text": "",
+   "answered_by": "user",
+   "proposed": {
+    "answer": null,
+    "text": "",
+    "basis": "open",
+    "from": "the contract",
+    "evidence": []
+   },
+   "seen": false
+  }
+ ]
+}

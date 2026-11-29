@@ -1,0 +1,19 @@
+{
+ "tag": "apply_round1",
+ "tool": true,
+ "session_id": null,
+ "problems": [],
+ "wall_sec": 5.8,
+ "result": {
+  "round_cost_usd": 0.0
+ },
+ "time": "2026-11-27T18:11:59+09:00",
+ "applied": {
+  "applied": 40,
+  "unknown": 0,
+  "kept": 17,
+  "skipped": 4,
+  "rejected": 0,
+  "conflict": 0
+ }
+}

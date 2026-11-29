@@ -1,0 +1,145 @@
+{
+ "time": "2026-11-28T07:47:09+09:00",
+ "contract_sha256": "fd41105fb13ad46fe586e17d41ecd50f858b98f90b48dcf2c1f6f3d1923e31e5",
+ "build": {
+  "label": "final result",
+  "contract": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\contract_final.json",
+  "contract_sha256": "fd41105fb13ad46fe586e17d41ecd50f858b98f90b48dcf2c1f6f3d1923e31e5",
+  "output_dir": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\final_build",
+  "wall_sec": 3.7,
+  "returncode": 0,
+  "ok": true,
+  "package_written": true,
+  "checks_failed": [],
+  "result": "{\"ok\": true}",
+  "stderr_tail": "",
+  "coacd_workers": "3",
+  "end": "2026-11-28T07:47:09+09:00",
+  "inventory": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\inventory\\inventory.json",
+  "inventory_note": null,
+  "reused_review_build": {
+   "record": "build_review_c2_1.json",
+   "label": "review page c2_1",
+   "output_dir": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\review_build_c2_1\\package",
+   "end": "2026-11-28T07:45:40+09:00",
+   "wall_sec": 11.8
+  }
+ },
+ "cad": {
+  "base": "M04_mixer_station_revised.step",
+  "base_sha256": "768a5c3a79782ab47eee3bd1326bd76fa4ec013025d29b19fd61996f78b5ceb1",
+  "revised": true,
+  "revised_log": true,
+  "inventory_sha256": "768a5c3a79782ab47eee3bd1326bd76fa4ec013025d29b19fd61996f78b5ceb1",
+  "inventory_matches_base": true
+ },
+ "corrections": [
+  {
+   "round": "c1",
+   "time": "2026-11-28T03:28:16+09:00",
+   "text": "Take over the two values the CAD record changed: the limits of spring pad 1 closing, 0 to 0.0055 m, and its step in O51, to 0.0055 m.",
+   "result_before": "result_before_c1",
+   "done": true
+  },
+  {
+   "round": "c2",
+   "time": "2026-11-28T07:44:59+09:00",
+   "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Take this over: set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N, as the CAD record says, and change nothing else.",
+   "result_before": "result_before_c2",
+   "done": true
+  }
+ ],
+ "measurements": [
+  {
+   "round": "m1",
+   "time": "2026-11-28T03:17:58+09:00",
+   "table": "<project>\\modules\\M04_mixer_station\\sonnet\\logs\\set_20261128T031753.json",
+   "table_sha256": "6763e1789ce66ab22251fe81128a03b2d9e71a633c60b2ec5d1ea1133a250fed",
+   "source": "values the record of the CAD changed in f3, accepted by person",
+   "code": "<repo>\\3_sim",
+   "inventory": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\inventory\\inventory.json",
+   "result_before": "result_before_m1",
+   "not_placed": [],
+   "left_out": [
+    {
+     "question": "joints[spring pad 1 closing].limits",
+     "status": "conflict",
+     "reason": "a person gave this value: a value that comes without the person does not replace it; the person changes it, or leaves it"
+    },
+    {
+     "question": "motions",
+     "status": "conflict",
+     "reason": "a person gave this value: a value that comes without the person does not replace it; the person changes it, or leaves it"
+    }
+   ],
+   "asked": {
+    "kinematics": 2,
+    "dynamics": 2,
+    "by_rule": {
+     "default_body": 1,
+     "limits": 1,
+     "motions": 1,
+     "density": 1
+    }
+   },
+   "filled": [
+    "joints[spring pad 1 closing].limits",
+    "motions"
+   ],
+   "not_filled": [
+    "default_body",
+    "defaults.density_kg_m3"
+   ],
+   "applied": {
+    "applied": 0,
+    "unknown": 0,
+    "skipped": 4,
+    "rejected": 0,
+    "conflict": 0
+   },
+   "contract_errors": []
+  },
+  {
+   "round": "m2",
+   "time": "2026-11-28T07:39:30+09:00",
+   "table": "<project>\\modules\\M04_mixer_station\\sonnet\\logs\\set_20261128T073926.json",
+   "table_sha256": "b3ce518460f4c46a85c2d169dde98478209fc884dd6c80bcab30ccb5e34b2c24",
+   "source": "values the record of the CAD changed in f4, accepted by person",
+   "code": "<repo>\\3_sim",
+   "inventory": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\inventory\\inventory.json",
+   "result_before": "result_before_m2",
+   "not_placed": [],
+   "left_out": [
+    {
+     "question": "motions",
+     "status": "conflict",
+     "reason": "a person gave this value: a value that comes without the person does not replace it; the person changes it, or leaves it"
+    }
+   ],
+   "asked": {
+    "kinematics": 1,
+    "dynamics": 2,
+    "by_rule": {
+     "default_body": 1,
+     "motions": 1,
+     "density": 1
+    }
+   },
+   "filled": [
+    "motions"
+   ],
+   "not_filled": [
+    "default_body",
+    "defaults.density_kg_m3"
+   ],
+   "applied": {
+    "applied": 0,
+    "unknown": 0,
+    "skipped": 3,
+    "rejected": 0,
+    "conflict": 0
+   },
+   "contract_errors": []
+  }
+ ]
+}

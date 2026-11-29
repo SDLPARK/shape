@@ -1,0 +1,221 @@
+{
+ "round": "f4",
+ "time": "2026-11-28T03:00:44+09:00",
+ "state_before": "done",
+ "step_sha256": "a5a2865d42cdee1d9d5f4223c540a4d764e7ccc4ae4cab8c0e896102e3e23e8b",
+ "record": {
+  "motions": {
+   "top panel slide": [
+    [
+     -0.135,
+     0.0
+    ],
+    [
+     -135,
+     0
+    ]
+   ],
+   "cradle slide": [
+    [
+     0.0,
+     0.123
+    ],
+    [
+     0,
+     123
+    ]
+   ],
+   "cradle tilt": [
+    [
+     0.0,
+     1.919862
+    ],
+    [
+     0,
+     110
+    ]
+   ],
+   "vibrator": [
+    [
+     -0.0003,
+     0.0003
+    ],
+    [
+     -0.3,
+     0.3
+    ]
+   ],
+   "tray lid": [
+    [
+     -1.570796,
+     0.0
+    ],
+    [
+     -90,
+     0
+    ]
+   ],
+   "vial clamp": [
+    [
+     0.0,
+     0.008
+    ],
+    [
+     0,
+     8
+    ]
+   ],
+   "vial clamp drive": [
+    [
+     0.0,
+     0.927293
+    ],
+    [
+     0,
+     53.13
+    ]
+   ]
+  },
+  "steps": {
+   "1": [
+    0.0,
+    0,
+    "top panel slide",
+    "O20"
+   ],
+   "2": [
+    0.0,
+    0,
+    "tray lid",
+    "O21"
+   ],
+   "3": [
+    -1.570796,
+    -90,
+    "tray lid",
+    "O23"
+   ],
+   "4": [
+    -0.135,
+    -135,
+    "top panel slide",
+    "O24"
+   ],
+   "7": [
+    0.0,
+    0,
+    "top panel slide",
+    "O27"
+   ],
+   "8": [
+    0.927293,
+    53.13,
+    "vial clamp drive",
+    "O27"
+   ],
+   "9": [
+    0.123,
+    123,
+    "cradle slide",
+    "O28"
+   ],
+   "10": [
+    1.919862,
+    110,
+    "cradle tilt",
+    "O28"
+   ],
+   "11": [
+    0.0,
+    0.0,
+    "vibrator",
+    "O29"
+   ],
+   "14": [
+    0.0,
+    0,
+    "cradle tilt",
+    "O31"
+   ],
+   "15": [
+    0.0,
+    0,
+    "cradle slide",
+    "O31"
+   ],
+   "16": [
+    -0.135,
+    -135,
+    "top panel slide",
+    "O32"
+   ],
+   "19": [
+    0.0,
+    0.0,
+    "vial clamp drive",
+    "O33"
+   ],
+   "20": [
+    0.0,
+    0,
+    "top panel slide",
+    "O35"
+   ],
+   "21": [
+    -0.135,
+    -135,
+    "top panel slide",
+    "O37"
+   ],
+   "22": [
+    0.0,
+    0,
+    "top panel slide",
+    "O39"
+   ],
+   "23": [
+    -0.135,
+    -135,
+    "top panel slide",
+    "O41"
+   ],
+   "26": [
+    0.0,
+    0,
+    "top panel slide",
+    "O43"
+   ],
+   "27": [
+    0.0,
+    0,
+    "tray lid",
+    "O44"
+   ],
+   "28": [
+    -1.570796,
+    -90,
+    "tray lid",
+    "O46"
+   ],
+   "29": [
+    -0.135,
+    -135,
+    "top panel slide",
+    "O47"
+   ]
+  }
+ },
+ "taken_over": {
+  "time": "2026-11-28T03:18:06+09:00",
+  "took": [
+   "limits of vial_clamp: [0.0, 0.008] to [0.0, 0.004]",
+   "limits of vial_clamp_drive: [0.0, 0.927293] to [0.0, 0.585732]",
+   "1 steps of vial_clamp_drive in O27: 0.927293 to 0.585732"
+  ],
+  "left": [
+   "joints[vial_clamp_drive].limits: the contract would become invalid: motions: step 5: to 0.927293 lies outside the limits [0, 0.585732]",
+   "joints[vial_clamp].limits: the contract would become invalid: motions: step 6: to 0.008 lies outside the limits [0, 0.004]"
+  ],
+  "round": "m1"
+ }
+}

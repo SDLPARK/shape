@@ -1,0 +1,7444 @@
+{
+ "schema": "rigid_report.v1",
+ "variant": "contract",
+ "package": "contract",
+ "isaac_runtime_tested": false,
+ "checks_passed": true,
+ "checks_failed": [],
+ "counts": {
+  "leaf_occurrences": 87,
+  "part_definitions": 87,
+  "leaves_used": 87,
+  "excluded_leaves": 0,
+  "leaves_without_faces": 0,
+  "bodies": 9,
+  "articulations": 1,
+  "moving_joints": 8,
+  "fixed_joints": 0,
+  "assumed_range_joints": 0,
+  "values": {
+   "confirmed": 21,
+   "inferred": 39,
+   "assumed": 4,
+   "unknown": 1
+  },
+  "visual_triangles": 30098,
+  "collision_pieces": 235,
+  "collision_triangles": 6226,
+  "hulls_capped": 11,
+  "max_hull_vertices": 58,
+  "hulls_over_64_triangles": 18,
+  "degenerate_pieces_dropped": 0,
+  "total_mass_kg": 48.803444752883,
+  "open_shell_leaves": 0,
+  "parts_meshed_face_by_face": 0,
+  "faces_skipped": 0
+ },
+ "up_axis": {
+  "axis": "+Z",
+  "assumed": false,
+  "rotation": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "bodies": {
+  "top_panel": {
+   "leaves": 4,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Panel block 1 MGN9H",
+    "Panel block 2 MGN9H",
+    "Panel nut",
+    "Top panel"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "top panel slide",
+     "text": "Top panel, its nut and its two MGN9H blocks slide together along x on the panel rail.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[top_panel].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    1.3832499999999999,
+    0.20174999999999998,
+    0.358
+   ],
+   "mass_kg": 0.5094,
+   "com_world_m": [
+    1.3761203465191394,
+    0.2580984079937988,
+    0.3501648891326961
+   ],
+   "inertia_kg_m2": [
+    [
+     0.0014173067755541638,
+     3.8864069032367e-05,
+     -1.1094251969546069e-05
+    ],
+    [
+     3.8864069032367e-05,
+     0.0011190981120488114,
+     4.3003503906347836e-05
+    ],
+    [
+     -1.1094251969546069e-05,
+     4.3003503906347836e-05,
+     0.002510488214564402
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 260,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 16,
+   "collision_triangles": 240,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.40499999999999997,
+    0.40499999999999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.5094,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the mass the contract gives the body: the documents (top panel slide)"
+    }
+   }
+  },
+  "cradle_carriage": {
+   "leaves": 11,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Cable clamp servo link",
+    "Cable tilt servo moving",
+    "Cable vibrator moving",
+    "Carriage plate",
+    "Carrier moving run",
+    "Cradle block MGN9H",
+    "Drive arm",
+    "Slide nut",
+    "Tilt servo XM430",
+    "Tilt servo connector",
+    "Tilt servo connector 2"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cradle slide",
+     "text": "Carriage plate, block, tilt servo, slide nut, drive arm and the moving cable run slide together along x.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[cradle_carriage].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    1.0640568181818182,
+    0.19814772727272728,
+    0.41306818181818183
+   ],
+   "mass_kg": 0.1773,
+   "com_world_m": [
+    1.0614382491117444,
+    0.20683863861454507,
+    0.40876840822958277
+   ],
+   "inertia_kg_m2": [
+    [
+     0.00014303189179220994,
+     1.2817331967933517e-05,
+     -5.156186151687825e-07
+    ],
+    [
+     1.2817331967933517e-05,
+     7.629770594890519e-05,
+     -1.2332504792132266e-05
+    ],
+    [
+     -5.156186151687825e-07,
+     -1.2332504792132266e-05,
+     0.0001063933010862823
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 2883,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 20,
+   "collision_triangles": 276,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.40499999999999997,
+    0.54943902,
+    0.9,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.1773,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the mass the contract gives the body: the documents (cradle slide)"
+    }
+   }
+  },
+  "cradle_tilt": {
+   "leaves": 8,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Cable clamp servo cradle",
+    "Cable vibrator cradle",
+    "Clamp servo XM430",
+    "Clamp servo bracket",
+    "Clamp servo connector",
+    "Clamp spring 1",
+    "Clamp spring 2",
+    "Cradle frame"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cradle tilt",
+     "text": "Cradle frame with its clamp springs, the clamp servo with its bracket and the cable stretches on the cradle tip about the axis along y at the vial base.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[cradle_tilt].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    1.06,
+    0.27,
+    0.405
+   ],
+   "mass_kg": 0.2285,
+   "com_world_m": [
+    1.0321755076744283,
+    0.27309147920866506,
+    0.42452556734122515
+   ],
+   "inertia_kg_m2": [
+    [
+     0.00017921346891064838,
+     -1.9416771176431048e-05,
+     4.824240299445678e-05
+    ],
+    [
+     -1.9416771176431048e-05,
+     0.00035729464891814895,
+     -1.020564024584872e-06
+    ],
+    [
+     4.824240299445678e-05,
+     -1.020564024584872e-06,
+     0.00032996766126443174
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 3108,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 79,
+   "collision_triangles": 2184,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.6938780400000002,
+    0.9,
+    0.40499999999999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.2285,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the mass the contract gives the body: the documents (cradle tilt)"
+    }
+   }
+  },
+  "clamp_crank": {
+   "leaves": 1,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Clamp crank"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp drive",
+     "text": "The crank on the clamp servo turns 0 to 53.13 degrees about an axis along z and drives the jaw.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[clamp_crank].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    1.0145,
+    0.27,
+    0.43
+   ],
+   "mass_kg": 0.0025,
+   "com_world_m": [
+    1.0160000000000002,
+    0.26999999999999996,
+    0.4299999999999998
+   ],
+   "inertia_kg_m2": [
+    [
+     5.829405125038117e-08,
+     -1.5055839660551554e-19,
+     0.0
+    ],
+    [
+     -1.5055839660551554e-19,
+     3.664702562440396e-08,
+     -1.1291879745413666e-19
+    ],
+    [
+     0.0,
+     -1.1291879745413666e-19,
+     3.664702562440396e-08
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 140,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 1,
+   "collision_triangles": 98,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.40499999999999997,
+    0.8383170600000005,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.0025,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the mass the contract gives the body: the documents (vial clamp drive)"
+    }
+   }
+  },
+  "vial_clamp_jaw": {
+   "leaves": 1,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Vial clamp jaw"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "The jaw moves 0 to 8 mm toward the vial along -y with the crank (the motion moves with 'vial clamp drive').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[vial_clamp_jaw].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    1.0435,
+    0.2925,
+    0.4435
+   ],
+   "mass_kg": 0.0196,
+   "com_world_m": [
+    1.0490460950744978,
+    0.29088106236220646,
+    0.4410403028006472
+   ],
+   "inertia_kg_m2": [
+    [
+     3.4560645655234633e-06,
+     -1.6183806288374887e-06,
+     -1.035669304445555e-06
+    ],
+    [
+     -1.6183806288374887e-06,
+     8.475454502106365e-06,
+     -1.5030681824653153e-07
+    ],
+    [
+     -1.035669304445555e-06,
+     -1.5030681824653153e-07,
+     8.692306254564164e-06
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 620,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 6,
+   "collision_triangles": 336,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.40499999999999997,
+    0.9,
+    0.8172439199999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.0196,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the mass the contract gives the body: the documents (vial clamp)"
+    }
+   }
+  },
+  "vibrator": {
+   "leaves": 1,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Vibration motor N20"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vibrator",
+     "text": "The 8 mm eccentric motor under the cradle floor shakes about 0.3 mm along x at about 150 Hz in pulses; the documents give it a prismatic range of +/-0.3 mm.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[vibrator].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    1.06,
+    0.2685,
+    0.395
+   ],
+   "mass_kg": 0.003,
+   "com_world_m": [
+    1.0599999999999998,
+    0.2662812484012245,
+    0.39514458721452006
+   ],
+   "inertia_kg_m2": [
+    [
+     9.314684590993559e-08,
+     -1.9865154529144747e-19,
+     -3.9730309058289495e-19
+    ],
+    [
+     -1.9865154529144747e-19,
+     2.3869301837974033e-08,
+     -4.714447556971677e-09
+    ],
+    [
+     -3.9730309058289495e-19,
+     -4.714447556971677e-09,
+     9.304197389729087e-08
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 376,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 5,
+   "collision_triangles": 492,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.6728048999999989,
+    0.40499999999999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.003,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the mass the contract gives the body: the documents (vibrator)"
+    }
+   }
+  },
+  "tray_lid": {
+   "leaves": 2,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Lid servo horn",
+    "Tray lid"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tray lid",
+     "text": "Tray lid and the servo horn on the hinge axis turn together.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[tray_lid].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "frame_origin_world_m": [
+    1.116,
+    0.562,
+    0.056
+   ],
+   "mass_kg": 0.0793,
+   "com_world_m": [
+    1.116455818751648,
+    0.5567629255989913,
+    0.14602473970786684
+   ],
+   "inertia_kg_m2": [
+    [
+     0.0007565057652640547,
+     -1.1700867353482246e-07,
+     -2.1598430998830636e-07
+    ],
+    [
+     -1.1700867353482246e-07,
+     7.794978840440455e-05,
+     -2.3109350683007825e-05
+    ],
+    [
+     -2.1598430998830636e-07,
+     -2.3109350683007825e-05,
+     0.0006796181428999001
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 208,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 7,
+   "collision_triangles": 242,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.5283658799999995,
+    0.40499999999999997,
+    0.9,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.0793,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the mass the contract gives the body: the documents (tray lid)"
+    }
+   }
+  },
+  "vial_back_jaw": {
+   "leaves": 1,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Vial back jaw"
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial back jaw",
+     "text": "Back jaw of the clamp (replaces the fixed back plate): slides 0 to 4 mm along y with the crank.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "round c1",
+     "text": "Correction round c1: the CAD of M03 changed after this model was accepted (CAD record 1a471848cff8): a back jaw replaced the fixed back plate, and both jaws now close 4 mm each, driven by the two pins of one crank that turns 33.56 degrees to close. Update the model to this CAD: take over the new limits (vial_clamp 0 to 0.004 m, vial_clamp_drive 0 to 0.585732 rad) and the new steps in O27 and O33, and give the vial back jaw a joint so that it moves with the crank as the CAD record says. Set the jaw efforts by the same rule as before."
+    }
+   ],
+   "frame_origin_world_m": [
+    1.0435,
+    0.2625,
+    0.4395
+   ],
+   "mass_kg": 0.0219,
+   "com_world_m": [
+    1.0468020411007406,
+    0.2513370150428258,
+    0.437738896491501
+   ],
+   "inertia_kg_m2": [
+    [
+     3.962616163615948e-06,
+     1.2391855014532613e-06,
+     -3.2556399210773537e-06
+    ],
+    [
+     1.2391855014532613e-06,
+     1.162427853128532e-05,
+     7.102072525692601e-07
+    ],
+    [
+     -3.2556399210773537e-06,
+     7.102072525692601e-07,
+     9.13386774339424e-06
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 44,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 4,
+   "collision_triangles": 64,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.4260731399999999,
+    0.9,
+    0.40499999999999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.0219,
+     "status": "inferred",
+     "source": "document",
+     "basis": "0.0219 kg: the mass the CAD record gives"
+    }
+   }
+  },
+  "base": {
+   "leaves": 58,
+   "default": true,
+   "detachable": false,
+   "leaf_names": [
+    "Balance DC jack",
+    "Balance base",
+    "Balance data port",
+    "Balance display",
+    "Balance rear housing",
+    "Base plate",
+    "Bench cable bundle W17",
+    "Bench cable trough",
+    "Boat tray",
+    "Cable balance DC",
+    "Cable balance data",
+    "Cable duct"
+   ],
+   "status": "inferred",
+   "evidence": [],
+   "frame_origin_world_m": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass_kg": 47.761944752883004,
+   "com_world_m": [
+    1.2223018251931332,
+    0.27245813039036726,
+    0.10667402305938643
+   ],
+   "inertia_kg_m2": [
+    [
+     1.972956728472751,
+     0.05583990467218039,
+     0.005575703608669621
+    ],
+    [
+     0.05583990467218039,
+     1.2718695773198265,
+     0.4503465931075617
+    ],
+    [
+     0.005575703608669621,
+     0.4503465931075617,
+     1.967805268116431
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": true,
+   "visual_triangles": 22459,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 97,
+   "collision_triangles": 2294,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.40499999999999997,
+    0.5705121600000006,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 47.761944752883004,
+     "status": "assumed",
+     "source": "assumption",
+     "basis": "27.8 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part); 20 kg: the mass the CAD record gives; 0.018 kg: the mass the CAD record gives from the part's page"
+    }
+   }
+  }
+ },
+ "joints": [
+  {
+   "name": "top_panel_slide",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "top_panel",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": -0.135,
+    "upper": 0.0,
+    "effort": 80.0,
+    "velocity": 0.034,
+    "acceleration": 157.0
+   },
+   "home": -0.135,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "top panel slide",
+     "text": "prismatic motion, axis [1, 0, 0], range [-0.135, 0.0] m: Drawn open; -135 is closed. Force from the holding torque 0.28 N m, lead 6.35 mm and an efficiency of 0.3; about 5 N is needed. 34 mm/s is the 4 s of the description.",
+     "basis": "estimate",
+     "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "top panel slide",
+     "text": "drive 80 N at 0.034 m/s (M03-E03)",
+     "basis": "estimate",
+     "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "State of the item (Arrives)",
+     "text": "Arrives with the top panel closed; the CAD draws it open (0), closed is -0.135 m.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[top_panel_slide].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[top_panel_slide].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[top_panel_slide].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[top_panel_slide].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[top_panel_slide].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": -0.135,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (top panel slide)"
+    },
+    "upper": {
+     "value": 0.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (top panel slide)"
+    },
+    "home": {
+     "value": -0.135,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (top panel slide)"
+    },
+    "actuated": {
+     "value": true,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (top panel slide)"
+    },
+    "effort": {
+     "value": 80.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the drive of 'top panel slide' in the CAD record"
+    },
+    "velocity": {
+     "value": 0.034,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the drive of 'top panel slide' in the CAD record"
+    },
+    "acceleration": {
+     "value": 157.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (top panel slide)"
+    }
+   }
+  },
+  {
+   "name": "cradle_slide",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "cradle_carriage",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.123,
+    "effort": 80.0,
+    "velocity": 0.02,
+    "acceleration": 185.7
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cradle slide",
+     "text": "prismatic motion, axis [1, 0, 0], range [0.0, 0.123] m: Drawn retracted; 123 puts the vial mouth at x = 1240 over the boat (description estimate 120).",
+     "basis": "estimate",
+     "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "cradle slide",
+     "text": "drive 80 N at 0.02 m/s (M03-E03)",
+     "basis": "estimate",
+     "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "State of the item (Arrives)",
+     "text": "Arrives with the cradle retracted (the drawn pose).",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_slide].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_slide].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_slide].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_slide].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_slide].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (cradle slide)"
+    },
+    "upper": {
+     "value": 0.123,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (cradle slide)"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (cradle slide)"
+    },
+    "actuated": {
+     "value": true,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (cradle slide)"
+    },
+    "effort": {
+     "value": 80.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the drive of 'cradle slide' in the CAD record"
+    },
+    "velocity": {
+     "value": 0.02,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the drive of 'cradle slide' in the CAD record"
+    },
+    "acceleration": {
+     "value": 185.7,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (cradle slide)"
+    }
+   }
+  },
+  {
+   "name": "cradle_tilt",
+   "type": "revolute",
+   "parent": "cradle_carriage",
+   "child": "cradle_tilt",
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "origin_m": [
+    1.06,
+    0.27,
+    0.405
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 1.919862,
+    "effort": 4.1,
+    "velocity": 4.817109,
+    "acceleration": 7962.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cradle tilt",
+     "text": "revolute motion, axis [0, 1, 0], range [0.0, 1.919862] rad: About the axis through the vial base along y; positive tips the mouth toward +x and down. 110 degrees is the description's estimate (open U03: tune per powder).",
+     "basis": "estimate",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/"
+    },
+    {
+     "kind": "document",
+     "ref": "cradle tilt",
+     "text": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+     "basis": "source",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/"
+    },
+    {
+     "kind": "document",
+     "ref": "State of the item (Arrives)",
+     "text": "Arrives with the vial upright (the drawn pose).",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_tilt].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_tilt].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_tilt].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_tilt].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_tilt].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "urdf_type": "revolute",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (cradle tilt)"
+    },
+    "upper": {
+     "value": 1.919862,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (cradle tilt)"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (cradle tilt)"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (cradle tilt)"
+    },
+    "effort": {
+     "value": 4.1,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the drive of 'cradle tilt' in the CAD record"
+    },
+    "velocity": {
+     "value": 4.817109,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the drive of 'cradle tilt' in the CAD record"
+    },
+    "acceleration": {
+     "value": 7962.0,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (cradle tilt)"
+    }
+   }
+  },
+  {
+   "name": "vial_clamp_drive",
+   "type": "revolute",
+   "parent": "cradle_tilt",
+   "child": "clamp_crank",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin_m": [
+    1.0145,
+    0.27,
+    0.43
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.629715,
+    "effort": 4.1,
+    "velocity": 4.817109,
+    "acceleration": 25130000.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp drive",
+     "text": "revolute motion, axis [0, 0, 1], range [0.0, 0.927293] rad: Crank of the second XM430 on the cheek of the cradle; drawn open (0), closed position +53.13 degrees where the pin pushes the yoke 8 mm; positive turns the arm counter-clockwise seen from above. Run with a current limit so the clamp force stays about 30 N.",
+     "basis": "estimate",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp drive",
+     "text": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+     "basis": "source",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/"
+    },
+    {
+     "kind": "document",
+     "ref": "State of the item (Arrives)",
+     "text": "Arrives with the clamp open (the drawn pose), so the arm can set the vial in.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp_drive].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp_drive].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp_drive].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp_drive].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp_drive].acceleration",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp drive",
+     "text": "Crank of the second XM430 on the floor extension at the -x side of the cradle, axis along x through (1.0145, 0.27, 0.43) m, 0 to 33.56 degrees (0.585732 rad); the two pins close both jaws 4 mm.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "round c1",
+     "text": "Correction round c1: the CAD of M03 changed after this model was accepted (CAD record 1a471848cff8): a back jaw replaced the fixed back plate, and both jaws now close 4 mm each, driven by the two pins of one crank that turns 33.56 degrees to close. Update the model to this CAD: take over the new limits (vial_clamp 0 to 0.004 m, vial_clamp_drive 0 to 0.585732 rad) and the new steps in O27 and O33, and give the vial back jaw a joint so that it moves with the crank as the CAD record says. Set the jaw efforts by the same rule as before."
+    },
+    {
+     "kind": "document",
+     "ref": "joints[vial_clamp_drive].limits",
+     "text": "the record of the CAD changed the range in f5"
+    }
+   ],
+   "urdf_type": "revolute",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (vial clamp drive)"
+    },
+    "upper": {
+     "value": 0.629715,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (vial clamp drive)"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (vial clamp drive)"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (vial clamp drive)"
+    },
+    "effort": {
+     "value": 4.1,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the drive of 'vial clamp drive' in the CAD record"
+    },
+    "velocity": {
+     "value": 4.817109,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the drive of 'vial clamp drive' in the CAD record"
+    },
+    "acceleration": {
+     "value": 25130000.0,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (vial clamp drive)"
+    }
+   }
+  },
+  {
+   "name": "vial_clamp",
+   "type": "prismatic",
+   "parent": "cradle_tilt",
+   "child": "vial_clamp_jaw",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.0043,
+    "velocity": 0.032896,
+    "effort": 600.38,
+    "acceleration": 24250.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "prismatic motion, axis [0, -1, 0], range [0.0, 0.008] m: Jaw of the clamp, moved by the crank of the clamp servo: drawn open (4 mm from the vial), 8 mm closes it on the vial; the two preload springs close it if the servo loses power.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "Moves with 'vial clamp drive' (8 mm of jaw for 0.927 rad of crank); the documents couple it to the crank (a follower gets no step of its own).",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "Moves with vial clamp drive in the CAD record (0.008 m for 0.927293 rad). The model couples only joints of one kind (a slide to a slide, a rotation to a rotation), so this joint does not follow: it is driven on its own (driven on its own; velocity 0.0415585, effort 475.238 from the drive of the leader; 2 steps of its own in the motion sequence). Its drive stands in for the linkage.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].acceleration",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "Front jaw: 0 to 4 mm along -y with the crank; effort = 4.1 N*m / (0.004 m / 0.585732 rad) = 600.38 N.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "round c1",
+     "text": "Correction round c1: the CAD of M03 changed after this model was accepted (CAD record 1a471848cff8): a back jaw replaced the fixed back plate, and both jaws now close 4 mm each, driven by the two pins of one crank that turns 33.56 degrees to close. Update the model to this CAD: take over the new limits (vial_clamp 0 to 0.004 m, vial_clamp_drive 0 to 0.585732 rad) and the new steps in O27 and O33, and give the vial back jaw a joint so that it moves with the crank as the CAD record says. Set the jaw efforts by the same rule as before."
+    },
+    {
+     "kind": "document",
+     "ref": "joints[vial_clamp].limits",
+     "text": "the record of the CAD changed the range in f5"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial clamp)"
+    },
+    "upper": {
+     "value": 0.0043,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial clamp)"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial clamp)"
+    },
+    "actuated": {
+     "value": true,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial clamp)"
+    },
+    "effort": {
+     "value": 600.38,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial clamp)"
+    },
+    "velocity": {
+     "value": 0.032896,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial clamp)"
+    },
+    "acceleration": {
+     "value": 24250.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial clamp)"
+    }
+   }
+  },
+  {
+   "name": "vial_back_jaw_slide",
+   "type": "prismatic",
+   "parent": "cradle_tilt",
+   "child": "vial_back_jaw",
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.0043,
+    "effort": 600.38,
+    "velocity": 0.032896
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial back jaw",
+     "text": "Back jaw: prismatic, axis +y (toward the vial from the -y side), 0 to 4 mm, moves with 'vial clamp drive' (the other pin of the crank), equal and opposite to the front jaw; effort by the same rule: 4.1 N*m / 0.006829 m/rad = 600.38 N.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "round c1",
+     "text": "Correction round c1: the CAD of M03 changed after this model was accepted (CAD record 1a471848cff8): a back jaw replaced the fixed back plate, and both jaws now close 4 mm each, driven by the two pins of one crank that turns 33.56 degrees to close. Update the model to this CAD: take over the new limits (vial_clamp 0 to 0.004 m, vial_clamp_drive 0 to 0.585732 rad) and the new steps in O27 and O33, and give the vial back jaw a joint so that it moves with the crank as the CAD record says. Set the jaw efforts by the same rule as before."
+    },
+    {
+     "kind": "document",
+     "ref": "joints[vial_back_jaw_slide].limits",
+     "text": "the record of the CAD changed the range in f5"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial back jaw)"
+    },
+    "upper": {
+     "value": 0.0043,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial back jaw)"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial back jaw)"
+    },
+    "actuated": {
+     "value": true,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial back jaw)"
+    },
+    "effort": {
+     "value": 600.38,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial back jaw)"
+    },
+    "velocity": {
+     "value": 0.032896,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vial back jaw)"
+    },
+    "acceleration": {
+     "value": 27414.61187214612,
+     "status": "inferred",
+     "source": "calculation",
+     "basis": "effort 600.38 N / moved mass 0.0219 kg, gravity and friction left out"
+    }
+   }
+  },
+  {
+   "name": "vibrator",
+   "type": "prismatic",
+   "parent": "cradle_tilt",
+   "child": "vibrator",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": -0.0003,
+    "upper": 0.0003
+   },
+   "home": 0.0,
+   "actuated": null,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vibrator",
+     "text": "prismatic motion, axis [1, 0, 0], range [-0.0003, 0.0003] m: Eccentric motor under the cradle floor (PMD 308-102 size); it shakes the cradle about 0.3 mm at about 150 Hz (description estimate) in pulses of 0.1 to 1 s along x; it stands at 0 after a pulse.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vibrator].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vibrator].home",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": -0.0003,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vibrator)"
+    },
+    "upper": {
+     "value": 0.0003,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vibrator)"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "inferred",
+     "source": "document",
+     "basis": "the documents (vibrator)"
+    },
+    "actuated": {
+     "value": null,
+     "status": "unknown",
+     "source": null,
+     "basis": "nothing says whether it is driven or moved by hand, gravity or contact"
+    },
+    "effort": {
+     "value": 0.0,
+     "status": "assumed",
+     "source": "assumption",
+     "basis": "nothing gives the force of the drive: URDF effort 0, which a simulator takes as no limit"
+    },
+    "velocity": {
+     "value": 1000.0,
+     "status": "assumed",
+     "source": "assumption",
+     "basis": "nothing gives the speed: URDF velocity 1000, a no-limit value"
+    },
+    "acceleration": {
+     "value": null,
+     "status": "assumed",
+     "source": "assumption",
+     "basis": "no force to work it out from: no limit, a played motion reaches full speed at once"
+    }
+   }
+  },
+  {
+   "name": "tray_lid_hinge",
+   "type": "revolute",
+   "parent": "base",
+   "child": "tray_lid",
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "origin_m": [
+    1.116,
+    0.562,
+    0.056
+   ],
+   "limits": {
+    "lower": -1.570796,
+    "upper": 0.0,
+    "effort": 0.52,
+    "velocity": 10.786135,
+    "acceleration": 721.6
+   },
+   "home": -1.570796,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tray lid",
+     "text": "revolute motion, axis [0, 1, 0], range [-1.570796, 0.0] rad: Drawn open (standing at the right of the tray); -90 is closed. Hinge on the +x side and 90 degrees so that the open lid stays out of the gripper room.",
+     "basis": "estimate",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/"
+    },
+    {
+     "kind": "document",
+     "ref": "tray lid",
+     "text": "drive 0.52 N*m at 10.786135 rad/s (M03-E02)",
+     "basis": "source",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/"
+    },
+    {
+     "kind": "document",
+     "ref": "State of the item (Arrives)",
+     "text": "Arrives with the lid shut; the CAD draws it open (0), shut is -pi/2.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[tray_lid_hinge].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[tray_lid_hinge].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[tray_lid_hinge].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[tray_lid_hinge].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[tray_lid_hinge].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "urdf_type": "revolute",
+   "values": {
+    "lower": {
+     "value": -1.570796,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (tray lid)"
+    },
+    "upper": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (tray lid)"
+    },
+    "home": {
+     "value": -1.570796,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (tray lid)"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (tray lid)"
+    },
+    "effort": {
+     "value": 0.52,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the drive of 'tray lid' in the CAD record"
+    },
+    "velocity": {
+     "value": 10.786135,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the drive of 'tray lid' in the CAD record"
+    },
+    "acceleration": {
+     "value": 721.6,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (tray lid)"
+    }
+   }
+  }
+ ],
+ "dynamics": {
+  "bodies": {
+   "top_panel": {
+    "mass_kg": 0.5094,
+    "basis": "estimate",
+    "source": "document",
+    "from": "the mass the contract gives the body: the documents (top panel slide)"
+   },
+   "cradle_carriage": {
+    "mass_kg": 0.1773,
+    "basis": "estimate",
+    "source": "document",
+    "from": "the mass the contract gives the body: the documents (cradle slide)"
+   },
+   "cradle_tilt": {
+    "mass_kg": 0.2285,
+    "basis": "estimate",
+    "source": "document",
+    "from": "the mass the contract gives the body: the documents (cradle tilt)"
+   },
+   "clamp_crank": {
+    "mass_kg": 0.0025,
+    "basis": "estimate",
+    "source": "document",
+    "from": "the mass the contract gives the body: the documents (vial clamp drive)"
+   },
+   "vial_clamp_jaw": {
+    "mass_kg": 0.0196,
+    "basis": "estimate",
+    "source": "document",
+    "from": "the mass the contract gives the body: the documents (vial clamp)"
+   },
+   "vibrator": {
+    "mass_kg": 0.003,
+    "basis": "estimate",
+    "source": "document",
+    "from": "the mass the contract gives the body: the documents (vibrator)"
+   },
+   "tray_lid": {
+    "mass_kg": 0.0793,
+    "basis": "estimate",
+    "source": "document",
+    "from": "the mass the contract gives the body: the documents (tray lid)"
+   },
+   "vial_back_jaw": {
+    "mass_kg": 0.0219,
+    "basis": "estimate",
+    "source": "document",
+    "from": "0.0219 kg: the mass the CAD record gives"
+   },
+   "base": {
+    "mass_kg": 47.761944752883004,
+    "basis": "assumed",
+    "source": "assumption",
+    "from": "27.8 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part); 20 kg: the mass the CAD record gives; 0.018 kg: the mass the CAD record gives from the part's page"
+   }
+  },
+  "joints": {
+   "top_panel_slide": {
+    "effort": {
+     "value": 80.0,
+     "used": 80.0,
+     "basis": "estimate",
+     "source": "document",
+     "from": "the drive of 'top panel slide' in the CAD record"
+    },
+    "velocity": {
+     "value": 0.034,
+     "used": 0.034,
+     "basis": "estimate",
+     "source": "document",
+     "from": "the drive of 'top panel slide' in the CAD record"
+    },
+    "acceleration": {
+     "value": 157.0,
+     "used": 157.0,
+     "basis": "estimate",
+     "source": "document",
+     "from": "the documents (top panel slide)"
+    }
+   },
+   "cradle_slide": {
+    "effort": {
+     "value": 80.0,
+     "used": 80.0,
+     "basis": "estimate",
+     "source": "document",
+     "from": "the drive of 'cradle slide' in the CAD record"
+    },
+    "velocity": {
+     "value": 0.02,
+     "used": 0.02,
+     "basis": "estimate",
+     "source": "document",
+     "from": "the drive of 'cradle slide' in the CAD record"
+    },
+    "acceleration": {
+     "value": 185.7,
+     "used": 185.7,
+     "basis": "estimate",
+     "source": "document",
+     "from": "the documents (cradle slide)"
+    }
+   },
+   "cradle_tilt": {
+    "effort": {
+     "value": 4.1,
+     "used": 4.1,
+     "basis": "source",
+     "source": "document",
+     "from": "the drive of 'cradle tilt' in the CAD record"
+    },
+    "velocity": {
+     "value": 4.817109,
+     "used": 4.817109,
+     "basis": "source",
+     "source": "document",
+     "from": "the drive of 'cradle tilt' in the CAD record"
+    },
+    "acceleration": {
+     "value": 7962.0,
+     "used": 7962.0,
+     "basis": "source",
+     "source": "document",
+     "from": "the documents (cradle tilt)"
+    }
+   },
+   "vial_clamp_drive": {
+    "effort": {
+     "value": 4.1,
+     "used": 4.1,
+     "basis": "source",
+     "source": "document",
+     "from": "the drive of 'vial clamp drive' in the CAD record"
+    },
+    "velocity": {
+     "value": 4.817109,
+     "used": 4.817109,
+     "basis": "source",
+     "source": "document",
+     "from": "the drive of 'vial clamp drive' in the CAD record"
+    },
+    "acceleration": {
+     "value": 25130000.0,
+     "used": 25130000.0,
+     "basis": "source",
+     "source": "document",
+     "from": "the documents (vial clamp drive)"
+    }
+   },
+   "vial_clamp": {
+    "effort": {
+     "value": 600.38,
+     "used": 600.38,
+     "basis": "estimate",
+     "source": "document",
+     "from": "the documents (vial clamp)"
+    },
+    "velocity": {
+     "value": 0.032896,
+     "used": 0.032896,
+     "basis": "estimate",
+     "source": "document",
+     "from": "the documents (vial clamp)"
+    },
+    "acceleration": {
+     "value": 24250.0,
+     "used": 24250.0,
+     "basis": "estimate",
+     "source": "document",
+     "from": "the documents (vial clamp)"
+    }
+   },
+   "vial_back_jaw_slide": {
+    "effort": {
+     "value": 600.38,
+     "used": 600.38,
+     "basis": "estimate",
+     "source": "document",
+     "from": "the documents (vial back jaw)"
+    },
+    "velocity": {
+     "value": 0.032896,
+     "used": 0.032896,
+     "basis": "estimate",
+     "source": "document",
+     "from": "the documents (vial back jaw)"
+    },
+    "acceleration": {
+     "value": null,
+     "used": 27414.61187214612,
+     "basis": "calculated",
+     "source": "calculation",
+     "from": "effort 600.38 N / moved mass 0.0219 kg, gravity and friction left out"
+    }
+   },
+   "vibrator": {
+    "effort": {
+     "value": null,
+     "used": 0.0,
+     "basis": "assumed",
+     "source": "assumption",
+     "from": "nothing gives the force of the drive: URDF effort 0, which a simulator takes as no limit"
+    },
+    "velocity": {
+     "value": null,
+     "used": 1000.0,
+     "basis": "assumed",
+     "source": "assumption",
+     "from": "nothing gives the speed: URDF velocity 1000, a no-limit value"
+    },
+    "acceleration": {
+     "value": null,
+     "used": null,
+     "basis": "assumed",
+     "source": "assumption",
+     "from": "no force to work it out from: no limit, a played motion reaches full speed at once"
+    }
+   },
+   "tray_lid_hinge": {
+    "effort": {
+     "value": 0.52,
+     "used": 0.52,
+     "basis": "source",
+     "source": "document",
+     "from": "the drive of 'tray lid' in the CAD record"
+    },
+    "velocity": {
+     "value": 10.786135,
+     "used": 10.786135,
+     "basis": "source",
+     "source": "document",
+     "from": "the drive of 'tray lid' in the CAD record"
+    },
+    "acceleration": {
+     "value": 721.6,
+     "used": 721.6,
+     "basis": "source",
+     "source": "document",
+     "from": "the documents (tray lid)"
+    }
+   }
+  },
+  "counts": {
+   "source": 9,
+   "estimate": 19,
+   "calculated": 1,
+   "assumed": 4
+  }
+ },
+ "functional_spaces": [
+  {
+   "name": "boat_S10_1",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 97,
+   "basis": "Seat S10.1 (tools/seats.json): the boat stands in its tray pocket.",
+   "points_m": [
+    [
+     0.9975,
+     0.432,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.432,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.432,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.432,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.432,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.441,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.441,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.441,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.441,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.441,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.45,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.45,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.45,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.45,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.45,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.459,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.459,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.459,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.459,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.459,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.468,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.468,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.468,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.468,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.468,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.432,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.432,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.432,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.432,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.432,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.441,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.441,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.441,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.441,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.441,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.45,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.45,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.45,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.45,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.45,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.459,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.459,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.459,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.459,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.459,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.468,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.468,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.468,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.468,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.468,
+     0.050525
+    ],
+    [
+     1.02,
+     0.432,
+     0.041975
+    ],
+    [
+     1.02,
+     0.432,
+     0.044112
+    ],
+    [
+     1.02,
+     0.432,
+     0.04625
+    ],
+    [
+     1.02,
+     0.432,
+     0.048388
+    ],
+    [
+     1.02,
+     0.432,
+     0.050525
+    ],
+    [
+     1.02,
+     0.441,
+     0.041975
+    ],
+    [
+     1.02,
+     0.441,
+     0.044112
+    ],
+    [
+     1.02,
+     0.441,
+     0.04625
+    ],
+    [
+     1.02,
+     0.441,
+     0.048388
+    ],
+    [
+     1.02,
+     0.441,
+     0.050525
+    ],
+    [
+     1.02,
+     0.45,
+     0.041975
+    ],
+    [
+     1.02,
+     0.45,
+     0.044112
+    ],
+    [
+     1.02,
+     0.45,
+     0.04625
+    ],
+    [
+     1.02,
+     0.45,
+     0.048388
+    ],
+    [
+     1.02,
+     0.45,
+     0.050525
+    ],
+    [
+     1.02,
+     0.459,
+     0.041975
+    ],
+    [
+     1.02,
+     0.459,
+     0.044112
+    ],
+    [
+     1.02,
+     0.459,
+     0.04625
+    ],
+    [
+     1.02,
+     0.459,
+     0.048388
+    ],
+    [
+     1.02,
+     0.459,
+     0.050525
+    ],
+    [
+     1.02,
+     0.468,
+     0.041975
+    ],
+    [
+     1.02,
+     0.468,
+     0.044112
+    ],
+    [
+     1.02,
+     0.468,
+     0.04625
+    ],
+    [
+     1.02,
+     0.468,
+     0.048388
+    ],
+    [
+     1.02,
+     0.468,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.432,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.432,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.432,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.432,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.432,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.441,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.441,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.441,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.441,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.441,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.45,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.45,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.45,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.45,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.45,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.459,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.459,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.459,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.459,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.459,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.468,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.468,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.468,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.468,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.468,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.432,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.432,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.432,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.432,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.432,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.441,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.441,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.441,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.441,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.441,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.45,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.45,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.45,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.45,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.45,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.459,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.459,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.459,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.459,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.459,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.468,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.468,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.468,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.468,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.468,
+     0.050525
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "boat_S10_2",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 97,
+   "basis": "Seat S10.2 (tools/seats.json): the boat stands in its tray pocket.",
+   "points_m": [
+    [
+     0.9975,
+     0.507,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.507,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.507,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.507,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.507,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.516,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.516,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.516,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.516,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.516,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.525,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.525,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.525,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.525,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.525,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.534,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.534,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.534,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.534,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.534,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.543,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.543,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.543,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.543,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.543,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.507,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.507,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.507,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.507,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.507,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.516,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.516,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.516,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.516,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.516,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.525,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.525,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.525,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.525,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.525,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.534,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.534,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.534,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.534,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.534,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.543,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.543,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.543,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.543,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.543,
+     0.050525
+    ],
+    [
+     1.02,
+     0.507,
+     0.041975
+    ],
+    [
+     1.02,
+     0.507,
+     0.044112
+    ],
+    [
+     1.02,
+     0.507,
+     0.04625
+    ],
+    [
+     1.02,
+     0.507,
+     0.048388
+    ],
+    [
+     1.02,
+     0.507,
+     0.050525
+    ],
+    [
+     1.02,
+     0.516,
+     0.041975
+    ],
+    [
+     1.02,
+     0.516,
+     0.044112
+    ],
+    [
+     1.02,
+     0.516,
+     0.04625
+    ],
+    [
+     1.02,
+     0.516,
+     0.048388
+    ],
+    [
+     1.02,
+     0.516,
+     0.050525
+    ],
+    [
+     1.02,
+     0.525,
+     0.041975
+    ],
+    [
+     1.02,
+     0.525,
+     0.044112
+    ],
+    [
+     1.02,
+     0.525,
+     0.04625
+    ],
+    [
+     1.02,
+     0.525,
+     0.048388
+    ],
+    [
+     1.02,
+     0.525,
+     0.050525
+    ],
+    [
+     1.02,
+     0.534,
+     0.041975
+    ],
+    [
+     1.02,
+     0.534,
+     0.044112
+    ],
+    [
+     1.02,
+     0.534,
+     0.04625
+    ],
+    [
+     1.02,
+     0.534,
+     0.048388
+    ],
+    [
+     1.02,
+     0.534,
+     0.050525
+    ],
+    [
+     1.02,
+     0.543,
+     0.041975
+    ],
+    [
+     1.02,
+     0.543,
+     0.044112
+    ],
+    [
+     1.02,
+     0.543,
+     0.04625
+    ],
+    [
+     1.02,
+     0.543,
+     0.048388
+    ],
+    [
+     1.02,
+     0.543,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.507,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.507,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.507,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.507,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.507,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.516,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.516,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.516,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.516,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.516,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.525,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.525,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.525,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.525,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.525,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.534,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.534,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.534,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.534,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.534,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.543,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.543,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.543,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.543,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.543,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.507,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.507,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.507,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.507,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.507,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.516,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.516,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.516,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.516,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.516,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.525,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.525,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.525,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.525,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.525,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.534,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.534,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.534,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.534,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.534,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.543,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.543,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.543,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.543,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.543,
+     0.050525
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "boat_S10_3",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 97,
+   "basis": "Seat S10.3 (tools/seats.json): the boat stands in its tray pocket.",
+   "points_m": [
+    [
+     0.9975,
+     0.582,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.582,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.582,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.582,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.582,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.591,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.591,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.591,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.591,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.591,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.6,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.6,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.6,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.6,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.6,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.609,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.609,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.609,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.609,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.609,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.618,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.618,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.618,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.618,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.618,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.582,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.582,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.582,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.582,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.582,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.591,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.591,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.591,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.591,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.591,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.6,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.6,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.6,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.6,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.6,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.609,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.609,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.609,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.609,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.609,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.618,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.618,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.618,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.618,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.618,
+     0.050525
+    ],
+    [
+     1.02,
+     0.582,
+     0.041975
+    ],
+    [
+     1.02,
+     0.582,
+     0.044112
+    ],
+    [
+     1.02,
+     0.582,
+     0.04625
+    ],
+    [
+     1.02,
+     0.582,
+     0.048388
+    ],
+    [
+     1.02,
+     0.582,
+     0.050525
+    ],
+    [
+     1.02,
+     0.591,
+     0.041975
+    ],
+    [
+     1.02,
+     0.591,
+     0.044112
+    ],
+    [
+     1.02,
+     0.591,
+     0.04625
+    ],
+    [
+     1.02,
+     0.591,
+     0.048388
+    ],
+    [
+     1.02,
+     0.591,
+     0.050525
+    ],
+    [
+     1.02,
+     0.6,
+     0.041975
+    ],
+    [
+     1.02,
+     0.6,
+     0.044112
+    ],
+    [
+     1.02,
+     0.6,
+     0.04625
+    ],
+    [
+     1.02,
+     0.6,
+     0.048388
+    ],
+    [
+     1.02,
+     0.6,
+     0.050525
+    ],
+    [
+     1.02,
+     0.609,
+     0.041975
+    ],
+    [
+     1.02,
+     0.609,
+     0.044112
+    ],
+    [
+     1.02,
+     0.609,
+     0.04625
+    ],
+    [
+     1.02,
+     0.609,
+     0.048388
+    ],
+    [
+     1.02,
+     0.609,
+     0.050525
+    ],
+    [
+     1.02,
+     0.618,
+     0.041975
+    ],
+    [
+     1.02,
+     0.618,
+     0.044112
+    ],
+    [
+     1.02,
+     0.618,
+     0.04625
+    ],
+    [
+     1.02,
+     0.618,
+     0.048388
+    ],
+    [
+     1.02,
+     0.618,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.582,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.582,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.582,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.582,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.582,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.591,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.591,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.591,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.591,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.591,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.6,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.6,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.6,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.6,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.6,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.609,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.609,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.609,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.609,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.609,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.618,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.618,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.618,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.618,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.618,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.582,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.582,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.582,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.582,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.582,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.591,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.591,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.591,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.591,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.591,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.6,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.6,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.6,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.6,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.6,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.609,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.609,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.609,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.609,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.609,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.618,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.618,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.618,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.618,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.618,
+     0.050525
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "boat_S10_4",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 97,
+   "basis": "Seat S10.4 (tools/seats.json): the boat stands in its tray pocket.",
+   "points_m": [
+    [
+     0.9975,
+     0.657,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.657,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.657,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.657,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.657,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.666,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.666,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.666,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.666,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.666,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.675,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.675,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.675,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.675,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.675,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.684,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.684,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.684,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.684,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.684,
+     0.050525
+    ],
+    [
+     0.9975,
+     0.693,
+     0.041975
+    ],
+    [
+     0.9975,
+     0.693,
+     0.044112
+    ],
+    [
+     0.9975,
+     0.693,
+     0.04625
+    ],
+    [
+     0.9975,
+     0.693,
+     0.048388
+    ],
+    [
+     0.9975,
+     0.693,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.657,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.657,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.657,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.657,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.657,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.666,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.666,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.666,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.666,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.666,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.675,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.675,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.675,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.675,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.675,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.684,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.684,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.684,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.684,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.684,
+     0.050525
+    ],
+    [
+     1.00875,
+     0.693,
+     0.041975
+    ],
+    [
+     1.00875,
+     0.693,
+     0.044112
+    ],
+    [
+     1.00875,
+     0.693,
+     0.04625
+    ],
+    [
+     1.00875,
+     0.693,
+     0.048388
+    ],
+    [
+     1.00875,
+     0.693,
+     0.050525
+    ],
+    [
+     1.02,
+     0.657,
+     0.041975
+    ],
+    [
+     1.02,
+     0.657,
+     0.044112
+    ],
+    [
+     1.02,
+     0.657,
+     0.04625
+    ],
+    [
+     1.02,
+     0.657,
+     0.048388
+    ],
+    [
+     1.02,
+     0.657,
+     0.050525
+    ],
+    [
+     1.02,
+     0.666,
+     0.041975
+    ],
+    [
+     1.02,
+     0.666,
+     0.044112
+    ],
+    [
+     1.02,
+     0.666,
+     0.04625
+    ],
+    [
+     1.02,
+     0.666,
+     0.048388
+    ],
+    [
+     1.02,
+     0.666,
+     0.050525
+    ],
+    [
+     1.02,
+     0.675,
+     0.041975
+    ],
+    [
+     1.02,
+     0.675,
+     0.044112
+    ],
+    [
+     1.02,
+     0.675,
+     0.04625
+    ],
+    [
+     1.02,
+     0.675,
+     0.048388
+    ],
+    [
+     1.02,
+     0.675,
+     0.050525
+    ],
+    [
+     1.02,
+     0.684,
+     0.041975
+    ],
+    [
+     1.02,
+     0.684,
+     0.044112
+    ],
+    [
+     1.02,
+     0.684,
+     0.04625
+    ],
+    [
+     1.02,
+     0.684,
+     0.048388
+    ],
+    [
+     1.02,
+     0.684,
+     0.050525
+    ],
+    [
+     1.02,
+     0.693,
+     0.041975
+    ],
+    [
+     1.02,
+     0.693,
+     0.044112
+    ],
+    [
+     1.02,
+     0.693,
+     0.04625
+    ],
+    [
+     1.02,
+     0.693,
+     0.048388
+    ],
+    [
+     1.02,
+     0.693,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.657,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.657,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.657,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.657,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.657,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.666,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.666,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.666,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.666,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.666,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.675,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.675,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.675,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.675,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.675,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.684,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.684,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.684,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.684,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.684,
+     0.050525
+    ],
+    [
+     1.03125,
+     0.693,
+     0.041975
+    ],
+    [
+     1.03125,
+     0.693,
+     0.044112
+    ],
+    [
+     1.03125,
+     0.693,
+     0.04625
+    ],
+    [
+     1.03125,
+     0.693,
+     0.048388
+    ],
+    [
+     1.03125,
+     0.693,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.657,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.657,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.657,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.657,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.657,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.666,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.666,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.666,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.666,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.666,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.675,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.675,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.675,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.675,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.675,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.684,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.684,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.684,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.684,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.684,
+     0.050525
+    ],
+    [
+     1.0425,
+     0.693,
+     0.041975
+    ],
+    [
+     1.0425,
+     0.693,
+     0.044112
+    ],
+    [
+     1.0425,
+     0.693,
+     0.04625
+    ],
+    [
+     1.0425,
+     0.693,
+     0.048388
+    ],
+    [
+     1.0425,
+     0.693,
+     0.050525
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "boat_S11",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 97,
+   "basis": "Seat S11 (tools/seats.json): the boat in the pedestal pocket.",
+   "points_m": [
+    [
+     1.2175,
+     0.252,
+     0.320975
+    ],
+    [
+     1.2175,
+     0.252,
+     0.323112
+    ],
+    [
+     1.2175,
+     0.252,
+     0.32525
+    ],
+    [
+     1.2175,
+     0.252,
+     0.327388
+    ],
+    [
+     1.2175,
+     0.252,
+     0.329525
+    ],
+    [
+     1.2175,
+     0.261,
+     0.320975
+    ],
+    [
+     1.2175,
+     0.261,
+     0.323112
+    ],
+    [
+     1.2175,
+     0.261,
+     0.32525
+    ],
+    [
+     1.2175,
+     0.261,
+     0.327388
+    ],
+    [
+     1.2175,
+     0.261,
+     0.329525
+    ],
+    [
+     1.2175,
+     0.27,
+     0.320975
+    ],
+    [
+     1.2175,
+     0.27,
+     0.323112
+    ],
+    [
+     1.2175,
+     0.27,
+     0.32525
+    ],
+    [
+     1.2175,
+     0.27,
+     0.327388
+    ],
+    [
+     1.2175,
+     0.27,
+     0.329525
+    ],
+    [
+     1.2175,
+     0.279,
+     0.320975
+    ],
+    [
+     1.2175,
+     0.279,
+     0.323112
+    ],
+    [
+     1.2175,
+     0.279,
+     0.32525
+    ],
+    [
+     1.2175,
+     0.279,
+     0.327388
+    ],
+    [
+     1.2175,
+     0.279,
+     0.329525
+    ],
+    [
+     1.2175,
+     0.288,
+     0.320975
+    ],
+    [
+     1.2175,
+     0.288,
+     0.323112
+    ],
+    [
+     1.2175,
+     0.288,
+     0.32525
+    ],
+    [
+     1.2175,
+     0.288,
+     0.327388
+    ],
+    [
+     1.2175,
+     0.288,
+     0.329525
+    ],
+    [
+     1.22875,
+     0.252,
+     0.320975
+    ],
+    [
+     1.22875,
+     0.252,
+     0.323112
+    ],
+    [
+     1.22875,
+     0.252,
+     0.32525
+    ],
+    [
+     1.22875,
+     0.252,
+     0.327388
+    ],
+    [
+     1.22875,
+     0.252,
+     0.329525
+    ],
+    [
+     1.22875,
+     0.261,
+     0.320975
+    ],
+    [
+     1.22875,
+     0.261,
+     0.323112
+    ],
+    [
+     1.22875,
+     0.261,
+     0.32525
+    ],
+    [
+     1.22875,
+     0.261,
+     0.327388
+    ],
+    [
+     1.22875,
+     0.261,
+     0.329525
+    ],
+    [
+     1.22875,
+     0.27,
+     0.320975
+    ],
+    [
+     1.22875,
+     0.27,
+     0.323112
+    ],
+    [
+     1.22875,
+     0.27,
+     0.32525
+    ],
+    [
+     1.22875,
+     0.27,
+     0.327388
+    ],
+    [
+     1.22875,
+     0.27,
+     0.329525
+    ],
+    [
+     1.22875,
+     0.279,
+     0.320975
+    ],
+    [
+     1.22875,
+     0.279,
+     0.323112
+    ],
+    [
+     1.22875,
+     0.279,
+     0.32525
+    ],
+    [
+     1.22875,
+     0.279,
+     0.327388
+    ],
+    [
+     1.22875,
+     0.279,
+     0.329525
+    ],
+    [
+     1.22875,
+     0.288,
+     0.320975
+    ],
+    [
+     1.22875,
+     0.288,
+     0.323112
+    ],
+    [
+     1.22875,
+     0.288,
+     0.32525
+    ],
+    [
+     1.22875,
+     0.288,
+     0.327388
+    ],
+    [
+     1.22875,
+     0.288,
+     0.329525
+    ],
+    [
+     1.24,
+     0.252,
+     0.320975
+    ],
+    [
+     1.24,
+     0.252,
+     0.323112
+    ],
+    [
+     1.24,
+     0.252,
+     0.32525
+    ],
+    [
+     1.24,
+     0.252,
+     0.327388
+    ],
+    [
+     1.24,
+     0.252,
+     0.329525
+    ],
+    [
+     1.24,
+     0.261,
+     0.320975
+    ],
+    [
+     1.24,
+     0.261,
+     0.323112
+    ],
+    [
+     1.24,
+     0.261,
+     0.32525
+    ],
+    [
+     1.24,
+     0.261,
+     0.327388
+    ],
+    [
+     1.24,
+     0.261,
+     0.329525
+    ],
+    [
+     1.24,
+     0.27,
+     0.320975
+    ],
+    [
+     1.24,
+     0.27,
+     0.323112
+    ],
+    [
+     1.24,
+     0.27,
+     0.32525
+    ],
+    [
+     1.24,
+     0.27,
+     0.327388
+    ],
+    [
+     1.24,
+     0.27,
+     0.329525
+    ],
+    [
+     1.24,
+     0.279,
+     0.320975
+    ],
+    [
+     1.24,
+     0.279,
+     0.323112
+    ],
+    [
+     1.24,
+     0.279,
+     0.32525
+    ],
+    [
+     1.24,
+     0.279,
+     0.327388
+    ],
+    [
+     1.24,
+     0.279,
+     0.329525
+    ],
+    [
+     1.24,
+     0.288,
+     0.320975
+    ],
+    [
+     1.24,
+     0.288,
+     0.323112
+    ],
+    [
+     1.24,
+     0.288,
+     0.32525
+    ],
+    [
+     1.24,
+     0.288,
+     0.327388
+    ],
+    [
+     1.24,
+     0.288,
+     0.329525
+    ],
+    [
+     1.25125,
+     0.252,
+     0.320975
+    ],
+    [
+     1.25125,
+     0.252,
+     0.323112
+    ],
+    [
+     1.25125,
+     0.252,
+     0.32525
+    ],
+    [
+     1.25125,
+     0.252,
+     0.327388
+    ],
+    [
+     1.25125,
+     0.252,
+     0.329525
+    ],
+    [
+     1.25125,
+     0.261,
+     0.320975
+    ],
+    [
+     1.25125,
+     0.261,
+     0.323112
+    ],
+    [
+     1.25125,
+     0.261,
+     0.32525
+    ],
+    [
+     1.25125,
+     0.261,
+     0.327388
+    ],
+    [
+     1.25125,
+     0.261,
+     0.329525
+    ],
+    [
+     1.25125,
+     0.27,
+     0.320975
+    ],
+    [
+     1.25125,
+     0.27,
+     0.323112
+    ],
+    [
+     1.25125,
+     0.27,
+     0.32525
+    ],
+    [
+     1.25125,
+     0.27,
+     0.327388
+    ],
+    [
+     1.25125,
+     0.27,
+     0.329525
+    ],
+    [
+     1.25125,
+     0.279,
+     0.320975
+    ],
+    [
+     1.25125,
+     0.279,
+     0.323112
+    ],
+    [
+     1.25125,
+     0.279,
+     0.32525
+    ],
+    [
+     1.25125,
+     0.279,
+     0.327388
+    ],
+    [
+     1.25125,
+     0.279,
+     0.329525
+    ],
+    [
+     1.25125,
+     0.288,
+     0.320975
+    ],
+    [
+     1.25125,
+     0.288,
+     0.323112
+    ],
+    [
+     1.25125,
+     0.288,
+     0.32525
+    ],
+    [
+     1.25125,
+     0.288,
+     0.327388
+    ],
+    [
+     1.25125,
+     0.288,
+     0.329525
+    ],
+    [
+     1.2625,
+     0.252,
+     0.320975
+    ],
+    [
+     1.2625,
+     0.252,
+     0.323112
+    ],
+    [
+     1.2625,
+     0.252,
+     0.32525
+    ],
+    [
+     1.2625,
+     0.252,
+     0.327388
+    ],
+    [
+     1.2625,
+     0.252,
+     0.329525
+    ],
+    [
+     1.2625,
+     0.261,
+     0.320975
+    ],
+    [
+     1.2625,
+     0.261,
+     0.323112
+    ],
+    [
+     1.2625,
+     0.261,
+     0.32525
+    ],
+    [
+     1.2625,
+     0.261,
+     0.327388
+    ],
+    [
+     1.2625,
+     0.261,
+     0.329525
+    ],
+    [
+     1.2625,
+     0.27,
+     0.320975
+    ],
+    [
+     1.2625,
+     0.27,
+     0.323112
+    ],
+    [
+     1.2625,
+     0.27,
+     0.32525
+    ],
+    [
+     1.2625,
+     0.27,
+     0.327388
+    ],
+    [
+     1.2625,
+     0.27,
+     0.329525
+    ],
+    [
+     1.2625,
+     0.279,
+     0.320975
+    ],
+    [
+     1.2625,
+     0.279,
+     0.323112
+    ],
+    [
+     1.2625,
+     0.279,
+     0.32525
+    ],
+    [
+     1.2625,
+     0.279,
+     0.327388
+    ],
+    [
+     1.2625,
+     0.279,
+     0.329525
+    ],
+    [
+     1.2625,
+     0.288,
+     0.320975
+    ],
+    [
+     1.2625,
+     0.288,
+     0.323112
+    ],
+    [
+     1.2625,
+     0.288,
+     0.32525
+    ],
+    [
+     1.2625,
+     0.288,
+     0.327388
+    ],
+    [
+     1.2625,
+     0.288,
+     0.329525
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "gripper_fingers_S11",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 97,
+   "basis": "Seat S11: the gripper fingers close along x in the relief slots, 93 x 34 mm, from the boat bottom to 24 mm over its top.",
+   "points_m": [
+    [
+     1.19815,
+     0.2547,
+     0.322175
+    ],
+    [
+     1.19815,
+     0.2547,
+     0.329712
+    ],
+    [
+     1.19815,
+     0.2547,
+     0.33725
+    ],
+    [
+     1.19815,
+     0.2547,
+     0.344787
+    ],
+    [
+     1.19815,
+     0.2547,
+     0.352325
+    ],
+    [
+     1.19815,
+     0.26235,
+     0.322175
+    ],
+    [
+     1.19815,
+     0.26235,
+     0.329712
+    ],
+    [
+     1.19815,
+     0.26235,
+     0.33725
+    ],
+    [
+     1.19815,
+     0.26235,
+     0.344787
+    ],
+    [
+     1.19815,
+     0.26235,
+     0.352325
+    ],
+    [
+     1.19815,
+     0.27,
+     0.322175
+    ],
+    [
+     1.19815,
+     0.27,
+     0.329712
+    ],
+    [
+     1.19815,
+     0.27,
+     0.33725
+    ],
+    [
+     1.19815,
+     0.27,
+     0.344787
+    ],
+    [
+     1.19815,
+     0.27,
+     0.352325
+    ],
+    [
+     1.19815,
+     0.27765,
+     0.322175
+    ],
+    [
+     1.19815,
+     0.27765,
+     0.329712
+    ],
+    [
+     1.19815,
+     0.27765,
+     0.33725
+    ],
+    [
+     1.19815,
+     0.27765,
+     0.344787
+    ],
+    [
+     1.19815,
+     0.27765,
+     0.352325
+    ],
+    [
+     1.19815,
+     0.2853,
+     0.322175
+    ],
+    [
+     1.19815,
+     0.2853,
+     0.329712
+    ],
+    [
+     1.19815,
+     0.2853,
+     0.33725
+    ],
+    [
+     1.19815,
+     0.2853,
+     0.344787
+    ],
+    [
+     1.19815,
+     0.2853,
+     0.352325
+    ],
+    [
+     1.219075,
+     0.2547,
+     0.322175
+    ],
+    [
+     1.219075,
+     0.2547,
+     0.329712
+    ],
+    [
+     1.219075,
+     0.2547,
+     0.33725
+    ],
+    [
+     1.219075,
+     0.2547,
+     0.344787
+    ],
+    [
+     1.219075,
+     0.2547,
+     0.352325
+    ],
+    [
+     1.219075,
+     0.26235,
+     0.322175
+    ],
+    [
+     1.219075,
+     0.26235,
+     0.329712
+    ],
+    [
+     1.219075,
+     0.26235,
+     0.33725
+    ],
+    [
+     1.219075,
+     0.26235,
+     0.344787
+    ],
+    [
+     1.219075,
+     0.26235,
+     0.352325
+    ],
+    [
+     1.219075,
+     0.27,
+     0.322175
+    ],
+    [
+     1.219075,
+     0.27,
+     0.329712
+    ],
+    [
+     1.219075,
+     0.27,
+     0.33725
+    ],
+    [
+     1.219075,
+     0.27,
+     0.344787
+    ],
+    [
+     1.219075,
+     0.27,
+     0.352325
+    ],
+    [
+     1.219075,
+     0.27765,
+     0.322175
+    ],
+    [
+     1.219075,
+     0.27765,
+     0.329712
+    ],
+    [
+     1.219075,
+     0.27765,
+     0.33725
+    ],
+    [
+     1.219075,
+     0.27765,
+     0.344787
+    ],
+    [
+     1.219075,
+     0.27765,
+     0.352325
+    ],
+    [
+     1.219075,
+     0.2853,
+     0.322175
+    ],
+    [
+     1.219075,
+     0.2853,
+     0.329712
+    ],
+    [
+     1.219075,
+     0.2853,
+     0.33725
+    ],
+    [
+     1.219075,
+     0.2853,
+     0.344787
+    ],
+    [
+     1.219075,
+     0.2853,
+     0.352325
+    ],
+    [
+     1.24,
+     0.2547,
+     0.322175
+    ],
+    [
+     1.24,
+     0.2547,
+     0.329712
+    ],
+    [
+     1.24,
+     0.2547,
+     0.33725
+    ],
+    [
+     1.24,
+     0.2547,
+     0.344787
+    ],
+    [
+     1.24,
+     0.2547,
+     0.352325
+    ],
+    [
+     1.24,
+     0.26235,
+     0.322175
+    ],
+    [
+     1.24,
+     0.26235,
+     0.329712
+    ],
+    [
+     1.24,
+     0.26235,
+     0.33725
+    ],
+    [
+     1.24,
+     0.26235,
+     0.344787
+    ],
+    [
+     1.24,
+     0.26235,
+     0.352325
+    ],
+    [
+     1.24,
+     0.27,
+     0.322175
+    ],
+    [
+     1.24,
+     0.27,
+     0.329712
+    ],
+    [
+     1.24,
+     0.27,
+     0.33725
+    ],
+    [
+     1.24,
+     0.27,
+     0.344787
+    ],
+    [
+     1.24,
+     0.27,
+     0.352325
+    ],
+    [
+     1.24,
+     0.27765,
+     0.322175
+    ],
+    [
+     1.24,
+     0.27765,
+     0.329712
+    ],
+    [
+     1.24,
+     0.27765,
+     0.33725
+    ],
+    [
+     1.24,
+     0.27765,
+     0.344787
+    ],
+    [
+     1.24,
+     0.27765,
+     0.352325
+    ],
+    [
+     1.24,
+     0.2853,
+     0.322175
+    ],
+    [
+     1.24,
+     0.2853,
+     0.329712
+    ],
+    [
+     1.24,
+     0.2853,
+     0.33725
+    ],
+    [
+     1.24,
+     0.2853,
+     0.344787
+    ],
+    [
+     1.24,
+     0.2853,
+     0.352325
+    ],
+    [
+     1.260925,
+     0.2547,
+     0.322175
+    ],
+    [
+     1.260925,
+     0.2547,
+     0.329712
+    ],
+    [
+     1.260925,
+     0.2547,
+     0.33725
+    ],
+    [
+     1.260925,
+     0.2547,
+     0.344787
+    ],
+    [
+     1.260925,
+     0.2547,
+     0.352325
+    ],
+    [
+     1.260925,
+     0.26235,
+     0.322175
+    ],
+    [
+     1.260925,
+     0.26235,
+     0.329712
+    ],
+    [
+     1.260925,
+     0.26235,
+     0.33725
+    ],
+    [
+     1.260925,
+     0.26235,
+     0.344787
+    ],
+    [
+     1.260925,
+     0.26235,
+     0.352325
+    ],
+    [
+     1.260925,
+     0.27,
+     0.322175
+    ],
+    [
+     1.260925,
+     0.27,
+     0.329712
+    ],
+    [
+     1.260925,
+     0.27,
+     0.33725
+    ],
+    [
+     1.260925,
+     0.27,
+     0.344787
+    ],
+    [
+     1.260925,
+     0.27,
+     0.352325
+    ],
+    [
+     1.260925,
+     0.27765,
+     0.322175
+    ],
+    [
+     1.260925,
+     0.27765,
+     0.329712
+    ],
+    [
+     1.260925,
+     0.27765,
+     0.33725
+    ],
+    [
+     1.260925,
+     0.27765,
+     0.344787
+    ],
+    [
+     1.260925,
+     0.27765,
+     0.352325
+    ],
+    [
+     1.260925,
+     0.2853,
+     0.322175
+    ],
+    [
+     1.260925,
+     0.2853,
+     0.329712
+    ],
+    [
+     1.260925,
+     0.2853,
+     0.33725
+    ],
+    [
+     1.260925,
+     0.2853,
+     0.344787
+    ],
+    [
+     1.260925,
+     0.2853,
+     0.352325
+    ],
+    [
+     1.28185,
+     0.2547,
+     0.322175
+    ],
+    [
+     1.28185,
+     0.2547,
+     0.329712
+    ],
+    [
+     1.28185,
+     0.2547,
+     0.33725
+    ],
+    [
+     1.28185,
+     0.2547,
+     0.344787
+    ],
+    [
+     1.28185,
+     0.2547,
+     0.352325
+    ],
+    [
+     1.28185,
+     0.26235,
+     0.322175
+    ],
+    [
+     1.28185,
+     0.26235,
+     0.329712
+    ],
+    [
+     1.28185,
+     0.26235,
+     0.33725
+    ],
+    [
+     1.28185,
+     0.26235,
+     0.344787
+    ],
+    [
+     1.28185,
+     0.26235,
+     0.352325
+    ],
+    [
+     1.28185,
+     0.27,
+     0.322175
+    ],
+    [
+     1.28185,
+     0.27,
+     0.329712
+    ],
+    [
+     1.28185,
+     0.27,
+     0.33725
+    ],
+    [
+     1.28185,
+     0.27,
+     0.344787
+    ],
+    [
+     1.28185,
+     0.27,
+     0.352325
+    ],
+    [
+     1.28185,
+     0.27765,
+     0.322175
+    ],
+    [
+     1.28185,
+     0.27765,
+     0.329712
+    ],
+    [
+     1.28185,
+     0.27765,
+     0.33725
+    ],
+    [
+     1.28185,
+     0.27765,
+     0.344787
+    ],
+    [
+     1.28185,
+     0.27765,
+     0.352325
+    ],
+    [
+     1.28185,
+     0.2853,
+     0.322175
+    ],
+    [
+     1.28185,
+     0.2853,
+     0.329712
+    ],
+    [
+     1.28185,
+     0.2853,
+     0.33725
+    ],
+    [
+     1.28185,
+     0.2853,
+     0.344787
+    ],
+    [
+     1.28185,
+     0.2853,
+     0.352325
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "vial_S12",
+   "kind": "void",
+   "body": "cradle_tilt",
+   "probes": 125,
+   "pieces_checked": 79,
+   "basis": "Seat S12 (tools/seats.json): 28 mm vial, 61 mm high, in the cradle ring.",
+   "points_m": [
+    [
+     1.06,
+     0.27,
+     0.4085
+    ],
+    [
+     1.06,
+     0.27,
+     0.422
+    ],
+    [
+     1.06,
+     0.27,
+     0.4355
+    ],
+    [
+     1.06,
+     0.27,
+     0.449
+    ],
+    [
+     1.06,
+     0.27,
+     0.4625
+    ],
+    [
+     1.06,
+     0.2637,
+     0.4085
+    ],
+    [
+     1.06,
+     0.2637,
+     0.422
+    ],
+    [
+     1.06,
+     0.2637,
+     0.4355
+    ],
+    [
+     1.06,
+     0.2637,
+     0.449
+    ],
+    [
+     1.06,
+     0.2637,
+     0.4625
+    ],
+    [
+     1.06315,
+     0.264544,
+     0.4085
+    ],
+    [
+     1.06315,
+     0.264544,
+     0.422
+    ],
+    [
+     1.06315,
+     0.264544,
+     0.4355
+    ],
+    [
+     1.06315,
+     0.264544,
+     0.449
+    ],
+    [
+     1.06315,
+     0.264544,
+     0.4625
+    ],
+    [
+     1.065456,
+     0.26685,
+     0.4085
+    ],
+    [
+     1.065456,
+     0.26685,
+     0.422
+    ],
+    [
+     1.065456,
+     0.26685,
+     0.4355
+    ],
+    [
+     1.065456,
+     0.26685,
+     0.449
+    ],
+    [
+     1.065456,
+     0.26685,
+     0.4625
+    ],
+    [
+     1.0663,
+     0.27,
+     0.4085
+    ],
+    [
+     1.0663,
+     0.27,
+     0.422
+    ],
+    [
+     1.0663,
+     0.27,
+     0.4355
+    ],
+    [
+     1.0663,
+     0.27,
+     0.449
+    ],
+    [
+     1.0663,
+     0.27,
+     0.4625
+    ],
+    [
+     1.065456,
+     0.27315,
+     0.4085
+    ],
+    [
+     1.065456,
+     0.27315,
+     0.422
+    ],
+    [
+     1.065456,
+     0.27315,
+     0.4355
+    ],
+    [
+     1.065456,
+     0.27315,
+     0.449
+    ],
+    [
+     1.065456,
+     0.27315,
+     0.4625
+    ],
+    [
+     1.06315,
+     0.275456,
+     0.4085
+    ],
+    [
+     1.06315,
+     0.275456,
+     0.422
+    ],
+    [
+     1.06315,
+     0.275456,
+     0.4355
+    ],
+    [
+     1.06315,
+     0.275456,
+     0.449
+    ],
+    [
+     1.06315,
+     0.275456,
+     0.4625
+    ],
+    [
+     1.06,
+     0.2763,
+     0.4085
+    ],
+    [
+     1.06,
+     0.2763,
+     0.422
+    ],
+    [
+     1.06,
+     0.2763,
+     0.4355
+    ],
+    [
+     1.06,
+     0.2763,
+     0.449
+    ],
+    [
+     1.06,
+     0.2763,
+     0.4625
+    ],
+    [
+     1.05685,
+     0.275456,
+     0.4085
+    ],
+    [
+     1.05685,
+     0.275456,
+     0.422
+    ],
+    [
+     1.05685,
+     0.275456,
+     0.4355
+    ],
+    [
+     1.05685,
+     0.275456,
+     0.449
+    ],
+    [
+     1.05685,
+     0.275456,
+     0.4625
+    ],
+    [
+     1.054544,
+     0.27315,
+     0.4085
+    ],
+    [
+     1.054544,
+     0.27315,
+     0.422
+    ],
+    [
+     1.054544,
+     0.27315,
+     0.4355
+    ],
+    [
+     1.054544,
+     0.27315,
+     0.449
+    ],
+    [
+     1.054544,
+     0.27315,
+     0.4625
+    ],
+    [
+     1.0537,
+     0.27,
+     0.4085
+    ],
+    [
+     1.0537,
+     0.27,
+     0.422
+    ],
+    [
+     1.0537,
+     0.27,
+     0.4355
+    ],
+    [
+     1.0537,
+     0.27,
+     0.449
+    ],
+    [
+     1.0537,
+     0.27,
+     0.4625
+    ],
+    [
+     1.054544,
+     0.26685,
+     0.4085
+    ],
+    [
+     1.054544,
+     0.26685,
+     0.422
+    ],
+    [
+     1.054544,
+     0.26685,
+     0.4355
+    ],
+    [
+     1.054544,
+     0.26685,
+     0.449
+    ],
+    [
+     1.054544,
+     0.26685,
+     0.4625
+    ],
+    [
+     1.05685,
+     0.264544,
+     0.4085
+    ],
+    [
+     1.05685,
+     0.264544,
+     0.422
+    ],
+    [
+     1.05685,
+     0.264544,
+     0.4355
+    ],
+    [
+     1.05685,
+     0.264544,
+     0.449
+    ],
+    [
+     1.05685,
+     0.264544,
+     0.4625
+    ],
+    [
+     1.06,
+     0.2574,
+     0.4085
+    ],
+    [
+     1.06,
+     0.2574,
+     0.422
+    ],
+    [
+     1.06,
+     0.2574,
+     0.4355
+    ],
+    [
+     1.06,
+     0.2574,
+     0.449
+    ],
+    [
+     1.06,
+     0.2574,
+     0.4625
+    ],
+    [
+     1.0663,
+     0.259088,
+     0.4085
+    ],
+    [
+     1.0663,
+     0.259088,
+     0.422
+    ],
+    [
+     1.0663,
+     0.259088,
+     0.4355
+    ],
+    [
+     1.0663,
+     0.259088,
+     0.449
+    ],
+    [
+     1.0663,
+     0.259088,
+     0.4625
+    ],
+    [
+     1.070912,
+     0.2637,
+     0.4085
+    ],
+    [
+     1.070912,
+     0.2637,
+     0.422
+    ],
+    [
+     1.070912,
+     0.2637,
+     0.4355
+    ],
+    [
+     1.070912,
+     0.2637,
+     0.449
+    ],
+    [
+     1.070912,
+     0.2637,
+     0.4625
+    ],
+    [
+     1.0726,
+     0.27,
+     0.4085
+    ],
+    [
+     1.0726,
+     0.27,
+     0.422
+    ],
+    [
+     1.0726,
+     0.27,
+     0.4355
+    ],
+    [
+     1.0726,
+     0.27,
+     0.449
+    ],
+    [
+     1.0726,
+     0.27,
+     0.4625
+    ],
+    [
+     1.070912,
+     0.2763,
+     0.4085
+    ],
+    [
+     1.070912,
+     0.2763,
+     0.422
+    ],
+    [
+     1.070912,
+     0.2763,
+     0.4355
+    ],
+    [
+     1.070912,
+     0.2763,
+     0.449
+    ],
+    [
+     1.070912,
+     0.2763,
+     0.4625
+    ],
+    [
+     1.0663,
+     0.280912,
+     0.4085
+    ],
+    [
+     1.0663,
+     0.280912,
+     0.422
+    ],
+    [
+     1.0663,
+     0.280912,
+     0.4355
+    ],
+    [
+     1.0663,
+     0.280912,
+     0.449
+    ],
+    [
+     1.0663,
+     0.280912,
+     0.4625
+    ],
+    [
+     1.06,
+     0.2826,
+     0.4085
+    ],
+    [
+     1.06,
+     0.2826,
+     0.422
+    ],
+    [
+     1.06,
+     0.2826,
+     0.4355
+    ],
+    [
+     1.06,
+     0.2826,
+     0.449
+    ],
+    [
+     1.06,
+     0.2826,
+     0.4625
+    ],
+    [
+     1.0537,
+     0.280912,
+     0.4085
+    ],
+    [
+     1.0537,
+     0.280912,
+     0.422
+    ],
+    [
+     1.0537,
+     0.280912,
+     0.4355
+    ],
+    [
+     1.0537,
+     0.280912,
+     0.449
+    ],
+    [
+     1.0537,
+     0.280912,
+     0.4625
+    ],
+    [
+     1.049088,
+     0.2763,
+     0.4085
+    ],
+    [
+     1.049088,
+     0.2763,
+     0.422
+    ],
+    [
+     1.049088,
+     0.2763,
+     0.4355
+    ],
+    [
+     1.049088,
+     0.2763,
+     0.449
+    ],
+    [
+     1.049088,
+     0.2763,
+     0.4625
+    ],
+    [
+     1.0474,
+     0.27,
+     0.4085
+    ],
+    [
+     1.0474,
+     0.27,
+     0.422
+    ],
+    [
+     1.0474,
+     0.27,
+     0.4355
+    ],
+    [
+     1.0474,
+     0.27,
+     0.449
+    ],
+    [
+     1.0474,
+     0.27,
+     0.4625
+    ],
+    [
+     1.049088,
+     0.2637,
+     0.4085
+    ],
+    [
+     1.049088,
+     0.2637,
+     0.422
+    ],
+    [
+     1.049088,
+     0.2637,
+     0.4355
+    ],
+    [
+     1.049088,
+     0.2637,
+     0.449
+    ],
+    [
+     1.049088,
+     0.2637,
+     0.4625
+    ],
+    [
+     1.0537,
+     0.259088,
+     0.4085
+    ],
+    [
+     1.0537,
+     0.259088,
+     0.422
+    ],
+    [
+     1.0537,
+     0.259088,
+     0.4355
+    ],
+    [
+     1.0537,
+     0.259088,
+     0.449
+    ],
+    [
+     1.0537,
+     0.259088,
+     0.4625
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  }
+ ],
+ "seats": [
+  {
+   "id": "S10.1",
+   "item": "I05",
+   "riders": [],
+   "at_m": [
+    1.02,
+    0.45,
+    0.041
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "base",
+     "pieces": 2,
+     "pieces_left": 10,
+     "volume_m3": 1.085835878e-06,
+     "depth_m": 0.000242125,
+     "margin_m": 0.0024
+    }
+   ],
+   "touching": [
+    "base"
+   ],
+   "body": "base",
+   "depth_m": 0.0,
+   "passed": true
+  },
+  {
+   "id": "S10.2",
+   "item": "I05",
+   "riders": [],
+   "at_m": [
+    1.02,
+    0.525,
+    0.041
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "base",
+     "pieces": 2,
+     "pieces_left": 12,
+     "volume_m3": 1.071265471e-06,
+     "depth_m": 8.9318e-05,
+     "margin_m": 0.0024
+    }
+   ],
+   "touching": [
+    "base"
+   ],
+   "body": "base",
+   "depth_m": 0.0,
+   "passed": true
+  },
+  {
+   "id": "S10.3",
+   "item": "I05",
+   "riders": [],
+   "at_m": [
+    1.02,
+    0.6,
+    0.041
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "base",
+     "pieces": 2,
+     "pieces_left": 12,
+     "volume_m3": 1.075688126e-06,
+     "depth_m": 0.000122141,
+     "margin_m": 0.0024
+    }
+   ],
+   "touching": [
+    "base"
+   ],
+   "body": "base",
+   "depth_m": 0.0,
+   "passed": true
+  },
+  {
+   "id": "S10.4",
+   "item": "I05",
+   "riders": [],
+   "at_m": [
+    1.02,
+    0.675,
+    0.041
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "base",
+     "pieces": 2,
+     "pieces_left": 10,
+     "volume_m3": 1.339595933e-06,
+     "depth_m": 0.001549542,
+     "margin_m": 0.0024
+    }
+   ],
+   "touching": [
+    "base"
+   ],
+   "body": "base",
+   "depth_m": 0.0,
+   "passed": true
+  },
+  {
+   "id": "S11",
+   "item": "I05",
+   "riders": [],
+   "at_m": [
+    1.24,
+    0.27,
+    0.32
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "base",
+     "pieces": 1,
+     "pieces_left": 3,
+     "volume_m3": 7.78078e-10,
+     "depth_m": 0.0,
+     "margin_m": 0.0024
+    }
+   ],
+   "touching": [
+    "base"
+   ],
+   "body": "base",
+   "depth_m": 7.073e-06,
+   "passed": true
+  },
+  {
+   "id": "S12",
+   "item": "I03",
+   "riders": [],
+   "at_m": [
+    1.06,
+    0.27,
+    0.405
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "cradle_tilt",
+     "pieces": 9,
+     "pieces_left": 25,
+     "volume_m3": 5.21389206e-07,
+     "depth_m": 0.000820518,
+     "margin_m": 0.002348248
+    }
+   ],
+   "touching": [
+    "cradle_tilt"
+   ],
+   "body": "cradle_tilt",
+   "depth_m": 0.0,
+   "passed": true,
+   "met": [
+    {
+     "joint": "vial_back_jaw_slide",
+     "at": 0.003999999,
+     "body": "vial_back_jaw",
+     "depth_m": -1.34e-07
+    },
+    {
+     "joint": "vial_clamp",
+     "at": 0.003999999,
+     "body": "vial_clamp_jaw",
+     "depth_m": -1.34e-07
+    }
+   ]
+  }
+ ],
+ "pending": [
+  "joint vibrator: effort/velocity unknown, written as effort 0 and velocity 1000 (no limit)"
+ ],
+ "assumptions": [
+  "density 2700.0 kg/m^3 (aluminium) for parts without a mass, a material or a density of their own (in base)",
+  "contact and joint friction and restitution are simulator defaults (not asked)",
+  "seats S10.1, S10.2, S10.3, S10.4, S11, S12: 18 collision pieces reached up to 1.55 mm into the place of an item that stands there (convex pieces bridge the drawn shape); they are cut back to 0.1 mm from the item, so the collision shape there is not the convex decomposition (seats in report.json)",
+  "1 moving joint without a known velocity (vibrator): URDF velocity 1000 is a no-limit value for simulators, not hardware data (0 would stop the joint in Isaac Sim)",
+  "1 moving joint without a known effort (vibrator): URDF effort 0, not hardware data",
+  "1 moving joint without a known acceleration (vial_back_jaw_slide): the limit is worked out as effort / moved mass (or inertia about the axis), the most the drive could give (not hardware data)",
+  "1 moving joint without a known acceleration (vibrator): no acceleration limit, a played motion reaches full speed at once (not hardware data)"
+ ],
+ "issues": [],
+ "issue_count": 0,
+ "questions": [
+  {
+   "id": "bodies[vial_back_jaw].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/7/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'vial_back_jaw'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Vial back jaw"
+    ],
+    "bbox_size_m": [
+     0.061,
+     0.031,
+     0.045
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "vial_back_jaw",
+   "asked_by": "mcp"
+  },
+  {
+   "id": "joints[vial_back_jaw_slide].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/5/status",
+   "kind": "confirm",
+   "question": "Is joint 'vial_back_jaw_slide' right: 'vial_back_jaw' slides on 'cradle_tilt' (prismatic) along/about axis [0, 1, 0] through None m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vial_back_jaw",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "vial_back_jaw_slide",
+   "asked_by": "mcp"
+  },
+  {
+   "id": "bodies[vial_back_jaw].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/7/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'vial_back_jaw'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Vial back jaw"
+    ],
+    "bbox_size_m": [
+     0.061,
+     0.031,
+     0.045
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "vial_back_jaw",
+   "asked_by": "mcp"
+  },
+  {
+   "id": "joints[vial_back_jaw_slide].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/5/limits",
+   "kind": "number",
+   "question": "If joint 'vial_back_jaw_slide' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vial_back_jaw",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "vial_back_jaw_slide",
+   "asked_by": "mcp"
+  },
+  {
+   "id": "joints[vibrator].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/6/actuated",
+   "kind": "choice",
+   "question": "Is joint 'vibrator' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vibrator",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "vibrator",
+   "asked_by": "mcp"
+  },
+  {
+   "id": "joints[vibrator].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/6/limits",
+   "kind": "numbers",
+   "question": "If joint 'vibrator' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     null,
+     null
+    ],
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vibrator",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "vibrator",
+   "asked_by": "mcp"
+  },
+  {
+   "id": "joints[vibrator].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/6/limits",
+   "kind": "number",
+   "question": "If joint 'vibrator' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vibrator",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "vibrator",
+   "asked_by": "mcp"
+  },
+  {
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "part": "dynamics",
+   "path": "/defaults/density_kg_m3",
+   "kind": "number",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "unit": "kg/m^3",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "bodies": [
+     "vial_back_jaw",
+     "base"
+    ]
+   },
+   "why": "Masses and inertias are volume x density; without an answer 2700 kg/m^3 (aluminium) is assumed.",
+   "target": null,
+   "asked_by": "mcp"
+  }
+ ],
+ "stability": {
+  "broken": {},
+  "floating": [],
+  "unsupported": {},
+  "checked": [
+   "broken",
+   "floating"
+  ],
+  "up_axis": "+Z"
+ },
+ "contract": {
+  "bodies": 9,
+  "joints": 8,
+  "spaces": 7,
+  "leaves_in_bodies": 87,
+  "default_body_leaves": 58,
+  "excluded": 0,
+  "unassigned": 0,
+  "unusable": 0,
+  "unmatched_identifiers": 0,
+  "status_counts": {
+   "inferred": 16
+  },
+  "evidence_counts": {
+   "document": 33,
+   "design": 39,
+   "interview": 4
+  },
+  "up_axis": "+Z",
+  "pending": [],
+  "confirmed": false,
+  "history": {
+   "versions": 0,
+   "log_entries": 0,
+   "questions": 0,
+   "agent_versions": 0,
+   "human_versions": 0,
+   "human_changed_paths": 0,
+   "last_actor": null,
+   "question_list": []
+  }
+ },
+ "tessellation": {
+  "linear_deflection_m": 0.0002,
+  "relative_deflection": 0.002,
+  "angular_deflection_rad": 0.35
+ },
+ "convex_decomposition": {
+  "tool": "CoACD (Wei et al., SIGGRAPH 2022)",
+  "version": "1.0.14",
+  "parameters": {
+   "threshold": 0.05,
+   "max_convex_hull": -1,
+   "preprocess_mode": "auto",
+   "preprocess_resolution": 50,
+   "resolution": 2000,
+   "mcts_nodes": 20,
+   "mcts_iterations": 150,
+   "mcts_max_depth": 3,
+   "pca": false,
+   "merge": true,
+   "decimate": false,
+   "max_ch_vertex": 256,
+   "extrude": false,
+   "extrude_margin": 0.01,
+   "apx_mode": "ch",
+   "seed": 0,
+   "real_metric": false
+  },
+  "timeout_s": 1800.0,
+  "workers": 3,
+  "part_definitions": 55,
+  "solids": 55,
+  "fallbacks": 0,
+  "seconds": 0.0,
+  "cpu_seconds": 0,
+  "wall_seconds": 0.0,
+  "cached": 55,
+  "cache_dir": "<LOCALAPPDATA>\\cadtwin\\coacd",
+  "per_solid": [
+   {
+    "part_id": "part:0:1:1:10",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:11",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:12",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:13",
+    "solid": 1,
+    "triangles": 108,
+    "pieces": 14,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:14",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 5,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:15",
+    "solid": 1,
+    "triangles": 396,
+    "pieces": 10,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:16",
+    "solid": 1,
+    "triangles": 68,
+    "pieces": 6,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:17",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:18",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:19",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:2",
+    "solid": 1,
+    "triangles": 32,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:21",
+    "solid": 1,
+    "triangles": 156,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:22",
+    "solid": 1,
+    "triangles": 1048,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:3",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:31",
+    "solid": 1,
+    "triangles": 36,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:32",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:33",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:34",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:35",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:36",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:37",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:38",
+    "solid": 1,
+    "triangles": 44,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:39",
+    "solid": 1,
+    "triangles": 160,
+    "pieces": 7,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:4",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:40",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:41",
+    "solid": 1,
+    "triangles": 160,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:42",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:44",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:45",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:46",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:47",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:48",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:49",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:50",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:51",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:53",
+    "solid": 1,
+    "triangles": 852,
+    "pieces": 42,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:54",
+    "solid": 1,
+    "triangles": 620,
+    "pieces": 6,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:55",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 9,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:56",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 9,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:57",
+    "solid": 1,
+    "triangles": 376,
+    "pieces": 5,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:58",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:59",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:62",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:63",
+    "solid": 1,
+    "triangles": 44,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:64",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:65",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:67",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:68",
+    "solid": 1,
+    "triangles": 160,
+    "pieces": 12,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:69",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:70",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:71",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:72",
+    "solid": 1,
+    "triangles": 20,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:73",
+    "solid": 1,
+    "triangles": 20,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:8",
+    "solid": 1,
+    "triangles": 156,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:9",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   }
+  ]
+ },
+ "build_seconds": 8.0,
+ "provenance": {
+  "code": {
+   "cadtwin": "0.1.0",
+   "git_commit": "d33f519796795c71c2c3fcf01c8f8bd69a2a5d31",
+   "git_commit_date": "2026-11-27T22:08:55+09:00",
+   "git_dirty": false
+  },
+  "created_at": "2026-11-28T07:19:10+09:00",
+  "python": "3.12.12",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "packages": {
+   "fastmcp": "2.14.5",
+   "numpy": "2.5.3",
+   "scipy": "1.18.1",
+   "cadquery-ocp": "7.9.3.1.1",
+   "trimesh": "5.1.0",
+   "rtree": "1.4.1",
+   "coacd": "1.0.14",
+   "matplotlib": "3.11.2"
+  },
+  "inputs": {
+   "inventory": {
+    "path": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\inventory\\inventory.json",
+    "sha256": "467213b8d42fc4728a4d01652f737e0ff931b6ec3b147ddc4ada69e96b5f6323"
+   },
+   "contract": {
+    "path": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\review_build_c2_1\\contract_used.json",
+    "sha256": "b36933352339c48fe020648dd56005264de0d054fb544591e93546008388a5d5"
+   },
+   "seats": {
+    "path": "<project>\\modules\\M03_powder_balance_station\\sonnet\\tools\\seats.json",
+    "sha256": "707c90c5247231726f8d8599027e91563f463f26efe4da88cbb1899d5b346f5b"
+   }
+  }
+ }
+}

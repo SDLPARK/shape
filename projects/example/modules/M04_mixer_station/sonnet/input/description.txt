@@ -1,0 +1,116 @@
+Module M04: Vortex mixer with a two-beam dissolution check
+Kind: new (a CAD model is needed)
+
+Purpose
+Stirs the capped sample vial on an orbital mixer while two light beams across the vial tell whether the powder is dissolved; it stands behind the arm at the back wall, away from the balance and the open positions.
+
+Working principle
+A vortex mixer drives a holder collar in a 4.5 mm orbit; the capped vial stands in the collar, held by spring pads. In each round the mixer runs for 60 s at 1500 rpm, stops, and 5 s later two LED and photodiode pairs read the transmission across the vial at 6 mm and 30 mm above its base; undissolved crystals settle to the bottom and lower the lower reading only, so the ratio of the two readings, not the absolute value, tells whether solid is left.
+
+Chosen way of working
+The concept compared several ways of doing each task and took these. Keep them: when the drawing shows that one cannot work as described, do not draw another principle; say so in the record. The record names the parts that carry each of them out (`ways` of the trace).
+- F07-A, for F07 (Agitate the closed vial until the powder is dissolved): Vortex orbital mixer with a vial holder. A vortex mixer drives a holder with an orbital motion (orbit about 4.5 mm, up to 3000 rpm); the clamped capped vial is agitated in rounds at 1500 rpm. Applies when: capped vial; holder clamps the vial against the orbital motion.
+- F08-A, for F08 (Decide whether the powder in the closed vial is dissolved): Two-beam light transmission through the vial in the stirring holder. Two LED and photodiode pairs (red) look across the vial at 6 mm and 30 mm above the base while the vial is at rest; undissolved crystals settle and lower the lower beam, so the ratio of the two readings, not the absolute value, says dissolved when it reaches the threshold. Applies when: clear colourless solution; reading at rest within a few seconds of the stop.
+
+Method and conditions
+Vortex the capped vial in rounds of 60 s at 1500 rpm; after each round, at rest, read the two beams; stop when the ratio lower/upper is at least 0.97, at most 8 rounds; if it is not reached, the batch stops as failed.
+- stirring method: vortex orbital motion, orbit 4.5 mm, of the closed vial [estimate]
+- speed: 1500 rpm [open]
+- round time and number: 60 s per round, 2 rounds expected, at most 8 [open]
+- reading: 5 s after the stop, two beams at 6 mm and 30 mm above the vial base, 650 nm; dissolved when lower/upper >= 0.97 [open] [E06]
+Quality targets
+- dissolved: no solid visible; lower/upper beam ratio >= 0.97 on two reads 5 s apart; checked by the optical reading of the vial at rest; calibration with a clear ethanol vial and a vial with undissolved powder before use [open] [E06]
+- leak during stirring: no liquid on the holder after the last round; checked by a look at the holder at set-up and a mass check before and after on the real device [open]
+
+Equipment
+automated_manual: IKA MS 3 digital / MS 3 control class (candidate) [E06]. A vortex mixer with an orbit of about 4.5 mm up to 3000 rpm is the usual way to dissolve a soluble solid in a closed vial; the speed of 1500 rpm is below its range, so it is only the setting; a model with an open interface is to be chosen.
+- added to run it without a person: vial holder collar with spring pads on the platform
+- added to run it without a person: two-beam LED and photodiode blocks and amplifier
+- added to run it without a person: remote start, stop and speed from the cabinet
+- open: Whether the chosen mixer takes a remote start and speed by RS-232 or USB (U10 is about the time and the reading; the interface is for the supplier).
+- open: The ratio threshold, the speed and the number of rounds are estimates for these three powders and must be set by a test.
+
+Requirements of this module
+- M04-R01: The holder collar holds a closed 28 mm vial with its base at z = 0.083 m at x = 0.75 m, y = 0.125 m by three spring pads; its top stands below the fingertips of the gripper (z = 0.115 m) and it has a 34 mm lead-in; it takes the orbit of 4.5 mm and 1500 rpm without the vial moving in it. (from R06, R22)
+- M04-R02: The two LED and photodiode pairs look across the vial at 6 mm and 30 mm above its base; the blocks stand at x 0.713 to 0.725 and 0.775 to 0.787 m and below z = 0.114 m, so that the gripper closes along y (toward the arm) and stays clear of them. (from R21, R22)
+- M04-R03: The mixer stands on the plate with its feet isolated; nothing else rests on its platform; the cable of the two blocks has a loop that follows the orbit; the seat is within 0.25 m of the arm base axis and the gripper room at it is free. (from R06, R22)
+- M04-R04: The module stays inside 0.30 x 0.22 x 0.25 m, x 0.60 to 0.90 m, y 0.015 to 0.235 m, behind the base plate of the arm (y from 0.24 m). (from R10)
+
+Main components (a bought one is a candidate until the CAD stage fixes maker and part number)
+- C01 Base plate: Carries the mixer [make], box 300 x 220 x 15 mm, the centre of its bottom at x 750, y 125, z 0 mm in the space [estimate]. Aluminium plate 15 mm, 300 x 220 mm.
+- C02 Vortex mixer: Gives the orbital motion [buy] vortex mixer, IKA MS 3 digital / MS 3 control class (candidate) (candidate), box 148 x 205 x 63 mm, the centre of its bottom at x 750, y 125, z 15 mm in the space [open]. Orbit about 4.5 mm, up to 3000 rpm, about 3 kg, 148 x 205 x 63 mm as listed by retailers (not read from the maker's data sheet); a model with a remote start and speed interface is needed (RS-232 or USB).
+- C03 Vial holder collar: Holds the capped vial against the orbital motion; windows for the two beams [make], cylinder diameter 50 x 30 mm along z, the centre of its bottom at x 750, y 125, z 78 mm in the space [estimate]. Aluminium or printed collar 50 mm, 30 mm high, with three spring pads on the vial body between 5 and 25 mm above its base, a 34 mm lead-in, and window slots at 6 and 30 mm above the base; stands on the mixer platform; the vial base seat is at z = 0.083 m.
+- C04 LED block: Two red LEDs (650 nm) across the vial at 6 and 30 mm above its base [make], box 12 x 20 x 34 mm, the centre of its bottom at x 719, y 125, z 80 mm in the space [estimate]. Rides on the mixer platform with the collar; two LEDs with a slit.
+- C05 Photodiode block: Two photodiodes opposite the LEDs [make], box 12 x 20 x 34 mm, the centre of its bottom at x 781, y 125, z 80 mm in the space [estimate]. Rides on the mixer platform; two photodiodes with a slit, leads of 0.1 m to the amplifier.
+- C06 Photodiode amplifier: Converts the two photodiode currents to voltages [make], box 40 x 30 x 15 mm, the centre of its bottom at x 865, y 125, z 15 mm in the space [estimate]. Power or control part kept here: The photodiode currents are small; the transimpedance amplifier must be within 0.15 m of the blocks, so it stays here and not in the cabinet.. Small board in a box at the mixer's right side; 5 V and signal lines to the cabinet.
+
+Connections (power, signal, air, vacuum, liquid, dust)
+- W08: power from M05 (switched mains outlet) to M04 (J1 mains inlet of the mixer, on the +x edge (x 900 mm, y 94 mm, z 29 to 54 mm)). Mixer mains, about 20 W, from the back wall side through the 70 mm gap between M04 and M03; long enough to plug into J1 (request M04:Q02).
+- W09: signal from M05 (USB host port (or an RS-232 to USB converter in the cabinet)) to M04 (J2 USB feed-through, on the +x edge (x 900 mm, y 170 mm, z 29 to 54 mm)). USB B cable of up to 3 m for the remote start, stop and speed of the MS 3 control; arrives through the 70 mm gap between M04 and M03 (requests M04:Q01 and M04:Q02).
+- W10: signal from M04 (photodiode amplifier output) to M05 (PLC analog inputs, via J3 on the +x edge of M04 (x 900 mm, y 132 mm, z 29 to 54 mm)). 5 V and two analog lines of the photodiode amplifier to J3, through the 70 mm gap between M04 and M03; flexible loop at the orbiting blocks (request M04:Q02).
+
+What moves
+- vortex orbit: orbit, axis vertical, radius 2.25 mm. The platform with the collar and the two blocks goes round a circle of 4.5 mm diameter at 1500 rpm (up to 3000 rpm), without turning; the vial moves with it.
+
+One use, step by step
+1. The arm takes a capped, filled vial from M02 and presses it into the collar; the spring pads hold it.
+2. The mixer runs 60 s at 1500 rpm and stops; after 5 s the controller reads the two beams; if the ratio is below 0.97 it runs another round (at most 8).
+3. The arm takes the vial from the collar and sets it back in its pocket of the storage rack (M01).
+
+State of the item
+Arrives: Closed, filled vial with powder (possibly undissolved), set upright by the arm.
+Leaves: Closed vial with the powder dissolved (ratio >= 0.97), standing in the holder.
+
+Hand-over with the other modules
+- receives I01 sample vial, filled and capped, closed, upright from Capping, solvent and boat-pour station (M02), brought by M01. From the nest to the mixer holder; the vial is closed and has its own cap.
+- gives I01 sample vial, capped, solution clear to xArm 6 robot arm with its base plate and the vial racks (M01), taken by M01. From the mixer holder to its own pocket of the storage rack.
+
+Operations
+What happens in and around this module in one batch, in order. An operation of this module itself is carried out by the steps of your explanation, each naming its id.
+- O51 (step 5, once per sample): the arm of M01 moves one I01 from seat S01 to seat S22. Arm takes the capped vial from the nest and presses it into the holder of the mixer.
+- O52 (step 6, once per sample): M04 works on the I01 on seat S22 with vortex orbit. The mixer runs 60 s at 1500 rpm. Fixed duration: 60 s. Part of repeat X03.
+- O53 (step 6, once per sample): M04 works on the I01 on seat S22 (nothing of it moves). After 5 s at rest the two beams are read; dissolved when lower/upper >= 0.97. Fixed wait before it acts: 5 s. Fixed duration: 3 s. Part of repeat X03.
+- O54 (step 7, once per sample): the arm of M01 moves one I01 from seat S22 to seat S20. Arm takes the vial from the mixer holder back to its own pocket in the storage rack.
+While another module or the operator takes an item from a seat of this module, sets one on it or holds one over it, nothing of this module moves: O51 (after the start of the batch, the parts as drawn, before O52); O54 (after O53, before the end of the batch). The seat and the room of the gripper are then free as this module's last operation before it leaves its parts. A part that must open before such a hand-over or close after it (a clamp, a lid, a door, a cover) does so as a step of an operation of this module, naming that operation's id; a motion that belongs to no operation is never played. When the description gives this module no operation at that moment, do not add such a motion: make the seat free without one, or write the operation that is missing under `unresolved` (the concept must add it).
+- repeat X03: O52, O53 are done again, in this order, until "the two-beam ratio lower/upper is at least 0.97 (powder dissolved)" (O53 decides), at most 8 rounds in all. The control carries the repeat out: explain the steps of each of these operations once, with the times given, and do not write a further round as extra steps.
+
+Items and their seats
+- 20 mL glass sample vial (empty at the start) (I01): cylinder, diameter 28 mm, height 61 mm, 14 g; it carries seat S30 (cap on the sample vial) for one I02, whose bottom centre is 0, 0, 51 mm from the centre of its own bottom, there when a batch starts
+- seat S22 (mixer holder): one I01 stands upright with the centre of its bottom at x 750 mm, y 125 mm, z 83 mm in the space; at some moment of the batch I02 stands on it: together they are 65 mm high, and that whole height is the item's room
+The items are not drawn: the system stage sets them on these seats. The CAD carries each item at its seat and leaves its volume, and the room the requirements name above and around it, free.
+Clearance: a moving part that passes an item it does not hold, or what stands on that item, stays at least 5 mm from it. Set the travel heights and the shapes of the moving bodies accordingly, and count an item with what stands on it.
+Placing allowance: an item is put into its place up to 2 mm off. A place leaves the item that much room on every side and has a lead-in at its mouth; jaws and clamps open that much wider than the item on each side. Where an operation needs the item more exactly, a part that moves centres or clamps it.
+- seat S22: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 29 mm below the item's top to 5 mm above it (the fingers), and 158 x 77 mm from 5 mm to 170 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+
+Neighbours (read only)
+What stands next to this module in the space. No part of this module reaches into these envelopes in any position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour.
+- M01 xArm 6 robot arm with its base plate and the vial racks: envelope x 520 to 960 mm, y 240 to 880 mm, up to 600 mm; 5 mm away on the +y side
+- M02 Capping, solvent and boat-pour station: envelope x 40 to 480 mm, y 120 to 660 mm, up to 450 mm; 120 mm away on the -x side
+- M03 Powder dosing and weighing station: envelope x 970 to 1490 mm, y 30 to 720 mm, up to 600 mm; 70 mm away on the +x side
+
+Size and place
+Envelope 300 x 220 x 250 mm (width x depth x height). Centre of the footprint at x 750 mm, y 125 mm in the space, turned 0 deg. Height limit of the space 900 mm. Surface: Flat level bench top; the back edge at y = 0 is against a wall; the operator works from the front edge y = 0.9 m..
+
+Power and cost
+30 W. Cost 2,000 to 3,800 (Vortex mixer with interface 1,200 to 2,200; collar, optics and amplifier 500 to 1,000; base plate 300 to 600 (catalogue price classes, estimate).).
+
+Safety and environment to take up in the design
+Each note is answered in the record of the CAD (`safety` of the trace), by the parts that take it up or by a caution that names it.
+- M04-N1: Vibration of the mixer: the vial is closed; pads hold it; a vial that comes loose would fall on the plate (a lip of 3 mm holds a spill).
+- M04-N2: The mixer motor is far from the open-vial positions (0.3 m or more).
+
+Open values this module rests on
+A value below is not fixed. Where one is taken for now, design with it, mark what rests on it as an estimate and name its id; do not treat it as confirmed.
+- U10: The time the powders need to dissolve by vortexing and the reading that separates dissolved from undissolved (two-beam transmission ratio).; needed for rounds and time of the stirring, threshold of the optical check; taken as rounds of 60 s at 1500 rpm, at most 8 rounds, 2 expected; reading ratio >= 0.97 of the clear solvent for now; test decides; a device choice or a main dimension hangs on it
+
+Sources
+- HeinSight/iScience paper: brightness against a solvent reference to judge dissolution (E06).
+
+Evidence
+- E06: Automated solubility screening platform using computer vision (HeinSight, iScience 2021) (paper, read: abstract) https://pmc.ncbi.nlm.nih.gov/articles/PMC7921605. Dissolution is judged from brightness (turbidity proxy) of a region of the vial against a pure-solvent reference; works for near-white solids in clear solvents; stir bar and 1 mL pump, HPLC vials; light changes and solid on the wall disturb it.
+
+Assumptions
+- Mixer dimensions as listed by retailers; the two-beam ratio is an estimate for this cell.
+
+Not decided yet
+- Stirring speed, number of rounds and ratio threshold (U10).

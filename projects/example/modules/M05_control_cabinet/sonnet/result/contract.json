@@ -1,0 +1,295 @@
+{
+ "schema": "rigid_contract.v2",
+ "step_sha256": "7be196fcb6fbc84b7240c2c54da1721217184b3e4927fc471f7d3dc1d00f2ab2",
+ "up_axis": {
+  "axis": "+Z",
+  "status": "inferred",
+  "evidence": [
+   {
+    "kind": "design",
+    "text": "the axis the CAD was drawn with, round 0"
+   }
+  ]
+ },
+ "default_body": "base",
+ "bodies": [],
+ "excluded": [],
+ "joints": [],
+ "functional_spaces": [],
+ "collision": {
+  "default": "convex_hull_per_leaf",
+  "omit_select": [],
+  "omit_below_extent_m": null,
+  "max_hull_vertices": 64
+ },
+ "defaults": {
+  "density_kg_m3": null
+ },
+ "visual": {
+  "linear_deflection_m": 0.0002,
+  "relative_deflection": 0.002,
+  "angular_deflection_rad": 0.35
+ },
+ "budget": {
+  "max_collision_elements": null
+ },
+ "draft_notes": {
+  "leaf_occurrences": 63,
+  "structure": "assembly",
+  "top_level": [
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:1",
+    "name": "C07 Air filter regulator (AW20 class)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:2",
+    "name": "C07 Regulator bracket plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:3",
+    "name": "C02 24 V power supply (NDR-480-24)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:4",
+    "name": "C03 Motor driver bank (7 axes)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:5",
+    "name": "Mains breaker 2P 16 A (iC60N class)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:6",
+    "name": "Mains cover (clear hood over the breaker)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:7",
+    "name": "C04 PLC (Controllino MAXI class)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:8",
+    "name": "C05 Safety relay (PNOZ s3)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:9",
+    "name": "C08 xArm box tray (bent sheet)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:10",
+    "name": "C08 xArm control box",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:11",
+    "name": "W03 Cable 24 V to M02 front rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:12",
+    "name": "W01 Cable motor outputs to M02 back rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:13",
+    "name": "W14 Cable tilter drives to M02 front rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:14",
+    "name": "W06 Cable doser supplies to M03 J1-J7",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:15",
+    "name": "Mains inlet cable to breaker",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:16",
+    "name": "W02 Cable PLC I-O and encoder to M02 back rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:17",
+    "name": "W04 Cable RS-485 to M02 front rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:18",
+    "name": "W07 Cable serial-USB to M03 balance",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:19",
+    "name": "W09 Cable USB host to M04 J2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:20",
+    "name": "W10 Cable photodiode amplifier to PLC analog inputs",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:21",
+    "name": "W15 Cable tilter switch to M02 front rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:22",
+    "name": "W12 Cable safety relay contacts to M01 arm E-stop",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:23",
+    "name": "W08 Cable switched mains to M04 J1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:24",
+    "name": "W11 Cable xArm robot cable to M01 base",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:25",
+    "name": "Mains lead breaker to power supply",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:26",
+    "name": "24 V lead power supply to driver bank",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:27",
+    "name": "Valve coil cable PLC to manifold",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:28",
+    "name": "Air tube bench inlet to regulator",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:29",
+    "name": "Air tube regulator to manifold supply",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:30",
+    "name": "W05 Air tube clamp cylinder A to M02 east rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:31",
+    "name": "W05 Air tube clamp cylinder B to M02 east rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:32",
+    "name": "W13 Air twin hose cap jaws to M02 back rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:33",
+    "name": "W16 Air tube boat-tray lid cylinder A to M03",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:34",
+    "name": "W16 Air tube boat-tray lid cylinder B to M03",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:35",
+    "name": "E-stop lead button to safety relay",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:36",
+    "name": "Cable gland W03",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:37",
+    "name": "Cable gland W01",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:38",
+    "name": "Cable gland W14",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:39",
+    "name": "Cable gland W06",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:40",
+    "name": "Cable gland MAINS",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:41",
+    "name": "Cable gland W11",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:42",
+    "name": "Air bulkhead union bench inlet",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:43",
+    "name": "Air bulkhead union W05a",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:44",
+    "name": "Air bulkhead union W05b",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:45",
+    "name": "Air bulkhead union W13",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:46",
+    "name": "Air bulkhead union W16a",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:47",
+    "name": "Air bulkhead union W16b",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:48",
+    "name": "Signal cable entry plate (brush grommet)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:49",
+    "name": "D1 Wiring duct (sheet)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:50",
+    "name": "D1 Duct lid",
+    "leaves": 1
+   }
+  ],
+  "units": [
+   "millimetre"
+  ]
+ }
+}

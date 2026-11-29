@@ -1,0 +1,169 @@
+{
+ "time": "2026-11-28T07:20:52+09:00",
+ "contract_sha256": "b36933352339c48fe020648dd56005264de0d054fb544591e93546008388a5d5",
+ "build": {
+  "label": "final result",
+  "contract": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\contract_final.json",
+  "contract_sha256": "b36933352339c48fe020648dd56005264de0d054fb544591e93546008388a5d5",
+  "output_dir": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\final_build",
+  "wall_sec": 2.8,
+  "returncode": 0,
+  "ok": true,
+  "package_written": true,
+  "checks_failed": [],
+  "result": "{\"ok\": true}",
+  "stderr_tail": "",
+  "coacd_workers": "3",
+  "end": "2026-11-28T07:20:52+09:00",
+  "inventory": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\inventory\\inventory.json",
+  "inventory_note": null,
+  "reused_review_build": {
+   "record": "build_review_c2_1.json",
+   "label": "review page c2_1",
+   "output_dir": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\review_build_c2_1\\package",
+   "end": "2026-11-28T07:19:11+09:00",
+   "wall_sec": 10.9
+  }
+ },
+ "cad": {
+  "base": "M03_powder_balance_station_revised.step",
+  "base_sha256": "70e65f2a7029bd6f2c04c7a8e587058a40129e0b00198f2460d42d7e0e82b018",
+  "revised": true,
+  "revised_log": true,
+  "inventory_sha256": "70e65f2a7029bd6f2c04c7a8e587058a40129e0b00198f2460d42d7e0e82b018",
+  "inventory_matches_base": true
+ },
+ "corrections": [
+  {
+   "round": "c1",
+   "time": "2026-11-28T03:26:09+09:00",
+   "text": "The CAD of M03 changed after this model was accepted (CAD record 1a471848cff8): a back jaw replaced the fixed back plate, and both jaws now close 4 mm each, driven by the two pins of one crank that turns 33.56° to close. Update the model to this CAD: take over the new limits (vial_clamp 0 to 0.004 m, vial_clamp_drive 0 to 0.585732 rad) and the new steps in O27 and O33, and give the vial back jaw a joint so that it moves with the crank as the CAD record says (the build check says it has no joint of its own). Set the jaw efforts by the same rule as before.",
+   "result_before": "result_before_c1",
+   "done": true
+  },
+  {
+   "round": "c2",
+   "time": "2026-11-28T07:18:25+09:00",
+   "text": "The CAD record says each jaw closes 4.3 mm and presses each pad 0.3 mm into the vial, but the steps of both jaws in O27 are still 0.004 m. Set the steps of both jaws in O27 to 0.0043 m as the CAD record says, and change nothing else.",
+   "result_before": "result_before_c2",
+   "done": true
+  }
+ ],
+ "measurements": [
+  {
+   "round": "m1",
+   "time": "2026-11-28T03:17:47+09:00",
+   "table": "<project>\\modules\\M03_powder_balance_station\\sonnet\\logs\\set_20261128T031742.json",
+   "table_sha256": "15325df2d4f79b957ef415fe7051b93d6a389180286d50bd1a5440d06d9c089b",
+   "source": "values the record of the CAD changed in f4, accepted by person",
+   "code": "<repo>\\3_sim",
+   "inventory": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\inventory\\inventory.json",
+   "result_before": "result_before_m1",
+   "not_placed": [],
+   "left_out": [
+    {
+     "question": "joints[vial_clamp_drive].limits",
+     "status": "rejected",
+     "reason": "the contract would become invalid: motions: step 5: to 0.927293 lies outside the limits [0, 0.585732]"
+    },
+    {
+     "question": "joints[vial_clamp].limits",
+     "status": "rejected",
+     "reason": "the contract would become invalid: motions: step 6: to 0.008 lies outside the limits [0, 0.004]"
+    }
+   ],
+   "asked": {
+    "kinematics": 7,
+    "dynamics": 5,
+    "by_rule": {
+     "limits": 7,
+     "actuated": 1,
+     "effort_velocity": 1,
+     "acceleration": 1,
+     "motions": 1,
+     "density": 1
+    }
+   },
+   "filled": [
+    "joints[vial_clamp_drive].limits",
+    "joints[vial_clamp].limits",
+    "motions"
+   ],
+   "not_filled": [
+    "joints[top_panel_slide].limits",
+    "joints[cradle_slide].limits",
+    "joints[cradle_tilt].limits",
+    "joints[vibrator].limits",
+    "joints[tray_lid_hinge].limits",
+    "joints[vibrator].actuated",
+    "joints[vibrator].effort_velocity",
+    "joints[vibrator].acceleration",
+    "defaults.density_kg_m3"
+   ],
+   "applied": {
+    "applied": 1,
+    "unknown": 0,
+    "skipped": 11,
+    "rejected": 0,
+    "conflict": 0
+   },
+   "contract_errors": []
+  },
+  {
+   "round": "m2",
+   "time": "2026-11-28T07:09:04+09:00",
+   "table": "<project>\\modules\\M03_powder_balance_station\\sonnet\\logs\\set_20261128T070854.json",
+   "table_sha256": "2ca3cdb3a1d6873a9427972ca98a62501d407c50406931ad75adbe0b2bd3f8cc",
+   "source": "values the record of the CAD changed in f5, accepted by person",
+   "code": "<repo>\\3_sim",
+   "inventory": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\inventory\\inventory.json",
+   "result_before": "result_before_m2",
+   "not_placed": [],
+   "left_out": [],
+   "asked": {
+    "kinematics": 10,
+    "dynamics": 7,
+    "by_rule": {
+     "body": 1,
+     "limits": 8,
+     "joint": 1,
+     "mass": 1,
+     "acceleration": 2,
+     "actuated": 1,
+     "effort_velocity": 1,
+     "motions": 1,
+     "density": 1
+    }
+   },
+   "filled": [
+    "joints[vial_clamp_drive].limits",
+    "joints[vial_clamp].limits",
+    "joints[vial_back_jaw_slide].limits",
+    "motions"
+   ],
+   "not_filled": [
+    "bodies[vial_back_jaw].status",
+    "joints[top_panel_slide].limits",
+    "joints[cradle_slide].limits",
+    "joints[cradle_tilt].limits",
+    "joints[vial_back_jaw_slide].status",
+    "joints[vibrator].limits",
+    "joints[tray_lid_hinge].limits",
+    "bodies[vial_back_jaw].mass_kg",
+    "joints[vial_back_jaw_slide].acceleration",
+    "joints[vibrator].actuated",
+    "joints[vibrator].effort_velocity",
+    "joints[vibrator].acceleration",
+    "defaults.density_kg_m3"
+   ],
+   "applied": {
+    "applied": 4,
+    "unknown": 0,
+    "skipped": 13,
+    "rejected": 0,
+    "conflict": 0
+   },
+   "contract_errors": []
+  }
+ ]
+}

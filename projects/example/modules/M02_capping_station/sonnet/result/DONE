@@ -1,0 +1,36 @@
+{
+ "time": "2026-11-27T20:29:44+09:00",
+ "contract_sha256": "e7925e65f0d647d1aaf5450c703c40432b29fabe05a96099736ef188d628d9a1",
+ "build": {
+  "label": "final result",
+  "contract": "<project>\\modules\\M02_capping_station\\sonnet\\work\\contract_final.json",
+  "contract_sha256": "e7925e65f0d647d1aaf5450c703c40432b29fabe05a96099736ef188d628d9a1",
+  "output_dir": "<project>\\modules\\M02_capping_station\\sonnet\\work\\final_build",
+  "wall_sec": 10.5,
+  "returncode": 0,
+  "ok": true,
+  "package_written": true,
+  "checks_failed": [],
+  "result": "{\"ok\": true}",
+  "stderr_tail": "",
+  "coacd_workers": "3",
+  "end": "2026-11-27T20:29:44+09:00",
+  "inventory": "<project>\\modules\\M02_capping_station\\sonnet\\work\\inventory\\inventory.json",
+  "inventory_note": null,
+  "reused_review_build": {
+   "record": "build_review_2.json",
+   "label": "review page 2",
+   "output_dir": "<project>\\modules\\M02_capping_station\\sonnet\\work\\review_build_2\\package",
+   "end": "2026-11-27T20:19:33+09:00",
+   "wall_sec": 29.7
+  }
+ },
+ "cad": {
+  "base": "M02_capping_station_revised.step",
+  "base_sha256": "527f64b74f7f00b760767da8817fb02e3c023427d320395fd38db61964aa8a41",
+  "revised": true,
+  "revised_log": true,
+  "inventory_sha256": "527f64b74f7f00b760767da8817fb02e3c023427d320395fd38db61964aa8a41",
+  "inventory_matches_base": true
+ }
+}

@@ -87,6 +87,67 @@
   ],
   "kinematics": true
  },
+ "ufactory_xarm6_lab": {
+  "name": "UFACTORY xArm 6 with the ALBATROSS lab tool",
+  "dof": 6,
+  "reach_mm": 700,
+  "payload_kg": 5,
+  "mass_kg": 12.5,
+  "base": {
+   "shape": "round",
+   "size_mm": [
+    126
+   ],
+   "bolts": "5 x M5 (drawing: 5xØ5.5 arm fixing holes on Ø110)"
+  },
+  "files": {
+   "urdf": "urdf/xarm_description/urdf/xarm_device.urdf.xacro",
+   "meshes": "urdf/xarm_description/meshes",
+   "cad": "cad/xArm 6 (XI1305).step",
+   "usd": "Ufactory/xarm6/xarm6.usd",
+   "usd_local": "usd"
+  },
+  "tools": [
+   {
+    "name": "ALBATROSS lab tool (xArm Gripper, finger rods, vacuum cup)",
+    "opening_mm": [
+     0,
+     84
+    ],
+    "mass_kg": 0.802,
+    "grip_force_n": 30,
+    "room_mm": {
+     "approach_wider": 20,
+     "grasp_below_top": 15,
+     "fingers": {
+      "along_plus_opening": 33,
+      "across": 34,
+      "below_grasp": 4,
+      "above_grasp": 30
+     },
+     "body": {
+      "along": 136,
+      "along_per_opening": 0.45,
+      "across": 77,
+      "above_grasp": 195
+     },
+     "pads": {
+      "above_grasp": 30,
+      "across": 20
+     },
+     "rods": {
+      "pads": {
+       "above_grasp": 39,
+       "across": 20
+      },
+      "basis": "the inner faces of the two rods near their tips (boxes.json lab_tool 0 to 15, the rods in slices; 39 mm high in the tool's z at the gripper, 15 mm at the tips); the width across is taken as the pads' (the part of a rod that meets a 20 mm cell), to be measured"
+     },
+     "basis": "Measured on the maker's visual meshes of the gripper (xarm_description, meshes/gripper/xarm) at pad distances of 40, 48 and 84 mm: every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics below, which lies at the finger tips. Fingers: pad distance + 33 mm along the closing direction by 34 mm across, from 4 mm below the grasp line (the finger tips; 1.6 to 4.0 mm at pad distances of 4 to 48 mm) to 30 mm above it. Linkage and body above them: 136 mm + 0.45 x pad distance along the closing direction (156 mm at 48 mm, 174 mm at 84 mm) by 77 mm across, up to 195 mm above the grasp line. pads are the faces of the two fingers that hold a part, as the simulator of this flow gives them to the gripper (3_sim/simulator/isaac_motion.py): from the grasp line 30 mm up the fingers and 20 mm across, so their middle lies 15 mm behind the TCP; the planner holds a part from the side with that middle on the part's axis. These two numbers are the pad of that simulation model, not a size from the maker's drawing: on the maker's mesh the finger link is 67 mm long and 32 mm across and ends 3 mm beyond the TCP, so the faces lie within it; the real pad face is still to be measured. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower): from above, too, the middle of the pad faces is put at that point, so the grasp line lies up to 15 mm below it, as far as the finger tips stay above the part's bottom."
+    }
+   }
+  ],
+  "kinematics": true
+ },
  "ur_ur5e": {
   "name": "Universal Robots UR5e",
   "dof": 6,

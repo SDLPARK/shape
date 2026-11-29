@@ -1,0 +1,194 @@
+Module M03: Powder dosing and weighing station
+Kind: new (a CAD model is needed)
+
+Purpose
+Doses the target mass of one powder from its opened 20 mL vial into a fresh weighing boat on an analytical balance, records the mass, weighs the boat again after the pour, and keeps the boats (fresh and used) in a closed tray.
+
+Working principle
+An opened powder vial is set by the arm in a tilting cradle on a rail beside the balance. The cradle slides over the rim of the chamber (its top panel open), tips the vial about 20 degrees below horizontal over a boat that stands on a raised pedestal on the pan, and a small vibrator gives short taps; after each tap the balance reading is taken and the loop stops when the target mass is reached. The boat then goes to M02, comes back to be weighed empty, and is returned to its pocket in the closed tray.
+
+Chosen way of working
+The concept compared several ways of doing each task and took these. Keep them: when the drawing shows that one cannot work as described, do not draw another principle; say so in the record. The record names the parts that carry each of them out (`ways` of the trace).
+- F03-A, for F03 (Weigh out a target mass (0.10 to 1.50 g) of powder from its 20 mL vial into a vessel and record the mass): Tilt-and-tap doser over an analytical balance. The opened powder vial stands in a tilting cradle with a small vibrator beside the balance; the cradle puts its mouth over a boat on the balance pan and tilts to just below the powder's angle of repose, and short taps release small amounts; the balance reading after each tap closes a loop until the target is reached. Applies when: analytical balance 0.1 mg or better (E03); opened powder vial in a cradle; free-flowing crystalline powder.
+- F05-A, for F05 (Provide a clean weighing vessel for each vial and dispose of it with its residue): Disposable weighing boat from a magazine to a closed bin. Antistatic boats stand in a magazine with one place per vial; each is used for one vial and put into a closed waste bin with a motor-driven lid. Applies when: boats loaded before the batch.
+
+Method and conditions
+Tare the empty boat, dose by pulses of vibration with the vial tipped just below the angle at which the powder flows alone, read the balance after each pulse, stop at the target, record the mass; later weigh the emptied boat to show that at most 1 mg is left.
+- balance reading: 0.1 mg readability, 3 s wait after each pulse (settling time 1.5 s), reading in the closed-top state not needed [source] [E03]
+- tilt angle of the vial: 110 degrees from upright (mouth 20 degrees below horizontal); to be tuned per powder [open]
+- pulse: vibration pulses of 0.3 s while the mass is below 85 % of the target, then 0.1 s pulses; at most 80 pulses [estimate] [E01]
+- stop rule: stop when the mass is within +/-1 % or +/-2 mg of the target (whichever is larger); a mass above the window ends the batch as failed [estimate] [E01]
+- weighing boat: disposable antistatic boat 50 x 40 x 10 mm with a 10 mm spout, one per vial [open]
+Quality targets
+- dose accuracy: within +/-1 % of the target or +/-2 mg, whichever is larger (0.10 to 1.50 g); checked by balance reading at the stop and a repeat dosing test of each powder on the real device before use [open] [E01, E03]
+- mass record: the mass of every dose is stored with the vial number; checked by the balance output read by the controller after the stop [estimate]
+- residue in the boat: at most 1 mg after the pour (checked by weighing the emptied boat); checked by empty-boat weighing on the same balance, within 0.1 mg [estimate] [E03]
+
+Equipment
+custom: METTLER TOLEDO balance with a made draft shield, top panel, pedestal and tilt-and-tap doser XPR204-class balance (candidate) plus built parts [E01, E03, E07]. A Quantos-type dosing instrument cannot take the powder from its 20 mL vial (E07), and published robotic dosing (E01) shows only that a closed loop on a balance can reach +/-2 mg for other powders, so the doser is built on that loop with a vial cradle and a vibrator on the known 0.1 mg balance (E03).
+- added to run it without a person: motorised top panel in place of the balance's top door
+- added to run it without a person: boat pedestal on the pan
+- added to run it without a person: tilting cradle on a rail with a vibrator
+- added to run it without a person: hinged tray lid
+- open: Dosing accuracy for the three powders at 0.10 g is not shown (U02): a test on the real device decides.
+- open: The balance maker must confirm the top aperture and a powered, open-interface door (U06); drafts of the open aperture during dosing are not assessed.
+- open: Changing from the maker's pan and doors to a pedestal and a made panel can change the weighing result; a calibration check with a reference mass is part of set-up.
+
+Requirements of this module
+- M03-R01: The boat seat on the pedestal stands at x = 1.24 m, y = 0.27 m, z = 0.32 m, with a pocket 56 x 46 mm and finger relief slots 40 mm wide at both short ends; the pedestal weighs at most 60 g and stands on the pan. (from R03, R22)
+- M03-R02: With the top panel open the aperture over the chamber is at least 115 mm along x and 45 mm along y (made panel: 125 x 138 mm), and with the boat on its seat the gripper body (about 168 mm long, 77 mm wide) stays at least 10 mm above the rim at z = 0.36 m and above the top of the balance housing at z = 0.345 m. (from R22, R03)
+- M03-R03: The doser's vial seat is at x = 1.06 m, y = 0.27 m, z = 0.405 m with a passive spring clamp that holds a 28 mm vial in all tilts; fingers beside the vial are free along y (the post is at x 0.98 to 1.02 m). (from R09, R22)
+- M03-R04: The slid-in cradle puts the vial mouth over the boat at x = 1.24 m, 30 to 60 mm above the boat rim, with the mouth over the middle of the boat; its path over the left wall clears the rim by at least 10 mm. (from R03)
+- M03-R05: The four boat seats stand at x = 1.02 m, y = 0.45, 0.525, 0.60 and 0.675 m, z = 0.041 m (boat bottom 6 mm above the tray top, so the fingertips clear the tray); the gripper's fingers close along y (pitch 75 mm leaves 55 mm to the next boat); the lid, when open, leaves the room of the gripper at those seats free. (from R17, R19, R22)
+- M03-R06: The balance stands so that the weighing cell is not touched by the plate, the rail or the posts; the rail and the post stand on the plate, not on the balance, so that the vibration of the vibrator is not carried into the weighing cell. (from R03)
+- M03-R07: Everything of this module, with the open panel, the slid-in cradle and the open lid, stays inside 0.52 x 0.69 x 0.60 m; the boat tray is at the left edge so that the arm reaches every seat within 0.55 m of its base. (from R10, R22)
+- M03-R08: A catch tray with a lip of at least 6 mm lies under the doser and its path; no electrical part stands under the cradle's tipped vial. (from R16)
+
+Main components (a bought one is a candidate until the CAD stage fixes maker and part number)
+- C01 Base plate: Carries the station [make], box 520 x 690 x 15 mm, the centre of its bottom at x 1230, y 375, z 0 mm in the space [estimate]. Aluminium plate 15 mm, 520 x 690 mm, 3 mm lip at the edge.
+- C02 Analytical balance, base and floor of the chamber: Weighs the boat with the powder to 0.1 mg [buy] analytical balance, METTLER TOLEDO XPR204 class (0.1 mg; candidate, or XPR205DR with automatic doors) (candidate), box 210 x 450 x 45 mm, the centre of its bottom at x 1240, y 270, z 15 mm in the space [source] [E03]. 220 g, readability 0.1 mg, repeatability 0.05 mg (typ. 0.04 mg), settling 1.5 s, pan 78 x 73 mm, chamber 160 x 137 x 235 mm (E03); footprint and height of the housing are estimates.
+- C03 Balance rear housing with weighing cell: Houses the weighing cell behind the chamber [buy] analytical balance, METTLER TOLEDO XPR204 class (as C02) (candidate), box 210 x 95 x 330 mm, the centre of its bottom at x 1240, y 152.5, z 15 mm in the space [estimate]. Part of the same device.
+- C04 Chamber wall left: Glass wall of the chamber; its top is the rim [buy] draft shield wall, METTLER TOLEDO part of C02, box 6 x 140 x 300 mm, the centre of its bottom at x 1157, y 270, z 60 mm in the space [source] [E03]. Chamber 160 x 137 mm as in E03 but 300 mm high in this cell (a made, taller shield, U06): the rim is at z = 0.36 m and the doser reaches over it.
+- C05 Chamber wall right: Glass wall of the chamber [buy] draft shield wall, METTLER TOLEDO part of C02, box 6 x 140 x 300 mm, the centre of its bottom at x 1323, y 270, z 60 mm in the space [source] [E03]
+- C06 Chamber wall front: Glass wall of the chamber [buy] draft shield wall, METTLER TOLEDO part of C02, box 160 x 6 x 300 mm, the centre of its bottom at x 1240, y 338.5, z 60 mm in the space [source] [E03]
+- C07 Top panel (made, motorised): Closes the chamber; slides to the right 0.13 m to open a 125 x 138 mm aperture [make], box 170 x 150 x 6 mm, the centre of its bottom at x 1370, y 270, z 360 mm in the space, at the end of top panel slide at x 1240, y 270, z 360 mm [estimate]. Drawn open (slid over the right wall); the `end` is closed. Replaces the top door of the balance (U06); driven by a small stepper linear actuator at the rear.
+- C08 Boat pedestal: Raises the boat seat to 0.32 m so the gripper body stays above the rim [make], cylinder diameter 30 x 220 mm along z, the centre of its bottom at x 1240, y 270, z 100 mm in the space [estimate]. Carbon-fibre tube 30 mm, 220 mm, stands on the pan (pan top at z = 0.10 m); its top has a boat pocket 56 x 46 mm with finger relief slots 40 mm wide at both short ends; about 40 g, inside the 220 g capacity.
+- C09 Doser post: Carries the rail of the cradle [make], box 40 x 80 x 355 mm, the centre of its bottom at x 1000, y 270, z 15 mm in the space [estimate]. Aluminium; top at z = 0.37 m.
+- C10 Doser rail: Guides the cradle over the left wall into the chamber [make], box 200 x 40 x 20 mm, the centre of its bottom at x 1100, y 270, z 370 mm in the space [estimate]. Rail along x at z = 0.37 to 0.39 m, 10 mm over the rim; rests on the post and on a made stay at x 1.20 m on the plate beside the wall.
+- C11 Cradle carriage: Holds the opened powder vial, slides 0.12 m, and tips it about its base [make], box 70 x 80 x 110 mm, the centre of its bottom at x 1060, y 270, z 390 mm in the space, at the end of cradle slide at x 1180, y 270, z 390 mm [estimate]. Passive spring V-clamp with silicone pads holds the vial (the arm presses it in); the seat is at z = 0.405 m. Drawn retracted; the `end` is the slid-in place.
+- C12 Cradle tilt servo: Tips the vial 110 degrees about an axis along y at the vial base [buy] smart servo, ROBOTIS Dynamixel XM430-W350 (candidate) (candidate), box 34 x 46 x 28 mm, the centre of its bottom at x 1060, y 220, z 435 mm in the space [estimate]. The sweep box holds the tipped vial over the whole slide.
+- C13 Vibrator: Gives the powder short taps [buy] eccentric micro vibration motor, generic (N20 type, as used in E01) N20 with eccentric mass (candidate) (candidate), box 12 x 12 x 30 mm, the centre of its bottom at x 1060, y 310, z 405 mm in the space [open] [E01]. Mounted on the cradle against the vial wall; pulse of 0.3 to 1.0 s.
+- C14 Slide drive of the cradle: Moves the carriage 0.12 m [buy] stepper linear actuator, igus / Misumi to be chosen by the CAD stage (candidate), box 150 x 42 x 42 mm, the centre of its bottom at x 1100, y 200, z 365 mm in the space [estimate]. Behind the rail, outside the chamber.
+- C15 Catch tray under the doser: Holds powder that falls beside the boat [make], box 180 x 120 x 8 mm, the centre of its bottom at x 1090, y 270, z 15 mm in the space [estimate]. Plate with a 6 mm lip, below the cradle and the left wall.
+- C16 Boat tray: Holds 4 fresh boats; takes the used ones back into the same pockets [make], box 70 x 300 x 20 mm, the centre of its bottom at x 1020, y 562.5, z 15 mm in the space [estimate]. Four boat seats on locating bosses 6 mm high, pitch 75 mm along y, so the boats stand at z = 0.041 m, 6 mm above the top of the tray at 0.035 m and the gripper fingertips, which reach to the boat bottom, pass beside them; the hinged lid closes it between uses so the used boats and their residue stay in a closed container.
+- C17 Tray lid: Closes the boat tray; flips up 100 degrees to the left [make], box 6 x 300 x 70 mm, the centre of its bottom at x 985, y 562.5, z 35 mm in the space [estimate]. Drawn open (standing at the left edge of the tray); a thin plate with a seal strip, hinged along the left edge.
+- C18 Tray lid servo: Turns the lid [buy] smart servo, ROBOTIS Dynamixel XL330 (candidate) (candidate), box 24 x 36 x 28 mm, the centre of its bottom at x 985, y 405, z 15 mm in the space [estimate]
+
+Connections (power, signal, air, vacuum, liquid, dust)
+- W06: power from M05 (doser supplies and drivers: 12 V and 5 V rails (or two converters), TTL servo interface, 3.7 V PWM channel, two bipolar chopper drivers) to M03 (connectors J1 to J7 on the front edge of the module). For the doser: 12 V and 5 V rails (or two converters) with a TTL servo interface for the Dynamixel XM430 (cradle tilt) and XL330 (tray lid); a 3.7 V PWM channel for the vibrator (pulses of 0.1 to 1 s); two bipolar chopper drivers set to 1.5 A for the two stepper actuators (panel, cradle slide); seven connectors J1 to J7 on the front edge of M03 (request M03:Q01). The balance has its own mains adapter.
+- W07: signal from M05 (PLC serial / USB) to M03 (balance interface). Balance reading and tare; the balance has its own mains adapter via W06.
+- W17: power from M05 (glands in the back wall of the cabinet at y 735 mm (all thirteen cables of M05 leave here)) to M03 (free strip of 15 mm between M03 (y 30 to 720 mm) and M05 (y 735 mm), kept free of fixed items, with a cable trough of about 15 x 30 mm along it from x 1070 mm toward the arm side). The cables of M05 to M01, M02 and M04 run along the bench through this trough. M03 keeps the strip free of fixed items and its footprint ends at y 720 mm; the trough ends at the arm side of M03 (x about 970 mm) where the lines continue to M01, M02 and M04 (W08 to W15 and W11, W12 at their own ends).
+- W18: signal from M03 (boat seats S10.1 to S10.4 (tray) and S11 (pedestal): pockets with relief slots 40 mm wide along y at the two short ends) to M01 (gripper grasp (wrist turn of the xArm gripper)). Grasp rule at the boat seats of M03: the gripper fingers close along x of the space, with pads 20 mm wide on the two short ends of the boat (the 50 mm edge), because the relief slots are 40 mm wide along y and the pads enter them only closing along x. M02 gives S06 as closing along y, so the arm turns the gripper by 90 degrees between S06 and these seats (request M03:Q02).
+
+What moves
+- top panel slide: prismatic, axis horizontal along x, range 0.13 m (estimate from the layout): opens a 125 mm wide aperture over the chamber. Moves only when the arm and the doser are not in the chamber.
+- cradle slide: prismatic, axis horizontal along x, range 0.12 m (estimate from the layout). Brings the vial mouth over the boat seat at x = 1.24 m.
+- cradle tilt: revolute, axis horizontal along y, at the vial base, range 0 to 110 degrees (estimate). Mouth ends 20 degrees below horizontal, over the boat.
+- vibrator: other. Vibration of about 0.3 mm amplitude at about 150 Hz in pulses of 0.3 to 1.0 s (estimate); moves the powder over the lip of the vial.
+- tray lid: revolute, axis horizontal along y, at the left edge of the tray, range 0 to 100 degrees (estimate). Opens only for the arm to take or return a boat.
+
+One use, step by step
+1. At the start of a batch four fresh boats stand in the closed tray and the lid is shut.
+2. For a vial: the lid opens, the arm takes a boat to the pedestal, the lid closes; the top panel closes; the balance is tared with the boat.
+3. The arm sets the opened powder vial in the cradle; the top panel opens; the cradle slides in and tips; pulses and readings follow until the target; the cradle tips back and slides out; the arm takes the powder vial back to its rack; the top panel closes and the mass is recorded.
+4. The arm takes the boat with the powder to M02; after the pour it brings the empty boat back to the pedestal; the balance weighs the residue; if it is above 1 mg the arm takes the boat from the pedestal to M02 again (at most 3 rounds).
+5. The lid opens, the arm moves the boat from the pedestal to its pocket in the closed tray, the lid closes: the used boat stays in the closed tray.
+
+State of the item
+Arrives: Fresh boats in a closed tray; opened powder vial set upright in the cradle by the arm; top panel closed, cradle retracted.
+Leaves: Boat with the weighed powder on the pedestal, mass recorded; powder vial back in its rack; used boat in its pocket of the closed tray.
+
+Hand-over with the other modules
+- receives I03 powder vial, open, upright from xArm 6 robot arm with its base plate and the vial racks (M01), brought by M01. Into the doser cradle; the spring clamp holds it.
+- receives I05 emptied boat (residue under 1 mg) from Capping, solvent and boat-pour station (M02), brought by M01. Back to the pedestal for the residue weighing; at most 3 rounds.
+- gives I03 powder vial, open, upright, powder partly used to xArm 6 robot arm with its base plate and the vial racks (M01), taken by M01. Back to the powder rack.
+- gives I05 boat with the weighed powder to Capping, solvent and boat-pour station (M02), taken by M01. From the pedestal to the tilter cradle; carried level.
+
+Operations
+What happens in and around this module in one batch, in order. An operation of this module itself is carried out by the steps of your explanation, each naming its id.
+- O20 (step 3, once per sample): M03 works with top panel slide. The top panel opens. Fixed duration: 4 s.
+- O21 (step 3, once per sample): M03 works with tray lid. The tray lid opens. Fixed duration: 3 s.
+- O22 (step 3, once per sample): the arm of M01 moves one I05 from seat S10 to seat S11. Arm takes the boat of this vial from the tray and sets it on the pedestal in the chamber.
+- O23 (step 3, once per sample): M03 works with tray lid. The tray lid closes. Fixed duration: 3 s.
+- O24 (step 3, once per sample): M03 works with top panel slide. The top panel closes. Fixed duration: 4 s.
+- O25 (step 3, once per sample): M03 works on the I05 on seat S11 (nothing of it moves). The balance is tared with the empty boat. Fixed wait before it acts: 3 s. Fixed duration: 2 s.
+- O26 (step 3, once per sample): the arm of M01 moves one I03 from seat ['S21.1', 'S21.2', 'S21.3', 'S21.1'] to seat S12. Arm takes the open powder vial of this sample's powder from its rack pocket and sets it in the cradle.
+- O27 (step 3, once per sample): M03 works with top panel slide. The top panel opens. Fixed duration: 4 s.
+- O28 (step 3, once per sample): M03 works on the I03 on seat S12 with cradle slide, then cradle tilt. The cradle slides over the rim and tips the powder vial 110 degrees over the boat. Fixed duration: 15 s.
+- O29 (step 3, once per sample): M03 works on the I03 on seat S12 with vibrator. One vibration pulse; powder falls into the boat. Fixed duration: 1 s. Part of repeat X01.
+- O30 (step 3, once per sample): M03 works on the I05 on seat S11 (nothing of it moves). After the settling wait the balance is read and compared with the target window. Fixed wait before it acts: 3 s. Fixed duration: 1 s. Part of repeat X01.
+- O31 (step 3, once per sample): M03 works on the I03 on seat S12 with cradle tilt, then cradle slide. The cradle tips the vial upright and slides out. Fixed duration: 15 s.
+- O32 (step 3, once per sample): M03 works with top panel slide. The top panel closes. Fixed duration: 4 s.
+- O33 (step 3, once per sample): M03 works on the I05 on seat S11 (nothing of it moves). The final mass is read and recorded for this vial. Fixed wait before it acts: 3 s. Fixed duration: 2 s.
+- O34 (step 3, once per sample): the arm of M01 moves one I03 from seat S12 to seat ['S21.1', 'S21.2', 'S21.3', 'S21.1']. Arm takes the powder vial from the cradle back to its rack pocket.
+- O35 (step 4, once per sample): M03 works with top panel slide. The top panel opens. Fixed duration: 4 s. Part of repeat X02.
+- O36 (step 4, once per sample): the arm of M01 moves one I05 from seat S11 to seat S06. Arm takes the boat (with the weighed powder, or still holding powder) from the pedestal to the cradle of the tilter of M02. Part of repeat X02.
+- O37 (step 4, once per sample): M03 works with top panel slide. The top panel closes. Fixed duration: 4 s. Part of repeat X02.
+- O39 (step 4, once per sample): M03 works with top panel slide. The top panel opens. Fixed duration: 4 s. Part of repeat X02.
+- O40 (step 4, once per sample): the arm of M01 moves one I05 from seat S06 to seat S11. Arm takes the emptied boat back to the pedestal. Part of repeat X02.
+- O41 (step 4, once per sample): M03 works with top panel slide. The top panel closes. Fixed duration: 4 s. Part of repeat X02.
+- O42 (step 4, once per sample): M03 works on the I05 on seat S11 (nothing of it moves). The balance weighs the emptied boat; a residue of at most 1 mg ends the repeat. Fixed wait before it acts: 3 s. Fixed duration: 2 s. Part of repeat X02.
+- O43 (step 4, once per sample): M03 works with top panel slide. The top panel opens. Fixed duration: 4 s.
+- O44 (step 4, once per sample): M03 works with tray lid. The tray lid opens. Fixed duration: 3 s.
+- O45 (step 4, once per sample): the arm of M01 moves one I05 from seat S11 to seat S10. Arm takes the used boat from the pedestal to its own pocket of the closed tray (a short way inside M03).
+- O46 (step 4, once per sample): M03 works with tray lid. The tray lid closes: the used boat and its residue stay in the closed tray. Fixed duration: 3 s.
+- O47 (step 4, once per sample): M03 works with top panel slide. The top panel closes. Fixed duration: 4 s.
+While another module or the operator takes an item from a seat of this module, sets one on it or holds one over it, nothing of this module moves: O22 (after O21, before O23); O26 (after O25, before O27); O34 (after O33, before O35); O36 (after O35, before O37); O40 (after O39, before O41); O45 (after O44, before O46). The seat and the room of the gripper are then free as this module's last operation before it leaves its parts. A part that must open before such a hand-over or close after it (a clamp, a lid, a door, a cover) does so as a step of an operation of this module, naming that operation's id; a motion that belongs to no operation is never played. When the description gives this module no operation at that moment, do not add such a motion: make the seat free without one, or write the operation that is missing under `unresolved` (the concept must add it).
+- repeat X01: O29, O30 are done again, in this order, until "the balance reading is within +/-1 % or +/-2 mg (whichever is larger) of the target mass" (O30 decides), at most 80 rounds in all. The control carries the repeat out: explain the steps of each of these operations once, with the times given, and do not write a further round as extra steps.
+- repeat X02: O35, O36, O37, O38, O39, O40, O41, O42 are done again, in this order, until "the emptied boat weighs at most 1 mg more than empty" (O42 decides), at most 3 rounds in all. The control carries the repeat out: explain the steps of each of these operations once, with the times given, and do not write a further round as extra steps.
+
+Items and their seats
+- 20 mL powder stock vial (citric acid, benzoic acid or methylparaben) (I03): cylinder, diameter 28 mm, height 61 mm, 22 g; it carries seat S31 (cap on the powder vial) for one I04, whose bottom centre is 0, 0, 51 mm from the centre of its own bottom, there when a batch starts
+- Disposable antistatic weighing boat with a spout (I05): box 50 x 40 x 10 mm, 1.2 g
+- seat S10.1 (boat tray (fresh boats, then the used ones)): one I05 stands upright with the centre of its bottom at x 1020 mm, y 450 mm, z 41 mm in the space, there when a batch starts
+- seat S10.2 (boat tray (fresh boats, then the used ones)): one I05 stands upright with the centre of its bottom at x 1020 mm, y 525 mm, z 41 mm in the space, there when a batch starts
+- seat S10.3 (boat tray (fresh boats, then the used ones)): one I05 stands upright with the centre of its bottom at x 1020 mm, y 600 mm, z 41 mm in the space, there when a batch starts
+- seat S10.4 (boat tray (fresh boats, then the used ones)): one I05 stands upright with the centre of its bottom at x 1020 mm, y 675 mm, z 41 mm in the space, there when a batch starts
+- seat S11 (boat seat on the balance pedestal): one I05 stands upright with the centre of its bottom at x 1240 mm, y 270 mm, z 320 mm in the space
+- seat S12 (powder vial in the doser cradle): one I03 stands upright with the centre of its bottom at x 1060 mm, y 270 mm, z 405 mm in the space
+The items are not drawn: the system stage sets them on these seats. The CAD carries each item at its seat and leaves its volume, and the room the requirements name above and around it, free.
+Clearance: a moving part that passes an item it does not hold, or what stands on that item, stays at least 5 mm from it. Set the travel heights and the shapes of the moving bodies accordingly, and count an item with what stands on it.
+Placing allowance: an item is put into its place up to 2 mm off. A place leaves the item that much room on every side and has a lead-in at its mouth; jaws and clamps open that much wider than the item on each side. Where an operation needs the item more exactly, a part that moves centres or clamps it.
+- seat S10.1: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 93 mm along the closing direction x 34 mm across from 10 mm below the item's top to 24 mm above it (the fingers), and 163 x 77 mm from 24 mm to 189 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S10.2: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 93 mm along the closing direction x 34 mm across from 10 mm below the item's top to 24 mm above it (the fingers), and 163 x 77 mm from 24 mm to 189 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S10.3: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 93 mm along the closing direction x 34 mm across from 10 mm below the item's top to 24 mm above it (the fingers), and 163 x 77 mm from 24 mm to 189 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S10.4: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 93 mm along the closing direction x 34 mm across from 10 mm below the item's top to 24 mm above it (the fingers), and 163 x 77 mm from 24 mm to 189 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S11: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 93 mm along the closing direction x 34 mm across from 10 mm below the item's top to 24 mm above it (the fingers), and 163 x 77 mm from 24 mm to 189 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S12: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 29 mm below the item's top to 5 mm above it (the fingers), and 158 x 77 mm from 5 mm to 170 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+
+Neighbours (read only)
+What stands next to this module in the space. No part of this module reaches into these envelopes in any position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour.
+- M01 xArm 6 robot arm with its base plate and the vial racks: envelope x 520 to 960 mm, y 240 to 880 mm, up to 600 mm; 10 mm away on the -x side
+- M04 Vortex mixer with a two-beam dissolution check: envelope x 600 to 900 mm, y 15 to 235 mm, up to 250 mm; 70 mm away on the -x side
+- M05 Shared control cabinet: envelope x 1070 to 1470 mm, y 735 to 885 mm, up to 400 mm; 15 mm away on the +y side
+
+Size and place
+Envelope 520 x 690 x 600 mm (width x depth x height). Centre of the footprint at x 1230 mm, y 375 mm in the space, turned 0 deg. Height limit of the space 900 mm. Surface: Flat level bench top; the back edge at y = 0 is against a wall; the operator works from the front edge y = 0.9 m..
+
+Power and cost
+120 W. Cost 15,000 to 24,000 (Analytical balance 0.1 mg class 9,000 to 15,000; made draft shield parts, top panel and pedestal 1,500 to 3,000; doser (servo, slide, vibrator, rail) 2,000 to 3,000; tray, lid and plate 800 to 1,500; sensors and cables 700 to 1,500 (catalogue price classes, estimate).).
+
+Safety and environment to take up in the design
+Each note is answered in the record of the CAD (`safety` of the trace), by the parts that take it up or by a caution that names it.
+- M03-N1: Pinch points at the sliding top panel, the cradle and the lid: they move only while the arm is parked.
+- M03-N2: Powder dust: taps are small and short; the catch tray under the doser holds strays; no extraction is needed for these three powders at these masses (to be confirmed by the person).
+- M03-N3: Powder must not reach electrical parts: the balance cell is behind a wall; the vibrator and servos are above and beside the doser, outside the drip path.
+- M03-N4: The used boats remain in a closed tray until the operator removes them after the batch.
+- M03-N5: Room air at 20 to 25 C, no hood or glovebox: the powders are non-volatile solids handled in a small chamber; nothing needs extraction.
+
+Open values this module rests on
+A value below is not fixed. Where one is taken for now, design with it, mark what rests on it as an estimate and name its id; do not treat it as confirmed.
+- U01: The batch list: which powder and which target mass (0.10 to 1.50 g) each of the 4 vials gets.; needed for dose range of the doser, number of stock-vial changes, run time; taken as vial 1 citric acid 0.50 g, vial 2 benzoic acid 1.00 g, vial 3 methylparaben 0.10 g, vial 4 citric acid 1.50 g (all three powders and both ends of the range appear) for now; person decides
+- U02: Pouring and flow behaviour of the three powders from a 20 mL vial (angle of repose, bridging, static) and whether a tilt-and-tap doser reaches +/-2 mg at 0.10 g.; needed for choice of the powder doser and its final tap step; taken as tilt-and-tap with balance feedback reaches the tolerance for crystalline powders; to be tested for now; test decides; a device choice or a main dimension hangs on it
+- U05: Whether the operator may load disposable weighing boats (a consumable) and the closed boat tray before a batch like the powder; the request lists vials, powder and solvent only.; needed for the way a clean weighing vessel is provided for each vial; taken as yes, boats are consumables loaded before a batch for now; person decides; a device choice or a main dimension hangs on it
+- U06: Whether the draft shield of the chosen analytical balance can have a top aperture of at least 115 x 45 mm (for the gripper fingers) and a side opening for the doser, and whether an automatic-door version with an open interface exists for the model.; needed for balance model and the made draft-shield parts; taken as the balance is fitted with a motorised sliding top panel and a side door made for this cell (custom parts on a bare weighing cell or an automatic-door model) for now; supplier decides; a device choice or a main dimension hangs on it
+- U07: Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout must enter.; needed for boat seats, finger relief, tilter geometry; taken as boat 50 x 40 x 10 mm with a 10 mm wide spout, 1.2 g; mouth of the vial 17.5 mm inside for now; supplier decides
+- U08: Flow and quality of the bench air line (0.6 MPa dry air).; needed for size of the pneumatic clamp, jaws and lid cylinders; taken as at least 30 L/min free air; all pneumatic users run at 0.5 MPa after a regulator for now; person decides
+
+Sources
+- METTLER TOLEDO XPR data sheet 30476764A (E03).
+- Quantos operating instructions 5.3.2: dosing heads are filled by hand (E07).
+
+Evidence
+- E01: A Flexible Funnel-Shaped Robotic Hand with an Integrated Single-Sheet Valve for Milligram-Scale Powder Handling (paper, read: abstract) https://arxiv.org/html/2512.07091v1. Closed-loop gravimetric powder dosing with a balance feedback: 80 % of trials within +/-2 mg for targets of 20 mg to 3 g, worst error about 20 mg, about 10 s per step (settling of the balance); direct PID failed at 3 g. Other powders, a valve hand and not a vial: shows the loop, not our doser.
+- E03: METTLER TOLEDO XPR Analytical Balances - Technical Specifications (data sheet 30476764A) (catalogue, read: full text) https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf. XPR204: 220 g, readability 0.1 mg, repeatability 0.05 mg (typ. 0.04 mg), minimum weight (U = 1 %) 8.2 mg, settling 1.5 s, pan 78 x 73 mm, draft shield (chamber) 160 x 137 x 235 mm; XPR205DR: 0.1/0.01 mg, minimum weight 1.4 mg.
+- E07: METTLER TOLEDO Quantos - Operating Instructions (11781172K, May 2013), section 5.3.2 (manual, read: full text) https://www.mt.com/content/dam/product_organizations/laboratory_weighing/quantos/documentation/en/OI_Quantos_11781172K_EN_May2013.pdf. A Quantos dosing head is filled by unscrewing its own powder container from the head and filling powder in; the head is then installed on the instrument and holds the substance data on an RFID chip: the powder must leave its vial and enter a head.
+
+Assumptions
+- Balance housing 210 x 450 mm and chamber geometry as the XPR204 data sheet; heights of the housing are estimated.
+- The balance can be fitted with a made top panel and a raised pan pedestal.
+
+Not decided yet
+- Top aperture and powered doors of the chosen balance (U06).
+- Dose accuracy with the three powders (U02).
+- Boat size and spout (U07).

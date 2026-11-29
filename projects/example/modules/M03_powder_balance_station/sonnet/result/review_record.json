@@ -1,0 +1,1652 @@
+{
+ "schema": "cadtwin.review_record.v2",
+ "questions": [
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "up_axis",
+   "rule": "up_axis",
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "targets": [],
+   "proposed": "+Z",
+   "basis": "estimate",
+   "final": "+Z",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[top_panel].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'top_panel'?",
+   "targets": [
+    "top_panel"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[cradle_carriage].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'cradle_carriage'?",
+   "targets": [
+    "cradle_carriage"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[cradle_tilt].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'cradle_tilt'?",
+   "targets": [
+    "cradle_tilt"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[clamp_crank].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'clamp_crank'?",
+   "targets": [
+    "clamp_crank"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[vial_clamp_jaw].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'vial_clamp_jaw'?",
+   "targets": [
+    "vial_clamp_jaw"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[vibrator].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'vibrator'?",
+   "targets": [
+    "vibrator"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "bodies[tray_lid].status",
+   "rule": "body",
+   "question": "Do these parts move together as one rigid body 'tray_lid'?",
+   "targets": [
+    "tray_lid"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "default_body",
+   "rule": "default_body",
+   "question": "Do all remaining parts stay fixed together as 'base' (none of them moves on its own)?",
+   "targets": [
+    "base"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[top_panel_slide].status",
+   "rule": "joint",
+   "question": "Is joint 'top_panel_slide' right: 'top_panel' slides on 'base' (prismatic) along/about axis [1, 0, 0] through None m?",
+   "targets": [
+    "top_panel_slide"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[top_panel_slide].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'top_panel_slide', measured from the CAD pose? Positive slides along axis [1, 0, 0].",
+   "targets": [
+    "top_panel_slide"
+   ],
+   "proposed": [
+    -0.135,
+    0.0
+   ],
+   "basis": "estimate",
+   "final": [
+    -0.135,
+    0
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[top_panel_slide].home",
+   "rule": "home",
+   "question": "Where does joint 'top_panel_slide' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [1, 0, 0].",
+   "targets": [
+    "top_panel_slide"
+   ],
+   "proposed": -0.135,
+   "basis": "estimate",
+   "final": -0.135,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[cradle_slide].status",
+   "rule": "joint",
+   "question": "Is joint 'cradle_slide' right: 'cradle_carriage' slides on 'base' (prismatic) along/about axis [1, 0, 0] through None m?",
+   "targets": [
+    "cradle_slide"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[cradle_slide].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'cradle_slide', measured from the CAD pose? Positive slides along axis [1, 0, 0].",
+   "targets": [
+    "cradle_slide"
+   ],
+   "proposed": [
+    0.0,
+    0.123
+   ],
+   "basis": "estimate",
+   "final": [
+    0,
+    0.123
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[cradle_slide].home",
+   "rule": "home",
+   "question": "Where does joint 'cradle_slide' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [1, 0, 0].",
+   "targets": [
+    "cradle_slide"
+   ],
+   "proposed": 0.0,
+   "basis": "estimate",
+   "final": 0,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[cradle_tilt].status",
+   "rule": "joint",
+   "question": "Is joint 'cradle_tilt' right: 'cradle_tilt' turns on 'cradle_carriage' (revolute) along/about axis [0, 1, 0] through [1.06, 0.27, 0.405] m?",
+   "targets": [
+    "cradle_tilt"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[cradle_tilt].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'cradle_tilt', measured from the CAD pose? Positive turns right-handed about axis [0, 1, 0] (thumb along the axis).",
+   "targets": [
+    "cradle_tilt"
+   ],
+   "proposed": [
+    0.0,
+    1.919862
+   ],
+   "basis": "source",
+   "final": [
+    0,
+    1.919862
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[cradle_tilt].home",
+   "rule": "home",
+   "question": "Where does joint 'cradle_tilt' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [0, 1, 0] (thumb along the axis).",
+   "targets": [
+    "cradle_tilt"
+   ],
+   "proposed": 0.0,
+   "basis": "source",
+   "final": 0,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vial_clamp_drive].status",
+   "rule": "joint",
+   "question": "Is joint 'vial_clamp_drive' right: 'clamp_crank' turns on 'cradle_tilt' (revolute) along/about axis [0, 0, 1] through [1.06, 0.326, 0.448] m?",
+   "targets": [
+    "vial_clamp_drive"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vial_clamp_drive].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'vial_clamp_drive', measured from the CAD pose? Positive turns right-handed about axis [0, 0, 1] (thumb along the axis).",
+   "targets": [
+    "vial_clamp_drive"
+   ],
+   "proposed": [
+    0.0,
+    0.927293
+   ],
+   "basis": "source",
+   "final": [
+    0,
+    0.927293
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vial_clamp_drive].home",
+   "rule": "home",
+   "question": "Where does joint 'vial_clamp_drive' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [0, 0, 1] (thumb along the axis).",
+   "targets": [
+    "vial_clamp_drive"
+   ],
+   "proposed": 0.0,
+   "basis": "source",
+   "final": 0,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vial_clamp].status",
+   "rule": "joint",
+   "question": "Is joint 'vial_clamp' right: 'vial_clamp_jaw' slides on 'cradle_tilt' (prismatic) along/about axis [0, -1, 0] through None m?",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vial_clamp].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'vial_clamp', measured from the CAD pose? Positive slides along axis [0, -1, 0].",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": [
+    0.0,
+    0.008
+   ],
+   "basis": "estimate",
+   "final": [
+    0,
+    0.008
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vial_clamp].home",
+   "rule": "home",
+   "question": "Where does joint 'vial_clamp' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, -1, 0].",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": 0.0,
+   "basis": "estimate",
+   "final": 0,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vibrator].status",
+   "rule": "joint",
+   "question": "Is joint 'vibrator' right: 'vibrator' slides on 'cradle_tilt' (prismatic) along/about axis [1, 0, 0] through None m?",
+   "targets": [
+    "vibrator"
+   ],
+   "proposed": "yes",
+   "basis": "estimate",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vibrator].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'vibrator', measured from the CAD pose? Positive slides along axis [1, 0, 0].",
+   "targets": [
+    "vibrator"
+   ],
+   "proposed": [
+    -0.0003,
+    0.0003
+   ],
+   "basis": "estimate",
+   "final": [
+    -0.0003,
+    0.0003
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[vibrator].home",
+   "rule": "home",
+   "question": "Where does joint 'vibrator' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [1, 0, 0].",
+   "targets": [
+    "vibrator"
+   ],
+   "proposed": 0.0,
+   "basis": "estimate",
+   "final": 0,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[tray_lid_hinge].status",
+   "rule": "joint",
+   "question": "Is joint 'tray_lid_hinge' right: 'tray_lid' turns on 'base' (revolute) along/about axis [0, 1, 0] through [1.116, 0.562, 0.056] m?",
+   "targets": [
+    "tray_lid_hinge"
+   ],
+   "proposed": "yes",
+   "basis": "source",
+   "final": "yes",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[tray_lid_hinge].limits",
+   "rule": "limits",
+   "question": "What are the lower and upper limits of joint 'tray_lid_hinge', measured from the CAD pose? Positive turns right-handed about axis [0, 1, 0] (thumb along the axis).",
+   "targets": [
+    "tray_lid_hinge"
+   ],
+   "proposed": [
+    -1.570796,
+    0.0
+   ],
+   "basis": "source",
+   "final": [
+    -1.570796,
+    0
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "joints[tray_lid_hinge].home",
+   "rule": "home",
+   "question": "Where does joint 'tray_lid_hinge' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [0, 1, 0] (thumb along the axis).",
+   "targets": [
+    "tray_lid_hinge"
+   ],
+   "proposed": -1.570796,
+   "basis": "source",
+   "final": -1.570796,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "kinematics",
+   "id": "agent.vibrator_joint",
+   "rule": null,
+   "question": "Should the vibration motor shake the cradle as a small slide of 0.3 mm, or stay fixed to the cradle?",
+   "targets": [
+    "vibrator"
+   ],
+   "proposed": "small slide of 0.3 mm",
+   "basis": "estimate",
+   "final": "small slide of 0.3 mm",
+   "text": "The record gives the vibration as a slide of 0.3 mm at about 150 Hz in pulses (an estimate).",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[top_panel].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'top_panel'?",
+   "targets": [
+    "top_panel"
+   ],
+   "proposed": 0.5094,
+   "basis": "estimate",
+   "final": 0.5094,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[cradle_carriage].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'cradle_carriage'?",
+   "targets": [
+    "cradle_carriage"
+   ],
+   "proposed": 0.1773,
+   "basis": "estimate",
+   "final": 0.1773,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[cradle_tilt].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'cradle_tilt'?",
+   "targets": [
+    "cradle_tilt"
+   ],
+   "proposed": 0.2285,
+   "basis": "estimate",
+   "final": 0.2285,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[clamp_crank].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'clamp_crank'?",
+   "targets": [
+    "clamp_crank"
+   ],
+   "proposed": 0.0025,
+   "basis": "estimate",
+   "final": 0.0025,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[vial_clamp_jaw].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'vial_clamp_jaw'?",
+   "targets": [
+    "vial_clamp_jaw"
+   ],
+   "proposed": 0.0196,
+   "basis": "estimate",
+   "final": 0.0196,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[vibrator].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'vibrator'?",
+   "targets": [
+    "vibrator"
+   ],
+   "proposed": 0.003,
+   "basis": "source",
+   "final": 0.003,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "bodies[tray_lid].mass_kg",
+   "rule": "mass",
+   "question": "What is the total mass of body 'tray_lid'?",
+   "targets": [
+    "tray_lid"
+   ],
+   "proposed": 0.0793,
+   "basis": "estimate",
+   "final": 0.0793,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[top_panel_slide].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'top_panel_slide' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "top_panel_slide"
+   ],
+   "proposed": "actuated",
+   "basis": "estimate",
+   "final": "actuated",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[top_panel_slide].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'top_panel_slide' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "top_panel_slide"
+   ],
+   "proposed": [
+    80,
+    0.034
+   ],
+   "basis": "estimate",
+   "final": [
+    80,
+    0.034
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[top_panel_slide].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'top_panel_slide' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "top_panel_slide"
+   ],
+   "proposed": 157.0,
+   "basis": "estimate",
+   "final": 157,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[cradle_slide].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'cradle_slide' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "cradle_slide"
+   ],
+   "proposed": "actuated",
+   "basis": "estimate",
+   "final": "actuated",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[cradle_slide].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'cradle_slide' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "cradle_slide"
+   ],
+   "proposed": [
+    80,
+    0.02
+   ],
+   "basis": "estimate",
+   "final": [
+    80,
+    0.02
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[cradle_slide].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'cradle_slide' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "cradle_slide"
+   ],
+   "proposed": 185.7,
+   "basis": "estimate",
+   "final": 185.7,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[cradle_tilt].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'cradle_tilt' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "cradle_tilt"
+   ],
+   "proposed": "actuated",
+   "basis": "source",
+   "final": "actuated",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[cradle_tilt].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'cradle_tilt' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "cradle_tilt"
+   ],
+   "proposed": [
+    4.1,
+    4.817109
+   ],
+   "basis": "source",
+   "final": [
+    4.1,
+    4.817109
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[cradle_tilt].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'cradle_tilt' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "cradle_tilt"
+   ],
+   "proposed": 7962.0,
+   "basis": "estimate",
+   "final": 7962,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vial_clamp_drive].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'vial_clamp_drive' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "vial_clamp_drive"
+   ],
+   "proposed": "actuated",
+   "basis": "source",
+   "final": "actuated",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vial_clamp_drive].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'vial_clamp_drive' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "vial_clamp_drive"
+   ],
+   "proposed": [
+    4.1,
+    4.817109
+   ],
+   "basis": "source",
+   "final": [
+    4.1,
+    4.817109
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vial_clamp_drive].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'vial_clamp_drive' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "vial_clamp_drive"
+   ],
+   "proposed": 25130000.0,
+   "basis": "estimate",
+   "final": 25130000,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vial_clamp].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'vial_clamp' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": "actuated",
+   "basis": "estimate",
+   "final": "actuated",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vial_clamp].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'vial_clamp' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": [
+    475.237683,
+    0.041558461
+   ],
+   "basis": "estimate",
+   "final": [
+    475.237683,
+    0.041558461
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vial_clamp].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'vial_clamp' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "vial_clamp"
+   ],
+   "proposed": 24250.0,
+   "basis": "estimate",
+   "final": 24250,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vibrator].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'vibrator' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "vibrator"
+   ],
+   "proposed": null,
+   "basis": "open",
+   "final": "",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "user",
+   "by_person": false,
+   "status": "skipped",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vibrator].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'vibrator' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "vibrator"
+   ],
+   "proposed": null,
+   "basis": "open",
+   "final": "",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "user",
+   "by_person": false,
+   "status": "skipped",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[vibrator].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'vibrator' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "vibrator"
+   ],
+   "proposed": null,
+   "basis": "open",
+   "final": "",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "user",
+   "by_person": false,
+   "status": "skipped",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[tray_lid_hinge].actuated",
+   "rule": "actuated",
+   "question": "Is joint 'tray_lid_hinge' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "targets": [
+    "tray_lid_hinge"
+   ],
+   "proposed": "actuated",
+   "basis": "source",
+   "final": "actuated",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[tray_lid_hinge].effort_velocity",
+   "rule": "effort_velocity",
+   "question": "If joint 'tray_lid_hinge' is actuated: what are its maximum force (torque) and maximum speed?",
+   "targets": [
+    "tray_lid_hinge"
+   ],
+   "proposed": [
+    0.52,
+    10.786135
+   ],
+   "basis": "source",
+   "final": [
+    0.52,
+    10.786135
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "joints[tray_lid_hinge].acceleration",
+   "rule": "acceleration",
+   "question": "If joint 'tray_lid_hinge' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "targets": [
+    "tray_lid_hinge"
+   ],
+   "proposed": 721.6,
+   "basis": "estimate",
+   "final": 721.6,
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "applied",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "motions",
+   "rule": "motions",
+   "question": "In what order do the actuated joints move when the device runs (one cycle, or a run you watched)? List the steps: joint, target position (to, in the joint's unit from the CAD pose), when each starts (start_s from the start, or after an earlier step's index plus wait_s) and, if known, the speed of that move, the operation of the workflow it belongs to, and a wave when the joint swings about that position.",
+   "targets": [],
+   "proposed": [
+    {
+     "joint": "top_panel_slide",
+     "to": 0.0,
+     "operation": "O20",
+     "start_s": 0.0,
+     "speed": 0.03375
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": 0.0,
+     "operation": "O21",
+     "after": 0,
+     "speed": 0.523599
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": -1.570796,
+     "operation": "O23",
+     "after": 1,
+     "speed": 0.523599
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O24",
+     "after": 2,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0.0,
+     "operation": "O27",
+     "after": 3,
+     "wait_s": 5.0,
+     "speed": 0.03375
+    },
+    {
+     "joint": "vial_clamp_drive",
+     "to": 0.927293,
+     "operation": "O27",
+     "after": 4
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.008,
+     "operation": "O27",
+     "after": 5
+    },
+    {
+     "joint": "cradle_slide",
+     "to": 0.123,
+     "operation": "O28",
+     "after": 6,
+     "speed": 0.015375
+    },
+    {
+     "joint": "cradle_tilt",
+     "to": 1.919862,
+     "operation": "O28",
+     "after": 7,
+     "speed": 0.274266
+    },
+    {
+     "joint": "vibrator",
+     "to": 0.0,
+     "operation": "O29",
+     "after": 8,
+     "wave": {
+      "amplitude": 0.0003,
+      "frequency_hz": 150,
+      "seconds": 1
+     }
+    },
+    {
+     "joint": "cradle_tilt",
+     "to": 0.0,
+     "operation": "O31",
+     "after": 9,
+     "wait_s": 4.0,
+     "speed": 0.274266
+    },
+    {
+     "joint": "cradle_slide",
+     "to": 0.0,
+     "operation": "O31",
+     "after": 10,
+     "speed": 0.015375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O32",
+     "after": 11,
+     "speed": 0.03375
+    },
+    {
+     "joint": "vial_clamp_drive",
+     "to": 0.0,
+     "operation": "O33",
+     "after": 12,
+     "wait_s": 5.0
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.0,
+     "operation": "O33",
+     "after": 13
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0.0,
+     "operation": "O35",
+     "after": 14,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O37",
+     "after": 15,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0.0,
+     "operation": "O39",
+     "after": 16,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O41",
+     "after": 17,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0.0,
+     "operation": "O43",
+     "after": 18,
+     "wait_s": 5.0,
+     "speed": 0.03375
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": 0.0,
+     "operation": "O44",
+     "after": 19,
+     "speed": 0.523599
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": -1.570796,
+     "operation": "O46",
+     "after": 20,
+     "speed": 0.523599
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O47",
+     "after": 21,
+     "speed": 0.03375
+    }
+   ],
+   "basis": "estimate",
+   "final": [
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O20",
+     "start_s": 0,
+     "speed": 0.03375
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": 0,
+     "operation": "O21",
+     "after": 0,
+     "speed": 0.523599
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": -1.570796,
+     "operation": "O23",
+     "after": 1,
+     "speed": 0.523599
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O24",
+     "after": 2,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O27",
+     "after": 3,
+     "wait_s": 5,
+     "speed": 0.03375
+    },
+    {
+     "joint": "vial_clamp_drive",
+     "to": 0.927293,
+     "operation": "O27",
+     "after": 4
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.008,
+     "operation": "O27",
+     "after": 5
+    },
+    {
+     "joint": "cradle_slide",
+     "to": 0.123,
+     "operation": "O28",
+     "after": 6,
+     "speed": 0.015375
+    },
+    {
+     "joint": "cradle_tilt",
+     "to": 1.919862,
+     "operation": "O28",
+     "after": 7,
+     "speed": 0.274266
+    },
+    {
+     "joint": "vibrator",
+     "to": 0,
+     "operation": "O29",
+     "after": 8,
+     "wave": {
+      "amplitude": 0.0003,
+      "frequency_hz": 150,
+      "seconds": 1
+     }
+    },
+    {
+     "joint": "cradle_tilt",
+     "to": 0,
+     "operation": "O31",
+     "after": 9,
+     "wait_s": 4,
+     "speed": 0.274266
+    },
+    {
+     "joint": "cradle_slide",
+     "to": 0,
+     "operation": "O31",
+     "after": 10,
+     "speed": 0.015375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O32",
+     "after": 11,
+     "speed": 0.03375
+    },
+    {
+     "joint": "vial_clamp_drive",
+     "to": 0,
+     "operation": "O33",
+     "after": 12,
+     "wait_s": 5
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O33",
+     "after": 13
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O35",
+     "after": 14,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O37",
+     "after": 15,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O39",
+     "after": 16,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O41",
+     "after": 17,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O43",
+     "after": 18,
+     "wait_s": 5,
+     "speed": 0.03375
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": 0,
+     "operation": "O44",
+     "after": 19,
+     "speed": 0.523599
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": -1.570796,
+     "operation": "O46",
+     "after": 20,
+     "speed": 0.523599
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O47",
+     "after": 21,
+     "speed": 0.03375
+    }
+   ],
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "proposal",
+   "by_person": false,
+   "status": "kept",
+   "why": null
+  },
+  {
+   "round": "1",
+   "part": "dynamics",
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "targets": [],
+   "proposed": null,
+   "basis": "open",
+   "final": "",
+   "text": "",
+   "seen": false,
+   "changed": false,
+   "answered_by": "user",
+   "by_person": false,
+   "status": "skipped",
+   "why": null
+  }
+ ],
+ "submitted": [
+  {
+   "round": "1",
+   "by": "person",
+   "time": "2026-11-27T18:11:53+09:00"
+  }
+ ],
+ "demoted": [],
+ "counts": {
+  "questions": 61,
+  "proposed": 57,
+  "seen": 0,
+  "changed": 0,
+  "left_without_a_look": 57,
+  "by_person": 0,
+  "unattended": 0,
+  "kept": 17,
+  "unknown": 0,
+  "skipped": 4,
+  "rejected": 0,
+  "conflict": 0,
+  "demoted": 0
+ }
+}

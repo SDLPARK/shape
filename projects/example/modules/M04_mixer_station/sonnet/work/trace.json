@@ -1,0 +1,3148 @@
+{
+ "schema": "cadtwin.trace.v3",
+ "module": "M04",
+ "parts": [
+  {
+   "id": "P01",
+   "name": "Base plate",
+   "source": "make",
+   "function": "Carries the mixer, the amplifier, the connector panel and the cable posts on the bench.",
+   "label": "Base plate",
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "300 x 220 x 15 mm aluminium plate from the description (C01); four 5.5 mm bench screw holes at the corners; tapped holes for the connector panel.",
+   "method": "machined aluminium plate (sawn, milled, drilled and tapped)",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 2668.8,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.6,
+     0.015,
+     0.0
+    ],
+    [
+     0.9,
+     0.235,
+     0.015
+    ]
+   ]
+  },
+  {
+   "id": "P02",
+   "name": "Spill lip frame",
+   "source": "make",
+   "function": "A 3 mm raised edge along three sides of the plate that holds a spilled liquid back (M04-N1).",
+   "label": "Spill lip",
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "Note M04-N1 asks for a 3 mm lip; the +x side is closed by the connector panel.",
+   "method": "bent aluminium strip, glued to the plate",
+   "reference": null,
+   "component": "C01",
+   "simplified": null,
+   "mass_g": 26.0,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.6,
+     0.015,
+     0.015
+    ],
+    [
+     0.896,
+     0.235,
+     0.018
+    ]
+   ]
+  },
+  {
+   "id": "P03",
+   "name": "Mixer housing",
+   "source": "buy",
+   "function": "Die-cast housing of the vortex mixer: motor and eccentric drive inside, controls on top, sockets on the +x face.",
+   "label": "IKA MS 3",
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "Box 148 x 205 x 63 mm (with feet) as listed in C02; the drive aperture round the platform boss leaves 8 mm radially for the 2.25 mm orbit.",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "motor, eccentric drive and electronics inside are not drawn; the housing is a solid block with the aperture, display recess and two socket pockets",
+   "mass_g": 2200.0,
+   "material": null,
+   "maker": "IKA-Werke GmbH & Co. KG",
+   "product": "MS 3 control vortex mixer (candidate; MS 3 digital class in the description)",
+   "part_number": "MS 3 control",
+   "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public data sheet; unofficial simplified model",
+   "confirmed": [
+    "footprint 148 x 205 mm",
+    "height 63 mm including the feet",
+    "orbit 4.5 mm"
+   ],
+   "estimated": [
+    "aperture diameter 56 mm",
+    "position of the sockets on the +x face (y 94 and 170, z 41.5)",
+    "display and knob position"
+   ],
+   "evidence": [
+    "M04-1",
+    "M04-7"
+   ],
+   "box_m": [
+    [
+     0.676,
+     0.0225,
+     0.018
+    ],
+    [
+     0.824,
+     0.2275,
+     0.07
+    ]
+   ]
+  },
+  {
+   "id": "P04",
+   "name": "Mixer isolator foot 1",
+   "source": "buy",
+   "function": "Rubber foot that isolates the mixer from the plate (M04-R03).",
+   "label": null,
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "Four feet of 20 mm diameter and 3 mm height lift the housing to z 18; elastomer in the real mixer.",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "no inner steel insert or thread",
+   "mass_g": 15.0,
+   "material": null,
+   "maker": "IKA-Werke GmbH & Co. KG",
+   "product": "MS 3 control vortex mixer (candidate; MS 3 digital class in the description)",
+   "part_number": "MS 3 control",
+   "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public data sheet; unofficial simplified model",
+   "confirmed": [
+    "height of housing plus feet 63 mm"
+   ],
+   "estimated": [
+    "foot diameter 20 mm and height 3 mm",
+    "foot positions 14 mm from the corners"
+   ],
+   "evidence": [
+    "M04-1",
+    "M04-7"
+   ],
+   "box_m": [
+    [
+     0.68,
+     0.0265,
+     0.015
+    ],
+    [
+     0.7,
+     0.0465,
+     0.018
+    ]
+   ]
+  },
+  {
+   "id": "P05",
+   "name": "Mixer isolator foot 2",
+   "source": "buy",
+   "function": "Rubber foot that isolates the mixer from the plate (M04-R03).",
+   "label": null,
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "Four feet of 20 mm diameter and 3 mm height lift the housing to z 18; elastomer in the real mixer.",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "no inner steel insert or thread",
+   "mass_g": 15.0,
+   "material": null,
+   "maker": "IKA-Werke GmbH & Co. KG",
+   "product": "MS 3 control vortex mixer (candidate; MS 3 digital class in the description)",
+   "part_number": "MS 3 control",
+   "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public data sheet; unofficial simplified model",
+   "confirmed": [
+    "height of housing plus feet 63 mm"
+   ],
+   "estimated": [
+    "foot diameter 20 mm and height 3 mm",
+    "foot positions 14 mm from the corners"
+   ],
+   "evidence": [
+    "M04-1",
+    "M04-7"
+   ],
+   "box_m": [
+    [
+     0.8,
+     0.0265,
+     0.015
+    ],
+    [
+     0.82,
+     0.0465,
+     0.018
+    ]
+   ]
+  },
+  {
+   "id": "P06",
+   "name": "Mixer isolator foot 3",
+   "source": "buy",
+   "function": "Rubber foot that isolates the mixer from the plate (M04-R03).",
+   "label": null,
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "Four feet of 20 mm diameter and 3 mm height lift the housing to z 18; elastomer in the real mixer.",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "no inner steel insert or thread",
+   "mass_g": 15.0,
+   "material": null,
+   "maker": "IKA-Werke GmbH & Co. KG",
+   "product": "MS 3 control vortex mixer (candidate; MS 3 digital class in the description)",
+   "part_number": "MS 3 control",
+   "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public data sheet; unofficial simplified model",
+   "confirmed": [
+    "height of housing plus feet 63 mm"
+   ],
+   "estimated": [
+    "foot diameter 20 mm and height 3 mm",
+    "foot positions 14 mm from the corners"
+   ],
+   "evidence": [
+    "M04-1",
+    "M04-7"
+   ],
+   "box_m": [
+    [
+     0.68,
+     0.2035,
+     0.015
+    ],
+    [
+     0.7,
+     0.2235,
+     0.018
+    ]
+   ]
+  },
+  {
+   "id": "P07",
+   "name": "Mixer isolator foot 4",
+   "source": "buy",
+   "function": "Rubber foot that isolates the mixer from the plate (M04-R03).",
+   "label": null,
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "Four feet of 20 mm diameter and 3 mm height lift the housing to z 18; elastomer in the real mixer.",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "no inner steel insert or thread",
+   "mass_g": 15.0,
+   "material": null,
+   "maker": "IKA-Werke GmbH & Co. KG",
+   "product": "MS 3 control vortex mixer (candidate; MS 3 digital class in the description)",
+   "part_number": "MS 3 control",
+   "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public data sheet; unofficial simplified model",
+   "confirmed": [
+    "height of housing plus feet 63 mm"
+   ],
+   "estimated": [
+    "foot diameter 20 mm and height 3 mm",
+    "foot positions 14 mm from the corners"
+   ],
+   "evidence": [
+    "M04-1",
+    "M04-7"
+   ],
+   "box_m": [
+    [
+     0.8,
+     0.2035,
+     0.015
+    ],
+    [
+     0.82,
+     0.2235,
+     0.018
+    ]
+   ]
+  },
+  {
+   "id": "P08",
+   "name": "Mixer orbiting platform",
+   "source": "buy",
+   "function": "The platform that goes round the 4.5 mm orbit and carries the collar and the two optics blocks.",
+   "label": "Orbit platform",
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "Disc of 100 mm diameter at z 71 to 78 on a 40 mm drive boss that passes the housing aperture; its top at z 78 is the collar seat; 1 mm above the housing top; the boss ends 2 mm above the aperture floor so the platform meets nothing of the housing.",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "eccentric bearing and counterweight inside the housing are not drawn; the screw holes are plain blind bores",
+   "mass_g": 300.0,
+   "material": null,
+   "maker": "IKA-Werke GmbH & Co. KG",
+   "product": "MS 3 control vortex mixer (candidate; MS 3 digital class in the description)",
+   "part_number": "MS 3 control",
+   "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public data sheet; unofficial simplified model",
+   "confirmed": [
+    "orbit 4.5 mm",
+    "maximum load 0.5 kg incl. attachment"
+   ],
+   "estimated": [
+    "platform diameter 100 mm and thickness 7 mm",
+    "boss diameter 40 mm",
+    "tapped hole pattern"
+   ],
+   "evidence": [
+    "M04-1",
+    "M04-7"
+   ],
+   "box_m": [
+    [
+     0.7,
+     0.075,
+     0.062
+    ],
+    [
+     0.8,
+     0.175,
+     0.078
+    ]
+   ]
+  },
+  {
+   "id": "P09",
+   "name": "Mixer display window",
+   "source": "buy",
+   "function": "LCD window of the mixer (speed and time) set into the top face.",
+   "label": "LCD",
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "Top-face display at the +y end, outside the gripper room; 36 x 14 mm.",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "plain glass-like plate",
+   "mass_g": 5.0,
+   "material": null,
+   "maker": "IKA-Werke GmbH & Co. KG",
+   "product": "MS 3 control vortex mixer (candidate; MS 3 digital class in the description)",
+   "part_number": "MS 3 control",
+   "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public data sheet; unofficial simplified model",
+   "confirmed": [
+    "LCD speed display"
+   ],
+   "estimated": [
+    "size and place"
+   ],
+   "evidence": [
+    "M04-1",
+    "M04-7"
+   ],
+   "box_m": [
+    [
+     0.707,
+     0.201,
+     0.069
+    ],
+    [
+     0.743,
+     0.215,
+     0.07
+    ]
+   ]
+  },
+  {
+   "id": "P10",
+   "name": "Mixer speed knob",
+   "source": "buy",
+   "function": "Speed and time knob of the mixer (the remote USB control replaces it in automatic runs).",
+   "label": null,
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "Rotary knob at the +y end of the top face, 10 mm high, far below the gripper room.",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "plain knob",
+   "mass_g": 20.0,
+   "material": null,
+   "maker": "IKA-Werke GmbH & Co. KG",
+   "product": "MS 3 control vortex mixer (candidate; MS 3 digital class in the description)",
+   "part_number": "MS 3 control",
+   "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public data sheet; unofficial simplified model",
+   "confirmed": [
+    "speed set by a knob and shown on the LCD, 100 to 3000 rpm"
+   ],
+   "estimated": [
+    "size and place"
+   ],
+   "evidence": [
+    "M04-1",
+    "M04-7"
+   ],
+   "box_m": [
+    [
+     0.767,
+     0.195,
+     0.07
+    ],
+    [
+     0.793,
+     0.221,
+     0.08
+    ]
+   ]
+  },
+  {
+   "id": "P11",
+   "name": "Mixer mains inlet C14",
+   "source": "buy",
+   "function": "Mains inlet socket of the mixer on its +x face (port the mains cable plugs into).",
+   "label": null,
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "Port of W08 at the mixer; face flush with the +x side at y 94, z 29 to 54.",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "no contacts inside",
+   "mass_g": 20.0,
+   "material": null,
+   "maker": "IKA-Werke GmbH & Co. KG",
+   "product": "MS 3 control vortex mixer (candidate; MS 3 digital class in the description)",
+   "part_number": "MS 3 control",
+   "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public data sheet; unofficial simplified model",
+   "confirmed": [
+    "mains input 100-240 V 20 W"
+   ],
+   "estimated": [
+    "socket on the +x face (the retail data gives no place)",
+    "27 x 19.4 mm opening"
+   ],
+   "evidence": [
+    "M04-1",
+    "M04-7"
+   ],
+   "box_m": [
+    [
+     0.814,
+     0.0843,
+     0.028
+    ],
+    [
+     0.824,
+     0.1037,
+     0.055
+    ]
+   ]
+  },
+  {
+   "id": "P12",
+   "name": "Mixer USB-B socket",
+   "source": "buy",
+   "function": "USB-B socket of the MS 3 control on its +x face for remote start, stop and speed.",
+   "label": null,
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "Port of W09 at the mixer, y 170, z 41.5.",
+   "method": null,
+   "reference": null,
+   "component": "C02",
+   "simplified": "no contacts inside",
+   "mass_g": 5.0,
+   "material": null,
+   "maker": "IKA-Werke GmbH & Co. KG",
+   "product": "MS 3 control vortex mixer (candidate; MS 3 digital class in the description)",
+   "part_number": "MS 3 control",
+   "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public data sheet; unofficial simplified model",
+   "confirmed": [
+    "USB connection for remote control"
+   ],
+   "estimated": [
+    "socket place on the +x face",
+    "opening 11.6 x 10.6 mm"
+   ],
+   "evidence": [
+    "M04-1",
+    "M04-7"
+   ],
+   "box_m": [
+    [
+     0.814,
+     0.1642,
+     0.0362
+    ],
+    [
+     0.824,
+     0.1758,
+     0.0468
+    ]
+   ]
+  },
+  {
+   "id": "P13",
+   "name": "Vial holder collar",
+   "source": "make",
+   "function": "Holds the capped vial upright on the platform: pocket with lead-in, floor at the vial base seat, window slot for the lower beam, three radial pad bores.",
+   "label": "Vial collar",
+   "requirements": [
+    "M04-R01",
+    "M04-R02"
+   ],
+   "reason": "Cylinder 48 x 30 mm (C03 says 50; 48 leaves 1 mm to the blocks at 25 mm from the axis); pocket 34 mm (3 mm each side of the 28 mm vial, allowance 2 mm), mouth 38 mm, floor 5 mm so the vial base sits at z 83, top at z 108 below the fingertips at 115. Upper beam at z 113 passes above the rim.",
+   "method": "turned and milled aluminium from 50 mm bar, three M4 screws into the platform",
+   "reference": "reference/library/components/lab_automation_parts/pioreactor_heater_20ml.step (20 mL vial seat size), reference/library/components/labware/pub_chroma_vial_holder.step (vial holder proportions): looked at, nothing brought in",
+   "component": "C03",
+   "simplified": null,
+   "mass_g": 74.4,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.726,
+     0.101,
+     0.078
+    ],
+    [
+     0.774,
+     0.149,
+     0.108
+    ]
+   ]
+  },
+  {
+   "id": "P14",
+   "name": "Spring pad 1",
+   "source": "make",
+   "function": "Spring-loaded plunger that presses on the vial body and centres it in the pocket.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "POM plunger block with a flat face 7.4 wide x 16 tall (z 90 to 106, inside 5 to 25 mm above the vial base: the tall face also holds the vial against tilting), hollow for the spring, in a 7.8 x 16.4 mm radial slot; drawn pushed back 2 mm (tip at r 16 mm, 2 mm room); the vial surface is reached after 2 mm, the free end stop after 5.5 mm, so the pad still has 3.5 mm of spring travel left when it grips the vial (problem: pads only touched the vial at 2 mm).",
+   "method": "turned POM",
+   "reference": null,
+   "component": "C03",
+   "simplified": null,
+   "mass_g": 0.9,
+   "material": "POM",
+   "model": "designed",
+   "box_m": [
+    [
+     0.7463,
+     0.141,
+     0.09
+    ],
+    [
+     0.7537,
+     0.147,
+     0.106
+    ]
+   ]
+  },
+  {
+   "id": "P15",
+   "name": "Pad spring 1",
+   "source": "make",
+   "function": "Compression spring behind the pad: 3.5 N/mm, 12.3 N grip force on the vial body, 19 N with the pad pushed back.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "Music wire 0.6 mm, 5.1 mm outer diameter, about 4 active coils, free length 10 mm, 4.5 mm long as drawn (rate 3.5 N/mm calculated; shear stress about 1000 MPa at 19 N, solid length 3.6 mm).",
+   "method": "wound stainless steel spring",
+   "reference": null,
+   "component": "C03",
+   "simplified": "the coil is drawn as a plain cylinder (wire, pitch and ends not drawn); rate and force are calculated, not from a catalogue",
+   "mass_g": 0.2,
+   "material": "steel",
+   "model": "designed",
+   "box_m": [
+    [
+     0.74745,
+     0.1425,
+     0.09545
+    ],
+    [
+     0.75255,
+     0.147,
+     0.10055
+    ]
+   ]
+  },
+  {
+   "id": "P16",
+   "name": "Pad plug 1",
+   "source": "make",
+   "function": "Closes the pad bore on the outside and takes the spring force.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "Rectangular plug 7.8 x 16.4 x 1.6 mm closing the pad slot flush with the collar outside; held by two screws that take the 19 N spring force.",
+   "method": "milled aluminium",
+   "reference": null,
+   "component": "C03",
+   "simplified": null,
+   "mass_g": 0.6,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.7461,
+     0.147,
+     0.0898
+    ],
+    [
+     0.7539,
+     0.1486,
+     0.1062
+    ]
+   ]
+  },
+  {
+   "id": "P17",
+   "name": "Spring pad 2",
+   "source": "make",
+   "function": "Spring-loaded plunger that presses on the vial body and centres it in the pocket.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "POM plunger block with a flat face 7.4 wide x 16 tall (z 90 to 106, inside 5 to 25 mm above the vial base: the tall face also holds the vial against tilting), hollow for the spring, in a 7.8 x 16.4 mm radial slot; drawn pushed back 2 mm (tip at r 16 mm, 2 mm room); the vial surface is reached after 2 mm, the free end stop after 5.5 mm, so the pad still has 3.5 mm of spring travel left when it grips the vial (problem: pads only touched the vial at 2 mm).",
+   "method": "turned POM",
+   "reference": null,
+   "component": "C03",
+   "simplified": null,
+   "mass_g": 0.9,
+   "material": "POM",
+   "model": "designed",
+   "box_m": [
+    [
+     0.7291,
+     0.1108,
+     0.09
+    ],
+    [
+     0.73799,
+     0.1202,
+     0.106
+    ]
+   ]
+  },
+  {
+   "id": "P18",
+   "name": "Pad spring 2",
+   "source": "make",
+   "function": "Compression spring behind the pad: 3.5 N/mm, 12.3 N grip force on the vial body, 19 N with the pad pushed back.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "Music wire 0.6 mm, 5.1 mm outer diameter, about 4 active coils, free length 10 mm, 4.5 mm long as drawn (rate 3.5 N/mm calculated; shear stress about 1000 MPa at 19 N, solid length 3.6 mm).",
+   "method": "wound stainless steel spring",
+   "reference": null,
+   "component": "C03",
+   "simplified": "the coil is drawn as a plain cylinder (wire, pitch and ends not drawn); rate and force are calculated, not from a catalogue",
+   "mass_g": 0.2,
+   "material": "steel",
+   "model": "designed",
+   "box_m": [
+    [
+     0.72967,
+     0.11179,
+     0.09545
+    ],
+    [
+     0.73612,
+     0.11846,
+     0.10055
+    ]
+   ]
+  },
+  {
+   "id": "P19",
+   "name": "Pad plug 2",
+   "source": "make",
+   "function": "Closes the pad bore on the outside and takes the spring force.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "Rectangular plug 7.8 x 16.4 x 1.6 mm closing the pad slot flush with the collar outside; held by two screws that take the 19 N spring force.",
+   "method": "milled aluminium",
+   "reference": null,
+   "component": "C03",
+   "simplified": null,
+   "mass_g": 0.6,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.72761,
+     0.10982,
+     0.0898
+    ],
+    [
+     0.7329,
+     0.11738,
+     0.1062
+    ]
+   ]
+  },
+  {
+   "id": "P20",
+   "name": "Spring pad 3",
+   "source": "make",
+   "function": "Spring-loaded plunger that presses on the vial body and centres it in the pocket.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "POM plunger block with a flat face 7.4 wide x 16 tall (z 90 to 106, inside 5 to 25 mm above the vial base: the tall face also holds the vial against tilting), hollow for the spring, in a 7.8 x 16.4 mm radial slot; drawn pushed back 2 mm (tip at r 16 mm, 2 mm room); the vial surface is reached after 2 mm, the free end stop after 5.5 mm, so the pad still has 3.5 mm of spring travel left when it grips the vial (problem: pads only touched the vial at 2 mm).",
+   "method": "turned POM",
+   "reference": null,
+   "component": "C03",
+   "simplified": null,
+   "mass_g": 0.9,
+   "material": "POM",
+   "model": "designed",
+   "box_m": [
+    [
+     0.76201,
+     0.1108,
+     0.09
+    ],
+    [
+     0.7709,
+     0.1202,
+     0.106
+    ]
+   ]
+  },
+  {
+   "id": "P21",
+   "name": "Pad spring 3",
+   "source": "make",
+   "function": "Compression spring behind the pad: 3.5 N/mm, 12.3 N grip force on the vial body, 19 N with the pad pushed back.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "Music wire 0.6 mm, 5.1 mm outer diameter, about 4 active coils, free length 10 mm, 4.5 mm long as drawn (rate 3.5 N/mm calculated; shear stress about 1000 MPa at 19 N, solid length 3.6 mm).",
+   "method": "wound stainless steel spring",
+   "reference": null,
+   "component": "C03",
+   "simplified": "the coil is drawn as a plain cylinder (wire, pitch and ends not drawn); rate and force are calculated, not from a catalogue",
+   "mass_g": 0.2,
+   "material": "steel",
+   "model": "designed",
+   "box_m": [
+    [
+     0.76388,
+     0.11179,
+     0.09545
+    ],
+    [
+     0.77033,
+     0.11846,
+     0.10055
+    ]
+   ]
+  },
+  {
+   "id": "P22",
+   "name": "Pad plug 3",
+   "source": "make",
+   "function": "Closes the pad bore on the outside and takes the spring force.",
+   "label": null,
+   "requirements": [
+    "M04-R01"
+   ],
+   "reason": "Rectangular plug 7.8 x 16.4 x 1.6 mm closing the pad slot flush with the collar outside; held by two screws that take the 19 N spring force.",
+   "method": "milled aluminium",
+   "reference": null,
+   "component": "C03",
+   "simplified": null,
+   "mass_g": 0.6,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.7671,
+     0.10982,
+     0.0898
+    ],
+    [
+     0.77239,
+     0.11738,
+     0.1062
+    ]
+   ]
+  },
+  {
+   "id": "P23",
+   "name": "LED block housing",
+   "source": "make",
+   "function": "Printed block that holds the red LEDs and a slit in front of each, at 6 and 30 mm above the vial base.",
+   "label": "LED block",
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "12 x 20 x 33.5 mm at z 80 to 113.5 (C04/C05 give 34; 33.5 keeps the top below 114); front wall 2 mm with a 6 x 1.2 mm lower slit and an open notch at the upper beam; board cavity open at the top; cable gland 5 mm.",
+   "method": "printed PETG, black",
+   "reference": "reference/library/components/parts_of_published_devices/secat_od_meter__led_holder_b.step, led_multisample_spectrophotometer__cuvblock_front.step (LED and photodiode holders): looked at, nothing brought in",
+   "component": "C04",
+   "simplified": null,
+   "mass_g": 7.1,
+   "material": "PETG",
+   "model": "designed",
+   "box_m": [
+    [
+     0.713,
+     0.111,
+     0.08
+    ],
+    [
+     0.725,
+     0.135,
+     0.1135
+    ]
+   ]
+  },
+  {
+   "id": "P24",
+   "name": "LED board",
+   "source": "make",
+   "function": "1.6 mm strip board that carries the two red LEDs.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "8 x 1.6 mm strip standing on the cavity floor, 30 mm tall.",
+   "method": "FR4 printed circuit board",
+   "reference": null,
+   "component": "C04",
+   "simplified": null,
+   "mass_g": 0.7,
+   "material": "FR4",
+   "model": "designed",
+   "box_m": [
+    [
+     0.719,
+     0.121,
+     0.083
+    ],
+    [
+     0.7206,
+     0.129,
+     0.1134
+    ]
+   ]
+  },
+  {
+   "id": "P25",
+   "name": "LED lower",
+   "source": "buy",
+   "function": "Red LED of the lower beam.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "0603 LED at z 89 (6 or 30 mm above the vial base); small enough to stay below the block top.",
+   "method": null,
+   "reference": null,
+   "component": "C04",
+   "simplified": "package only, no pads",
+   "mass_g": 0.01,
+   "material": null,
+   "maker": "Kingbright",
+   "product": "KPT-1608SURCK hyper red 0603 LED",
+   "part_number": "KPT-1608SURCK",
+   "url": "https://octopart.com/part/kingbright/KPT-1608SURCK",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public listing; unofficial simplified model",
+   "confirmed": [
+    "package 1.6 x 0.8 x 0.75 mm"
+   ],
+   "estimated": [
+    "wavelength 630-645 nm instead of 650 nm (open)",
+    "pad layout (not drawn)"
+   ],
+   "evidence": [
+    "M04-6"
+   ],
+   "box_m": [
+    [
+     0.7206,
+     0.1242,
+     0.0886
+    ],
+    [
+     0.72135,
+     0.1258,
+     0.0894
+    ]
+   ]
+  },
+  {
+   "id": "P26",
+   "name": "LED upper",
+   "source": "buy",
+   "function": "Red LED of the upper beam.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "0603 LED at z 113 (6 or 30 mm above the vial base); small enough to stay below the block top.",
+   "method": null,
+   "reference": null,
+   "component": "C04",
+   "simplified": "package only, no pads",
+   "mass_g": 0.01,
+   "material": null,
+   "maker": "Kingbright",
+   "product": "KPT-1608SURCK hyper red 0603 LED",
+   "part_number": "KPT-1608SURCK",
+   "url": "https://octopart.com/part/kingbright/KPT-1608SURCK",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public listing; unofficial simplified model",
+   "confirmed": [
+    "package 1.6 x 0.8 x 0.75 mm"
+   ],
+   "estimated": [
+    "wavelength 630-645 nm instead of 650 nm (open)",
+    "pad layout (not drawn)"
+   ],
+   "evidence": [
+    "M04-6"
+   ],
+   "box_m": [
+    [
+     0.7206,
+     0.1242,
+     0.1126
+    ],
+    [
+     0.72135,
+     0.1258,
+     0.1134
+    ]
+   ]
+  },
+  {
+   "id": "P27",
+   "name": "Photodiode block housing",
+   "source": "make",
+   "function": "Printed block that holds the photodiodes and a slit in front of each, at 6 and 30 mm above the vial base.",
+   "label": "Photodiode block",
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "12 x 20 x 33.5 mm at z 80 to 113.5 (C04/C05 give 34; 33.5 keeps the top below 114); front wall 2 mm with a 6 x 1.2 mm lower slit and an open notch at the upper beam; board cavity open at the top; cable gland 5 mm.",
+   "method": "printed PETG, black",
+   "reference": "reference/library/components/parts_of_published_devices/secat_od_meter__led_holder_b.step, led_multisample_spectrophotometer__cuvblock_front.step (LED and photodiode holders): looked at, nothing brought in",
+   "component": "C05",
+   "simplified": null,
+   "mass_g": 7.1,
+   "material": "PETG",
+   "model": "designed",
+   "box_m": [
+    [
+     0.775,
+     0.115,
+     0.08
+    ],
+    [
+     0.791,
+     0.135,
+     0.1135
+    ]
+   ]
+  },
+  {
+   "id": "P28",
+   "name": "Photodiode board",
+   "source": "make",
+   "function": "1.6 mm strip board that carries the two photodiodes.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "8 x 1.6 mm strip standing on the cavity floor, 30 mm tall.",
+   "method": "FR4 printed circuit board",
+   "reference": null,
+   "component": "C05",
+   "simplified": null,
+   "mass_g": 0.7,
+   "material": "FR4",
+   "model": "designed",
+   "box_m": [
+    [
+     0.7794,
+     0.121,
+     0.083
+    ],
+    [
+     0.781,
+     0.129,
+     0.1134
+    ]
+   ]
+  },
+  {
+   "id": "P29",
+   "name": "Photodiode lower",
+   "source": "buy",
+   "function": "Photodiode of the lower beam.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "0805 PIN photodiode at z 89, opposite its LED.",
+   "method": null,
+   "reference": null,
+   "component": "C05",
+   "simplified": "package only, no pads",
+   "mass_g": 0.01,
+   "material": null,
+   "maker": "Vishay Semiconductors",
+   "product": "VEMD1060X01 silicon PIN photodiode",
+   "part_number": "VEMD1060X01",
+   "url": "https://www.vishay.com/en/product/84295/",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public product page; unofficial simplified model",
+   "confirmed": [
+    "package 2 x 1.25 x 0.85 mm"
+   ],
+   "estimated": [
+    "sensitivity at 650 nm (not read from the data sheet)"
+   ],
+   "evidence": [
+    "M04-5"
+   ],
+   "box_m": [
+    [
+     0.77855,
+     0.124,
+     0.08837
+    ],
+    [
+     0.7794,
+     0.126,
+     0.08962
+    ]
+   ]
+  },
+  {
+   "id": "P30",
+   "name": "Photodiode upper",
+   "source": "buy",
+   "function": "Photodiode of the upper beam.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "0805 PIN photodiode at z 113, opposite its LED.",
+   "method": null,
+   "reference": null,
+   "component": "C05",
+   "simplified": "package only, no pads",
+   "mass_g": 0.01,
+   "material": null,
+   "maker": "Vishay Semiconductors",
+   "product": "VEMD1060X01 silicon PIN photodiode",
+   "part_number": "VEMD1060X01",
+   "url": "https://www.vishay.com/en/product/84295/",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public product page; unofficial simplified model",
+   "confirmed": [
+    "package 2 x 1.25 x 0.85 mm"
+   ],
+   "estimated": [
+    "sensitivity at 650 nm (not read from the data sheet)"
+   ],
+   "evidence": [
+    "M04-5"
+   ],
+   "box_m": [
+    [
+     0.77855,
+     0.124,
+     0.11238
+    ],
+    [
+     0.7794,
+     0.126,
+     0.11363
+    ]
+   ]
+  },
+  {
+   "id": "P31",
+   "name": "LED block bracket",
+   "source": "make",
+   "function": "Plate that fastens the LED block to the orbiting platform.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "18 x 24 x 2 mm, two M3 screws into the platform (outer, reachable) and two into the block from below; stops 1 mm from the collar.",
+   "method": "laser-cut aluminium sheet",
+   "reference": null,
+   "component": "C04",
+   "simplified": null,
+   "mass_g": 2.1,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.707,
+     0.113,
+     0.078
+    ],
+    [
+     0.725,
+     0.137,
+     0.08
+    ]
+   ]
+  },
+  {
+   "id": "P32",
+   "name": "Photodiode block bracket",
+   "source": "make",
+   "function": "Plate that fastens the Photodiode block to the orbiting platform.",
+   "label": null,
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "18 x 24 x 2 mm, two M3 screws into the platform (outer, reachable) and two into the block from below; stops 1 mm from the collar.",
+   "method": "laser-cut aluminium sheet",
+   "reference": null,
+   "component": "C05",
+   "simplified": null,
+   "mass_g": 2.1,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.775,
+     0.113,
+     0.078
+    ],
+    [
+     0.793,
+     0.137,
+     0.08
+    ]
+   ]
+  },
+  {
+   "id": "P33",
+   "name": "Photodiode amplifier",
+   "source": "make",
+   "function": "Transimpedance amplifier board in a box: turns the two photodiode currents into voltages, supplies 5 V to the LEDs.",
+   "label": "PD amplifier",
+   "requirements": [
+    "M04-R02"
+   ],
+   "reason": "40 x 30 x 15 mm box from the description at x 845 to 885, within 0.15 m of the blocks (about 0.1 m); two input glands on the -x face, an output gland on top; two mounting ears.",
+   "method": "printed enclosure with a board inside, two screws to the plate",
+   "reference": null,
+   "component": "C06",
+   "simplified": "board and lid are not drawn; the box is solid",
+   "mass_g": 9.4,
+   "material": "PETG",
+   "model": "designed",
+   "box_m": [
+    [
+     0.842,
+     0.107,
+     0.015
+    ],
+    [
+     0.885,
+     0.143,
+     0.034
+    ]
+   ]
+  },
+  {
+   "id": "P34",
+   "name": "Connector panel",
+   "source": "make",
+   "function": "Vertical panel at the +x edge that carries the three module connectors J1, J2, J3 (W08, W09, W10).",
+   "label": "Connector panel",
+   "requirements": [
+    "M04-R03",
+    "M04-R04"
+   ],
+   "reason": "2 mm aluminium sheet with a foot, 125 x 47 mm, cut-outs for the C14 inlet, the D-size USB feed-through and the M16 hole; connector faces end at x 900.",
+   "method": "bent aluminium sheet with milled cut-outs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 30.5,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.888,
+     0.07,
+     0.015
+    ],
+    [
+     0.898,
+     0.195,
+     0.062
+    ]
+   ]
+  },
+  {
+   "id": "P35",
+   "name": "J1 mains inlet C14",
+   "source": "buy",
+   "function": "Panel inlet J1 (W08) for the switched mains from M05.",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "Snap-in C14 appliance inlet for a 2 mm panel at y 94, z 29 to 54.",
+   "method": null,
+   "reference": "reference/library/components/connectors/connector_conn_c14_receptacle_rightangle_schurter_dd21_01xx.step (C14 inlet, looked at)",
+   "component": null,
+   "simplified": "no contacts or terminals behind the blades",
+   "mass_g": 25.0,
+   "material": null,
+   "maker": "Schurter",
+   "product": "6200 C14 snap-in inlet, 10 A",
+   "part_number": "6200.4310",
+   "url": "https://docs.rs-online.com/903f/0900766b8144234c.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page of the sister type 5200; unofficial simplified model",
+   "confirmed": [
+    "snap-in for panels 0.8 to 3 mm",
+    "C14 to IEC 60320, 10 A 250 V"
+   ],
+   "estimated": [
+    "flange 25 x 31 mm",
+    "body 19.4 x 27 x 22 mm",
+    "blade layout"
+   ],
+   "evidence": [
+    "M04-4"
+   ],
+   "box_m": [
+    [
+     0.868,
+     0.0815,
+     0.026
+    ],
+    [
+     0.892,
+     0.1065,
+     0.057
+    ]
+   ]
+  },
+  {
+   "id": "P36",
+   "name": "J2 USB feed-through",
+   "source": "buy",
+   "function": "Panel feed-through J2 (W09): USB-B for the cable of M05 outside, USB-A socket inside for the mixer cable.",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "Neutrik D-format USB feed-through at y 170, z 41.5.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "no contacts or insert",
+   "mass_g": 30.0,
+   "material": null,
+   "maker": "Neutrik AG",
+   "product": "NAUSB-W reversible USB 2.0 gender changer, nickel D housing",
+   "part_number": "NAUSB-W",
+   "url": "https://www.neutrik.com/en/product/nausb-w.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "USB 2.0 A-B feed-through",
+    "D-shape chassis housing",
+    "front mounting"
+   ],
+   "estimated": [
+    "flange 26 x 31 mm",
+    "body 22 mm x 30 mm",
+    "mounting holes at 25 mm spacing",
+    "socket openings"
+   ],
+   "evidence": [
+    "M04-2"
+   ],
+   "box_m": [
+    [
+     0.86,
+     0.157,
+     0.026
+    ],
+    [
+     0.892,
+     0.183,
+     0.057
+    ]
+   ]
+  },
+  {
+   "id": "P37",
+   "name": "J3 M12 socket",
+   "source": "buy",
+   "function": "Panel socket J3 (W10) for the 5 V and the two analog lines of the amplifier, with a 0.2 m pigtail inside.",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "M12 A-coded socket, M16x1.5 rear mounted, at y 132, z 41.5; head ends at x 900.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "no contacts; nut and flange drawn as plain discs",
+   "mass_g": 30.0,
+   "material": null,
+   "maker": "binder",
+   "product": "Series 763 M12 A-coded female panel connector, rear mounting, 0.2 m wires",
+   "part_number": "76 0632 1111 00005-0200",
+   "url": "https://docs.rs-online.com/ee2a/A700000015171869.pdf",
+   "checked": "2026-11-27",
+   "model": "generated",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "M16x1.5 thread, rear mounting",
+    "0.2 m single-wire pigtail",
+    "A-coded M12"
+   ],
+   "estimated": [
+    "part number of the 5-pole variant (the page read is the 12-pole one)",
+    "flange 20 mm, nut 19 mm, head length"
+   ],
+   "evidence": [
+    "M04-3"
+   ],
+   "box_m": [
+    [
+     0.885,
+     0.122,
+     0.0315
+    ],
+    [
+     0.9,
+     0.142,
+     0.0515
+    ]
+   ]
+  },
+  {
+   "id": "P38",
+   "name": "Cable post mains",
+   "source": "make",
+   "function": "Post with a saddle that carries the mains cable at connector height between the mixer and the panel.",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "12 x 12 mm post on the plate, saddle of 7.0 mm; keeps the span at about 21 mm each side.",
+   "method": "printed PETG",
+   "reference": "reference/library/components/parts_of_published_devices/biaxial_tensile_tester_canvas__cable_chain_support_bottom.step (cable support, looked at)",
+   "component": null,
+   "simplified": null,
+   "mass_g": 2.3,
+   "material": "PETG",
+   "model": "designed",
+   "box_m": [
+    [
+     0.84,
+     0.088,
+     0.015
+    ],
+    [
+     0.852,
+     0.1,
+     0.0415
+    ]
+   ]
+  },
+  {
+   "id": "P39",
+   "name": "Cable post USB",
+   "source": "make",
+   "function": "Post with a saddle that carries the USB cable at connector height between the mixer and the panel.",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "12 x 12 mm post on the plate, saddle of 4.5 mm; keeps the span at about 21 mm each side.",
+   "method": "printed PETG",
+   "reference": "reference/library/components/parts_of_published_devices/biaxial_tensile_tester_canvas__cable_chain_support_bottom.step (cable support, looked at)",
+   "component": null,
+   "simplified": null,
+   "mass_g": 2.4,
+   "material": "PETG",
+   "model": "designed",
+   "box_m": [
+    [
+     0.84,
+     0.164,
+     0.015
+    ],
+    [
+     0.852,
+     0.176,
+     0.0415
+    ]
+   ]
+  },
+  {
+   "id": "P40",
+   "name": "Wall cable clip",
+   "source": "make",
+   "function": "Glued U clip on the mixer +x wall that holds the two optics leads against it.",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "Clip 26 x 6 mm with two 2 mm tabs glued to the wall.",
+   "method": "printed PETG",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 0.3,
+   "material": "PETG",
+   "model": "designed",
+   "box_m": [
+    [
+     0.824,
+     0.104,
+     0.04
+    ],
+    [
+     0.829,
+     0.13,
+     0.046
+    ]
+   ]
+  },
+  {
+   "id": "P41",
+   "name": "Housing cable clip",
+   "source": "make",
+   "function": "Glued bridge on the mixer top that keeps the two fixed lead stretches on the housing.",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "Bridge 16 x 4 mm over both leads, tabs glued to the housing top.",
+   "method": "printed PETG",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 0.1,
+   "material": "PETG",
+   "model": "designed",
+   "box_m": [
+    [
+     0.817,
+     0.109,
+     0.07
+    ],
+    [
+     0.821,
+     0.125,
+     0.075
+    ]
+   ]
+  },
+  {
+   "id": "P42",
+   "name": "Mains cable",
+   "source": "make",
+   "function": "Mains cord from the panel inlet J1 to the mixer inlet (W08).",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "7 mm 3-core cord, 44 mm, rests in the post saddle; spans of about 21 mm each side.",
+   "method": "cut-to-length cable assembly",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 1.2,
+   "material": "PVC cable",
+   "model": "designed",
+   "box_m": [
+    [
+     0.824,
+     0.0905,
+     0.038
+    ],
+    [
+     0.868,
+     0.0975,
+     0.045
+    ]
+   ]
+  },
+  {
+   "id": "P43",
+   "name": "USB cable",
+   "source": "make",
+   "function": "USB cable from the feed-through J2 to the mixer USB-B socket (W09).",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "4.5 mm USB cable, 36 mm, rests in its post saddle.",
+   "method": "cut-to-length cable assembly",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "mass_g": 0.4,
+   "material": "PVC cable",
+   "model": "designed",
+   "box_m": [
+    [
+     0.824,
+     0.16775,
+     0.03925
+    ],
+    [
+     0.86,
+     0.17225,
+     0.04375
+    ]
+   ]
+  },
+  {
+   "id": "P44",
+   "name": "Amplifier output wires",
+   "source": "make",
+   "function": "Pigtail of the M12 socket J3 to the amplifier output gland: 5 V and two analog lines (W10).",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "4 mm bundle, drops onto the amplifier top (about 20 mm of it unsupported).",
+   "method": "cut-to-length cable assembly",
+   "reference": null,
+   "component": "C06",
+   "simplified": null,
+   "mass_g": 0.1,
+   "material": "PVC cable",
+   "model": "designed",
+   "box_m": [
+    [
+     0.876,
+     0.13,
+     0.034
+    ],
+    [
+     0.885,
+     0.134,
+     0.0435
+    ]
+   ]
+  },
+  {
+   "id": "P45",
+   "name": "LED lead moving stretch",
+   "source": "make",
+   "function": "5 V lead of the LED block over the orbiting platform, round the collar, to the platform edge.",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "3 mm cable resting on the platform at y 97 (1 mm outside the collar plus cable), ends 8 mm before the fixed stretch so the 2.25 mm orbit has a free loop.",
+   "method": "cut-to-length cable assembly",
+   "reference": null,
+   "component": "C04",
+   "simplified": null,
+   "mass_g": 0.4,
+   "material": "PVC cable",
+   "model": "designed",
+   "box_m": [
+    [
+     0.7175,
+     0.0955,
+     0.078
+    ],
+    [
+     0.789,
+     0.111,
+     0.084
+    ]
+   ]
+  },
+  {
+   "id": "P46",
+   "name": "LED lead fixed stretch",
+   "source": "make",
+   "function": "Fixed end of the LED lead: over the housing top, down the +x wall and along the plate to the amplifier.",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "3 mm cable held by the housing clip and the wall clip, resting on the plate at the foot.",
+   "method": "cut-to-length cable assembly",
+   "reference": null,
+   "component": "C04",
+   "simplified": null,
+   "mass_g": 0.5,
+   "material": "PVC cable",
+   "model": "designed",
+   "box_m": [
+    [
+     0.7958,
+     0.0955,
+     0.015
+    ],
+    [
+     0.8435,
+     0.1145,
+     0.0764
+    ]
+   ]
+  },
+  {
+   "id": "P47",
+   "name": "Photodiode lead moving stretch",
+   "source": "make",
+   "function": "Lead of the photodiode block (0.1 m class) over the platform to its edge.",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "3 mm cable from the back gland of the photodiode block, rests on the platform; ends 8 mm before the fixed stretch.",
+   "method": "cut-to-length cable assembly",
+   "reference": null,
+   "component": "C05",
+   "simplified": null,
+   "mass_g": 0.0,
+   "material": "PVC cable",
+   "model": "designed",
+   "box_m": [
+    [
+     0.791,
+     0.1275,
+     0.07844
+    ],
+    [
+     0.79906,
+     0.1305,
+     0.084
+    ]
+   ]
+  },
+  {
+   "id": "P48",
+   "name": "Photodiode lead fixed stretch",
+   "source": "make",
+   "function": "Fixed end of the photodiode lead to the amplifier input gland.",
+   "label": null,
+   "requirements": [
+    "M04-R03"
+   ],
+   "reason": "3 mm cable along the housing top, down the +x wall in the wall clip and along the plate.",
+   "method": "cut-to-length cable assembly",
+   "reference": null,
+   "component": "C05",
+   "simplified": null,
+   "mass_g": 0.5,
+   "material": "PVC cable",
+   "model": "designed",
+   "box_m": [
+    [
+     0.80494,
+     0.1195,
+     0.015
+    ],
+    [
+     0.8435,
+     0.1305,
+     0.07656
+    ]
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "id": "M04-E01",
+   "kind": "manual",
+   "title": "IKA MS 3 control data sheet (orbital 4.5 mm, 100-3000 rpm, 0.5 kg load, 148 x 63 x 205 mm, 2.9 kg, 20 W, USB remote control)",
+   "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+   "read": "full text",
+   "checked": "2026-11-27",
+   "note": "orbit 4.5 mm, speed 100-3000 rpm, max load 0.5 kg incl. attachment, W x H x D 148 x 63 x 205 mm, 2.9 kg, motor output 8 W, input 20 W, USB connection for remote control (MS 3 control), RS 232 interface"
+  },
+  {
+   "id": "M04-E02",
+   "kind": "catalogue",
+   "title": "Neutrik NAUSB-W reversible USB 2.0 gender changer, nickel D housing",
+   "url": "https://www.neutrik.com/en/product/nausb-w.pdf",
+   "read": "full text",
+   "checked": "2026-11-27",
+   "note": "USB 2.0 A-B feed-through in the standard D-shape chassis housing, front mounting, zinc die-cast shell; the flange and cut-out sizes are not in the text and are estimated from the D format"
+  },
+  {
+   "id": "M04-E03",
+   "kind": "catalogue",
+   "title": "binder series 763 M12 A-coded female panel mount connector, M16x1.5, rear mounting, 0.2 m wires",
+   "url": "https://docs.rs-online.com/ee2a/A700000015171869.pdf",
+   "read": "full text",
+   "checked": "2026-11-27",
+   "note": "M12 A-coded female panel connector with M16x1.5 thread, rear mounting, 0.2 m single-wire pigtail, IP68; the data sheet read is the 12-pole variant of the same housing, the pole count of the one drawn (5) is chosen here"
+  },
+  {
+   "id": "M04-E04",
+   "kind": "catalogue",
+   "title": "Schurter type 5200 data sheet (C14 inlet with filter; names type 6200 as the version without filter)",
+   "url": "https://docs.rs-online.com/903f/0900766b8144234c.pdf",
+   "read": "full text",
+   "checked": "2026-11-27",
+   "note": "snap-in mounting for panels 0.8 to 3 mm, C14 inlet to IEC 60320, 10 A 250 V; the plain 6200 inlet drawn here has estimated body sizes (data sheet of 6200 itself could not be fetched)"
+  },
+  {
+   "id": "M04-E05",
+   "kind": "catalogue",
+   "title": "Vishay VEMD1060X01 silicon PIN photodiode",
+   "url": "https://www.vishay.com/en/product/84295/",
+   "read": "page",
+   "checked": "2026-11-27",
+   "note": "surface-mount 0805, 2 x 1.25 x 0.85 mm"
+  },
+  {
+   "id": "M04-E06",
+   "kind": "page",
+   "title": "Kingbright KPT-1608SURCK 0603 hyper red LED (listing)",
+   "url": "https://octopart.com/part/kingbright/KPT-1608SURCK",
+   "read": "abstract",
+   "checked": "2026-11-27",
+   "note": "0603 package 1.6 x 0.8 x 0.75 mm, red 630 to 645 nm (not exactly 650 nm: the wavelength is open)"
+  },
+  {
+   "id": "M04-E07",
+   "kind": "page",
+   "title": "IKA MS 3 digital / MS 3 control retail data (Avantor): 148 x 205 x 63 mm, 2.9 kg, 20 W",
+   "url": "https://www.avantorsciences.com/fi/en/product/596468/vortex-mixers-ms-3",
+   "read": "abstract",
+   "checked": "2026-11-27",
+   "note": "outer size and weight as listed by the retailer; confirms the description's box"
+  }
+ ],
+ "routes": [
+  {
+   "id": "W01",
+   "kind": "power",
+   "from": {
+    "part": "P11",
+    "port": "mains inlet"
+   },
+   "to": {
+    "part": "P35",
+    "port": "J1 (to M05 switched mains outlet)"
+   },
+   "part": "P42",
+   "path_mm": [
+    [
+     824,
+     94,
+     41.5
+    ],
+    [
+     868,
+     94,
+     41.5
+    ]
+   ],
+   "diameter_mm": 7.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W08",
+   "path_m": [
+    [
+     0.824,
+     0.094,
+     0.0415
+    ],
+    [
+     0.868,
+     0.094,
+     0.0415
+    ]
+   ]
+  },
+  {
+   "id": "W02",
+   "kind": "signal",
+   "from": {
+    "part": "P12",
+    "port": "USB-B"
+   },
+   "to": {
+    "part": "P36",
+    "port": "J2 (to M05 USB host)"
+   },
+   "part": "P43",
+   "path_mm": [
+    [
+     824,
+     170,
+     41.5
+    ],
+    [
+     860,
+     170,
+     41.5
+    ]
+   ],
+   "diameter_mm": 4.5,
+   "moving": false,
+   "slack": null,
+   "connection": "W09",
+   "path_m": [
+    [
+     0.824,
+     0.17,
+     0.0415
+    ],
+    [
+     0.86,
+     0.17,
+     0.0415
+    ]
+   ]
+  },
+  {
+   "id": "W03",
+   "kind": "signal",
+   "from": {
+    "part": "P33",
+    "port": "output gland"
+   },
+   "to": {
+    "part": "P37",
+    "port": "J3 (to M05 PLC analog inputs)"
+   },
+   "part": "P44",
+   "path_mm": [
+    [
+     885,
+     132,
+     41.5
+    ],
+    [
+     878,
+     132,
+     41.5
+    ],
+    [
+     878,
+     132,
+     34
+    ]
+   ],
+   "diameter_mm": 4.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W10",
+   "path_m": [
+    [
+     0.885,
+     0.132,
+     0.0415
+    ],
+    [
+     0.878,
+     0.132,
+     0.0415
+    ],
+    [
+     0.878,
+     0.132,
+     0.034
+    ]
+   ]
+  },
+  {
+   "id": "W04",
+   "kind": "signal",
+   "from": {
+    "part": "P23",
+    "port": "LED lead gland"
+   },
+   "to": {
+    "part": "P33",
+    "port": "LED input gland"
+   },
+   "parts": [
+    "P45",
+    "P46"
+   ],
+   "path_mm": [
+    [
+     719,
+     111,
+     82.5
+    ],
+    [
+     719,
+     107,
+     82.5
+    ],
+    [
+     719,
+     103,
+     79.5
+    ],
+    [
+     719,
+     97,
+     79.5
+    ],
+    [
+     789,
+     97,
+     79.5
+    ],
+    [
+     797,
+     97,
+     75.5
+    ],
+    [
+     800,
+     97,
+     71.5
+    ],
+    [
+     809,
+     97,
+     71.5
+    ],
+    [
+     809,
+     113,
+     71.5
+    ],
+    [
+     825.5,
+     113,
+     71.5
+    ],
+    [
+     825.5,
+     113,
+     16.5
+    ],
+    [
+     838,
+     113,
+     16.5
+    ],
+    [
+     838,
+     113,
+     22
+    ],
+    [
+     842,
+     113,
+     22
+    ]
+   ],
+   "diameter_mm": 3.0,
+   "moving": true,
+   "slack": "free loop of about 8 mm between the end of the stretch on the orbiting platform and the housing clip; the 4.5 mm orbit changes the length by under 5 mm; the real lead is cut with at least 20 mm of extra length laid in that gap",
+   "connection": null,
+   "path_m": [
+    [
+     0.719,
+     0.111,
+     0.0825
+    ],
+    [
+     0.719,
+     0.107,
+     0.0825
+    ],
+    [
+     0.719,
+     0.103,
+     0.0795
+    ],
+    [
+     0.719,
+     0.097,
+     0.0795
+    ],
+    [
+     0.789,
+     0.097,
+     0.0795
+    ],
+    [
+     0.797,
+     0.097,
+     0.0755
+    ],
+    [
+     0.8,
+     0.097,
+     0.0715
+    ],
+    [
+     0.809,
+     0.097,
+     0.0715
+    ],
+    [
+     0.809,
+     0.113,
+     0.0715
+    ],
+    [
+     0.8255,
+     0.113,
+     0.0715
+    ],
+    [
+     0.8255,
+     0.113,
+     0.0165
+    ],
+    [
+     0.838,
+     0.113,
+     0.0165
+    ],
+    [
+     0.838,
+     0.113,
+     0.022
+    ],
+    [
+     0.842,
+     0.113,
+     0.022
+    ]
+   ]
+  },
+  {
+   "id": "W05",
+   "kind": "signal",
+   "from": {
+    "part": "P27",
+    "port": "lead gland"
+   },
+   "to": {
+    "part": "P33",
+    "port": "photodiode input gland"
+   },
+   "parts": [
+    "P47",
+    "P48"
+   ],
+   "path_mm": [
+    [
+     791,
+     129,
+     82.5
+    ],
+    [
+     795,
+     129,
+     82.5
+    ],
+    [
+     798,
+     129,
+     79.5
+    ],
+    [
+     806,
+     129,
+     75.5
+    ],
+    [
+     810,
+     129,
+     71.5
+    ],
+    [
+     810,
+     121,
+     71.5
+    ],
+    [
+     825.5,
+     121,
+     71.5
+    ],
+    [
+     825.5,
+     121,
+     16.5
+    ],
+    [
+     838,
+     121,
+     16.5
+    ],
+    [
+     838,
+     121,
+     22
+    ],
+    [
+     842,
+     121,
+     22
+    ]
+   ],
+   "diameter_mm": 3.0,
+   "moving": true,
+   "slack": "free loop of about 8 mm between the platform edge and the first stretch on the housing; the orbit is 2.25 mm in radius; the lead is cut with at least 20 mm extra laid in that gap",
+   "connection": null,
+   "path_m": [
+    [
+     0.791,
+     0.129,
+     0.0825
+    ],
+    [
+     0.795,
+     0.129,
+     0.0825
+    ],
+    [
+     0.798,
+     0.129,
+     0.0795
+    ],
+    [
+     0.806,
+     0.129,
+     0.0755
+    ],
+    [
+     0.81,
+     0.129,
+     0.0715
+    ],
+    [
+     0.81,
+     0.121,
+     0.0715
+    ],
+    [
+     0.8255,
+     0.121,
+     0.0715
+    ],
+    [
+     0.8255,
+     0.121,
+     0.0165
+    ],
+    [
+     0.838,
+     0.121,
+     0.0165
+    ],
+    [
+     0.838,
+     0.121,
+     0.022
+    ],
+    [
+     0.842,
+     0.121,
+     0.022
+    ]
+   ]
+  }
+ ],
+ "explain": {
+  "summary": "A bought vortex mixer drives a platform in a 4.5 mm orbit. A made collar on the platform holds the capped vial by three spring pads, and two red LED / photodiode blocks on the same platform measure the transmission across the vial at 6 and 30 mm above its base at rest, so that the ratio of the two readings says whether the powder is dissolved.",
+  "steps": [
+   {
+    "n": 1,
+    "text": "The arm of M01 sets the capped vial into the collar from above: 2 mm room each side, 38 mm mouth; nothing of the module moves, and the pads stand in their open pose (2 mm clear of the vial) as drawn.",
+    "parts": [
+     "P13",
+     "P14",
+     "P17",
+     "P20"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 2,
+    "text": "The three spring pads close to the contact position, 2 mm in, which is the vial surface, and press on its body with a force of 12.3 N each (force drive, compliant contact of 3.5 N/mm); they do not go deeper, so they cannot penetrate the glass.",
+    "parts": [
+     "P14",
+     "P17",
+     "P20",
+     "P15",
+     "P18",
+     "P21"
+    ],
+    "motion": "spring pad 1 closing",
+    "to": 0.002,
+    "seconds": null,
+    "operation": "O51",
+    "to_cad": 2.0
+   },
+   {
+    "n": 3,
+    "text": "The mixer runs 60 s at 1500 rpm: platform, collar, blocks and vial go round the 4.5 mm orbit.",
+    "parts": [
+     "P08",
+     "P13",
+     "P14",
+     "P17",
+     "P20",
+     "P15",
+     "P18",
+     "P21",
+     "P16",
+     "P19",
+     "P22",
+     "P23",
+     "P24",
+     "P25",
+     "P26",
+     "P27",
+     "P28",
+     "P29",
+     "P30",
+     "P31",
+     "P32",
+     "P45",
+     "P47"
+    ],
+    "motion": "vortex orbit",
+    "to": null,
+    "seconds": 60.0,
+    "operation": "O51"
+   },
+   {
+    "n": 4,
+    "text": "The mixer stops; the module waits 5 s at rest before it reads.",
+    "parts": [
+     "P08"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 5.0,
+    "operation": "O52"
+   },
+   {
+    "n": 5,
+    "text": "The LEDs light and the two photodiodes read the transmission across the vial at 6 and 30 mm above its base for 3 s; the control forms lower/upper (>= 0.97 dissolved, else the next round).",
+    "parts": [
+     "P23",
+     "P25",
+     "P26",
+     "P27",
+     "P29",
+     "P30",
+     "P33"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 3.0,
+    "operation": "O52"
+   },
+   {
+    "n": 6,
+    "text": "Before the arm takes the vial, the three pads retract fully to their open pose, 2 mm clear of the vial, and stay there until the next vial is pressed in.",
+    "parts": [
+     "P14",
+     "P17",
+     "P20"
+    ],
+    "motion": "spring pad 1 closing",
+    "to": 0.0,
+    "seconds": null,
+    "operation": "O52",
+    "to_cad": 0.0
+   },
+   {
+    "n": 7,
+    "text": "The arm of M01 lifts the vial straight up and sets it back in its rack pocket; nothing of the module moves.",
+    "parts": [
+     "P13"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   }
+  ],
+  "motions": [
+   {
+    "name": "vortex orbit",
+    "type": "orbit",
+    "parts": [
+     "P08",
+     "P13",
+     "P14",
+     "P17",
+     "P20",
+     "P15",
+     "P18",
+     "P21",
+     "P16",
+     "P19",
+     "P22",
+     "P23",
+     "P24",
+     "P25",
+     "P26",
+     "P27",
+     "P28",
+     "P29",
+     "P30",
+     "P31",
+     "P32",
+     "P45",
+     "P47"
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "radius_mm": 2.25,
+    "frequency_hz": 25.0,
+    "drive": {
+     "torque_nm": 0.05,
+     "speed": 9000.0,
+     "basis": "estimate",
+     "evidence": [
+      "M04-1"
+     ]
+    },
+    "basis": "source",
+    "evidence": [
+     "M04-1"
+    ],
+    "note": "Platform with collar, pads and the two optics blocks goes round a 4.5 mm circle without turning at 1500 rpm (25 Hz); the mixer takes 100 to 3000 rpm. Torque is the 8 W motor output at 1500 rpm (0.05 N*m), an estimate from the data sheet.",
+    "cad": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "point_mm": [
+      750.0,
+      125.0,
+      78
+     ],
+     "range": null,
+     "unit": null
+    },
+    "point_m": [
+     0.75,
+     0.125,
+     0.078
+    ],
+    "range": null,
+    "unit": "m"
+   },
+   {
+    "name": "spring pad 1 closing",
+    "type": "prismatic",
+    "parts": [
+     "P14",
+     "P15"
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "range": [
+     0.0,
+     0.0055
+    ],
+    "unit": "m",
+    "drive": {
+     "force_n": 12.3,
+     "speed": 100.0,
+     "basis": "estimate",
+     "evidence": []
+    },
+    "basis": "estimate",
+    "evidence": [],
+    "note": "Passive spring plunger, pushed radially in by its spring; drawn pose is pushed back 2 mm from the vial (room for the placing allowance); 2 mm in it touches the vial; the closed target is the contact position, 2 mm in; there the pad is held with a force drive of 12.3 N (spring 3.5 N/mm, compliant contact), so it presses on the vial without going into it; 5.5 mm is only the free end stop without a vial, never a target. The arm pushing the vial in or out moves it back; written as a step of O51 and O52 because the seat must be free before and after the hand-over.",
+    "cad": {
+     "axis": [
+      0,
+      -1,
+      0
+     ],
+     "point_mm": null,
+     "range": [
+      0.0,
+      5.5
+     ],
+     "unit": "mm"
+    },
+    "point_m": null
+   },
+   {
+    "name": "spring pad 2 closing",
+    "type": "prismatic",
+    "parts": [
+     "P17",
+     "P18"
+    ],
+    "axis": [
+     0.866,
+     0.5,
+     0.0
+    ],
+    "range": [
+     0.0,
+     0.0055
+    ],
+    "unit": "m",
+    "drive": {
+     "force_n": 12.3,
+     "speed": 100.0,
+     "basis": "estimate",
+     "evidence": []
+    },
+    "basis": "estimate",
+    "evidence": [],
+    "note": "Passive spring plunger, pushed radially in by its spring; drawn pose is pushed back 2 mm from the vial (room for the placing allowance); 2 mm in it touches the vial; the closed target is the contact position, 2 mm in; there the pad is held with a force drive of 12.3 N (spring 3.5 N/mm, compliant contact), so it presses on the vial without going into it; 5.5 mm is only the free end stop without a vial, never a target. The arm pushing the vial in or out moves it back; written as a step of O51 and O52 because the seat must be free before and after the hand-over.",
+    "with": "spring pad 1 closing",
+    "cad": {
+     "axis": [
+      0.866,
+      0.5,
+      0
+     ],
+     "point_mm": null,
+     "range": [
+      0.0,
+      5.5
+     ],
+     "unit": "mm"
+    },
+    "point_m": null
+   },
+   {
+    "name": "spring pad 3 closing",
+    "type": "prismatic",
+    "parts": [
+     "P20",
+     "P21"
+    ],
+    "axis": [
+     -0.866,
+     0.5,
+     0.0
+    ],
+    "range": [
+     0.0,
+     0.0055
+    ],
+    "unit": "m",
+    "drive": {
+     "force_n": 12.3,
+     "speed": 100.0,
+     "basis": "estimate",
+     "evidence": []
+    },
+    "basis": "estimate",
+    "evidence": [],
+    "note": "Passive spring plunger, pushed radially in by its spring; drawn pose is pushed back 2 mm from the vial (room for the placing allowance); 2 mm in it touches the vial; the closed target is the contact position, 2 mm in; there the pad is held with a force drive of 12.3 N (spring 3.5 N/mm, compliant contact), so it presses on the vial without going into it; 5.5 mm is only the free end stop without a vial, never a target. The arm pushing the vial in or out moves it back; written as a step of O51 and O52 because the seat must be free before and after the hand-over.",
+    "with": "spring pad 1 closing",
+    "cad": {
+     "axis": [
+      -0.866,
+      0.5,
+      0
+     ],
+     "point_mm": null,
+     "range": [
+      0.0,
+      5.5
+     ],
+     "unit": "mm"
+    },
+    "point_m": null
+   }
+  ]
+ },
+ "openings": [
+  {
+   "id": "H01",
+   "what": "the capped vial goes down into the collar pocket (pocket 34 mm, mouth 38 mm)",
+   "part": "P13",
+   "from_mm": [
+    750.0,
+    125.0,
+    150
+   ],
+   "to_mm": [
+    750.0,
+    125.0,
+    83
+   ],
+   "diameter_mm": 32.0,
+   "closed_by": [],
+   "from_m": [
+    0.75,
+    0.125,
+    0.15
+   ],
+   "to_m": [
+    0.75,
+    0.125,
+    0.083
+   ],
+   "diameter_m": 0.032
+  },
+  {
+   "id": "H02",
+   "what": "the lower beam passes through the window slot of the collar and the vial (6 mm above its base)",
+   "part": "P13",
+   "from_mm": [
+    725,
+    125.0,
+    89
+   ],
+   "to_mm": [
+    775,
+    125.0,
+    89
+   ],
+   "diameter_mm": 3.0,
+   "closed_by": [],
+   "from_m": [
+    0.725,
+    0.125,
+    0.089
+   ],
+   "to_m": [
+    0.775,
+    0.125,
+    0.089
+   ],
+   "diameter_m": 0.003
+  },
+  {
+   "id": "H03",
+   "what": "the upper beam passes over the collar rim and through the vial (30 mm above its base)",
+   "part": "P13",
+   "from_mm": [
+    725,
+    125.0,
+    113
+   ],
+   "to_mm": [
+    775,
+    125.0,
+    113
+   ],
+   "diameter_mm": 1.2,
+   "closed_by": [],
+   "from_m": [
+    0.725,
+    0.125,
+    0.113
+   ],
+   "to_m": [
+    0.775,
+    0.125,
+    0.113
+   ],
+   "diameter_m": 0.0012
+  }
+ ],
+ "fits": [
+  {
+   "seat": "S22",
+   "parts": [
+    "P13",
+    "P08",
+    "P14",
+    "P17",
+    "P20"
+   ],
+   "closes": [
+    "spring pad 1 closing",
+    "spring pad 2 closing",
+    "spring pad 3 closing"
+   ],
+   "room_mm": 2.0,
+   "lead_in_mm": 2.0,
+   "how": "The vial goes into the 34 mm pocket through a 38 mm chamfered mouth and rests on the 5 mm collar floor at z 83 (3 mm room each side, pads drawn pushed back with 2 mm room); the three spring pads then centre it and press it at 12.3 N each; its position then depends on the pads and the collar, not on where the arm put it."
+  }
+ ],
+ "margins": [
+  {
+   "requirement": "M04-R01",
+   "what": "lateral inertial force of the 60 g vial with liquid and cap in the 4.5 mm orbit at 1500 rpm (m r w^2) against what the three pads hold without losing contact (3 x grip 12.3 N; 1.5 x k x delta with delta = 2 N/k = 36.8 N)",
+   "needs": 3.33,
+   "has": 36.8,
+   "unit": "N",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P14"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "height of the collar top against the fingertip z of the gripper",
+   "needs": 115.0,
+   "has": 108.0,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P13"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "room of the pocket beside the vial on each side against the placing allowance",
+   "needs": 2.0,
+   "has": 3.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [],
+   "part": "P13"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "mouth diameter of the lead-in against the 34 mm of the description",
+   "needs": 34.0,
+   "has": 38.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [],
+   "part": "P13"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "vial base seat height (collar floor top) against 83 mm",
+   "needs": 83.0,
+   "has": 83.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [],
+   "part": "P13"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "pad travel from the pushed-back pose to the free end stop against the 2 mm to the vial plus 3.5 mm spring travel to grip",
+   "needs": 5.5,
+   "has": 5.5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P14"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "grip force of each pad on the vial body (12.3 N) against the inertial force 0.06 kg x 55.5 m/s2 that one pad direction must carry",
+   "needs": 3.33,
+   "has": 12.3,
+   "unit": "N",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P15"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "tilting moment of the vial in the orbit (3.3 N at 15 mm above the pad line) against the holding moment of the tall pad faces (12.3 N x 8 mm)",
+   "needs": 0.05,
+   "has": 0.098,
+   "unit": "N*m",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P14"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "speed of the mixer against the set 1500 rpm (maximum 3000 rpm)",
+   "needs": 1500.0,
+   "has": 3000.0,
+   "unit": "rpm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M04-1"
+   ],
+   "part": "P03"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "orbit of the mixer against the 4.5 mm of the way of working",
+   "needs": 4.5,
+   "has": 4.5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M04-1"
+   ],
+   "part": "P08"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "load on the platform (collar, pads, blocks, brackets, leads, vial 60 g) against the permitted 0.5 kg",
+   "needs": 500.0,
+   "has": 159.7,
+   "unit": "g",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M04-1"
+   ],
+   "part": "P08"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "clearance between the end of the drive boss and the aperture floor of the housing (no contact between base and orbit platform)",
+   "needs": 1.0,
+   "has": 2.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P08"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "radial room of the drive boss in the housing aperture beyond the orbit radius",
+   "needs": 2.25,
+   "has": 8.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P03"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "height of the lower beam above the vial base",
+   "needs": 6.0,
+   "has": 6.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [],
+   "part": "P25"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "height of the upper beam above the vial base",
+   "needs": 30.0,
+   "has": 30.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [],
+   "part": "P26"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "top of the optics blocks against the 114 mm limit",
+   "needs": 114.0,
+   "has": 113.5,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P23"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "top of the optics blocks against the free finger room (item top 148 - 29 = 119 mm)",
+   "needs": 119.0,
+   "has": 113.5,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P27"
+  },
+  {
+   "requirement": "M04-R02",
+   "what": "distance of the amplifier from the blocks (needs less than 0.15 m)",
+   "needs": 150.0,
+   "has": 110.0,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P33"
+  },
+  {
+   "requirement": "M04-R03",
+   "what": "distance of the seat top from the arm base axis (system record C54)",
+   "needs": 250.0,
+   "has": 250.0,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P13"
+  },
+  {
+   "requirement": "M04-R03",
+   "what": "free loop between the orbiting and the fixed lead stretch against twice the orbit radius",
+   "needs": 4.5,
+   "has": 8.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P45"
+  },
+  {
+   "requirement": "M04-R04",
+   "what": "width of the module (x) against 300 mm",
+   "needs": 300.0,
+   "has": 300.0,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P01"
+  },
+  {
+   "requirement": "M04-R04",
+   "what": "depth of the module (y) against 220 mm",
+   "needs": 220.0,
+   "has": 220.0,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P01"
+  },
+  {
+   "requirement": "M04-R04",
+   "what": "height of the module against 250 mm",
+   "needs": 250.0,
+   "has": 113.6,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P27"
+  },
+  {
+   "requirement": "M04-N1",
+   "what": "height of the spill lip",
+   "needs": 3.0,
+   "has": 3.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [],
+   "part": "P02"
+  }
+ ],
+ "cautions": [
+  {
+   "id": "K01",
+   "part": "P11",
+   "kind": "electrical",
+   "condition": "mains cord from J1 to the mixer inlet (230 V)",
+   "problem": "The panel inlet and the cord carry mains; the C14 inlet is drawn with estimated sizes and the earth bonding of the aluminium panel and plate is not drawn.",
+   "action": "Have the mains wiring and earthing checked by a qualified person before use; fix the real cut-out of the chosen inlet.",
+   "basis": "W08, 20 W mixer, mains",
+   "status": "unreviewed",
+   "position_m": [
+    0.819,
+    0.094,
+    0.0415
+   ]
+  },
+  {
+   "id": "K02",
+   "part": "P03",
+   "kind": "wiring",
+   "condition": "remote start, stop and speed",
+   "problem": "The description lists the mixer as MS 3 digital class; the data sheet of that model has RS 232 and no USB, the MS 3 control has USB (drawn). The place of the sockets on the +x face is an estimate.",
+   "action": "Confirm the model, its remote interface and the real socket places with the supplier.",
+   "basis": "open note of C02, E01",
+   "status": "unreviewed",
+   "position_m": [
+    0.75,
+    0.125,
+    0.044
+   ]
+  },
+  {
+   "id": "K03",
+   "part": "P03",
+   "kind": "safety",
+   "condition": "mixer motor against open-vial positions",
+   "problem": "Note M04-N2 asks for 0.3 m between the motor and the open-vial positions; the motor is at x 750, the edge of M02 is at x 480 (0.27 m); the real open positions of M02 are not known here.",
+   "action": "Check the distance to the open positions of M02 and M03 in the system layout.",
+   "basis": "M04-N2, neighbours",
+   "status": "unreviewed",
+   "position_m": [
+    0.75,
+    0.125,
+    0.044
+   ]
+  },
+  {
+   "id": "K04",
+   "part": "P14",
+   "kind": "access",
+   "condition": "vial holds against the orbit",
+   "problem": "Pad force (12.3 N each at 3.5 N/mm, 16 mm tall faces) is calculated; friction on the glass and the filled mass of the vial (60 g taken) are estimates and the 1500 rpm is open (U10).",
+   "action": "Test with the real filled vial at the set speed; a spring of higher rate fits the same bore.",
+   "basis": "M04-R01, U10",
+   "status": "needs_check",
+   "resolution": "The closed target of the pads is now the contact position (2 mm) with a force drive of 12.3 N on tall flat faces, so they press on the vial without penetrating it, and they retract to the open pose before the arm takes it; the real device must still show by a test with the filled vial at the set speed that the vial neither shifts nor tilts in 60 s of orbit and that the friction on the glass is as assumed.",
+   "position_m": [
+    0.75,
+    0.144,
+    0.098
+   ]
+  },
+  {
+   "id": "K05",
+   "part": "P45",
+   "kind": "wiring",
+   "condition": "flex loops of the optics leads",
+   "problem": "The leads are drawn as straight stretches with an 8 mm gap; the real leads need extra length laid as a loop that follows the 2.25 mm orbit for millions of cycles.",
+   "action": "Use fine-stranded silicone leads, lay the loop, and check that it does not rub on the platform edge.",
+   "basis": "M04-R03",
+   "status": "unreviewed",
+   "position_m": [
+    0.75325,
+    0.10325,
+    0.081
+   ]
+  },
+  {
+   "id": "K06",
+   "part": "P25",
+   "kind": "electrical",
+   "condition": "optical reading",
+   "problem": "The LED chosen is hyper red 630 to 645 nm, not exactly 650 nm; the two-beam threshold 0.97 is an estimate (U10).",
+   "action": "Calibrate with the clear ethanol vial and a vial with undissolved powder.",
+   "basis": "E06 of the description, U10",
+   "status": "unreviewed",
+   "position_m": [
+    0.72098,
+    0.125,
+    0.089
+   ]
+  }
+ ],
+ "requests": [
+  {
+   "id": "Q01",
+   "of": "M05",
+   "connection": "W09",
+   "what": "A USB host port (or an RS-232 to USB converter) and a USB A-to-B cable of up to 3 m ending in a type A plug at the module edge J2, laid through the 70 mm gap between M04 and M03.",
+   "why": "The mixer is started, stopped and set by remote control from the cabinet; J2 on the panel takes a type B-side cable of the cabinet.",
+   "part": "P36",
+   "caution": "K02"
+  },
+  {
+   "id": "Q02",
+   "of": "M05",
+   "connection": "W08",
+   "what": "A switched mains line with a C13 plug for J1 and a cable with an M12 5-pole plug for J3 (5 V and two analog lines to the PLC), both through the 70 mm gap between M04 and M03 and long enough to reach the +x edge.",
+   "why": "The panel connectors J1 (C14 inlet) and J3 (M12 socket) are the module's ends of W08 and W10.",
+   "part": "P35",
+   "caution": "K01"
+  }
+ ],
+ "safety": [
+  {
+   "note": "M04-N1",
+   "parts": [
+    "P13",
+    "P14",
+    "P17",
+    "P20",
+    "P02"
+   ],
+   "caution": "K04",
+   "how": "The closed vial is held by three spring pads in the collar pocket; a vial that still comes loose falls on the plate, whose 3 mm lip on three sides (and the connector panel on the fourth) holds a spill back."
+  },
+  {
+   "note": "M04-N2",
+   "parts": [
+    "P03"
+   ],
+   "caution": "K03",
+   "how": "The motor stays inside the housing at the back wall, 120 mm from the edge of M02 and 70 mm from M03; whether this is 0.3 m from every open-vial position is left to the person (K03)."
+  }
+ ],
+ "ways": [
+  {
+   "id": "F07-A",
+   "parts": [
+    "P03",
+    "P08",
+    "P13",
+    "P14",
+    "P17",
+    "P20",
+    "P15",
+    "P18",
+    "P21"
+   ],
+   "how": "The vortex mixer moves the platform in a 4.5 mm orbit at 1500 rpm; the collar on it holds the capped vial with three spring pads against that motion."
+  },
+  {
+   "id": "F08-A",
+   "parts": [
+    "P23",
+    "P25",
+    "P26",
+    "P27",
+    "P29",
+    "P30",
+    "P24",
+    "P28",
+    "P33",
+    "P31",
+    "P32"
+   ],
+   "how": "Two LED / photodiode pairs on the platform look across the vial through the collar window and over its rim at 6 and 30 mm above the base, read at rest by the amplifier."
+  }
+ ],
+ "access": {
+  "assembly": "Plate first with the lip, then the mixer on its feet, the amplifier, the connector panel (two screws from the top into the tapped plate) and the posts. The collar is screwed to the platform with three M4 screws from inside the pocket (hex key down the pocket, before the pads), the pad plungers and springs go into the bores from the pocket side and the plugs close them from the outside; the blocks are screwed to their brackets from below on the bench, the brackets to the platform from above (M3 hex key). Leads are laid last: moving stretches on the platform, then the housing clip, the wall clip and the plate.",
+  "maintenance": [
+   {
+    "what": "replace a pad spring or plunger",
+    "part": "P16",
+    "how": "From the outside of the collar: unscrew the plug, take out spring and plunger; no other part must be removed."
+   },
+   {
+    "what": "clean or replace an LED or photodiode board",
+    "part": "P24",
+    "how": "Pull the board straight up out of the cavity, which is open at the top; the block stays on its bracket."
+   },
+   {
+    "what": "clean the collar pocket after a leak",
+    "part": "P13",
+    "how": "Wipe from above; the pad bores are closed by the plugs."
+   },
+   {
+    "what": "swap the mixer",
+    "part": "P03",
+    "how": "Unplug the two cords at the mixer face, lift the platform parts with the three collar screws; the mixer stands on its feet and is not fixed."
+   }
+  ],
+  "not_looked_at": [
+   "whether the screws and tools reach every fastener (no fasteners are drawn)",
+   "the heat of the mixer motor in the housing",
+   "vibration of the plate at 1500 rpm and the walking of the mixer on its feet",
+   "the stiffness of the printed blocks at 25 Hz",
+   "the real cable bend life at the orbit loops"
+  ]
+ },
+ "unresolved": [],
+ "parts_not_in_cad": []
+}

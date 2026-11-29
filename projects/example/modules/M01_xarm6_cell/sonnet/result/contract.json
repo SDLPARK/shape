@@ -1,0 +1,336 @@
+{
+ "schema": "rigid_contract.v2",
+ "step_sha256": "2c628a69aea605fd602a4915ede80c72d7046c347c0630b54c50553e183ae9af",
+ "up_axis": {
+  "axis": "+Z",
+  "status": "inferred",
+  "evidence": [
+   {
+    "kind": "document",
+    "ref": "work/cad_revisions.json up_axis",
+    "text": "up_axis +Z: the CAD is drawn on the bench with the base plate top at z = 20 mm, the vials stand upright along +Z",
+    "basis": "estimate"
+   },
+   {
+    "kind": "document",
+    "ref": "M01-R01",
+    "text": "The base plate top face at z = 0.02 m; the rack pockets open upward (vial base at z = 0.01 m)",
+    "basis": "source"
+   }
+  ]
+ },
+ "default_body": "base",
+ "bodies": [
+  {
+   "name": "base",
+   "select": [],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "explain.motions",
+     "text": "The explanation of the module lists no motion: 'the module itself has no moving part'; the arm and gripper are not drawn. Plates, rack plates, screws, duct, panel, glands and cables are fixed to the bench.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "description: What moves",
+     "text": "What moves: none",
+     "basis": "source"
+    }
+   ]
+  }
+ ],
+ "excluded": [],
+ "joints": [],
+ "functional_spaces": [
+  {
+   "name": "powder_vial_seat_1",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S21.1: powder vial (28 mm, 61 mm high, cap to z 75 mm) stands in the pocket and is put in and taken out from above (M01-R05)",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.675,
+     0.62,
+     0.04275
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.015,
+    "length_m": 0.0645
+   }
+  },
+  {
+   "name": "powder_vial_seat_2",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S21.2: powder vial (28 mm, 61 mm high, cap to z 75 mm) stands in the pocket and is put in and taken out from above (M01-R05)",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.75,
+     0.62,
+     0.04275
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.015,
+    "length_m": 0.0645
+   }
+  },
+  {
+   "name": "powder_vial_seat_3",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S21.3: powder vial (28 mm, 61 mm high, cap to z 75 mm) stands in the pocket and is put in and taken out from above (M01-R05)",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.825,
+     0.62,
+     0.04275
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.015,
+    "length_m": 0.0645
+   }
+  },
+  {
+   "name": "storage_vial_seat_1",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S20.1: sample vial (28 mm, 61 mm high, cap to z 75 mm) stands in the pocket and is put in and taken out from above (M01-R04)",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.6375,
+     0.72,
+     0.04275
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.015,
+    "length_m": 0.0645
+   }
+  },
+  {
+   "name": "storage_vial_seat_2",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S20.2: sample vial (28 mm, 61 mm high, cap to z 75 mm) stands in the pocket and is put in and taken out from above (M01-R04)",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.7125,
+     0.72,
+     0.04275
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.015,
+    "length_m": 0.0645
+   }
+  },
+  {
+   "name": "storage_vial_seat_3",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S20.3: sample vial (28 mm, 61 mm high, cap to z 75 mm) stands in the pocket and is put in and taken out from above (M01-R04)",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.7875,
+     0.72,
+     0.04275
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.015,
+    "length_m": 0.0645
+   }
+  },
+  {
+   "name": "storage_vial_seat_4",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S20.4: sample vial (28 mm, 61 mm high, cap to z 75 mm) stands in the pocket and is put in and taken out from above (M01-R04)",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.8625,
+     0.72,
+     0.04275
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.015,
+    "length_m": 0.0645
+   }
+  }
+ ],
+ "collision": {
+  "default": "convex_decomposition",
+  "omit_select": [],
+  "omit_below_extent_m": null,
+  "max_hull_vertices": 64
+ },
+ "defaults": {
+  "density_kg_m3": null
+ },
+ "visual": {
+  "linear_deflection_m": 0.0002,
+  "relative_deflection": 0.002,
+  "angular_deflection_rad": 0.35
+ },
+ "budget": {
+  "max_collision_elements": null
+ },
+ "draft_notes": {
+  "leaf_occurrences": 20,
+  "structure": "assembly",
+  "top_level": [
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:1",
+    "name": "Base plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:2",
+    "name": "Base plate screw 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:3",
+    "name": "Base plate screw 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:4",
+    "name": "Base plate screw 3",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:5",
+    "name": "Base plate screw 4",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:6",
+    "name": "Powder rack plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:7",
+    "name": "Powder rack screw 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:8",
+    "name": "Powder rack screw 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:9",
+    "name": "Storage rack plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:10",
+    "name": "Storage rack screw 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:11",
+    "name": "Storage rack screw 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:12",
+    "name": "Cable plinth",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:13",
+    "name": "Plinth screw 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:14",
+    "name": "Plinth screw 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:15",
+    "name": "Cable duct",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:16",
+    "name": "Cable exit panel",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:17",
+    "name": "Cable gland W11 (SKINTOP M16)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:18",
+    "name": "Cable gland W12 (SKINTOP M12)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:19",
+    "name": "Robot cable W11",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:20",
+    "name": "E-stop cable W12",
+    "leaves": 1
+   }
+  ],
+  "units": [
+   "millimetre"
+  ]
+ },
+ "interview": [
+  {
+   "question_id": "up_axis",
+   "answer": "+Z",
+   "kept": true,
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints",
+   "question": "Does any part of this model move, open, slide or come out? Which parts, and how?",
+   "answer": "No. Nothing moves or comes out: every part stays fixed.",
+   "text": "the proposal, left as it was without a look"
+  }
+ ]
+}

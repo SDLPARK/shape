@@ -1,0 +1,2157 @@
+{
+ "schema": "rigid_contract.v2",
+ "step_sha256": "527f64b74f7f00b760767da8817fb02e3c023427d320395fd38db61964aa8a41",
+ "up_axis": {
+  "axis": "+Z",
+  "status": "confirmed",
+  "evidence": [
+   {
+    "kind": "geometry",
+    "ref": "M02_capping_station_revised.step",
+    "text": "the base plate lies at z 0 to 18 mm and every part stands on it; the device was drawn with +Z up (cad_revisions up_axis +Z)"
+   },
+   {
+    "kind": "document",
+    "ref": "M02-R01",
+    "text": "the vial bottom stands at z = 0.025 m on the nest, the arm sets items from above",
+    "basis": "estimate"
+   },
+   {
+    "kind": "interview",
+    "ref": "up_axis",
+    "text": "the proposal, looked at and left: +Z"
+   }
+  ]
+ },
+ "default_body": "base",
+ "bodies": [
+  {
+   "name": "swing_column",
+   "select": [
+    {
+     "name": "Swing output shaft"
+    },
+    {
+     "name": "Swing hub"
+    },
+    {
+     "name": "Swing tube"
+    },
+    {
+     "name": "Column top cap"
+    },
+    {
+     "name": "Lift slide (stepper and lead screw)"
+    },
+    {
+     "name": "Lift limit switch"
+    },
+    {
+     "name": "Lift cable chain"
+    },
+    {
+     "name": "Chain fixed-end bracket"
+    },
+    {
+     "name": "Chuck servo cable: tube stretch"
+    },
+    {
+     "name": "Torque sensor cable: tube stretch"
+    },
+    {
+     "name": "Jaw air hose: tube stretch"
+    },
+    {
+     "name": "Solvent PTFE line: tube stretch"
+    },
+    {
+     "name": "Lift stepper cable: tube stretch"
+    },
+    {
+     "name": "Lift switch cable: tube stretch"
+    },
+    {
+     "name": "Lift motor connector"
+    }
+   ],
+   "status": "confirmed",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "swing",
+     "text": "parts of the motion in explain.motions move together: the tube, hub, lift slide and chain turn together on the swing bearing; the lines of the tube stretch ride with them",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[swing_column].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[swing_column].mass_kg",
+     "text": "the proposal, looked at and left: 2.314"
+    }
+   ],
+   "mass_kg": 2.314
+  },
+  {
+   "name": "lift_head",
+   "select": [
+    {
+     "name": "Lift carriage with arm mount"
+    },
+    {
+     "name": "Swing arm"
+    },
+    {
+     "name": "Nozzle holder"
+    },
+    {
+     "name": "Solvent nozzle (stainless)"
+    },
+    {
+     "name": "Nozzle PTFE fitting"
+    },
+    {
+     "name": "Chuck frame"
+    },
+    {
+     "name": "Union bracket"
+    },
+    {
+     "name": "Sensor bracket"
+    },
+    {
+     "name": "Rotary union"
+    },
+    {
+     "name": "Torque sensor (FUTEK TRS605)"
+    },
+    {
+     "name": "Chuck servo gearhead (maxon GP 42 C 15:1)"
+    },
+    {
+     "name": "Chuck servo motor (maxon EC-i 40)"
+    },
+    {
+     "name": "Servo connector"
+    },
+    {
+     "name": "Torque sensor connector"
+    },
+    {
+     "name": "Union air fitting"
+    },
+    {
+     "name": "Chuck servo cable: arm stretch"
+    },
+    {
+     "name": "Torque sensor cable: arm stretch"
+    },
+    {
+     "name": "Jaw air hose: arm stretch"
+    },
+    {
+     "name": "Solvent PTFE line: arm stretch"
+    }
+   ],
+   "status": "confirmed",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "lift",
+     "text": "parts of the motion in explain.motions move together: carriage, arm, nozzle, chuck frame, sensor, servo and the arm stretch of the lines move up and down together on the slide",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[lift_head].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[lift_head].mass_kg",
+     "text": "the proposal, looked at and left: 1.975"
+    }
+   ],
+   "mass_kg": 1.975
+  },
+  {
+   "name": "chuck_spin",
+   "select": [
+    {
+     "name": "Cap gripper body (SMC MHS3-32D)"
+    },
+    {
+     "name": "Chuck drive shaft"
+    }
+   ],
+   "status": "confirmed",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck spin",
+     "text": "parts of the motion in explain.motions move together: gripper body and drive shaft turn about the chuck axis",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[chuck_spin].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[chuck_spin].mass_kg",
+     "text": "the proposal, looked at and left: 0.2934"
+    }
+   ],
+   "mass_kg": 0.2934
+  },
+  {
+   "name": "finger_1",
+   "select": [
+    {
+     "name": "Cap jaw finger 1"
+    }
+   ],
+   "status": "confirmed",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws",
+     "text": "parts of the motion in explain.motions move together: finger 1 of the 3-finger gripper moves radially",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_1].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_1].mass_kg",
+     "text": "the proposal, looked at and left: 0.002916"
+    }
+   ],
+   "mass_kg": 0.002916
+  },
+  {
+   "name": "finger_2",
+   "select": [
+    {
+     "name": "Cap jaw finger 2"
+    }
+   ],
+   "status": "confirmed",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 2)",
+     "text": "parts of the motion in explain.motions move together: finger 2 of the gripper moves radially with finger 1",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_2].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_2].mass_kg",
+     "text": "the proposal, looked at and left: 0.002916"
+    }
+   ],
+   "mass_kg": 0.002916
+  },
+  {
+   "name": "finger_3",
+   "select": [
+    {
+     "name": "Cap jaw finger 3"
+    }
+   ],
+   "status": "confirmed",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 3)",
+     "text": "parts of the motion in explain.motions move together: finger 3 of the gripper moves radially with finger 1",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_3].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_3].mass_kg",
+     "text": "the proposal, looked at and left: 0.002916"
+    }
+   ],
+   "mass_kg": 0.002916
+  },
+  {
+   "name": "clamp_jaw",
+   "select": [
+    {
+     "name": "Clamp piston rod"
+    },
+    {
+     "name": "Moving jaw block"
+    },
+    {
+     "name": "Moving jaw silicone pad"
+    }
+   ],
+   "status": "confirmed",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "parts of the motion in explain.motions move together: rod, jaw block and pad slide together toward the V-jaw",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[clamp_jaw].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[clamp_jaw].mass_kg",
+     "text": "the proposal, looked at and left: 0.0544"
+    }
+   ],
+   "mass_kg": 0.0544
+  },
+  {
+   "name": "tilter_carriage",
+   "select": [
+    {
+     "name": "Guide block MGN9H (west)"
+    },
+    {
+     "name": "Guide block MGN9H (east)"
+    },
+    {
+     "name": "Tilter carriage plate"
+    },
+    {
+     "name": "Lead-screw nut block"
+    },
+    {
+     "name": "Tilt servo (Dynamixel XL430-W250)"
+    },
+    {
+     "name": "Servo connector (tilt)"
+    },
+    {
+     "name": "Shaft bearing post"
+    }
+   ],
+   "status": "confirmed",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tilter slide",
+     "text": "parts of the motion in explain.motions move together: carriage plate, nut, tilt servo, bearing post and guide blocks slide together",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[tilter_carriage].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[tilter_carriage].mass_kg",
+     "text": "the proposal, looked at and left: 0.3243"
+    }
+   ],
+   "mass_kg": 0.3243
+  },
+  {
+   "name": "boat_cradle",
+   "select": [
+    {
+     "name": "Tilt shaft"
+    },
+    {
+     "name": "Boat cradle"
+    }
+   ],
+   "status": "confirmed",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tilter tilt",
+     "text": "parts of the motion in explain.motions move together: tilt shaft and cradle tip together about the shaft",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[boat_cradle].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[boat_cradle].mass_kg",
+     "text": "the proposal, looked at and left: 0.0736"
+    }
+   ],
+   "mass_kg": 0.0736
+  },
+  {
+   "name": "syringe_plunger",
+   "select": [
+    {
+     "name": "Syringe plunger with drive arm"
+    }
+   ],
+   "status": "confirmed",
+   "detachable": false,
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "syringe plunger",
+     "text": "parts of the motion in explain.motions move together: plunger with its drive arm moves in the syringe",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[syringe_plunger].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[syringe_plunger].mass_kg",
+     "text": "the proposal, looked at and left: 0.01666"
+    }
+   ],
+   "mass_kg": 0.01666
+  },
+  {
+   "name": "base",
+   "select": [],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "interview",
+     "ref": "default_body",
+     "text": "the proposal, looked at and left: yes"
+    }
+   ]
+  }
+ ],
+ "excluded": [],
+ "joints": [
+  {
+   "name": "swing",
+   "type": "revolute",
+   "parent": "base",
+   "child": "swing_column",
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 3.403392,
+    "effort": 1.0,
+    "velocity": 0.523599,
+    "acceleration": 21.51
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "swing",
+     "text": "explain.motions: revolute about [0, 0, 1], range [0.0, 3.403392] rad; positive = counter-clockwise seen from above; drawn at the park position (180 deg of the description). +180 = chuck over the nest, +195 = nozzle over the nest, +120/+80/+40 = cap seats 1/2/3. Swings only at the upper level.",
+     "basis": "estimate",
+     "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36"
+    },
+    {
+     "kind": "document",
+     "ref": "swing",
+     "text": "drive: 1.0 N*m, 0.523599 rad/s",
+     "basis": "estimate",
+     "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36"
+    },
+    {
+     "kind": "document",
+     "ref": "swing",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].limits",
+     "text": "the proposal, looked at and left: [0, 3.403392]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].effort_velocity",
+     "text": "the proposal, looked at and left: [1, 0.523599]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].acceleration",
+     "text": "the proposal, looked at and left: 21.51"
+    }
+   ],
+   "origin_m": [
+    0.22,
+    0.38,
+    0.0
+   ]
+  },
+  {
+   "name": "lift",
+   "type": "prismatic",
+   "parent": "swing_column",
+   "child": "lift_head",
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "limits": {
+    "lower": -0.106,
+    "upper": 0.0,
+    "effort": 100.0,
+    "velocity": 0.015,
+    "acceleration": 43.91
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "lift",
+     "text": "explain.motions: prismatic about [0, 0, 1], range [-0.106, 0.0] m; downward from the swing level; -106 puts the jaw bottom at z 29 (cap seats), -58 at z 77 (cap on the vial in the nest), -44 at z 91 (nozzle 19 mm over the mouth). The slide has 120 mm of stroke.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "lift",
+     "text": "drive: 100 N, 0.015 m/s",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "lift",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].limits",
+     "text": "the proposal, looked at and left: [-0.106, 0]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].effort_velocity",
+     "text": "the proposal, looked at and left: [100, 0.015]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].acceleration",
+     "text": "the proposal, looked at and left: 43.91"
+    }
+   ]
+  },
+  {
+   "name": "chuck_spin",
+   "type": "continuous",
+   "parent": "lift_head",
+   "child": "chuck_spin",
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "limits": {
+    "lower": null,
+    "upper": null,
+    "effort": 3.0,
+    "velocity": 6.283185,
+    "acceleration": 35880.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck spin",
+     "text": "explain.motions: continuous about [0, 0, 1], range None rad; gripper, jaws and shaft turn about the chuck axis, up to 60 rpm, torque limit 0.5-1.5 N*m",
+     "basis": "estimate",
+     "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck spin",
+     "text": "drive: 3.0 N*m, 6.283185 rad/s",
+     "basis": "estimate",
+     "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck spin",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_spin].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_spin].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_spin].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_spin].effort_velocity",
+     "text": "the proposal, looked at and left: [3, 6.283185]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_spin].acceleration",
+     "text": "the proposal, looked at and left: 35880"
+    }
+   ],
+   "origin_m": [
+    0.07,
+    0.38,
+    0.0
+   ]
+  },
+  {
+   "name": "chuck_jaws",
+   "type": "prismatic",
+   "parent": "chuck_spin",
+   "child": "finger_1",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.00325,
+    "effort": 74.0,
+    "velocity": 0.02,
+    "acceleration": 25380.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws",
+     "text": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.00325] m; finger 1, radial: drawn closed on the cap, 3.25 mm outward opens the jaws to 35.5 mm; the other two fingers move with it",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck jaws",
+     "text": "drive: 74 N, 0.02 m/s",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck jaws",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].limits",
+     "text": "the proposal, looked at and left: [0, 0.00325]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].effort_velocity",
+     "text": "the proposal, looked at and left: [74, 0.02]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].acceleration",
+     "text": "the proposal, looked at and left: 25380"
+    }
+   ]
+  },
+  {
+   "name": "chuck_jaws_finger_2",
+   "type": "prismatic",
+   "parent": "chuck_spin",
+   "child": "finger_2",
+   "axis": [
+    -0.8660254037844386,
+    -0.5,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.00325,
+    "effort": 74.0,
+    "velocity": 0.02,
+    "acceleration": 25380.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 2)",
+     "text": "explain.motions: prismatic about [-0.8660254037844386, -0.5, 0], range [0.0, 0.00325] m; second finger, radial at 210 degrees",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 2)",
+     "text": "moves with chuck jaws (documents.json: with)",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws_finger_2].status",
+     "text": "the proposal, looked at and left: yes"
+    }
+   ],
+   "mimic": {
+    "joint": "chuck_jaws",
+    "multiplier": 1.0,
+    "offset": 0.0
+   }
+  },
+  {
+   "name": "chuck_jaws_finger_3",
+   "type": "prismatic",
+   "parent": "chuck_spin",
+   "child": "finger_3",
+   "axis": [
+    0.8660254037844386,
+    -0.5,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.00325,
+    "effort": 74.0,
+    "velocity": 0.02,
+    "acceleration": 25380.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 3)",
+     "text": "explain.motions: prismatic about [0.8660254037844386, -0.5, 0], range [0.0, 0.00325] m; third finger, radial at 330 degrees",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 3)",
+     "text": "moves with chuck jaws (documents.json: with)",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws_finger_3].status",
+     "text": "the proposal, looked at and left: yes"
+    }
+   ],
+   "mimic": {
+    "joint": "chuck_jaws",
+    "multiplier": 1.0,
+    "offset": 0.0
+   }
+  },
+  {
+   "name": "vial_clamp",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "clamp_jaw",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.0203,
+    "effort": 157.0,
+    "velocity": 0.1,
+    "acceleration": 2886.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.0203] m; drawn open (pad face 15 mm from the vial); 15 mm touches the centred vial, 20.3 mm pushes it 5.3 mm along the slot onto the V; the cylinder has 25 mm",
+     "basis": "estimate",
+     "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "drive: 157 N, 0.1 m/s",
+     "basis": "estimate",
+     "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].limits",
+     "text": "the proposal, looked at and left: [0, 0.0203]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].effort_velocity",
+     "text": "the proposal, looked at and left: [157, 0.1]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].acceleration",
+     "text": "the proposal, looked at and left: 2886"
+    }
+   ]
+  },
+  {
+   "name": "tilter_slide",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "tilter_carriage",
+   "axis": [
+    0,
+    -1,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.0955,
+    "effort": 222.0,
+    "velocity": 0.02,
+    "acceleration": 557.9
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tilter slide",
+     "text": "explain.motions: prismatic about [0, -1, 0], range [0.0, 0.0955] m; toward the nest (north); 95.5 mm puts the spout of the tipped boat over the mouth (the description says 100 mm, an estimate)",
+     "basis": "estimate",
+     "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step"
+    },
+    {
+     "kind": "document",
+     "ref": "tilter slide",
+     "text": "drive: 222 N, 0.02 m/s",
+     "basis": "source",
+     "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step"
+    },
+    {
+     "kind": "document",
+     "ref": "tilter slide",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].limits",
+     "text": "the proposal, looked at and left: [0, 0.0955]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].effort_velocity",
+     "text": "the proposal, looked at and left: [222, 0.02]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].acceleration",
+     "text": "the proposal, looked at and left: 557.9"
+    }
+   ]
+  },
+  {
+   "name": "tilter_tilt",
+   "type": "revolute",
+   "parent": "tilter_carriage",
+   "child": "boat_cradle",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 2.094395,
+    "effort": 1.0,
+    "velocity": 3.490659,
+    "acceleration": 43980.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tilter tilt",
+     "text": "explain.motions: revolute about [1, 0, 0], range [0.0, 2.094395] rad; about the x axis at y 490, z 97.5 (under the north end of the boat); positive raises the south end so that the spout points down",
+     "basis": "estimate",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/"
+    },
+    {
+     "kind": "document",
+     "ref": "tilter tilt",
+     "text": "drive: 1.0 N*m, 3.490659 rad/s",
+     "basis": "source",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/"
+    },
+    {
+     "kind": "document",
+     "ref": "tilter tilt",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].limits",
+     "text": "the proposal, looked at and left: [0, 2.094395]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].effort_velocity",
+     "text": "the proposal, looked at and left: [1, 3.490659]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].acceleration",
+     "text": "the proposal, looked at and left: 43980"
+    }
+   ],
+   "origin_m": [
+    0.37,
+    0.49,
+    0.0975
+   ]
+  },
+  {
+   "name": "syringe_plunger",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "syringe_plunger",
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "limits": {
+    "lower": -0.06,
+    "upper": 0.0,
+    "effort": 20.0,
+    "velocity": 0.0042,
+    "acceleration": 1200.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "syringe plunger",
+     "text": "explain.motions: prismatic about [0, 0, 1], range [-0.06, 0.0] m; drawn full (10 mL); -60 mm empties the syringe (14.6 mm bore x 60 mm = 10.04 mL) at 0.7 mL/s = 4.2 mm/s",
+     "basis": "estimate",
+     "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling"
+    },
+    {
+     "kind": "document",
+     "ref": "syringe plunger",
+     "text": "drive: 20 N, 0.0042 m/s",
+     "basis": "estimate",
+     "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling"
+    },
+    {
+     "kind": "document",
+     "ref": "syringe plunger",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].limits",
+     "text": "the proposal, looked at and left: [-0.06, 0]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].effort_velocity",
+     "text": "the proposal, looked at and left: [20, 0.0042]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].acceleration",
+     "text": "the proposal, looked at and left: 1200"
+    }
+   ]
+  }
+ ],
+ "functional_spaces": [
+  {
+   "name": "vial_nest_room",
+   "body": "base",
+   "kind": "void",
+   "basis": "seats S01/S07: the vial with its cap (65 mm) and the room above it through which the arm sets and takes it (tools/seats.json)",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.37,
+     0.38,
+     0.14
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.0145,
+    "length_m": 0.23
+   }
+  },
+  {
+   "name": "cap_seat_1_room",
+   "body": "base",
+   "kind": "void",
+   "basis": "seat S03: the 29 mm cap and the room above it for the chuck",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.295,
+     0.25,
+     0.033
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.0145,
+    "length_m": 0.023999999999999997
+   }
+  },
+  {
+   "name": "cap_seat_2_room",
+   "body": "base",
+   "kind": "void",
+   "basis": "seat S04: the 29 mm cap and the room above it for the chuck",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.194,
+     0.232,
+     0.033
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.0145,
+    "length_m": 0.023999999999999997
+   }
+  },
+  {
+   "name": "cap_seat_3_room",
+   "body": "base",
+   "kind": "void",
+   "basis": "seat S05: the 29 mm cap and the room above it for the chuck",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.105,
+     0.284,
+     0.033
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.0145,
+    "length_m": 0.023999999999999997
+   }
+  },
+  {
+   "name": "park_cap_room",
+   "body": "chuck_spin",
+   "kind": "void",
+   "basis": "seat S02: the cap held by the chuck at the park position; the gripper body stays above it",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     0.07,
+     0.38,
+     0.14200000000000002
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.0135,
+    "length_m": 0.013999999999999985
+   }
+  },
+  {
+   "name": "boat_cradle_room",
+   "body": "boat_cradle",
+   "kind": "void",
+   "basis": "seat S06: the 50 x 40 x 10 mm boat in the cradle pocket",
+   "shape": {
+    "shape": "box",
+    "min_m": [
+     0.345,
+     0.48,
+     0.115
+    ],
+    "max_m": [
+     0.395,
+     0.52,
+     0.125
+    ]
+   }
+  }
+ ],
+ "collision": {
+  "default": "convex_decomposition",
+  "omit_select": [],
+  "omit_below_extent_m": null,
+  "max_hull_vertices": 64
+ },
+ "defaults": {
+  "density_kg_m3": null
+ },
+ "visual": {
+  "linear_deflection_m": 0.0002,
+  "relative_deflection": 0.002,
+  "angular_deflection_rad": 0.35
+ },
+ "budget": {
+  "max_collision_elements": null
+ },
+ "draft_notes": {
+  "leaf_occurrences": 145,
+  "structure": "assembly",
+  "top_level": [
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:1",
+    "name": "Base plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:2",
+    "name": "Vial nest cup",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:3",
+    "name": "Cap seat 1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:4",
+    "name": "Cap seat 2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:5",
+    "name": "Cap seat 3",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:6",
+    "name": "Catch tray",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:7",
+    "name": "Vial clamp cylinder SMC CQ2B20-25D",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:8",
+    "name": "Clamp cylinder foot block",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:9",
+    "name": "Clamp piston rod",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:10",
+    "name": "Moving jaw block",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:11",
+    "name": "Moving jaw silicone pad",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:12",
+    "name": "Fixed V-jaw block",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:13",
+    "name": "V-jaw silicone liner",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:14",
+    "name": "V-jaw post",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:15",
+    "name": "Clamp port fitting A",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:16",
+    "name": "Clamp port fitting B",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:17",
+    "name": "Back connector rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:18",
+    "name": "Front connector rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:19",
+    "name": "East air rail",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:20",
+    "name": "Back rail connector: swing power",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:21",
+    "name": "Back rail connector: torque signal",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:22",
+    "name": "Back rail connector: lift power",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:23",
+    "name": "Back rail connector: jaw air",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:24",
+    "name": "Back rail connector: chuck servo power",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:25",
+    "name": "Back rail connector: lift switch",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:26",
+    "name": "Front rail connector: tilter switch",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:27",
+    "name": "Front rail connector: tilt servo",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:28",
+    "name": "Front rail connector: tilter stepper",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:29",
+    "name": "Front rail connector: pump RS-485",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:30",
+    "name": "Front rail connector: pump 24 V",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:31",
+    "name": "East rail fitting: clamp air A",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:32",
+    "name": "East rail fitting: clamp air B",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:33",
+    "name": "Column base housing",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:34",
+    "name": "Column cover flange",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:35",
+    "name": "Swing drive motor (Oriental Motor AZM46)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:36",
+    "name": "Swing drive gearhead (PS 10:1)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:37",
+    "name": "Swing output shaft",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:38",
+    "name": "Swing slewing bearing",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:39",
+    "name": "Swing hub",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:40",
+    "name": "Swing tube",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:41",
+    "name": "Column top cap",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:42",
+    "name": "Lift slide (stepper and lead screw)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:43",
+    "name": "Lift carriage with arm mount",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:44",
+    "name": "Lift limit switch",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:45",
+    "name": "Lift cable chain",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:46",
+    "name": "Chain fixed-end bracket",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:47",
+    "name": "Swing arm",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:48",
+    "name": "Nozzle holder",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:49",
+    "name": "Solvent nozzle (stainless)",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:50",
+    "name": "Nozzle PTFE fitting",
+    "leaves": 1
+   }
+  ],
+  "units": [
+   "millimetre"
+  ]
+ },
+ "motions": {
+  "steps": [
+   {
+    "joint": "vial_clamp",
+    "to": 0.015,
+    "start_s": 0.0,
+    "speed": 0.0075,
+    "operation": "O02"
+   },
+   {
+    "joint": "swing",
+    "to": 3.141593,
+    "after": 0,
+    "speed": 0.314159,
+    "operation": "O03"
+   },
+   {
+    "joint": "lift",
+    "to": -0.058,
+    "after": 1,
+    "speed": 0.0145,
+    "operation": "O03"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.0,
+    "after": 2,
+    "operation": "O03"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 3,
+    "wait_s": 8.0,
+    "speed": 0.0145,
+    "operation": "O03"
+   },
+   {
+    "joint": "swing",
+    "to": 2.094395,
+    "after": 4,
+    "speed": 0.10472,
+    "operation": "O03"
+   },
+   {
+    "joint": "lift",
+    "to": -0.106,
+    "after": 5,
+    "operation": "O03"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.00325,
+    "after": 6,
+    "speed": 0.001083,
+    "operation": "O03"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 7,
+    "operation": "O03"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.0,
+    "after": 8,
+    "speed": 0.0075,
+    "operation": "O04"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.015,
+    "after": 9,
+    "speed": 0.0075,
+    "operation": "O07"
+   },
+   {
+    "joint": "swing",
+    "to": 3.141593,
+    "after": 10,
+    "speed": 0.10472,
+    "operation": "O08"
+   },
+   {
+    "joint": "lift",
+    "to": -0.058,
+    "after": 11,
+    "speed": 0.0145,
+    "operation": "O08"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.0,
+    "after": 12,
+    "speed": 0.001083,
+    "operation": "O08"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 13,
+    "wait_s": 8.0,
+    "speed": 0.0145,
+    "operation": "O08"
+   },
+   {
+    "joint": "swing",
+    "to": 1.396263,
+    "after": 14,
+    "speed": 0.174533,
+    "operation": "O08"
+   },
+   {
+    "joint": "lift",
+    "to": -0.106,
+    "after": 15,
+    "operation": "O08"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.00325,
+    "after": 16,
+    "speed": 0.001083,
+    "operation": "O08"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 17,
+    "operation": "O08"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.0,
+    "after": 18,
+    "speed": 0.0075,
+    "operation": "O09"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.015,
+    "after": 19,
+    "speed": 0.0075,
+    "operation": "O12"
+   },
+   {
+    "joint": "swing",
+    "to": 3.141593,
+    "after": 20,
+    "speed": 0.174533,
+    "operation": "O13"
+   },
+   {
+    "joint": "lift",
+    "to": -0.058,
+    "after": 21,
+    "speed": 0.0145,
+    "operation": "O13"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.0,
+    "after": 22,
+    "speed": 0.001083,
+    "operation": "O13"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 23,
+    "wait_s": 8.0,
+    "speed": 0.0145,
+    "operation": "O13"
+   },
+   {
+    "joint": "swing",
+    "to": 0.698132,
+    "after": 24,
+    "speed": 0.244346,
+    "operation": "O13"
+   },
+   {
+    "joint": "lift",
+    "to": -0.106,
+    "after": 25,
+    "operation": "O13"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.00325,
+    "after": 26,
+    "speed": 0.001083,
+    "operation": "O13"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 27,
+    "operation": "O13"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.0,
+    "after": 28,
+    "speed": 0.0075,
+    "operation": "O14"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.015,
+    "after": 29,
+    "speed": 0.0075,
+    "operation": "O17"
+   },
+   {
+    "joint": "swing",
+    "to": 3.141593,
+    "after": 30,
+    "speed": 0.305433,
+    "operation": "O18"
+   },
+   {
+    "joint": "lift",
+    "to": -0.058,
+    "after": 31,
+    "speed": 0.0116,
+    "operation": "O18"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.0,
+    "after": 32,
+    "speed": 0.001083,
+    "operation": "O18"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 33,
+    "wait_s": 10.0,
+    "speed": 0.009667,
+    "operation": "O18"
+   },
+   {
+    "joint": "swing",
+    "to": 0.0,
+    "after": 34,
+    "speed": 0.241661,
+    "operation": "O18"
+   },
+   {
+    "joint": "swing",
+    "to": 3.403392,
+    "after": 35,
+    "speed": 0.425424,
+    "operation": "O19"
+   },
+   {
+    "joint": "lift",
+    "to": -0.044,
+    "after": 36,
+    "speed": 0.011,
+    "operation": "O19"
+   },
+   {
+    "joint": "syringe_plunger",
+    "to": -0.06,
+    "after": 37,
+    "speed": 0.004196,
+    "operation": "O19"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 38,
+    "speed": 0.011,
+    "operation": "O19"
+   },
+   {
+    "joint": "swing",
+    "to": 0.0,
+    "after": 39,
+    "speed": 0.425424,
+    "operation": "O19"
+   },
+   {
+    "joint": "syringe_plunger",
+    "to": 0.0,
+    "after": 40,
+    "operation": "O19"
+   },
+   {
+    "joint": "tilter_slide",
+    "to": 0.0955,
+    "after": 41,
+    "speed": 0.015917,
+    "operation": "O38"
+   },
+   {
+    "joint": "tilter_tilt",
+    "to": 2.094395,
+    "after": 42,
+    "speed": 0.232711,
+    "operation": "O38"
+   },
+   {
+    "joint": "tilter_tilt",
+    "to": 0.0,
+    "after": 43,
+    "speed": 0.232711,
+    "operation": "O38"
+   },
+   {
+    "joint": "tilter_slide",
+    "to": 0.0,
+    "after": 44,
+    "speed": 0.015917,
+    "operation": "O38"
+   },
+   {
+    "joint": "swing",
+    "to": 3.141593,
+    "after": 45,
+    "speed": 0.349066,
+    "operation": "O48"
+   },
+   {
+    "joint": "lift",
+    "to": -0.058,
+    "after": 46,
+    "speed": 0.009667,
+    "operation": "O48"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.00325,
+    "after": 47,
+    "wait_s": 15.0,
+    "speed": 0.00065,
+    "operation": "O48"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 48,
+    "speed": 0.009667,
+    "operation": "O48"
+   },
+   {
+    "joint": "swing",
+    "to": 0.0,
+    "after": 49,
+    "speed": 0.349066,
+    "operation": "O48"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.0,
+    "after": 50,
+    "speed": 0.0075,
+    "operation": "O49"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.015,
+    "after": 51,
+    "speed": 0.0075,
+    "operation": "O55"
+   },
+   {
+    "joint": "swing",
+    "to": 2.094395,
+    "after": 52,
+    "speed": 0.261799,
+    "operation": "O56"
+   },
+   {
+    "joint": "lift",
+    "to": -0.106,
+    "after": 53,
+    "operation": "O56"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.0,
+    "after": 54,
+    "speed": 0.001083,
+    "operation": "O56"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 55,
+    "operation": "O56"
+   },
+   {
+    "joint": "swing",
+    "to": 3.141593,
+    "after": 56,
+    "speed": 0.10472,
+    "operation": "O56"
+   },
+   {
+    "joint": "lift",
+    "to": -0.058,
+    "after": 57,
+    "speed": 0.0145,
+    "operation": "O56"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.00325,
+    "after": 58,
+    "wait_s": 8.0,
+    "speed": 0.001083,
+    "operation": "O56"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 59,
+    "operation": "O56"
+   },
+   {
+    "joint": "swing",
+    "to": 0.0,
+    "after": 60,
+    "operation": "O56"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.0,
+    "after": 61,
+    "speed": 0.0075,
+    "operation": "O57"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.015,
+    "after": 62,
+    "speed": 0.0075,
+    "operation": "O60"
+   },
+   {
+    "joint": "swing",
+    "to": 1.396263,
+    "after": 63,
+    "speed": 0.174533,
+    "operation": "O61"
+   },
+   {
+    "joint": "lift",
+    "to": -0.106,
+    "after": 64,
+    "operation": "O61"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.0,
+    "after": 65,
+    "speed": 0.001083,
+    "operation": "O61"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 66,
+    "operation": "O61"
+   },
+   {
+    "joint": "swing",
+    "to": 3.141593,
+    "after": 67,
+    "speed": 0.174533,
+    "operation": "O61"
+   },
+   {
+    "joint": "lift",
+    "to": -0.058,
+    "after": 68,
+    "speed": 0.0145,
+    "operation": "O61"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.00325,
+    "after": 69,
+    "wait_s": 8.0,
+    "speed": 0.001083,
+    "operation": "O61"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 70,
+    "operation": "O61"
+   },
+   {
+    "joint": "swing",
+    "to": 0.0,
+    "after": 71,
+    "operation": "O61"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.0,
+    "after": 72,
+    "speed": 0.0075,
+    "operation": "O62"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.015,
+    "after": 73,
+    "speed": 0.0075,
+    "operation": "O65"
+   },
+   {
+    "joint": "swing",
+    "to": 0.698132,
+    "after": 74,
+    "speed": 0.087266,
+    "operation": "O66"
+   },
+   {
+    "joint": "lift",
+    "to": -0.106,
+    "after": 75,
+    "operation": "O66"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.0,
+    "after": 76,
+    "speed": 0.001083,
+    "operation": "O66"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 77,
+    "operation": "O66"
+   },
+   {
+    "joint": "swing",
+    "to": 3.141593,
+    "after": 78,
+    "speed": 0.244346,
+    "operation": "O66"
+   },
+   {
+    "joint": "lift",
+    "to": -0.058,
+    "after": 79,
+    "speed": 0.0145,
+    "operation": "O66"
+   },
+   {
+    "joint": "chuck_jaws",
+    "to": 0.00325,
+    "after": 80,
+    "wait_s": 8.0,
+    "speed": 0.001083,
+    "operation": "O66"
+   },
+   {
+    "joint": "lift",
+    "to": 0.0,
+    "after": 81,
+    "operation": "O66"
+   },
+   {
+    "joint": "swing",
+    "to": 0.0,
+    "after": 82,
+    "operation": "O66"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.0,
+    "after": 83,
+    "speed": 0.0075,
+    "operation": "O67"
+   }
+  ],
+  "status": "confirmed",
+  "evidence": [
+   {
+    "kind": "interview",
+    "ref": "motions",
+    "text": "the proposal, looked at and left: [{'joint': 'vial_clamp', 'to': 0.015, 'operation': 'O02', 'start_s': 0, 'speed': 0.0075}, {'joint': 'swing', 'to': 3.141593, 'operation': 'O03', 'after': 0, 'speed': 0.314159}, {'joint': 'lift', 'to': -0.058, 'operation': 'O03', 'after': 1, 'speed': 0.0145}, {'joint': 'chuck_jaws', 'to': 0, 'operation': 'O03', 'after': 2}, {'joint': 'lift', 'to': 0, 'operation': 'O03', 'after': 3, 'wait_s': 8, 'speed': 0.0145}, {'joint': 'swing', 'to': 2.094395, 'operation': 'O03', 'after': 4, 'speed': 0.10472}, {'joint': 'lift', 'to': -0.106, 'operation': 'O03', 'after': 5}, {'joint': 'chuck_jaws', 'to': 0.00325, 'operation': 'O03', 'after': 6, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O03', 'after': 7}, {'joint': 'vial_clamp', 'to': 0, 'operation': 'O04', 'after': 8, 'speed': 0.0075}, {'joint': 'vial_clamp', 'to': 0.015, 'operation': 'O07', 'after': 9, 'speed': 0.0075}, {'joint': 'swing', 'to': 3.141593, 'operation': 'O08', 'after': 10, 'speed': 0.10472}, {'joint': 'lift', 'to': -0.058, 'operation': 'O08', 'after': 11, 'speed': 0.0145}, {'joint': 'chuck_jaws', 'to': 0, 'operation': 'O08', 'after': 12, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O08', 'after': 13, 'wait_s': 8, 'speed': 0.0145}, {'joint': 'swing', 'to': 1.396263, 'operation': 'O08', 'after': 14, 'speed': 0.174533}, {'joint': 'lift', 'to': -0.106, 'operation': 'O08', 'after': 15}, {'joint': 'chuck_jaws', 'to': 0.00325, 'operation': 'O08', 'after': 16, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O08', 'after': 17}, {'joint': 'vial_clamp', 'to': 0, 'operation': 'O09', 'after': 18, 'speed': 0.0075}, {'joint': 'vial_clamp', 'to': 0.015, 'operation': 'O12', 'after': 19, 'speed': 0.0075}, {'joint': 'swing', 'to': 3.141593, 'operation': 'O13', 'after': 20, 'speed': 0.174533}, {'joint': 'lift', 'to': -0.058, 'operation': 'O13', 'after': 21, 'speed': 0.0145}, {'joint': 'chuck_jaws', 'to': 0, 'operation': 'O13', 'after': 22, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O13', 'after': 23, 'wait_s': 8, 'speed': 0.0145}, {'joint': 'swing', 'to': 0.698132, 'operation': 'O13', 'after': 24, 'speed': 0.244346}, {'joint': 'lift', 'to': -0.106, 'operation': 'O13', 'after': 25}, {'joint': 'chuck_jaws', 'to': 0.00325, 'operation': 'O13', 'after': 26, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O13', 'after': 27}, {'joint': 'vial_clamp', 'to': 0, 'operation': 'O14', 'after': 28, 'speed': 0.0075}, {'joint': 'vial_clamp', 'to': 0.015, 'operation': 'O17', 'after': 29, 'speed': 0.0075}, {'joint': 'swing', 'to': 3.141593, 'operation': 'O18', 'after': 30, 'speed': 0.305433}, {'joint': 'lift', 'to': -0.058, 'operation': 'O18', 'after': 31, 'speed': 0.0116}, {'joint': 'chuck_jaws', 'to': 0, 'operation': 'O18', 'after': 32, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O18', 'after': 33, 'wait_s': 10, 'speed': 0.009667}, {'joint': 'swing', 'to': 0, 'operation': 'O18', 'after': 34, 'speed': 0.241661}, {'joint': 'swing', 'to': 3.403392, 'operation': 'O19', 'after': 35, 'speed': 0.425424}, {'joint': 'lift', 'to': -0.044, 'operation': 'O19', 'after': 36, 'speed': 0.011}, {'joint': 'syringe_plunger', 'to': -0.06, 'operation': 'O19', 'after': 37, 'speed': 0.004196}, {'joint': 'lift', 'to': 0, 'operation': 'O19', 'after': 38, 'speed': 0.011}, {'joint': 'swing', 'to': 0, 'operation': 'O19', 'after': 39, 'speed': 0.425424}, {'joint': 'syringe_plunger', 'to': 0, 'operation': 'O19', 'after': 40}, {'joint': 'tilter_slide', 'to': 0.0955, 'operation': 'O38', 'after': 41, 'speed': 0.015917}, {'joint': 'tilter_tilt', 'to': 2.094395, 'operation': 'O38', 'after': 42, 'speed': 0.232711}, {'joint': 'tilter_tilt', 'to': 0, 'operation': 'O38', 'after': 43, 'speed': 0.232711}, {'joint': 'tilter_slide', 'to': 0, 'operation': 'O38', 'after': 44, 'speed': 0.015917}, {'joint': 'swing', 'to': 3.141593, 'operation': 'O48', 'after': 45, 'speed': 0.349066}, {'joint': 'lift', 'to': -0.058, 'operation': 'O48', 'after': 46, 'speed': 0.009667}, {'joint': 'chuck_jaws', 'to': 0.00325, 'operation': 'O48', 'after': 47, 'wait_s': 15, 'speed': 0.00065}, {'joint': 'lift', 'to': 0, 'operation': 'O48', 'after': 48, 'speed': 0.009667}, {'joint': 'swing', 'to': 0, 'operation': 'O48', 'after': 49, 'speed': 0.349066}, {'joint': 'vial_clamp', 'to': 0, 'operation': 'O49', 'after': 50, 'speed': 0.0075}, {'joint': 'vial_clamp', 'to': 0.015, 'operation': 'O55', 'after': 51, 'speed': 0.0075}, {'joint': 'swing', 'to': 2.094395, 'operation': 'O56', 'after': 52, 'speed': 0.261799}, {'joint': 'lift', 'to': -0.106, 'operation': 'O56', 'after': 53}, {'joint': 'chuck_jaws', 'to': 0, 'operation': 'O56', 'after': 54, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O56', 'after': 55}, {'joint': 'swing', 'to': 3.141593, 'operation': 'O56', 'after': 56, 'speed': 0.10472}, {'joint': 'lift', 'to': -0.058, 'operation': 'O56', 'after': 57, 'speed': 0.0145}, {'joint': 'chuck_jaws', 'to': 0.00325, 'operation': 'O56', 'after': 58, 'wait_s': 8, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O56', 'after': 59}, {'joint': 'swing', 'to': 0, 'operation': 'O56', 'after': 60}, {'joint': 'vial_clamp', 'to': 0, 'operation': 'O57', 'after': 61, 'speed': 0.0075}, {'joint': 'vial_clamp', 'to': 0.015, 'operation': 'O60', 'after': 62, 'speed': 0.0075}, {'joint': 'swing', 'to': 1.396263, 'operation': 'O61', 'after': 63, 'speed': 0.174533}, {'joint': 'lift', 'to': -0.106, 'operation': 'O61', 'after': 64}, {'joint': 'chuck_jaws', 'to': 0, 'operation': 'O61', 'after': 65, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O61', 'after': 66}, {'joint': 'swing', 'to': 3.141593, 'operation': 'O61', 'after': 67, 'speed': 0.174533}, {'joint': 'lift', 'to': -0.058, 'operation': 'O61', 'after': 68, 'speed': 0.0145}, {'joint': 'chuck_jaws', 'to': 0.00325, 'operation': 'O61', 'after': 69, 'wait_s': 8, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O61', 'after': 70}, {'joint': 'swing', 'to': 0, 'operation': 'O61', 'after': 71}, {'joint': 'vial_clamp', 'to': 0, 'operation': 'O62', 'after': 72, 'speed': 0.0075}, {'joint': 'vial_clamp', 'to': 0.015, 'operation': 'O65', 'after': 73, 'speed': 0.0075}, {'joint': 'swing', 'to': 0.698132, 'operation': 'O66', 'after': 74, 'speed': 0.087266}, {'joint': 'lift', 'to': -0.106, 'operation': 'O66', 'after': 75}, {'joint': 'chuck_jaws', 'to': 0, 'operation': 'O66', 'after': 76, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O66', 'after': 77}, {'joint': 'swing', 'to': 3.141593, 'operation': 'O66', 'after': 78, 'speed': 0.244346}, {'joint': 'lift', 'to': -0.058, 'operation': 'O66', 'after': 79, 'speed': 0.0145}, {'joint': 'chuck_jaws', 'to': 0.00325, 'operation': 'O66', 'after': 80, 'wait_s': 8, 'speed': 0.001083}, {'joint': 'lift', 'to': 0, 'operation': 'O66', 'after': 81}, {'joint': 'swing', 'to': 0, 'operation': 'O66', 'after': 82}, {'joint': 'vial_clamp', 'to': 0, 'operation': 'O67', 'after': 83, 'speed': 0.0075}]"
+   }
+  ]
+ },
+ "interview": [
+  {
+   "question_id": "agent.cable_carriers_fixed",
+   "question": "The lift cable chain, the tilter cable chain and the tilt servo cable are drawn as stiff solids: should they stay fixed with the column and the base?",
+   "answer": "keep fixed",
+   "text": "the proposal, looked at and left: A rigid model cannot bend them; the CAD shows no clash with the moving parts when they stay fixed."
+  },
+  {
+   "question_id": "agent.swing_only_up",
+   "question": "Should the head swing only at the top of the lift (not while it is lowered)?",
+   "answer": "yes, only at the top",
+   "text": "the proposal, looked at and left: The description says the swing only happens at the upper end of the lift."
+  }
+ ]
+}

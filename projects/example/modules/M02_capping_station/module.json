@@ -1,0 +1,1004 @@
+{
+ "create_from": "text",
+ "envelope_mm": [
+  440.0,
+  540.0,
+  450.0,
+  260.0,
+  390.0
+ ],
+ "seats": [
+  {
+   "id": "S01",
+   "item": "I01",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    370.0,
+    380.0,
+    25.0
+   ],
+   "stack_mm": 65.0,
+   "riders": [
+    {
+     "item": "I02",
+     "shape": "cylinder",
+     "size_mm": [
+      29,
+      14
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S07",
+   "item": "I03",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    370.0,
+    380.0,
+    25.0
+   ],
+   "stack_mm": 65.0,
+   "riders": [
+    {
+     "item": "I04",
+     "shape": "cylinder",
+     "size_mm": [
+      29,
+      14
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S02",
+   "item": "I02",
+   "shape": "cylinder",
+   "size_mm": [
+    29,
+    14
+   ],
+   "at_mm": [
+    70.0,
+    380.0,
+    135.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S03",
+   "item": "I04",
+   "shape": "cylinder",
+   "size_mm": [
+    29,
+    14
+   ],
+   "at_mm": [
+    295.0,
+    250.0,
+    21.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S04",
+   "item": "I04",
+   "shape": "cylinder",
+   "size_mm": [
+    29,
+    14
+   ],
+   "at_mm": [
+    194.0,
+    232.0,
+    21.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S05",
+   "item": "I04",
+   "shape": "cylinder",
+   "size_mm": [
+    29,
+    14
+   ],
+   "at_mm": [
+    105.0,
+    284.0,
+    21.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S06",
+   "item": "I05",
+   "shape": "box",
+   "size_mm": [
+    50,
+    40,
+    10
+   ],
+   "at_mm": [
+    370.0,
+    500.0,
+    115.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  }
+ ],
+ "static": false,
+ "web": true,
+ "question_cap": 0,
+ "motions": [
+  {
+   "name": "swing",
+   "type": "revolute",
+   "axis": "vertical, through the column axis at x = 0.22 m, y = 0.38 m",
+   "range": "from -15 to 180 degrees (195 degrees; estimate from the layout): nozzle over the nest at -15, chuck over the nest at 0, cap seats 1 to 3 at 60, 100 and 140, park at 180",
+   "radius_mm": null
+  },
+  {
+   "name": "lift",
+   "type": "prismatic",
+   "axis": "vertical",
+   "range": "0.12 m (estimate from the layout): jaw bottom from z = 0.015 m to 0.135 m",
+   "radius_mm": null
+  },
+  {
+   "name": "chuck spin",
+   "type": "continuous",
+   "axis": "vertical, about the chuck axis",
+   "range": "",
+   "radius_mm": null
+  },
+  {
+   "name": "chuck jaws",
+   "type": "prismatic",
+   "axis": "radial, three jaws",
+   "range": "",
+   "radius_mm": null
+  },
+  {
+   "name": "vial clamp",
+   "type": "prismatic",
+   "axis": "horizontal along y",
+   "range": "0.015 m (estimate from the layout)",
+   "radius_mm": null
+  },
+  {
+   "name": "tilter slide",
+   "type": "prismatic",
+   "axis": "horizontal along y",
+   "range": "0.10 m (estimate from the layout)",
+   "radius_mm": null
+  },
+  {
+   "name": "tilter tilt",
+   "type": "revolute",
+   "axis": "horizontal along x, through the cradle's north end",
+   "range": "0 to 120 degrees (estimate)",
+   "radius_mm": null
+  },
+  {
+   "name": "syringe plunger",
+   "type": "prismatic",
+   "axis": "inside the bought pump",
+   "range": "",
+   "radius_mm": null
+  }
+ ],
+ "handovers": [
+  {
+   "id": "O01",
+   "step": 0,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "sets",
+   "grip": "top",
+   "after": null,
+   "before": "O02"
+  },
+  {
+   "id": "O05",
+   "step": 0,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "takes",
+   "grip": "top",
+   "after": "O04",
+   "before": "O07"
+  },
+  {
+   "id": "O06",
+   "step": 0,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "sets",
+   "grip": "top",
+   "after": "O04",
+   "before": "O07"
+  },
+  {
+   "id": "O10",
+   "step": 0,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "takes",
+   "grip": "top",
+   "after": "O09",
+   "before": "O12"
+  },
+  {
+   "id": "O11",
+   "step": 0,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "sets",
+   "grip": "top",
+   "after": "O09",
+   "before": "O12"
+  },
+  {
+   "id": "O15",
+   "step": 0,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "takes",
+   "grip": "top",
+   "after": "O14",
+   "before": "O17"
+  },
+  {
+   "id": "O16",
+   "step": 1,
+   "by": "M01",
+   "item": "I01",
+   "seat": "S01",
+   "does": "sets",
+   "grip": "top",
+   "after": "O14",
+   "before": "O17"
+  },
+  {
+   "id": "O36",
+   "step": 4,
+   "by": "M01",
+   "item": "I05",
+   "seat": "S06",
+   "does": "sets",
+   "grip": "top",
+   "after": "O19",
+   "before": "O38"
+  },
+  {
+   "id": "O40",
+   "step": 4,
+   "by": "M01",
+   "item": "I05",
+   "seat": "S06",
+   "does": "takes",
+   "grip": "top",
+   "after": "O38",
+   "before": "O48"
+  },
+  {
+   "id": "O50",
+   "step": 5,
+   "by": "M01",
+   "item": "I01",
+   "seat": "S01",
+   "does": "takes",
+   "grip": "top",
+   "after": "O49",
+   "before": "O55"
+  },
+  {
+   "id": "O54",
+   "step": 8,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "sets",
+   "grip": "top",
+   "after": "O49",
+   "before": "O55"
+  },
+  {
+   "id": "O58",
+   "step": 8,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "takes",
+   "grip": "top",
+   "after": "O57",
+   "before": "O60"
+  },
+  {
+   "id": "O59",
+   "step": 8,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "sets",
+   "grip": "top",
+   "after": "O57",
+   "before": "O60"
+  },
+  {
+   "id": "O63",
+   "step": 8,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "takes",
+   "grip": "top",
+   "after": "O62",
+   "before": "O65"
+  },
+  {
+   "id": "O64",
+   "step": 8,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "sets",
+   "grip": "top",
+   "after": "O62",
+   "before": "O65"
+  },
+  {
+   "id": "O68",
+   "step": 8,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S07",
+   "does": "takes",
+   "grip": "top",
+   "after": "O67",
+   "before": null
+  }
+ ],
+ "operations": [
+  {
+   "id": "O02",
+   "step": 0,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp closes on powder vial 1.",
+   "seconds": 2
+  },
+  {
+   "id": "O03",
+   "step": 0,
+   "kind": "transfer",
+   "item": "I04",
+   "from": "S31.1",
+   "to": "S03",
+   "by": "M02",
+   "motions": [
+    "swing",
+    "lift",
+    "chuck jaws",
+    "chuck spin",
+    "lift",
+    "swing",
+    "lift",
+    "chuck jaws",
+    "lift"
+   ],
+   "at": null,
+   "text": "The chuck takes the cap of powder vial 1, unscrews it, lifts it and sets it on cap seat 1.",
+   "seconds": 50
+  },
+  {
+   "id": "O04",
+   "step": 0,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp opens; powder vial 1 is open.",
+   "seconds": 2
+  },
+  {
+   "id": "O07",
+   "step": 0,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp closes on powder vial 2.",
+   "seconds": 2
+  },
+  {
+   "id": "O08",
+   "step": 0,
+   "kind": "transfer",
+   "item": "I04",
+   "from": "S31.2",
+   "to": "S04",
+   "by": "M02",
+   "motions": [
+    "swing",
+    "lift",
+    "chuck jaws",
+    "chuck spin",
+    "lift",
+    "swing",
+    "lift",
+    "chuck jaws",
+    "lift"
+   ],
+   "at": null,
+   "text": "The chuck takes the cap of powder vial 2, unscrews it, lifts it and sets it on cap seat 2.",
+   "seconds": 50
+  },
+  {
+   "id": "O09",
+   "step": 0,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp opens; powder vial 2 is open.",
+   "seconds": 2
+  },
+  {
+   "id": "O12",
+   "step": 0,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp closes on powder vial 3.",
+   "seconds": 2
+  },
+  {
+   "id": "O13",
+   "step": 0,
+   "kind": "transfer",
+   "item": "I04",
+   "from": "S31.3",
+   "to": "S05",
+   "by": "M02",
+   "motions": [
+    "swing",
+    "lift",
+    "chuck jaws",
+    "chuck spin",
+    "lift",
+    "swing",
+    "lift",
+    "chuck jaws",
+    "lift"
+   ],
+   "at": null,
+   "text": "The chuck takes the cap of powder vial 3, unscrews it, lifts it and sets it on cap seat 3.",
+   "seconds": 50
+  },
+  {
+   "id": "O14",
+   "step": 0,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp opens; powder vial 3 is open.",
+   "seconds": 2
+  },
+  {
+   "id": "O17",
+   "step": 1,
+   "kind": "act",
+   "item": "I01",
+   "from": "S01",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp closes on the vial.",
+   "seconds": 2
+  },
+  {
+   "id": "O18",
+   "step": 1,
+   "kind": "transfer",
+   "item": "I02",
+   "from": "S30",
+   "to": "S02",
+   "by": "M02",
+   "motions": [
+    "swing",
+    "lift",
+    "chuck jaws",
+    "chuck spin",
+    "lift",
+    "swing"
+   ],
+   "at": null,
+   "text": "The chuck takes the cap, unscrews it, lifts it and swings to the park position holding it; the vial stays clamped and open.",
+   "seconds": 45
+  },
+  {
+   "id": "O19",
+   "step": 2,
+   "kind": "act",
+   "item": "I01",
+   "from": "S01",
+   "to": null,
+   "by": null,
+   "motions": [
+    "swing",
+    "lift",
+    "syringe plunger",
+    "lift",
+    "swing"
+   ],
+   "at": null,
+   "text": "The head swings 15 degrees so the nozzle stands over the mouth; the pump delivers 10.0 mL ethanol; the head returns to the park position.",
+   "seconds": 45
+  },
+  {
+   "id": "O38",
+   "step": 4,
+   "kind": "act",
+   "item": "I05",
+   "from": "S06",
+   "to": null,
+   "by": null,
+   "motions": [
+    "tilter slide",
+    "tilter tilt",
+    "tilter tilt",
+    "tilter slide"
+   ],
+   "at": null,
+   "text": "The carriage slides the boat over the vial mouth, the cradle tips 120 degrees with three taps, tips back, and the carriage slides out.",
+   "seconds": 30,
+   "repeat": "X02"
+  },
+  {
+   "id": "O48",
+   "step": 5,
+   "kind": "transfer",
+   "item": "I02",
+   "from": "S02",
+   "to": "S30",
+   "by": "M02",
+   "motions": [
+    "swing",
+    "lift",
+    "chuck spin",
+    "chuck jaws",
+    "lift",
+    "swing"
+   ],
+   "at": null,
+   "text": "The chuck takes its cap from the park position, swings to the nest, screws it on to 1.0 N*m, opens, lifts and swings back.",
+   "seconds": 50
+  },
+  {
+   "id": "O49",
+   "step": 5,
+   "kind": "act",
+   "item": "I01",
+   "from": "S01",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp opens.",
+   "seconds": 2
+  },
+  {
+   "id": "O55",
+   "step": 8,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp closes on powder vial 1.",
+   "seconds": 2
+  },
+  {
+   "id": "O56",
+   "step": 8,
+   "kind": "transfer",
+   "item": "I04",
+   "from": "S03",
+   "to": "S31.1",
+   "by": "M02",
+   "motions": [
+    "swing",
+    "lift",
+    "chuck jaws",
+    "swing",
+    "lift",
+    "chuck spin",
+    "chuck jaws",
+    "lift",
+    "swing"
+   ],
+   "at": null,
+   "text": "The chuck takes the cap from cap seat 1, screws it back on powder vial 1.",
+   "seconds": 50
+  },
+  {
+   "id": "O57",
+   "step": 8,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp opens; powder vial 1 is closed.",
+   "seconds": 2
+  },
+  {
+   "id": "O60",
+   "step": 8,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp closes on powder vial 2.",
+   "seconds": 2
+  },
+  {
+   "id": "O61",
+   "step": 8,
+   "kind": "transfer",
+   "item": "I04",
+   "from": "S04",
+   "to": "S31.2",
+   "by": "M02",
+   "motions": [
+    "swing",
+    "lift",
+    "chuck jaws",
+    "swing",
+    "lift",
+    "chuck spin",
+    "chuck jaws",
+    "lift",
+    "swing"
+   ],
+   "at": null,
+   "text": "The chuck takes the cap from cap seat 2, screws it back on powder vial 2.",
+   "seconds": 50
+  },
+  {
+   "id": "O62",
+   "step": 8,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp opens; powder vial 2 is closed.",
+   "seconds": 2
+  },
+  {
+   "id": "O65",
+   "step": 8,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp closes on powder vial 3.",
+   "seconds": 2
+  },
+  {
+   "id": "O66",
+   "step": 8,
+   "kind": "transfer",
+   "item": "I04",
+   "from": "S05",
+   "to": "S31.3",
+   "by": "M02",
+   "motions": [
+    "swing",
+    "lift",
+    "chuck jaws",
+    "swing",
+    "lift",
+    "chuck spin",
+    "chuck jaws",
+    "lift",
+    "swing"
+   ],
+   "at": null,
+   "text": "The chuck takes the cap from cap seat 3, screws it back on powder vial 3.",
+   "seconds": 50
+  },
+  {
+   "id": "O67",
+   "step": 8,
+   "kind": "act",
+   "item": "I03",
+   "from": "S07",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vial clamp"
+   ],
+   "at": null,
+   "text": "Clamp opens; powder vial 3 is closed.",
+   "seconds": 2
+  }
+ ],
+ "repeats": [
+  {
+   "id": "X02",
+   "operations": [
+    "O35",
+    "O36",
+    "O37",
+    "O38",
+    "O39",
+    "O40",
+    "O41",
+    "O42"
+   ],
+   "until": "the emptied boat weighs at most 1 mg more than empty",
+   "decided_by": "O42",
+   "max": 3,
+   "expect": 1
+  }
+ ],
+ "clearance_mm": 5.0,
+ "components": [
+  "C01",
+  "C02",
+  "C03",
+  "C04",
+  "C05",
+  "C06",
+  "C07",
+  "C08",
+  "C09",
+  "C10",
+  "C11",
+  "C12",
+  "C13",
+  "C14",
+  "C15",
+  "C16",
+  "C17",
+  "C18",
+  "C19",
+  "C20",
+  "C21",
+  "C22",
+  "C23",
+  "C24",
+  "C25",
+  "C26"
+ ],
+ "components_from_asset": [],
+ "safety": [
+  {
+   "id": "M02-N1",
+   "text": "Pinch points at the clamp, the chuck and the swinging head: the head moves only while the arm is parked and the operator is away (R18)."
+  },
+  {
+   "id": "M02-N2",
+   "text": "Ethanol: the vial is open only from uncapping to capping; the chuck servo stands 0.14 m above the open mouth and the drive motors are below the plate or on the column, 0.15 m or more from it; no heater."
+  },
+  {
+   "id": "M02-N3",
+   "text": "Spill path: the nozzle never touches the vial; a drip falls into the lipped tray; the reservoir and waste bottles sit in a lipped tray at the front, away from every electrical part but the pump 0.15 m beside it."
+  },
+  {
+   "id": "M02-N4",
+   "text": "The boat is tipped inside the tray; powder dust is not blown: the taps are of a short, small stroke."
+  },
+  {
+   "id": "M02-N5",
+   "text": "Room air at 20 to 25 C, no hood: the small ethanol volume (10 mL per vial), the open time (uncapping to capping only) and the closed reservoir and waste bottle are the vapour control; nothing in the station needs extraction or an inert atmosphere."
+  }
+ ],
+ "unknowns": [
+  {
+   "id": "U03",
+   "what": "Neck finish and size of the vial caps (22-400 assumed), cap diameter and height, and whether the cap has a liner.",
+   "needed_for": "chuck jaws, vial clamp, cap seats, capping torque",
+   "modules": [
+    "M02"
+   ],
+   "requirements": [
+    "R01",
+    "R05",
+    "R20"
+   ],
+   "assumed": "22-400 phenolic cap, 29 mm outer diameter, 14 mm high, sitting 10 mm over the neck (capped height 65 mm)",
+   "decided_by": "person",
+   "critical": true
+  },
+  {
+   "id": "U04",
+   "what": "Closing torque that makes the capped vial leak-tight against ethanol while stirring and that the cap and liner stand.",
+   "needed_for": "torque range of the chuck motor and force of the vial clamp",
+   "modules": [
+    "M02"
+   ],
+   "requirements": [
+    "R05",
+    "R20"
+   ],
+   "assumed": "1.0 N*m (about 9 in-lb) target, range 0.5 to 1.5 N*m; no source found",
+   "decided_by": "test",
+   "critical": true
+  },
+  {
+   "id": "U07",
+   "what": "Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout must enter.",
+   "needed_for": "boat seats, finger relief, tilter geometry",
+   "modules": [
+    "M02",
+    "M03"
+   ],
+   "requirements": [
+    "R04"
+   ],
+   "assumed": "boat 50 x 40 x 10 mm with a 10 mm wide spout, 1.2 g; mouth of the vial 17.5 mm inside",
+   "decided_by": "supplier",
+   "critical": false
+  },
+  {
+   "id": "U08",
+   "what": "Flow and quality of the bench air line (0.6 MPa dry air).",
+   "needed_for": "size of the pneumatic clamp, jaws and lid cylinders",
+   "modules": [
+    "M02",
+    "M03"
+   ],
+   "requirements": [
+    "R13"
+   ],
+   "assumed": "at least 30 L/min free air; all pneumatic users run at 0.5 MPa after a regulator",
+   "decided_by": "person",
+   "critical": false
+  }
+ ],
+ "ways": [
+  {
+   "id": "F01-B",
+   "function": "F01",
+   "text": "Take the screw cap off a 20 mL vial and screw it back on to a set torque, keeping the cap for its own vial",
+   "name": "Chuck station: vial clamp, torque-controlled spinning cap chuck, cap seats",
+   "principle": "A pneumatic clamp holds the vial in a nest against the reaction torque; a 3-jaw chuck on a servo with a torque sensor grips the cap sides, unscrews it, lifts it and holds it (or sets it on a cap seat); the capping runs the same way in reverse until the set torque is reached.",
+   "conditions": [
+    "22-400 type cap on a 28 mm vial (U03)",
+    "compressed air 0.5 MPa"
+   ]
+  },
+  {
+   "id": "F02-A",
+   "function": "F02",
+   "text": "Deliver 10.0 mL of ethanol into the open vial",
+   "name": "Syringe pump with fixed nozzle",
+   "principle": "A 10 mL syringe on a valve is filled from a closed reservoir and emptied by one full stroke through a PTFE line to a fixed nozzle above the vial; the pump's valve also lets it prime into a waste bottle.",
+   "conditions": [
+    "ethanol at 20 to 25 C",
+    "24 V DC",
+    "RS-232/RS-485"
+   ]
+  },
+  {
+   "id": "F04-A",
+   "function": "F04",
+   "text": "Put all of the weighed powder into the vial that holds the solvent",
+   "name": "Boat tilter at the vial nest",
+   "principle": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout enters the vial mouth, taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
+   "conditions": [
+    "boat with a spout narrower than the vial mouth (U07)"
+   ]
+  }
+ ],
+ "connections": [
+  "W01",
+  "W02",
+  "W03",
+  "W04",
+  "W05",
+  "W13",
+  "W14",
+  "W15"
+ ],
+ "asset": null
+}

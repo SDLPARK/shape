@@ -1,0 +1,8030 @@
+{
+ "schema": "rigid_report.v1",
+ "variant": "contract",
+ "package": "contract",
+ "isaac_runtime_tested": false,
+ "checks_passed": true,
+ "checks_failed": [],
+ "counts": {
+  "leaf_occurrences": 145,
+  "part_definitions": 145,
+  "leaves_used": 145,
+  "excluded_leaves": 0,
+  "leaves_without_faces": 0,
+  "bodies": 11,
+  "articulations": 1,
+  "moving_joints": 10,
+  "fixed_joints": 0,
+  "assumed_range_joints": 0,
+  "values": {
+   "confirmed": 78,
+   "inferred": 0,
+   "assumed": 1,
+   "unknown": 0
+  },
+  "visual_triangles": 235332,
+  "collision_pieces": 653,
+  "collision_triangles": 29288,
+  "hulls_capped": 168,
+  "max_hull_vertices": 64,
+  "hulls_over_64_triangles": 179,
+  "degenerate_pieces_dropped": 0,
+  "total_mass_kg": 28.446229396774836,
+  "open_shell_leaves": 5,
+  "parts_meshed_face_by_face": 0,
+  "faces_skipped": 0
+ },
+ "up_axis": {
+  "axis": "+Z",
+  "assumed": false,
+  "rotation": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "bodies": {
+  "swing_column": {
+   "leaves": 15,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Chain fixed-end bracket",
+    "Chuck servo cable: tube stretch",
+    "Column top cap",
+    "Jaw air hose: tube stretch",
+    "Lift cable chain",
+    "Lift limit switch",
+    "Lift motor connector",
+    "Lift slide (stepper and lead screw)",
+    "Lift stepper cable: tube stretch",
+    "Lift switch cable: tube stretch",
+    "Solvent PTFE line: tube stretch",
+    "Swing hub"
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "swing",
+     "text": "parts of the motion in explain.motions move together: the tube, hub, lift slide and chain turn together on the swing bearing; the lines of the tube stretch ride with them",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[swing_column].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[swing_column].mass_kg",
+     "text": "the proposal, looked at and left: 2.314"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.22,
+    0.38,
+    0.0
+   ],
+   "mass_kg": 2.314,
+   "com_world_m": [
+    0.22305454433937935,
+    0.38944159328922556,
+    0.2613602888477391
+   ],
+   "inertia_kg_m2": [
+    [
+     0.016860585697093228,
+     8.523386314676104e-05,
+     -8.726585796692638e-05
+    ],
+    [
+     8.523386314676104e-05,
+     0.016218774514629764,
+     -0.0002770373246869836
+    ],
+    [
+     -8.726585796692638e-05,
+     -0.0002770373246869836,
+     0.00517942879743703
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 20974,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 72,
+   "collision_triangles": 4214,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.40499999999999997,
+    0.40499999999999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 2.314,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the mass the contract gives the body: the person's answer"
+    }
+   }
+  },
+  "lift_head": {
+   "leaves": 19,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Chuck frame",
+    "Chuck servo cable: arm stretch",
+    "Chuck servo gearhead (maxon GP 42 C 15:1)",
+    "Chuck servo motor (maxon EC-i 40)",
+    "Jaw air hose: arm stretch",
+    "Lift carriage with arm mount",
+    "Nozzle PTFE fitting",
+    "Nozzle holder",
+    "Rotary union",
+    "Sensor bracket",
+    "Servo connector",
+    "Solvent PTFE line: arm stretch"
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "lift",
+     "text": "parts of the motion in explain.motions move together: carriage, arm, nozzle, chuck frame, sensor, servo and the arm stretch of the lines move up and down together on the slide",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[lift_head].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[lift_head].mass_kg",
+     "text": "the proposal, looked at and left: 1.975"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.09310906326911994,
+    0.3742595621846442,
+    0.2869499921052631
+   ],
+   "mass_kg": 1.975,
+   "com_world_m": [
+    0.098203072038391,
+    0.3760801742334945,
+    0.30054040997376863
+   ],
+   "inertia_kg_m2": [
+    [
+     0.005564464133846704,
+     -0.0001711051427219414,
+     -0.0007211871337513444
+    ],
+    [
+     -0.0001711051427219414,
+     0.008868554302737745,
+     -0.00019419999369881574
+    ],
+    [
+     -0.0007211871337513444,
+     -0.00019419999369881574,
+     0.004860243336517974
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 24924,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 89,
+   "collision_triangles": 4204,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.40499999999999997,
+    0.54943902,
+    0.9,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 1.975,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the mass the contract gives the body: the person's answer"
+    }
+   }
+  },
+  "chuck_spin": {
+   "leaves": 2,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Cap gripper body (SMC MHS3-32D)",
+    "Chuck drive shaft"
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck spin",
+     "text": "parts of the motion in explain.motions move together: gripper body and drive shaft turn about the chuck axis",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[chuck_spin].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[chuck_spin].mass_kg",
+     "text": "the proposal, looked at and left: 0.2934"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.07,
+    0.38,
+    0.0
+   ],
+   "mass_kg": 0.2934,
+   "com_world_m": [
+    0.07,
+    0.38,
+    0.1850715746421268
+   ],
+   "inertia_kg_m2": [
+    [
+     0.00032908379693251415,
+     -1.2807712526518007e-18,
+     -5.370805352773798e-19
+    ],
+    [
+     -1.2807712526518007e-18,
+     0.00032908379693251394,
+     -1.4809099536171527e-18
+    ],
+    [
+     -5.370805352773798e-19,
+     -1.4809099536171527e-18,
+     8.08110000000118e-05
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 280,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 2,
+   "collision_triangles": 224,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.6938780400000002,
+    0.9,
+    0.40499999999999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.2934,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the mass the contract gives the body: the person's answer"
+    }
+   }
+  },
+  "finger_1": {
+   "leaves": 1,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Cap jaw finger 1"
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws",
+     "text": "parts of the motion in explain.motions move together: finger 1 of the 3-finger gripper moves radially",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_1].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_1].mass_kg",
+     "text": "the proposal, looked at and left: 0.002916"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.07,
+    0.3975,
+    0.14250000000000002
+   ],
+   "mass_kg": 0.002916,
+   "com_world_m": [
+    0.06999999999999998,
+    0.39749999999999996,
+    0.14249999999999996
+   ],
+   "inertia_kg_m2": [
+    [
+     6.342300000000973e-08,
+     -1.7867101231145395e-20,
+     -1.3400325923359047e-20
+    ],
+    [
+     -1.7867101231145395e-20,
+     8.966700000004056e-08,
+     -3.573420246229079e-20
+    ],
+    [
+     -1.3400325923359047e-20,
+     -3.573420246229079e-20,
+     4.374000000007818e-08
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 12,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 1,
+   "collision_triangles": 12,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.40499999999999997,
+    0.8383170600000005,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.002916,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the mass the contract gives the body: the person's answer"
+    }
+   }
+  },
+  "finger_2": {
+   "leaves": 1,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Cap jaw finger 2"
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 2)",
+     "text": "parts of the motion in explain.motions move together: finger 2 of the gripper moves radially with finger 1",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_2].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_2].mass_kg",
+     "text": "the proposal, looked at and left: 0.002916"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.05484455543377292,
+    0.37124999999999436,
+    0.14250000000000002
+   ],
+   "mass_kg": 0.002916,
+   "com_world_m": [
+    0.0548445554337729,
+    0.37124999999999503,
+    0.14250000000000004
+   ],
+   "inertia_kg_m2": [
+    [
+     8.31059999998855e-08,
+     1.1363985348454497e-08,
+     8.933550615574383e-21
+    ],
+    [
+     1.1363985348454497e-08,
+     6.998399999997034e-08,
+     3.573420246229753e-20
+    ],
+    [
+     8.933550615574383e-21,
+     3.573420246229753e-20,
+     4.374000000001496e-08
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 12,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 1,
+   "collision_triangles": 12,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.40499999999999997,
+    0.9,
+    0.8172439199999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.002916,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the mass the contract gives the body: the person's answer"
+    }
+   }
+  },
+  "finger_3": {
+   "leaves": 1,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Cap jaw finger 3"
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 3)",
+     "text": "parts of the motion in explain.motions move together: finger 3 of the gripper moves radially with finger 1",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_3].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[finger_3].mass_kg",
+     "text": "the proposal, looked at and left: 0.002916"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.08515544456622792,
+    0.37124999999999436,
+    0.14250000000000002
+   ],
+   "mass_kg": 0.002916,
+   "com_world_m": [
+    0.08515544456622774,
+    0.3712499999999947,
+    0.14250000000000002
+   ],
+   "inertia_kg_m2": [
+    [
+     8.310599999995711e-08,
+     -1.136398534843665e-08,
+     4.4667753077871996e-21
+    ],
+    [
+     -1.136398534843665e-08,
+     6.998399999998833e-08,
+     1.7867101231148798e-20
+    ],
+    [
+     4.4667753077871996e-21,
+     1.7867101231148798e-20,
+     4.3739999999872105e-08
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 12,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 1,
+   "collision_triangles": 12,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.6728048999999989,
+    0.40499999999999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.002916,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the mass the contract gives the body: the person's answer"
+    }
+   }
+  },
+  "clamp_jaw": {
+   "leaves": 3,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Clamp piston rod",
+    "Moving jaw block",
+    "Moving jaw silicone pad"
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "parts of the motion in explain.motions move together: rod, jaw block and pad slide together toward the V-jaw",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[clamp_jaw].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[clamp_jaw].mass_kg",
+     "text": "the proposal, looked at and left: 0.0544"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.36999999999999994,
+    0.3358333333333334,
+    0.044500000000000005
+   ],
+   "mass_kg": 0.0544,
+   "com_world_m": [
+    0.37,
+    0.333047794117647,
+    0.044500000000000005
+   ],
+   "inertia_kg_m2": [
+    [
+     6.466109068630429e-06,
+     -3.8056095234483375e-19,
+     0.0
+    ],
+    [
+     -3.8056095234483375e-19,
+     4.5771166666663e-06,
+     -7.427058496519447e-20
+    ],
+    [
+     0.0,
+     -7.427058496519447e-20,
+     7.986492401961796e-06
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 164,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 3,
+   "collision_triangles": 120,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.5283658799999995,
+    0.40499999999999997,
+    0.9,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.0544,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the mass the contract gives the body: the person's answer"
+    }
+   }
+  },
+  "tilter_carriage": {
+   "leaves": 7,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Guide block MGN9H (east)",
+    "Guide block MGN9H (west)",
+    "Lead-screw nut block",
+    "Servo connector (tilt)",
+    "Shaft bearing post",
+    "Tilt servo (Dynamixel XL430-W250)",
+    "Tilter carriage plate"
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tilter slide",
+     "text": "parts of the motion in explain.motions move together: carriage plate, nut, tilt servo, bearing post and guide blocks slide together",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[tilter_carriage].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[tilter_carriage].mass_kg",
+     "text": "the proposal, looked at and left: 0.3243"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.35842857142857076,
+    0.5383892857142857,
+    0.07410714285714341
+   ],
+   "mass_kg": 0.3243,
+   "com_world_m": [
+    0.35927169667384,
+    0.531253819761439,
+    0.07410393077172088
+   ],
+   "inertia_kg_m2": [
+    [
+     0.0005211747544785289,
+     -0.00013933461302702012,
+     6.441524970641021e-05
+    ],
+    [
+     -0.00013933461302702012,
+     0.000467592710243644,
+     9.084362231765285e-05
+    ],
+    [
+     6.441524970641021e-05,
+     9.084362231765285e-05,
+     0.0008700794935931244
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 1948,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 85,
+   "collision_triangles": 1884,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.4260731399999999,
+    0.9,
+    0.40499999999999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.3243,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the mass the contract gives the body: the person's answer"
+    }
+   }
+  },
+  "boat_cradle": {
+   "leaves": 2,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Boat cradle",
+    "Tilt shaft"
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tilter tilt",
+     "text": "parts of the motion in explain.motions move together: tilt shaft and cradle tip together about the shaft",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[boat_cradle].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[boat_cradle].mass_kg",
+     "text": "the proposal, looked at and left: 0.0736"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.37,
+    0.49,
+    0.0975
+   ],
+   "mass_kg": 0.0736,
+   "com_world_m": [
+    0.3743885869565219,
+    0.4954028484275236,
+    0.10475046106341335
+   ],
+   "inertia_kg_m2": [
+    [
+     1.6719242281642855e-05,
+     1.7451200420941277e-06,
+     2.341898923482782e-06
+    ],
+    [
+     1.7451200420941277e-06,
+     5.970827976272142e-05,
+     -3.5716904895641466e-06
+    ],
+    [
+     2.341898923482782e-06,
+     -3.5716904895641466e-06,
+     6.489339326490716e-05
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 636,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 36,
+   "collision_triangles": 728,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.40499999999999997,
+    0.5705121600000006,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.0736,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the mass the contract gives the body: the person's answer"
+    }
+   }
+  },
+  "syringe_plunger": {
+   "leaves": 1,
+   "default": false,
+   "detachable": false,
+   "leaf_names": [
+    "Syringe plunger with drive arm"
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "syringe plunger",
+     "text": "parts of the motion in explain.motions move together: plunger with its drive arm moves in the syringe",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[syringe_plunger].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "bodies[syringe_plunger].mass_kg",
+     "text": "the proposal, looked at and left: 0.01666"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.444,
+    0.5589000000000001,
+    0.1825
+   ],
+   "mass_kg": 0.01666,
+   "com_world_m": [
+    0.44400000000000006,
+    0.5567080500436736,
+    0.1919315143294984
+   ],
+   "inertia_kg_m2": [
+    [
+     1.9336204435675043e-05,
+     5.717482919646686e-19,
+     0.0
+    ],
+    [
+     5.717482919646686e-19,
+     1.886836157389286e-05,
+     -1.857514190397636e-06
+    ],
+    [
+     0.0,
+     -1.857514190397636e-06,
+     8.009181743573394e-07
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": false,
+   "visual_triangles": 300,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 4,
+   "collision_triangles": 424,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.40499999999999997,
+    0.7149511800000015,
+    0.9,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 0.01666,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the mass the contract gives the body: the person's answer"
+    }
+   }
+  },
+  "base": {
+   "leaves": 93,
+   "default": true,
+   "detachable": false,
+   "leaf_names": [
+    "Back cable duct",
+    "Back connector rail",
+    "Back rail connector: chuck servo power",
+    "Back rail connector: jaw air",
+    "Back rail connector: lift power",
+    "Back rail connector: lift switch",
+    "Back rail connector: swing power",
+    "Back rail connector: torque signal",
+    "Base plate",
+    "Cap seat 1",
+    "Cap seat 2",
+    "Cap seat 3"
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "interview",
+     "ref": "default_body",
+     "text": "the proposal, looked at and left: yes"
+    }
+   ],
+   "frame_origin_world_m": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass_kg": 23.386121396774836,
+   "com_world_m": [
+    0.27904946076228093,
+    0.4708729540044264,
+    0.06256162774833354
+   ],
+   "inertia_kg_m2": [
+    [
+     0.6181695007328253,
+     -0.08197201349857738,
+     -0.036655825366527194
+    ],
+    [
+     -0.08197201349857738,
+     0.4875567826554851,
+     -0.08800221983879052
+    ],
+    [
+     -0.036655825366527194,
+     -0.08800221983879052,
+     0.8945405033636158
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": true,
+   "visual_triangles": 186070,
+   "collision_method": "convex_decomposition",
+   "collision_pieces": 359,
+   "collision_triangles": 17454,
+   "open_shell_leaves": 5,
+   "mass_note": null,
+   "rgba": [
+    0.8593902000000021,
+    0.9,
+    0.40499999999999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 23.386121396774836,
+     "status": "assumed",
+     "source": "assumption",
+     "basis": "13.9 kg: the mass the CAD record gives; 8.7 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part); 0.557 kg: volume x density of the material the CAD record names (7850 kg/m^3); and 3 more"
+    }
+   }
+  }
+ },
+ "joints": [
+  {
+   "name": "swing",
+   "type": "revolute",
+   "parent": "base",
+   "child": "swing_column",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin_m": [
+    0.22,
+    0.38,
+    0.0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 3.403392,
+    "effort": 1.0,
+    "velocity": 0.523599,
+    "acceleration": 21.51
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "swing",
+     "text": "explain.motions: revolute about [0, 0, 1], range [0.0, 3.403392] rad; positive = counter-clockwise seen from above; drawn at the park position (180 deg of the description). +180 = chuck over the nest, +195 = nozzle over the nest, +120/+80/+40 = cap seats 1/2/3. Swings only at the upper level.",
+     "basis": "estimate",
+     "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36"
+    },
+    {
+     "kind": "document",
+     "ref": "swing",
+     "text": "drive: 1.0 N*m, 0.523599 rad/s",
+     "basis": "estimate",
+     "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36"
+    },
+    {
+     "kind": "document",
+     "ref": "swing",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].limits",
+     "text": "the proposal, looked at and left: [0, 3.403392]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].effort_velocity",
+     "text": "the proposal, looked at and left: [1, 0.523599]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[swing].acceleration",
+     "text": "the proposal, looked at and left: 21.51"
+    }
+   ],
+   "urdf_type": "revolute",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "upper": {
+     "value": 3.403392,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "effort": {
+     "value": 1.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.523599,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "acceleration": {
+     "value": 21.51,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    }
+   }
+  },
+  {
+   "name": "lift",
+   "type": "prismatic",
+   "parent": "swing_column",
+   "child": "lift_head",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": -0.106,
+    "upper": 0.0,
+    "effort": 100.0,
+    "velocity": 0.015,
+    "acceleration": 43.91
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "lift",
+     "text": "explain.motions: prismatic about [0, 0, 1], range [-0.106, 0.0] m; downward from the swing level; -106 puts the jaw bottom at z 29 (cap seats), -58 at z 77 (cap on the vial in the nest), -44 at z 91 (nozzle 19 mm over the mouth). The slide has 120 mm of stroke.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "lift",
+     "text": "drive: 100 N, 0.015 m/s",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "lift",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].limits",
+     "text": "the proposal, looked at and left: [-0.106, 0]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].effort_velocity",
+     "text": "the proposal, looked at and left: [100, 0.015]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[lift].acceleration",
+     "text": "the proposal, looked at and left: 43.91"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": -0.106,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "upper": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "effort": {
+     "value": 100.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.015,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "acceleration": {
+     "value": 43.91,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    }
+   }
+  },
+  {
+   "name": "chuck_spin",
+   "type": "continuous",
+   "parent": "lift_head",
+   "child": "chuck_spin",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin_m": [
+    0.07,
+    0.38,
+    0.0
+   ],
+   "limits": {
+    "lower": null,
+    "upper": null,
+    "effort": 3.0,
+    "velocity": 6.283185,
+    "acceleration": 35880.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck spin",
+     "text": "explain.motions: continuous about [0, 0, 1], range None rad; gripper, jaws and shaft turn about the chuck axis, up to 60 rpm, torque limit 0.5-1.5 N*m",
+     "basis": "estimate",
+     "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck spin",
+     "text": "drive: 3.0 N*m, 6.283185 rad/s",
+     "basis": "estimate",
+     "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck spin",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_spin].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_spin].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_spin].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_spin].effort_velocity",
+     "text": "the proposal, looked at and left: [3, 6.283185]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_spin].acceleration",
+     "text": "the proposal, looked at and left: 35880"
+    }
+   ],
+   "urdf_type": "continuous",
+   "values": {
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "effort": {
+     "value": 3.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "velocity": {
+     "value": 6.283185,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "acceleration": {
+     "value": 35880.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    }
+   }
+  },
+  {
+   "name": "chuck_jaws",
+   "type": "prismatic",
+   "parent": "chuck_spin",
+   "child": "finger_1",
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.00325,
+    "effort": 74.0,
+    "velocity": 0.02,
+    "acceleration": 25380.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws",
+     "text": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.00325] m; finger 1, radial: drawn closed on the cap, 3.25 mm outward opens the jaws to 35.5 mm; the other two fingers move with it",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck jaws",
+     "text": "drive: 74 N, 0.02 m/s",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck jaws",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].limits",
+     "text": "the proposal, looked at and left: [0, 0.00325]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].effort_velocity",
+     "text": "the proposal, looked at and left: [74, 0.02]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws].acceleration",
+     "text": "the proposal, looked at and left: 25380"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "upper": {
+     "value": 0.00325,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "effort": {
+     "value": 74.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.02,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "acceleration": {
+     "value": 25380.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    }
+   }
+  },
+  {
+   "name": "chuck_jaws_finger_2",
+   "type": "prismatic",
+   "parent": "chuck_spin",
+   "child": "finger_2",
+   "axis": [
+    -0.8660254037844387,
+    -0.5000000000000001,
+    0.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.00325,
+    "effort": 74.0,
+    "velocity": 0.02,
+    "acceleration": 25380.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 2)",
+     "text": "explain.motions: prismatic about [-0.8660254037844386, -0.5, 0], range [0.0, 0.00325] m; second finger, radial at 210 degrees",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 2)",
+     "text": "moves with chuck jaws (documents.json: with)",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws_finger_2].status",
+     "text": "the proposal, looked at and left: yes"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (chuck jaws (finger 2))"
+    },
+    "upper": {
+     "value": 0.00325,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (chuck jaws (finger 2))"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (chuck jaws (finger 2))"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (chuck jaws (finger 2))"
+    },
+    "effort": {
+     "value": 74.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "follows chuck_jaws: the person's answer"
+    },
+    "velocity": {
+     "value": 0.02,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "follows chuck_jaws: the person's answer"
+    },
+    "acceleration": {
+     "value": 25380.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "follows chuck_jaws: the person's answer"
+    }
+   },
+   "mimic": {
+    "joint": "chuck_jaws",
+    "multiplier": 1.0,
+    "offset": 0.0
+   }
+  },
+  {
+   "name": "chuck_jaws_finger_3",
+   "type": "prismatic",
+   "parent": "chuck_spin",
+   "child": "finger_3",
+   "axis": [
+    0.8660254037844387,
+    -0.5000000000000001,
+    0.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.00325,
+    "effort": 74.0,
+    "velocity": 0.02,
+    "acceleration": 25380.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 3)",
+     "text": "explain.motions: prismatic about [0.8660254037844386, -0.5, 0], range [0.0, 0.00325] m; third finger, radial at 330 degrees",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "chuck jaws (finger 3)",
+     "text": "moves with chuck jaws (documents.json: with)",
+     "basis": "source",
+     "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[chuck_jaws_finger_3].status",
+     "text": "the proposal, looked at and left: yes"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (chuck jaws (finger 3))"
+    },
+    "upper": {
+     "value": 0.00325,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (chuck jaws (finger 3))"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (chuck jaws (finger 3))"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "document",
+     "basis": "the documents (chuck jaws (finger 3))"
+    },
+    "effort": {
+     "value": 74.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "follows chuck_jaws: the person's answer"
+    },
+    "velocity": {
+     "value": 0.02,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "follows chuck_jaws: the person's answer"
+    },
+    "acceleration": {
+     "value": 25380.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "follows chuck_jaws: the person's answer"
+    }
+   },
+   "mimic": {
+    "joint": "chuck_jaws",
+    "multiplier": 1.0,
+    "offset": 0.0
+   }
+  },
+  {
+   "name": "vial_clamp",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "clamp_jaw",
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.0203,
+    "effort": 157.0,
+    "velocity": 0.1,
+    "acceleration": 2886.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.0203] m; drawn open (pad face 15 mm from the vial); 15 mm touches the centred vial, 20.3 mm pushes it 5.3 mm along the slot onto the V; the cylinder has 25 mm",
+     "basis": "estimate",
+     "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "drive: 157 N, 0.1 m/s",
+     "basis": "estimate",
+     "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].limits",
+     "text": "the proposal, looked at and left: [0, 0.0203]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].effort_velocity",
+     "text": "the proposal, looked at and left: [157, 0.1]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[vial_clamp].acceleration",
+     "text": "the proposal, looked at and left: 2886"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "upper": {
+     "value": 0.0203,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "effort": {
+     "value": 157.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.1,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "acceleration": {
+     "value": 2886.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    }
+   }
+  },
+  {
+   "name": "tilter_slide",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "tilter_carriage",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.0955,
+    "effort": 222.0,
+    "velocity": 0.02,
+    "acceleration": 557.9
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tilter slide",
+     "text": "explain.motions: prismatic about [0, -1, 0], range [0.0, 0.0955] m; toward the nest (north); 95.5 mm puts the spout of the tipped boat over the mouth (the description says 100 mm, an estimate)",
+     "basis": "estimate",
+     "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step"
+    },
+    {
+     "kind": "document",
+     "ref": "tilter slide",
+     "text": "drive: 222 N, 0.02 m/s",
+     "basis": "source",
+     "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step"
+    },
+    {
+     "kind": "document",
+     "ref": "tilter slide",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].limits",
+     "text": "the proposal, looked at and left: [0, 0.0955]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].effort_velocity",
+     "text": "the proposal, looked at and left: [222, 0.02]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_slide].acceleration",
+     "text": "the proposal, looked at and left: 557.9"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "upper": {
+     "value": 0.0955,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "effort": {
+     "value": 222.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.02,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "acceleration": {
+     "value": 557.9,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    }
+   }
+  },
+  {
+   "name": "tilter_tilt",
+   "type": "revolute",
+   "parent": "tilter_carriage",
+   "child": "boat_cradle",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin_m": [
+    0.37,
+    0.49,
+    0.0975
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 2.094395,
+    "effort": 1.0,
+    "velocity": 3.490659,
+    "acceleration": 43980.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tilter tilt",
+     "text": "explain.motions: revolute about [1, 0, 0], range [0.0, 2.094395] rad; about the x axis at y 490, z 97.5 (under the north end of the boat); positive raises the south end so that the spout points down",
+     "basis": "estimate",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/"
+    },
+    {
+     "kind": "document",
+     "ref": "tilter tilt",
+     "text": "drive: 1.0 N*m, 3.490659 rad/s",
+     "basis": "source",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/"
+    },
+    {
+     "kind": "document",
+     "ref": "tilter tilt",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].limits",
+     "text": "the proposal, looked at and left: [0, 2.094395]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].effort_velocity",
+     "text": "the proposal, looked at and left: [1, 3.490659]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[tilter_tilt].acceleration",
+     "text": "the proposal, looked at and left: 43980"
+    }
+   ],
+   "urdf_type": "revolute",
+   "values": {
+    "lower": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "upper": {
+     "value": 2.094395,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "effort": {
+     "value": 1.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "velocity": {
+     "value": 3.490659,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "acceleration": {
+     "value": 43980.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    }
+   }
+  },
+  {
+   "name": "syringe_plunger",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "syringe_plunger",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin_m": null,
+   "limits": {
+    "lower": -0.06,
+    "upper": 0.0,
+    "effort": 20.0,
+    "velocity": 0.0042,
+    "acceleration": 1200.0
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "syringe plunger",
+     "text": "explain.motions: prismatic about [0, 0, 1], range [-0.06, 0.0] m; drawn full (10 mL); -60 mm empties the syringe (14.6 mm bore x 60 mm = 10.04 mL) at 0.7 mL/s = 4.2 mm/s",
+     "basis": "estimate",
+     "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling"
+    },
+    {
+     "kind": "document",
+     "ref": "syringe plunger",
+     "text": "drive: 20 N, 0.0042 m/s",
+     "basis": "estimate",
+     "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling"
+    },
+    {
+     "kind": "document",
+     "ref": "syringe plunger",
+     "text": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].status",
+     "text": "the proposal, looked at and left: yes"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].limits",
+     "text": "the proposal, looked at and left: [-0.06, 0]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].home",
+     "text": "the proposal, looked at and left: 0"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].actuated",
+     "text": "the proposal, looked at and left: actuated"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].effort_velocity",
+     "text": "the proposal, looked at and left: [20, 0.0042]"
+    },
+    {
+     "kind": "interview",
+     "ref": "joints[syringe_plunger].acceleration",
+     "text": "the proposal, looked at and left: 1200"
+    }
+   ],
+   "urdf_type": "prismatic",
+   "values": {
+    "lower": {
+     "value": -0.06,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "upper": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "home": {
+     "value": 0.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "actuated": {
+     "value": true,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "effort": {
+     "value": 20.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.0042,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    },
+    "acceleration": {
+     "value": 1200.0,
+     "status": "confirmed",
+     "source": "interview",
+     "basis": "the person's answer"
+    }
+   }
+  }
+ ],
+ "dynamics": {
+  "bodies": {
+   "swing_column": {
+    "mass_kg": 2.314,
+    "basis": "source",
+    "source": "interview",
+    "from": "the mass the contract gives the body: the person's answer"
+   },
+   "lift_head": {
+    "mass_kg": 1.975,
+    "basis": "source",
+    "source": "interview",
+    "from": "the mass the contract gives the body: the person's answer"
+   },
+   "chuck_spin": {
+    "mass_kg": 0.2934,
+    "basis": "source",
+    "source": "interview",
+    "from": "the mass the contract gives the body: the person's answer"
+   },
+   "finger_1": {
+    "mass_kg": 0.002916,
+    "basis": "source",
+    "source": "interview",
+    "from": "the mass the contract gives the body: the person's answer"
+   },
+   "finger_2": {
+    "mass_kg": 0.002916,
+    "basis": "source",
+    "source": "interview",
+    "from": "the mass the contract gives the body: the person's answer"
+   },
+   "finger_3": {
+    "mass_kg": 0.002916,
+    "basis": "source",
+    "source": "interview",
+    "from": "the mass the contract gives the body: the person's answer"
+   },
+   "clamp_jaw": {
+    "mass_kg": 0.0544,
+    "basis": "source",
+    "source": "interview",
+    "from": "the mass the contract gives the body: the person's answer"
+   },
+   "tilter_carriage": {
+    "mass_kg": 0.3243,
+    "basis": "source",
+    "source": "interview",
+    "from": "the mass the contract gives the body: the person's answer"
+   },
+   "boat_cradle": {
+    "mass_kg": 0.0736,
+    "basis": "source",
+    "source": "interview",
+    "from": "the mass the contract gives the body: the person's answer"
+   },
+   "syringe_plunger": {
+    "mass_kg": 0.01666,
+    "basis": "source",
+    "source": "interview",
+    "from": "the mass the contract gives the body: the person's answer"
+   },
+   "base": {
+    "mass_kg": 23.386121396774836,
+    "basis": "assumed",
+    "source": "assumption",
+    "from": "13.9 kg: the mass the CAD record gives; 8.7 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part); 0.557 kg: volume x density of the material the CAD record names (7850 kg/m^3); and 3 more"
+   }
+  },
+  "joints": {
+   "swing": {
+    "effort": {
+     "value": 1.0,
+     "used": 1.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.523599,
+     "used": 0.523599,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "acceleration": {
+     "value": 21.51,
+     "used": 21.51,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    }
+   },
+   "lift": {
+    "effort": {
+     "value": 100.0,
+     "used": 100.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.015,
+     "used": 0.015,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "acceleration": {
+     "value": 43.91,
+     "used": 43.91,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    }
+   },
+   "chuck_spin": {
+    "effort": {
+     "value": 3.0,
+     "used": 3.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "velocity": {
+     "value": 6.283185,
+     "used": 6.283185,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "acceleration": {
+     "value": 35880.0,
+     "used": 35880.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    }
+   },
+   "chuck_jaws": {
+    "effort": {
+     "value": 74.0,
+     "used": 74.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.02,
+     "used": 0.02,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "acceleration": {
+     "value": 25380.0,
+     "used": 25380.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    }
+   },
+   "chuck_jaws_finger_2": {
+    "effort": {
+     "value": 74.0,
+     "used": 74.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "follows chuck_jaws: the person's answer"
+    },
+    "velocity": {
+     "value": 0.02,
+     "used": 0.02,
+     "basis": "source",
+     "source": "interview",
+     "from": "follows chuck_jaws: the person's answer"
+    },
+    "acceleration": {
+     "value": 25380.0,
+     "used": 25380.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "follows chuck_jaws: the person's answer"
+    }
+   },
+   "chuck_jaws_finger_3": {
+    "effort": {
+     "value": 74.0,
+     "used": 74.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "follows chuck_jaws: the person's answer"
+    },
+    "velocity": {
+     "value": 0.02,
+     "used": 0.02,
+     "basis": "source",
+     "source": "interview",
+     "from": "follows chuck_jaws: the person's answer"
+    },
+    "acceleration": {
+     "value": 25380.0,
+     "used": 25380.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "follows chuck_jaws: the person's answer"
+    }
+   },
+   "vial_clamp": {
+    "effort": {
+     "value": 157.0,
+     "used": 157.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.1,
+     "used": 0.1,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "acceleration": {
+     "value": 2886.0,
+     "used": 2886.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    }
+   },
+   "tilter_slide": {
+    "effort": {
+     "value": 222.0,
+     "used": 222.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.02,
+     "used": 0.02,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "acceleration": {
+     "value": 557.9,
+     "used": 557.9,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    }
+   },
+   "tilter_tilt": {
+    "effort": {
+     "value": 1.0,
+     "used": 1.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "velocity": {
+     "value": 3.490659,
+     "used": 3.490659,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "acceleration": {
+     "value": 43980.0,
+     "used": 43980.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    }
+   },
+   "syringe_plunger": {
+    "effort": {
+     "value": 20.0,
+     "used": 20.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "velocity": {
+     "value": 0.0042,
+     "used": 0.0042,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    },
+    "acceleration": {
+     "value": 1200.0,
+     "used": 1200.0,
+     "basis": "source",
+     "source": "interview",
+     "from": "the person's answer"
+    }
+   }
+  },
+  "counts": {
+   "source": 40,
+   "estimate": 0,
+   "calculated": 0,
+   "assumed": 1
+  }
+ },
+ "functional_spaces": [
+  {
+   "name": "vial_nest_room",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 359,
+   "basis": "seats S01/S07: the vial with its cap (65 mm) and the room above it through which the arm sets and takes it (tools/seats.json)",
+   "points_m": [
+    [
+     0.37,
+     0.38,
+     0.0365
+    ],
+    [
+     0.37,
+     0.38,
+     0.08825
+    ],
+    [
+     0.37,
+     0.38,
+     0.14
+    ],
+    [
+     0.37,
+     0.38,
+     0.19175
+    ],
+    [
+     0.37,
+     0.38,
+     0.2435
+    ],
+    [
+     0.37,
+     0.373475,
+     0.0365
+    ],
+    [
+     0.37,
+     0.373475,
+     0.08825
+    ],
+    [
+     0.37,
+     0.373475,
+     0.14
+    ],
+    [
+     0.37,
+     0.373475,
+     0.19175
+    ],
+    [
+     0.37,
+     0.373475,
+     0.2435
+    ],
+    [
+     0.373262,
+     0.374349,
+     0.0365
+    ],
+    [
+     0.373262,
+     0.374349,
+     0.08825
+    ],
+    [
+     0.373262,
+     0.374349,
+     0.14
+    ],
+    [
+     0.373262,
+     0.374349,
+     0.19175
+    ],
+    [
+     0.373262,
+     0.374349,
+     0.2435
+    ],
+    [
+     0.375651,
+     0.376738,
+     0.0365
+    ],
+    [
+     0.375651,
+     0.376738,
+     0.08825
+    ],
+    [
+     0.375651,
+     0.376738,
+     0.14
+    ],
+    [
+     0.375651,
+     0.376738,
+     0.19175
+    ],
+    [
+     0.375651,
+     0.376738,
+     0.2435
+    ],
+    [
+     0.376525,
+     0.38,
+     0.0365
+    ],
+    [
+     0.376525,
+     0.38,
+     0.08825
+    ],
+    [
+     0.376525,
+     0.38,
+     0.14
+    ],
+    [
+     0.376525,
+     0.38,
+     0.19175
+    ],
+    [
+     0.376525,
+     0.38,
+     0.2435
+    ],
+    [
+     0.375651,
+     0.383262,
+     0.0365
+    ],
+    [
+     0.375651,
+     0.383262,
+     0.08825
+    ],
+    [
+     0.375651,
+     0.383262,
+     0.14
+    ],
+    [
+     0.375651,
+     0.383262,
+     0.19175
+    ],
+    [
+     0.375651,
+     0.383262,
+     0.2435
+    ],
+    [
+     0.373262,
+     0.385651,
+     0.0365
+    ],
+    [
+     0.373262,
+     0.385651,
+     0.08825
+    ],
+    [
+     0.373262,
+     0.385651,
+     0.14
+    ],
+    [
+     0.373262,
+     0.385651,
+     0.19175
+    ],
+    [
+     0.373262,
+     0.385651,
+     0.2435
+    ],
+    [
+     0.37,
+     0.386525,
+     0.0365
+    ],
+    [
+     0.37,
+     0.386525,
+     0.08825
+    ],
+    [
+     0.37,
+     0.386525,
+     0.14
+    ],
+    [
+     0.37,
+     0.386525,
+     0.19175
+    ],
+    [
+     0.37,
+     0.386525,
+     0.2435
+    ],
+    [
+     0.366738,
+     0.385651,
+     0.0365
+    ],
+    [
+     0.366738,
+     0.385651,
+     0.08825
+    ],
+    [
+     0.366738,
+     0.385651,
+     0.14
+    ],
+    [
+     0.366738,
+     0.385651,
+     0.19175
+    ],
+    [
+     0.366738,
+     0.385651,
+     0.2435
+    ],
+    [
+     0.364349,
+     0.383262,
+     0.0365
+    ],
+    [
+     0.364349,
+     0.383262,
+     0.08825
+    ],
+    [
+     0.364349,
+     0.383262,
+     0.14
+    ],
+    [
+     0.364349,
+     0.383262,
+     0.19175
+    ],
+    [
+     0.364349,
+     0.383262,
+     0.2435
+    ],
+    [
+     0.363475,
+     0.38,
+     0.0365
+    ],
+    [
+     0.363475,
+     0.38,
+     0.08825
+    ],
+    [
+     0.363475,
+     0.38,
+     0.14
+    ],
+    [
+     0.363475,
+     0.38,
+     0.19175
+    ],
+    [
+     0.363475,
+     0.38,
+     0.2435
+    ],
+    [
+     0.364349,
+     0.376738,
+     0.0365
+    ],
+    [
+     0.364349,
+     0.376738,
+     0.08825
+    ],
+    [
+     0.364349,
+     0.376738,
+     0.14
+    ],
+    [
+     0.364349,
+     0.376738,
+     0.19175
+    ],
+    [
+     0.364349,
+     0.376738,
+     0.2435
+    ],
+    [
+     0.366738,
+     0.374349,
+     0.0365
+    ],
+    [
+     0.366738,
+     0.374349,
+     0.08825
+    ],
+    [
+     0.366738,
+     0.374349,
+     0.14
+    ],
+    [
+     0.366738,
+     0.374349,
+     0.19175
+    ],
+    [
+     0.366738,
+     0.374349,
+     0.2435
+    ],
+    [
+     0.37,
+     0.36695,
+     0.0365
+    ],
+    [
+     0.37,
+     0.36695,
+     0.08825
+    ],
+    [
+     0.37,
+     0.36695,
+     0.14
+    ],
+    [
+     0.37,
+     0.36695,
+     0.19175
+    ],
+    [
+     0.37,
+     0.36695,
+     0.2435
+    ],
+    [
+     0.376525,
+     0.368698,
+     0.0365
+    ],
+    [
+     0.376525,
+     0.368698,
+     0.08825
+    ],
+    [
+     0.376525,
+     0.368698,
+     0.14
+    ],
+    [
+     0.376525,
+     0.368698,
+     0.19175
+    ],
+    [
+     0.376525,
+     0.368698,
+     0.2435
+    ],
+    [
+     0.381302,
+     0.373475,
+     0.0365
+    ],
+    [
+     0.381302,
+     0.373475,
+     0.08825
+    ],
+    [
+     0.381302,
+     0.373475,
+     0.14
+    ],
+    [
+     0.381302,
+     0.373475,
+     0.19175
+    ],
+    [
+     0.381302,
+     0.373475,
+     0.2435
+    ],
+    [
+     0.38305,
+     0.38,
+     0.0365
+    ],
+    [
+     0.38305,
+     0.38,
+     0.08825
+    ],
+    [
+     0.38305,
+     0.38,
+     0.14
+    ],
+    [
+     0.38305,
+     0.38,
+     0.19175
+    ],
+    [
+     0.38305,
+     0.38,
+     0.2435
+    ],
+    [
+     0.381302,
+     0.386525,
+     0.0365
+    ],
+    [
+     0.381302,
+     0.386525,
+     0.08825
+    ],
+    [
+     0.381302,
+     0.386525,
+     0.14
+    ],
+    [
+     0.381302,
+     0.386525,
+     0.19175
+    ],
+    [
+     0.381302,
+     0.386525,
+     0.2435
+    ],
+    [
+     0.376525,
+     0.391302,
+     0.0365
+    ],
+    [
+     0.376525,
+     0.391302,
+     0.08825
+    ],
+    [
+     0.376525,
+     0.391302,
+     0.14
+    ],
+    [
+     0.376525,
+     0.391302,
+     0.19175
+    ],
+    [
+     0.376525,
+     0.391302,
+     0.2435
+    ],
+    [
+     0.37,
+     0.39305,
+     0.0365
+    ],
+    [
+     0.37,
+     0.39305,
+     0.08825
+    ],
+    [
+     0.37,
+     0.39305,
+     0.14
+    ],
+    [
+     0.37,
+     0.39305,
+     0.19175
+    ],
+    [
+     0.37,
+     0.39305,
+     0.2435
+    ],
+    [
+     0.363475,
+     0.391302,
+     0.0365
+    ],
+    [
+     0.363475,
+     0.391302,
+     0.08825
+    ],
+    [
+     0.363475,
+     0.391302,
+     0.14
+    ],
+    [
+     0.363475,
+     0.391302,
+     0.19175
+    ],
+    [
+     0.363475,
+     0.391302,
+     0.2435
+    ],
+    [
+     0.358698,
+     0.386525,
+     0.0365
+    ],
+    [
+     0.358698,
+     0.386525,
+     0.08825
+    ],
+    [
+     0.358698,
+     0.386525,
+     0.14
+    ],
+    [
+     0.358698,
+     0.386525,
+     0.19175
+    ],
+    [
+     0.358698,
+     0.386525,
+     0.2435
+    ],
+    [
+     0.35695,
+     0.38,
+     0.0365
+    ],
+    [
+     0.35695,
+     0.38,
+     0.08825
+    ],
+    [
+     0.35695,
+     0.38,
+     0.14
+    ],
+    [
+     0.35695,
+     0.38,
+     0.19175
+    ],
+    [
+     0.35695,
+     0.38,
+     0.2435
+    ],
+    [
+     0.358698,
+     0.373475,
+     0.0365
+    ],
+    [
+     0.358698,
+     0.373475,
+     0.08825
+    ],
+    [
+     0.358698,
+     0.373475,
+     0.14
+    ],
+    [
+     0.358698,
+     0.373475,
+     0.19175
+    ],
+    [
+     0.358698,
+     0.373475,
+     0.2435
+    ],
+    [
+     0.363475,
+     0.368698,
+     0.0365
+    ],
+    [
+     0.363475,
+     0.368698,
+     0.08825
+    ],
+    [
+     0.363475,
+     0.368698,
+     0.14
+    ],
+    [
+     0.363475,
+     0.368698,
+     0.19175
+    ],
+    [
+     0.363475,
+     0.368698,
+     0.2435
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "cap_seat_1_room",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 359,
+   "basis": "seat S03: the 29 mm cap and the room above it for the chuck",
+   "points_m": [
+    [
+     0.295,
+     0.25,
+     0.0222
+    ],
+    [
+     0.295,
+     0.25,
+     0.0276
+    ],
+    [
+     0.295,
+     0.25,
+     0.033
+    ],
+    [
+     0.295,
+     0.25,
+     0.0384
+    ],
+    [
+     0.295,
+     0.25,
+     0.0438
+    ],
+    [
+     0.295,
+     0.243475,
+     0.0222
+    ],
+    [
+     0.295,
+     0.243475,
+     0.0276
+    ],
+    [
+     0.295,
+     0.243475,
+     0.033
+    ],
+    [
+     0.295,
+     0.243475,
+     0.0384
+    ],
+    [
+     0.295,
+     0.243475,
+     0.0438
+    ],
+    [
+     0.298262,
+     0.244349,
+     0.0222
+    ],
+    [
+     0.298262,
+     0.244349,
+     0.0276
+    ],
+    [
+     0.298262,
+     0.244349,
+     0.033
+    ],
+    [
+     0.298262,
+     0.244349,
+     0.0384
+    ],
+    [
+     0.298262,
+     0.244349,
+     0.0438
+    ],
+    [
+     0.300651,
+     0.246738,
+     0.0222
+    ],
+    [
+     0.300651,
+     0.246738,
+     0.0276
+    ],
+    [
+     0.300651,
+     0.246738,
+     0.033
+    ],
+    [
+     0.300651,
+     0.246738,
+     0.0384
+    ],
+    [
+     0.300651,
+     0.246738,
+     0.0438
+    ],
+    [
+     0.301525,
+     0.25,
+     0.0222
+    ],
+    [
+     0.301525,
+     0.25,
+     0.0276
+    ],
+    [
+     0.301525,
+     0.25,
+     0.033
+    ],
+    [
+     0.301525,
+     0.25,
+     0.0384
+    ],
+    [
+     0.301525,
+     0.25,
+     0.0438
+    ],
+    [
+     0.300651,
+     0.253262,
+     0.0222
+    ],
+    [
+     0.300651,
+     0.253262,
+     0.0276
+    ],
+    [
+     0.300651,
+     0.253262,
+     0.033
+    ],
+    [
+     0.300651,
+     0.253262,
+     0.0384
+    ],
+    [
+     0.300651,
+     0.253262,
+     0.0438
+    ],
+    [
+     0.298262,
+     0.255651,
+     0.0222
+    ],
+    [
+     0.298262,
+     0.255651,
+     0.0276
+    ],
+    [
+     0.298262,
+     0.255651,
+     0.033
+    ],
+    [
+     0.298262,
+     0.255651,
+     0.0384
+    ],
+    [
+     0.298262,
+     0.255651,
+     0.0438
+    ],
+    [
+     0.295,
+     0.256525,
+     0.0222
+    ],
+    [
+     0.295,
+     0.256525,
+     0.0276
+    ],
+    [
+     0.295,
+     0.256525,
+     0.033
+    ],
+    [
+     0.295,
+     0.256525,
+     0.0384
+    ],
+    [
+     0.295,
+     0.256525,
+     0.0438
+    ],
+    [
+     0.291738,
+     0.255651,
+     0.0222
+    ],
+    [
+     0.291738,
+     0.255651,
+     0.0276
+    ],
+    [
+     0.291738,
+     0.255651,
+     0.033
+    ],
+    [
+     0.291738,
+     0.255651,
+     0.0384
+    ],
+    [
+     0.291738,
+     0.255651,
+     0.0438
+    ],
+    [
+     0.289349,
+     0.253262,
+     0.0222
+    ],
+    [
+     0.289349,
+     0.253262,
+     0.0276
+    ],
+    [
+     0.289349,
+     0.253262,
+     0.033
+    ],
+    [
+     0.289349,
+     0.253262,
+     0.0384
+    ],
+    [
+     0.289349,
+     0.253262,
+     0.0438
+    ],
+    [
+     0.288475,
+     0.25,
+     0.0222
+    ],
+    [
+     0.288475,
+     0.25,
+     0.0276
+    ],
+    [
+     0.288475,
+     0.25,
+     0.033
+    ],
+    [
+     0.288475,
+     0.25,
+     0.0384
+    ],
+    [
+     0.288475,
+     0.25,
+     0.0438
+    ],
+    [
+     0.289349,
+     0.246738,
+     0.0222
+    ],
+    [
+     0.289349,
+     0.246738,
+     0.0276
+    ],
+    [
+     0.289349,
+     0.246738,
+     0.033
+    ],
+    [
+     0.289349,
+     0.246738,
+     0.0384
+    ],
+    [
+     0.289349,
+     0.246738,
+     0.0438
+    ],
+    [
+     0.291738,
+     0.244349,
+     0.0222
+    ],
+    [
+     0.291738,
+     0.244349,
+     0.0276
+    ],
+    [
+     0.291738,
+     0.244349,
+     0.033
+    ],
+    [
+     0.291738,
+     0.244349,
+     0.0384
+    ],
+    [
+     0.291738,
+     0.244349,
+     0.0438
+    ],
+    [
+     0.295,
+     0.23695,
+     0.0222
+    ],
+    [
+     0.295,
+     0.23695,
+     0.0276
+    ],
+    [
+     0.295,
+     0.23695,
+     0.033
+    ],
+    [
+     0.295,
+     0.23695,
+     0.0384
+    ],
+    [
+     0.295,
+     0.23695,
+     0.0438
+    ],
+    [
+     0.301525,
+     0.238698,
+     0.0222
+    ],
+    [
+     0.301525,
+     0.238698,
+     0.0276
+    ],
+    [
+     0.301525,
+     0.238698,
+     0.033
+    ],
+    [
+     0.301525,
+     0.238698,
+     0.0384
+    ],
+    [
+     0.301525,
+     0.238698,
+     0.0438
+    ],
+    [
+     0.306302,
+     0.243475,
+     0.0222
+    ],
+    [
+     0.306302,
+     0.243475,
+     0.0276
+    ],
+    [
+     0.306302,
+     0.243475,
+     0.033
+    ],
+    [
+     0.306302,
+     0.243475,
+     0.0384
+    ],
+    [
+     0.306302,
+     0.243475,
+     0.0438
+    ],
+    [
+     0.30805,
+     0.25,
+     0.0222
+    ],
+    [
+     0.30805,
+     0.25,
+     0.0276
+    ],
+    [
+     0.30805,
+     0.25,
+     0.033
+    ],
+    [
+     0.30805,
+     0.25,
+     0.0384
+    ],
+    [
+     0.30805,
+     0.25,
+     0.0438
+    ],
+    [
+     0.306302,
+     0.256525,
+     0.0222
+    ],
+    [
+     0.306302,
+     0.256525,
+     0.0276
+    ],
+    [
+     0.306302,
+     0.256525,
+     0.033
+    ],
+    [
+     0.306302,
+     0.256525,
+     0.0384
+    ],
+    [
+     0.306302,
+     0.256525,
+     0.0438
+    ],
+    [
+     0.301525,
+     0.261302,
+     0.0222
+    ],
+    [
+     0.301525,
+     0.261302,
+     0.0276
+    ],
+    [
+     0.301525,
+     0.261302,
+     0.033
+    ],
+    [
+     0.301525,
+     0.261302,
+     0.0384
+    ],
+    [
+     0.301525,
+     0.261302,
+     0.0438
+    ],
+    [
+     0.295,
+     0.26305,
+     0.0222
+    ],
+    [
+     0.295,
+     0.26305,
+     0.0276
+    ],
+    [
+     0.295,
+     0.26305,
+     0.033
+    ],
+    [
+     0.295,
+     0.26305,
+     0.0384
+    ],
+    [
+     0.295,
+     0.26305,
+     0.0438
+    ],
+    [
+     0.288475,
+     0.261302,
+     0.0222
+    ],
+    [
+     0.288475,
+     0.261302,
+     0.0276
+    ],
+    [
+     0.288475,
+     0.261302,
+     0.033
+    ],
+    [
+     0.288475,
+     0.261302,
+     0.0384
+    ],
+    [
+     0.288475,
+     0.261302,
+     0.0438
+    ],
+    [
+     0.283698,
+     0.256525,
+     0.0222
+    ],
+    [
+     0.283698,
+     0.256525,
+     0.0276
+    ],
+    [
+     0.283698,
+     0.256525,
+     0.033
+    ],
+    [
+     0.283698,
+     0.256525,
+     0.0384
+    ],
+    [
+     0.283698,
+     0.256525,
+     0.0438
+    ],
+    [
+     0.28195,
+     0.25,
+     0.0222
+    ],
+    [
+     0.28195,
+     0.25,
+     0.0276
+    ],
+    [
+     0.28195,
+     0.25,
+     0.033
+    ],
+    [
+     0.28195,
+     0.25,
+     0.0384
+    ],
+    [
+     0.28195,
+     0.25,
+     0.0438
+    ],
+    [
+     0.283698,
+     0.243475,
+     0.0222
+    ],
+    [
+     0.283698,
+     0.243475,
+     0.0276
+    ],
+    [
+     0.283698,
+     0.243475,
+     0.033
+    ],
+    [
+     0.283698,
+     0.243475,
+     0.0384
+    ],
+    [
+     0.283698,
+     0.243475,
+     0.0438
+    ],
+    [
+     0.288475,
+     0.238698,
+     0.0222
+    ],
+    [
+     0.288475,
+     0.238698,
+     0.0276
+    ],
+    [
+     0.288475,
+     0.238698,
+     0.033
+    ],
+    [
+     0.288475,
+     0.238698,
+     0.0384
+    ],
+    [
+     0.288475,
+     0.238698,
+     0.0438
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "cap_seat_2_room",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 359,
+   "basis": "seat S04: the 29 mm cap and the room above it for the chuck",
+   "points_m": [
+    [
+     0.194,
+     0.232,
+     0.0222
+    ],
+    [
+     0.194,
+     0.232,
+     0.0276
+    ],
+    [
+     0.194,
+     0.232,
+     0.033
+    ],
+    [
+     0.194,
+     0.232,
+     0.0384
+    ],
+    [
+     0.194,
+     0.232,
+     0.0438
+    ],
+    [
+     0.194,
+     0.225475,
+     0.0222
+    ],
+    [
+     0.194,
+     0.225475,
+     0.0276
+    ],
+    [
+     0.194,
+     0.225475,
+     0.033
+    ],
+    [
+     0.194,
+     0.225475,
+     0.0384
+    ],
+    [
+     0.194,
+     0.225475,
+     0.0438
+    ],
+    [
+     0.197262,
+     0.226349,
+     0.0222
+    ],
+    [
+     0.197262,
+     0.226349,
+     0.0276
+    ],
+    [
+     0.197262,
+     0.226349,
+     0.033
+    ],
+    [
+     0.197262,
+     0.226349,
+     0.0384
+    ],
+    [
+     0.197262,
+     0.226349,
+     0.0438
+    ],
+    [
+     0.199651,
+     0.228738,
+     0.0222
+    ],
+    [
+     0.199651,
+     0.228738,
+     0.0276
+    ],
+    [
+     0.199651,
+     0.228738,
+     0.033
+    ],
+    [
+     0.199651,
+     0.228738,
+     0.0384
+    ],
+    [
+     0.199651,
+     0.228738,
+     0.0438
+    ],
+    [
+     0.200525,
+     0.232,
+     0.0222
+    ],
+    [
+     0.200525,
+     0.232,
+     0.0276
+    ],
+    [
+     0.200525,
+     0.232,
+     0.033
+    ],
+    [
+     0.200525,
+     0.232,
+     0.0384
+    ],
+    [
+     0.200525,
+     0.232,
+     0.0438
+    ],
+    [
+     0.199651,
+     0.235262,
+     0.0222
+    ],
+    [
+     0.199651,
+     0.235262,
+     0.0276
+    ],
+    [
+     0.199651,
+     0.235262,
+     0.033
+    ],
+    [
+     0.199651,
+     0.235262,
+     0.0384
+    ],
+    [
+     0.199651,
+     0.235262,
+     0.0438
+    ],
+    [
+     0.197262,
+     0.237651,
+     0.0222
+    ],
+    [
+     0.197262,
+     0.237651,
+     0.0276
+    ],
+    [
+     0.197262,
+     0.237651,
+     0.033
+    ],
+    [
+     0.197262,
+     0.237651,
+     0.0384
+    ],
+    [
+     0.197262,
+     0.237651,
+     0.0438
+    ],
+    [
+     0.194,
+     0.238525,
+     0.0222
+    ],
+    [
+     0.194,
+     0.238525,
+     0.0276
+    ],
+    [
+     0.194,
+     0.238525,
+     0.033
+    ],
+    [
+     0.194,
+     0.238525,
+     0.0384
+    ],
+    [
+     0.194,
+     0.238525,
+     0.0438
+    ],
+    [
+     0.190738,
+     0.237651,
+     0.0222
+    ],
+    [
+     0.190738,
+     0.237651,
+     0.0276
+    ],
+    [
+     0.190738,
+     0.237651,
+     0.033
+    ],
+    [
+     0.190738,
+     0.237651,
+     0.0384
+    ],
+    [
+     0.190738,
+     0.237651,
+     0.0438
+    ],
+    [
+     0.188349,
+     0.235262,
+     0.0222
+    ],
+    [
+     0.188349,
+     0.235262,
+     0.0276
+    ],
+    [
+     0.188349,
+     0.235262,
+     0.033
+    ],
+    [
+     0.188349,
+     0.235262,
+     0.0384
+    ],
+    [
+     0.188349,
+     0.235262,
+     0.0438
+    ],
+    [
+     0.187475,
+     0.232,
+     0.0222
+    ],
+    [
+     0.187475,
+     0.232,
+     0.0276
+    ],
+    [
+     0.187475,
+     0.232,
+     0.033
+    ],
+    [
+     0.187475,
+     0.232,
+     0.0384
+    ],
+    [
+     0.187475,
+     0.232,
+     0.0438
+    ],
+    [
+     0.188349,
+     0.228738,
+     0.0222
+    ],
+    [
+     0.188349,
+     0.228738,
+     0.0276
+    ],
+    [
+     0.188349,
+     0.228738,
+     0.033
+    ],
+    [
+     0.188349,
+     0.228738,
+     0.0384
+    ],
+    [
+     0.188349,
+     0.228738,
+     0.0438
+    ],
+    [
+     0.190738,
+     0.226349,
+     0.0222
+    ],
+    [
+     0.190738,
+     0.226349,
+     0.0276
+    ],
+    [
+     0.190738,
+     0.226349,
+     0.033
+    ],
+    [
+     0.190738,
+     0.226349,
+     0.0384
+    ],
+    [
+     0.190738,
+     0.226349,
+     0.0438
+    ],
+    [
+     0.194,
+     0.21895,
+     0.0222
+    ],
+    [
+     0.194,
+     0.21895,
+     0.0276
+    ],
+    [
+     0.194,
+     0.21895,
+     0.033
+    ],
+    [
+     0.194,
+     0.21895,
+     0.0384
+    ],
+    [
+     0.194,
+     0.21895,
+     0.0438
+    ],
+    [
+     0.200525,
+     0.220698,
+     0.0222
+    ],
+    [
+     0.200525,
+     0.220698,
+     0.0276
+    ],
+    [
+     0.200525,
+     0.220698,
+     0.033
+    ],
+    [
+     0.200525,
+     0.220698,
+     0.0384
+    ],
+    [
+     0.200525,
+     0.220698,
+     0.0438
+    ],
+    [
+     0.205302,
+     0.225475,
+     0.0222
+    ],
+    [
+     0.205302,
+     0.225475,
+     0.0276
+    ],
+    [
+     0.205302,
+     0.225475,
+     0.033
+    ],
+    [
+     0.205302,
+     0.225475,
+     0.0384
+    ],
+    [
+     0.205302,
+     0.225475,
+     0.0438
+    ],
+    [
+     0.20705,
+     0.232,
+     0.0222
+    ],
+    [
+     0.20705,
+     0.232,
+     0.0276
+    ],
+    [
+     0.20705,
+     0.232,
+     0.033
+    ],
+    [
+     0.20705,
+     0.232,
+     0.0384
+    ],
+    [
+     0.20705,
+     0.232,
+     0.0438
+    ],
+    [
+     0.205302,
+     0.238525,
+     0.0222
+    ],
+    [
+     0.205302,
+     0.238525,
+     0.0276
+    ],
+    [
+     0.205302,
+     0.238525,
+     0.033
+    ],
+    [
+     0.205302,
+     0.238525,
+     0.0384
+    ],
+    [
+     0.205302,
+     0.238525,
+     0.0438
+    ],
+    [
+     0.200525,
+     0.243302,
+     0.0222
+    ],
+    [
+     0.200525,
+     0.243302,
+     0.0276
+    ],
+    [
+     0.200525,
+     0.243302,
+     0.033
+    ],
+    [
+     0.200525,
+     0.243302,
+     0.0384
+    ],
+    [
+     0.200525,
+     0.243302,
+     0.0438
+    ],
+    [
+     0.194,
+     0.24505,
+     0.0222
+    ],
+    [
+     0.194,
+     0.24505,
+     0.0276
+    ],
+    [
+     0.194,
+     0.24505,
+     0.033
+    ],
+    [
+     0.194,
+     0.24505,
+     0.0384
+    ],
+    [
+     0.194,
+     0.24505,
+     0.0438
+    ],
+    [
+     0.187475,
+     0.243302,
+     0.0222
+    ],
+    [
+     0.187475,
+     0.243302,
+     0.0276
+    ],
+    [
+     0.187475,
+     0.243302,
+     0.033
+    ],
+    [
+     0.187475,
+     0.243302,
+     0.0384
+    ],
+    [
+     0.187475,
+     0.243302,
+     0.0438
+    ],
+    [
+     0.182698,
+     0.238525,
+     0.0222
+    ],
+    [
+     0.182698,
+     0.238525,
+     0.0276
+    ],
+    [
+     0.182698,
+     0.238525,
+     0.033
+    ],
+    [
+     0.182698,
+     0.238525,
+     0.0384
+    ],
+    [
+     0.182698,
+     0.238525,
+     0.0438
+    ],
+    [
+     0.18095,
+     0.232,
+     0.0222
+    ],
+    [
+     0.18095,
+     0.232,
+     0.0276
+    ],
+    [
+     0.18095,
+     0.232,
+     0.033
+    ],
+    [
+     0.18095,
+     0.232,
+     0.0384
+    ],
+    [
+     0.18095,
+     0.232,
+     0.0438
+    ],
+    [
+     0.182698,
+     0.225475,
+     0.0222
+    ],
+    [
+     0.182698,
+     0.225475,
+     0.0276
+    ],
+    [
+     0.182698,
+     0.225475,
+     0.033
+    ],
+    [
+     0.182698,
+     0.225475,
+     0.0384
+    ],
+    [
+     0.182698,
+     0.225475,
+     0.0438
+    ],
+    [
+     0.187475,
+     0.220698,
+     0.0222
+    ],
+    [
+     0.187475,
+     0.220698,
+     0.0276
+    ],
+    [
+     0.187475,
+     0.220698,
+     0.033
+    ],
+    [
+     0.187475,
+     0.220698,
+     0.0384
+    ],
+    [
+     0.187475,
+     0.220698,
+     0.0438
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "cap_seat_3_room",
+   "kind": "void",
+   "body": "base",
+   "probes": 125,
+   "pieces_checked": 359,
+   "basis": "seat S05: the 29 mm cap and the room above it for the chuck",
+   "points_m": [
+    [
+     0.105,
+     0.284,
+     0.0222
+    ],
+    [
+     0.105,
+     0.284,
+     0.0276
+    ],
+    [
+     0.105,
+     0.284,
+     0.033
+    ],
+    [
+     0.105,
+     0.284,
+     0.0384
+    ],
+    [
+     0.105,
+     0.284,
+     0.0438
+    ],
+    [
+     0.105,
+     0.277475,
+     0.0222
+    ],
+    [
+     0.105,
+     0.277475,
+     0.0276
+    ],
+    [
+     0.105,
+     0.277475,
+     0.033
+    ],
+    [
+     0.105,
+     0.277475,
+     0.0384
+    ],
+    [
+     0.105,
+     0.277475,
+     0.0438
+    ],
+    [
+     0.108262,
+     0.278349,
+     0.0222
+    ],
+    [
+     0.108262,
+     0.278349,
+     0.0276
+    ],
+    [
+     0.108262,
+     0.278349,
+     0.033
+    ],
+    [
+     0.108262,
+     0.278349,
+     0.0384
+    ],
+    [
+     0.108262,
+     0.278349,
+     0.0438
+    ],
+    [
+     0.110651,
+     0.280738,
+     0.0222
+    ],
+    [
+     0.110651,
+     0.280738,
+     0.0276
+    ],
+    [
+     0.110651,
+     0.280738,
+     0.033
+    ],
+    [
+     0.110651,
+     0.280738,
+     0.0384
+    ],
+    [
+     0.110651,
+     0.280738,
+     0.0438
+    ],
+    [
+     0.111525,
+     0.284,
+     0.0222
+    ],
+    [
+     0.111525,
+     0.284,
+     0.0276
+    ],
+    [
+     0.111525,
+     0.284,
+     0.033
+    ],
+    [
+     0.111525,
+     0.284,
+     0.0384
+    ],
+    [
+     0.111525,
+     0.284,
+     0.0438
+    ],
+    [
+     0.110651,
+     0.287262,
+     0.0222
+    ],
+    [
+     0.110651,
+     0.287262,
+     0.0276
+    ],
+    [
+     0.110651,
+     0.287262,
+     0.033
+    ],
+    [
+     0.110651,
+     0.287262,
+     0.0384
+    ],
+    [
+     0.110651,
+     0.287262,
+     0.0438
+    ],
+    [
+     0.108262,
+     0.289651,
+     0.0222
+    ],
+    [
+     0.108262,
+     0.289651,
+     0.0276
+    ],
+    [
+     0.108262,
+     0.289651,
+     0.033
+    ],
+    [
+     0.108262,
+     0.289651,
+     0.0384
+    ],
+    [
+     0.108262,
+     0.289651,
+     0.0438
+    ],
+    [
+     0.105,
+     0.290525,
+     0.0222
+    ],
+    [
+     0.105,
+     0.290525,
+     0.0276
+    ],
+    [
+     0.105,
+     0.290525,
+     0.033
+    ],
+    [
+     0.105,
+     0.290525,
+     0.0384
+    ],
+    [
+     0.105,
+     0.290525,
+     0.0438
+    ],
+    [
+     0.101738,
+     0.289651,
+     0.0222
+    ],
+    [
+     0.101738,
+     0.289651,
+     0.0276
+    ],
+    [
+     0.101738,
+     0.289651,
+     0.033
+    ],
+    [
+     0.101738,
+     0.289651,
+     0.0384
+    ],
+    [
+     0.101738,
+     0.289651,
+     0.0438
+    ],
+    [
+     0.099349,
+     0.287262,
+     0.0222
+    ],
+    [
+     0.099349,
+     0.287262,
+     0.0276
+    ],
+    [
+     0.099349,
+     0.287262,
+     0.033
+    ],
+    [
+     0.099349,
+     0.287262,
+     0.0384
+    ],
+    [
+     0.099349,
+     0.287262,
+     0.0438
+    ],
+    [
+     0.098475,
+     0.284,
+     0.0222
+    ],
+    [
+     0.098475,
+     0.284,
+     0.0276
+    ],
+    [
+     0.098475,
+     0.284,
+     0.033
+    ],
+    [
+     0.098475,
+     0.284,
+     0.0384
+    ],
+    [
+     0.098475,
+     0.284,
+     0.0438
+    ],
+    [
+     0.099349,
+     0.280738,
+     0.0222
+    ],
+    [
+     0.099349,
+     0.280738,
+     0.0276
+    ],
+    [
+     0.099349,
+     0.280738,
+     0.033
+    ],
+    [
+     0.099349,
+     0.280738,
+     0.0384
+    ],
+    [
+     0.099349,
+     0.280738,
+     0.0438
+    ],
+    [
+     0.101738,
+     0.278349,
+     0.0222
+    ],
+    [
+     0.101738,
+     0.278349,
+     0.0276
+    ],
+    [
+     0.101738,
+     0.278349,
+     0.033
+    ],
+    [
+     0.101738,
+     0.278349,
+     0.0384
+    ],
+    [
+     0.101738,
+     0.278349,
+     0.0438
+    ],
+    [
+     0.105,
+     0.27095,
+     0.0222
+    ],
+    [
+     0.105,
+     0.27095,
+     0.0276
+    ],
+    [
+     0.105,
+     0.27095,
+     0.033
+    ],
+    [
+     0.105,
+     0.27095,
+     0.0384
+    ],
+    [
+     0.105,
+     0.27095,
+     0.0438
+    ],
+    [
+     0.111525,
+     0.272698,
+     0.0222
+    ],
+    [
+     0.111525,
+     0.272698,
+     0.0276
+    ],
+    [
+     0.111525,
+     0.272698,
+     0.033
+    ],
+    [
+     0.111525,
+     0.272698,
+     0.0384
+    ],
+    [
+     0.111525,
+     0.272698,
+     0.0438
+    ],
+    [
+     0.116302,
+     0.277475,
+     0.0222
+    ],
+    [
+     0.116302,
+     0.277475,
+     0.0276
+    ],
+    [
+     0.116302,
+     0.277475,
+     0.033
+    ],
+    [
+     0.116302,
+     0.277475,
+     0.0384
+    ],
+    [
+     0.116302,
+     0.277475,
+     0.0438
+    ],
+    [
+     0.11805,
+     0.284,
+     0.0222
+    ],
+    [
+     0.11805,
+     0.284,
+     0.0276
+    ],
+    [
+     0.11805,
+     0.284,
+     0.033
+    ],
+    [
+     0.11805,
+     0.284,
+     0.0384
+    ],
+    [
+     0.11805,
+     0.284,
+     0.0438
+    ],
+    [
+     0.116302,
+     0.290525,
+     0.0222
+    ],
+    [
+     0.116302,
+     0.290525,
+     0.0276
+    ],
+    [
+     0.116302,
+     0.290525,
+     0.033
+    ],
+    [
+     0.116302,
+     0.290525,
+     0.0384
+    ],
+    [
+     0.116302,
+     0.290525,
+     0.0438
+    ],
+    [
+     0.111525,
+     0.295302,
+     0.0222
+    ],
+    [
+     0.111525,
+     0.295302,
+     0.0276
+    ],
+    [
+     0.111525,
+     0.295302,
+     0.033
+    ],
+    [
+     0.111525,
+     0.295302,
+     0.0384
+    ],
+    [
+     0.111525,
+     0.295302,
+     0.0438
+    ],
+    [
+     0.105,
+     0.29705,
+     0.0222
+    ],
+    [
+     0.105,
+     0.29705,
+     0.0276
+    ],
+    [
+     0.105,
+     0.29705,
+     0.033
+    ],
+    [
+     0.105,
+     0.29705,
+     0.0384
+    ],
+    [
+     0.105,
+     0.29705,
+     0.0438
+    ],
+    [
+     0.098475,
+     0.295302,
+     0.0222
+    ],
+    [
+     0.098475,
+     0.295302,
+     0.0276
+    ],
+    [
+     0.098475,
+     0.295302,
+     0.033
+    ],
+    [
+     0.098475,
+     0.295302,
+     0.0384
+    ],
+    [
+     0.098475,
+     0.295302,
+     0.0438
+    ],
+    [
+     0.093698,
+     0.290525,
+     0.0222
+    ],
+    [
+     0.093698,
+     0.290525,
+     0.0276
+    ],
+    [
+     0.093698,
+     0.290525,
+     0.033
+    ],
+    [
+     0.093698,
+     0.290525,
+     0.0384
+    ],
+    [
+     0.093698,
+     0.290525,
+     0.0438
+    ],
+    [
+     0.09195,
+     0.284,
+     0.0222
+    ],
+    [
+     0.09195,
+     0.284,
+     0.0276
+    ],
+    [
+     0.09195,
+     0.284,
+     0.033
+    ],
+    [
+     0.09195,
+     0.284,
+     0.0384
+    ],
+    [
+     0.09195,
+     0.284,
+     0.0438
+    ],
+    [
+     0.093698,
+     0.277475,
+     0.0222
+    ],
+    [
+     0.093698,
+     0.277475,
+     0.0276
+    ],
+    [
+     0.093698,
+     0.277475,
+     0.033
+    ],
+    [
+     0.093698,
+     0.277475,
+     0.0384
+    ],
+    [
+     0.093698,
+     0.277475,
+     0.0438
+    ],
+    [
+     0.098475,
+     0.272698,
+     0.0222
+    ],
+    [
+     0.098475,
+     0.272698,
+     0.0276
+    ],
+    [
+     0.098475,
+     0.272698,
+     0.033
+    ],
+    [
+     0.098475,
+     0.272698,
+     0.0384
+    ],
+    [
+     0.098475,
+     0.272698,
+     0.0438
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "park_cap_room",
+   "kind": "void",
+   "body": "chuck_spin",
+   "probes": 125,
+   "pieces_checked": 2,
+   "basis": "seat S02: the cap held by the chuck at the park position; the gripper body stays above it",
+   "points_m": [
+    [
+     0.07,
+     0.38,
+     0.1357
+    ],
+    [
+     0.07,
+     0.38,
+     0.13885
+    ],
+    [
+     0.07,
+     0.38,
+     0.142
+    ],
+    [
+     0.07,
+     0.38,
+     0.14515
+    ],
+    [
+     0.07,
+     0.38,
+     0.1483
+    ],
+    [
+     0.07,
+     0.373925,
+     0.1357
+    ],
+    [
+     0.07,
+     0.373925,
+     0.13885
+    ],
+    [
+     0.07,
+     0.373925,
+     0.142
+    ],
+    [
+     0.07,
+     0.373925,
+     0.14515
+    ],
+    [
+     0.07,
+     0.373925,
+     0.1483
+    ],
+    [
+     0.073038,
+     0.374739,
+     0.1357
+    ],
+    [
+     0.073038,
+     0.374739,
+     0.13885
+    ],
+    [
+     0.073038,
+     0.374739,
+     0.142
+    ],
+    [
+     0.073038,
+     0.374739,
+     0.14515
+    ],
+    [
+     0.073038,
+     0.374739,
+     0.1483
+    ],
+    [
+     0.075261,
+     0.376962,
+     0.1357
+    ],
+    [
+     0.075261,
+     0.376962,
+     0.13885
+    ],
+    [
+     0.075261,
+     0.376962,
+     0.142
+    ],
+    [
+     0.075261,
+     0.376962,
+     0.14515
+    ],
+    [
+     0.075261,
+     0.376962,
+     0.1483
+    ],
+    [
+     0.076075,
+     0.38,
+     0.1357
+    ],
+    [
+     0.076075,
+     0.38,
+     0.13885
+    ],
+    [
+     0.076075,
+     0.38,
+     0.142
+    ],
+    [
+     0.076075,
+     0.38,
+     0.14515
+    ],
+    [
+     0.076075,
+     0.38,
+     0.1483
+    ],
+    [
+     0.075261,
+     0.383038,
+     0.1357
+    ],
+    [
+     0.075261,
+     0.383038,
+     0.13885
+    ],
+    [
+     0.075261,
+     0.383038,
+     0.142
+    ],
+    [
+     0.075261,
+     0.383038,
+     0.14515
+    ],
+    [
+     0.075261,
+     0.383038,
+     0.1483
+    ],
+    [
+     0.073038,
+     0.385261,
+     0.1357
+    ],
+    [
+     0.073038,
+     0.385261,
+     0.13885
+    ],
+    [
+     0.073038,
+     0.385261,
+     0.142
+    ],
+    [
+     0.073038,
+     0.385261,
+     0.14515
+    ],
+    [
+     0.073038,
+     0.385261,
+     0.1483
+    ],
+    [
+     0.07,
+     0.386075,
+     0.1357
+    ],
+    [
+     0.07,
+     0.386075,
+     0.13885
+    ],
+    [
+     0.07,
+     0.386075,
+     0.142
+    ],
+    [
+     0.07,
+     0.386075,
+     0.14515
+    ],
+    [
+     0.07,
+     0.386075,
+     0.1483
+    ],
+    [
+     0.066963,
+     0.385261,
+     0.1357
+    ],
+    [
+     0.066963,
+     0.385261,
+     0.13885
+    ],
+    [
+     0.066963,
+     0.385261,
+     0.142
+    ],
+    [
+     0.066963,
+     0.385261,
+     0.14515
+    ],
+    [
+     0.066963,
+     0.385261,
+     0.1483
+    ],
+    [
+     0.064739,
+     0.383038,
+     0.1357
+    ],
+    [
+     0.064739,
+     0.383038,
+     0.13885
+    ],
+    [
+     0.064739,
+     0.383038,
+     0.142
+    ],
+    [
+     0.064739,
+     0.383038,
+     0.14515
+    ],
+    [
+     0.064739,
+     0.383038,
+     0.1483
+    ],
+    [
+     0.063925,
+     0.38,
+     0.1357
+    ],
+    [
+     0.063925,
+     0.38,
+     0.13885
+    ],
+    [
+     0.063925,
+     0.38,
+     0.142
+    ],
+    [
+     0.063925,
+     0.38,
+     0.14515
+    ],
+    [
+     0.063925,
+     0.38,
+     0.1483
+    ],
+    [
+     0.064739,
+     0.376963,
+     0.1357
+    ],
+    [
+     0.064739,
+     0.376963,
+     0.13885
+    ],
+    [
+     0.064739,
+     0.376963,
+     0.142
+    ],
+    [
+     0.064739,
+     0.376963,
+     0.14515
+    ],
+    [
+     0.064739,
+     0.376963,
+     0.1483
+    ],
+    [
+     0.066963,
+     0.374739,
+     0.1357
+    ],
+    [
+     0.066963,
+     0.374739,
+     0.13885
+    ],
+    [
+     0.066963,
+     0.374739,
+     0.142
+    ],
+    [
+     0.066963,
+     0.374739,
+     0.14515
+    ],
+    [
+     0.066963,
+     0.374739,
+     0.1483
+    ],
+    [
+     0.07,
+     0.36785,
+     0.1357
+    ],
+    [
+     0.07,
+     0.36785,
+     0.13885
+    ],
+    [
+     0.07,
+     0.36785,
+     0.142
+    ],
+    [
+     0.07,
+     0.36785,
+     0.14515
+    ],
+    [
+     0.07,
+     0.36785,
+     0.1483
+    ],
+    [
+     0.076075,
+     0.369478,
+     0.1357
+    ],
+    [
+     0.076075,
+     0.369478,
+     0.13885
+    ],
+    [
+     0.076075,
+     0.369478,
+     0.142
+    ],
+    [
+     0.076075,
+     0.369478,
+     0.14515
+    ],
+    [
+     0.076075,
+     0.369478,
+     0.1483
+    ],
+    [
+     0.080522,
+     0.373925,
+     0.1357
+    ],
+    [
+     0.080522,
+     0.373925,
+     0.13885
+    ],
+    [
+     0.080522,
+     0.373925,
+     0.142
+    ],
+    [
+     0.080522,
+     0.373925,
+     0.14515
+    ],
+    [
+     0.080522,
+     0.373925,
+     0.1483
+    ],
+    [
+     0.08215,
+     0.38,
+     0.1357
+    ],
+    [
+     0.08215,
+     0.38,
+     0.13885
+    ],
+    [
+     0.08215,
+     0.38,
+     0.142
+    ],
+    [
+     0.08215,
+     0.38,
+     0.14515
+    ],
+    [
+     0.08215,
+     0.38,
+     0.1483
+    ],
+    [
+     0.080522,
+     0.386075,
+     0.1357
+    ],
+    [
+     0.080522,
+     0.386075,
+     0.13885
+    ],
+    [
+     0.080522,
+     0.386075,
+     0.142
+    ],
+    [
+     0.080522,
+     0.386075,
+     0.14515
+    ],
+    [
+     0.080522,
+     0.386075,
+     0.1483
+    ],
+    [
+     0.076075,
+     0.390522,
+     0.1357
+    ],
+    [
+     0.076075,
+     0.390522,
+     0.13885
+    ],
+    [
+     0.076075,
+     0.390522,
+     0.142
+    ],
+    [
+     0.076075,
+     0.390522,
+     0.14515
+    ],
+    [
+     0.076075,
+     0.390522,
+     0.1483
+    ],
+    [
+     0.07,
+     0.39215,
+     0.1357
+    ],
+    [
+     0.07,
+     0.39215,
+     0.13885
+    ],
+    [
+     0.07,
+     0.39215,
+     0.142
+    ],
+    [
+     0.07,
+     0.39215,
+     0.14515
+    ],
+    [
+     0.07,
+     0.39215,
+     0.1483
+    ],
+    [
+     0.063925,
+     0.390522,
+     0.1357
+    ],
+    [
+     0.063925,
+     0.390522,
+     0.13885
+    ],
+    [
+     0.063925,
+     0.390522,
+     0.142
+    ],
+    [
+     0.063925,
+     0.390522,
+     0.14515
+    ],
+    [
+     0.063925,
+     0.390522,
+     0.1483
+    ],
+    [
+     0.059478,
+     0.386075,
+     0.1357
+    ],
+    [
+     0.059478,
+     0.386075,
+     0.13885
+    ],
+    [
+     0.059478,
+     0.386075,
+     0.142
+    ],
+    [
+     0.059478,
+     0.386075,
+     0.14515
+    ],
+    [
+     0.059478,
+     0.386075,
+     0.1483
+    ],
+    [
+     0.05785,
+     0.38,
+     0.1357
+    ],
+    [
+     0.05785,
+     0.38,
+     0.13885
+    ],
+    [
+     0.05785,
+     0.38,
+     0.142
+    ],
+    [
+     0.05785,
+     0.38,
+     0.14515
+    ],
+    [
+     0.05785,
+     0.38,
+     0.1483
+    ],
+    [
+     0.059478,
+     0.373925,
+     0.1357
+    ],
+    [
+     0.059478,
+     0.373925,
+     0.13885
+    ],
+    [
+     0.059478,
+     0.373925,
+     0.142
+    ],
+    [
+     0.059478,
+     0.373925,
+     0.14515
+    ],
+    [
+     0.059478,
+     0.373925,
+     0.1483
+    ],
+    [
+     0.063925,
+     0.369478,
+     0.1357
+    ],
+    [
+     0.063925,
+     0.369478,
+     0.13885
+    ],
+    [
+     0.063925,
+     0.369478,
+     0.142
+    ],
+    [
+     0.063925,
+     0.369478,
+     0.14515
+    ],
+    [
+     0.063925,
+     0.369478,
+     0.1483
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  },
+  {
+   "name": "boat_cradle_room",
+   "kind": "void",
+   "body": "boat_cradle",
+   "probes": 125,
+   "pieces_checked": 36,
+   "basis": "seat S06: the 50 x 40 x 10 mm boat in the cradle pocket",
+   "points_m": [
+    [
+     0.3475,
+     0.482,
+     0.1155
+    ],
+    [
+     0.3475,
+     0.482,
+     0.11775
+    ],
+    [
+     0.3475,
+     0.482,
+     0.12
+    ],
+    [
+     0.3475,
+     0.482,
+     0.12225
+    ],
+    [
+     0.3475,
+     0.482,
+     0.1245
+    ],
+    [
+     0.3475,
+     0.491,
+     0.1155
+    ],
+    [
+     0.3475,
+     0.491,
+     0.11775
+    ],
+    [
+     0.3475,
+     0.491,
+     0.12
+    ],
+    [
+     0.3475,
+     0.491,
+     0.12225
+    ],
+    [
+     0.3475,
+     0.491,
+     0.1245
+    ],
+    [
+     0.3475,
+     0.5,
+     0.1155
+    ],
+    [
+     0.3475,
+     0.5,
+     0.11775
+    ],
+    [
+     0.3475,
+     0.5,
+     0.12
+    ],
+    [
+     0.3475,
+     0.5,
+     0.12225
+    ],
+    [
+     0.3475,
+     0.5,
+     0.1245
+    ],
+    [
+     0.3475,
+     0.509,
+     0.1155
+    ],
+    [
+     0.3475,
+     0.509,
+     0.11775
+    ],
+    [
+     0.3475,
+     0.509,
+     0.12
+    ],
+    [
+     0.3475,
+     0.509,
+     0.12225
+    ],
+    [
+     0.3475,
+     0.509,
+     0.1245
+    ],
+    [
+     0.3475,
+     0.518,
+     0.1155
+    ],
+    [
+     0.3475,
+     0.518,
+     0.11775
+    ],
+    [
+     0.3475,
+     0.518,
+     0.12
+    ],
+    [
+     0.3475,
+     0.518,
+     0.12225
+    ],
+    [
+     0.3475,
+     0.518,
+     0.1245
+    ],
+    [
+     0.35875,
+     0.482,
+     0.1155
+    ],
+    [
+     0.35875,
+     0.482,
+     0.11775
+    ],
+    [
+     0.35875,
+     0.482,
+     0.12
+    ],
+    [
+     0.35875,
+     0.482,
+     0.12225
+    ],
+    [
+     0.35875,
+     0.482,
+     0.1245
+    ],
+    [
+     0.35875,
+     0.491,
+     0.1155
+    ],
+    [
+     0.35875,
+     0.491,
+     0.11775
+    ],
+    [
+     0.35875,
+     0.491,
+     0.12
+    ],
+    [
+     0.35875,
+     0.491,
+     0.12225
+    ],
+    [
+     0.35875,
+     0.491,
+     0.1245
+    ],
+    [
+     0.35875,
+     0.5,
+     0.1155
+    ],
+    [
+     0.35875,
+     0.5,
+     0.11775
+    ],
+    [
+     0.35875,
+     0.5,
+     0.12
+    ],
+    [
+     0.35875,
+     0.5,
+     0.12225
+    ],
+    [
+     0.35875,
+     0.5,
+     0.1245
+    ],
+    [
+     0.35875,
+     0.509,
+     0.1155
+    ],
+    [
+     0.35875,
+     0.509,
+     0.11775
+    ],
+    [
+     0.35875,
+     0.509,
+     0.12
+    ],
+    [
+     0.35875,
+     0.509,
+     0.12225
+    ],
+    [
+     0.35875,
+     0.509,
+     0.1245
+    ],
+    [
+     0.35875,
+     0.518,
+     0.1155
+    ],
+    [
+     0.35875,
+     0.518,
+     0.11775
+    ],
+    [
+     0.35875,
+     0.518,
+     0.12
+    ],
+    [
+     0.35875,
+     0.518,
+     0.12225
+    ],
+    [
+     0.35875,
+     0.518,
+     0.1245
+    ],
+    [
+     0.37,
+     0.482,
+     0.1155
+    ],
+    [
+     0.37,
+     0.482,
+     0.11775
+    ],
+    [
+     0.37,
+     0.482,
+     0.12
+    ],
+    [
+     0.37,
+     0.482,
+     0.12225
+    ],
+    [
+     0.37,
+     0.482,
+     0.1245
+    ],
+    [
+     0.37,
+     0.491,
+     0.1155
+    ],
+    [
+     0.37,
+     0.491,
+     0.11775
+    ],
+    [
+     0.37,
+     0.491,
+     0.12
+    ],
+    [
+     0.37,
+     0.491,
+     0.12225
+    ],
+    [
+     0.37,
+     0.491,
+     0.1245
+    ],
+    [
+     0.37,
+     0.5,
+     0.1155
+    ],
+    [
+     0.37,
+     0.5,
+     0.11775
+    ],
+    [
+     0.37,
+     0.5,
+     0.12
+    ],
+    [
+     0.37,
+     0.5,
+     0.12225
+    ],
+    [
+     0.37,
+     0.5,
+     0.1245
+    ],
+    [
+     0.37,
+     0.509,
+     0.1155
+    ],
+    [
+     0.37,
+     0.509,
+     0.11775
+    ],
+    [
+     0.37,
+     0.509,
+     0.12
+    ],
+    [
+     0.37,
+     0.509,
+     0.12225
+    ],
+    [
+     0.37,
+     0.509,
+     0.1245
+    ],
+    [
+     0.37,
+     0.518,
+     0.1155
+    ],
+    [
+     0.37,
+     0.518,
+     0.11775
+    ],
+    [
+     0.37,
+     0.518,
+     0.12
+    ],
+    [
+     0.37,
+     0.518,
+     0.12225
+    ],
+    [
+     0.37,
+     0.518,
+     0.1245
+    ],
+    [
+     0.38125,
+     0.482,
+     0.1155
+    ],
+    [
+     0.38125,
+     0.482,
+     0.11775
+    ],
+    [
+     0.38125,
+     0.482,
+     0.12
+    ],
+    [
+     0.38125,
+     0.482,
+     0.12225
+    ],
+    [
+     0.38125,
+     0.482,
+     0.1245
+    ],
+    [
+     0.38125,
+     0.491,
+     0.1155
+    ],
+    [
+     0.38125,
+     0.491,
+     0.11775
+    ],
+    [
+     0.38125,
+     0.491,
+     0.12
+    ],
+    [
+     0.38125,
+     0.491,
+     0.12225
+    ],
+    [
+     0.38125,
+     0.491,
+     0.1245
+    ],
+    [
+     0.38125,
+     0.5,
+     0.1155
+    ],
+    [
+     0.38125,
+     0.5,
+     0.11775
+    ],
+    [
+     0.38125,
+     0.5,
+     0.12
+    ],
+    [
+     0.38125,
+     0.5,
+     0.12225
+    ],
+    [
+     0.38125,
+     0.5,
+     0.1245
+    ],
+    [
+     0.38125,
+     0.509,
+     0.1155
+    ],
+    [
+     0.38125,
+     0.509,
+     0.11775
+    ],
+    [
+     0.38125,
+     0.509,
+     0.12
+    ],
+    [
+     0.38125,
+     0.509,
+     0.12225
+    ],
+    [
+     0.38125,
+     0.509,
+     0.1245
+    ],
+    [
+     0.38125,
+     0.518,
+     0.1155
+    ],
+    [
+     0.38125,
+     0.518,
+     0.11775
+    ],
+    [
+     0.38125,
+     0.518,
+     0.12
+    ],
+    [
+     0.38125,
+     0.518,
+     0.12225
+    ],
+    [
+     0.38125,
+     0.518,
+     0.1245
+    ],
+    [
+     0.3925,
+     0.482,
+     0.1155
+    ],
+    [
+     0.3925,
+     0.482,
+     0.11775
+    ],
+    [
+     0.3925,
+     0.482,
+     0.12
+    ],
+    [
+     0.3925,
+     0.482,
+     0.12225
+    ],
+    [
+     0.3925,
+     0.482,
+     0.1245
+    ],
+    [
+     0.3925,
+     0.491,
+     0.1155
+    ],
+    [
+     0.3925,
+     0.491,
+     0.11775
+    ],
+    [
+     0.3925,
+     0.491,
+     0.12
+    ],
+    [
+     0.3925,
+     0.491,
+     0.12225
+    ],
+    [
+     0.3925,
+     0.491,
+     0.1245
+    ],
+    [
+     0.3925,
+     0.5,
+     0.1155
+    ],
+    [
+     0.3925,
+     0.5,
+     0.11775
+    ],
+    [
+     0.3925,
+     0.5,
+     0.12
+    ],
+    [
+     0.3925,
+     0.5,
+     0.12225
+    ],
+    [
+     0.3925,
+     0.5,
+     0.1245
+    ],
+    [
+     0.3925,
+     0.509,
+     0.1155
+    ],
+    [
+     0.3925,
+     0.509,
+     0.11775
+    ],
+    [
+     0.3925,
+     0.509,
+     0.12
+    ],
+    [
+     0.3925,
+     0.509,
+     0.12225
+    ],
+    [
+     0.3925,
+     0.509,
+     0.1245
+    ],
+    [
+     0.3925,
+     0.518,
+     0.1155
+    ],
+    [
+     0.3925,
+     0.518,
+     0.11775
+    ],
+    [
+     0.3925,
+     0.518,
+     0.12
+    ],
+    [
+     0.3925,
+     0.518,
+     0.12225
+    ],
+    [
+     0.3925,
+     0.518,
+     0.1245
+    ]
+   ],
+   "blocked": 0,
+   "blocked_indices": [],
+   "passed": true
+  }
+ ],
+ "seats": [
+  {
+   "id": "S01",
+   "item": "I01",
+   "riders": [
+    "I02"
+   ],
+   "at_m": [
+    0.37,
+    0.38,
+    0.025
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "base",
+     "pieces": 4,
+     "pieces_left": 4,
+     "volume_m3": 2.2428263e-08,
+     "depth_m": 1.1561e-05,
+     "margin_m": 0.0024
+    }
+   ],
+   "touching": [
+    "base"
+   ],
+   "body": "base",
+   "depth_m": 0.0,
+   "passed": true,
+   "met": [
+    {
+     "joint": "vial_clamp",
+     "at": 0.014999999,
+     "body": "clamp_jaw",
+     "depth_m": -1.34e-07
+    }
+   ]
+  },
+  {
+   "id": "S07",
+   "item": "I03",
+   "riders": [
+    "I04"
+   ],
+   "at_m": [
+    0.37,
+    0.38,
+    0.025
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "base",
+     "pieces": 4,
+     "pieces_left": 4,
+     "volume_m3": 0.0,
+     "depth_m": 1.1561e-05,
+     "margin_m": 0.0024
+    }
+   ],
+   "touching": [
+    "base"
+   ],
+   "body": "base",
+   "depth_m": 0.0,
+   "passed": true,
+   "met": [
+    {
+     "joint": "vial_clamp",
+     "at": 0.014999999,
+     "body": "clamp_jaw",
+     "depth_m": -1.34e-07
+    }
+   ]
+  },
+  {
+   "id": "S02",
+   "item": "I02",
+   "riders": [],
+   "at_m": [
+    0.07,
+    0.38,
+    0.135
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [],
+   "touching": [
+    "finger_1",
+    "finger_2",
+    "finger_3"
+   ],
+   "body": "finger_3",
+   "depth_m": 5.7e-08,
+   "passed": true
+  },
+  {
+   "id": "S03",
+   "item": "I04",
+   "riders": [],
+   "at_m": [
+    0.295,
+    0.25,
+    0.021
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "base",
+     "pieces": 3,
+     "pieces_left": 6,
+     "volume_m3": 3.464964e-09,
+     "depth_m": 0.0,
+     "margin_m": 0.002027943
+    }
+   ],
+   "touching": [
+    "base"
+   ],
+   "body": "base",
+   "depth_m": 7.432e-06,
+   "passed": true
+  },
+  {
+   "id": "S04",
+   "item": "I04",
+   "riders": [],
+   "at_m": [
+    0.194,
+    0.232,
+    0.021
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "base",
+     "pieces": 3,
+     "pieces_left": 6,
+     "volume_m3": 3.464958e-09,
+     "depth_m": 0.0,
+     "margin_m": 0.002027943
+    }
+   ],
+   "touching": [
+    "base"
+   ],
+   "body": "base",
+   "depth_m": 7.432e-06,
+   "passed": true
+  },
+  {
+   "id": "S05",
+   "item": "I04",
+   "riders": [],
+   "at_m": [
+    0.105,
+    0.284,
+    0.021
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [
+    {
+     "body": "base",
+     "pieces": 3,
+     "pieces_left": 6,
+     "volume_m3": 3.464965e-09,
+     "depth_m": 0.0,
+     "margin_m": 0.002027943
+    }
+   ],
+   "touching": [
+    "base"
+   ],
+   "body": "base",
+   "depth_m": 7.432e-06,
+   "passed": true
+  },
+  {
+   "id": "S06",
+   "item": "I05",
+   "riders": [],
+   "at_m": [
+    0.37,
+    0.5,
+    0.115
+   ],
+   "margin_m": 0.0001,
+   "tolerance_m": 1e-05,
+   "carved": [],
+   "touching": [
+    "boat_cradle"
+   ],
+   "body": "boat_cradle",
+   "depth_m": 5.37e-06,
+   "passed": true
+  }
+ ],
+ "pending": [],
+ "assumptions": [
+  "density 2700.0 kg/m^3 (aluminium) for parts without a mass, a material or a density of their own (in base)",
+  "contact and joint friction and restitution are simulator defaults (not asked)",
+  "seats S01, S03, S04, S05, S07: 17 collision pieces reached up to 0.01 mm into the place of an item that stands there (convex pieces bridge the drawn shape); they are cut back to 0.1 mm from the item, so the collision shape there is not the convex decomposition (seats in report.json)"
+ ],
+ "issues": [
+  "occ:0:1:1:1/0:1:1:1:128: no valid closed volume: mass cannot be computed from this part",
+  "occ:0:1:1:1/0:1:1:1:121: no valid closed volume: mass cannot be computed from this part",
+  "occ:0:1:1:1/0:1:1:1:129: no valid closed volume: mass cannot be computed from this part",
+  "occ:0:1:1:1/0:1:1:1:131: no valid closed volume: mass cannot be computed from this part",
+  "occ:0:1:1:1/0:1:1:1:141: no valid closed volume: mass cannot be computed from this part",
+  "occ:0:1:1:1/0:1:1:1:143: no valid closed volume: mass cannot be computed from this part",
+  "occ:0:1:1:1/0:1:1:1:144: 1 faces have no triangulation",
+  "occ:0:1:1:1/0:1:1:1:144: no valid closed volume: mass cannot be computed from this part",
+  "occ:0:1:1:1/0:1:1:1:145: no valid closed volume: mass cannot be computed from this part",
+  "body base: 5 leaves have no closed volume; their mass is not counted (set defaults.open_shell_mass='estimate' or give the body mass_kg)"
+ ],
+ "issue_count": 10,
+ "questions": [
+  {
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "part": "dynamics",
+   "path": "/defaults/density_kg_m3",
+   "kind": "number",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "unit": "kg/m^3",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "bodies": [
+     "base"
+    ]
+   },
+   "why": "Masses and inertias are volume x density; without an answer 2700 kg/m^3 (aluminium) is assumed.",
+   "target": null,
+   "asked_by": "mcp"
+  }
+ ],
+ "stability": {
+  "broken": {},
+  "floating": [],
+  "unsupported": {},
+  "checked": [
+   "broken",
+   "floating"
+  ],
+  "up_axis": "+Z"
+ },
+ "contract": {
+  "bodies": 11,
+  "joints": 10,
+  "spaces": 6,
+  "leaves_in_bodies": 145,
+  "default_body_leaves": 93,
+  "excluded": 0,
+  "unassigned": 0,
+  "unusable": 0,
+  "unmatched_identifiers": 0,
+  "status_counts": {
+   "confirmed": 20
+  },
+  "evidence_counts": {
+   "document": 38,
+   "interview": 70
+  },
+  "up_axis": "+Z",
+  "pending": [],
+  "confirmed": true,
+  "history": {
+   "versions": 0,
+   "log_entries": 0,
+   "questions": 0,
+   "agent_versions": 0,
+   "human_versions": 0,
+   "human_changed_paths": 0,
+   "last_actor": null,
+   "question_list": []
+  }
+ },
+ "tessellation": {
+  "linear_deflection_m": 0.0002,
+  "relative_deflection": 0.002,
+  "angular_deflection_rad": 0.35
+ },
+ "convex_decomposition": {
+  "tool": "CoACD (Wei et al., SIGGRAPH 2022)",
+  "version": "1.0.14",
+  "parameters": {
+   "threshold": 0.05,
+   "max_convex_hull": -1,
+   "preprocess_mode": "auto",
+   "preprocess_resolution": 50,
+   "resolution": 2000,
+   "mcts_nodes": 20,
+   "mcts_iterations": 150,
+   "mcts_max_depth": 3,
+   "pca": false,
+   "merge": true,
+   "decimate": false,
+   "max_ch_vertex": 256,
+   "extrude": false,
+   "extrude_margin": 0.01,
+   "apx_mode": "ch",
+   "seed": 0,
+   "real_metric": false
+  },
+  "timeout_s": 1800.0,
+  "workers": 3,
+  "part_definitions": 145,
+  "solids": 145,
+  "fallbacks": 0,
+  "seconds": 0.0,
+  "cpu_seconds": 0,
+  "wall_seconds": 0.0,
+  "cached": 145,
+  "cache_dir": "<LOCALAPPDATA>\\cadtwin\\coacd",
+  "per_solid": [
+   {
+    "part_id": "part:0:1:1:10",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:100",
+    "solid": 1,
+    "triangles": 308,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:101",
+    "solid": 1,
+    "triangles": 148,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:102",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:103",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:104",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:105",
+    "solid": 1,
+    "triangles": 308,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:106",
+    "solid": 1,
+    "triangles": 148,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:107",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:108",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:109",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:11",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:110",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:111",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:112",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:113",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:114",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:115",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:116",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:117",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:118",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:119",
+    "solid": 1,
+    "triangles": 1956,
+    "pieces": 5,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:12",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:120",
+    "solid": 1,
+    "triangles": 4606,
+    "pieces": 7,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:121",
+    "solid": 1,
+    "triangles": 11388,
+    "pieces": 8,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:122",
+    "solid": 1,
+    "triangles": 14044,
+    "pieces": 9,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:123",
+    "solid": 1,
+    "triangles": 3090,
+    "pieces": 7,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:124",
+    "solid": 1,
+    "triangles": 12986,
+    "pieces": 6,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:125",
+    "solid": 1,
+    "triangles": 2256,
+    "pieces": 10,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:126",
+    "solid": 1,
+    "triangles": 3690,
+    "pieces": 7,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:127",
+    "solid": 1,
+    "triangles": 11434,
+    "pieces": 7,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:128",
+    "solid": 1,
+    "triangles": 4460,
+    "pieces": 6,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:129",
+    "solid": 1,
+    "triangles": 6488,
+    "pieces": 9,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:13",
+    "solid": 1,
+    "triangles": 24,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:130",
+    "solid": 1,
+    "triangles": 2228,
+    "pieces": 6,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:131",
+    "solid": 1,
+    "triangles": 1032,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:132",
+    "solid": 1,
+    "triangles": 14740,
+    "pieces": 7,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:133",
+    "solid": 1,
+    "triangles": 860,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:134",
+    "solid": 1,
+    "triangles": 82990,
+    "pieces": 8,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:135",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:136",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:137",
+    "solid": 1,
+    "triangles": 2452,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:138",
+    "solid": 1,
+    "triangles": 1980,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:139",
+    "solid": 1,
+    "triangles": 2860,
+    "pieces": 8,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:14",
+    "solid": 1,
+    "triangles": 32,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:140",
+    "solid": 1,
+    "triangles": 2314,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:141",
+    "solid": 1,
+    "triangles": 1502,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:142",
+    "solid": 1,
+    "triangles": 1832,
+    "pieces": 7,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:143",
+    "solid": 1,
+    "triangles": 3872,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:144",
+    "solid": 1,
+    "triangles": 11002,
+    "pieces": 9,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:145",
+    "solid": 1,
+    "triangles": 2966,
+    "pieces": 8,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:146",
+    "solid": 1,
+    "triangles": 2564,
+    "pieces": 8,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:15",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:16",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:17",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:18",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:19",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:2",
+    "solid": 1,
+    "triangles": 668,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:20",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:21",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:22",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:23",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:24",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:25",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:26",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:27",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:28",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:29",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:3",
+    "solid": 1,
+    "triangles": 756,
+    "pieces": 20,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:30",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:31",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:32",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:33",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:34",
+    "solid": 1,
+    "triangles": 496,
+    "pieces": 21,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:35",
+    "solid": 1,
+    "triangles": 460,
+    "pieces": 5,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:36",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:37",
+    "solid": 1,
+    "triangles": 156,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:38",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:39",
+    "solid": 1,
+    "triangles": 312,
+    "pieces": 11,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:4",
+    "solid": 1,
+    "triangles": 284,
+    "pieces": 18,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:40",
+    "solid": 1,
+    "triangles": 308,
+    "pieces": 6,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:41",
+    "solid": 1,
+    "triangles": 368,
+    "pieces": 16,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:42",
+    "solid": 1,
+    "triangles": 164,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:43",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:44",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:45",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:46",
+    "solid": 1,
+    "triangles": 172,
+    "pieces": 9,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:47",
+    "solid": 1,
+    "triangles": 20,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:48",
+    "solid": 1,
+    "triangles": 168,
+    "pieces": 8,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:49",
+    "solid": 1,
+    "triangles": 160,
+    "pieces": 6,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:5",
+    "solid": 1,
+    "triangles": 284,
+    "pieces": 18,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:50",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:51",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 9,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:52",
+    "solid": 1,
+    "triangles": 308,
+    "pieces": 7,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:53",
+    "solid": 1,
+    "triangles": 36,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:54",
+    "solid": 1,
+    "triangles": 40,
+    "pieces": 2,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:55",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:56",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:57",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:58",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:59",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 9,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:6",
+    "solid": 1,
+    "triangles": 284,
+    "pieces": 18,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:60",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:61",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 8,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:62",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:63",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:64",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:65",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:66",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:67",
+    "solid": 1,
+    "triangles": 608,
+    "pieces": 15,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:68",
+    "solid": 1,
+    "triangles": 244,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:69",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:7",
+    "solid": 1,
+    "triangles": 188,
+    "pieces": 14,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:70",
+    "solid": 1,
+    "triangles": 2044,
+    "pieces": 3,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:71",
+    "solid": 1,
+    "triangles": 2420,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:72",
+    "solid": 1,
+    "triangles": 780,
+    "pieces": 31,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:73",
+    "solid": 1,
+    "triangles": 2420,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:74",
+    "solid": 1,
+    "triangles": 780,
+    "pieces": 32,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:75",
+    "solid": 1,
+    "triangles": 44,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:76",
+    "solid": 1,
+    "triangles": 160,
+    "pieces": 10,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:77",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:78",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:79",
+    "solid": 1,
+    "triangles": 160,
+    "pieces": 6,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:8",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:80",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:81",
+    "solid": 1,
+    "triangles": 496,
+    "pieces": 35,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:82",
+    "solid": 1,
+    "triangles": 160,
+    "pieces": 5,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:83",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:84",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:85",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:86",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:87",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:88",
+    "solid": 1,
+    "triangles": 164,
+    "pieces": 7,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:89",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:9",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:90",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 13,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:91",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:92",
+    "solid": 1,
+    "triangles": 288,
+    "pieces": 6,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:93",
+    "solid": 1,
+    "triangles": 300,
+    "pieces": 4,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:94",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:95",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:96",
+    "solid": 1,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:97",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:98",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:99",
+    "solid": 1,
+    "triangles": 28,
+    "pieces": 7,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   }
+  ]
+ },
+ "build_seconds": 23.343,
+ "provenance": {
+  "code": {
+   "cadtwin": "0.1.0",
+   "git_commit": "a1b2a3d148757aca5935fa49f993076a097382aa",
+   "git_commit_date": "2026-11-27T16:08:30+09:00",
+   "git_dirty": false
+  },
+  "created_at": "2026-11-27T20:19:29+09:00",
+  "python": "3.12.12",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "packages": {
+   "fastmcp": "2.14.5",
+   "numpy": "2.5.3",
+   "scipy": "1.18.1",
+   "cadquery-ocp": "7.9.3.1.1",
+   "trimesh": "5.1.0",
+   "rtree": "1.4.1",
+   "coacd": "1.0.14",
+   "matplotlib": "3.11.2"
+  },
+  "inputs": {
+   "inventory": {
+    "path": "<project>\\modules\\M02_capping_station\\sonnet\\work\\inventory\\inventory.json",
+    "sha256": "dd5d7e7dc1967d490e5c267b941b1490d3c7aa4bb115069c08a7b225010c5d5b"
+   },
+   "contract": {
+    "path": "<project>\\modules\\M02_capping_station\\sonnet\\work\\review_build_2\\contract_used.json",
+    "sha256": "e7925e65f0d647d1aaf5450c703c40432b29fabe05a96099736ef188d628d9a1"
+   },
+   "seats": {
+    "path": "<project>\\modules\\M02_capping_station\\sonnet\\tools\\seats.json",
+    "sha256": "95f3e8795fe6b06706fe124fb9b9cebb4b162e8ced9b9d61b3d8aadf587f5dc6"
+   }
+  }
+ }
+}

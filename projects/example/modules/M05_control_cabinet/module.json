@@ -1,0 +1,77 @@
+{
+ "create_from": "text",
+ "envelope_mm": [
+  400.0,
+  150.0,
+  400.0,
+  1270.0,
+  810.0
+ ],
+ "seats": [],
+ "static": true,
+ "web": true,
+ "question_cap": 0,
+ "motions": [],
+ "handovers": [],
+ "operations": [],
+ "repeats": [],
+ "clearance_mm": 5.0,
+ "components": [
+  "C01",
+  "C02",
+  "C03",
+  "C04",
+  "C05",
+  "C06",
+  "C07",
+  "C08",
+  "C09"
+ ],
+ "components_from_asset": [],
+ "safety": [
+  {
+   "id": "M05-N1",
+   "text": "The emergency stop is on the top at the front edge and cuts the arm and every actuator through the safety relay."
+  },
+  {
+   "id": "M05-N2",
+   "text": "Valve coils and drivers are electrical parts: no liquid path or powder path leads to the cabinet."
+  },
+  {
+   "id": "M05-N3",
+   "text": "Mains parts are behind a cover; the operator loads only while the system is stopped."
+  }
+ ],
+ "unknowns": [],
+ "ways": [
+  {
+   "id": "F09-A",
+   "function": "F09",
+   "text": "Supply power, compressed air and the emergency stop to the actuators and sensors",
+   "name": "One shared control cabinet with 24 V supplies, drivers, relays, emergency stop and an air manifold",
+   "principle": "Mains 220 V comes to the cabinet; 24 V supplies, drivers and the emergency-stop relay stand in it; one regulator and manifold feed the cells' air.",
+   "conditions": [
+    "220 V 60 Hz single phase"
+   ]
+  }
+ ],
+ "connections": [
+  "W01",
+  "W02",
+  "W03",
+  "W04",
+  "W05",
+  "W06",
+  "W07",
+  "W08",
+  "W09",
+  "W10",
+  "W11",
+  "W12",
+  "W13",
+  "W14",
+  "W15",
+  "W17"
+ ],
+ "asset": null
+}

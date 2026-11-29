@@ -1,0 +1,366 @@
+{
+ "schema": "rigid_report.v1",
+ "variant": "contract",
+ "package": "contract",
+ "isaac_runtime_tested": false,
+ "checks_passed": true,
+ "checks_failed": [],
+ "counts": {
+  "leaf_occurrences": 63,
+  "part_definitions": 63,
+  "leaves_used": 63,
+  "excluded_leaves": 0,
+  "leaves_without_faces": 0,
+  "bodies": 1,
+  "articulations": 1,
+  "moving_joints": 0,
+  "fixed_joints": 0,
+  "assumed_range_joints": 0,
+  "values": {
+   "confirmed": 0,
+   "inferred": 0,
+   "assumed": 1,
+   "unknown": 0
+  },
+  "visual_triangles": 38660,
+  "collision_pieces": 63,
+  "collision_triangles": 4874,
+  "hulls_capped": 39,
+  "max_hull_vertices": 62,
+  "hulls_over_64_triangles": 42,
+  "degenerate_pieces_dropped": 0,
+  "total_mass_kg": 20.02992063538568,
+  "open_shell_leaves": 0,
+  "parts_meshed_face_by_face": 0,
+  "faces_skipped": 0
+ },
+ "up_axis": {
+  "axis": "+Z",
+  "assumed": false,
+  "rotation": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "bodies": {
+  "base": {
+   "leaves": 63,
+   "default": true,
+   "detachable": false,
+   "leaf_names": [
+    "24 V lead power supply to driver bank",
+    "Air bulkhead union W05a",
+    "Air bulkhead union W05b",
+    "Air bulkhead union W13",
+    "Air bulkhead union bench inlet",
+    "Air tube bench inlet to regulator",
+    "Air tube regulator to manifold supply",
+    "C01 Enclosure body (Rittal AE class wall box)",
+    "C02 24 V power supply (NDR-480-24)",
+    "C03 Motor driver bank (7 axes)",
+    "C04 PLC (Controllino MAXI class)",
+    "C05 Safety relay (PNOZ s3)"
+   ],
+   "status": "inferred",
+   "evidence": [],
+   "frame_origin_world_m": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mass_kg": 20.02992063538568,
+   "com_world_m": [
+    1.2622653918192277,
+    0.7956056672791169,
+    0.1641563213163684
+   ],
+   "inertia_kg_m2": [
+    [
+     0.21120340948646413,
+     0.012304333809804372,
+     0.0008213754356766441
+    ],
+    [
+     0.012304333809804372,
+     0.4278004453814042,
+     -0.006116199978206173
+    ],
+    [
+     0.0008213754356766441,
+     -0.006116199978206173,
+     0.2766246081585494
+    ]
+   ],
+   "density_kg_m3": 2700.0,
+   "density_assumed": true,
+   "visual_triangles": 38660,
+   "collision_method": "convex_hull_per_leaf",
+   "collision_pieces": 63,
+   "collision_triangles": 4874,
+   "open_shell_leaves": 0,
+   "mass_note": null,
+   "rgba": [
+    0.9,
+    0.40499999999999997,
+    0.40499999999999997,
+    1.0
+   ],
+   "values": {
+    "mass_kg": {
+     "value": 20.02992063538568,
+     "status": "assumed",
+     "source": "assumption",
+     "basis": "20 kg: volume at 2700 kg/m^3, a density nobody gave"
+    }
+   }
+  }
+ },
+ "joints": [],
+ "dynamics": {
+  "bodies": {
+   "base": {
+    "mass_kg": 20.02992063538568,
+    "basis": "assumed",
+    "source": "assumption",
+    "from": "20 kg: volume at 2700 kg/m^3, a density nobody gave"
+   }
+  },
+  "joints": {},
+  "counts": {
+   "source": 0,
+   "estimate": 0,
+   "calculated": 0,
+   "assumed": 1
+  }
+ },
+ "functional_spaces": [],
+ "seats": [],
+ "pending": [],
+ "assumptions": [
+  "density 2700.0 kg/m^3 (aluminium) for parts without a mass, a material or a density of their own (in base)",
+  "contact and joint friction and restitution are simulator defaults (not asked)"
+ ],
+ "issues": [],
+ "issue_count": 0,
+ "questions": [
+  {
+   "id": "up_axis",
+   "rule": "up_axis",
+   "part": "kinematics",
+   "path": "/up_axis",
+   "kind": "choice",
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "options": [
+    "+Z",
+    "-Z",
+    "+Y",
+    "-Y",
+    "+X",
+    "-X"
+   ],
+   "current": {
+    "value": "+Z",
+    "status": "inferred"
+   },
+   "context": {
+    "model": {
+     "leaves": 63,
+     "leaf_names": [
+      "24 V lead power supply to driver bank",
+      "Air bulkhead union W05a",
+      "Air bulkhead union W05b",
+      "Air bulkhead union W13",
+      "Air bulkhead union bench inlet",
+      "Air tube bench inlet to regulator",
+      "Air tube regulator to manifold supply",
+      "C01 Enclosure body (Rittal AE class wall box)",
+      "C02 24 V power supply (NDR-480-24)",
+      "C03 Motor driver bank (7 axes)",
+      "C04 PLC (Controllino MAXI class)",
+      "C05 Safety relay (PNOZ s3)"
+     ],
+     "bbox_size_m": [
+      0.4,
+      0.15,
+      0.367
+     ]
+    }
+   },
+   "why": "The package is turned so that this axis becomes +Z, the simulator's up; without an answer +Z is assumed.",
+   "target": null,
+   "asked_by": "mcp"
+  },
+  {
+   "id": "joints",
+   "rule": "open",
+   "part": "kinematics",
+   "path": "/joints",
+   "kind": "text",
+   "question": "Does any part of this model move, open, slide or come out? Which parts, and how?",
+   "current": {
+    "value": null,
+    "status": null
+   },
+   "context": {
+    "model": {
+     "leaves": 63,
+     "leaf_names": [
+      "24 V lead power supply to driver bank",
+      "Air bulkhead union W05a",
+      "Air bulkhead union W05b",
+      "Air bulkhead union W13",
+      "Air bulkhead union bench inlet",
+      "Air tube bench inlet to regulator",
+      "Air tube regulator to manifold supply",
+      "C01 Enclosure body (Rittal AE class wall box)",
+      "C02 24 V power supply (NDR-480-24)",
+      "C03 Motor driver bank (7 axes)",
+      "C04 PLC (Controllino MAXI class)",
+      "C05 Safety relay (PNOZ s3)"
+     ],
+     "bbox_size_m": [
+      0.4,
+      0.15,
+      0.367
+     ]
+    }
+   },
+   "why": "Moving parts become bodies and joints; the answer is recorded for the agent to turn into contract edits.",
+   "target": null,
+   "asked_by": "mcp"
+  },
+  {
+   "id": "functional_spaces",
+   "rule": "open",
+   "part": "kinematics",
+   "path": "/functional_spaces",
+   "kind": "text",
+   "question": "Must any hole, slot, pocket or receptacle stay empty, or any surface keep holding something? Where?",
+   "current": {
+    "value": null,
+    "status": null
+   },
+   "context": {},
+   "why": "Each becomes a functional space checked against the collision shapes, so a shape that fills an opening is caught.",
+   "target": null,
+   "asked_by": "mcp"
+  },
+  {
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "part": "dynamics",
+   "path": "/defaults/density_kg_m3",
+   "kind": "number",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "unit": "kg/m^3",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "bodies": [
+     "base"
+    ]
+   },
+   "why": "Masses and inertias are volume x density; without an answer 2700 kg/m^3 (aluminium) is assumed.",
+   "target": null,
+   "asked_by": "mcp"
+  }
+ ],
+ "stability": {
+  "broken": {},
+  "floating": [],
+  "unsupported": {},
+  "checked": [
+   "broken",
+   "floating"
+  ],
+  "up_axis": "+Z"
+ },
+ "contract": {
+  "bodies": 1,
+  "joints": 0,
+  "spaces": 0,
+  "leaves_in_bodies": 63,
+  "default_body_leaves": 63,
+  "excluded": 0,
+  "unassigned": 0,
+  "unusable": 0,
+  "unmatched_identifiers": 0,
+  "status_counts": {},
+  "evidence_counts": {},
+  "up_axis": "+Z",
+  "pending": [],
+  "confirmed": true,
+  "history": {
+   "versions": 0,
+   "log_entries": 0,
+   "questions": 0,
+   "agent_versions": 0,
+   "human_versions": 0,
+   "human_changed_paths": 0,
+   "last_actor": null,
+   "question_list": []
+  }
+ },
+ "tessellation": {
+  "linear_deflection_m": 0.0002,
+  "relative_deflection": 0.002,
+  "angular_deflection_rad": 0.35
+ },
+ "convex_decomposition": null,
+ "build_seconds": 7.563,
+ "provenance": {
+  "code": {
+   "cadtwin": "0.1.0",
+   "git_commit": "a1b2a3d148757aca5935fa49f993076a097382aa",
+   "git_commit_date": "2026-11-27T16:08:30+09:00",
+   "git_dirty": false
+  },
+  "created_at": "2026-11-27T19:43:34+09:00",
+  "python": "3.12.12",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "packages": {
+   "fastmcp": "2.14.5",
+   "numpy": "2.5.3",
+   "scipy": "1.18.1",
+   "cadquery-ocp": "7.9.3.1.1",
+   "trimesh": "5.1.0",
+   "rtree": "1.4.1",
+   "coacd": "1.0.14",
+   "matplotlib": "3.11.2"
+  },
+  "inputs": {
+   "inventory": {
+    "path": "<project>\\modules\\M05_control_cabinet\\sonnet\\work\\inventory\\inventory.json",
+    "sha256": "efd899bacc009a4d94bc7e5247c3920b4c352d234ab5bf945ad50cb243184d48"
+   },
+   "contract": {
+    "path": "<project>\\modules\\M05_control_cabinet\\sonnet\\work\\contract_final.json",
+    "sha256": "8fa2be71f2ffed4a607359ab9423c941d6dc46a496cd4ecb2bcf7ffd9a1706c6"
+   }
+  }
+ }
+}

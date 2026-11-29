@@ -1,0 +1,6 @@
+{
+ "round": "c1",
+ "time": "2026-11-28T03:26:09+09:00",
+ "text": "The CAD of M03 changed after this model was accepted (CAD record 1a471848cff8): a back jaw replaced the fixed back plate, and both jaws now close 4 mm each, driven by the two pins of one crank that turns 33.56° to close. Update the model to this CAD: take over the new limits (vial_clamp 0 to 0.004 m, vial_clamp_drive 0 to 0.585732 rad) and the new steps in O27 and O33, and give the vial back jaw a joint so that it moves with the crank as the CAD record says (the build check says it has no joint of its own). Set the jaw efforts by the same rule as before.",
+ "result_before": "result_before_c1"
+}

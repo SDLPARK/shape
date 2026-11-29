@@ -1,0 +1,49 @@
+{
+ "round": "m1",
+ "time": "2026-11-28T03:17:58+09:00",
+ "table": "<project>\\modules\\M04_mixer_station\\sonnet\\logs\\set_20261128T031753.json",
+ "table_sha256": "6763e1789ce66ab22251fe81128a03b2d9e71a633c60b2ec5d1ea1133a250fed",
+ "source": "values the record of the CAD changed in f3, accepted by person",
+ "code": "<repo>\\3_sim",
+ "inventory": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\inventory\\inventory.json",
+ "result_before": "result_before_m1",
+ "not_placed": [],
+ "left_out": [
+  {
+   "question": "joints[spring pad 1 closing].limits",
+   "status": "conflict",
+   "reason": "a person gave this value: a value that comes without the person does not replace it; the person changes it, or leaves it"
+  },
+  {
+   "question": "motions",
+   "status": "conflict",
+   "reason": "a person gave this value: a value that comes without the person does not replace it; the person changes it, or leaves it"
+  }
+ ],
+ "asked": {
+  "kinematics": 2,
+  "dynamics": 2,
+  "by_rule": {
+   "default_body": 1,
+   "limits": 1,
+   "motions": 1,
+   "density": 1
+  }
+ },
+ "filled": [
+  "joints[spring pad 1 closing].limits",
+  "motions"
+ ],
+ "not_filled": [
+  "default_body",
+  "defaults.density_kg_m3"
+ ],
+ "applied": {
+  "applied": 0,
+  "unknown": 0,
+  "skipped": 4,
+  "rejected": 0,
+  "conflict": 0
+ },
+ "contract_errors": []
+}

@@ -1,0 +1,50 @@
+[
+ {
+  "file": "work/vendor/stp_le17.pdf",
+  "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+  "from": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+  "bytes": 159674,
+  "sha256": "a3cf3d4ef63119bc1cacf7e92c5f8cea362cf5fbaa06acb027cdbf5387ac667b",
+  "time": "2026-11-27T01:02:03",
+  "text": "work/vendor/stp_le17.txt",
+  "pages": 1,
+  "pages_in_text": 1,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/pmd_308_102.pdf",
+  "url": "https://precisionmicrodrives.com/cdn/catalog_product/826d8a66-dc5c-493a-8740-b0e05c5115ff/308-102-datasheet.pdf",
+  "from": "https://precisionmicrodrives.com/cdn/catalog_product/826d8a66-dc5c-493a-8740-b0e05c5115ff/308-102-datasheet.pdf",
+  "bytes": 1854950,
+  "sha256": "c66c6327755a5d6b23d437f3cfb75cac24f9fc8f8169ad085f9907a676be8ad0",
+  "time": "2026-11-27T13:55:23",
+  "text": "work/vendor/pmd_308_102.txt",
+  "pages": 7,
+  "pages_in_text": 7,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/xpr204.pdf",
+  "url": "https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf",
+  "from": "https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf",
+  "bytes": 174730,
+  "sha256": "9023121859c1a966c1404e834f50026035bdb77c025fc6ca6099108382ade67b",
+  "time": "2026-11-27T13:55:29",
+  "text": "work/vendor/xpr204.txt",
+  "pages": 2,
+  "pages_in_text": 2,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/cdm1226.pdf",
+  "url": "https://www.sameskydevices.com/product/resource/cdm1226.pdf",
+  "from": "https://www.sameskydevices.com/product/resource/cdm1226.pdf",
+  "bytes": 262754,
+  "sha256": "e97697608b8697d14802d661889c8f52a35521585799b2b221109f0285ca8df5",
+  "time": "2026-11-27T13:56:03",
+  "text": "work/vendor/cdm1226.txt",
+  "pages": 3,
+  "pages_in_text": 3,
+  "pages_without_text": 0
+ }
+]

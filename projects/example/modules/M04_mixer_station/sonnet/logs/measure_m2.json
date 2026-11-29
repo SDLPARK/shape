@@ -1,0 +1,42 @@
+{
+ "round": "m2",
+ "time": "2026-11-28T07:39:30+09:00",
+ "table": "<project>\\modules\\M04_mixer_station\\sonnet\\logs\\set_20261128T073926.json",
+ "table_sha256": "b3ce518460f4c46a85c2d169dde98478209fc884dd6c80bcab30ccb5e34b2c24",
+ "source": "values the record of the CAD changed in f4, accepted by person",
+ "code": "<repo>\\3_sim",
+ "inventory": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\inventory\\inventory.json",
+ "result_before": "result_before_m2",
+ "not_placed": [],
+ "left_out": [
+  {
+   "question": "motions",
+   "status": "conflict",
+   "reason": "a person gave this value: a value that comes without the person does not replace it; the person changes it, or leaves it"
+  }
+ ],
+ "asked": {
+  "kinematics": 1,
+  "dynamics": 2,
+  "by_rule": {
+   "default_body": 1,
+   "motions": 1,
+   "density": 1
+  }
+ },
+ "filled": [
+  "motions"
+ ],
+ "not_filled": [
+  "default_body",
+  "defaults.density_kg_m3"
+ ],
+ "applied": {
+  "applied": 0,
+  "unknown": 0,
+  "skipped": 3,
+  "rejected": 0,
+  "conflict": 0
+ },
+ "contract_errors": []
+}

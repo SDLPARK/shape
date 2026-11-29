@@ -1,0 +1,4319 @@
+{
+ "schema": "cadtwin.trace.v3",
+ "module": "M05",
+ "parts": [
+  {
+   "name": "C07 Air filter regulator (AW20 class)",
+   "source": "buy",
+   "function": "Brings the 0.6 MPa bench line down to 0.5 MPa and filters it; the bowl collects condensate.",
+   "label": "Air regulator",
+   "requirements": [
+    "M05-R03"
+   ],
+   "reason": "Row A left; IN and OUT ports on the top, bench inlet from the left wall union (M05-R03).",
+   "method": null,
+   "reference": "components/printer_parts/voron0_vhb_din_mount.step (18 x 35.7 x 4.6 DIN mount; looked at, not used)",
+   "component": "C07",
+   "simplified": "Port threads are drawn as flat terminal faces; bowl guard not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "SMC",
+   "product": "AW20 filter regulator",
+   "part_number": "AW20-F02-D (port and options to fix)",
+   "url": "https://smcusa.com/products/aw20-40-modular-style-filter-regulator-epoxy-coated~161420",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "G1/4 ports",
+    "set range 0.05-0.85 MPa",
+    "about 55 mm wide"
+   ],
+   "estimated": [
+    "60 x 60 x 120 mm envelope (input)",
+    "port positions",
+    "knob and gauge"
+   ],
+   "evidence": [
+    "M05-E06"
+   ],
+   "mass_g": null,
+   "id": "P01",
+   "box_m": [
+    [
+     1.085,
+     0.7495,
+     0.02
+    ],
+    [
+     1.145,
+     0.8175,
+     0.1415
+    ]
+   ]
+  },
+  {
+   "name": "C07 Regulator bracket plate",
+   "source": "make",
+   "function": "Holds the regulator on rail R1.",
+   "label": null,
+   "requirements": [
+    "M05-R03"
+   ],
+   "reason": "3 mm plate on the rail, as the AW20 mounts by a bracket, not on a rail.",
+   "method": "laser-cut sheet, 3 mm",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "steel",
+   "model": "designed",
+   "id": "P02",
+   "mass_g": 169.6,
+   "box_m": [
+    [
+     1.085,
+     0.7465,
+     0.02
+    ],
+    [
+     1.145,
+     0.7495,
+     0.14
+    ]
+   ]
+  },
+  {
+   "name": "C02 24 V power supply (NDR-480-24)",
+   "source": "buy",
+   "function": "Makes the 24 V DC for drivers, valves, sensors and the PLC from 220 V mains.",
+   "label": "24 V supply",
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Row A on rail R1, 85.5 wide and 128.5 deep as the data sheet gives (the input's 125 x 63 was an estimate); terminals on the top face under the duct.",
+   "method": null,
+   "reference": "components/parts_of_published_devices/sace_machining_center_6dof__power_supply.step (108 x 316 x 137 power supply; looked at, not used)",
+   "component": "C02",
+   "simplified": "Terminal screws and vent slots are not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "Mean Well",
+   "product": "NDR-480-24 DIN rail power supply",
+   "part_number": "NDR-480-24",
+   "url": "https://www.digikey.ca/en/products/detail/mean-well-usa-inc/NDR-480-24/7705224",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "85.5 x 125.2 x 128.5 mm",
+    "24 V 20 A 480 W",
+    "TS35/7.5 rail"
+   ],
+   "estimated": [
+    "terminal positions",
+    "pot and LED"
+   ],
+   "evidence": [
+    "M05-E01",
+    "M05-E02"
+   ],
+   "mass_g": null,
+   "id": "P03",
+   "box_m": [
+    [
+     1.157,
+     0.7465,
+     0.02
+    ],
+    [
+     1.2425,
+     0.878,
+     0.1467
+    ]
+   ]
+  },
+  {
+   "name": "C03 Motor driver bank (7 axes)",
+   "source": "buy",
+   "function": "Drives the steppers and servos of M02 and M03.",
+   "label": "Motor drivers",
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Row A on rail R1, 200 x 60 x 110 mm from the input; seven seams mark the seven drivers; output terminals on top.",
+   "method": null,
+   "reference": null,
+   "component": "C03",
+   "simplified": "Seven drivers are drawn as one block with seams.",
+   "material": null,
+   "model": "generated",
+   "maker": "Oriental Motor",
+   "product": "AZ series closed-loop drivers, 7 axes as one bank",
+   "part_number": "to be fixed (AZD class, one per axis)",
+   "url": "https://www.orientalmotor.com/stepper-motors/technology/azd-krd-compact-driver-development.html",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "AZ series closed-loop drivers, about 0.15 kg each"
+   ],
+   "estimated": [
+    "200 x 60 x 110 mm (input)",
+    "terminal positions"
+   ],
+   "evidence": [
+    "M05-E14"
+   ],
+   "mass_g": null,
+   "id": "P04",
+   "box_m": [
+    [
+     1.255,
+     0.7465,
+     0.02
+    ],
+    [
+     1.455,
+     0.808,
+     0.1315
+    ]
+   ]
+  },
+  {
+   "name": "Mains breaker 2P 16 A (iC60N class)",
+   "source": "buy",
+   "function": "Switches and protects the mains feed.",
+   "label": "Mains breaker",
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "First part behind the mains inlet (mains through a breaker); row B on rail R2; line terminals at the bottom, load terminals at the bottom.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Terminals are drawn as flat faces.",
+   "material": null,
+   "model": "generated",
+   "maker": "Schneider Electric",
+   "product": "Acti9 iC60N 2P 16 A C curve",
+   "part_number": "A9F74216",
+   "url": "https://docs.rs-online.com/7f16/A700000014392453.pdf",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "36 x 85 x 78.5 mm",
+    "35 mm DIN rail"
+   ],
+   "estimated": [
+    "terminal positions"
+   ],
+   "evidence": [
+    "M05-E08"
+   ],
+   "mass_g": null,
+   "id": "P05",
+   "box_m": [
+    [
+     1.331,
+     0.7465,
+     0.1885
+    ],
+    [
+     1.367,
+     0.8275,
+     0.275
+    ]
+   ]
+  },
+  {
+   "name": "Mains cover (clear hood over the breaker)",
+   "source": "make",
+   "function": "Keeps fingers off the mains terminals of the breaker.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Mains parts are behind a cover (M05-N3); open below only where the cable enters.",
+   "method": "bent clear polycarbonate sheet, 2 mm",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "polycarbonate",
+   "model": "designed",
+   "id": "P06",
+   "mass_g": 43.1,
+   "box_m": [
+    [
+     1.329,
+     0.7465,
+     0.188
+    ],
+    [
+     1.369,
+     0.831,
+     0.279
+    ]
+   ]
+  },
+  {
+   "name": "C04 PLC (Controllino MAXI class)",
+   "source": "buy",
+   "function": "Switches the valves and reads the balance, pump and sensors.",
+   "label": "PLC",
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Row B right on rail R2; 72 x 90 x 62 mm as the listing gives (the input's 90 x 60 x 40 was an estimate); terminals on the bottom.",
+   "method": null,
+   "reference": null,
+   "component": "C04",
+   "simplified": "Terminals are drawn as flat faces.",
+   "material": null,
+   "model": "generated",
+   "maker": "Controllino (Industrial Shields)",
+   "product": "MAXI Automation",
+   "part_number": "100-101-00",
+   "url": "https://www.conrad.com/en/p/controllino-maxi-automation-100-101-00-plc-controller-24-v-1595714.html",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "72 x 90 x 62 mm",
+    "DIN rail",
+    "24 V DC"
+   ],
+   "estimated": [
+    "terminal positions"
+   ],
+   "evidence": [
+    "M05-E04"
+   ],
+   "mass_g": null,
+   "id": "P07",
+   "box_m": [
+    [
+     1.3705,
+     0.7465,
+     0.1885
+    ],
+    [
+     1.4425,
+     0.8085,
+     0.28
+    ]
+   ]
+  },
+  {
+   "name": "C05 Safety relay (PNOZ s3)",
+   "source": "buy",
+   "function": "Cuts the arm and every actuator when the emergency stop is pressed.",
+   "label": "Safety relay",
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Row B far right on rail R2; 17.5 wide x 100 high x 120 deep as the manual gives (the input's 45 x 100 x 90 was an estimate).",
+   "method": null,
+   "reference": "components/power_and_thermal/relay_tht_dpdt_finder_40_52.step (29 x 12.4 x 30.3 relay; looked at, not used)",
+   "component": "C05",
+   "simplified": "Terminals are drawn as flat faces.",
+   "material": null,
+   "model": "generated",
+   "maker": "Pilz",
+   "product": "PNOZ s3 C safety relay",
+   "part_number": "751103",
+   "url": "https://www.pilz.com/eshop/p/751103",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "100 x 17.5 x 120 mm",
+    "2 safety contacts",
+    "24 V DC"
+   ],
+   "estimated": [
+    "terminal positions"
+   ],
+   "evidence": [
+    "M05-E03"
+   ],
+   "mass_g": null,
+   "id": "P08",
+   "box_m": [
+    [
+     1.444,
+     0.7465,
+     0.1885
+    ],
+    [
+     1.4615,
+     0.868,
+     0.2915
+    ]
+   ]
+  },
+  {
+   "name": "USB host adapter (RS-232 to USB, DIN rail)",
+   "source": "buy",
+   "function": "Gives the PLC a USB-A host port to start, stop and set the mixer (M04 J2) by remote control.",
+   "label": "USB host adapter",
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "M04:Q01: the PLC has no USB host, so the cabinet carries an RS-232 to USB host adapter; it sits on a short rail on plate B and its USB-A cable leaves through its own gland.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Terminals and status LEDs are drawn as flat faces.",
+   "material": null,
+   "model": "generated",
+   "maker": "to be chosen (class: Waveshare USB TO RS232/485 (B) in a DIN-rail case)",
+   "product": "RS-232 to USB host adapter",
+   "part_number": "to be chosen, must work as a USB host",
+   "url": "https://www.waveshare.com/product/iot-communication/wired-comm-converter/usb-to-rs232-485-b.htm",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "DIN-rail serial-to-USB converters exist in about 82 x 54 x 32 mm cases (device-side examples)"
+   ],
+   "estimated": [
+    "drawn size 50 x 45 x 36 mm",
+    "port places",
+    "host capability"
+   ],
+   "evidence": [
+    "M05-E15"
+   ],
+   "mass_g": null,
+   "id": "P09",
+   "box_m": [
+    [
+     1.25,
+     0.7465,
+     0.1915
+    ],
+    [
+     1.3,
+     0.793,
+     0.229
+    ]
+   ]
+  },
+  {
+   "name": "C08 xArm box tray (bent sheet)",
+   "source": "make",
+   "function": "Carries the xArm control box above the manifold and bolts to plate B.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "3 mm bent sheet with a back flange against plate B and two gussets; the box stands on it, 3 mm above z 235.",
+   "method": "laser-cut and bent sheet, 3 mm",
+   "reference": "components/displays_and_indicators/otto_liquid_handler_parts__electronics_tray_1.step (207.6 x 120 x 40 tray; looked at for the tray proportions, not used)",
+   "component": null,
+   "simplified": null,
+   "material": "steel",
+   "model": "designed",
+   "id": "P10",
+   "mass_g": 803.9,
+   "box_m": [
+    [
+     1.074,
+     0.739,
+     0.235
+    ],
+    [
+     1.327,
+     0.85,
+     0.265
+    ]
+   ]
+  },
+  {
+   "name": "C08 xArm control box",
+   "source": "buy",
+   "function": "Controller of the arm.",
+   "label": "xArm controller",
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Stands on the tray at z 238; drawn 245 x 95 x 70 mm (the input gave 260 x 140 x 70, an estimate; shortened so it clears the door and the stop button); robot connector on the back. The real AC box is larger, see K07.",
+   "method": null,
+   "reference": null,
+   "component": "C08",
+   "simplified": "Drawn smaller than the real AC box (K07); fan, ports and handles are not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "UFACTORY",
+   "product": "xArm control box",
+   "part_number": "provided with the arm",
+   "url": "https://www.ufactory.cc/",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "real AC control box 285 x 135 x 101 mm, 3.9 kg, 100-240 VAC in (not the size drawn)"
+   ],
+   "estimated": [
+    "drawn 245 x 95 x 70 mm",
+    "connector position"
+   ],
+   "evidence": [
+    "M05-E13"
+   ],
+   "mass_g": 3900,
+   "id": "P11",
+   "box_m": [
+    [
+     1.078,
+     0.744,
+     0.238
+    ],
+    [
+     1.323,
+     0.849,
+     0.308
+    ]
+   ]
+  },
+  {
+   "name": "W03 Cable 24 V to M02 front rail",
+   "source": "make",
+   "function": "power cable: C02 24 V DC out to M02 front connector rail: syringe pump 24 V",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 6 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P12",
+   "mass_g": 1.1,
+   "box_m": [
+    [
+     1.187,
+     0.735,
+     0.1467
+    ],
+    [
+     1.193,
+     0.763,
+     0.1555
+    ]
+   ]
+  },
+  {
+   "name": "W01 Cable motor outputs to M02 back rail",
+   "source": "make",
+   "function": "power cable: C03 motor outputs to M02 back connector rail: swing actuator, chuck servo, lift stepper",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 10 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P13",
+   "mass_g": 4.8,
+   "box_m": [
+    [
+     1.278,
+     0.735,
+     0.1315
+    ],
+    [
+     1.288,
+     0.765,
+     0.1595
+    ]
+   ]
+  },
+  {
+   "name": "W14 Cable tilter drives to M02 front rail",
+   "source": "make",
+   "function": "power cable: C03 tilter outputs and servo supply to M02 front connector rail: tilt servo, tilter stepper",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 10 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P14",
+   "mass_g": 4.8,
+   "box_m": [
+    [
+     1.302,
+     0.735,
+     0.1315
+    ],
+    [
+     1.312,
+     0.765,
+     0.1595
+    ]
+   ]
+  },
+  {
+   "name": "W06 Cable doser supplies to M03 J1-J7",
+   "source": "make",
+   "function": "power cable: C03 doser supplies and drivers to M03 connectors J1 to J7 on the front edge",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 12 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P15",
+   "mass_g": 6.9,
+   "box_m": [
+    [
+     1.326,
+     0.735,
+     0.1315
+    ],
+    [
+     1.338,
+     0.766,
+     0.1615
+    ]
+   ]
+  },
+  {
+   "name": "Mains inlet cable to breaker",
+   "source": "make",
+   "function": "power cable: GLAND mains inlet gland to BREAKER line terminals",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 9 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P16",
+   "mass_g": 5.0,
+   "box_m": [
+    [
+     1.3505,
+     0.735,
+     0.1495
+    ],
+    [
+     1.3595,
+     0.7645,
+     0.1885
+    ]
+   ]
+  },
+  {
+   "name": "W09 Cable USB host to M04 J2",
+   "source": "make",
+   "function": "signal cable: USBAD USB-A host port to M04 J2 USB feed-through (type A plug at the M04 end, cable up to 3 m)",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 5 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P17",
+   "mass_g": 1.7,
+   "box_m": [
+    [
+     1.2595,
+     0.735,
+     0.1495
+    ],
+    [
+     1.2645,
+     0.7625,
+     0.1915
+    ]
+   ]
+  },
+  {
+   "name": "W02 Cable PLC I-O and encoder to M02 back rail",
+   "source": "make",
+   "function": "signal cable: C04 I/O and encoder lines to M02 back connector rail: torque sensor, lift switch",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 6 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P18",
+   "mass_g": 2.3,
+   "box_m": [
+    [
+     1.373,
+     0.735,
+     0.1495
+    ],
+    [
+     1.379,
+     0.763,
+     0.1885
+    ]
+   ]
+  },
+  {
+   "name": "W04 Cable RS-485 to M02 front rail",
+   "source": "make",
+   "function": "signal cable: C04 RS-485 to M02 front connector rail: syringe pump RS-485",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 5 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P19",
+   "mass_g": 1.6,
+   "box_m": [
+    [
+     1.3855,
+     0.735,
+     0.1495
+    ],
+    [
+     1.3905,
+     0.7625,
+     0.1885
+    ]
+   ]
+  },
+  {
+   "name": "W07 Cable serial-USB to M03 balance",
+   "source": "make",
+   "function": "signal cable: C04 serial / USB to M03 balance interface",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 5 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P20",
+   "mass_g": 1.6,
+   "box_m": [
+    [
+     1.3975,
+     0.735,
+     0.1495
+    ],
+    [
+     1.4025,
+     0.7625,
+     0.1885
+    ]
+   ]
+  },
+  {
+   "name": "W10 Cable photodiode amplifier to PLC analog inputs",
+   "source": "make",
+   "function": "signal cable: M04 J3 photodiode amplifier output (M12 5-pole plug at the M04 end) to C04 analog inputs",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 6 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P21",
+   "mass_g": 2.3,
+   "box_m": [
+    [
+     1.421,
+     0.735,
+     0.1495
+    ],
+    [
+     1.427,
+     0.763,
+     0.1885
+    ]
+   ]
+  },
+  {
+   "name": "W15 Cable tilter switch to M02 front rail",
+   "source": "make",
+   "function": "signal cable: C04 PLC I/O to M02 front connector rail: tilter switch",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 5 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P22",
+   "mass_g": 1.6,
+   "box_m": [
+    [
+     1.4335,
+     0.735,
+     0.1495
+    ],
+    [
+     1.4385,
+     0.7625,
+     0.1885
+    ]
+   ]
+  },
+  {
+   "name": "W12 Cable safety relay contacts to M01 arm E-stop",
+   "source": "make",
+   "function": "signal cable: C05 safety contacts to M01 arm emergency-stop input",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 6 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P23",
+   "mass_g": 2.3,
+   "box_m": [
+    [
+     1.44575,
+     0.735,
+     0.1495
+    ],
+    [
+     1.45175,
+     0.763,
+     0.1885
+    ]
+   ]
+  },
+  {
+   "name": "W08 Cable switched mains to M04 J1",
+   "source": "make",
+   "function": "power cable: C05 switched contacts to M04 J1 mains inlet of the mixer",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 8 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P24",
+   "mass_g": 4.0,
+   "box_m": [
+    [
+     1.45325,
+     0.735,
+     0.1495
+    ],
+    [
+     1.46125,
+     0.764,
+     0.1885
+    ]
+   ]
+  },
+  {
+   "name": "W11 Cable xArm robot cable to M01 base",
+   "source": "make",
+   "function": "power cable: C08 robot cable connector to M01 arm base connector",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 10 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P25",
+   "mass_g": 1.0,
+   "box_m": [
+    [
+     1.195,
+     0.735,
+     0.257
+    ],
+    [
+     1.205,
+     0.744,
+     0.267
+    ]
+   ]
+  },
+  {
+   "name": "Mains lead breaker to power supply",
+   "source": "make",
+   "function": "power cable: BREAKER load terminals to C02 AC input",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 8 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P26",
+   "mass_g": 10.1,
+   "box_m": [
+    [
+     1.228,
+     0.768,
+     0.1467
+    ],
+    [
+     1.344,
+     0.776,
+     0.1885
+    ]
+   ]
+  },
+  {
+   "name": "24 V lead power supply to driver bank",
+   "source": "make",
+   "function": "power cable: C02 24 V DC out to C03 24 V supply",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 6 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P27",
+   "mass_g": 2.5,
+   "box_m": [
+    [
+     1.219,
+     0.779,
+     0.1315
+    ],
+    [
+     1.265,
+     0.785,
+     0.1555
+    ]
+   ]
+  },
+  {
+   "name": "Valve coil cable PLC to manifold",
+   "source": "make",
+   "function": "signal cable: C04 valve outputs to C06 coil plug",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 8 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P28",
+   "mass_g": 19.1,
+   "box_m": [
+    [
+     1.236,
+     0.788,
+     0.1495
+    ],
+    [
+     1.434,
+     0.8365,
+     0.1885
+    ]
+   ]
+  },
+  {
+   "name": "Air tube bench inlet to regulator",
+   "source": "make",
+   "function": "air tube: INLET bench line 0.6 MPa to C07 IN",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 6 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "polyurethane",
+   "model": "designed",
+   "id": "P29",
+   "mass_g": 1.2,
+   "box_m": [
+    [
+     1.07,
+     0.785,
+     0.1415
+    ],
+    [
+     1.103,
+     0.791,
+     0.1555
+    ]
+   ]
+  },
+  {
+   "name": "Air tube regulator to manifold supply",
+   "source": "make",
+   "function": "air tube: C07 OUT 0.5 MPa to C06 P supply",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 6 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "polyurethane",
+   "model": "designed",
+   "id": "P30",
+   "mass_g": 1.9,
+   "box_m": [
+    [
+     1.127,
+     0.787,
+     0.1415
+    ],
+    [
+     1.133,
+     0.8365,
+     0.168
+    ]
+   ]
+  },
+  {
+   "name": "W05 Air tube clamp cylinder A to M02 east rail",
+   "source": "make",
+   "function": "air tube: C06 valve output to M02 east air rail: clamp cylinder",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 6 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "polyurethane",
+   "model": "designed",
+   "id": "P31",
+   "mass_g": 0.6,
+   "box_m": [
+    [
+     1.07,
+     0.842,
+     0.172
+    ],
+    [
+     1.089,
+     0.848,
+     0.178
+    ]
+   ]
+  },
+  {
+   "name": "W05 Air tube clamp cylinder B to M02 east rail",
+   "source": "make",
+   "function": "air tube: C06 valve output to M02 east air rail: clamp cylinder",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 6 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "polyurethane",
+   "model": "designed",
+   "id": "P32",
+   "mass_g": 0.6,
+   "box_m": [
+    [
+     1.07,
+     0.858,
+     0.172
+    ],
+    [
+     1.089,
+     0.864,
+     0.178
+    ]
+   ]
+  },
+  {
+   "name": "W13 Air twin hose cap jaws to M02 back rail",
+   "source": "make",
+   "function": "air tube: C06 valve output to M02 back connector rail: twin 4 mm hose to the chuck rotary union",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 8 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "polyurethane",
+   "model": "designed",
+   "id": "P33",
+   "mass_g": 1.1,
+   "box_m": [
+    [
+     1.07,
+     0.849,
+     0.188
+    ],
+    [
+     1.089,
+     0.857,
+     0.196
+    ]
+   ]
+  },
+  {
+   "name": "RS-232 lead PLC to USB host adapter",
+   "source": "make",
+   "function": "signal cable: C04 serial RS-232 to USBAD RS-232 in",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 3 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P34",
+   "mass_g": 1.8,
+   "box_m": [
+    [
+     1.2885,
+     0.7825,
+     0.1495
+    ],
+    [
+     1.4015,
+     0.7855,
+     0.1915
+    ]
+   ]
+  },
+  {
+   "name": "E-stop lead button to safety relay",
+   "source": "make",
+   "function": "signal cable: C09 NC contact block to C05 E-stop input",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Drawn from its port to its port, 3 mm; lies on the duct floor or runs straight to the wall; type and size are estimates.",
+   "method": "cut to length from cable or tube stock, fitted with ferrules or plugs",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "copper and PVC",
+   "model": "designed",
+   "id": "P35",
+   "mass_g": 0.0,
+   "box_m": [
+    [
+     1.4485,
+     0.8485,
+     0.2915
+    ],
+    [
+     1.4515,
+     0.8515,
+     0.296
+    ]
+   ]
+  },
+  {
+   "name": "Cable gland W03",
+   "source": "buy",
+   "function": "Passes cable W03 through the back wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Gland for the 6 mm cable W03; its nut sits inside, the face is flush with the back wall at y 735.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Seal insert and clamp nut are drawn as one nut.",
+   "material": null,
+   "model": "generated",
+   "maker": "Lapp",
+   "product": "SKINTOP ST-M cable gland (M16 x 1.5)",
+   "part_number": "53111210",
+   "url": "https://products.lappgroup.com/online-catalogue/cable-glands/skintop-cable-glands-plastic-metric/standard/skintop-st-m-small-pu.html",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "cable range 4.5-10 mm",
+    "thread M16/M20 x 1.5"
+   ],
+   "estimated": [
+    "nut and hex sizes",
+    "length"
+   ],
+   "evidence": [
+    "M05-E09"
+   ],
+   "mass_g": null,
+   "id": "P36",
+   "box_m": [
+    [
+     1.1815,
+     0.735,
+     0.144
+    ],
+    [
+     1.1985,
+     0.743,
+     0.161
+    ]
+   ]
+  },
+  {
+   "name": "Cable gland W01",
+   "source": "buy",
+   "function": "Passes cable W01 through the back wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Gland for the 10 mm cable W01; its nut sits inside, the face is flush with the back wall at y 735.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Seal insert and clamp nut are drawn as one nut.",
+   "material": null,
+   "model": "generated",
+   "maker": "Lapp",
+   "product": "SKINTOP ST-M cable gland (M16 x 1.5)",
+   "part_number": "53111210",
+   "url": "https://products.lappgroup.com/online-catalogue/cable-glands/skintop-cable-glands-plastic-metric/standard/skintop-st-m-small-pu.html",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "cable range 4.5-10 mm",
+    "thread M16/M20 x 1.5"
+   ],
+   "estimated": [
+    "nut and hex sizes",
+    "length"
+   ],
+   "evidence": [
+    "M05-E09"
+   ],
+   "mass_g": null,
+   "id": "P37",
+   "box_m": [
+    [
+     1.2725,
+     0.735,
+     0.144
+    ],
+    [
+     1.2935,
+     0.743,
+     0.165
+    ]
+   ]
+  },
+  {
+   "name": "Cable gland W14",
+   "source": "buy",
+   "function": "Passes cable W14 through the back wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Gland for the 10 mm cable W14; its nut sits inside, the face is flush with the back wall at y 735.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Seal insert and clamp nut are drawn as one nut.",
+   "material": null,
+   "model": "generated",
+   "maker": "Lapp",
+   "product": "SKINTOP ST-M cable gland (M16 x 1.5)",
+   "part_number": "53111210",
+   "url": "https://products.lappgroup.com/online-catalogue/cable-glands/skintop-cable-glands-plastic-metric/standard/skintop-st-m-small-pu.html",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "cable range 4.5-10 mm",
+    "thread M16/M20 x 1.5"
+   ],
+   "estimated": [
+    "nut and hex sizes",
+    "length"
+   ],
+   "evidence": [
+    "M05-E09"
+   ],
+   "mass_g": null,
+   "id": "P38",
+   "box_m": [
+    [
+     1.2965,
+     0.735,
+     0.144
+    ],
+    [
+     1.3175,
+     0.743,
+     0.165
+    ]
+   ]
+  },
+  {
+   "name": "Cable gland W06",
+   "source": "buy",
+   "function": "Passes cable W06 through the back wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Gland for the 12 mm cable W06; its nut sits inside, the face is flush with the back wall at y 735.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Seal insert and clamp nut are drawn as one nut.",
+   "material": null,
+   "model": "generated",
+   "maker": "Lapp",
+   "product": "SKINTOP ST-M cable gland (M20 x 1.5)",
+   "part_number": "53111420",
+   "url": "https://products.lappgroup.com/online-catalogue/cable-glands/skintop-cable-glands-plastic-metric/standard/skintop-st-m-small-pu.html",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "cable range 7-13 mm",
+    "thread M16/M20 x 1.5"
+   ],
+   "estimated": [
+    "nut and hex sizes",
+    "length"
+   ],
+   "evidence": [
+    "M05-E09"
+   ],
+   "mass_g": null,
+   "id": "P39",
+   "box_m": [
+    [
+     1.3205,
+     0.735,
+     0.144
+    ],
+    [
+     1.3435,
+     0.743,
+     0.167
+    ]
+   ]
+  },
+  {
+   "name": "Cable gland MAINS",
+   "source": "buy",
+   "function": "Passes cable MAINS through the back wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Gland for the 9 mm cable MAINS; its nut sits inside, the face is flush with the back wall at y 735.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Seal insert and clamp nut are drawn as one nut.",
+   "material": null,
+   "model": "generated",
+   "maker": "Lapp",
+   "product": "SKINTOP ST-M cable gland (M16 x 1.5)",
+   "part_number": "53111210",
+   "url": "https://products.lappgroup.com/online-catalogue/cable-glands/skintop-cable-glands-plastic-metric/standard/skintop-st-m-small-pu.html",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "cable range 4.5-10 mm",
+    "thread M16/M20 x 1.5"
+   ],
+   "estimated": [
+    "nut and hex sizes",
+    "length"
+   ],
+   "evidence": [
+    "M05-E09"
+   ],
+   "mass_g": null,
+   "id": "P40",
+   "box_m": [
+    [
+     1.345,
+     0.735,
+     0.144
+    ],
+    [
+     1.365,
+     0.743,
+     0.164
+    ]
+   ]
+  },
+  {
+   "name": "Cable gland W09",
+   "source": "buy",
+   "function": "Passes cable W09 through the back wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Gland for the 5 mm cable W09; its nut sits inside, the face is flush with the back wall at y 735.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Seal insert and clamp nut are drawn as one nut.",
+   "material": null,
+   "model": "generated",
+   "maker": "Lapp",
+   "product": "SKINTOP ST-M cable gland (M16 x 1.5)",
+   "part_number": "53111210",
+   "url": "https://products.lappgroup.com/online-catalogue/cable-glands/skintop-cable-glands-plastic-metric/standard/skintop-st-m-small-pu.html",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "cable range 4.5-10 mm",
+    "thread M16/M20 x 1.5"
+   ],
+   "estimated": [
+    "nut and hex sizes",
+    "length"
+   ],
+   "evidence": [
+    "M05-E09"
+   ],
+   "mass_g": null,
+   "id": "P41",
+   "box_m": [
+    [
+     1.254,
+     0.735,
+     0.144
+    ],
+    [
+     1.27,
+     0.743,
+     0.16
+    ]
+   ]
+  },
+  {
+   "name": "Cable gland W11",
+   "source": "buy",
+   "function": "Passes cable W11 through the back wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Gland for the 10 mm cable W11; its nut sits inside, the face is flush with the back wall at y 735.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Seal insert and clamp nut are drawn as one nut.",
+   "material": null,
+   "model": "generated",
+   "maker": "Lapp",
+   "product": "SKINTOP ST-M cable gland (M16 x 1.5)",
+   "part_number": "53111210",
+   "url": "https://products.lappgroup.com/online-catalogue/cable-glands/skintop-cable-glands-plastic-metric/standard/skintop-st-m-small-pu.html",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "cable range 4.5-10 mm",
+    "thread M16/M20 x 1.5"
+   ],
+   "estimated": [
+    "nut and hex sizes",
+    "length"
+   ],
+   "evidence": [
+    "M05-E09"
+   ],
+   "mass_g": null,
+   "id": "P42",
+   "box_m": [
+    [
+     1.1895,
+     0.735,
+     0.2515
+    ],
+    [
+     1.2105,
+     0.743,
+     0.2725
+    ]
+   ]
+  },
+  {
+   "name": "Air bulkhead union bench inlet",
+   "source": "buy",
+   "function": "Passes an air tube through the left wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02",
+    "M05-R03"
+   ],
+   "reason": "Air tubes leave on the left side (M05-R02); flush with the outer face at x 1070.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Push-in collets are not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "SMC",
+   "product": "KQ2E bulkhead union for 6 mm tube",
+   "part_number": "KQ2E06-00G1",
+   "url": "https://my.misumi-ec.com/vona2/detail/221006292587/",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "KQ2E06: M14 x 1, 17 mm hex",
+    "KQ2E04: M12 x 1, 14 mm hex"
+   ],
+   "estimated": [
+    "drawn thread and nut sizes",
+    "twin hose of W13 on a 8 mm union (size to fix)"
+   ],
+   "evidence": [
+    "M05-E10"
+   ],
+   "mass_g": null,
+   "id": "P43",
+   "box_m": [
+    [
+     1.07,
+     0.7805,
+     0.145
+    ],
+    [
+     1.077,
+     0.7955,
+     0.16
+    ]
+   ]
+  },
+  {
+   "name": "Air bulkhead union W05a",
+   "source": "buy",
+   "function": "Passes an air tube through the left wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02",
+    "M05-R03"
+   ],
+   "reason": "Air tubes leave on the left side (M05-R02); flush with the outer face at x 1070.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Push-in collets are not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "SMC",
+   "product": "KQ2E bulkhead union for 6 mm tube",
+   "part_number": "KQ2E06-00G1",
+   "url": "https://my.misumi-ec.com/vona2/detail/221006292587/",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "KQ2E06: M14 x 1, 17 mm hex",
+    "KQ2E04: M12 x 1, 14 mm hex"
+   ],
+   "estimated": [
+    "drawn thread and nut sizes",
+    "twin hose of W13 on a 8 mm union (size to fix)"
+   ],
+   "evidence": [
+    "M05-E10"
+   ],
+   "mass_g": null,
+   "id": "P44",
+   "box_m": [
+    [
+     1.07,
+     0.8375,
+     0.1675
+    ],
+    [
+     1.077,
+     0.8525,
+     0.1825
+    ]
+   ]
+  },
+  {
+   "name": "Air bulkhead union W05b",
+   "source": "buy",
+   "function": "Passes an air tube through the left wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02",
+    "M05-R03"
+   ],
+   "reason": "Air tubes leave on the left side (M05-R02); flush with the outer face at x 1070.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Push-in collets are not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "SMC",
+   "product": "KQ2E bulkhead union for 6 mm tube",
+   "part_number": "KQ2E06-00G1",
+   "url": "https://my.misumi-ec.com/vona2/detail/221006292587/",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "KQ2E06: M14 x 1, 17 mm hex",
+    "KQ2E04: M12 x 1, 14 mm hex"
+   ],
+   "estimated": [
+    "drawn thread and nut sizes",
+    "twin hose of W13 on a 8 mm union (size to fix)"
+   ],
+   "evidence": [
+    "M05-E10"
+   ],
+   "mass_g": null,
+   "id": "P45",
+   "box_m": [
+    [
+     1.07,
+     0.8535,
+     0.1675
+    ],
+    [
+     1.077,
+     0.8685,
+     0.1825
+    ]
+   ]
+  },
+  {
+   "name": "Air bulkhead union W13",
+   "source": "buy",
+   "function": "Passes an air tube through the left wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02",
+    "M05-R03"
+   ],
+   "reason": "Air tubes leave on the left side (M05-R02); flush with the outer face at x 1070.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Push-in collets are not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "SMC",
+   "product": "KQ2E bulkhead union for 8 mm tube",
+   "part_number": "KQ2E06-00G1",
+   "url": "https://my.misumi-ec.com/vona2/detail/221006292587/",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "KQ2E06: M14 x 1, 17 mm hex",
+    "KQ2E04: M12 x 1, 14 mm hex"
+   ],
+   "estimated": [
+    "drawn thread and nut sizes",
+    "twin hose of W13 on a 8 mm union (size to fix)"
+   ],
+   "evidence": [
+    "M05-E10"
+   ],
+   "mass_g": null,
+   "id": "P46",
+   "box_m": [
+    [
+     1.07,
+     0.8445,
+     0.1835
+    ],
+    [
+     1.077,
+     0.8615,
+     0.2005
+    ]
+   ]
+  },
+  {
+   "name": "Signal cable entry plate (brush grommet)",
+   "source": "make",
+   "function": "Lets the small signal cables through the back wall in a row.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Block 94 x 8 x 18 mm in a window of the back wall, one hole per cable at its own height.",
+   "method": "machined plate with a brush insert",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "PA6 plastic",
+   "model": "designed",
+   "id": "P47",
+   "mass_g": 13.3,
+   "box_m": [
+    [
+     1.37,
+     0.735,
+     0.144
+    ],
+    [
+     1.464,
+     0.743,
+     0.162
+    ]
+   ]
+  },
+  {
+   "name": "D1 Wiring duct (sheet)",
+   "source": "make",
+   "function": "Carries the cables across the cabinet between the parts and the back wall glands.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Floor, front wall and two end plates of 1.5 mm sheet bolted to the side walls; open at the back so each cable runs straight to its gland; slots at every port.",
+   "method": "laser-cut and bent sheet, 1.5 mm",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "steel",
+   "model": "designed",
+   "id": "P48",
+   "mass_g": 469.2,
+   "box_m": [
+    [
+     1.072,
+     0.744,
+     0.148
+    ],
+    [
+     1.468,
+     0.8,
+     0.186
+    ]
+   ]
+  },
+  {
+   "name": "D1 Duct lid",
+   "source": "make",
+   "function": "Covers the duct and carries the row-B parts' cables through slots.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "1.5 mm clear sheet, snapped on the front wall and end plates.",
+   "method": "cut clear polycarbonate sheet, 1.5 mm",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "polycarbonate",
+   "model": "designed",
+   "id": "P49",
+   "mass_g": 35.7,
+   "box_m": [
+    [
+     1.074,
+     0.744,
+     0.1845
+    ],
+    [
+     1.466,
+     0.7985,
+     0.186
+    ]
+   ]
+  },
+  {
+   "name": "Manifold shelf (bent sheet)",
+   "source": "make",
+   "function": "Carries the valve manifold in front of the duct.",
+   "label": null,
+   "requirements": [
+    "M05-R03"
+   ],
+   "reason": "1.5 mm bent sheet with a flange on the left wall and a joint on the duct front wall; its top is flush with the duct floor so the leads slide over.",
+   "method": "laser-cut and bent sheet, 1.5 mm",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "steel",
+   "model": "designed",
+   "id": "P50",
+   "mass_g": 198.1,
+   "box_m": [
+    [
+     1.072,
+     0.8,
+     0.12
+    ],
+    [
+     1.264,
+     0.875,
+     0.1495
+    ]
+   ]
+  },
+  {
+   "name": "Manifold riser 1",
+   "source": "make",
+   "function": "Lifts the manifold 10 mm over the shelf so tubes and leads pass under it.",
+   "label": null,
+   "requirements": [
+    "M05-R03"
+   ],
+   "reason": "Block 14 x 30 x 10 mm.",
+   "method": "machined aluminium block",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "aluminium",
+   "model": "designed",
+   "id": "P51",
+   "mass_g": 11.3,
+   "box_m": [
+    [
+     1.1,
+     0.838,
+     0.1495
+    ],
+    [
+     1.114,
+     0.868,
+     0.1595
+    ]
+   ]
+  },
+  {
+   "name": "Manifold riser 2",
+   "source": "make",
+   "function": "Lifts the manifold 10 mm over the shelf so tubes and leads pass under it.",
+   "label": null,
+   "requirements": [
+    "M05-R03"
+   ],
+   "reason": "Block 14 x 30 x 10 mm.",
+   "method": "machined aluminium block",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "aluminium",
+   "model": "designed",
+   "id": "P52",
+   "mass_g": 11.3,
+   "box_m": [
+    [
+     1.2,
+     0.838,
+     0.1495
+    ],
+    [
+     1.214,
+     0.868,
+     0.1595
+    ]
+   ]
+  },
+  {
+   "name": "C06 Valve manifold (SY3000 class, 8 stations)",
+   "source": "buy",
+   "function": "Switches 0.5 MPa air to the clamp, chuck jaws and lid cylinders.",
+   "label": "Valve manifold",
+   "requirements": [
+    "M05-R02",
+    "M05-R03"
+   ],
+   "reason": "On a shelf in front of the duct, 160 x 30 x 60 mm from the input, outputs on the left end plate so the tubes go straight to the left-wall unions; eight stations (M05-R03).",
+   "method": null,
+   "reference": null,
+   "component": "C06",
+   "simplified": "Valve coils are drawn as boxes; only the three used outputs are drawn on the left end plate.",
+   "material": null,
+   "model": "generated",
+   "maker": "SMC",
+   "product": "SY3000 plug-in manifold, 8 stations",
+   "part_number": "SS5Y3-xx-08 (ordering code to fix)",
+   "url": "https://www.smcworld.com/upfiles/etc/international/imm/SY-TFP49_SY3000_5000_.pdf",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "plug-in manifold with 2-24 stations"
+   ],
+   "estimated": [
+    "160 x 30 x 60 mm (input)",
+    "output positions",
+    "coil plug position"
+   ],
+   "evidence": [
+    "M05-E07"
+   ],
+   "mass_g": null,
+   "id": "P53",
+   "box_m": [
+    [
+     1.089,
+     0.8365,
+     0.1595
+    ],
+    [
+     1.255,
+     0.868,
+     0.2195
+    ]
+   ]
+  },
+  {
+   "name": "Roof pad for the stop button (wedge plate)",
+   "source": "make",
+   "function": "Gives the stop button a flat seat on the sloped roof.",
+   "label": null,
+   "requirements": [
+    "M05-R01",
+    "M05-R04"
+   ],
+   "reason": "Wedge 50 x 50 mm, top flat at z 322, 22.5 mm hole.",
+   "method": "laser-cut plate, 4 mm, bent to the roof slope",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "steel",
+   "model": "designed",
+   "id": "P54",
+   "mass_g": 54.2,
+   "box_m": [
+    [
+     1.415,
+     0.83,
+     0.31752
+    ],
+    [
+     1.465,
+     0.88,
+     0.322
+    ]
+   ]
+  },
+  {
+   "name": "C09 Emergency-stop button (XB4 mushroom 40 mm)",
+   "source": "buy",
+   "function": "Stops the arm and every actuator through the safety relay.",
+   "label": "E-stop",
+   "requirements": [
+    "M05-R01"
+   ],
+   "reason": "On the roof at the front, y 855 (45 mm from the bench front edge y 900), top at z 367; contact block under the roof.",
+   "method": null,
+   "reference": "components/displays_and_indicators/otto_liquid_handler_parts__female_ac_connector_and_emergency_stop_butto.step (128 x 46 x 100 printed E-stop and AC-inlet housing; looked at, not used)",
+   "component": "C09",
+   "simplified": "One NC contact is drawn; the safety relay input is dual channel, see caution.",
+   "material": null,
+   "model": "generated",
+   "maker": "Schneider Electric",
+   "product": "Harmony XB4 emergency stop, 40 mm mushroom, with NC contact block",
+   "part_number": "XB4BS8442",
+   "url": "https://www.se.com/us/en/product/XB4BS8442/emergency-switching-off-push-button-harmony-xb4-metal-red-mushroom-40mm-22mm-trigger-latching-turn-to-release-1nc",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "40 mm mushroom head",
+    "22 mm panel hole (22.5 mm)",
+    "1 NC contact"
+   ],
+   "estimated": [
+    "bezel and block sizes",
+    "total height 45 mm (input)"
+   ],
+   "evidence": [
+    "M05-E05"
+   ],
+   "mass_g": null,
+   "id": "P55",
+   "box_m": [
+    [
+     1.42,
+     0.835,
+     0.296
+    ],
+    [
+     1.46,
+     0.875,
+     0.367
+    ]
+   ]
+  },
+  {
+   "name": "Enclosure door (sheet)",
+   "source": "buy",
+   "function": "Front door of the enclosure; closes the cabinet at y 882-884.",
+   "label": "Door",
+   "requirements": [
+    "M05-R01",
+    "M05-R02"
+   ],
+   "reason": "Part of C01; the operator opens it only with the system stopped (M05-N3).",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": "Hinges and the seal are not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "Rittal",
+   "product": "AE door (part of the wall box)",
+   "part_number": "supplied with the wall box",
+   "url": "https://www.rittal.com/",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "sheet-steel door with quarter-turn lock (AE)"
+   ],
+   "estimated": [
+    "2 mm sheet",
+    "lock position"
+   ],
+   "evidence": [
+    "M05-E12"
+   ],
+   "mass_g": null,
+   "id": "P56",
+   "box_m": [
+    [
+     1.07,
+     0.882,
+     0.0
+    ],
+    [
+     1.47,
+     0.884,
+     0.32
+    ]
+   ]
+  },
+  {
+   "name": "Door quarter-turn lock",
+   "source": "buy",
+   "function": "Keeps the door shut.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Mains parts stay behind a locked door (M05-N3); 22 mm hole in the door, 3 mm proud of it so the whole part ends at y 885.",
+   "method": null,
+   "reference": null,
+   "component": "C01",
+   "simplified": "The cam bar inside is not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "Rittal",
+   "product": "quarter-turn lock insert",
+   "part_number": "supplied with the wall box",
+   "url": "https://www.rittal.com/",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "quarter-turn lock insert is supplied with AE doors"
+   ],
+   "estimated": [
+    "all sizes"
+   ],
+   "evidence": [
+    "M05-E12"
+   ],
+   "mass_g": null,
+   "id": "P57",
+   "box_m": [
+    [
+     1.43,
+     0.88,
+     0.145
+    ],
+    [
+     1.46,
+     0.885,
+     0.175
+    ]
+   ]
+  },
+  {
+   "name": "C01 Enclosure body (Rittal AE class wall box)",
+   "source": "buy",
+   "function": "Closed enclosure that houses every power and control part; sloped roof; back wall takes the cable glands, left wall the air unions.",
+   "label": "Control cabinet",
+   "requirements": [
+    "M05-R01",
+    "M05-R02",
+    "M05-R04"
+   ],
+   "reason": "Stands at x 1070-1470, y 735-885, 320 high (M05-R01); the roof falls 7 mm from front to back so nothing runs toward the stop button (M05-R04); 2 mm sheet.",
+   "method": null,
+   "reference": "components/displays_and_indicators/otto_liquid_handler_parts__female_ac_connector_and_emergency_stop_butto.step (128 x 46 x 100 printed E-stop and AC-inlet housing; looked at, not used)",
+   "component": "C01",
+   "simplified": "Rolled flanges, door seal, mounting-plate studs, roof gutter lip and the hinges are not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "Rittal",
+   "product": "AE sheet-steel wall box (size 400 x 150 x 320 per the input)",
+   "part_number": "AE wall box, size to be fixed with the supplier",
+   "url": "https://www.rittal.com/",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "AE wall box sheet steel with 2 mm mounting plate",
+    "IP66, quarter-turn lock"
+   ],
+   "estimated": [
+    "all outer sizes (from the input C01)",
+    "wall 2 mm (AE sheet is 1.38 mm)",
+    "roof fall 7 mm over 147 mm"
+   ],
+   "evidence": [
+    "M05-E12"
+   ],
+   "mass_g": null,
+   "id": "P58",
+   "box_m": [
+    [
+     1.07,
+     0.735,
+     0.0
+    ],
+    [
+     1.47,
+     0.882,
+     0.32
+    ]
+   ]
+  },
+  {
+   "name": "Mounting plate A (lower, galvanised)",
+   "source": "make",
+   "function": "Carries DIN rail R1 for row A on the back wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "2 mm plate screwed to the wall studs; z 6-140 so the glands and entry plate at z 144-162 stay free.",
+   "method": "laser-cut galvanised sheet, 2 mm",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "steel",
+   "model": "designed",
+   "id": "P59",
+   "mass_g": 821.5,
+   "box_m": [
+    [
+     1.074,
+     0.737,
+     0.006
+    ],
+    [
+     1.466,
+     0.739,
+     0.14
+    ]
+   ]
+  },
+  {
+   "name": "Mounting plate B (upper, galvanised)",
+   "source": "make",
+   "function": "Carries DIN rail R2 and the xArm tray on the back wall.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "2 mm plate, z 194-300; a window of 24 mm at the W11 gland.",
+   "method": "laser-cut galvanised sheet, 2 mm",
+   "reference": null,
+   "component": null,
+   "simplified": null,
+   "material": "steel",
+   "model": "designed",
+   "id": "P60",
+   "mass_g": 642.0,
+   "box_m": [
+    [
+     1.074,
+     0.737,
+     0.194
+    ],
+    [
+     1.466,
+     0.739,
+     0.3
+    ]
+   ]
+  },
+  {
+   "name": "DIN rail R1 (row A)",
+   "source": "buy",
+   "function": "Rail the row-A parts hang on.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "TS35 x 7.5 rail, the rail the NDR-480-24 is made for; its front face is 7.5 mm off the plate.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Slots of the perforated type are not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "Phoenix Contact",
+   "product": "NS 35/7,5 UNPERF DIN rail, cut to length",
+   "part_number": "0801681",
+   "url": "https://www.phoenixcontact.com/en-us/products/installation-terminal-block-uti-35-3074088",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "profile 35 x 7.5 mm"
+   ],
+   "estimated": [
+    "length",
+    "1 mm wall of the drawn profile"
+   ],
+   "evidence": [
+    "M05-E11",
+    "M05-E02"
+   ],
+   "mass_g": null,
+   "id": "P61",
+   "box_m": [
+    [
+     1.076,
+     0.739,
+     0.055
+    ],
+    [
+     1.464,
+     0.7465,
+     0.09
+    ]
+   ]
+  },
+  {
+   "name": "DIN rail R2 (row B)",
+   "source": "buy",
+   "function": "Rail the row-B parts hang on.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Same rail as R1, 135 mm long, for breaker, PLC and relay.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Slots of the perforated type are not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "Phoenix Contact",
+   "product": "NS 35/7,5 UNPERF DIN rail, cut to length",
+   "part_number": "0801681",
+   "url": "https://www.phoenixcontact.com/en-us/products/installation-terminal-block-uti-35-3074088",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "profile 35 x 7.5 mm"
+   ],
+   "estimated": [
+    "length"
+   ],
+   "evidence": [
+    "M05-E11"
+   ],
+   "mass_g": null,
+   "id": "P62",
+   "box_m": [
+    [
+     1.329,
+     0.739,
+     0.197
+    ],
+    [
+     1.464,
+     0.7465,
+     0.232
+    ]
+   ]
+  },
+  {
+   "name": "DIN rail R3 (USB adapter)",
+   "source": "buy",
+   "function": "Short rail for the USB host adapter.",
+   "label": null,
+   "requirements": [
+    "M05-R02"
+   ],
+   "reason": "Same TS35 rail as R1 and R2, 58 mm long, on plate B.",
+   "method": null,
+   "reference": null,
+   "component": null,
+   "simplified": "Slots of the perforated type are not drawn.",
+   "material": null,
+   "model": "generated",
+   "maker": "Phoenix Contact",
+   "product": "NS 35/7,5 UNPERF DIN rail, cut to length",
+   "part_number": "0801681",
+   "url": "https://www.phoenixcontact.com/en-us/products/installation-terminal-block-uti-35-3074088",
+   "checked": "2026-11-27",
+   "terms": "sizes from the public page; unofficial simplified model",
+   "confirmed": [
+    "profile 35 x 7.5 mm"
+   ],
+   "estimated": [
+    "length"
+   ],
+   "evidence": [
+    "M05-E11"
+   ],
+   "mass_g": null,
+   "id": "P63",
+   "box_m": [
+    [
+     1.246,
+     0.739,
+     0.197
+    ],
+    [
+     1.304,
+     0.7465,
+     0.232
+    ]
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "id": "M05-E01",
+   "kind": "catalogue",
+   "title": "Mean Well NDR-480-24 DIN rail power supply, Digi-Key product page",
+   "url": "https://www.digikey.ca/en/products/detail/mean-well-usa-inc/NDR-480-24/7705224",
+   "read": "page",
+   "note": "85.5 x 125.2 x 128.5 mm (W x H x D), 24 V 20 A 480 W, 90-264 VAC input",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E02",
+   "kind": "catalogue",
+   "title": "Mean Well NDR-480 series on TME (DIN rail TS35/7.5)",
+   "url": "https://www.tme.eu/html/EN/power-supply-switching-for-din-rail-slim-ndr-480-mean-well/ramka_16943_EN_pelny.html",
+   "read": "abstract",
+   "note": "fits DIN rail TS35/7.5 or TS35/15",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E03",
+   "kind": "manual",
+   "title": "Pilz PNOZ s3 operating manual",
+   "url": "https://www.pilz.com/download/open/OM_PNOZ_s3_21395-EN-20.pdf",
+   "read": "abstract",
+   "note": "PNOZ s3 C (spring terminals): 100 high x 17.5 wide x 120 deep; 2 safety contacts, 24 V DC; the input is dual channel",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E04",
+   "kind": "catalogue",
+   "title": "Controllino MAXI Automation 100-101-00 on Conrad",
+   "url": "https://www.conrad.com/en/p/controllino-maxi-automation-100-101-00-plc-controller-24-v-1595714.html",
+   "read": "abstract",
+   "note": "72 x 90 x 62 mm (W x H x D), DIN rail, 24 V DC",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E05",
+   "kind": "catalogue",
+   "title": "Schneider Electric XB4BS8442 emergency stop, mushroom 40 mm, 22 mm cut-out, 1NC",
+   "url": "https://www.se.com/us/en/product/XB4BS8442/emergency-switching-off-push-button-harmony-xb4-metal-red-mushroom-40mm-22mm-trigger-latching-turn-to-release-1nc",
+   "read": "abstract",
+   "note": "40 mm mushroom head, 22 (22.5) mm panel hole, one NC contact, IP66",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E06",
+   "kind": "catalogue",
+   "title": "SMC AW20 modular filter regulator (SMC USA) and SMC AW20-F02 data sheet",
+   "url": "https://smcusa.com/products/aw20-40-modular-style-filter-regulator-epoxy-coated~161420",
+   "read": "abstract",
+   "note": "body size 20, G1/4 ports, set pressure 0.05 to 0.85 MPa, about 55 mm wide; height and depth not read",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E07",
+   "kind": "catalogue",
+   "title": "SMC 5-port solenoid valve SY3000/5000 catalogue (CAT.ES11-103C)",
+   "url": "https://www.smcworld.com/upfiles/etc/international/imm/SY-TFP49_SY3000_5000_.pdf",
+   "read": "abstract",
+   "note": "plug-in manifold bases of 2 to 24 stations; manifold sizes from the input, not read from the drawing",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E08",
+   "kind": "catalogue",
+   "title": "Schneider Electric Acti9 iC60N 2P 16 A C-curve (A9F74216W repack) data sheet, via RS",
+   "url": "https://docs.rs-online.com/7f16/A700000014392453.pdf",
+   "read": "abstract",
+   "note": "85 high x 36 wide x 78.5 deep, 35 mm DIN rail (the search result named the A9F74216W data sheet; the file itself was not opened)",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E09",
+   "kind": "catalogue",
+   "title": "Lapp SKINTOP ST-M cable gland (online catalogue)",
+   "url": "https://products.lappgroup.com/online-catalogue/cable-glands/skintop-cable-glands-plastic-metric/standard/skintop-st-m-small-pu.html",
+   "read": "abstract",
+   "note": "M16 x 1.5: 4.5-10 mm cable range (53111210); M20 x 1.5: 7-13 mm (53111420)",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E10",
+   "kind": "catalogue",
+   "title": "SMC KQ2E bulkhead union (Misumi listing)",
+   "url": "https://my.misumi-ec.com/vona2/detail/221006292587/",
+   "read": "abstract",
+   "note": "KQ2E06: M14 x 1, 17 mm hex, 15 mm panel hole; KQ2E04: M12 x 1, 14 mm hex, 13 mm hole",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E11",
+   "kind": "catalogue",
+   "title": "Phoenix Contact NS 35/7,5 UNPERF DIN rail 0801681 (listed on the UTI 35 page)",
+   "url": "https://www.phoenixcontact.com/en-us/products/installation-terminal-block-uti-35-3074088",
+   "read": "abstract",
+   "note": "unperforated TS35 x 7.5 DIN rail, 2000 mm lengths",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E12",
+   "kind": "catalogue",
+   "title": "Rittal AE 1034.500 compact enclosure data (Rittal pdf creator)",
+   "url": "https://www.rittal.com/pdf-creator/variant/us-en/1034500",
+   "read": "abstract",
+   "note": "AE sheet-steel wall box: 1.38 mm sheet, 2 mm mounting plate, IP66, quarter-turn lock; AE sizes are fixed catalogue sizes (a 400 x 150 x 320 box is not one of them, see K08)",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E13",
+   "kind": "catalogue",
+   "title": "UFACTORY xArm AC control box (RobotShop)",
+   "url": "https://www.robotshop.com/products/ufactory-replacement-ac-control-box",
+   "read": "abstract",
+   "note": "AC control box 285 x 135 x 101 mm, 3.9 kg, 100-240 VAC in, 24 VDC 20.8 A out",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E14",
+   "kind": "catalogue",
+   "title": "Oriental Motor AZD-KRD / AZ series compact driver development note",
+   "url": "https://www.orientalmotor.com/stepper-motors/technology/azd-krd-compact-driver-development.html",
+   "read": "abstract",
+   "note": "AZ series closed-loop drivers, DIN-rail type about 0.15 kg each; the drawing values could not be read",
+   "checked": "2026-11-27"
+  },
+  {
+   "id": "M05-E15",
+   "kind": "catalogue",
+   "title": "Waveshare USB TO RS232/485 (B), DIN-rail converter",
+   "url": "https://www.waveshare.com/product/iot-communication/wired-comm-converter/usb-to-rs232-485-b.htm",
+   "read": "abstract",
+   "note": "DIN-rail serial-to-USB converter, about 81.9 x 54 x 32 mm; it is a device-side unit, a host-type converter must be chosen (K09)",
+   "checked": "2026-11-27"
+  }
+ ],
+ "routes": [
+  {
+   "id": "W03",
+   "kind": "power",
+   "from": {
+    "part": "P03",
+    "port": "24 V DC out"
+   },
+   "to": {
+    "module": "M02",
+    "port": "front connector rail: syringe pump 24 V"
+   },
+   "part": "P12",
+   "path_mm": [
+    [
+     1190.0,
+     760.0,
+     146.7
+    ],
+    [
+     1190.0,
+     760.0,
+     152.5
+    ],
+    [
+     1190.0,
+     735.0,
+     152.5
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W03",
+   "path_m": [
+    [
+     1.19,
+     0.76,
+     0.1467
+    ],
+    [
+     1.19,
+     0.76,
+     0.1525
+    ],
+    [
+     1.19,
+     0.735,
+     0.1525
+    ]
+   ]
+  },
+  {
+   "id": "W01",
+   "kind": "power",
+   "from": {
+    "part": "P04",
+    "port": "motor outputs"
+   },
+   "to": {
+    "module": "M02",
+    "port": "back connector rail: swing actuator, chuck servo, lift stepper"
+   },
+   "part": "P13",
+   "path_mm": [
+    [
+     1283.0,
+     760.0,
+     131.5
+    ],
+    [
+     1283.0,
+     760.0,
+     154.5
+    ],
+    [
+     1283.0,
+     735.0,
+     154.5
+    ]
+   ],
+   "diameter_mm": 10.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W01",
+   "path_m": [
+    [
+     1.283,
+     0.76,
+     0.1315
+    ],
+    [
+     1.283,
+     0.76,
+     0.1545
+    ],
+    [
+     1.283,
+     0.735,
+     0.1545
+    ]
+   ]
+  },
+  {
+   "id": "W14",
+   "kind": "power",
+   "from": {
+    "part": "P04",
+    "port": "tilter outputs and servo supply"
+   },
+   "to": {
+    "module": "M02",
+    "port": "front connector rail: tilt servo, tilter stepper"
+   },
+   "part": "P14",
+   "path_mm": [
+    [
+     1307.0,
+     760.0,
+     131.5
+    ],
+    [
+     1307.0,
+     760.0,
+     154.5
+    ],
+    [
+     1307.0,
+     735.0,
+     154.5
+    ]
+   ],
+   "diameter_mm": 10.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W14",
+   "path_m": [
+    [
+     1.307,
+     0.76,
+     0.1315
+    ],
+    [
+     1.307,
+     0.76,
+     0.1545
+    ],
+    [
+     1.307,
+     0.735,
+     0.1545
+    ]
+   ]
+  },
+  {
+   "id": "W06",
+   "kind": "power",
+   "from": {
+    "part": "P04",
+    "port": "doser supplies and drivers"
+   },
+   "to": {
+    "module": "M03",
+    "port": "connectors J1 to J7 on the front edge"
+   },
+   "part": "P15",
+   "path_mm": [
+    [
+     1332.0,
+     760.0,
+     131.5
+    ],
+    [
+     1332.0,
+     760.0,
+     155.5
+    ],
+    [
+     1332.0,
+     735.0,
+     155.5
+    ]
+   ],
+   "diameter_mm": 12.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W06",
+   "path_m": [
+    [
+     1.332,
+     0.76,
+     0.1315
+    ],
+    [
+     1.332,
+     0.76,
+     0.1555
+    ],
+    [
+     1.332,
+     0.735,
+     0.1555
+    ]
+   ]
+  },
+  {
+   "id": "MAINS",
+   "kind": "power",
+   "from": {
+    "part": "P40",
+    "port": "mains inlet gland"
+   },
+   "to": {
+    "part": "P05",
+    "port": "line terminals"
+   },
+   "part": "P16",
+   "path_mm": [
+    [
+     1355.0,
+     760.0,
+     188.5
+    ],
+    [
+     1355.0,
+     760.0,
+     154.0
+    ],
+    [
+     1355.0,
+     735.0,
+     154.0
+    ]
+   ],
+   "diameter_mm": 9.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "path_m": [
+    [
+     1.355,
+     0.76,
+     0.1885
+    ],
+    [
+     1.355,
+     0.76,
+     0.154
+    ],
+    [
+     1.355,
+     0.735,
+     0.154
+    ]
+   ]
+  },
+  {
+   "id": "W09",
+   "kind": "signal",
+   "from": {
+    "part": "P09",
+    "port": "USB-A host port"
+   },
+   "to": {
+    "module": "M04",
+    "port": "J2 USB feed-through (type A plug at the M04 end, cable up to 3 m)"
+   },
+   "part": "P17",
+   "path_mm": [
+    [
+     1262.0,
+     760.0,
+     191.5
+    ],
+    [
+     1262.0,
+     760.0,
+     152.0
+    ],
+    [
+     1262.0,
+     735.0,
+     152.0
+    ]
+   ],
+   "diameter_mm": 5.0,
+   "moving": false,
+   "slack": "USB A-to-B cable of up to 3 m through the strip and the 70 mm gap between M04 and M03; a type A plug at the M04 end; length not drawn",
+   "connection": "W09",
+   "path_m": [
+    [
+     1.262,
+     0.76,
+     0.1915
+    ],
+    [
+     1.262,
+     0.76,
+     0.152
+    ],
+    [
+     1.262,
+     0.735,
+     0.152
+    ]
+   ]
+  },
+  {
+   "id": "W02",
+   "kind": "signal",
+   "from": {
+    "part": "P07",
+    "port": "I/O and encoder lines"
+   },
+   "to": {
+    "module": "M02",
+    "port": "back connector rail: torque sensor, lift switch"
+   },
+   "part": "P18",
+   "path_mm": [
+    [
+     1376.0,
+     760.0,
+     188.5
+    ],
+    [
+     1376.0,
+     760.0,
+     152.5
+    ],
+    [
+     1376.0,
+     735.0,
+     152.5
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W02",
+   "path_m": [
+    [
+     1.376,
+     0.76,
+     0.1885
+    ],
+    [
+     1.376,
+     0.76,
+     0.1525
+    ],
+    [
+     1.376,
+     0.735,
+     0.1525
+    ]
+   ]
+  },
+  {
+   "id": "W04",
+   "kind": "signal",
+   "from": {
+    "part": "P07",
+    "port": "RS-485"
+   },
+   "to": {
+    "module": "M02",
+    "port": "front connector rail: syringe pump RS-485"
+   },
+   "part": "P19",
+   "path_mm": [
+    [
+     1388.0,
+     760.0,
+     188.5
+    ],
+    [
+     1388.0,
+     760.0,
+     152.0
+    ],
+    [
+     1388.0,
+     735.0,
+     152.0
+    ]
+   ],
+   "diameter_mm": 5.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W04",
+   "path_m": [
+    [
+     1.388,
+     0.76,
+     0.1885
+    ],
+    [
+     1.388,
+     0.76,
+     0.152
+    ],
+    [
+     1.388,
+     0.735,
+     0.152
+    ]
+   ]
+  },
+  {
+   "id": "W07",
+   "kind": "signal",
+   "from": {
+    "part": "P07",
+    "port": "serial / USB"
+   },
+   "to": {
+    "module": "M03",
+    "port": "balance interface"
+   },
+   "part": "P20",
+   "path_mm": [
+    [
+     1400.0,
+     760.0,
+     188.5
+    ],
+    [
+     1400.0,
+     760.0,
+     152.0
+    ],
+    [
+     1400.0,
+     735.0,
+     152.0
+    ]
+   ],
+   "diameter_mm": 5.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W07",
+   "path_m": [
+    [
+     1.4,
+     0.76,
+     0.1885
+    ],
+    [
+     1.4,
+     0.76,
+     0.152
+    ],
+    [
+     1.4,
+     0.735,
+     0.152
+    ]
+   ]
+  },
+  {
+   "id": "W10",
+   "kind": "signal",
+   "from": {
+    "module": "M04",
+    "port": "J3 photodiode amplifier output (M12 5-pole plug at the M04 end)"
+   },
+   "to": {
+    "part": "P07",
+    "port": "analog inputs"
+   },
+   "part": "P21",
+   "path_mm": [
+    [
+     1424.0,
+     760.0,
+     188.5
+    ],
+    [
+     1424.0,
+     760.0,
+     152.5
+    ],
+    [
+     1424.0,
+     735.0,
+     152.5
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": "5-conductor cable (6 mm) ends in an M12 5-pole plug for J3 at the M04 end, through the strip and the 70 mm gap; length not drawn, about 1.6 m (estimate)",
+   "connection": "W10",
+   "path_m": [
+    [
+     1.424,
+     0.76,
+     0.1885
+    ],
+    [
+     1.424,
+     0.76,
+     0.1525
+    ],
+    [
+     1.424,
+     0.735,
+     0.1525
+    ]
+   ]
+  },
+  {
+   "id": "W15",
+   "kind": "signal",
+   "from": {
+    "part": "P07",
+    "port": "PLC I/O"
+   },
+   "to": {
+    "module": "M02",
+    "port": "front connector rail: tilter switch"
+   },
+   "part": "P22",
+   "path_mm": [
+    [
+     1436.0,
+     760.0,
+     188.5
+    ],
+    [
+     1436.0,
+     760.0,
+     152.0
+    ],
+    [
+     1436.0,
+     735.0,
+     152.0
+    ]
+   ],
+   "diameter_mm": 5.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W15",
+   "path_m": [
+    [
+     1.436,
+     0.76,
+     0.1885
+    ],
+    [
+     1.436,
+     0.76,
+     0.152
+    ],
+    [
+     1.436,
+     0.735,
+     0.152
+    ]
+   ]
+  },
+  {
+   "id": "W12",
+   "kind": "signal",
+   "from": {
+    "part": "P08",
+    "port": "safety contacts"
+   },
+   "to": {
+    "module": "M01",
+    "port": "arm emergency-stop input"
+   },
+   "part": "P23",
+   "path_mm": [
+    [
+     1448.75,
+     760.0,
+     188.5
+    ],
+    [
+     1448.75,
+     760.0,
+     152.5
+    ],
+    [
+     1448.75,
+     735.0,
+     152.5
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W12",
+   "path_m": [
+    [
+     1.44875,
+     0.76,
+     0.1885
+    ],
+    [
+     1.44875,
+     0.76,
+     0.1525
+    ],
+    [
+     1.44875,
+     0.735,
+     0.1525
+    ]
+   ]
+  },
+  {
+   "id": "W08",
+   "kind": "power",
+   "from": {
+    "part": "P08",
+    "port": "switched contacts"
+   },
+   "to": {
+    "module": "M04",
+    "port": "J1 mains inlet of the mixer"
+   },
+   "part": "P24",
+   "path_mm": [
+    [
+     1457.25,
+     760.0,
+     188.5
+    ],
+    [
+     1457.25,
+     760.0,
+     153.5
+    ],
+    [
+     1457.25,
+     735.0,
+     153.5
+    ]
+   ],
+   "diameter_mm": 8.0,
+   "moving": false,
+   "slack": "the cable leaves through the back wall into the 15 mm strip, then runs to M04; it ends in a C13 plug for J1 at the M04 end; length not drawn, about 1.6 m (estimate)",
+   "connection": "W08",
+   "path_m": [
+    [
+     1.45725,
+     0.76,
+     0.1885
+    ],
+    [
+     1.45725,
+     0.76,
+     0.1535
+    ],
+    [
+     1.45725,
+     0.735,
+     0.1535
+    ]
+   ]
+  },
+  {
+   "id": "W11",
+   "kind": "power",
+   "from": {
+    "part": "P11",
+    "port": "robot cable connector"
+   },
+   "to": {
+    "module": "M01",
+    "port": "arm base connector"
+   },
+   "part": "P25",
+   "path_mm": [
+    [
+     1200.0,
+     744.0,
+     262.0
+    ],
+    [
+     1200.0,
+     735.0,
+     262.0
+    ]
+   ],
+   "diameter_mm": 10.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W11",
+   "path_m": [
+    [
+     1.2,
+     0.744,
+     0.262
+    ],
+    [
+     1.2,
+     0.735,
+     0.262
+    ]
+   ]
+  },
+  {
+   "id": "I2",
+   "kind": "power",
+   "from": {
+    "part": "P05",
+    "port": "load terminals"
+   },
+   "to": {
+    "part": "P03",
+    "port": "AC input"
+   },
+   "part": "P26",
+   "path_mm": [
+    [
+     1340.0,
+     772.0,
+     188.5
+    ],
+    [
+     1340.0,
+     772.0,
+     153.5
+    ],
+    [
+     1232.0,
+     772.0,
+     153.5
+    ],
+    [
+     1232.0,
+     772.0,
+     146.7
+    ]
+   ],
+   "diameter_mm": 8.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "path_m": [
+    [
+     1.34,
+     0.772,
+     0.1885
+    ],
+    [
+     1.34,
+     0.772,
+     0.1535
+    ],
+    [
+     1.232,
+     0.772,
+     0.1535
+    ],
+    [
+     1.232,
+     0.772,
+     0.1467
+    ]
+   ]
+  },
+  {
+   "id": "I3",
+   "kind": "power",
+   "from": {
+    "part": "P03",
+    "port": "24 V DC out"
+   },
+   "to": {
+    "part": "P04",
+    "port": "24 V supply"
+   },
+   "part": "P27",
+   "path_mm": [
+    [
+     1222.0,
+     782.0,
+     146.7
+    ],
+    [
+     1222.0,
+     782.0,
+     152.5
+    ],
+    [
+     1262.0,
+     782.0,
+     152.5
+    ],
+    [
+     1262.0,
+     782.0,
+     131.5
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "path_m": [
+    [
+     1.222,
+     0.782,
+     0.1467
+    ],
+    [
+     1.222,
+     0.782,
+     0.1525
+    ],
+    [
+     1.262,
+     0.782,
+     0.1525
+    ],
+    [
+     1.262,
+     0.782,
+     0.1315
+    ]
+   ]
+  },
+  {
+   "id": "I7",
+   "kind": "signal",
+   "from": {
+    "part": "P07",
+    "port": "valve outputs"
+   },
+   "to": {
+    "part": "P53",
+    "port": "coil plug"
+   },
+   "part": "P28",
+   "path_mm": [
+    [
+     1430.0,
+     792.0,
+     188.5
+    ],
+    [
+     1430.0,
+     792.0,
+     153.5
+    ],
+    [
+     1240.0,
+     792.0,
+     153.5
+    ],
+    [
+     1240.0,
+     830.0,
+     153.5
+    ],
+    [
+     1240.0,
+     830.0,
+     163.0
+    ],
+    [
+     1240.0,
+     836.5,
+     163.0
+    ]
+   ],
+   "diameter_mm": 8.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "path_m": [
+    [
+     1.43,
+     0.792,
+     0.1885
+    ],
+    [
+     1.43,
+     0.792,
+     0.1535
+    ],
+    [
+     1.24,
+     0.792,
+     0.1535
+    ],
+    [
+     1.24,
+     0.83,
+     0.1535
+    ],
+    [
+     1.24,
+     0.83,
+     0.163
+    ],
+    [
+     1.24,
+     0.8365,
+     0.163
+    ]
+   ]
+  },
+  {
+   "id": "A1",
+   "kind": "air",
+   "from": {
+    "part": "P43",
+    "port": "bench line 0.6 MPa"
+   },
+   "to": {
+    "part": "P01",
+    "port": "IN"
+   },
+   "part": "P29",
+   "path_mm": [
+    [
+     1070.0,
+     788.0,
+     152.5
+    ],
+    [
+     1100.0,
+     788.0,
+     152.5
+    ],
+    [
+     1100.0,
+     788.0,
+     141.5
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "path_m": [
+    [
+     1.07,
+     0.788,
+     0.1525
+    ],
+    [
+     1.1,
+     0.788,
+     0.1525
+    ],
+    [
+     1.1,
+     0.788,
+     0.1415
+    ]
+   ]
+  },
+  {
+   "id": "A2",
+   "kind": "air",
+   "from": {
+    "part": "P01",
+    "port": "OUT 0.5 MPa"
+   },
+   "to": {
+    "part": "P53",
+    "port": "P supply"
+   },
+   "part": "P30",
+   "path_mm": [
+    [
+     1130.0,
+     790.0,
+     141.5
+    ],
+    [
+     1130.0,
+     790.0,
+     152.5
+    ],
+    [
+     1130.0,
+     830.0,
+     152.5
+    ],
+    [
+     1130.0,
+     830.0,
+     165.0
+    ],
+    [
+     1130.0,
+     836.5,
+     165.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "path_m": [
+    [
+     1.13,
+     0.79,
+     0.1415
+    ],
+    [
+     1.13,
+     0.79,
+     0.1525
+    ],
+    [
+     1.13,
+     0.83,
+     0.1525
+    ],
+    [
+     1.13,
+     0.83,
+     0.165
+    ],
+    [
+     1.13,
+     0.8365,
+     0.165
+    ]
+   ]
+  },
+  {
+   "id": "W05-a",
+   "kind": "air",
+   "from": {
+    "part": "P53",
+    "port": "valve output"
+   },
+   "to": {
+    "module": "M02",
+    "port": "east air rail: clamp cylinder"
+   },
+   "part": "P31",
+   "path_mm": [
+    [
+     1089.0,
+     845.0,
+     175.0
+    ],
+    [
+     1070.0,
+     845.0,
+     175.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W05",
+   "path_m": [
+    [
+     1.089,
+     0.845,
+     0.175
+    ],
+    [
+     1.07,
+     0.845,
+     0.175
+    ]
+   ]
+  },
+  {
+   "id": "W05-b",
+   "kind": "air",
+   "from": {
+    "part": "P53",
+    "port": "valve output"
+   },
+   "to": {
+    "module": "M02",
+    "port": "east air rail: clamp cylinder"
+   },
+   "part": "P32",
+   "path_mm": [
+    [
+     1089.0,
+     861.0,
+     175.0
+    ],
+    [
+     1070.0,
+     861.0,
+     175.0
+    ]
+   ],
+   "diameter_mm": 6.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W05",
+   "path_m": [
+    [
+     1.089,
+     0.861,
+     0.175
+    ],
+    [
+     1.07,
+     0.861,
+     0.175
+    ]
+   ]
+  },
+  {
+   "id": "W13",
+   "kind": "air",
+   "from": {
+    "part": "P53",
+    "port": "valve output"
+   },
+   "to": {
+    "module": "M02",
+    "port": "back connector rail: twin 4 mm hose to the chuck rotary union"
+   },
+   "part": "P33",
+   "path_mm": [
+    [
+     1089.0,
+     853.0,
+     192.0
+    ],
+    [
+     1070.0,
+     853.0,
+     192.0
+    ]
+   ],
+   "diameter_mm": 8.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W13",
+   "path_m": [
+    [
+     1.089,
+     0.853,
+     0.192
+    ],
+    [
+     1.07,
+     0.853,
+     0.192
+    ]
+   ]
+  },
+  {
+   "id": "I8",
+   "kind": "signal",
+   "from": {
+    "part": "P07",
+    "port": "serial RS-232"
+   },
+   "to": {
+    "part": "P09",
+    "port": "RS-232 in"
+   },
+   "part": "P34",
+   "path_mm": [
+    [
+     1400.0,
+     784.0,
+     188.5
+    ],
+    [
+     1400.0,
+     784.0,
+     151.0
+    ],
+    [
+     1290.0,
+     784.0,
+     151.0
+    ],
+    [
+     1290.0,
+     784.0,
+     191.5
+    ]
+   ],
+   "diameter_mm": 3.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "path_m": [
+    [
+     1.4,
+     0.784,
+     0.1885
+    ],
+    [
+     1.4,
+     0.784,
+     0.151
+    ],
+    [
+     1.29,
+     0.784,
+     0.151
+    ],
+    [
+     1.29,
+     0.784,
+     0.1915
+    ]
+   ]
+  },
+  {
+   "id": "I6",
+   "kind": "signal",
+   "from": {
+    "part": "P55",
+    "port": "NC contact block"
+   },
+   "to": {
+    "part": "P08",
+    "port": "E-stop input"
+   },
+   "part": "P35",
+   "path_mm": [
+    [
+     1450.0,
+     850.0,
+     296.0
+    ],
+    [
+     1450.0,
+     850.0,
+     291.5
+    ]
+   ],
+   "diameter_mm": 3.0,
+   "moving": false,
+   "slack": null,
+   "connection": null,
+   "path_m": [
+    [
+     1.45,
+     0.85,
+     0.296
+    ],
+    [
+     1.45,
+     0.85,
+     0.2915
+    ]
+   ]
+  },
+  {
+   "id": "W17",
+   "kind": "power",
+   "from": {
+    "part": "P47",
+    "port": "back-wall cable exits (glands and entry plate)"
+   },
+   "to": {
+    "module": "M03",
+    "port": "15 mm strip between M03 and M05 (cable trough about 15 x 30 mm, from x 1070 toward the arm side)"
+   },
+   "parts": [
+    "P13",
+    "P18",
+    "P12",
+    "P19",
+    "P15",
+    "P20",
+    "P24",
+    "P17",
+    "P21",
+    "P25",
+    "P23",
+    "P14",
+    "P22"
+   ],
+   "path_mm": [
+    [
+     1464.0,
+     735.0,
+     152.0
+    ],
+    [
+     1071.0,
+     735.0,
+     152.0
+    ]
+   ],
+   "diameter_mm": 15.0,
+   "moving": false,
+   "slack": "the thirteen cables leave at the back-wall face side by side and lie in the strip toward x 1070; the trough itself is M03's and the bench's, not drawn here",
+   "connection": "W17",
+   "path_m": [
+    [
+     1.464,
+     0.735,
+     0.152
+    ],
+    [
+     1.071,
+     0.735,
+     0.152
+    ]
+   ]
+  }
+ ],
+ "explain": {
+  "summary": "A closed wall box on the bench at the front-right corner holds every power and control part. Mains passes a breaker to a 24 V supply, drivers, PLC, safety relay and the xArm controller; bench air passes a filter-regulator to an 8-station valve manifold. The stop button sits on the sloped roof at the front; cables leave through glands at the back, air tubes through unions at the left side.",
+  "steps": [
+   {
+    "n": 1,
+    "text": "The mains cable enters through the gland at the back, passes the breaker behind its clear cover and feeds the 24 V supply; with the emergency stop released the safety relay closes its contacts and releases the arm and the drivers.",
+    "parts": [
+     "P40",
+     "P05",
+     "P06",
+     "P03",
+     "P08"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 2,
+    "text": "During a batch the PLC switches the valves of the manifold, which pass 0.5 MPa air from the regulator through the left-wall unions to the cylinders and grippers, and drives the driver bank; it reads the balance, pump and sensors through the signal cables at the back.",
+    "parts": [
+     "P07",
+     "P53",
+     "P01",
+     "P04",
+     "P03"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 3,
+    "text": "When the stop button on the roof is pressed, or the loading release opens, the safety relay opens its contacts and cuts the arm and every actuator at once.",
+    "parts": [
+     "P55",
+     "P08",
+     "P35"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   }
+  ],
+  "motions": []
+ },
+ "openings": [
+  {
+   "id": "H01",
+   "what": "the operator's hand and a tool reach the front of the parts through the opened door (breaker cover, terminals, duct lid)",
+   "part": "P56",
+   "from_mm": [
+    1300,
+    900,
+    150
+   ],
+   "to_mm": [
+    1300,
+    815,
+    150
+   ],
+   "diameter_mm": 40,
+   "closed_by": [
+    "P56",
+    "P57"
+   ],
+   "from_m": [
+    1.3,
+    0.9,
+    0.15
+   ],
+   "to_m": [
+    1.3,
+    0.815,
+    0.15
+   ],
+   "diameter_m": 0.04
+  },
+  {
+   "id": "H02",
+   "what": "the operator's hand reaches the stop button head from the front",
+   "part": "P55",
+   "from_mm": [
+    1440,
+    920,
+    350
+   ],
+   "to_mm": [
+    1440,
+    880,
+    350
+   ],
+   "diameter_mm": 40,
+   "closed_by": [],
+   "from_m": [
+    1.44,
+    0.92,
+    0.35
+   ],
+   "to_m": [
+    1.44,
+    0.88,
+    0.35
+   ],
+   "diameter_m": 0.04
+  }
+ ],
+ "fits": [],
+ "margins": [
+  {
+   "requirement": "M05-R01",
+   "what": "enclosure width (envelope 400 mm)",
+   "needs": 400,
+   "has": 400,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P58"
+  },
+  {
+   "requirement": "M05-R01",
+   "what": "enclosure depth (envelope 150 mm)",
+   "needs": 150,
+   "has": 147,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P58"
+  },
+  {
+   "requirement": "M05-R01",
+   "what": "enclosure height without the button (0.32 m)",
+   "needs": 320,
+   "has": 320,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P58"
+  },
+  {
+   "requirement": "M05-R01",
+   "what": "height with the stop button (limit 0.40 m)",
+   "needs": 400,
+   "has": 367,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P55"
+  },
+  {
+   "requirement": "M05-R01",
+   "what": "distance of the stop button centre from the bench front edge (y 900), limit 0.3 m",
+   "needs": 300,
+   "has": 45,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M05-E05"
+   ],
+   "part": "P55"
+  },
+  {
+   "requirement": "M05-R03",
+   "what": "valve stations of the manifold (at least 6)",
+   "needs": 6,
+   "has": 8,
+   "unit": "stations",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M05-E07"
+   ],
+   "part": "P53"
+  },
+  {
+   "requirement": "M05-R03",
+   "what": "regulator maximum set pressure against the 0.5 MPa the manifold needs",
+   "needs": 0.5,
+   "has": 0.85,
+   "unit": "MPa",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M05-E06"
+   ],
+   "part": "P01"
+  },
+  {
+   "requirement": "M05-R03",
+   "what": "regulator minimum set pressure below 0.5 MPa",
+   "needs": 0.5,
+   "has": 0.05,
+   "unit": "MPa",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M05-E06"
+   ],
+   "part": "P01"
+  },
+  {
+   "requirement": "M05-R02",
+   "what": "24 V supply power against the peak of drivers, valves, sensors and PLC (about 7 drivers at 25 W, 8 valves, PLC)",
+   "needs": 300,
+   "has": 480,
+   "unit": "W",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M05-E01"
+   ],
+   "part": "P03"
+  },
+  {
+   "requirement": "M05-R02",
+   "what": "breaker current against the mains peak (480 W supply at 90 % plus the xArm box about 300 W at 220 V)",
+   "needs": 5,
+   "has": 16,
+   "unit": "A",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [
+    "M05-E08"
+   ],
+   "part": "P05"
+  },
+  {
+   "requirement": "M05-R04",
+   "what": "roof fall away from the stop button (at least 2 deg for water to run off)",
+   "needs": 2.0,
+   "has": 2.73,
+   "unit": "deg",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P58"
+  },
+  {
+   "requirement": "M05-R02",
+   "what": "gap between the top of the xArm box and the inside of the roof (back, lowest)",
+   "needs": 2.0,
+   "has": 3.8,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P11"
+  },
+  {
+   "requirement": "M05-R02",
+   "what": "gap between the front of the power supply and the door",
+   "needs": 2.0,
+   "has": 4.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P03"
+  },
+  {
+   "requirement": "M05-R02",
+   "what": "heat the wall box can lose by convection (about 5.5 W/m2K x 10 K x 0.52 m2) against the heat of supply, drivers and PLC at the 80 W load",
+   "needs": 25,
+   "has": 29,
+   "unit": "W",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P58"
+  }
+ ],
+ "cautions": [
+  {
+   "id": "K01",
+   "part": "P01",
+   "kind": "safety",
+   "condition": "whenever the compressed air is wet",
+   "problem": "The regulator bowl collects condensate inside the cabinet next to electrical parts; the drain at its foot opens into the cabinet.",
+   "action": "Fit an auto-drain with a tube to a tray outside, or check and empty the bowl by hand; keep an eye on it in humid weather.",
+   "basis": "M05-N2: no liquid path may lead to the cabinet",
+   "status": "unreviewed",
+   "position_m": [
+    1.115,
+    0.7835,
+    0.08075
+   ]
+  },
+  {
+   "id": "K02",
+   "part": "P55",
+   "kind": "electrical",
+   "condition": "when the stop button is wired to the safety relay",
+   "problem": "The XB4BS8442 has one NC contact; the PNOZ s3 expects two channels for category 3 or 4 stops. Only one contact block is drawn.",
+   "action": "Use a two-NC contact block (or a second block) and wire both channels to the relay; confirm the safety category with the person who signs the risk assessment.",
+   "basis": "data sheets E03 and E05",
+   "status": "unreviewed",
+   "position_m": [
+    1.44,
+    0.855,
+    0.3315
+   ]
+  },
+  {
+   "id": "K03",
+   "part": "P58",
+   "kind": "wiring",
+   "condition": "when the cabinet is built",
+   "problem": "Drawn leads cover the 16 connections, the mains path, the 24 V link to the drivers, the valve cable and the E-stop lead only; the 24 V feed to the PLC, relay and manifold, the mains feed of the xArm box, the PE bar and the earth links are not drawn.",
+   "action": "Add the remaining supply, earth and 24 V distribution wiring and its terminal blocks before building.",
+   "basis": "not drawn in this embodiment design",
+   "status": "unreviewed",
+   "position_m": [
+    1.27,
+    0.8085,
+    0.16
+   ]
+  },
+  {
+   "id": "K04",
+   "part": "P47",
+   "kind": "access",
+   "condition": "when the cables leave toward M01, M02 and M04",
+   "problem": "All cables leave through the back wall, and M03 stands 15 mm behind it; thirteen cables (3 to 12 mm) cannot all lie in a 15 mm gap on the bench.",
+   "action": "Agree a cable trough along the gap (request Q01) or move the exit; the cables to M01, M02 and M04 then run along the bench behind the arm, not across its way.",
+   "basis": "M05-R02, W01-W15",
+   "status": "needs_check",
+   "resolution": "Route W17 now carries the thirteen cables out of the back wall into the strip; the real device must still confirm that M03 leaves the 15 mm strip free and that a trough of about 15 x 30 mm fits there.",
+   "position_m": [
+    1.417,
+    0.739,
+    0.153
+   ]
+  },
+  {
+   "id": "K09",
+   "part": "P09",
+   "kind": "wiring",
+   "condition": "when the mixer is started from the PLC",
+   "problem": "The adapter drawn is a class only: the DIN-rail RS-232 to USB converters found are device-side units and cannot act as a USB host for the MS 3 control.",
+   "action": "Choose a converter or module that works as a USB host (or a PLC with a USB host port) and check that the MS 3 control takes its serial commands over USB.",
+   "basis": "E15, M04:Q01",
+   "status": "unreviewed",
+   "position_m": [
+    1.275,
+    0.76975,
+    0.21025
+   ]
+  },
+  {
+   "id": "K05",
+   "part": "P03",
+   "kind": "electrical",
+   "condition": "at full load or in a warm room",
+   "problem": "No fan or louvre is drawn; the supply and drivers sit 3 mm apart in row A and the wall box loses heat only by convection (about 29 W estimated).",
+   "action": "Check the heat of the drivers and supply at the real load; add a fan filter or spread row A if the cabinet gets above 40 degC.",
+   "basis": "estimate",
+   "status": "unreviewed",
+   "position_m": [
+    1.19975,
+    0.81225,
+    0.08335
+   ]
+  },
+  {
+   "id": "K07",
+   "part": "P11",
+   "kind": "access",
+   "condition": "when the xArm control box is put in the cabinet",
+   "problem": "The UFACTORY AC control box is 285 x 135 x 101 mm (3.9 kg); the box drawn is 245 x 95 x 70 mm after the input's own estimate, and the real one does not fit the tray, the roof slope and the 150 mm depth together with the other parts.",
+   "action": "Decide with the person whether the controller stands in the cabinet (then the cabinet or the layout needs to grow) or on the bench beside it with its cable run through the left wall.",
+   "basis": "E13 against the input's 260 x 140 x 70 estimate",
+   "status": "unreviewed",
+   "position_m": [
+    1.2005,
+    0.7965,
+    0.273
+   ]
+  },
+  {
+   "id": "K08",
+   "part": "P58",
+   "kind": "access",
+   "condition": "when the wall box is ordered",
+   "problem": "The input's 400 x 150 x 320 box is not a catalogue size of the Rittal AE family (AE boxes are 155 or 210 deep); the candidate may have to be a custom or another maker's box.",
+   "action": "Fix the real enclosure with the supplier; the drawn box keeps the input's size.",
+   "basis": "E12",
+   "status": "unreviewed",
+   "position_m": [
+    1.27,
+    0.8085,
+    0.16
+   ]
+  },
+  {
+   "id": "K06",
+   "part": "P03",
+   "kind": "wiring",
+   "condition": "when cables are laid",
+   "problem": "Several cables turn 90 degrees within a few millimetres of a terminal face (supply top, driver top); the drawn bend radius there is smaller than the cable maker usually allows.",
+   "action": "Use cable of the right flexibility, ferrules and strain relief; lift the duct if the real cable does not bend that short.",
+   "basis": "drawn bend radii in work/cad/routes.json",
+   "status": "unreviewed",
+   "position_m": [
+    1.19975,
+    0.81225,
+    0.08335
+   ]
+  }
+ ],
+ "requests": [
+  {
+   "id": "Q01",
+   "of": "M03",
+   "connection": null,
+   "what": "Keep the 15 mm strip between M03 (y 30-720) and M05 (y 735) free of fixed items and allow a cable trough of about 15 x 30 mm along it, from x 1070 toward the arm side.",
+   "why": "All thirteen cables of M05 leave through glands in the back wall at y 735 and must run along the bench to M01, M02 and M04.",
+   "part": "P47",
+   "caution": "K04"
+  }
+ ],
+ "safety": [
+  {
+   "note": "M05-N1",
+   "parts": [
+    "P55",
+    "P54",
+    "P08",
+    "P23",
+    "P35"
+   ],
+   "caution": "K02",
+   "how": "The mushroom button stands on the roof at the front (45 mm from the bench edge), its NC contact feeds the PNOZ s3 and the relay contacts leave on W12 to the arm; the single-channel contact is flagged in K02."
+  },
+  {
+   "note": "M05-N2",
+   "parts": [
+    "P58",
+    "P54",
+    "P49",
+    "P56"
+   ],
+   "caution": "K01",
+   "how": "The roof falls away from the button, the body has no opening on top but the button hole (closed by the button), and nothing liquid or powder is routed here; the regulator bowl condensate is left to K01."
+  },
+  {
+   "note": "M05-N3",
+   "parts": [
+    "P06",
+    "P56",
+    "P57",
+    "P49"
+   ],
+   "caution": null,
+   "how": "The mains breaker sits behind a clear hood and the supply terminals under the duct lid, all behind a locked door; the operator loads only after the relay has cut the power."
+  }
+ ],
+ "ways": [
+  {
+   "id": "F09-A",
+   "parts": [
+    "P40",
+    "P05",
+    "P03",
+    "P04",
+    "P08",
+    "P53",
+    "P01",
+    "P55",
+    "P07"
+   ],
+   "how": "Mains enters through the breaker to the 24 V supply and drivers, the safety relay and stop button cut the actuators, and one regulator feeds one 8-station manifold for the cells' air, all in this one cabinet."
+  }
+ ],
+ "access": {
+  "assembly": "Plates A and B go on the wall studs first, then the rails; row A parts are clipped on R1 with the duct not yet fitted, then the duct floor and its end plates are bolted to the side walls, the glands and unions go through the walls, and the cables are laid from the front. Row B parts are clipped on R2 with a screwdriver through the open front, the tray is screwed to plate B and the xArm box is lowered onto it, and the shelf with the manifold goes in last; the lid snaps on after wiring.",
+  "maintenance": [
+   {
+    "what": "change a driver, the PLC or the relay",
+    "part": "P04",
+    "how": "open the door, lift the duct lid, release the clip on the rail and slide it out forward; screwdriver"
+   },
+   {
+    "what": "empty or check the regulator bowl",
+    "part": "P01",
+    "how": "from the front below the manifold shelf, by hand or with a small tube; the drain sits at the foot"
+   },
+   {
+    "what": "adjust the pressure to 0.5 MPa",
+    "part": "P01",
+    "how": "from the front, the knob is on the top of the regulator under the shelf; a hand reaches it with the door open"
+   }
+  ],
+  "not_looked_at": [
+   "screw heads, wrench swing and the exact tool access at each screw",
+   "heat flow and the temperature of the parts",
+   "stress and weight on the tray and the shelf",
+   "real cable stiffness and bend radii",
+   "the door swing against neighbours (the door is not drawn as a motion)",
+   "EMC separation of power and signal cables in the duct"
+  ]
+ },
+ "unresolved": [],
+ "parts_not_in_cad": []
+}

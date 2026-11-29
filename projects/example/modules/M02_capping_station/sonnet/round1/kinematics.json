@@ -1,0 +1,2298 @@
+{
+ "schema": "rigid_interview.v1",
+ "part": "kinematics",
+ "round": 0,
+ "contract_path": "<project>\\modules\\M02_capping_station\\sonnet\\work\\contract.json",
+ "contract_sha256": "3b4bda5a7f02115afbea00cf6d4eef2da2bdee01124754c3f3e863c6833db0a7",
+ "note": "For each question write the value in `answer`; `text` is your own words, optional but recommended (kept as evidence). choice: one of `options`; confirm: \"yes\" or \"no\"; number: one number in `unit`; numbers: a list in the order of `fields` (effort_velocity: null for a value you do not know); text: free text (`text` alone is enough); steps: a list of {joint, to, start_s or after, wait_s, speed}. \"unknown\" leaves the value unknown and it is not asked again. Leave `answer` and `text` empty to skip. answered_by: user, or measurement / document when the value comes from one (say which in `text`). Return kinematics.json and dynamics.json together.",
+ "questions": [
+  {
+   "id": "up_axis",
+   "rule": "up_axis",
+   "part": "kinematics",
+   "path": "/up_axis",
+   "kind": "choice",
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "options": [
+    "+Z",
+    "-Z",
+    "+Y",
+    "-Y",
+    "+X",
+    "-X"
+   ],
+   "current": {
+    "value": "+Z",
+    "status": "inferred"
+   },
+   "context": {
+    "model": {
+     "leaves": 145,
+     "leaf_names": [
+      "Back cable duct",
+      "Back connector rail",
+      "Back rail connector: chuck servo power",
+      "Back rail connector: jaw air",
+      "Back rail connector: lift power",
+      "Back rail connector: lift switch",
+      "Back rail connector: swing power",
+      "Back rail connector: torque signal",
+      "Base plate",
+      "Boat cradle",
+      "Cap gripper body (SMC MHS3-32D)",
+      "Cap jaw finger 1"
+     ],
+     "bbox_size_m": [
+      0.44,
+      0.54,
+      0.4155
+     ]
+    }
+   },
+   "why": "The package is turned so that this axis becomes +Z, the simulator's up; without an answer +Z is assumed.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": "+Z",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "+Z",
+    "text": "",
+    "basis": "estimate",
+    "from": "document M02-R01, geometry M02_capping_station_revised.step",
+    "evidence": [
+     {
+      "id": null,
+      "title": "the base plate lies at z 0 to 18 mm and every part stands on it; the device was drawn with +Z up (cad_revisions up_axis +Z)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "the vial bottom stands at z = 0.025 m on the nest, the arm sets items from above",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[swing_column].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/0/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'swing_column'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 15,
+    "leaf_names": [
+     "Chain fixed-end bracket",
+     "Chuck servo cable: tube stretch",
+     "Column top cap",
+     "Jaw air hose: tube stretch",
+     "Lift cable chain",
+     "Lift limit switch",
+     "Lift motor connector",
+     "Lift slide (stepper and lead screw)",
+     "Lift stepper cable: tube stretch",
+     "Lift switch cable: tube stretch",
+     "Solvent PTFE line: tube stretch",
+     "Swing hub"
+    ],
+    "bbox_size_m": [
+     0.1367,
+     0.136,
+     0.237
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "swing_column",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document swing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "parts of the motion in explain.motions move together: the tube, hub, lift slide and chain turn together on the swing bearing; the lines of the tube stretch ride with them",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[lift_head].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/1/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'lift_head'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 19,
+    "leaf_names": [
+     "Chuck frame",
+     "Chuck servo cable: arm stretch",
+     "Chuck servo gearhead (maxon GP 42 C 15:1)",
+     "Chuck servo motor (maxon EC-i 40)",
+     "Jaw air hose: arm stretch",
+     "Lift carriage with arm mount",
+     "Nozzle PTFE fitting",
+     "Nozzle holder",
+     "Rotary union",
+     "Sensor bracket",
+     "Servo connector",
+     "Solvent PTFE line: arm stretch"
+    ],
+    "bbox_size_m": [
+     0.204,
+     0.1041,
+     0.2665
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "lift_head",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document lift",
+    "evidence": [
+     {
+      "id": null,
+      "title": "parts of the motion in explain.motions move together: carriage, arm, nozzle, chuck frame, sensor, servo and the arm stretch of the lines move up and down together on the slide",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[chuck_spin].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/2/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'chuck_spin'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Cap gripper body (SMC MHS3-32D)",
+     "Chuck drive shaft"
+    ],
+    "bbox_size_m": [
+     0.052,
+     0.052,
+     0.136
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "chuck_spin",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document chuck spin",
+    "evidence": [
+     {
+      "id": null,
+      "title": "parts of the motion in explain.motions move together: gripper body and drive shaft turn about the chuck axis",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[finger_1].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/3/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'finger_1'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Cap jaw finger 1"
+    ],
+    "bbox_size_m": [
+     0.012,
+     0.006,
+     0.015
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "finger_1",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document chuck jaws",
+    "evidence": [
+     {
+      "id": null,
+      "title": "parts of the motion in explain.motions move together: finger 1 of the 3-finger gripper moves radially",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[finger_2].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/4/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'finger_2'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Cap jaw finger 2"
+    ],
+    "bbox_size_m": [
+     0.011196,
+     0.013392,
+     0.015
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "finger_2",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document chuck jaws (finger 2)",
+    "evidence": [
+     {
+      "id": null,
+      "title": "parts of the motion in explain.motions move together: finger 2 of the gripper moves radially with finger 1",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[finger_3].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/5/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'finger_3'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Cap jaw finger 3"
+    ],
+    "bbox_size_m": [
+     0.011196,
+     0.013392,
+     0.015
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "finger_3",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document chuck jaws (finger 3)",
+    "evidence": [
+     {
+      "id": null,
+      "title": "parts of the motion in explain.motions move together: finger 3 of the gripper moves radially with finger 1",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[clamp_jaw].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/6/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'clamp_jaw'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 3,
+    "leaf_names": [
+     "Clamp piston rod",
+     "Moving jaw block",
+     "Moving jaw silicone pad"
+    ],
+    "bbox_size_m": [
+     0.03,
+     0.035,
+     0.021
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "clamp_jaw",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "parts of the motion in explain.motions move together: rod, jaw block and pad slide together toward the V-jaw",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[tilter_carriage].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/7/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'tilter_carriage'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 7,
+    "leaf_names": [
+     "Guide block MGN9H (east)",
+     "Guide block MGN9H (west)",
+     "Lead-screw nut block",
+     "Servo connector (tilt)",
+     "Shaft bearing post",
+     "Tilt servo (Dynamixel XL430-W250)",
+     "Tilter carriage plate"
+    ],
+    "bbox_size_m": [
+     0.134,
+     0.12225,
+     0.06825
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "tilter_carriage",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document tilter slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "parts of the motion in explain.motions move together: carriage plate, nut, tilt servo, bearing post and guide blocks slide together",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[boat_cradle].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/8/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'boat_cradle'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Boat cradle",
+     "Tilt shaft"
+    ],
+    "bbox_size_m": [
+     0.097,
+     0.056,
+     0.035
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "boat_cradle",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document tilter tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "parts of the motion in explain.motions move together: tilt shaft and cradle tip together about the shaft",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[syringe_plunger].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/9/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'syringe_plunger'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Syringe plunger with drive arm"
+    ],
+    "bbox_size_m": [
+     0.0144,
+     0.0262,
+     0.089
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "syringe_plunger",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document syringe plunger",
+    "evidence": [
+     {
+      "id": null,
+      "title": "parts of the motion in explain.motions move together: plunger with its drive arm moves in the syringe",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "default_body",
+   "rule": "default_body",
+   "part": "kinematics",
+   "path": "/bodies/-",
+   "kind": "confirm",
+   "question": "Do all remaining parts stay fixed together as 'base' (none of them moves on its own)?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 93,
+    "leaf_names": [
+     "Back cable duct",
+     "Back connector rail",
+     "Back rail connector: chuck servo power",
+     "Back rail connector: jaw air",
+     "Back rail connector: lift power",
+     "Back rail connector: lift switch",
+     "Back rail connector: swing power",
+     "Back rail connector: torque signal",
+     "Base plate",
+     "Cap seat 1",
+     "Cap seat 2",
+     "Cap seat 3"
+    ],
+    "bbox_size_m": [
+     0.44,
+     0.54,
+     0.269
+    ]
+   },
+   "why": "Yes confirms the fixed default body; no marks it pending, and the agent must split out what moves.",
+   "target": "base",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "the contract",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "joints[swing].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/0/status",
+   "kind": "confirm",
+   "question": "Is joint 'swing' right: 'swing_column' turns on 'base' (revolute) along/about axis [0, 0, 1] through [0.22, 0.38, 0.0] m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "swing_column",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.22,
+     0.38,
+     0.0
+    ]
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "swing",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document swing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: revolute about [0, 0, 1], range [0.0, 3.403392] rad; positive = counter-clockwise seen from above; drawn at the park position (180 deg of the description). +180 = chuck over the nest, +195 = nozzle over the nest, +120/+80/+40 = cap seats 1/2/3. Swings only at the upper level.",
+      "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 1.0 N*m, 0.523599 rad/s",
+      "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "swing",
+   "seen": true
+  },
+  {
+   "id": "joints[swing].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/0/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'swing', measured from the CAD pose? Positive turns right-handed about axis [0, 0, 1] (thumb along the axis).",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "rad",
+   "current": {
+    "value": [
+     0.0,
+     3.403392
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "swing_column",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.22,
+     0.38,
+     0.0
+    ]
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "swing",
+   "asked_by": "mcp",
+   "answer": [
+    0,
+    3.403392
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.0,
+     3.403392
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document swing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: revolute about [0, 0, 1], range [0.0, 3.403392] rad; positive = counter-clockwise seen from above; drawn at the park position (180 deg of the description). +180 = chuck over the nest, +195 = nozzle over the nest, +120/+80/+40 = cap seats 1/2/3. Swings only at the upper level.",
+      "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 1.0 N*m, 0.523599 rad/s",
+      "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "swing",
+   "seen": true
+  },
+  {
+   "id": "joints[swing].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/0/home",
+   "kind": "number",
+   "question": "Where does joint 'swing' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [0, 0, 1] (thumb along the axis).",
+   "unit": "rad",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "swing_column",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.22,
+     0.38,
+     0.0
+    ]
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "swing",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "estimate",
+    "from": "document swing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: revolute about [0, 0, 1], range [0.0, 3.403392] rad; positive = counter-clockwise seen from above; drawn at the park position (180 deg of the description). +180 = chuck over the nest, +195 = nozzle over the nest, +120/+80/+40 = cap seats 1/2/3. Swings only at the upper level.",
+      "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 1.0 N*m, 0.523599 rad/s",
+      "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "swing",
+   "seen": true
+  },
+  {
+   "id": "joints[lift].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/1/status",
+   "kind": "confirm",
+   "question": "Is joint 'lift' right: 'lift_head' slides on 'swing_column' (prismatic) along/about axis [0, 0, 1] through None m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "swing_column",
+    "child": "lift_head",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "lift",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document lift",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 0, 1], range [-0.106, 0.0] m; downward from the swing level; -106 puts the jaw bottom at z 29 (cap seats), -58 at z 77 (cap on the vial in the nest), -44 at z 91 (nozzle 19 mm over the mouth). The slide has 120 mm of stroke.",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 100 N, 0.015 m/s",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "lift",
+   "seen": true
+  },
+  {
+   "id": "joints[lift].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/1/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'lift', measured from the CAD pose? Positive slides along axis [0, 0, 1].",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "m",
+   "current": {
+    "value": [
+     -0.106,
+     0.0
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "swing_column",
+    "child": "lift_head",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "lift",
+   "asked_by": "mcp",
+   "answer": [
+    -0.106,
+    0
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     -0.106,
+     0.0
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document lift",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 0, 1], range [-0.106, 0.0] m; downward from the swing level; -106 puts the jaw bottom at z 29 (cap seats), -58 at z 77 (cap on the vial in the nest), -44 at z 91 (nozzle 19 mm over the mouth). The slide has 120 mm of stroke.",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 100 N, 0.015 m/s",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "lift",
+   "seen": true
+  },
+  {
+   "id": "joints[lift].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/1/home",
+   "kind": "number",
+   "question": "Where does joint 'lift' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, 0, 1].",
+   "unit": "m",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "swing_column",
+    "child": "lift_head",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "lift",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "estimate",
+    "from": "document lift",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 0, 1], range [-0.106, 0.0] m; downward from the swing level; -106 puts the jaw bottom at z 29 (cap seats), -58 at z 77 (cap on the vial in the nest), -44 at z 91 (nozzle 19 mm over the mouth). The slide has 120 mm of stroke.",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 100 N, 0.015 m/s",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "lift",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_spin].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/2/status",
+   "kind": "confirm",
+   "question": "Is joint 'chuck_spin' right: 'chuck_spin' turns on 'lift_head' (continuous) along/about axis [0, 0, 1] through [0.07, 0.38, 0.0] m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "continuous",
+    "parent": "lift_head",
+    "child": "chuck_spin",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.07,
+     0.38,
+     0.0
+    ]
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "chuck_spin",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document chuck spin",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: continuous about [0, 0, 1], range None rad; gripper, jaws and shaft turn about the chuck axis, up to 60 rpm, torque limit 0.5-1.5 N*m",
+      "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 3.0 N*m, 6.283185 rad/s",
+      "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "chuck_spin",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_spin].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/2/home",
+   "kind": "number",
+   "question": "Where does joint 'chuck_spin' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [0, 0, 1] (thumb along the axis).",
+   "unit": "rad",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "continuous",
+    "parent": "lift_head",
+    "child": "chuck_spin",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.07,
+     0.38,
+     0.0
+    ]
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "chuck_spin",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "estimate",
+    "from": "document chuck spin",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: continuous about [0, 0, 1], range None rad; gripper, jaws and shaft turn about the chuck axis, up to 60 rpm, torque limit 0.5-1.5 N*m",
+      "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 3.0 N*m, 6.283185 rad/s",
+      "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "chuck_spin",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_jaws].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/3/status",
+   "kind": "confirm",
+   "question": "Is joint 'chuck_jaws' right: 'finger_1' slides on 'chuck_spin' (prismatic) along/about axis [0, 1, 0] through None m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "chuck_spin",
+    "child": "finger_1",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "chuck_jaws",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "source",
+    "from": "document chuck jaws",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.00325] m; finger 1, radial: drawn closed on the cap, 3.25 mm outward opens the jaws to 35.5 mm; the other two fingers move with it",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 74 N, 0.02 m/s",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "chuck_jaws",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_jaws].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/3/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'chuck_jaws', measured from the CAD pose? Positive slides along axis [0, 1, 0].",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "m",
+   "current": {
+    "value": [
+     0.0,
+     0.00325
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "chuck_spin",
+    "child": "finger_1",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "chuck_jaws",
+   "asked_by": "mcp",
+   "answer": [
+    0,
+    0.00325
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.0,
+     0.00325
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document chuck jaws",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.00325] m; finger 1, radial: drawn closed on the cap, 3.25 mm outward opens the jaws to 35.5 mm; the other two fingers move with it",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 74 N, 0.02 m/s",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "chuck_jaws",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_jaws].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/3/home",
+   "kind": "number",
+   "question": "Where does joint 'chuck_jaws' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, 1, 0].",
+   "unit": "m",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "chuck_spin",
+    "child": "finger_1",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "chuck_jaws",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "source",
+    "from": "document chuck jaws",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.00325] m; finger 1, radial: drawn closed on the cap, 3.25 mm outward opens the jaws to 35.5 mm; the other two fingers move with it",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 74 N, 0.02 m/s",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "chuck_jaws",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_jaws_finger_2].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/4/status",
+   "kind": "confirm",
+   "question": "Is joint 'chuck_jaws_finger_2' right: 'finger_2' slides on 'chuck_spin' (prismatic) along/about axis [-0.8660254037844386, -0.5, 0] through None m? It always moves together with 'chuck_jaws' (x 1).",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "chuck_spin",
+    "child": "finger_2",
+    "axis": [
+     -0.8660254037844386,
+     -0.5,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "chuck_jaws_finger_2",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "source",
+    "from": "document chuck jaws (finger 2)",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [-0.8660254037844386, -0.5, 0], range [0.0, 0.00325] m; second finger, radial at 210 degrees",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "moves with chuck jaws (documents.json: with)",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     }
+    ]
+   },
+   "joint": "chuck_jaws_finger_2",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_jaws_finger_3].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/5/status",
+   "kind": "confirm",
+   "question": "Is joint 'chuck_jaws_finger_3' right: 'finger_3' slides on 'chuck_spin' (prismatic) along/about axis [0.8660254037844386, -0.5, 0] through None m? It always moves together with 'chuck_jaws' (x 1).",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "chuck_spin",
+    "child": "finger_3",
+    "axis": [
+     0.8660254037844386,
+     -0.5,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "chuck_jaws_finger_3",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "source",
+    "from": "document chuck jaws (finger 3)",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0.8660254037844386, -0.5, 0], range [0.0, 0.00325] m; third finger, radial at 330 degrees",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "moves with chuck jaws (documents.json: with)",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     }
+    ]
+   },
+   "joint": "chuck_jaws_finger_3",
+   "seen": true
+  },
+  {
+   "id": "joints[vial_clamp].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/6/status",
+   "kind": "confirm",
+   "question": "Is joint 'vial_clamp' right: 'clamp_jaw' slides on 'base' (prismatic) along/about axis [0, 1, 0] through None m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "clamp_jaw",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.0203] m; drawn open (pad face 15 mm from the vial); 15 mm touches the centred vial, 20.3 mm pushes it 5.3 mm along the slot onto the V; the cylinder has 25 mm",
+      "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 157 N, 0.1 m/s",
+      "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp",
+   "seen": true
+  },
+  {
+   "id": "joints[vial_clamp].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/6/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'vial_clamp', measured from the CAD pose? Positive slides along axis [0, 1, 0].",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "m",
+   "current": {
+    "value": [
+     0.0,
+     0.0203
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "clamp_jaw",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": [
+    0,
+    0.0203
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.0,
+     0.0203
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.0203] m; drawn open (pad face 15 mm from the vial); 15 mm touches the centred vial, 20.3 mm pushes it 5.3 mm along the slot onto the V; the cylinder has 25 mm",
+      "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 157 N, 0.1 m/s",
+      "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp",
+   "seen": true
+  },
+  {
+   "id": "joints[vial_clamp].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/6/home",
+   "kind": "number",
+   "question": "Where does joint 'vial_clamp' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, 1, 0].",
+   "unit": "m",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "clamp_jaw",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.0203] m; drawn open (pad face 15 mm from the vial); 15 mm touches the centred vial, 20.3 mm pushes it 5.3 mm along the slot onto the V; the cylinder has 25 mm",
+      "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 157 N, 0.1 m/s",
+      "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_slide].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/7/status",
+   "kind": "confirm",
+   "question": "Is joint 'tilter_slide' right: 'tilter_carriage' slides on 'base' (prismatic) along/about axis [0, -1, 0] through None m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "tilter_carriage",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "tilter_slide",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "source",
+    "from": "document tilter slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, -1, 0], range [0.0, 0.0955] m; toward the nest (north); 95.5 mm puts the spout of the tipped boat over the mouth (the description says 100 mm, an estimate)",
+      "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 222 N, 0.02 m/s",
+      "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tilter_slide",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_slide].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/7/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'tilter_slide', measured from the CAD pose? Positive slides along axis [0, -1, 0].",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "m",
+   "current": {
+    "value": [
+     0.0,
+     0.0955
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "tilter_carriage",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "tilter_slide",
+   "asked_by": "mcp",
+   "answer": [
+    0,
+    0.0955
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.0,
+     0.0955
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document tilter slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, -1, 0], range [0.0, 0.0955] m; toward the nest (north); 95.5 mm puts the spout of the tipped boat over the mouth (the description says 100 mm, an estimate)",
+      "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 222 N, 0.02 m/s",
+      "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tilter_slide",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_slide].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/7/home",
+   "kind": "number",
+   "question": "Where does joint 'tilter_slide' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, -1, 0].",
+   "unit": "m",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "tilter_carriage",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "tilter_slide",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "source",
+    "from": "document tilter slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, -1, 0], range [0.0, 0.0955] m; toward the nest (north); 95.5 mm puts the spout of the tipped boat over the mouth (the description says 100 mm, an estimate)",
+      "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 222 N, 0.02 m/s",
+      "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tilter_slide",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_tilt].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/8/status",
+   "kind": "confirm",
+   "question": "Is joint 'tilter_tilt' right: 'boat_cradle' turns on 'tilter_carriage' (revolute) along/about axis [1, 0, 0] through [0.37, 0.49, 0.0975] m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "tilter_carriage",
+    "child": "boat_cradle",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": [
+     0.37,
+     0.49,
+     0.0975
+    ]
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "tilter_tilt",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "source",
+    "from": "document tilter tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: revolute about [1, 0, 0], range [0.0, 2.094395] rad; about the x axis at y 490, z 97.5 (under the north end of the boat); positive raises the south end so that the spout points down",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 1.0 N*m, 3.490659 rad/s",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tilter_tilt",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_tilt].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/8/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'tilter_tilt', measured from the CAD pose? Positive turns right-handed about axis [1, 0, 0] (thumb along the axis).",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "rad",
+   "current": {
+    "value": [
+     0.0,
+     2.094395
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "tilter_carriage",
+    "child": "boat_cradle",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": [
+     0.37,
+     0.49,
+     0.0975
+    ]
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "tilter_tilt",
+   "asked_by": "mcp",
+   "answer": [
+    0,
+    2.094395
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.0,
+     2.094395
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document tilter tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: revolute about [1, 0, 0], range [0.0, 2.094395] rad; about the x axis at y 490, z 97.5 (under the north end of the boat); positive raises the south end so that the spout points down",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 1.0 N*m, 3.490659 rad/s",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tilter_tilt",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_tilt].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/8/home",
+   "kind": "number",
+   "question": "Where does joint 'tilter_tilt' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [1, 0, 0] (thumb along the axis).",
+   "unit": "rad",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "tilter_carriage",
+    "child": "boat_cradle",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": [
+     0.37,
+     0.49,
+     0.0975
+    ]
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "tilter_tilt",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "source",
+    "from": "document tilter tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: revolute about [1, 0, 0], range [0.0, 2.094395] rad; about the x axis at y 490, z 97.5 (under the north end of the boat); positive raises the south end so that the spout points down",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 1.0 N*m, 3.490659 rad/s",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tilter_tilt",
+   "seen": true
+  },
+  {
+   "id": "joints[syringe_plunger].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/9/status",
+   "kind": "confirm",
+   "question": "Is joint 'syringe_plunger' right: 'syringe_plunger' slides on 'base' (prismatic) along/about axis [0, 0, 1] through None m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "syringe_plunger",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "syringe_plunger",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document syringe plunger",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 0, 1], range [-0.06, 0.0] m; drawn full (10 mL); -60 mm empties the syringe (14.6 mm bore x 60 mm = 10.04 mL) at 0.7 mL/s = 4.2 mm/s",
+      "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 20 N, 0.0042 m/s",
+      "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "syringe_plunger",
+   "seen": true
+  },
+  {
+   "id": "joints[syringe_plunger].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/9/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'syringe_plunger', measured from the CAD pose? Positive slides along axis [0, 0, 1].",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "m",
+   "current": {
+    "value": [
+     -0.06,
+     0.0
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "syringe_plunger",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "syringe_plunger",
+   "asked_by": "mcp",
+   "answer": [
+    -0.06,
+    0
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     -0.06,
+     0.0
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document syringe plunger",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 0, 1], range [-0.06, 0.0] m; drawn full (10 mL); -60 mm empties the syringe (14.6 mm bore x 60 mm = 10.04 mL) at 0.7 mL/s = 4.2 mm/s",
+      "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 20 N, 0.0042 m/s",
+      "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "syringe_plunger",
+   "seen": true
+  },
+  {
+   "id": "joints[syringe_plunger].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/9/home",
+   "kind": "number",
+   "question": "Where does joint 'syringe_plunger' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, 0, 1].",
+   "unit": "m",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "syringe_plunger",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "syringe_plunger",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "estimate",
+    "from": "document syringe plunger",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 0, 1], range [-0.06, 0.0] m; drawn full (10 mL); -60 mm empties the syringe (14.6 mm bore x 60 mm = 10.04 mL) at 0.7 mL/s = 4.2 mm/s",
+      "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 20 N, 0.0042 m/s",
+      "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "syringe_plunger",
+   "seen": true
+  },
+  {
+   "asked_by": "agent",
+   "part": "kinematics",
+   "kind": "choice",
+   "answer": "keep fixed",
+   "text": "A rigid model cannot bend them; the CAD shows no clash with the moving parts when they stay fixed.",
+   "answered_by": "proposal",
+   "id": "agent.cable_carriers_fixed",
+   "rule": "agent",
+   "question": "The lift cable chain, the tilter cable chain and the tilt servo cable are drawn as stiff solids: should they stay fixed with the column and the base?",
+   "options": [
+    "keep fixed",
+    "make them follow the moving parts"
+   ],
+   "targets": [
+    "swing_column",
+    "base"
+   ],
+   "patches": {
+    "keep fixed": [],
+    "make them follow the moving parts": []
+   },
+   "proposed": {
+    "answer": "keep fixed",
+    "text": "A rigid model cannot bend them; the CAD shows no clash with the moving parts when they stay fixed.",
+    "basis": "estimate",
+    "from": "the contract",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "asked_by": "agent",
+   "part": "kinematics",
+   "kind": "choice",
+   "answer": "yes, only at the top",
+   "text": "The description says the swing only happens at the upper end of the lift.",
+   "answered_by": "proposal",
+   "id": "agent.swing_only_up",
+   "rule": "agent",
+   "question": "Should the head swing only at the top of the lift (not while it is lowered)?",
+   "options": [
+    "yes, only at the top",
+    "no, any height"
+   ],
+   "targets": [
+    "swing_column",
+    "lift_head"
+   ],
+   "patches": {
+    "yes, only at the top": [],
+    "no, any height": []
+   },
+   "proposed": {
+    "answer": "yes, only at the top",
+    "text": "The description says the swing only happens at the upper end of the lift.",
+    "basis": "source",
+    "from": "the contract",
+    "evidence": []
+   },
+   "seen": true
+  }
+ ]
+}

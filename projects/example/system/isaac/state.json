@@ -1,9 +1,15 @@
 {
- "time": "2026-11-19T03:41:31+09:00",
+ "time": "2026-11-28T07:53:13+09:00",
  "from": {
-  "system": "c35ad616abe7"
+  "system": "37c260defa49"
  },
  "answer": "yes",
  "status": "failed",
- "note": "90 ran, 12 skipped, 8 failed"
+ "note": "50 ran, 42 skipped, 16 events, 12 failed after review",
+ "counts": {
+  "events": 16,
+  "released": 4,
+  "failed": 12,
+  "hard_failures": 0
+ }
 }

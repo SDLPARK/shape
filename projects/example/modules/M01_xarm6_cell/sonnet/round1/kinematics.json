@@ -1,0 +1,131 @@
+{
+ "schema": "rigid_interview.v1",
+ "part": "kinematics",
+ "round": 0,
+ "contract_path": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\contract.json",
+ "contract_sha256": "99a9089acff92c8384cc8ffa0f7cce053a0cac1e32d12091186de48120126835",
+ "note": "For each question write the value in `answer`; `text` is your own words, optional but recommended (kept as evidence). choice: one of `options`; confirm: \"yes\" or \"no\"; number: one number in `unit`; numbers: a list in the order of `fields` (effort_velocity: null for a value you do not know); text: free text (`text` alone is enough); steps: a list of {joint, to, start_s or after, wait_s, speed}. \"unknown\" leaves the value unknown and it is not asked again. Leave `answer` and `text` empty to skip. answered_by: user, or measurement / document when the value comes from one (say which in `text`). Return kinematics.json and dynamics.json together.",
+ "questions": [
+  {
+   "id": "up_axis",
+   "rule": "up_axis",
+   "part": "kinematics",
+   "path": "/up_axis",
+   "kind": "choice",
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "options": [
+    "+Z",
+    "-Z",
+    "+Y",
+    "-Y",
+    "+X",
+    "-X"
+   ],
+   "current": {
+    "value": "+Z",
+    "status": "inferred"
+   },
+   "context": {
+    "model": {
+     "leaves": 20,
+     "leaf_names": [
+      "Base plate",
+      "Base plate screw 1",
+      "Base plate screw 2",
+      "Base plate screw 3",
+      "Base plate screw 4",
+      "Cable duct",
+      "Cable exit panel",
+      "Cable gland W11 (SKINTOP M16)",
+      "Cable gland W12 (SKINTOP M12)",
+      "Cable plinth",
+      "E-stop cable W12",
+      "Plinth screw 1"
+     ],
+     "bbox_size_m": [
+      0.377,
+      0.5025,
+      0.052
+     ]
+    }
+   },
+   "why": "The package is turned so that this axis becomes +Z, the simulator's up; without an answer +Z is assumed.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": "+Z",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "+Z",
+    "text": "",
+    "basis": "source",
+    "from": "document M01-R01, document work/cad_revisions.json up_axis",
+    "evidence": [
+     {
+      "id": null,
+      "title": "up_axis +Z: the CAD is drawn on the bench with the base plate top at z = 20 mm, the vials stand upright along +Z",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "The base plate top face at z = 0.02 m; the rack pockets open upward (vial base at z = 0.01 m)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": false
+  },
+  {
+   "id": "joints",
+   "rule": "open",
+   "part": "kinematics",
+   "path": "/joints",
+   "kind": "text",
+   "question": "Does any part of this model move, open, slide or come out? Which parts, and how?",
+   "current": {
+    "value": null,
+    "status": null
+   },
+   "context": {
+    "model": {
+     "leaves": 20,
+     "leaf_names": [
+      "Base plate",
+      "Base plate screw 1",
+      "Base plate screw 2",
+      "Base plate screw 3",
+      "Base plate screw 4",
+      "Cable duct",
+      "Cable exit panel",
+      "Cable gland W11 (SKINTOP M16)",
+      "Cable gland W12 (SKINTOP M12)",
+      "Cable plinth",
+      "E-stop cable W12",
+      "Plinth screw 1"
+     ],
+     "bbox_size_m": [
+      0.377,
+      0.5025,
+      0.052
+     ]
+    }
+   },
+   "why": "Moving parts become bodies and joints; the answer is recorded for the agent to turn into contract edits.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": "No. Nothing moves or comes out: every part stays fixed.",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "No. Nothing moves or comes out: every part stays fixed.",
+    "text": "",
+    "basis": "estimate",
+    "from": "the contract",
+    "evidence": []
+   },
+   "seen": false
+  }
+ ]
+}

@@ -1,0 +1,762 @@
+{
+ "create_from": "text",
+ "envelope_mm": [
+  520.0,
+  690.0,
+  600.0,
+  1230.0,
+  375.0
+ ],
+ "seats": [
+  {
+   "id": "S10.1",
+   "item": "I05",
+   "shape": "box",
+   "size_mm": [
+    50,
+    40,
+    10
+   ],
+   "at_mm": [
+    1020.0,
+    450.0,
+    41.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S10.2",
+   "item": "I05",
+   "shape": "box",
+   "size_mm": [
+    50,
+    40,
+    10
+   ],
+   "at_mm": [
+    1020.0,
+    525.0,
+    41.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S10.3",
+   "item": "I05",
+   "shape": "box",
+   "size_mm": [
+    50,
+    40,
+    10
+   ],
+   "at_mm": [
+    1020.0,
+    600.0,
+    41.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S10.4",
+   "item": "I05",
+   "shape": "box",
+   "size_mm": [
+    50,
+    40,
+    10
+   ],
+   "at_mm": [
+    1020.0,
+    675.0,
+    41.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S11",
+   "item": "I05",
+   "shape": "box",
+   "size_mm": [
+    50,
+    40,
+    10
+   ],
+   "at_mm": [
+    1240.0,
+    270.0,
+    320.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S12",
+   "item": "I03",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    1060.0,
+    270.0,
+    405.0
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  }
+ ],
+ "static": false,
+ "web": true,
+ "question_cap": 0,
+ "motions": [
+  {
+   "name": "top panel slide",
+   "type": "prismatic",
+   "axis": "horizontal along x",
+   "range": "0.13 m (estimate from the layout): opens a 125 mm wide aperture over the chamber",
+   "radius_mm": null
+  },
+  {
+   "name": "cradle slide",
+   "type": "prismatic",
+   "axis": "horizontal along x",
+   "range": "0.12 m (estimate from the layout)",
+   "radius_mm": null
+  },
+  {
+   "name": "cradle tilt",
+   "type": "revolute",
+   "axis": "horizontal along y, at the vial base",
+   "range": "0 to 110 degrees (estimate)",
+   "radius_mm": null
+  },
+  {
+   "name": "vibrator",
+   "type": "other",
+   "axis": "",
+   "range": "",
+   "radius_mm": null
+  },
+  {
+   "name": "tray lid",
+   "type": "revolute",
+   "axis": "horizontal along y, at the left edge of the tray",
+   "range": "0 to 100 degrees (estimate)",
+   "radius_mm": null
+  }
+ ],
+ "handovers": [
+  {
+   "id": "O22",
+   "step": 3,
+   "by": "M01",
+   "item": "I05",
+   "seat": "S10",
+   "does": "takes",
+   "grip": "top",
+   "after": "O21",
+   "before": "O23"
+  },
+  {
+   "id": "O22",
+   "step": 3,
+   "by": "M01",
+   "item": "I05",
+   "seat": "S11",
+   "does": "sets",
+   "grip": "top",
+   "after": "O21",
+   "before": "O23"
+  },
+  {
+   "id": "O26",
+   "step": 3,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S12",
+   "does": "sets",
+   "grip": "top",
+   "after": "O25",
+   "before": "O27"
+  },
+  {
+   "id": "O34",
+   "step": 3,
+   "by": "M01",
+   "item": "I03",
+   "seat": "S12",
+   "does": "takes",
+   "grip": "top",
+   "after": "O33",
+   "before": "O35"
+  },
+  {
+   "id": "O36",
+   "step": 4,
+   "by": "M01",
+   "item": "I05",
+   "seat": "S11",
+   "does": "takes",
+   "grip": "top",
+   "after": "O35",
+   "before": "O37"
+  },
+  {
+   "id": "O40",
+   "step": 4,
+   "by": "M01",
+   "item": "I05",
+   "seat": "S11",
+   "does": "sets",
+   "grip": "top",
+   "after": "O39",
+   "before": "O41"
+  },
+  {
+   "id": "O45",
+   "step": 4,
+   "by": "M01",
+   "item": "I05",
+   "seat": "S11",
+   "does": "takes",
+   "grip": "top",
+   "after": "O44",
+   "before": "O46"
+  },
+  {
+   "id": "O45",
+   "step": 4,
+   "by": "M01",
+   "item": "I05",
+   "seat": "S10",
+   "does": "sets",
+   "grip": "top",
+   "after": "O44",
+   "before": "O46"
+  }
+ ],
+ "operations": [
+  {
+   "id": "O20",
+   "step": 3,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "top panel slide"
+   ],
+   "at": null,
+   "text": "The top panel opens.",
+   "seconds": 4
+  },
+  {
+   "id": "O21",
+   "step": 3,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "tray lid"
+   ],
+   "at": null,
+   "text": "The tray lid opens.",
+   "seconds": 3
+  },
+  {
+   "id": "O23",
+   "step": 3,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "tray lid"
+   ],
+   "at": null,
+   "text": "The tray lid closes.",
+   "seconds": 3
+  },
+  {
+   "id": "O24",
+   "step": 3,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "top panel slide"
+   ],
+   "at": null,
+   "text": "The top panel closes.",
+   "seconds": 4
+  },
+  {
+   "id": "O25",
+   "step": 3,
+   "kind": "act",
+   "item": "I05",
+   "from": "S11",
+   "to": null,
+   "by": null,
+   "motions": [],
+   "at": null,
+   "text": "The balance is tared with the empty boat.",
+   "seconds": 2,
+   "wait_s": 3
+  },
+  {
+   "id": "O27",
+   "step": 3,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "top panel slide"
+   ],
+   "at": null,
+   "text": "The top panel opens.",
+   "seconds": 4
+  },
+  {
+   "id": "O28",
+   "step": 3,
+   "kind": "act",
+   "item": "I03",
+   "from": "S12",
+   "to": null,
+   "by": null,
+   "motions": [
+    "cradle slide",
+    "cradle tilt"
+   ],
+   "at": null,
+   "text": "The cradle slides over the rim and tips the powder vial 110 degrees over the boat.",
+   "seconds": 15
+  },
+  {
+   "id": "O29",
+   "step": 3,
+   "kind": "act",
+   "item": "I03",
+   "from": "S12",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vibrator"
+   ],
+   "at": null,
+   "text": "One vibration pulse; powder falls into the boat.",
+   "seconds": 1,
+   "repeat": "X01"
+  },
+  {
+   "id": "O30",
+   "step": 3,
+   "kind": "act",
+   "item": "I05",
+   "from": "S11",
+   "to": null,
+   "by": null,
+   "motions": [],
+   "at": null,
+   "text": "After the settling wait the balance is read and compared with the target window.",
+   "seconds": 1,
+   "wait_s": 3,
+   "repeat": "X01"
+  },
+  {
+   "id": "O31",
+   "step": 3,
+   "kind": "act",
+   "item": "I03",
+   "from": "S12",
+   "to": null,
+   "by": null,
+   "motions": [
+    "cradle tilt",
+    "cradle slide"
+   ],
+   "at": null,
+   "text": "The cradle tips the vial upright and slides out.",
+   "seconds": 15
+  },
+  {
+   "id": "O32",
+   "step": 3,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "top panel slide"
+   ],
+   "at": null,
+   "text": "The top panel closes.",
+   "seconds": 4
+  },
+  {
+   "id": "O33",
+   "step": 3,
+   "kind": "act",
+   "item": "I05",
+   "from": "S11",
+   "to": null,
+   "by": null,
+   "motions": [],
+   "at": null,
+   "text": "The final mass is read and recorded for this vial.",
+   "seconds": 2,
+   "wait_s": 3
+  },
+  {
+   "id": "O35",
+   "step": 4,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "top panel slide"
+   ],
+   "at": null,
+   "text": "The top panel opens.",
+   "seconds": 4,
+   "repeat": "X02"
+  },
+  {
+   "id": "O37",
+   "step": 4,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "top panel slide"
+   ],
+   "at": null,
+   "text": "The top panel closes.",
+   "seconds": 4,
+   "repeat": "X02"
+  },
+  {
+   "id": "O39",
+   "step": 4,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "top panel slide"
+   ],
+   "at": null,
+   "text": "The top panel opens.",
+   "seconds": 4,
+   "repeat": "X02"
+  },
+  {
+   "id": "O41",
+   "step": 4,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "top panel slide"
+   ],
+   "at": null,
+   "text": "The top panel closes.",
+   "seconds": 4,
+   "repeat": "X02"
+  },
+  {
+   "id": "O42",
+   "step": 4,
+   "kind": "act",
+   "item": "I05",
+   "from": "S11",
+   "to": null,
+   "by": null,
+   "motions": [],
+   "at": null,
+   "text": "The balance weighs the emptied boat; a residue of at most 1 mg ends the repeat.",
+   "seconds": 2,
+   "wait_s": 3,
+   "repeat": "X02"
+  },
+  {
+   "id": "O43",
+   "step": 4,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "top panel slide"
+   ],
+   "at": null,
+   "text": "The top panel opens.",
+   "seconds": 4
+  },
+  {
+   "id": "O44",
+   "step": 4,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "tray lid"
+   ],
+   "at": null,
+   "text": "The tray lid opens.",
+   "seconds": 3
+  },
+  {
+   "id": "O46",
+   "step": 4,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "tray lid"
+   ],
+   "at": null,
+   "text": "The tray lid closes: the used boat and its residue stay in the closed tray.",
+   "seconds": 3
+  },
+  {
+   "id": "O47",
+   "step": 4,
+   "kind": "act",
+   "item": null,
+   "from": null,
+   "to": null,
+   "by": null,
+   "motions": [
+    "top panel slide"
+   ],
+   "at": null,
+   "text": "The top panel closes.",
+   "seconds": 4
+  }
+ ],
+ "repeats": [
+  {
+   "id": "X01",
+   "operations": [
+    "O29",
+    "O30"
+   ],
+   "until": "the balance reading is within +/-1 % or +/-2 mg (whichever is larger) of the target mass",
+   "decided_by": "O30",
+   "max": 80,
+   "expect": 20
+  },
+  {
+   "id": "X02",
+   "operations": [
+    "O35",
+    "O36",
+    "O37",
+    "O38",
+    "O39",
+    "O40",
+    "O41",
+    "O42"
+   ],
+   "until": "the emptied boat weighs at most 1 mg more than empty",
+   "decided_by": "O42",
+   "max": 3,
+   "expect": 1
+  }
+ ],
+ "clearance_mm": 5.0,
+ "components": [
+  "C01",
+  "C02",
+  "C03",
+  "C04",
+  "C05",
+  "C06",
+  "C07",
+  "C08",
+  "C09",
+  "C10",
+  "C11",
+  "C12",
+  "C13",
+  "C14",
+  "C15",
+  "C16",
+  "C17",
+  "C18"
+ ],
+ "components_from_asset": [],
+ "safety": [
+  {
+   "id": "M03-N1",
+   "text": "Pinch points at the sliding top panel, the cradle and the lid: they move only while the arm is parked."
+  },
+  {
+   "id": "M03-N2",
+   "text": "Powder dust: taps are small and short; the catch tray under the doser holds strays; no extraction is needed for these three powders at these masses (to be confirmed by the person)."
+  },
+  {
+   "id": "M03-N3",
+   "text": "Powder must not reach electrical parts: the balance cell is behind a wall; the vibrator and servos are above and beside the doser, outside the drip path."
+  },
+  {
+   "id": "M03-N4",
+   "text": "The used boats remain in a closed tray until the operator removes them after the batch."
+  },
+  {
+   "id": "M03-N5",
+   "text": "Room air at 20 to 25 C, no hood or glovebox: the powders are non-volatile solids handled in a small chamber; nothing needs extraction."
+  }
+ ],
+ "unknowns": [
+  {
+   "id": "U01",
+   "what": "The batch list: which powder and which target mass (0.10 to 1.50 g) each of the 4 vials gets.",
+   "needed_for": "dose range of the doser, number of stock-vial changes, run time",
+   "modules": [
+    "M03"
+   ],
+   "requirements": [
+    "R03",
+    "R24"
+   ],
+   "assumed": "vial 1 citric acid 0.50 g, vial 2 benzoic acid 1.00 g, vial 3 methylparaben 0.10 g, vial 4 citric acid 1.50 g (all three powders and both ends of the range appear)",
+   "decided_by": "person",
+   "critical": false
+  },
+  {
+   "id": "U02",
+   "what": "Pouring and flow behaviour of the three powders from a 20 mL vial (angle of repose, bridging, static) and whether a tilt-and-tap doser reaches +/-2 mg at 0.10 g.",
+   "needed_for": "choice of the powder doser and its final tap step",
+   "modules": [
+    "M03"
+   ],
+   "requirements": [
+    "R03",
+    "R04"
+   ],
+   "assumed": "tilt-and-tap with balance feedback reaches the tolerance for crystalline powders; to be tested",
+   "decided_by": "test",
+   "critical": true
+  },
+  {
+   "id": "U05",
+   "what": "Whether the operator may load disposable weighing boats (a consumable) and the closed boat tray before a batch like the powder; the request lists vials, powder and solvent only.",
+   "needed_for": "the way a clean weighing vessel is provided for each vial",
+   "modules": [
+    "M03"
+   ],
+   "requirements": [
+    "R17",
+    "R23"
+   ],
+   "assumed": "yes, boats are consumables loaded before a batch",
+   "decided_by": "person",
+   "critical": true
+  },
+  {
+   "id": "U06",
+   "what": "Whether the draft shield of the chosen analytical balance can have a top aperture of at least 115 x 45 mm (for the gripper fingers) and a side opening for the doser, and whether an automatic-door version with an open interface exists for the model.",
+   "needed_for": "balance model and the made draft-shield parts",
+   "modules": [
+    "M03"
+   ],
+   "requirements": [
+    "R03",
+    "R22"
+   ],
+   "assumed": "the balance is fitted with a motorised sliding top panel and a side door made for this cell (custom parts on a bare weighing cell or an automatic-door model)",
+   "decided_by": "supplier",
+   "critical": true
+  },
+  {
+   "id": "U07",
+   "what": "Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout must enter.",
+   "needed_for": "boat seats, finger relief, tilter geometry",
+   "modules": [
+    "M02",
+    "M03"
+   ],
+   "requirements": [
+    "R04"
+   ],
+   "assumed": "boat 50 x 40 x 10 mm with a 10 mm wide spout, 1.2 g; mouth of the vial 17.5 mm inside",
+   "decided_by": "supplier",
+   "critical": false
+  },
+  {
+   "id": "U08",
+   "what": "Flow and quality of the bench air line (0.6 MPa dry air).",
+   "needed_for": "size of the pneumatic clamp, jaws and lid cylinders",
+   "modules": [
+    "M02",
+    "M03"
+   ],
+   "requirements": [
+    "R13"
+   ],
+   "assumed": "at least 30 L/min free air; all pneumatic users run at 0.5 MPa after a regulator",
+   "decided_by": "person",
+   "critical": false
+  }
+ ],
+ "ways": [
+  {
+   "id": "F03-A",
+   "function": "F03",
+   "text": "Weigh out a target mass (0.10 to 1.50 g) of powder from its 20 mL vial into a vessel and record the mass",
+   "name": "Tilt-and-tap doser over an analytical balance",
+   "principle": "The opened powder vial stands in a tilting cradle with a small vibrator beside the balance; the cradle puts its mouth over a boat on the balance pan and tilts to just below the powder's angle of repose, and short taps release small amounts; the balance reading after each tap closes a loop until the target is reached.",
+   "conditions": [
+    "analytical balance 0.1 mg or better (E03)",
+    "opened powder vial in a cradle",
+    "free-flowing crystalline powder"
+   ]
+  },
+  {
+   "id": "F05-A",
+   "function": "F05",
+   "text": "Provide a clean weighing vessel for each vial and dispose of it with its residue",
+   "name": "Disposable weighing boat from a magazine to a closed bin",
+   "principle": "Antistatic boats stand in a magazine with one place per vial; each is used for one vial and put into a closed waste bin with a motor-driven lid.",
+   "conditions": [
+    "boats loaded before the batch"
+   ]
+  }
+ ],
+ "connections": [
+  "W06",
+  "W07",
+  "W17",
+  "W18"
+ ],
+ "asset": null
+}

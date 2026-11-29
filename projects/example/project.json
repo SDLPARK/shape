@@ -1,19 +1,19 @@
 {
  "schema": "cadtwin.project.v3",
- "name": "main",
- "model": "opus",
+ "name": "solprep",
+ "model": "sonnet",
  "entry": "workflow",
- "created": "2026-11-18T04:00:28+09:00",
+ "created": "2026-11-26T20:57:08+09:00",
  "goal": "build",
  "web": true,
- "updated": "2026-11-28T17:15:40+09:00",
+ "updated": "2026-11-29T16:51:02+09:00",
  "code": {
-  "commit": "aafd9070bec3d10a092db60466a4dda0f9b8bce5",
-  "tool_sha256": "c5d995b411cf49268b3824394e23f9c8ec42d9915db882b4dce55fb454184ccb"
+  "commit": "7ddec49941003da48e47609cb67318a51b714595",
+  "tool_sha256": "e15fd55be1718952af0f6d5e7fcea093af0753cbe65d64d587eb6ecb7fd6761e"
  },
  "input": {
   "workflow": "input/workflow.md",
-  "version": "57cbb984d280",
+  "version": "9c38d481b167",
   "files": [],
   "video": null
  },
@@ -24,127 +24,129 @@
    "system": "concept/system.md",
    "log": "concept/logs/run.log",
    "fetched": "concept/work/vendor/fetched.json",
-   "seconds": 2992.8,
-   "cost_usd": 21.1365,
-   "version": "4cd2366a6862",
+   "seconds": 6218.8,
+   "cost_usd": 24.2901,
+   "version": "391693e18493",
    "from": {
-    "input": "57cbb984d280"
+    "input": "9c38d481b167"
    },
    "stale": false,
    "verdict": {
     "made": true,
     "verified": false,
     "checks": {
-     "pass": 92,
+     "pass": 75,
      "fail": 0,
-     "unknown": 17
+     "unknown": 25
     },
     "open": [
-     "C22 (record, unknown): rests on the open value U01 (The powder (the request leaves it to the design).), needed for the doser's feed (flowability, bulk density), the dissolution time and the check of dissolution: taken as me",
-     "C23 (record, unknown): rests on the open value U01 (The powder (the request leaves it to the design).), needed for the doser's feed (flowability, bulk density), the dissolution time and the check of dissolution: taken as me",
-     "C24 (record, unknown): rests on the open value U01 (The powder (the request leaves it to the design).), needed for the doser's feed (flowability, bulk density), the dissolution time and the check of dissolution: taken as me",
-     "C25 (record, unknown): rests on the open value U02 (The cap and its liner, and the torque the arriving vials are closed with.), needed for the torque range of the capper and the closing torque: taken as 24-400 polypropylene",
-     "C26 (record, unknown): rests on the open value U02 (The cap and its liner, and the torque the arriving vials are closed with.), needed for the torque range of the capper and the closing torque: taken as 24-400 polypropylene",
-     "C27 (record, unknown): rests on the open value U02 (The cap and its liner, and the torque the arriving vials are closed with.), needed for the torque range of the capper and the closing torque: taken as 24-400 polypropylene",
-     "C28 (record, unknown): rests on the open value U03 (Vial and cap sizes the request does not give: neck finish, cap diameter and height, where the cap sits.), needed for the vial clamp, the cap jaws, the seat heights and the",
-     "C29 (record, unknown): rests on the open value U04 (Time to dissolve up to 1.50 g of the powder in 10.0 mL ethanol by orbital shaking of the capped vial.), needed for the time per round, the most rounds and the batch time: ",
-     "C30 (record, unknown): rests on the open value U04 (Time to dissolve up to 1.50 g of the powder in 10.0 mL ethanol by orbital shaking of the capped vial.), needed for the time per round, the most rounds and the batch time: ",
-     "C31 (record, unknown): rests on the open value U05 (Dosing accuracy of the doser for the chosen powder over 0.10 to 1.50 g.), needed for whether one dose meets R07 or a top-up round is needed: taken as within the R07 tolera",
-     "C32 (record, unknown): rests on the open value U06 (Powder left in the weighing vessel after the pour.), needed for whether the back-weighing correction stays small: taken as at most 2 mg for a free-flowing crystalline powd",
-     "C33 (record, unknown): rests on the open value U07 (Accuracy of the syringe pump with ethanol (its data sheet states it for water).), needed for whether 10.0 mL ±1 % is met without a gravimetric check per vial: taken as wit",
-     "C34 (record, unknown): rests on the open value U08 (Who provides the storage rack the vials arrive in, and its size.), needed for the storage module and the rack places the arm serves: taken as the system's own rack with 4 ",
-     "C35 (record, unknown): rests on the open value U09 (Time of one gravimetric dose of the chosen powder at 0.10 to 1.50 g.), needed for the batch time: taken as at most 90 s (Quantos 31 to 40 s for sodium nitrite at 0.2 to 1 ",
-     "C36 (selection, unknown): the recommended combination K01 (F01: F01-A, F02: F02-A, F03: F03-B, F04: F04-A, F05: F05-A, F06: F06-A, F07: F07-A, F08: F08-A, F09: F09-A, F10: F10-A, F11: F11-A) is not shown to be feasible: F03-B ",
-     "C87 (record, unknown): 9 rows set what the task needs against what the device gives; not shown (open, no value, or called a source without evidence): fine feed rate, dose time, R07",
-     "C88 (record, unknown): the device of M04 is not shown to meet it: needs ±1 % or ±2 mg, gives not shown before the test [open]"
+     "C14 (record, unknown): rests on the open value U01 (The batch list: which powder and which target mass (0.10 to 1.50 g) each of the 4 vials gets.), needed for dose range of the doser, number of stock-vial changes, run time:",
+     "C15 (record, unknown): rests on the open value U01 (The batch list: which powder and which target mass (0.10 to 1.50 g) each of the 4 vials gets.), needed for dose range of the doser, number of stock-vial changes, run time:",
+     "C16 (record, unknown): rests on the open value U02 (Pouring and flow behaviour of the three powders from a 20 mL vial (angle of repose, bridging, static) and whether a tilt-and-tap doser reaches +/-2 mg at 0.10 g.), needed ",
+     "C17 (record, unknown): rests on the open value U02 (Pouring and flow behaviour of the three powders from a 20 mL vial (angle of repose, bridging, static) and whether a tilt-and-tap doser reaches +/-2 mg at 0.10 g.), needed ",
+     "C18 (record, unknown): rests on the open value U03 (Neck finish and size of the vial caps (22-400 assumed), cap diameter and height, and whether the cap has a liner.), needed for chuck jaws, vial clamp, cap seats, capping t",
+     "C19 (record, unknown): rests on the open value U03 (Neck finish and size of the vial caps (22-400 assumed), cap diameter and height, and whether the cap has a liner.), needed for chuck jaws, vial clamp, cap seats, capping t",
+     "C20 (record, unknown): rests on the open value U03 (Neck finish and size of the vial caps (22-400 assumed), cap diameter and height, and whether the cap has a liner.), needed for chuck jaws, vial clamp, cap seats, capping t",
+     "C21 (record, unknown): rests on the open value U04 (Closing torque that makes the capped vial leak-tight against ethanol while stirring and that the cap and liner stand.), needed for torque range of the chuck motor and forc",
+     "C22 (record, unknown): rests on the open value U04 (Closing torque that makes the capped vial leak-tight against ethanol while stirring and that the cap and liner stand.), needed for torque range of the chuck motor and forc",
+     "C23 (record, unknown): rests on the open value U05 (Whether the operator may load disposable weighing boats (a consumable) and the closed boat tray before a batch like the powder; the request lists vials, powder and solvent",
+     "C24 (record, unknown): rests on the open value U05 (Whether the operator may load disposable weighing boats (a consumable) and the closed boat tray before a batch like the powder; the request lists vials, powder and solvent",
+     "C25 (record, unknown): rests on the open value U06 (Whether the draft shield of the chosen analytical balance can have a top aperture of at least 115 x 45 mm (for the gripper fingers) and a side opening for the doser, and w",
+     "C26 (record, unknown): rests on the open value U06 (Whether the draft shield of the chosen analytical balance can have a top aperture of at least 115 x 45 mm (for the gripper fingers) and a side opening for the doser, and w",
+     "C27 (record, unknown): rests on the open value U07 (Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout must enter.), needed for boat seats, finger relief",
+     "C28 (record, unknown): rests on the open value U08 (Flow and quality of the bench air line (0.6 MPa dry air).), needed for size of the pneumatic clamp, jaws and lid cylinders: taken as at least 30 L/min free air; all pneuma",
+     "C29 (record, unknown): rests on the open value U09 (Geometry of the storage rack (one place per vial): pitch and place of its 4 places.), needed for rack seats and the room for the gripper fingers: taken as a row of 4 place",
+     "C30 (record, unknown): rests on the open value U09 (Geometry of the storage rack (one place per vial): pitch and place of its 4 places.), needed for rack seats and the room for the gripper fingers: taken as a row of 4 place",
+     "C31 (record, unknown): rests on the open value U10 (The time the powders need to dissolve by vortexing and the reading that separates dissolved from undissolved (two-beam transmission ratio).), needed for rounds and time of",
+     "C32 (record, unknown): rests on the open value U10 (The time the powders need to dissolve by vortexing and the reading that separates dissolved from undissolved (two-beam transmission ratio).), needed for rounds and time of",
+     "C33 (record, unknown): rests on the open value U10 (The time the powders need to dissolve by vortexing and the reading that separates dissolved from undissolved (two-beam transmission ratio).), needed for rounds and time of",
+     "C34 (selection, unknown): the recommended combination K01 (F01: F01-B, F02: F02-A, F03: F03-A, F04: F04-A, F05: F05-A, F06: F06-A, F07: F07-A, F08: F08-A, F09: F09-A, F10: F10-A) is not shown to be feasible: F03-A is not decid",
+     "C73 (record, unknown): 6 rows set what the task needs against what the device gives; not shown (open, no value, or called a source without evidence): R20",
+     "C74 (record, unknown): the device of M02 is not shown to meet it: needs a torque range with a stated basis, gives 0.5 to 1.5 N*m, target 1.0 N*m; no source found for 22-400 caps [open]",
+     "C78 (record, unknown): 7 rows set what the task needs against what the device gives; not shown (open, no value, or called a source without evidence): pulse, weighing boat",
+     "C82 (record, unknown): 4 rows set what the task needs against what the device gives; not shown (open, no value, or called a source without evidence): stirring method, speed, round time and number"
     ]
    },
    "selection": {
     "recommended": "K01",
     "picks": {
-     "F01": "F01-A",
+     "F01": "F01-B",
      "F02": "F02-A",
-     "F03": "F03-B",
+     "F03": "F03-A",
      "F04": "F04-A",
      "F05": "F05-A",
      "F06": "F06-A",
      "F07": "F07-A",
      "F08": "F08-A",
      "F09": "F09-A",
-     "F10": "F10-A",
-     "F11": "F11-A"
+     "F10": "F10-A"
     },
     "states": {
      "feasible": 0,
-     "open": 4,
-     "needs_person": 1,
-     "infeasible": 0
+     "open": 2,
+     "needs_person": 0,
+     "infeasible": 3
     },
     "remaining": 24,
     "chosen_by": "agent",
     "asked": null,
     "accepted": {
      "by": "person",
-     "time": "2026-11-26T01:21:54+09:00"
+     "time": "2026-11-28T03:47:45+09:00"
     }
    }
   },
   "cad": {
    "status": "done",
-   "seconds": 15901.0,
-   "cost_usd": 79.7656,
+   "seconds": 15107.6,
+   "cost_usd": 60.2725,
    "verdict": {
     "made": true,
     "verified": false,
     "checks": {
-     "pass": 4,
-     "fail": 2,
-     "unknown": 1
+     "pass": 5,
+     "fail": 0,
+     "unknown": 0
     },
     "open": [
-     "M01: 1 made parts drawn simpler than they are built",
-     "M01: 6 cautions not looked at",
-     "M02: 2 cautions not looked at",
-     "M03: 5 cautions not looked at",
-     "M04: not checked: 1 motions the check could not look at",
+     "M01: 8 cautions not looked at",
+     "M01: 1 cautions that only the real device can settle",
+     "M02: 7 cautions not looked at",
+     "M02: 1 cautions that only the real device can settle",
+     "M03: 9 cautions not looked at",
+     "M03: 1 cautions that only the real device can settle",
      "M04: 5 cautions not looked at",
      "M04: 1 cautions that only the real device can settle",
-     "M05: 7 cautions not looked at",
-     "M06: 15 models drawn from a data sheet without the sizes taken from it",
-     "M06: 6 cautions not looked at"
+     "M05: 8 cautions not looked at",
+     "M05: 1 cautions that only the real device can settle"
     ]
    }
   },
   "sim": {
    "status": "done",
-   "seconds": 753.3,
-   "cost_usd": 11.4024,
+   "seconds": 750.9,
+   "cost_usd": 11.1285,
    "verdict": {
     "made": true,
     "verified": false,
     "checks": {
-     "pass": 6,
+     "pass": 5,
      "fail": 0,
      "unknown": 0
     },
     "open": [
-     "M01: 1 values no person confirmed (1 never asked)",
+     "M01: 3 values no person confirmed (1 assumed, 1 kept, 1 never asked)",
+     "M01: the CAD was fixed after this model was made (3 parts changed): 0 joints and 7 spaces sit on them and keep the numbers they had",
      "M01: not run in Isaac Sim",
-     "M02: 4 values no person confirmed (2 kept, 2 unseen proposal)",
-     "M02: the answers were sent by claude_proxy in the person's place: no person looked at them",
+     "M02: 2 values no person confirmed (1 assumed, 1 never asked)",
      "M02: not run in Isaac Sim",
-     "M03: 68 values no person confirmed (18 kept, 3 unknown, 47 unseen proposal)",
-     "M03: the answers were sent by claude_proxy in the person's place: no person looked at them",
+     "M03: 83 values no person confirmed (16 kept, 10 never asked, 4 unknown, 53 unseen proposal)",
+     "M03: the CAD was fixed after this model was made (4 parts changed): 5 joints and 1 spaces sit on them and keep the numbers they had",
      "M03: not run in Isaac Sim",
-     "M04: 27 values no person confirmed (9 kept, 18 unseen proposal)",
-     "M04: the answers were sent by claude_proxy in the person's place: no person looked at them",
-     "M04: the CAD was fixed after this model was made (11 parts changed): 2 joints and 4 spaces sit on them and keep the numbers they had",
+     "M04: 3 values no person confirmed (3 never asked)",
      "M04: not run in Isaac Sim",
-     "M05: 16 values no person confirmed (1 assumed, 6 kept, 9 unseen proposal)",
-     "M05: the answers were sent by claude_proxy in the person's place: no person looked at them",
-     "M05: not run in Isaac Sim",
-     "M06: 1 values no person confirmed (1 never asked)",
-     "M06: not run in Isaac Sim"
+     "M05: 1 values no person confirmed (1 never asked)",
+     "M05: not run in Isaac Sim"
     ]
    }
   },
@@ -156,11 +158,11 @@
    "video": null,
    "assets": "system/assets.zip",
    "verification": "system/verification.json",
-   "version": "a781c57b4e5f",
+   "version": "bb1b1db878c3",
    "from": {
-    "concept": "4cd2366a6862",
-    "cad": "71d4aaa3b769",
-    "sim": "4c4426d430dd",
+    "concept": "391693e18493",
+    "cad": "dc8f6ead3171",
+    "sim": "ab7defdc5384",
     "tools": "1c70f280246b"
    },
    "stale": false,
@@ -169,96 +171,310 @@
     "status": "failed",
     "video": null,
     "report": "system/isaac/report.json",
-    "note": "90 ran, 12 skipped, 8 failed",
-    "version": "cb5e4c1953f6",
+    "note": "50 ran, 42 skipped, 16 events, 12 failed after review",
+    "version": "92c11a232131",
     "from": {
-     "system": "c35ad616abe7"
+     "system": "37c260defa49"
     },
     "diagnosis": null,
-    "stale": true
+    "stale": true,
+    "earlier": []
    },
    "verdict": {
     "made": true,
     "verified": false,
     "checks": {
-     "pass": 137,
-     "fail": 1,
-     "unknown": 29
+     "pass": 232,
+     "fail": 2,
+     "unknown": 210
     },
     "open": [
-     "S29 (unknown): 3 of 4 motions looked at, each alone at several places of its range: the moving parts stay inside the module's envelope and meet no other part of it; not looked at: tapper",
-     "S66 (fail): M04 asks of M06 (connection W18): W18 ends at M04 on fuse terminal F1 (Phoenix UT 4-HESI, fuse 5 x 20 T 2 A, +24 V) and a 0 V terminal on a DIN rail at the front-right edge facing M06; the cable enter",
-     "S75 (unknown): row 3 (O03): cap_jaw_1 of M03 works on I02.1, which stands on I01.1, and comes within 0.0 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S76 (unknown): row 3 (O03): cap_jaw_2 of M03 works on I02.1, which stands on I01.1, and comes within 0.0 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S85 (unknown): row 11 (O11): cap_jaw_1 of M03 works on I02.1, which stands on I01.1, and comes within 0.0 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S86 (unknown): row 11 (O11): cap_jaw_2 of M03 works on I02.1, which stands on I01.1, and comes within 0.0 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S89 (unknown): row 13 (O13A): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
-     "S92 (unknown): row 16 (O14): 2 moves of M05 (orbit (u), orbit (v)); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
-     "S93 (unknown): row 17 (O15): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
-     "S98 (unknown): row 22 (O03): cap_jaw_1 of M03 works on I02.2, which stands on I01.2, and comes within 0.0 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S99 (unknown): row 22 (O03): cap_jaw_2 of M03 works on I02.2, which stands on I01.2, and comes within 0.0 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S108 (unknown): row 30 (O11): cap_jaw_1 of M03 works on I02.2, which stands on I01.2, and comes within 0.0 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S109 (unknown): row 30 (O11): cap_jaw_2 of M03 works on I02.2, which stands on I01.2, and comes within 0.0 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S112 (unknown): row 32 (O13A): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
-     "S115 (unknown): row 35 (O14): 2 moves of M05 (orbit (u), orbit (v)); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
-     "S116 (unknown): row 36 (O15): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
-     "S121 (unknown): row 41 (O03): cap_jaw_1 of M03 works on I02.3, which stands on I01.3, and comes within 0.0 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S122 (unknown): row 41 (O03): cap_jaw_2 of M03 works on I02.3, which stands on I01.3, and comes within 0.0 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S131 (unknown): row 49 (O11): cap_jaw_1 of M03 works on I02.3, which stands on I01.3, and comes within 0.0 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S132 (unknown): row 49 (O11): cap_jaw_2 of M03 works on I02.3, which stands on I01.3, and comes within 0.0 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S135 (unknown): row 51 (O13A): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
-     "S138 (unknown): row 54 (O14): 2 moves of M05 (orbit (u), orbit (v)); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
-     "S139 (unknown): row 55 (O15): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
-     "S144 (unknown): row 60 (O03): cap_jaw_1 of M03 works on I02.4, which stands on I01.4, and comes within 0.0 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S145 (unknown): row 60 (O03): cap_jaw_2 of M03 works on I02.4, which stands on I01.4, and comes within 0.0 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S154 (unknown): row 68 (O11): cap_jaw_1 of M03 works on I02.4, which stands on I01.4, and comes within 0.0 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S155 (unknown): row 68 (O11): cap_jaw_2 of M03 works on I02.4, which stands on I01.4, and comes within 0.0 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
-     "S158 (unknown): row 70 (O13A): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
-     "S161 (unknown): row 73 (O14): 2 moves of M05 (orbit (u), orbit (v)); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
-     "S162 (unknown): row 74 (O15): 0 moves of M05 (nothing moves); none of its bodies reaches into an item standing in M05, at 0 places of the moves",
+     "S50 (fail): W18 (signal, M03 to M01) is not drawn as a route in M03",
+     "S51 (fail): M03 asks of M01: At the boat seats of the tray (S10.1 to S10.4) and of the pedestal (S11) the gripper fingers must close along x of the space, with pads 20 mm wide on the two short ends of the boat (t",
+     "S58 (unknown): row 3 (O03): finger_1 of M02 works on I04.1, which stands on I03.1, and comes within 0.5 mm of I03.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S59 (unknown): row 3 (O03): finger_2 of M02 works on I04.1, which stands on I03.1, and comes within 0.5 mm of I03.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S60 (unknown): row 3 (O03): finger_3 of M02 works on I04.1, which stands on I03.1, and comes within 0.5 mm of I03.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S66 (unknown): row 8 (O08): finger_1 of M02 works on I04.2, which stands on I03.2, and comes within 0.5 mm of I03.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S67 (unknown): row 8 (O08): finger_2 of M02 works on I04.2, which stands on I03.2, and comes within 0.5 mm of I03.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S68 (unknown): row 8 (O08): finger_3 of M02 works on I04.2, which stands on I03.2, and comes within 0.5 mm of I03.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S74 (unknown): row 13 (O13): finger_1 of M02 works on I04.3, which stands on I03.3, and comes within 0.5 mm of I03.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S75 (unknown): row 13 (O13): finger_2 of M02 works on I04.3, which stands on I03.3, and comes within 0.5 mm of I03.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S76 (unknown): row 13 (O13): finger_3 of M02 works on I04.3, which stands on I03.3, and comes within 0.5 mm of I03.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S82 (unknown): row 18 (O18): finger_1 of M02 works on I02.1, which stands on I01.1, and comes within 0.5 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S83 (unknown): row 18 (O18): finger_2 of M02 works on I02.1, which stands on I01.1, and comes within 0.5 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S84 (unknown): row 18 (O18): finger_3 of M02 works on I02.1, which stands on I01.1, and comes within 0.5 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S92 (unknown): row 25 (O25): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S96 (unknown): row 29 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S97 (unknown): row 30 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S98 (unknown): row 31 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S99 (unknown): row 32 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S100 (unknown): row 33 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S101 (unknown): row 34 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S102 (unknown): row 35 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S103 (unknown): row 36 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S104 (unknown): row 37 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S105 (unknown): row 38 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S106 (unknown): row 39 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S107 (unknown): row 40 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S108 (unknown): row 41 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S109 (unknown): row 42 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S110 (unknown): row 43 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S111 (unknown): row 44 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S112 (unknown): row 45 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S113 (unknown): row 46 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S114 (unknown): row 47 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S115 (unknown): row 48 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S116 (unknown): row 49 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S117 (unknown): row 50 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S118 (unknown): row 51 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S119 (unknown): row 52 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S120 (unknown): row 53 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S121 (unknown): row 54 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S122 (unknown): row 55 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S123 (unknown): row 56 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S124 (unknown): row 57 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S125 (unknown): row 58 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S126 (unknown): row 59 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S127 (unknown): row 60 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S128 (unknown): row 61 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S129 (unknown): row 62 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S130 (unknown): row 63 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S131 (unknown): row 64 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S132 (unknown): row 65 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S133 (unknown): row 66 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S134 (unknown): row 67 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S135 (unknown): row 68 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S147 (unknown): row 80 (O42): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S153 (unknown): row 86 (O48): finger_1 of M02 works on I02.1, which stands on I01.1, and comes within 0.5 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S154 (unknown): row 86 (O48): finger_2 of M02 works on I02.1, which stands on I01.1, and comes within 0.5 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S155 (unknown): row 86 (O48): finger_3 of M02 works on I02.1, which stands on I01.1, and comes within 0.5 mm of I01.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S166 (unknown): row 96 (O18): finger_1 of M02 works on I02.2, which stands on I01.2, and comes within 0.5 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S167 (unknown): row 96 (O18): finger_2 of M02 works on I02.2, which stands on I01.2, and comes within 0.5 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S168 (unknown): row 96 (O18): finger_3 of M02 works on I02.2, which stands on I01.2, and comes within 0.5 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S176 (unknown): row 103 (O25): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S180 (unknown): row 107 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S181 (unknown): row 108 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S182 (unknown): row 109 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S183 (unknown): row 110 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S184 (unknown): row 111 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S185 (unknown): row 112 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S186 (unknown): row 113 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S187 (unknown): row 114 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S188 (unknown): row 115 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S189 (unknown): row 116 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S190 (unknown): row 117 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S191 (unknown): row 118 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S192 (unknown): row 119 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S193 (unknown): row 120 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S194 (unknown): row 121 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S195 (unknown): row 122 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S196 (unknown): row 123 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S197 (unknown): row 124 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S198 (unknown): row 125 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S199 (unknown): row 126 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S200 (unknown): row 127 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S201 (unknown): row 128 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S202 (unknown): row 129 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S203 (unknown): row 130 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S204 (unknown): row 131 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S205 (unknown): row 132 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S206 (unknown): row 133 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S207 (unknown): row 134 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S208 (unknown): row 135 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S209 (unknown): row 136 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S210 (unknown): row 137 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S211 (unknown): row 138 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S212 (unknown): row 139 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S213 (unknown): row 140 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S214 (unknown): row 141 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S215 (unknown): row 142 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S216 (unknown): row 143 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S217 (unknown): row 144 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S218 (unknown): row 145 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S219 (unknown): row 146 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S231 (unknown): row 158 (O42): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S237 (unknown): row 164 (O48): finger_1 of M02 works on I02.2, which stands on I01.2, and comes within 0.5 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S238 (unknown): row 164 (O48): finger_2 of M02 works on I02.2, which stands on I01.2, and comes within 0.5 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S239 (unknown): row 164 (O48): finger_3 of M02 works on I02.2, which stands on I01.2, and comes within 0.5 mm of I01.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S250 (unknown): row 174 (O18): finger_1 of M02 works on I02.3, which stands on I01.3, and comes within 0.5 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S251 (unknown): row 174 (O18): finger_2 of M02 works on I02.3, which stands on I01.3, and comes within 0.5 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S252 (unknown): row 174 (O18): finger_3 of M02 works on I02.3, which stands on I01.3, and comes within 0.5 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S260 (unknown): row 181 (O25): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S264 (unknown): row 185 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S265 (unknown): row 186 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S266 (unknown): row 187 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S267 (unknown): row 188 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S268 (unknown): row 189 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S269 (unknown): row 190 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S270 (unknown): row 191 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S271 (unknown): row 192 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S272 (unknown): row 193 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S273 (unknown): row 194 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S274 (unknown): row 195 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S275 (unknown): row 196 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S276 (unknown): row 197 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S277 (unknown): row 198 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S278 (unknown): row 199 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S279 (unknown): row 200 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S280 (unknown): row 201 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S281 (unknown): row 202 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S282 (unknown): row 203 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S283 (unknown): row 204 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S284 (unknown): row 205 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S285 (unknown): row 206 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S286 (unknown): row 207 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S287 (unknown): row 208 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S288 (unknown): row 209 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S289 (unknown): row 210 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S290 (unknown): row 211 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S291 (unknown): row 212 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S292 (unknown): row 213 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S293 (unknown): row 214 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S294 (unknown): row 215 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S295 (unknown): row 216 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S296 (unknown): row 217 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S297 (unknown): row 218 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S298 (unknown): row 219 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S299 (unknown): row 220 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S300 (unknown): row 221 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S301 (unknown): row 222 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S302 (unknown): row 223 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S303 (unknown): row 224 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S315 (unknown): row 236 (O42): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S321 (unknown): row 242 (O48): finger_1 of M02 works on I02.3, which stands on I01.3, and comes within 0.5 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S322 (unknown): row 242 (O48): finger_2 of M02 works on I02.3, which stands on I01.3, and comes within 0.5 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S323 (unknown): row 242 (O48): finger_3 of M02 works on I02.3, which stands on I01.3, and comes within 0.5 mm of I01.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S334 (unknown): row 252 (O18): finger_1 of M02 works on I02.4, which stands on I01.4, and comes within 0.5 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S335 (unknown): row 252 (O18): finger_2 of M02 works on I02.4, which stands on I01.4, and comes within 0.5 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S336 (unknown): row 252 (O18): finger_3 of M02 works on I02.4, which stands on I01.4, and comes within 0.5 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S344 (unknown): row 259 (O25): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S348 (unknown): row 263 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S349 (unknown): row 264 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S350 (unknown): row 265 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S351 (unknown): row 266 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S352 (unknown): row 267 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S353 (unknown): row 268 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S354 (unknown): row 269 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S355 (unknown): row 270 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S356 (unknown): row 271 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S357 (unknown): row 272 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S358 (unknown): row 273 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S359 (unknown): row 274 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S360 (unknown): row 275 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S361 (unknown): row 276 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S362 (unknown): row 277 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S363 (unknown): row 278 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S364 (unknown): row 279 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S365 (unknown): row 280 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S366 (unknown): row 281 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S367 (unknown): row 282 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S368 (unknown): row 283 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S369 (unknown): row 284 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S370 (unknown): row 285 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S371 (unknown): row 286 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S372 (unknown): row 287 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S373 (unknown): row 288 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S374 (unknown): row 289 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S375 (unknown): row 290 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S376 (unknown): row 291 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S377 (unknown): row 292 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S378 (unknown): row 293 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S379 (unknown): row 294 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S380 (unknown): row 295 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S381 (unknown): row 296 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S382 (unknown): row 297 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S383 (unknown): row 298 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S384 (unknown): row 299 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S385 (unknown): row 300 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S386 (unknown): row 301 (O29): 1 moves of M03 (vibrator); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S387 (unknown): row 302 (O30): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S399 (unknown): row 314 (O42): 0 moves of M03 (nothing moves); none of its bodies reaches into an item standing in M03, at 0 places of the moves",
+     "S405 (unknown): row 320 (O48): finger_1 of M02 works on I02.4, which stands on I01.4, and comes within 0.5 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S406 (unknown): row 320 (O48): finger_2 of M02 works on I02.4, which stands on I01.4, and comes within 0.5 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S407 (unknown): row 320 (O48): finger_3 of M02 works on I02.4, which stands on I01.4, and comes within 0.5 mm of I01.4 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S418 (unknown): row 330 (O56): finger_1 of M02 works on I04.1, which stands on I03.1, and comes within 0.5 mm of I03.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S419 (unknown): row 330 (O56): finger_2 of M02 works on I04.1, which stands on I03.1, and comes within 0.5 mm of I03.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S420 (unknown): row 330 (O56): finger_3 of M02 works on I04.1, which stands on I03.1, and comes within 0.5 mm of I03.1 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S426 (unknown): row 335 (O61): finger_1 of M02 works on I04.2, which stands on I03.2, and comes within 0.5 mm of I03.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S427 (unknown): row 335 (O61): finger_2 of M02 works on I04.2, which stands on I03.2, and comes within 0.5 mm of I03.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S428 (unknown): row 335 (O61): finger_3 of M02 works on I04.2, which stands on I03.2, and comes within 0.5 mm of I03.2 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S434 (unknown): row 340 (O66): finger_1 of M02 works on I04.3, which stands on I03.3, and comes within 0.5 mm of I03.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S435 (unknown): row 340 (O66): finger_2 of M02 works on I04.3, which stands on I03.3, and comes within 0.5 mm of I03.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
+     "S436 (unknown): row 340 (O66): finger_3 of M02 works on I04.3, which stands on I03.3, and comes within 0.5 mm of I03.3 taken as its simple shape (cylinder); only the drawn shape of the item can decide",
      "the motion was replayed from the joints; contact, force and timing were not run in Isaac Sim"
     ]
    },
    "problems": {
-    "count": 3,
-    "fail": 3,
+    "count": 2,
+    "fail": 2,
     "back_to": [
-     "cad M01",
-     "cad M06",
-     "concept"
+     "cad M03"
     ],
-    "sent": {}
+    "sent": {
+     "ed8a6a4ca012": [
+      {
+       "time": "2026-11-28T03:45:54+09:00",
+       "by": "person",
+       "stage": "concept",
+       "module": null,
+       "action": "reply",
+       "result": "applied",
+       "from": {
+        "concept": "631733e9ff57"
+       },
+       "of": {
+        "concept": "391693e18493"
+       }
+      },
+      {
+       "time": "2026-11-28T03:57:53+09:00",
+       "by": "person",
+       "stage": "cad",
+       "module": "M01",
+       "action": "reply",
+       "result": "applied",
+       "from": {
+        "cad": "c0e02b9e9228",
+        "record": "f0e6b8bf560e"
+       },
+       "of": {
+        "cad": "2c628a69aea6",
+        "record": "d5a4ec1eaebd"
+       }
+      }
+     ]
+    }
    }
   }
  },
  "modules": [
   {
    "id": "M01",
-   "name": "robot_arm",
+   "name": "xarm6_cell",
    "kind": "existing",
    "needs_cad": true,
    "role": "carrier",
-   "static": true,
-   "folder": "modules/M01_robot_arm",
-   "description": "modules/M01_robot_arm/text/description.txt",
-   "description_version": "16f79c65869c",
+   "static": false,
+   "folder": "modules/M01_xarm6_cell",
+   "description": "modules/M01_xarm6_cell/text/description.txt",
+   "description_version": "65fe305cc25d",
    "state": "done",
    "cad": {
     "status": "done",
-    "step": "modules/M01_robot_arm/opus/M01_robot_arm_revised.step",
-    "bom": "modules/M01_robot_arm/opus/bom.csv",
-    "trace": "modules/M01_robot_arm/opus/work/trace.json",
-    "check": "modules/M01_robot_arm/opus/work/cad_check.json",
-    "parts": "modules/M01_robot_arm/opus/work/parts_data.js",
-    "fetched": "modules/M01_robot_arm/opus/work/vendor/fetched.json",
-    "review": "modules/M01_robot_arm/opus/round0/review/review.html",
-    "log": "modules/M01_robot_arm/opus/logs/run.log",
-    "seconds": 1067.6,
-    "cost_usd": 4.6001,
+    "step": "modules/M01_xarm6_cell/sonnet/M01_xarm6_cell_revised.step",
+    "bom": "modules/M01_xarm6_cell/sonnet/bom.csv",
+    "trace": "modules/M01_xarm6_cell/sonnet/work/trace.json",
+    "check": "modules/M01_xarm6_cell/sonnet/work/cad_check.json",
+    "parts": "modules/M01_xarm6_cell/sonnet/work/parts_data.js",
+    "fetched": "modules/M01_xarm6_cell/sonnet/work/vendor/fetched.json",
+    "review": "modules/M01_xarm6_cell/sonnet/round0/review/review.html",
+    "log": "modules/M01_xarm6_cell/sonnet/logs/run.log",
+    "seconds": 1099.7,
+    "cost_usd": 3.9352,
     "cautions": {
-     "unreviewed": 6,
+     "unreviewed": 8,
      "resolved": 0,
-     "needs_check": 0
+     "needs_check": 1
     },
     "criteria": {
      "function": "pass",
@@ -268,58 +484,8 @@
      "drive": "pass",
      "safety": "stated",
      "access": "stated",
-     "simplification": "fail"
+     "simplification": "pass"
     },
-    "verdict": {
-     "made": true,
-     "verified": false,
-     "checks": {
-      "pass": 0,
-      "fail": 1,
-      "unknown": 0
-     },
-     "open": [
-      "1 made parts drawn simpler than they are built",
-      "6 cautions not looked at"
-     ]
-    },
-    "fix_log": null,
-    "version": "9c54830d570c",
-    "from": {
-     "concept": "16f79c65869c"
-    },
-    "stale": false,
-    "gate": null,
-    "revise": null,
-    "stopped": null,
-    "accepted": {
-     "by": "person",
-     "time": "2026-11-26T01:21:57+09:00",
-     "current": true
-    }
-   },
-   "sim": {
-    "status": "done",
-    "round": "1",
-    "kinematics": null,
-    "dynamics": null,
-    "review": "modules/M01_robot_arm/opus/result/package/review/review.html",
-    "package": "modules/M01_robot_arm/opus/result/package",
-    "report": "modules/M01_robot_arm/opus/result/package/report.json",
-    "video": null,
-    "record": null,
-    "log": "modules/M01_robot_arm/opus/logs/run.log",
-    "seconds": 0.0,
-    "cost_usd": 0.0,
-    "version": "0b9913c67a81",
-    "from": {
-     "cad": "9c54830d570c"
-    },
-    "stale": false,
-    "open": "modules/M01_robot_arm/opus/result/open_values.json",
-    "never_asked": null,
-    "deferred": null,
-    "carried_over": null,
     "verdict": {
      "made": true,
      "verified": false,
@@ -329,44 +495,96 @@
       "unknown": 0
      },
      "open": [
-      "1 values no person confirmed (1 never asked)",
+      "8 cautions not looked at",
+      "1 cautions that only the real device can settle"
+     ]
+    },
+    "fix_log": null,
+    "version": "2c628a69aea6",
+    "from": {
+     "concept": "fdd7333ce7e3",
+     "checked_for": "65fe305cc25d"
+    },
+    "stale": false,
+    "gate": null,
+    "revise": null,
+    "stopped": null,
+    "accepted": {
+     "by": "person",
+     "time": "2026-11-28T03:58:56+09:00",
+     "current": true
+    }
+   },
+   "sim": {
+    "status": "done",
+    "round": "1",
+    "kinematics": "modules/M01_xarm6_cell/sonnet/round1/kinematics.json",
+    "dynamics": "modules/M01_xarm6_cell/sonnet/round1/dynamics.json",
+    "review": "modules/M01_xarm6_cell/sonnet/result/package/review/review.html",
+    "package": "modules/M01_xarm6_cell/sonnet/result/package",
+    "report": "modules/M01_xarm6_cell/sonnet/result/package/report.json",
+    "video": null,
+    "record": "modules/M01_xarm6_cell/sonnet/result/review_record.json",
+    "log": "modules/M01_xarm6_cell/sonnet/logs/run.log",
+    "seconds": 150.7,
+    "cost_usd": 0.6622,
+    "version": "b9cc1e16ca88",
+    "from": {
+     "cad": "2c628a69aea6"
+    },
+    "stale": false,
+    "open": "modules/M01_xarm6_cell/sonnet/result/open_values.json",
+    "never_asked": null,
+    "deferred": null,
+    "carried_over": "modules/M01_xarm6_cell/sonnet/work/carried_over.json",
+    "verdict": {
+     "made": true,
+     "verified": false,
+     "checks": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+     },
+     "open": [
+      "3 values no person confirmed (1 assumed, 1 kept, 1 never asked)",
+      "the CAD was fixed after this model was made (3 parts changed): 0 joints and 7 spaces sit on them and keep the numbers they had",
       "not run in Isaac Sim"
      ]
     },
     "accepted": {
      "by": "person",
-     "time": "2026-11-26T01:25:32+09:00",
+     "time": "2026-11-28T04:05:43+09:00",
      "current": true
     }
    }
   },
   {
    "id": "M02",
-   "name": "storage_rack",
+   "name": "capping_station",
    "kind": "new",
    "needs_cad": true,
    "role": "process",
    "static": false,
-   "folder": "modules/M02_storage_rack",
-   "description": "modules/M02_storage_rack/text/description.txt",
-   "description_version": "b04afbf17b93",
+   "folder": "modules/M02_capping_station",
+   "description": "modules/M02_capping_station/text/description.txt",
+   "description_version": "863227f00e35",
    "state": "done",
    "cad": {
     "status": "done",
-    "step": "modules/M02_storage_rack/opus/M02_storage_rack_revised.step",
-    "bom": "modules/M02_storage_rack/opus/bom.csv",
-    "trace": "modules/M02_storage_rack/opus/work/trace.json",
-    "check": "modules/M02_storage_rack/opus/work/cad_check.json",
-    "parts": "modules/M02_storage_rack/opus/work/parts_data.js",
-    "fetched": "modules/M02_storage_rack/opus/work/vendor/fetched.json",
-    "review": "modules/M02_storage_rack/opus/round0/review/review.html",
-    "log": "modules/M02_storage_rack/opus/logs/run.log",
-    "seconds": 1155.2,
-    "cost_usd": 4.8767,
+    "step": "modules/M02_capping_station/sonnet/M02_capping_station_revised.step",
+    "bom": "modules/M02_capping_station/sonnet/bom.csv",
+    "trace": "modules/M02_capping_station/sonnet/work/trace.json",
+    "check": "modules/M02_capping_station/sonnet/work/cad_check.json",
+    "parts": "modules/M02_capping_station/sonnet/work/parts_data.js",
+    "fetched": "modules/M02_capping_station/sonnet/work/vendor/fetched.json",
+    "review": "modules/M02_capping_station/sonnet/round0/review/review.html",
+    "log": "modules/M02_capping_station/sonnet/logs/run.log",
+    "seconds": 4871.1,
+    "cost_usd": 17.3347,
     "cautions": {
-     "unreviewed": 2,
+     "unreviewed": 7,
      "resolved": 0,
-     "needs_check": 0
+     "needs_check": 1
     },
     "criteria": {
      "function": "pass",
@@ -387,13 +605,15 @@
       "unknown": 0
      },
      "open": [
-      "2 cautions not looked at"
+      "7 cautions not looked at",
+      "1 cautions that only the real device can settle"
      ]
     },
     "fix_log": null,
-    "version": "ade8e87bb306",
+    "version": "527f64b74f7f",
     "from": {
-     "concept": "b04afbf17b93"
+     "concept": "3c3a5a2bdbe3",
+     "checked_for": "863227f00e35"
     },
     "stale": false,
     "gate": null,
@@ -401,29 +621,29 @@
     "stopped": null,
     "accepted": {
      "by": "person",
-     "time": "2026-11-26T01:25:24+09:00",
+     "time": "2026-11-27T19:40:48+09:00",
      "current": true
     }
    },
    "sim": {
     "status": "done",
     "round": "1",
-    "kinematics": "modules/M02_storage_rack/opus/round1/kinematics.json",
-    "dynamics": "modules/M02_storage_rack/opus/round1/dynamics.json",
-    "review": "modules/M02_storage_rack/opus/result/package/review/review.html",
-    "package": "modules/M02_storage_rack/opus/result/package",
-    "report": "modules/M02_storage_rack/opus/result/package/report.json",
+    "kinematics": "modules/M02_capping_station/sonnet/round1/kinematics.json",
+    "dynamics": "modules/M02_capping_station/sonnet/round1/dynamics.json",
+    "review": "modules/M02_capping_station/sonnet/result/package/review/review.html",
+    "package": "modules/M02_capping_station/sonnet/result/package",
+    "report": "modules/M02_capping_station/sonnet/result/package/report.json",
     "video": null,
-    "record": "modules/M02_storage_rack/opus/result/review_record.json",
-    "log": "modules/M02_storage_rack/opus/logs/run.log",
-    "seconds": 137.7,
-    "cost_usd": 1.8545,
-    "version": "58ba6045f52e",
+    "record": "modules/M02_capping_station/sonnet/result/review_record.json",
+    "log": "modules/M02_capping_station/sonnet/logs/run.log",
+    "seconds": 123.2,
+    "cost_usd": 1.8687,
+    "version": "2fa7c2f43b73",
     "from": {
-     "cad": "ade8e87bb306"
+     "cad": "527f64b74f7f"
     },
     "stale": false,
-    "open": "modules/M02_storage_rack/opus/result/open_values.json",
+    "open": "modules/M02_capping_station/sonnet/result/open_values.json",
     "never_asked": null,
     "deferred": null,
     "carried_over": null,
@@ -436,52 +656,51 @@
       "unknown": 0
      },
      "open": [
-      "4 values no person confirmed (2 kept, 2 unseen proposal)",
-      "the answers were sent by claude_proxy in the person's place: no person looked at them",
+      "2 values no person confirmed (1 assumed, 1 never asked)",
       "not run in Isaac Sim"
      ]
     },
     "accepted": {
      "by": "person",
-     "time": "2026-11-26T01:25:34+09:00",
+     "time": "2026-11-27T20:29:44+09:00",
      "current": true
     }
    }
   },
   {
    "id": "M03",
-   "name": "capping_filling_station",
+   "name": "powder_balance_station",
    "kind": "new",
    "needs_cad": true,
    "role": "process",
    "static": false,
-   "folder": "modules/M03_capping_filling_station",
-   "description": "modules/M03_capping_filling_station/text/description.txt",
-   "description_version": "87dd54c19879",
+   "folder": "modules/M03_powder_balance_station",
+   "description": "modules/M03_powder_balance_station/text/description.txt",
+   "description_version": "899872c5bbf4",
    "state": "done",
    "cad": {
     "status": "done",
-    "step": "modules/M03_capping_filling_station/opus/M03_capping_filling_station_revised.step",
-    "bom": "modules/M03_capping_filling_station/opus/bom.csv",
-    "trace": "modules/M03_capping_filling_station/opus/work/trace.json",
-    "check": "modules/M03_capping_filling_station/opus/work/cad_check.json",
-    "parts": "modules/M03_capping_filling_station/opus/work/parts_data.js",
-    "fetched": "modules/M03_capping_filling_station/opus/work/vendor/fetched.json",
-    "review": "modules/M03_capping_filling_station/opus/round0/review/review.html",
-    "log": "modules/M03_capping_filling_station/opus/logs/run.log",
-    "seconds": 3204.9,
-    "cost_usd": 14.364,
+    "step": "modules/M03_powder_balance_station/sonnet/M03_powder_balance_station_revised.step",
+    "bom": "modules/M03_powder_balance_station/sonnet/bom.csv",
+    "trace": "modules/M03_powder_balance_station/sonnet/work/trace.json",
+    "check": "modules/M03_powder_balance_station/sonnet/work/cad_check.json",
+    "parts": "modules/M03_powder_balance_station/sonnet/work/parts_data.js",
+    "fetched": "modules/M03_powder_balance_station/sonnet/work/vendor/fetched.json",
+    "review": "modules/M03_powder_balance_station/sonnet/round0/review/review.html",
+    "log": "modules/M03_powder_balance_station/sonnet/logs/run.log",
+    "seconds": 4713.4,
+    "cost_usd": 18.4235,
     "cautions": {
-     "unreviewed": 5,
-     "resolved": 0,
-     "needs_check": 0
+     "unreviewed": 9,
+     "resolved": 1,
+     "needs_check": 1
     },
     "criteria": {
      "function": "pass",
      "motion": "pass",
      "layout": "pass",
      "interfaces": "pass",
-     "drive": "pass",
+     "drive": "unknown",
      "safety": "stated",
      "access": "stated",
      "simplification": "pass"
@@ -495,13 +714,15 @@
       "unknown": 0
      },
      "open": [
-      "5 cautions not looked at"
+      "9 cautions not looked at",
+      "1 cautions that only the real device can settle"
      ]
     },
     "fix_log": null,
-    "version": "f8b42b0cde05",
+    "version": "70e65f2a7029",
     "from": {
-     "concept": "87dd54c19879"
+     "concept": "0d7c76067437",
+     "checked_for": "899872c5bbf4"
     },
     "stale": false,
     "gate": null,
@@ -509,32 +730,32 @@
     "stopped": null,
     "accepted": {
      "by": "person",
-     "time": "2026-11-26T01:25:26+09:00",
+     "time": "2026-11-28T07:07:00+09:00",
      "current": true
     }
    },
    "sim": {
     "status": "done",
     "round": "1",
-    "kinematics": "modules/M03_capping_filling_station/opus/round1/kinematics.json",
-    "dynamics": "modules/M03_capping_filling_station/opus/round1/dynamics.json",
-    "review": "modules/M03_capping_filling_station/opus/result/package/review/review.html",
-    "package": "modules/M03_capping_filling_station/opus/result/package",
-    "report": "modules/M03_capping_filling_station/opus/result/package/report.json",
+    "kinematics": "modules/M03_powder_balance_station/sonnet/round1/kinematics.json",
+    "dynamics": "modules/M03_powder_balance_station/sonnet/round1/dynamics.json",
+    "review": "modules/M03_powder_balance_station/sonnet/result/package/review/review.html",
+    "package": "modules/M03_powder_balance_station/sonnet/result/package",
+    "report": "modules/M03_powder_balance_station/sonnet/result/package/report.json",
     "video": null,
-    "record": "modules/M03_capping_filling_station/opus/result/review_record.json",
-    "log": "modules/M03_capping_filling_station/opus/logs/run.log",
-    "seconds": 243.4,
-    "cost_usd": 3.2164,
-    "version": "36107d1ce15b",
+    "record": "modules/M03_powder_balance_station/sonnet/result/review_record.json",
+    "log": "modules/M03_powder_balance_station/sonnet/logs/run.log",
+    "seconds": 229.1,
+    "cost_usd": 4.9004,
+    "version": "4715081aca50",
     "from": {
-     "cad": "f8b42b0cde05"
+     "cad": "70e65f2a7029"
     },
     "stale": false,
-    "open": "modules/M03_capping_filling_station/opus/result/open_values.json",
+    "open": "modules/M03_powder_balance_station/sonnet/result/open_values.json",
     "never_asked": null,
     "deferred": null,
-    "carried_over": null,
+    "carried_over": "modules/M03_powder_balance_station/sonnet/work/carried_over.json",
     "verdict": {
      "made": true,
      "verified": false,
@@ -544,41 +765,41 @@
       "unknown": 0
      },
      "open": [
-      "68 values no person confirmed (18 kept, 3 unknown, 47 unseen proposal)",
-      "the answers were sent by claude_proxy in the person's place: no person looked at them",
+      "83 values no person confirmed (16 kept, 10 never asked, 4 unknown, 53 unseen proposal)",
+      "the CAD was fixed after this model was made (4 parts changed): 5 joints and 1 spaces sit on them and keep the numbers they had",
       "not run in Isaac Sim"
      ]
     },
     "accepted": {
      "by": "person",
-     "time": "2026-11-26T01:25:35+09:00",
+     "time": "2026-11-28T07:26:04+09:00",
      "current": true
     }
    }
   },
   {
    "id": "M04",
-   "name": "weighing_station",
+   "name": "mixer_station",
    "kind": "new",
    "needs_cad": true,
    "role": "process",
    "static": false,
-   "folder": "modules/M04_weighing_station",
-   "description": "modules/M04_weighing_station/text/description.txt",
-   "description_version": "5d7717ce15ae",
+   "folder": "modules/M04_mixer_station",
+   "description": "modules/M04_mixer_station/text/description.txt",
+   "description_version": "e0af1207b5e1",
    "state": "done",
    "cad": {
     "status": "done",
-    "step": "modules/M04_weighing_station/opus/M04_weighing_station_revised.step",
-    "bom": "modules/M04_weighing_station/opus/bom.csv",
-    "trace": "modules/M04_weighing_station/opus/work/trace.json",
-    "check": "modules/M04_weighing_station/opus/work/cad_check.json",
-    "parts": "modules/M04_weighing_station/opus/work/parts_data.js",
-    "fetched": "modules/M04_weighing_station/opus/work/vendor/fetched.json",
-    "review": "modules/M04_weighing_station/opus/round0/review/review.html",
-    "log": "modules/M04_weighing_station/opus/logs/run.log",
-    "seconds": 3691.2,
-    "cost_usd": 19.475,
+    "step": "modules/M04_mixer_station/sonnet/M04_mixer_station_revised.step",
+    "bom": "modules/M04_mixer_station/sonnet/bom.csv",
+    "trace": "modules/M04_mixer_station/sonnet/work/trace.json",
+    "check": "modules/M04_mixer_station/sonnet/work/cad_check.json",
+    "parts": "modules/M04_mixer_station/sonnet/work/parts_data.js",
+    "fetched": "modules/M04_mixer_station/sonnet/work/vendor/fetched.json",
+    "review": "modules/M04_mixer_station/sonnet/round0/review/review.html",
+    "log": "modules/M04_mixer_station/sonnet/logs/run.log",
+    "seconds": 2279.8,
+    "cost_usd": 11.8146,
     "cautions": {
      "unreviewed": 5,
      "resolved": 0,
@@ -586,118 +807,6 @@
     },
     "criteria": {
      "function": "pass",
-     "motion": "unknown",
-     "layout": "pass",
-     "interfaces": "pass",
-     "drive": "pass",
-     "safety": "stated",
-     "access": "stated",
-     "simplification": "pass"
-    },
-    "verdict": {
-     "made": true,
-     "verified": false,
-     "checks": {
-      "pass": 1,
-      "fail": 0,
-      "unknown": 1
-     },
-     "open": [
-      "not checked: 1 motions the check could not look at",
-      "5 cautions not looked at",
-      "1 cautions that only the real device can settle"
-     ]
-    },
-    "fix_log": null,
-    "version": "67aefc462866",
-    "from": {
-     "concept": "1cfd65e67515",
-     "checked_for": "5d7717ce15ae"
-    },
-    "stale": false,
-    "gate": null,
-    "revise": null,
-    "stopped": null,
-    "accepted": {
-     "by": "person",
-     "time": "2026-11-26T01:25:27+09:00",
-     "current": true
-    }
-   },
-   "sim": {
-    "status": "done",
-    "round": "1",
-    "kinematics": "modules/M04_weighing_station/opus/round1/kinematics.json",
-    "dynamics": "modules/M04_weighing_station/opus/round1/dynamics.json",
-    "review": "modules/M04_weighing_station/opus/result/package/review/review.html",
-    "package": "modules/M04_weighing_station/opus/result/package",
-    "report": "modules/M04_weighing_station/opus/result/package/report.json",
-    "video": null,
-    "record": "modules/M04_weighing_station/opus/result/review_record.json",
-    "log": "modules/M04_weighing_station/opus/logs/run.log",
-    "seconds": 262.6,
-    "cost_usd": 3.8111,
-    "version": "b39dfe34a0cd",
-    "from": {
-     "cad": "67aefc462866"
-    },
-    "stale": false,
-    "open": "modules/M04_weighing_station/opus/result/open_values.json",
-    "never_asked": null,
-    "deferred": null,
-    "carried_over": "modules/M04_weighing_station/opus/work/carried_over.json",
-    "verdict": {
-     "made": true,
-     "verified": false,
-     "checks": {
-      "pass": 1,
-      "fail": 0,
-      "unknown": 0
-     },
-     "open": [
-      "27 values no person confirmed (9 kept, 18 unseen proposal)",
-      "the answers were sent by claude_proxy in the person's place: no person looked at them",
-      "the CAD was fixed after this model was made (11 parts changed): 2 joints and 4 spaces sit on them and keep the numbers they had",
-      "not run in Isaac Sim"
-     ]
-    },
-    "accepted": {
-     "by": "person",
-     "time": "2026-11-26T01:25:37+09:00",
-     "current": true
-    }
-   }
-  },
-  {
-   "id": "M05",
-   "name": "stirring_station",
-   "kind": "new",
-   "needs_cad": true,
-   "role": "process",
-   "static": false,
-   "folder": "modules/M05_stirring_station",
-   "description": "modules/M05_stirring_station/text/description.txt",
-   "description_version": "a70104b269f2",
-   "state": "done",
-   "cad": {
-    "status": "done",
-    "step": "modules/M05_stirring_station/opus/M05_stirring_station_revised.step",
-    "bom": "modules/M05_stirring_station/opus/bom.csv",
-    "trace": "modules/M05_stirring_station/opus/work/trace.json",
-    "check": "modules/M05_stirring_station/opus/work/cad_check.json",
-    "parts": "modules/M05_stirring_station/opus/work/parts_data.js",
-    "fetched": "modules/M05_stirring_station/opus/work/vendor/fetched.json",
-    "review": "modules/M05_stirring_station/opus/round0/review/review.html",
-    "log": "modules/M05_stirring_station/opus/logs/run.log",
-    "seconds": 2580.9,
-    "cost_usd": 13.9342,
-    "cautions": {
-     "unreviewed": 7,
-     "resolved": 0,
-     "needs_check": 0
-    },
-    "criteria": {
-     "function": "pass",
      "motion": "pass",
      "layout": "pass",
      "interfaces": "pass",
@@ -715,14 +824,15 @@
       "unknown": 0
      },
      "open": [
-      "7 cautions not looked at"
+      "5 cautions not looked at",
+      "1 cautions that only the real device can settle"
      ]
     },
     "fix_log": null,
-    "version": "552e404a1e7c",
+    "version": "768a5c3a7978",
     "from": {
-     "concept": "6eb00f251aa7",
-     "checked_for": "a70104b269f2"
+     "concept": "4fb89ceaf0df",
+     "checked_for": "e0af1207b5e1"
     },
     "stale": false,
     "gate": null,
@@ -730,29 +840,29 @@
     "stopped": null,
     "accepted": {
      "by": "person",
-     "time": "2026-11-26T01:25:29+09:00",
+     "time": "2026-11-28T07:38:49+09:00",
      "current": true
     }
    },
    "sim": {
     "status": "done",
     "round": "1",
-    "kinematics": "modules/M05_stirring_station/opus/round1/kinematics.json",
-    "dynamics": "modules/M05_stirring_station/opus/round1/dynamics.json",
-    "review": "modules/M05_stirring_station/opus/result/package/review/review.html",
-    "package": "modules/M05_stirring_station/opus/result/package",
-    "report": "modules/M05_stirring_station/opus/result/package/report.json",
+    "kinematics": "modules/M04_mixer_station/sonnet/round1/kinematics.json",
+    "dynamics": "modules/M04_mixer_station/sonnet/round1/dynamics.json",
+    "review": "modules/M04_mixer_station/sonnet/result/package/review/review.html",
+    "package": "modules/M04_mixer_station/sonnet/result/package",
+    "report": "modules/M04_mixer_station/sonnet/result/package/report.json",
     "video": null,
-    "record": "modules/M05_stirring_station/opus/result/review_record.json",
-    "log": "modules/M05_stirring_station/opus/logs/run.log",
-    "seconds": 109.6,
-    "cost_usd": 2.5204,
-    "version": "5d5e0f4fc5e7",
+    "record": "modules/M04_mixer_station/sonnet/result/review_record.json",
+    "log": "modules/M04_mixer_station/sonnet/logs/run.log",
+    "seconds": 247.9,
+    "cost_usd": 3.6972,
+    "version": "2886cac1cafe",
     "from": {
-     "cad": "552e404a1e7c"
+     "cad": "768a5c3a7978"
     },
     "stale": false,
-    "open": "modules/M05_stirring_station/opus/result/open_values.json",
+    "open": "modules/M04_mixer_station/sonnet/result/open_values.json",
     "never_asked": null,
     "deferred": null,
     "carried_over": null,
@@ -765,45 +875,44 @@
       "unknown": 0
      },
      "open": [
-      "16 values no person confirmed (1 assumed, 6 kept, 9 unseen proposal)",
-      "the answers were sent by claude_proxy in the person's place: no person looked at them",
+      "3 values no person confirmed (3 never asked)",
       "not run in Isaac Sim"
      ]
     },
     "accepted": {
      "by": "person",
-     "time": "2026-11-26T01:25:40+09:00",
+     "time": "2026-11-28T07:51:29+09:00",
      "current": true
     }
    }
   },
   {
-   "id": "M06",
+   "id": "M05",
    "name": "control_cabinet",
    "kind": "new",
    "needs_cad": true,
    "role": "utility",
    "static": true,
-   "folder": "modules/M06_control_cabinet",
-   "description": "modules/M06_control_cabinet/text/description.txt",
-   "description_version": "b79bb7831d96",
+   "folder": "modules/M05_control_cabinet",
+   "description": "modules/M05_control_cabinet/text/description.txt",
+   "description_version": "0185156cf957",
    "state": "done",
    "cad": {
     "status": "done",
-    "step": "modules/M06_control_cabinet/opus/M06_control_cabinet_revised.step",
-    "bom": "modules/M06_control_cabinet/opus/bom.csv",
-    "trace": "modules/M06_control_cabinet/opus/work/trace.json",
-    "check": "modules/M06_control_cabinet/opus/work/cad_check.json",
-    "parts": "modules/M06_control_cabinet/opus/work/parts_data.js",
-    "fetched": "modules/M06_control_cabinet/opus/work/vendor/fetched.json",
-    "review": "modules/M06_control_cabinet/opus/round0/review/review.html",
-    "log": "modules/M06_control_cabinet/opus/logs/run.log",
-    "seconds": 4201.2,
-    "cost_usd": 22.5156,
+    "step": "modules/M05_control_cabinet/sonnet/M05_control_cabinet_revised.step",
+    "bom": "modules/M05_control_cabinet/sonnet/bom.csv",
+    "trace": "modules/M05_control_cabinet/sonnet/work/trace.json",
+    "check": "modules/M05_control_cabinet/sonnet/work/cad_check.json",
+    "parts": "modules/M05_control_cabinet/sonnet/work/parts_data.js",
+    "fetched": null,
+    "review": "modules/M05_control_cabinet/sonnet/round0/review/review.html",
+    "log": "modules/M05_control_cabinet/sonnet/logs/run.log",
+    "seconds": 2143.6,
+    "cost_usd": 8.7645,
     "cautions": {
-     "unreviewed": 6,
+     "unreviewed": 8,
      "resolved": 0,
-     "needs_check": 0
+     "needs_check": 1
     },
     "criteria": {
      "function": "pass",
@@ -813,26 +922,26 @@
      "drive": "pass",
      "safety": "stated",
      "access": "stated",
-     "simplification": "fail"
+     "simplification": "pass"
     },
     "verdict": {
      "made": true,
      "verified": false,
      "checks": {
-      "pass": 0,
-      "fail": 1,
+      "pass": 1,
+      "fail": 0,
       "unknown": 0
      },
      "open": [
-      "15 models drawn from a data sheet without the sizes taken from it",
-      "6 cautions not looked at"
+      "8 cautions not looked at",
+      "1 cautions that only the real device can settle"
      ]
     },
     "fix_log": null,
-    "version": "3d4920c49e01",
+    "version": "7be196fcb6fb",
     "from": {
-     "concept": "3bc7f4986808",
-     "checked_for": "b79bb7831d96"
+     "concept": "ce001af333ca",
+     "checked_for": "0185156cf957"
     },
     "stale": false,
     "gate": null,
@@ -840,7 +949,7 @@
     "stopped": null,
     "accepted": {
      "by": "person",
-     "time": "2026-11-26T01:25:30+09:00",
+     "time": "2026-11-27T19:42:10+09:00",
      "current": true
     }
    },
@@ -849,20 +958,20 @@
     "round": "1",
     "kinematics": null,
     "dynamics": null,
-    "review": "modules/M06_control_cabinet/opus/result/package/review/review.html",
-    "package": "modules/M06_control_cabinet/opus/result/package",
-    "report": "modules/M06_control_cabinet/opus/result/package/report.json",
+    "review": "modules/M05_control_cabinet/sonnet/result/package/review/review.html",
+    "package": "modules/M05_control_cabinet/sonnet/result/package",
+    "report": "modules/M05_control_cabinet/sonnet/result/package/report.json",
     "video": null,
     "record": null,
-    "log": "modules/M06_control_cabinet/opus/logs/run.log",
+    "log": "modules/M05_control_cabinet/sonnet/logs/run.log",
     "seconds": 0.0,
     "cost_usd": 0.0,
-    "version": "7deb317e0f62",
+    "version": "f3d53d12c0b9",
     "from": {
-     "cad": "3d4920c49e01"
+     "cad": "7be196fcb6fb"
     },
     "stale": false,
-    "open": "modules/M06_control_cabinet/opus/result/open_values.json",
+    "open": "modules/M05_control_cabinet/sonnet/result/open_values.json",
     "never_asked": null,
     "deferred": null,
     "carried_over": null,
@@ -879,29 +988,25 @@
       "not run in Isaac Sim"
      ]
     },
-    "accepted": {
-     "by": "person",
-     "time": "2026-11-26T01:25:41+09:00",
-     "current": true
-    }
+    "accepted": null
    }
   }
  ],
  "todo": {
   "kind": "review",
-  "stage": "concept",
-  "module": null,
-  "request": "M04:Q03",
-  "text": "A change one module asks of another is open (M04:Q03): M04 asks of M06 (connection W18): W18 ends at M04 on fuse terminal F1 (Phoenix UT 4-HESI, fuse 5 x 20 T 2 A, +24 V) and a 0 V terminal on a DIN rail at the front-right edge facing M06; the cable enters through exit hole X5. Load: the tapper solenoid only (Ledex STA 195205, 20.7 ohm), 24 V, 1.16 A while on (28 W), pulses at <= 25 % duty, mean <= 0.3 A. The solenoid's return comes back on W12 (exit hole X4): the solenoid output in M06 must switch the return to 0 V (low-side, sinking), with the flyback diode across the coil. Why: M06 asked for the M04 end of W18, its fuse, its loads and their current. Still open: the concept still has connection W18 as it was. What was accepted for M04 and M06 and for that connection stands on a design that is asked to change: change the concept (concept --reply), then the modules (cad M --reply), and run system again. Where the design already gives what is asked, M04 takes the request out of its record (cad M04 --reply).",
+  "stage": "cad",
+  "module": "M03",
+  "request": "M03:Q02",
+  "text": "A change one module asks of another is open (M03:Q02): M03 asks of M01: At the boat seats of the tray (S10.1 to S10.4) and of the pedestal (S11) the gripper fingers must close along x of the space, with pads 20 mm wide on the two short ends of the boat (the 50 mm edge): turn the grasp so that the fingers close along x there; M02 gives S06 as closing along y, so the arm needs a 90 degree turn of the gripper between S06 and these seats. Why: The relief slots drawn at the short ends of the tray pockets and of the pedestal pocket are 40 mm wide along y, so the pads can only enter them closing along x; a grasp closing along y closes on nothing. Still open: M03 draws no route of W18. What was accepted for M03 and M01 and for that connection stands on a design that is asked to change: change the concept (concept --reply), then the modules (cad M --reply), and run system again. Where the design already gives what is asked, M03 takes the request out of its record (cad M03 --reply).",
   "files": {}
  },
  "todos": [
   {
    "kind": "review",
-   "stage": "concept",
-   "module": null,
-   "request": "M04:Q03",
-   "text": "A change one module asks of another is open (M04:Q03): M04 asks of M06 (connection W18): W18 ends at M04 on fuse terminal F1 (Phoenix UT 4-HESI, fuse 5 x 20 T 2 A, +24 V) and a 0 V terminal on a DIN rail at the front-right edge facing M06; the cable enters through exit hole X5. Load: the tapper solenoid only (Ledex STA 195205, 20.7 ohm), 24 V, 1.16 A while on (28 W), pulses at <= 25 % duty, mean <= 0.3 A. The solenoid's return comes back on W12 (exit hole X4): the solenoid output in M06 must switch the return to 0 V (low-side, sinking), with the flyback diode across the coil. Why: M06 asked for the M04 end of W18, its fuse, its loads and their current. Still open: the concept still has connection W18 as it was. What was accepted for M04 and M06 and for that connection stands on a design that is asked to change: change the concept (concept --reply), then the modules (cad M --reply), and run system again. Where the design already gives what is asked, M04 takes the request out of its record (cad M04 --reply).",
+   "stage": "cad",
+   "module": "M03",
+   "request": "M03:Q02",
+   "text": "A change one module asks of another is open (M03:Q02): M03 asks of M01: At the boat seats of the tray (S10.1 to S10.4) and of the pedestal (S11) the gripper fingers must close along x of the space, with pads 20 mm wide on the two short ends of the boat (the 50 mm edge): turn the grasp so that the fingers close along x there; M02 gives S06 as closing along y, so the arm needs a 90 degree turn of the gripper between S06 and these seats. Why: The relief slots drawn at the short ends of the tray pockets and of the pedestal pocket are 40 mm wide along y, so the pads can only enter them closing along x; a grasp closing along y closes on nothing. Still open: M03 draws no route of W18. What was accepted for M03 and M01 and for that connection stands on a design that is asked to change: change the concept (concept --reply), then the modules (cad M --reply), and run system again. Where the design already gives what is asked, M03 takes the request out of its record (cad M03 --reply).",
    "files": {}
   },
   {
@@ -909,9 +1014,10 @@
    "stage": "system",
    "module": null,
    "failed": [
-    "S66"
+    "S50",
+    "S51"
    ],
-   "text": "1 checks of the system failed: look at them before the assets are used.",
+   "text": "2 checks of the system failed: look at them before the assets are used.",
    "files": {
     "scene": "system/scene.json",
     "workflow": "system/workflow.json"
@@ -931,36 +1037,14 @@
  "running": null,
  "decisions": {
   "log": "decisions.jsonl",
-  "by_person": 13,
-  "on_behalf": 43
+  "by_person": 96,
+  "on_behalf": 0
  },
  "requirements": {
   "file": "system/verification.json",
   "rows": [
    {
     "id": "R01",
-    "text": "Goal: prepare a solution of a set concentration in a capped vial by adding solvent and a weighed mass of powder and stirring.",
-    "group": "workflow",
-    "level": "must",
-    "rev": 1,
-    "link": "not_linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R02",
-    "text": "No person touches the vials during a batch.",
-    "group": "workflow",
-    "level": "must",
-    "rev": 1,
-    "link": "not_linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R03",
     "text": "Uncapping: remove the screw cap from an empty, capped vial and keep the cap for the same vial.",
     "group": "workflow",
     "level": "must",
@@ -971,31 +1055,8 @@
     "stale_why": null
    },
    {
-    "id": "R04",
-    "text": "Solvent dispensing: add a target volume of solvent to the open vial.",
-    "group": "workflow",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "pass",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R05",
-    "text": "Solvent: ethanol. 10.0 mL per vial, within ±1 %.",
-    "group": "workflow",
-    "level": "must",
-    "rev": 1,
-    "link": "not_linked",
-    "result": "not_run",
-    "outside": true,
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R06",
-    "text": "Powder weighing: weigh out a target mass of powder and record the mass.",
+    "id": "R02",
+    "text": "Solvent dispensing: add 10.0 mL of ethanol (within +/-1 %) to the open vial.",
     "group": "workflow",
     "level": "must",
     "rev": 1,
@@ -1005,19 +1066,18 @@
     "stale_why": null
    },
    {
-    "id": "R07",
-    "text": "Powder mass: each vial has its own target, 0.10 to 1.50 g, within ±1 % of the target or ±2 mg, whichever is larger.",
+    "id": "R03",
+    "text": "Powder weighing: weigh out a target mass of powder (0.10 to 1.50 g per vial, within +/-1 % of the target or +/-2 mg, whichever is larger) and record the mass.",
     "group": "workflow",
     "level": "must",
     "rev": 1,
     "link": "linked",
-    "result": "not_run",
-    "outside": true,
+    "result": "inconclusive",
     "stale": false,
     "stale_why": null
    },
    {
-    "id": "R08",
+    "id": "R04",
     "text": "Powder addition: put all of the weighed powder into the vial that holds the solvent.",
     "group": "workflow",
     "level": "must",
@@ -1028,8 +1088,52 @@
     "stale_why": null
    },
    {
+    "id": "R05",
+    "text": "Capping: screw the cap back onto the vial. A capped vial must not leak during stirring.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R06",
+    "text": "Stirring: stir the capped vial until the powder is dissolved. The stirring method, speed and time are not decided: propose them with the basis.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R07",
+    "text": "Return to storage: when the stirring is finished, put the capped vial back into the storage rack, into the place it was taken from.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R08",
+    "text": "One batch: 4 vials. A batch starts with the empty, capped vials in the storage rack and ends with the same vials, filled and capped, back in their places in the storage rack. No person touches the vials during a batch.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
     "id": "R09",
-    "text": "Capping: screw the cap back onto the vial.",
+    "text": "Powder supply: each powder (citric acid anhydrous, benzoic acid, methylparaben) is in a separate capped 20 mL glass vial, which the operator loads before a batch. Each vial gets one powder.",
     "group": "workflow",
     "level": "must",
     "rev": 1,
@@ -1040,31 +1144,8 @@
    },
    {
     "id": "R10",
-    "text": "Capping: the closing torque is not decided. Propose it and give the basis.",
-    "group": "workflow",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "pass",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R11",
-    "text": "A capped vial must not leak during stirring.",
-    "group": "workflow",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "not_run",
-    "outside": true,
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R12",
-    "text": "Stirring: stir the capped vial until the powder is dissolved.",
-    "group": "workflow",
+    "text": "Installation space: one flat, level bench top, 1500 mm wide and 900 mm deep, height limit 900 mm; back edge against a wall; a person reaches in from the front only. All modules and the robot arm base sit inside this area and no moving part leaves it.",
+    "group": "space",
     "level": "must",
     "rev": 1,
     "link": "linked",
@@ -1073,9 +1154,31 @@
     "stale_why": null
    },
    {
+    "id": "R11",
+    "text": "Budget: upper limit US$ 75,000 for purchased equipment and parts, fabricated parts and control electronics of the new modules (not the arm, gripper, control PC, consumables, labour).",
+    "group": "budget",
+    "level": "must",
+    "rev": 1,
+    "link": "no_cad",
+    "result": "pass",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R12",
+    "text": "Power: single-phase AC 220 V, 60 Hz, at most 3.0 kW for the whole system including the robot arm.",
+    "group": "power",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "pass",
+    "stale": false,
+    "stale_why": null
+   },
+   {
     "id": "R13",
-    "text": "Stirring: the stirring method, the speed and the time are not decided. Propose them and give the basis. Propose also how to check that the powder is dissolved.",
-    "group": "workflow",
+    "text": "Utilities: compressed air at the bench, one line of dry air at 0.6 MPa; no vacuum line and no gas line.",
+    "group": "power",
     "level": "must",
     "rev": 1,
     "link": "linked",
@@ -1085,8 +1188,8 @@
    },
    {
     "id": "R14",
-    "text": "Return to storage: when the stirring is finished, put the capped vial back into the storage rack, into the place it was taken from.",
-    "group": "workflow",
+    "text": "Environment: open bench in room air at 20 to 25 C; no fume hood or glovebox.",
+    "group": "safety",
     "level": "must",
     "rev": 1,
     "link": "not_linked",
@@ -1096,182 +1199,17 @@
    },
    {
     "id": "R15",
-    "text": "A batch starts with the empty, capped vials in the storage rack and ends with the same vials, filled and capped, back in their places in the storage rack.",
-    "group": "workflow",
+    "text": "Ethanol is flammable: liquid and vapour stay away from ignition sources and hot surfaces, and a vial is open only between uncapping and capping.",
+    "group": "safety",
     "level": "must",
     "rev": 1,
     "link": "not_linked",
-    "result": "inconclusive",
+    "result": "not_run",
     "stale": false,
     "stale_why": null
    },
    {
     "id": "R16",
-    "text": "Powder: a non-hazardous powder that dissolves in ethanol at every target mass below. The material is not decided. Propose it and give the basis (published work, standards or supplier data).",
-    "group": "workflow",
-    "level": "must",
-    "rev": 1,
-    "link": "not_linked",
-    "result": "pass",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R17",
-    "text": "Vial: 20 mL glass vial with a screw cap, about 28 mm outer diameter and 61 mm high without the cap.",
-    "group": "workflow",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R18",
-    "text": "The vials arrive empty and capped in a storage rack with one place per vial; the finished vials go back into the same rack.",
-    "group": "workflow",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R19",
-    "text": "One batch: 4 vials.",
-    "group": "workflow",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "not_run",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R20",
-    "text": "One flat, level lab bench top. Usable area 1500 mm wide and 900 mm deep. All modules and the robot arm base sit inside this area.",
-    "group": "space",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R21",
-    "text": "Height limit 900 mm above the bench top (a shelf is above).",
-    "group": "space",
-    "level": "must",
-    "rev": 1,
-    "link": "not_linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R22",
-    "text": "The back edge is against a wall. A person can reach in from the front only.",
-    "group": "space",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R23",
-    "text": "No moving part leaves the area.",
-    "group": "space",
-    "level": "must",
-    "rev": 1,
-    "link": "not_linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R24",
-    "text": "Upper limit: KRW 100,000,000 (purchased equipment and parts, fabricated parts and control electronics for the new modules).",
-    "group": "budget",
-    "level": "must",
-    "rev": 1,
-    "link": "not_linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R25",
-    "text": "Single-phase AC 220 V, 60 Hz.",
-    "group": "power",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R26",
-    "text": "At most 3.0 kW for the whole system, including the robot arm.",
-    "group": "power",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R27",
-    "text": "Compressed air is available at the bench: one line of dry air at 0.6 MPa. No vacuum or gas line.",
-    "group": "power",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R28",
-    "text": "Open bench in room air, 20 to 25 °C. No fume hood or glovebox.",
-    "group": "safety",
-    "level": "must",
-    "rev": 1,
-    "link": "not_linked",
-    "result": "pass",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R29",
-    "text": "Ethanol is flammable: liquid and vapor stay away from ignition sources and hot surfaces.",
-    "group": "safety",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "pass",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R30",
-    "text": "A vial is open only between uncapping and capping.",
-    "group": "safety",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "not_run",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R31",
     "text": "Powder and liquid must not spill onto the bench or reach electrical parts.",
     "group": "safety",
     "level": "must",
@@ -1282,7 +1220,7 @@
     "stale_why": null
    },
    {
-    "id": "R32",
+    "id": "R17",
     "text": "No carry-over between vials.",
     "group": "safety",
     "level": "must",
@@ -1293,8 +1231,8 @@
     "stale_why": null
    },
    {
-    "id": "R33",
-    "text": "An emergency stop is reachable from the front.",
+    "id": "R18",
+    "text": "People work next to the bench: an emergency stop is reachable from the front, and the operator loads and unloads only while the system is stopped.",
     "group": "safety",
     "level": "must",
     "rev": 1,
@@ -1304,8 +1242,8 @@
     "stale_why": null
    },
    {
-    "id": "R34",
-    "text": "The operator loads and unloads only while the system is stopped.",
+    "id": "R19",
+    "text": "No drain at the bench: waste liquid and waste powder are collected in closed containers.",
     "group": "safety",
     "level": "must",
     "rev": 1,
@@ -1315,19 +1253,41 @@
     "stale_why": null
    },
    {
-    "id": "R35",
-    "text": "No drain at the bench. Waste liquid and waste powder are collected in closed containers.",
-    "group": "safety",
+    "id": "R20",
+    "text": "Capping torque: not decided; propose it with the basis.",
+    "group": "workflow",
     "level": "must",
     "rev": 1,
     "link": "linked",
-    "result": "pass",
+    "result": "inconclusive",
     "stale": false,
     "stale_why": null
    },
    {
-    "id": "R36",
-    "text": "Existing equipment: one UFACTORY xArm 6 robot arm with a two-finger electric gripper. It is the only device that moves vials between modules.",
+    "id": "R21",
+    "text": "Dissolution check: propose how to check that the powder is dissolved.",
+    "group": "workflow",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "not_run",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R22",
+    "text": "Existing equipment: one UFACTORY xArm 6 robot arm with a two-finger electric gripper is the only device that moves vials between modules.",
+    "group": "optional",
+    "level": "must",
+    "rev": 1,
+    "link": "linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R23",
+    "text": "Manual work allowed: before a batch the operator loads empty capped vials, powder and solvent; after the batch takes the finished vials out and removes the waste. No manual work during a batch.",
     "group": "optional",
     "level": "must",
     "rev": 1,
@@ -1337,41 +1297,30 @@
     "stale_why": null
    },
    {
-    "id": "R37",
+    "id": "R24",
+    "text": "Throughput: one batch finishes within 2 h.",
+    "group": "optional",
+    "level": "must",
+    "rev": 1,
+    "link": "not_linked",
+    "result": "inconclusive",
+    "stale": false,
+    "stale_why": null
+   },
+   {
+    "id": "R25",
     "text": "Design preference: as few new modules as possible.",
     "group": "optional",
     "level": "prefer",
     "rev": 1,
-    "link": "no_cad",
+    "link": "linked",
     "result": "pass",
     "stale": false,
     "stale_why": null
    },
    {
-    "id": "R38",
-    "text": "Manual work allowed: before a batch the operator loads empty capped vials, powder and solvent. After the batch the operator takes the finished vials out of the storage rack and removes the waste. No manual work during a batch.",
-    "group": "optional",
-    "level": "must",
-    "rev": 1,
-    "link": "linked",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R39",
-    "text": "Throughput: no fixed cycle time. One batch finishes within 2 h.",
-    "group": "optional",
-    "level": "must",
-    "rev": 1,
-    "link": "no_cad",
-    "result": "inconclusive",
-    "stale": false,
-    "stale_why": null
-   },
-   {
-    "id": "R40",
-    "text": "Fabrication: off-the-shelf equipment and parts preferred. Custom parts by 3D printing or simple machining of aluminum plate.",
+    "id": "R26",
+    "text": "Fabrication: off-the-shelf equipment and parts preferred; custom parts by 3D printing or simple machining of aluminium plate.",
     "group": "optional",
     "level": "prefer",
     "rev": 1,
@@ -1381,12 +1330,12 @@
     "stale_why": null
    },
    {
-    "id": "R41",
-    "text": "Out of scope: control software and scheduling.",
+    "id": "R27",
+    "text": "Control software and scheduling are out of scope.",
     "group": "optional",
-    "level": "prefer",
+    "level": "open",
     "rev": 1,
-    "link": "no_cad",
+    "link": "not_linked",
     "result": "pass",
     "stale": false,
     "stale_why": null
@@ -1394,17 +1343,17 @@
   ],
   "counts": {
    "result": {
-    "pass": 12,
+    "pass": 8,
     "fail": 0,
     "error": 0,
-    "not_run": 8,
-    "inconclusive": 21
+    "not_run": 5,
+    "inconclusive": 14
    },
    "link": {
-    "linked": 27,
+    "linked": 21,
     "partly_linked": 0,
-    "not_linked": 10,
-    "no_cad": 4
+    "not_linked": 4,
+    "no_cad": 2
    },
    "stale": 0
   },

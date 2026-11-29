@@ -1,0 +1,194 @@
+{
+ "create_from": "text",
+ "envelope_mm": [
+  300.0,
+  220.0,
+  250.0,
+  750.0,
+  125.0
+ ],
+ "seats": [
+  {
+   "id": "S22",
+   "item": "I01",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    750.0,
+    125.0,
+    83.0
+   ],
+   "stack_mm": 65.0,
+   "riders": [
+    {
+     "item": "I02",
+     "shape": "cylinder",
+     "size_mm": [
+      29,
+      14
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  }
+ ],
+ "static": false,
+ "web": true,
+ "question_cap": 0,
+ "motions": [
+  {
+   "name": "vortex orbit",
+   "type": "orbit",
+   "axis": "vertical",
+   "range": "",
+   "radius_mm": 2.25
+  }
+ ],
+ "handovers": [
+  {
+   "id": "O50",
+   "step": 5,
+   "by": "M01",
+   "item": "I01",
+   "seat": "S22",
+   "does": "sets",
+   "grip": "top",
+   "after": null,
+   "before": "O51"
+  },
+  {
+   "id": "O53",
+   "step": 7,
+   "by": "M01",
+   "item": "I01",
+   "seat": "S22",
+   "does": "takes",
+   "grip": "top",
+   "after": "O52",
+   "before": null
+  }
+ ],
+ "operations": [
+  {
+   "id": "O51",
+   "step": 6,
+   "kind": "act",
+   "item": "I01",
+   "from": "S22",
+   "to": null,
+   "by": null,
+   "motions": [
+    "vortex orbit"
+   ],
+   "at": null,
+   "text": "The mixer runs 60 s at 1500 rpm.",
+   "seconds": 60,
+   "repeat": "X03"
+  },
+  {
+   "id": "O52",
+   "step": 6,
+   "kind": "act",
+   "item": "I01",
+   "from": "S22",
+   "to": null,
+   "by": null,
+   "motions": [],
+   "at": null,
+   "text": "After 5 s at rest the two beams are read; dissolved when lower/upper >= 0.97.",
+   "seconds": 3,
+   "wait_s": 5,
+   "repeat": "X03"
+  }
+ ],
+ "repeats": [
+  {
+   "id": "X03",
+   "operations": [
+    "O51",
+    "O52"
+   ],
+   "until": "the two-beam ratio lower/upper is at least 0.97 (powder dissolved)",
+   "decided_by": "O52",
+   "max": 8,
+   "expect": 2
+  }
+ ],
+ "clearance_mm": 5.0,
+ "components": [
+  "C01",
+  "C02",
+  "C03",
+  "C04",
+  "C05",
+  "C06"
+ ],
+ "components_from_asset": [],
+ "safety": [
+  {
+   "id": "M04-N1",
+   "text": "Vibration of the mixer: the vial is closed; pads hold it; a vial that comes loose would fall on the plate (a lip of 3 mm holds a spill)."
+  },
+  {
+   "id": "M04-N2",
+   "text": "The mixer motor is far from the open-vial positions (0.3 m or more)."
+  }
+ ],
+ "unknowns": [
+  {
+   "id": "U10",
+   "what": "The time the powders need to dissolve by vortexing and the reading that separates dissolved from undissolved (two-beam transmission ratio).",
+   "needed_for": "rounds and time of the stirring, threshold of the optical check",
+   "modules": [
+    "M04"
+   ],
+   "requirements": [
+    "R06",
+    "R21",
+    "R24"
+   ],
+   "assumed": "rounds of 60 s at 1500 rpm, at most 8 rounds, 2 expected; reading ratio >= 0.97 of the clear solvent",
+   "decided_by": "test",
+   "critical": true
+  }
+ ],
+ "ways": [
+  {
+   "id": "F07-A",
+   "function": "F07",
+   "text": "Agitate the closed vial until the powder is dissolved",
+   "name": "Vortex orbital mixer with a vial holder",
+   "principle": "A vortex mixer drives a holder with an orbital motion (orbit about 4.5 mm, up to 3000 rpm); the clamped capped vial is agitated in rounds at 1500 rpm.",
+   "conditions": [
+    "capped vial",
+    "holder clamps the vial against the orbital motion"
+   ]
+  },
+  {
+   "id": "F08-A",
+   "function": "F08",
+   "text": "Decide whether the powder in the closed vial is dissolved",
+   "name": "Two-beam light transmission through the vial in the stirring holder",
+   "principle": "Two LED and photodiode pairs (red) look across the vial at 6 mm and 30 mm above the base while the vial is at rest; undissolved crystals settle and lower the lower beam, so the ratio of the two readings, not the absolute value, says dissolved when it reaches the threshold.",
+   "conditions": [
+    "clear colourless solution",
+    "reading at rest within a few seconds of the stop"
+   ]
+  }
+ ],
+ "connections": [
+  "W08",
+  "W09",
+  "W10"
+ ],
+ "asset": null
+}

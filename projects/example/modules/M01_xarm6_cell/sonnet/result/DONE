@@ -1,0 +1,30 @@
+{
+ "time": "2026-11-28T04:00:23+09:00",
+ "contract_sha256": "aa0847e75b253a3faaa37c47a362e3b8199573f43323848e380c73d71d95e283",
+ "build": {
+  "label": "final result",
+  "contract": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\contract_final.json",
+  "contract_sha256": "aa0847e75b253a3faaa37c47a362e3b8199573f43323848e380c73d71d95e283",
+  "output_dir": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\final_build",
+  "wall_sec": 47.8,
+  "returncode": 0,
+  "ok": true,
+  "package_written": true,
+  "checks_failed": [],
+  "result": "{\"ok\": true}",
+  "stderr_tail": "",
+  "coacd_workers": "3",
+  "end": "2026-11-28T04:00:23+09:00",
+  "inventory": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\inventory\\inventory.json",
+  "inventory_note": null,
+  "build_slot": 1
+ },
+ "cad": {
+  "base": "M01_xarm6_cell_revised.step",
+  "base_sha256": "2c628a69aea605fd602a4915ede80c72d7046c347c0630b54c50553e183ae9af",
+  "revised": true,
+  "revised_log": true,
+  "inventory_sha256": "2c628a69aea605fd602a4915ede80c72d7046c347c0630b54c50553e183ae9af",
+  "inventory_matches_base": true
+ }
+}
