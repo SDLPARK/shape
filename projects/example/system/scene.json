@@ -1,14 +1,14 @@
 {
  "schema": "cadtwin.scene.v3",
- "time": "2026-11-29T16:46:44+09:00",
+ "time": "2026-11-29T23:54:21+09:00",
  "units": "metres, up = +Z",
  "draft": false,
- "version": "bb1b1db878c3",
+ "version": "cd212d01c41e",
  "from": {
   "concept": "391693e18493",
   "cad": "dc8f6ead3171",
   "sim": "ab7defdc5384",
-  "tools": "1c70f280246b"
+  "tools": "c0b5d1df38d6"
  },
  "clearance_mm": 5.0,
  "space": {
