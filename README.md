@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> Research preview; paper in preparation. Commands and file formats may change. The design's own motion script is new and still in its first full Isaac Sim test; fixes may follow.
+> Research preview; paper in preparation. Commands and file formats may change.
 
 ## Overview
 
@@ -88,6 +88,16 @@ Existing equipment can start from its CAD (`new --step`), photographs (`--photos
 
 Copy `results` to `<project>\system\isaac\results\` and run `isaac`: failed rows come back as problems, with the stage to revise when the cause lies in the design.
 
+## Optional add-on: motion scripts (experimental)
+
+Off by default; the paper's runs were made without it. When a module has no motion step for an operation of the batch (a mobile robot driving between stations, for example), an agent can write a motion script for that design alone ([flow/README.md](flow/README.md#the-designs-own-motion-script)). To turn it on, set this in the window before you start the viewer or run the commands:
+
+```powershell
+$env:SHAPE_MOTION = "on"
+```
+
+Still open: floor moves of a mobile base are not yet tested in Isaac Sim, a missing step whose cause lies in a module's simulation model can be sent back to the CAD stage more than once, and a robot arm on a moving base is not supported.
+
 ## Repository layout
 
 ```
@@ -99,7 +109,7 @@ ui/         the browser interface
 projects/   the SolPrep example; your own projects go here
 ```
 
-The robot makers' files and the STEP files of the reference CAD library are not included (see `robots/ROBOTS.md` and `2_cad/library/LIBRARY.md`); the example carries the xArm 6 meshes under their BSD licence (`projects/example/NOTICE.md`). Liquid and powder behaviour is not simulated. A move that no module's own sequence has (a mobile robot driving between stations) comes from a motion script an agent writes for that design alone ([flow/README.md](flow/README.md#the-designs-own-motion-script)); floor moves of a mobile base are not yet tested in Isaac Sim, and a robot arm on a moving base is not supported yet.
+The robot makers' files and the STEP files of the reference CAD library are not included (see `robots/ROBOTS.md` and `2_cad/library/LIBRARY.md`); the example carries the xArm 6 meshes under their BSD licence (`projects/example/NOTICE.md`). Liquid and powder behaviour is not simulated.
 
 ## Citation
 
