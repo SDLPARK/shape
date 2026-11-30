@@ -3,7 +3,7 @@
   const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S;
   const KIND = { requirement: "Requirement", function: "Function", candidate: "Way taken", module: "Module", need: "Module needs", part: "Part", body: "Body",
     joint: "Joint", step: "Process step", operation: "Operation", row: "Workflow row", seat: "Seat", item: "Item", check: "Check", cadsteps: "CAD steps", rows: "Replay rows" };
-  const STAGE = { concept: "stage 1 (concept)", cad: "stage 2 (CAD)", sim: "stage 3 (simulation model)", system: "the system", isaac: "the Isaac Sim run" };
+  const STAGE = { concept: "stage 1 (concept)", cad: "stage 2 (CAD)", sim: "stage 3 (simulation model)", motion: "the design's motion script", system: "the system", isaac: "the Isaac Sim run" };
   const SHORT = { concept: "Concept", cad: "CAD", sim: "Simulation", system: "System", isaac: "Isaac Sim" };
   const FOUND = { concept: "checks of the concept", cad: "CAD check", system: "checks of the system", isaac: "Isaac Sim run" };
   const STANDS = { open: "not decided", needs_person: "needs your agreement", dropped: "dropped" };
@@ -23,10 +23,10 @@
   function said(command) {
     const w = String(command).split(/\s+/), mod = w.filter((x) => /^M\d+$/.test(x))[0], of = mod ? " of " + mod : "", go = w.indexOf("--proceed") >= 0;
     return w[0] === "concept" ? (go ? "accept the concept" : "the concept is made again") : w[0] === "cad" ? (go ? "accept the CAD" + of : "the CAD" + of + " is made again")
-      : w[0] === "sim" ? "the model" + of + " is built again" : w[0] === "system" ? "the system is made again" : w[0] === "isaac" ? "the Isaac Sim run" : command;
+      : w[0] === "sim" ? "the model" + of + " is built again" : w[0] === "motion" ? "the design's motion script is written again" : w[0] === "system" ? "the system is made again" : w[0] === "isaac" ? "the Isaac Sim run" : command;
   }
 
-  const ORDER = { concept: 0, sim: 1, cad: 2 };
+  const ORDER = { concept: 0, sim: 1, cad: 2, motion: 3 };
   const ITEM = { waiting: "waiting", running: "running", accept: "waits for you to accept the concept", sent: "sent", failed: "failed", refused: "not started", skipped: "not sent" };
   let batch = null, redraw = () => {};
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -323,7 +323,8 @@
         if (f.stage === "concept" && p.kind === "change_request") (p.also || []).filter((x) => x.stage === "cad" && x.module).forEach((x) => add("cad", x.module, p, endWords(p, x)));
       });
       (ends || []).forEach((p) => (p.also || []).filter((x) => x.stage === "cad" && x.module).forEach((x) => add("cad", x.module, p, endWords(p, x))));
-      const later = order.filter((k) => groups[k].stage === "sim" && groups["cad " + groups[k].module]);
+      const later = order.filter((k) => (groups[k].stage === "sim" && groups["cad " + groups[k].module])
+        || (groups[k].stage === "motion" && order.some((j) => groups[j].stage === "cad" || groups[j].stage === "sim")));
       const items = order.filter((k) => later.indexOf(k) < 0).map((k) => groups[k]).sort((a, b) => ORDER[a.stage] - ORDER[b.stage]).map((g) => ({
         ids: g.parts.map((x) => x.id), keys: g.keys, entries: g.entries, stage: g.stage, module: g.module, state: "waiting",
         text: g.parts.length === 1 ? g.parts[0].text : "This change answers " + g.parts.length + " problems of the system check at once: make one change that settles all of them.\n\n"
@@ -347,7 +348,7 @@
         items.some((x) => x.stage === "concept") && items.some((x) => x.stage !== "concept")
           ? h("div", { class: "note", text: "The concept goes first. When its change has ended, look at it and accept it (Concept): the other changes go on from there." }) : null,
         items.map((x, i) => h("div", { class: "stack" }, h("div", { class: "row wrap" }, h("b", { text: place(x) }), x.ids.map((id) => A.chip(id, "id"))), boxes[i])),
-        P.later.length ? h("div", { class: "note", text: "Left for the next round: the change of " + P.later.map((g) => "the model of " + g.module).join(", ") + ", whose CAD changes in this one." }) : null,
+        P.later.length ? h("div", { class: "note", text: "Left for the next round: the change of " + P.later.map((g) => (g.stage === "motion" ? "the motion script" : "the model of " + g.module)).join(", ") + ", which reads what changes in this one." }) : null,
         left ? h("div", { class: "sub", text: few(left, "problem") + " already sent or without words to send " + (left === 1 ? "is" : "are") + " left out." }) : null,
         h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }), send)));
       dialog.showModal();

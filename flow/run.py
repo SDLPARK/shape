@@ -681,6 +681,9 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
             AF.concept_again(mdir / model)
     reference(p)
     if (p / "system").exists():
+        import motion as MOTION
+        if MOTION.forget(p):
+            log("The motion script of the design as it was is deleted: the system is built anew from the accepted concept.")
         RI.move_aside(p / "system", p / "_old" / f"system_{AF.stamp()}")
     at = RI.now()
     RI.write_json(md / "logs" / SET_ASIDE, {"time": at, "modules": aside})
@@ -1737,9 +1740,9 @@ def status(p: Path) -> dict:
     except (OSError, ValueError):
         sc = {}
     draft, made = bool(sc.get("draft")), sc.get("from")
-    of_now = system_from(c, rows) if made else {}
+    of_now = system_from(c, rows, p) if made else {}
     system = {"status": "done" if scene.exists() and not draft else "idle", "scene": rel(p, scene),
-              "stale_why": [k for k in ("concept", "cad", "sim", "tools") if made and made.get(k) != of_now.get(k)],
+              "stale_why": [k for k in ("concept", "cad", "sim", "tools", "motion") if made and made.get(k) != of_now.get(k)],
               "workflow": None if draft else rel(p, p / "system" / "workflow.json"),
               "video": rel(p, p / "system" / "isaac" / "workflow.mp4"), "assets": None if draft else rel(p, p / "system" / "assets.zip"),
               "verification": None if draft else rel(p, p / "system" / "verification.json"),
@@ -1861,7 +1864,8 @@ def show(doc: dict) -> None:
         print(f"  to do [{t['stage']}{' ' + t['module'] if t['module'] else ''}]: {t['text']}")
 
 
-STALE = {"concept": "the concept", "cad": "a CAD", "sim": "a model", "tools": "the tools that make and judge the system"}
+STALE = {"concept": "the concept", "cad": "a CAD", "sim": "a model", "tools": "the tools that make and judge the system",
+         "motion": "the design's motion script"}
 
 
 def stale_words(system: dict) -> str:
@@ -1888,11 +1892,13 @@ def given(folder: Path) -> str | None:
     return ver(folder / "workflow.md", *attached(folder))
 
 
-def system_from(c: dict, rows: list[dict]) -> dict:
+def system_from(c: dict, rows: list[dict], p: Path | None = None) -> dict:
+    import motion as MOTION
     import system as SY
+    script = MOTION.version(p) if p else None
     return {"concept": c.get("version"),
             **{k: word(*[f"{r['id']}:{r[k]['version']}" for r in rows if (r.get(k) or {}).get("version")]) for k in ("cad", "sim")},
-            "tools": SY.tools_version(robots=ROBOTS)}
+            "tools": SY.tools_version(robots=ROBOTS), **({"motion": script} if script else {})}
 
 
 def isaac_state(p: Path, version: str | None) -> dict:
@@ -2051,6 +2057,22 @@ def diagnosis_run(p: Path, model: str, again: bool = False) -> dict | None:
     except Exception as e:  # noqa: BLE001
         print(f"Note: the run was not diagnosed ({type(e).__name__}: {e}).")
         return None
+
+
+def motion(p: Path, a) -> int:
+    import motion as MOTION
+    import system as SY
+    if not a.reply:
+        raise SystemExit("motion takes the change as words: motion --reply \"...\"")
+    was = MOTION.version(p)
+    why = MOTION.fix(p, a.reply, facts(p)["model"], print)
+    if why:
+        decide(p, "motion", None, "reply", a, {"motion": was}, result="failed")
+        print(f"The motion script was not written again: {why}.")
+        return 1
+    rc = SY.run(p, a)
+    decide(p, "motion", None, "reply", a, {"motion": MOTION.version(p)}, {"motion": was}, result="applied" if MOTION.version(p) != was else "no_change")
+    return rc
 
 
 def diagnose(p: Path, a) -> int:
@@ -2275,7 +2297,7 @@ def main() -> int:
         pass
     ap = argparse.ArgumentParser(description="cadtwin flow: workflow -> description -> CAD -> simulation asset, one step per call")
     ap.add_argument("first", help="'new', or the project folder")
-    ap.add_argument("second", help="with new: the project folder; else: status | concept | cad | sim | system | isaac | input | pause | resume")
+    ap.add_argument("second", help="with new: the project folder; else: status | concept | cad | sim | system | motion | isaac | input | pause | resume")
     ap.add_argument("module", nargs="?", help="cad, sim: one module (M01); without it every module. input: the module the photos or the description are of")
     ap.add_argument("--model", choices=sorted(RI.MODELS), help=f"new: the model of this project (default {MODEL})")
     ap.add_argument("--workflow", help="new: the written request; copied to input\\workflow.md")
@@ -2332,8 +2354,8 @@ def main() -> int:
         a.project = Path(a.second)
         return new(a)
     p, cmd = Path(a.first).resolve(), a.second
-    if cmd not in ("status", "concept", "cad", "sim", "system", "isaac", "diagnose", "input", "pause", "resume"):
-        raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, isaac, diagnose, input, pause or resume.")
+    if cmd not in ("status", "concept", "cad", "sim", "system", "motion", "isaac", "diagnose", "input", "pause", "resume"):
+        raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, motion, isaac, diagnose, input, pause or resume.")
     f = facts(p)
     rc, message = 0, ""
     try:
@@ -2343,9 +2365,9 @@ def main() -> int:
             f["running"] = {"stage": cmd, "module": a.module, "since": RI.now(), "pid": os.getpid(),
                             "log": "concept/logs/run.log" if cmd == "concept" else None}
             save(p, f)
-        if cmd in ("cad", "sim", "system", "isaac") and modules(p) and f.get("entry", "workflow") == "workflow" and concept_state(p) != "done":
+        if cmd in ("cad", "sim", "system", "motion", "isaac") and modules(p) and f.get("entry", "workflow") == "workflow" and concept_state(p) != "done":
             raise SystemExit("Stage 1 is open again after a change request: accept it first (concept --proceed).")
-        if cmd in ("system", "isaac") and plans(f) and concept_state(p) != "done":
+        if cmd in ("system", "motion", "isaac") and plans(f) and concept_state(p) != "done":
             raise SystemExit("The plan of the existing device (stage 1) is not accepted yet: the system reads it. Run concept, then concept --proceed.")
         if cmd == "system" and plans(f) and (left := plan_left(p, f["model"]))["refused"]:
             raise SystemExit("The motion steps of the plan are not in the model of " + ", ".join(x["module"] for x in left["refused"])
@@ -2367,6 +2389,8 @@ def main() -> int:
             rc = SY.run(p, a)
         elif cmd == "isaac":
             rc = isaac(p, a)
+        elif cmd == "motion":
+            rc = motion(p, a)
         elif cmd == "diagnose":
             rc = diagnose(p, a)
         if rc == 0 and cmd == "concept" and a.retry and not a.child and plan_again(p, a):

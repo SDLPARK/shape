@@ -13,6 +13,7 @@ from pathlib import Path
 import aflow as AF
 import arm as ARM
 import change_requests as REQ
+import motion as MOTION
 import run_interview as RI
 
 MOVE_S, CARRY_S, FACES, GRID, SLABS, MEET_M = 2.0, 3.0, 8000, 0.003, 8, 0.005
@@ -246,7 +247,20 @@ def frames(mod: dict, values: dict) -> dict:
                 T[name] = at(up, depth + 1)
         return T[name]
 
-    return {name: mod["pose"] @ at(name) for name in mod["bodies"]}
+    base = floor_of(mod, q) @ mod["pose"] if mod.get("floor") else mod["pose"]
+    return {name: base @ at(name) for name in mod["bodies"]}
+
+
+def floor_of(mod: dict, values: dict):
+    import numpy as np
+    F = np.eye(4)
+    if not mod.get("floor"):
+        return F
+    cx, cy = mod["floor"]["centre"]
+    a = float(values.get("floor_yaw") or 0.0)
+    F[:2, :2] = [[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]
+    F[:2, 3] = np.array([cx, cy]) - F[:2, :2] @ np.array([cx, cy]) + [float(values.get("floor_x") or 0.0), float(values.get("floor_y") or 0.0)]
+    return F
 
 
 def things(d: dict, C) -> tuple:
@@ -377,7 +391,8 @@ def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | N
         if lead and mine and mine != lead and mine not in named and (joints[mine].get("type") or "fixed") != "fixed" and not joints[mine].get("mimic"):
             along.setdefault(lead, []).append(mine)
     out = [{"joint": s["joint"], "to": s["to"], "speed": s.get("speed"), "wait_s": s.get("wait_s") or 0.0, **({"wave": s["wave"]} if s.get("wave") else {}),
-            **({"along": along[s["joint"]]} if along.get(s["joint"]) else {}), **({"passive": True} if s.get("passive") else {})}
+            **({"along": along[s["joint"]]} if along.get(s["joint"]) else {}), **({"passive": True} if s.get("passive") else {}),
+            **({"generated": True} if s.get("generated") else {})}
            for s in plays if s.get("operation") == op and s.get("joint") in joints]
     told = {}
     for s in ex.get("steps") or []:
@@ -396,6 +411,91 @@ def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | N
         elif m.get("type") in ("prismatic", "revolute", "continuous"):
             before += 1
     return out
+
+
+def floor_ok(p: Path, row: dict) -> bool | str:
+    if row.get("asset"):
+        return f"{row['id']} is built around a robot arm, which does not move across the space"
+    if not row.get("package"):
+        return f"{row['id']} has no package yet"
+    try:
+        fixed = [a for a in RI.read_json(p / row["package"] / "scene.json").get("articulations") or [] if a.get("fixed_base", True)]
+    except (OSError, ValueError):
+        fixed = []
+    return True if len(fixed) == 1 else f"{row['id']} has {len(fixed)} articulations fixed to the floor, not one"
+
+
+def floor_joints(space: dict, place: dict) -> dict:
+    pts = [x for x in (space or {}).get("outline_m") or [] if isinstance(x, list) and len(x) == 2]
+    lo, hi = ([min(x[k] for x in pts) for k in (0, 1)], [max(x[k] for x in pts) for k in (0, 1)]) if pts else ([-10.0] * 2, [10.0] * 2)
+    c = [float(place.get("x") or 0.0), float(place.get("y") or 0.0)]
+    return {**{name: {"name": name, "type": "prismatic", "home": 0.0, "floor": True,
+                      "limits": {"lower": round(lo[k] - c[k], 6), "upper": round(hi[k] - c[k], 6), "velocity": MOTION.FLOOR_SPEED[name]}}
+               for k, name in enumerate(MOTION.FLOOR[:2])},
+            "floor_yaw": {"name": "floor_yaw", "type": "revolute", "home": 0.0, "floor": True,
+                          "limits": {"lower": round(-2 * math.pi, 6), "upper": round(2 * math.pi, 6), "velocity": MOTION.FLOOR_SPEED["floor_yaw"]}}}
+
+
+def design_motion(p: Path, d: dict, model: str, W: dict, rows: list, mods: dict, joints: dict, plays: dict, traces: dict, arms: dict,
+                  spots: dict, on: dict, items: list, kinds: dict, seat_at, q: dict) -> dict | None:
+    import numpy as np
+    geo, by = {g["n"] for g in W["geo"]}, {r["id"]: r for r in rows}
+    need = {}
+    for r in W["rows"]:
+        kind = r["kind"]
+        who = r["by"] if kind != "act" else r["module"]
+        if r["status"] != "pass" or (kind != "act" and who == "operator") or (kind != "act" and who in arms and r["n"] in geo) or who not in mods:
+            continue
+        if (r["motions"] or kind != "act") and not sequence(r["operation"], plays.get(who) or [], joints.get(who) or {}, traces.get(who) or {}, r.get("seconds")):
+            need.setdefault((who, r["operation"]), {"rows": [], "motions": list(r["motions"] or [])})["rows"].append(r["n"])
+    js = {mid: joints.get(mid) or {} for mid in mods}
+    need = [{"module": m, "operation": o, **x, "joints": list(dict.fromkeys(
+        j for name in x["motions"] if (j := joint_of(js[m], name)) and (js[m][j].get("type") or "fixed") != "fixed"))}
+        for (m, o), x in need.items()]
+    if not need and not MOTION.version(p):
+        return None
+    ok = {mid: floor_ok(p, by[mid]) if mid in by else f"{mid} is not in the scene" for mid in mods}
+    extra = {mid: floor_joints(d.get("space") or {}, by[mid]["place"]) for mid, v in ok.items() if v is True}
+
+    def rnd(x):
+        return np.round(np.asarray(x, float), 6).tolist()
+
+    def mod_doc(mid):
+        F, P = frames(mods[mid], q.get(mid) or {}), mods[mid]["pose"]
+        boxes = {name: (lambda X: [rnd(X.min(0)), rnd(X.max(0))])(mods[mid]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]) for name, M in F.items()}
+        js = []
+        for j in mods[mid]["joints"].values():
+            lim = (joints.get(mid, {}).get(j["name"]) or {}).get("limits") or {}
+            js.append({"name": j["name"], "type": j["type"], "parent": j.get("parent"), "child": j.get("child"),
+                       "axis": rnd(P[:3, :3] @ np.asarray(j.get("axis") or [0, 0, 1], float)),
+                       "origin": rnd((P @ np.array([*(j.get("origin") or [0, 0, 0]), 1.0]))[:3]),
+                       "lower": lim.get("lower"), "upper": lim.get("upper"), "velocity": speed_limit(lim), "home": mods[mid]["home"].get(j["name"], 0.0)})
+        lo = [min(b[0][k] for b in boxes.values()) for k in range(3)] if boxes else None
+        hi = [max(b[1][k] for b in boxes.values()) for k in range(3)] if boxes else None
+        return {"id": mid, "name": (by.get(mid) or {}).get("name"), "place": (by.get(mid) or {}).get("place"), "pose": rnd(P),
+                "box_m": [lo, hi] if boxes else None, "bodies": [{"name": k, "box_m": v} for k, v in boxes.items()], "joints": js,
+                "steps": [{k: s.get(k) for k in ("operation", "joint", "to")} for s in plays.get(mid) or []], "floor_ok": ok[mid],
+                "floor_joints": {k: v["limits"] for k, v in extra[mid].items()} if mid in extra else None}
+
+    data = {"space": d.get("space") or {}, "modules": [mod_doc(mid) for mid in mods],
+            "seats": [{"key": key, "module": s["module"], "body": (on.get(key) or {}).get("body"), "on": s["on"], "at_m": rnd(seat_at(key)[:3, 3])}
+                      for key, s in spots.items()],
+            "items": [{"id": i["id"], "kind": i["id"].split(".")[0], "shape": (kinds.get(i["id"].split(".")[0]) or {}).get("shape"),
+                       "size_m": [v / 1000 for v in (kinds.get(i["id"].split(".")[0]) or {}).get("size_mm") or []], "seat": i["seat"]} for i in items],
+            "rows": [{k: r.get(k) for k in ("n", "operation", "kind", "text", "by", "module", "item", "from", "to", "motions", "seconds")} for r in W["rows"]]}
+    gen = MOTION.prepare(p, data, need, {mid: {**joints.get(mid, {}), **extra.get(mid, {})} for mid in mods}, ok, model, print)
+    if not gen:
+        return None
+    for mid in gen["floor"]:
+        place = by[mid]["place"]
+        mods[mid]["floor"] = {"centre": [float(place.get("x") or 0.0), float(place.get("y") or 0.0)]}
+        joints.setdefault(mid, {}).update(extra[mid])
+        for name in extra[mid]:
+            mods[mid]["home"][name] = q.setdefault(mid, {})[name] = 0.0
+        by[mid]["floor"] = {**mods[mid]["floor"], "joints": {k: v["limits"] for k, v in extra[mid].items()}}
+    for s in gen["steps"]:
+        plays.setdefault(s["module"], []).append({**s, "generated": True})
+    return gen
 
 
 def gives_way(mod: dict, known: dict, plays: list, body: str) -> dict | None:
@@ -579,7 +679,7 @@ def videos(p: Path, rows: list) -> None:
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNNER = SIM / "simulator" / "isaac_motion.py"
-TOOLS = ("flow/system.py", "flow/arm.py", "flow/reach.py", "1_concept/concept.py", "2_cad/integrate.py", "3_sim/simulator/isaac_motion.py",
+TOOLS = ("flow/system.py", "flow/motion.py", "flow/arm.py", "flow/reach.py", "1_concept/concept.py", "2_cad/integrate.py", "3_sim/simulator/isaac_motion.py",
          "3_sim/eval/cadtwin_eval/isaac_job.py", "3_sim/eval/cadtwin_eval/isaac_package.py")
 
 
@@ -1234,7 +1334,7 @@ def write_links(p: Path, d: dict, doc: dict) -> str:
     return "links.json"
 
 
-BACK = {"concept": "stage 1 (concept)", "cad": "stage 2 (CAD)", "sim": "stage 3 (simulation model)"}
+BACK = {"concept": "stage 1 (concept)", "cad": "stage 2 (CAD)", "sim": "stage 3 (simulation model)", "motion": "the design's motion script"}
 SURE = ("concept_check", "margin", "cad_check_error", "seat_room", "joint_not_found", "row_no_step", "row_no_model", "row_concept")
 TOOL = ("cad_check_error", "joint_not_found", "entry", "run", "unmapped", "blowup", "contact_report", "carrier_filter")
 
@@ -1274,10 +1374,10 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
     def add(found_at, kind, severity, reason, back, why, ask, check=None, module=None, body=None, item=None, operation=None, row=None, seat=None,
             joint=None, requirement=None, also=(), no_fix=None, cause=None, operations=None, related=(), sure=None, tool=None, follows=(), at_s=None):
         want = [requirement] if isinstance(requirement, str) else [i for i in requirement or [] if i]
-        if back and back[0] != "concept" and back[1] not in dm:
+        if back and back[0] not in ("concept", "motion") and back[1] not in dm:
             no_fix = no_fix or f"The finding names {back[1]!r}, which is no module of the design: no change can be sent for it."
             back, ask, tool, sure = None, None, None, False
-        also = [x for x in also if x[0] == "concept" or x[1] in dm]
+        also = [x for x in also if x[0] in ("concept", "motion") or x[1] in dm]
         key = digest([found_at, kind, module, None if body or joint else operation, body, str(item).split(".")[0] if item else None, seat, joint, cause,
                       want[0] if want else None])
         q = out.setdefault(key, {"key": key, "severity": severity, "found_at": found_at, "kind": kind, "reason": reason, "checks": [], "rows": [], "_": {
@@ -1482,7 +1582,9 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                          cause, "Correct the targets of the steps or the range of the motion so that the item is taken at the one seat and set down "
                                 "at the other."),
                     check=c["id"], module=who, item=sel.get("item"), operation=op, row=n, cause=cause,
-                    also=[("sim", who, set_.format(m=who), "when only a number of the model is wrong")] if cause in ("target", "apart") else [])
+                    also=[("sim", who, set_.format(m=who), "when only a number of the model is wrong")] if cause in ("target", "apart") else
+                    [("motion", None, "`motion --reply \"...\"`", "when the module has the joints for it and the design's motion script left it out")]
+                    if cause == "no_step" and MOTION.version(p) else [])
         elif kind == "grip_on_rider":
             what, rider = str(sel.get("item")).split(".")[0], c.get("rider")
             add("system", kind, "fail", why, ("concept", None),
@@ -1490,6 +1592,15 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                 f"State how the gripper holds {what} while {rider} stands on it. When {rider} is fastened to {what} there (a screwed cap, a clamped "
                 f"lid), say so with `locked` on seat {c.get('seat')}: the two are then taken as one. When it only lies on it, hold {what} below it "
                 "(`grip_below_top_mm`) or from another side.", check=c["id"], item=sel.get("item"), seat=c.get("seat"), row=n, cause=rider, sure=True)
+        elif kind in ("operation", "clearance") and row.get("generated"):
+            who = sel.get("module") or row.get("module")
+            add("system", "collides" if kind == "operation" else "clearance", "fail", why, ("motion", None),
+                f"the moves of this row come from the design's motion script (system/motion/{MOTION.SCRIPT}): the module's own sequence has none",
+                "Correct the steps the script gives this operation (their targets, their order, a move across the floor) so that no body reaches "
+                "into the item or another module; keep the steps of the other operations as they are.",
+                check=c["id"], module=who, body=sel.get("body"), item=sel.get("item"), operation=op, row=n,
+                also=[("cad", who, f"`cad {who} --reply \"...\"`", "when the shape of the part or the place of a seat is what is wrong"),
+                      ("concept", None, "`concept --reply \"...\"`", "when the seats stand too close or the clearance asked for is not the right one")])
         elif kind in ("operation", "clearance"):
             who = sel.get("module") or row.get("module")
             add("system", "collides" if kind == "operation" else "clearance", "fail", why, ("cad", who),
@@ -1803,6 +1914,44 @@ def fixed_view(p: Path) -> dict | None:
         return None
 
 
+def floor_urdf(src: Path, dst: Path, pose: list, floor: dict) -> list:
+    import xml.etree.ElementTree as ET
+
+    import numpy as np
+    tree = ET.parse(src)
+    robot = tree.getroot()
+    kids = {j.find("child").get("link") for j in robot.findall("joint")}
+    root = next(x.get("name") for x in robot.findall("link") if x.get("name") not in kids)
+    P = np.asarray(pose, float)
+    R, c = P[:3, :3], (np.linalg.inv(P) @ np.array([*floor["centre"], P[2, 3], 1.0]))[:3]
+    links = ["floor_base", "floor_x_link", "floor_y_link", "floor_yaw_link"]
+    chain = [("floor_x", "prismatic", 0, np.zeros(3), R.T @ [1, 0, 0]), ("floor_y", "prismatic", 1, np.zeros(3), R.T @ [0, 1, 0]),
+             ("floor_yaw", "revolute", 2, c, R.T @ [0, 0, 1]), ("floor_fixed", "fixed", 3, -c, None)]
+    new = []
+    for name in links:
+        L = ET.Element("link", name=name)
+        m = ET.SubElement(L, "inertial")
+        ET.SubElement(m, "origin", xyz="0 0 0", rpy="0 0 0")
+        ET.SubElement(m, "mass", value="0.1")
+        ET.SubElement(m, "inertia", ixx="1e-4", ixy="0", ixz="0", iyy="1e-4", iyz="0", izz="1e-4")
+        new.append(L)
+    for name, kind, k, xyz, axis in chain:
+        J = ET.Element("joint", name=name, type=kind)
+        ET.SubElement(J, "parent", link=links[k])
+        ET.SubElement(J, "child", link=links[k + 1] if k + 1 < len(links) else root)
+        ET.SubElement(J, "origin", xyz=" ".join(f"{v:.9g}" for v in xyz), rpy="0 0 0")
+        if axis is not None:
+            lim = floor["joints"][name]
+            ET.SubElement(J, "axis", xyz=" ".join(f"{v:.9g}" for v in axis))
+            ET.SubElement(J, "limit", lower=f"{lim['lower']:.9g}", upper=f"{lim['upper']:.9g}", effort="0", velocity=f"{lim['velocity']:.9g}")
+        new.append(J)
+    for k, x in enumerate(new):
+        robot.insert(k, x)
+    tree.write(dst, encoding="utf-8", xml_declaration=True)
+    return [{"name": name, "type": kind, "home": 0.0, "target": 0.0, "target_basis": "home", "velocity": floor["joints"][name]["velocity"]}
+            for name, kind, *_ in chain[:3]]
+
+
 def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict | None = None, of: dict | None = None) -> str:
     home, mine, more = p / "system" / "isaac", [r for r in rows if r["package"]], more or {}
     videos(p, rows)
@@ -1831,6 +1980,12 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
             at = item.get("pose_m") or I4
             urdfs.append({**item, "name": name, "pose_m": [[sum(r["pose"][i][k] * at[k][j] for k in range(4)) for j in range(4)] for i in range(4)]})
             owner.update({(r["id"], h["name"]): name for h in item["drive_hold_targets"]})
+            if r.get("floor") and item.get("fixed_base", True):
+                u, src = urdfs[-1], home / "job" / item["urdf"]
+                dst = src.with_name(f"{src.stem}_floor.urdf")
+                u["drive_hold_targets"] = item["drive_hold_targets"] + floor_urdf(src, dst, u["pose_m"], r["floor"])
+                u["urdf"] = dst.relative_to(home / "job").as_posix()
+                owner.update({(r["id"], j): name for j in MOTION.FLOOR})
             bodies.update({(r["id"], b): name for b in (arts.get(item["name"]) or {}).get("bodies") or []})
     arm = carried.get("arm")
     if arm and (arm["files"] / "Isaac").is_dir():
@@ -1959,7 +2114,7 @@ def run(p: Path, a=None) -> int:
     moving_checks(p, doc, checks)
     together_checks(p, d, doc, rows, ups, checks)
     draft = any(m.get("needs_cad") and not (m.get("sim") or {}).get("package") for m in doc["modules"])
-    made = FLOW.system_from((doc.get("stages") or {}).get("concept") or {}, doc["modules"])
+    made = FLOW.system_from((doc.get("stages") or {}).get("concept") or {}, doc["modules"], p)
     version = FLOW.word(*[f"{k}:{v}" for k, v in made.items()])
     for r in rows:
         file = FLOW.ROBOTS / r["asset"]["robot"] / "robot.json" if r["asset"] and not arms else None
@@ -2040,6 +2195,8 @@ def run(p: Path, a=None) -> int:
         if c and c.get("body") and c["module"] == s["module"]:
             mid = s["module"]
             return frames(mods[mid], state.get(mid) or {})[c["body"]] @ np.linalg.inv(rest[mid][c["body"]]) @ P
+        if (mods.get(s["module"]) or {}).get("floor"):
+            return floor_of(mods[s["module"]], state.get(s["module"]) or {}) @ P
         return P
 
     def item_pose(inst, state=None):
@@ -2122,7 +2279,7 @@ def run(p: Path, a=None) -> int:
     def bumps(mid, state, skip: dict):
         F, close, pressed = frames(mods[mid], state.get(mid) or {}), {}, {}
         for inst, key in at.items():
-            if home_module(key) != mid:
+            if home_module(key) != mid and not mods[mid].get("floor"):
                 continue
             T, s = item_pose(inst, state), size(inst)
             c, r = T[:3, 3] + T[:3, 2] * s[-1] / 2, float(np.linalg.norm(s)) / 2 + 0.010
@@ -2145,6 +2302,34 @@ def run(p: Path, a=None) -> int:
                     close[(inst, name)] = gap
         return None, close, pressed
 
+    def body_box(mid, name, M):
+        b = mods[mid]["bodies"][name]
+        if "lo" not in b:
+            b["lo"], b["hi"] = b["points"].min(0), b["points"].max(0)
+        C = np.array([[x, y, z] for x in (b["lo"][0], b["hi"][0]) for y in (b["lo"][1], b["hi"][1]) for z in (b["lo"][2], b["hi"][2])]) @ M[:3, :3].T + M[:3, 3]
+        return C.min(0), C.max(0)
+
+    def crash(mid, state, skip=(), every=False):
+        F, met = frames(mods[mid], state.get(mid) or {}), set()
+        mine = {name: (body_box(mid, name, M), M) for name, M in F.items()}
+        for other in mods:
+            if other == mid:
+                continue
+            for oname, G in frames(mods[other], state.get(other) or {}).items():
+                glo, ghi = body_box(other, oname, G)
+                for name, ((lo, hi), M) in mine.items():
+                    if (name, other, oname) in skip or (lo > ghi + GRID).any() or (glo > hi + GRID).any():
+                        continue
+                    P = mods[mid]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]
+                    Gi = np.linalg.inv(G)
+                    d, _ = trees(other)[oname].query(P @ Gi[:3, :3].T + Gi[:3, 3], distance_upper_bound=GRID)
+                    k = np.flatnonzero(np.isfinite(d))
+                    if k.size and every:
+                        met.add((name, other, oname))
+                    elif k.size:
+                        return name, other, oname, P[k[0]]
+        return met if every else None
+
     def add_check(kind, status, reason, row, scope, checked, module=None, body=None, item=None, where=None, when=None, works_on=None):
         cid = f"S{len(checks) + 1:02d}"
         checks.append({"id": cid, "check": kind, "status": "unknown" if status == "pass" and not checked else status,
@@ -2158,6 +2343,12 @@ def run(p: Path, a=None) -> int:
         mid, _, body = str(name).partition(" ")
         return (mid, body) if mid in mods and body in mods[mid]["bodies"] else (None, None)
 
+    gen = design_motion(p, d, doc["model"], W, rows, mods, joints, plays, traces, arms, spots, on, items, kinds, seat_pose, q)
+    if gen:
+        made = FLOW.system_from((doc.get("stages") or {}).get("concept") or {}, doc["modules"], p)
+        version = FLOW.word(*[f"{k}:{v}" for k, v in made.items()])
+        scene_doc.update({"version": version, "from": made, "motion": {"script": gen["of"]["script"], "floor": gen["floor"],
+                                                                          "steps": len(gen["steps"]), "uncovered": gen["uncovered"], "error": gen.get("error")}})
     arm_id = next(iter(arms), None)
     for r in W["rows"]:
         op, kind, inst, src, dst, k = r["operation"], r["kind"], r["item"], r["from"], r["to"], r["sample"]
@@ -2397,6 +2588,10 @@ def run(p: Path, a=None) -> int:
                     return front + out, "; ".join(said)
 
                 state, tt, gone, notes, row["moves"], shots, ends = play(seq)
+                if any(m.get("generated") for m in seq):
+                    row["generated"] = gen["of"]["script"]
+                    notes.append(f"the moves are the design's own motion script's (system/motion/{MOTION.SCRIPT}, {gen['of']['script']}): "
+                                 f"the motion sequence of {who} has no step for {op}")
                 near, take, give, by, beside, F = None, None, None, None, None, None
                 if kind != "act":
                     A = [item_pose(inst, s[1]) for s in shots]
@@ -2417,7 +2612,8 @@ def run(p: Path, a=None) -> int:
                         elif said:
                             notes.append(said)
                 row["seconds"] = round(max(tt, lead + (stated or 0.0), 0.5 if seq else 0.0 if lead or stated is not None else MOVE_S), 2)
-                hit, close, nearby, presses = None, None, {}, {}
+                hit, close, nearby, presses, crashed = None, None, {}, {}, None
+                touching = crash(who, shots[0][1], every=True) if mods[who].get("floor") else set()
                 for n, (when, shot) in enumerate(shots):
                     if by and n == take:
                         held[inst] = (who, by, np.linalg.inv(F[n][by]) @ A[n])
@@ -2445,6 +2641,9 @@ def run(p: Path, a=None) -> int:
                             else:
                                 let_go(inst, t + when, P)
                             mark(inst, t + when, c, P, shot)
+                    if crashed is None and n and mods[who].get("floor"):
+                        ran_into = crash(who, shot, touching)
+                        crashed = (when, *ran_into) if ran_into else None
                     if hit is None:
                         met, found, pressed = bumps(who, shot, skip)
                         hit = (when, *met, item_pose(met[0], shot)[:3, 3]) if met and n else None
@@ -2470,6 +2669,11 @@ def run(p: Path, a=None) -> int:
                          + (f": {beside[0]} goes that way but stays {beside[3] * 1000:.0f} mm from the item" if beside else "")
                          + ("; " + "; ".join(notes) if notes else "") + "; the item is set over", "target" if notes else "apart")
                     jump()
+                elif crashed:
+                    when, mine, other, body, at_ = crashed
+                    row.update(state="collides", meets=f"{other} {body}", why=f"{mine} of {who} runs into {body} of {other} {when:.1f} s into the operation")
+                    row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names}); {who} moves across the space",
+                                             row, "poses", len(shots) - 1, module=other, body=body, where=at_, when=t + when)
                 elif hit:
                     row.update(state="collides", meets=f"{who} {hit[2]}", why=f"{hit[1]} would be met by {hit[2]} of {who} {hit[0]:.1f} s into the operation")
                     row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names})", row, "poses", len(shots) - 1,

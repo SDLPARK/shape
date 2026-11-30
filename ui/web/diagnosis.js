@@ -2,7 +2,7 @@
   "use strict";
   const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S;
   const FACTS = "Facts the person gave:";
-  const STAGE = { requirements: "the requirements (stage 1)", concept: "the concept (stage 1)", plan: "the plan of the device (stage 1)", cad: "the CAD (stage 2)", sim: "the simulation model (stage 3)" };
+  const STAGE = { requirements: "the requirements (stage 1)", concept: "the concept (stage 1)", plan: "the plan of the device (stage 1)", cad: "the CAD (stage 2)", sim: "the simulation model (stage 3)", motion: "the design's motion script" };
   const TOOL = { runner: "the runner of the simulator", physics: "the physics of the simulator", planner: "the planner of the arm", other: "a tool of the flow" };
   const GOES = { concept: "the concept", cad: "the CAD", sim: "the model" };
   let doc = null, at = "", answers = {}, typed = {}, words_ = {}, gone = {}, sent = {}, shown = null;

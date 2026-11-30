@@ -206,6 +206,10 @@
       const mod = { id: id, owner: (where && where.owner) || id, data: data, label: label || id, pose: new THREE.Matrix4(), bodies: {}, values: {},
         local: new THREE.Box3(), box: new THREE.Box3(), marks: new THREE.Group() };
       data.joints.forEach((j) => { mod.values[j.name] = 0; });
+      if (where && where.floor) {
+        mod.floor = where.floor;
+        ["floor_x", "floor_y", "floor_yaw"].forEach((k) => { mod.values[k] = 0; });
+      }
       data.bodies.forEach((b, n) => {
         const g = b.visual ? geometry(b.visual) : b.geometry;
         if (!g) return;
@@ -271,7 +275,13 @@
     }
     bodyMatrix(id, name) {
       const mod = this.modules[id];
-      return mod ? new THREE.Matrix4().multiplyMatrices(mod.pose, this.poses(mod)[name] || new THREE.Matrix4()) : null;
+      return mod ? new THREE.Matrix4().multiplyMatrices(this.placed(mod), this.poses(mod)[name] || new THREE.Matrix4()) : null;
+    }
+    placed(mod) {
+      if (!mod.floor) return mod.pose;
+      const v = mod.values, c = mod.floor.centre;
+      return new THREE.Matrix4().makeTranslation(c[0] + (v.floor_x || 0), c[1] + (v.floor_y || 0), 0)
+        .multiply(new THREE.Matrix4().makeRotationZ(v.floor_yaw || 0)).multiply(new THREE.Matrix4().makeTranslation(-c[0], -c[1], 0)).multiply(mod.pose);
     }
     addReach(pose, radius) {
       const pts = [];
@@ -618,10 +628,10 @@
 
     _render() {
       Object.values(this.modules).forEach((mod) => {
-        const poses = this.poses(mod);
+        const poses = this.poses(mod), at = this.placed(mod);
         Object.keys(mod.bodies).forEach((name) => {
           const g = mod.bodies[name].group;
-          g.matrix.multiplyMatrices(mod.pose, poses[name] || new THREE.Matrix4());
+          g.matrix.multiplyMatrices(at, poses[name] || new THREE.Matrix4());
           g.matrixWorldNeedsUpdate = true;
         });
       });

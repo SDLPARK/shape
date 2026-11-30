@@ -1239,7 +1239,7 @@
           if (mod.review_data) {
             const data = await U.loadReview(A.fileUrl(mod.review_data)).catch(() => null);
             if (!stage3d.renderer) return;
-            if (data) stage3d.addModule(mod.id, data, { pose: mod.pose }, label);
+            if (data) stage3d.addModule(mod.id, data, { pose: mod.pose, floor: mod.floor }, label);
             else lost.push(mod.id);
           } else if (mod.size_m && mod.place && !robot.review_data) stage3d.addPlaceholder(mod.id, mod.size_m, mod.place, label);
           if (robot.review_data && robot.pose) {

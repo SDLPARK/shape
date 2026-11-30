@@ -43,6 +43,7 @@ python flow/run.py <project> sim M01 --reply "..."   stage 3, a finished model: 
 python flow/run.py <project> concept --confirm | cad M01 --confirm | sim M01 --confirm   a finished stage as it is now: the person looked at it again and accepts it; no step runs
 python flow/run.py <project> system             the scene, the workflow replay, the assets bundle and the Isaac job
 python flow/run.py <project> system --scenario X01=3 | X01=never   the same batch with another outcome of its repeats, beside the result
+python flow/run.py <project> motion --reply "..."   the design's own motion script is written again with the person's change, then the system
 python flow/run.py <project> isaac --yes|--no   the person's choice: test the finished assets in Isaac Sim, or not
 python flow/run.py <project> diagnose           the diagnosis of the Isaac Sim run, made again (it follows a run that left failures by itself)
 python flow/run.py <project> diagnose --reply '{"D01.Q1": "..."}' | --dismiss D03 [--note "..."]   the person answers its questions, or sets an entry aside
@@ -337,6 +338,8 @@ The decision is recorded as `select` with the candidates asked for.
     isaac/state.json, report.json, workflow.mp4   the person's choice, and what the run showed
     isaac/compare.json, compare/<operation>.jpg   the simulation against the real video or description, operation by operation
     _isaac_old/<version>/      an earlier run, set aside when the next one started (with ran_on/: its scene, workflow, verification)
+    motion/                    the design's own motion script (motion.py) with its input, output and sessions; deleted when the
+                               concept is accepted again
 ```
 
 Ids connect the stages and are never renumbered: a requirement `R01`, a module `M01`, a requirement of one module
@@ -485,7 +488,30 @@ other tools are stale like those of another CAD. A result also names the runner 
 the hash of `isaac_motion.py` as it ran): one made by another runner than the one here, or by one that does not say,
 is not read in as a result of these assets until its recordings are judged again or the job is run again.
 `stages.system.stale_why` of project.json names what changed since the scene was made (`concept`, `cad`, `sim`,
-`tools`); `status` prints it, and `isaac` refuses a stale system with the same words instead of reading a result in.
+`tools`, `motion`); `status` prints it, and `isaac` refuses a stale system with the same words instead of reading a result in.
+
+### The design's own motion script
+
+A row of the batch that a module with a model carries out, while the module's motion sequence has no step for it, is
+`missing` in the replay. The system stage then lets a new session of the project's model (read only, at most 3 USD, two
+sessions for one input) write `system/motion/motion.py`: a Python script (standard library and numpy only) that reads
+`input.json` (the space, the modules with their joints, the seats, the items, the rows and the operations to give moves,
+`need`, each with its rows) and writes `steps.json` (`shape.motion.v1`: `floor`, `steps` in the form of a package's motion sequence
+`{module, operation, joint, to, speed, wait_s}`, and `left`: the rows no joint can carry out, with the reason). The stage
+runs the script at every build and plays the steps it may use (`checked.json`: an operation of `need`; for one the concept
+names motions for, only a joint that answers to one of them, so that no other joint stands in for a motion whose joint is
+fixed or missing — that operation stays `missing` and goes to the design; a joint of the module,
+within its limits) like a package's, with the same checks and the same Isaac job; such a row says `generated` (the
+version of the script). A module named in `floor` (one fixed articulation, no robot arm on it) moves across the space:
+it gets floor_x and floor_y (metres along the space) and floor_yaw (about the vertical through its place), in the
+replay, the viewer and the Isaac job (a URDF around its package's, `<urdf>_floor.urdf`); while it moves its bodies are
+also held against the other modules and every item, and the arm is not looked at. The script judges nothing and never
+replaces a package's steps. It belongs to its design: it is never part of the repository, the version of the system
+includes it (`from.motion`), and an acceptance of the concept deletes `system/motion`. `SHAPE_MOTION=off` (or the
+review agents off) writes no script; one that lies there still runs. A problem the script causes goes back to it: a row
+with `generated` moves that runs into something is traced to `motion` (the CAD of the module is the other way), the
+diagnosis of a run may name `motion` as the stage of a cause, and the change goes as `motion --reply "..."` (the viewer
+sends it after the changes of the models and the CADs of the same round, which it reads).
 
 Attachments in `input/files/` are copied into the session folders. `--files A B ..` (with `new` or `input`) puts files there, and a
 folder as it is: what the person has about the set-up or the request, such as the control code of an existing device, its

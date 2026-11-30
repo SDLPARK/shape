@@ -1705,7 +1705,11 @@ check("a change request opens an accepted concept again: the same session, the g
       and (cm / "guidelines.md").read_bytes() == (FLOW.STAGE1 / "guidelines.md").read_bytes()
       and doc["stages"]["concept"]["status"] == "waiting" and doc["todo"]["stage"] == "concept"
       and not late["ok"] and "open again" in late["message"], (doc["todo"], late))
+(proj / "system" / "motion").mkdir(parents=True, exist_ok=True)
+(proj / "system" / "motion" / "motion.py").write_text("print(1)", encoding="utf-8")
 rc, last, doc = flow(proj, "concept", "--proceed")
+check("an acceptance of the concept deletes the design's motion script: not in the new system, not in the one moved to _old",
+      not (proj / "system" / "motion").exists() and not any((x / "motion").exists() for x in (proj / "_old").glob("system_*")))
 check("accepted again with the same description: the module keeps its CAD and its package; the system files are made anew",
       AF.state(g4) == "done" and RI.module_facts(m1)["envelope_mm"] == [200.0, 100.0, 300.0, 300.0, 200.0]
       and RI.module_facts(m1)["create_from"] == "text" and doc["stages"]["system"]["status"] == "done"

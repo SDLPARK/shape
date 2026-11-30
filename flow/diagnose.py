@@ -51,9 +51,9 @@ import video as VIDEO  # noqa: E402
 SCHEMA, FILE = "cadtwin.diagnosis.v1", "diagnosis.json"
 CAP_USD, TURNS = 5.0, 150
 AT_MAX, REAL_MAX, PER_ROW, WIDTH = 4, 8, 3, 960
-STAGES = {"requirements": "concept", "concept": "concept", "plan": "concept", "cad": "cad", "sim": "sim"}
+STAGES = {"requirements": "concept", "concept": "concept", "plan": "concept", "cad": "cad", "sim": "sim", "motion": "motion"}
 TOOLS = ("runner", "physics", "planner", "build", "other")
-ROW = ("n", "operation", "text", "module", "by", "item", "from_seat", "to_seat", "start_s", "seconds", "state", "why", "check", "moves")
+ROW = ("n", "operation", "text", "module", "by", "item", "from_seat", "to_seat", "start_s", "seconds", "state", "why", "check", "moves", "generated")
 OPERATION = ("id", "text", "kind", "by", "item", "from", "to", "motions", "seconds", "basis", "evidence")
 CLOSE = " Change only what this needs and keep everything else as it is."
 CANDIDATE = ("The cause named here is a candidate, not a confirmed one: check it against your own records first, and if it lies "
@@ -86,7 +86,9 @@ For each finding decide:
 2. {task}
 3. The cause. Either a stage of the design, the earliest one whose record holds the fault: "requirements", "concept", "plan"
    (the plan of an existing device), "cad" (a part, a fit, a motion, a drive or a step target of a module's CAD and its
-   record) or "sim" (a value or a collision piece of a module's simulation model that its CAD record does not ask for); or
+   record), "sim" (a value or a collision piece of a module's simulation model that its CAD record does not ask for) or
+   "motion" (the design's own motion script, system/motion/motion.py: the steps it gives a row marked `generated`, whose
+   module's own sequence has none, when the module's joints are in order and the steps the script gives them are wrong); or
    the tools ("tool": the runner of the simulator, an artifact of its physics, the planner of the arm, the build that
    makes a model's collision pieces from its CAD, another tool of the flow), when the design is in order and a tool
    mishandles it; or "unknown". A cause is "confirmed" only when files you name show it (the file and what it says);
@@ -111,7 +113,7 @@ Answer with JSON only, in this form:
 {{"entries": [{{"findings": ["<id>"], "title": "<a few words>",
   "what": {{"text": "<what happened, where and when>", "frames": ["<path of a frame or a sheet>"]}},
   "reference": {{"text": "<what the reference shows at this step: the photo, the second of the video, the sentence>", "differs": "<how the model differs>"}} or null,
-  "cause": {{"origin": "design" or "tool" or "unknown", "stage": "requirements" or "concept" or "plan" or "cad" or "sim" or null,
+  "cause": {{"origin": "design" or "tool" or "unknown", "stage": "requirements" or "concept" or "plan" or "cad" or "sim" or "motion" or null,
             "module": "<id of the module>" or null, "tool": "runner" or "physics" or "planner" or "build" or "other" or null,
             "certainty": "confirmed" or "candidate", "why": "<the reasoning, in a few sentences>",
             "evidence": [{{"file": "<path from the project folder>", "says": "<what it says>"}}]}},
@@ -486,6 +488,8 @@ def evidence(p: Path) -> dict:
                       "system/verification.json (`problems`: the trace)", "system/isaac/report.json (ran, skipped, events, released, failed)",
                       "system/isaac/results/motion_report.json (the runner's rows: `drives`, `carries`, `collisions`, `loose` of each entry)",
                       "system/isaac/job/job.json (what the run was asked)",
+                      *(["system/motion/motion.py (the design's own motion script: the steps of the rows marked `generated`)",
+                         "system/motion/checked.json (what of its steps was used)"] if (p / "system" / "motion" / "motion.py").is_file() else []),
                       *(f"{m[k][f]} ({word} of {m['id']})" for m in mods.values() for k, f, word in (("cad", "trace", "the CAD record"), ("sim", "report", "the model"))
                         if (m.get(k) or {}).get(f)), *earlier]}
     text = json.dumps(shared(out), ensure_ascii=False, indent=1)
@@ -522,8 +526,8 @@ def ask(project: Path, model: str, prompt: str, rec: Path) -> tuple[str | None, 
 
 def target(stage: str, module, mods: dict, given: set) -> tuple[tuple | None, str | None]:
     cmd = STAGES[stage]
-    if cmd == "concept":
-        return ("concept", None), None
+    if cmd in ("concept", "motion"):
+        return (cmd, None), None
     if module not in mods:
         return None, "the cause names no module of the design: no change can be sent for it"
     return ("sim" if module in given else cmd, module), None
