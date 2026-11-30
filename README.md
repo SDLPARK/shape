@@ -99,7 +99,7 @@ ui/         the browser interface
 projects/   the SolPrep example; your own projects go here
 ```
 
-The robot makers' files and the STEP files of the reference CAD library are not included (see `robots/ROBOTS.md` and `2_cad/library/LIBRARY.md`); the example carries the xArm 6 meshes under their BSD licence (`projects/example/NOTICE.md`). Liquid and powder behaviour is not simulated. A move that no module's own sequence has (a mobile robot driving between stations) comes from a motion script an agent writes for that design alone ([flow/README.md](flow/README.md#the-designs-own-motion-script)); a robot arm on a moving base is not supported yet.
+The robot makers' files and the STEP files of the reference CAD library are not included (see `robots/ROBOTS.md` and `2_cad/library/LIBRARY.md`); the example carries the xArm 6 meshes under their BSD licence (`projects/example/NOTICE.md`). Liquid and powder behaviour is not simulated. A move that no module's own sequence has (a mobile robot driving between stations) comes from a motion script an agent writes for that design alone ([flow/README.md](flow/README.md#the-designs-own-motion-script)); floor moves of a mobile base are not yet tested in Isaac Sim, and a robot arm on a moving base is not supported yet.
 
 ## Citation
 
