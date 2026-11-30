@@ -297,6 +297,10 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    filter, a tip. An item that stands on another one has a seat there: `seats` of the carrying item, with
    `at_mm`, the centre of its bottom face seen from the centre of the carrier's bottom face (a lid on a plate:
    [0, 0, <height of the plate up to where the lid sits>]). Such a seat moves with its item.
+   `locked` (optional, on such a seat): true when what stands there is fastened to the item until a module takes
+   it off (a screwed cap, a clamped lid): a gripper that holds the item then takes the two as one. State it only
+   when the request, its files or the process say so (a station that unscrews the cap); what only lies on the item
+   is not locked, and a gripper must hold the item below it.
    `grip_below_top_mm` (optional): how far below the item's top a gripper holds it, when 15 mm does not suit (an
    item that is poured from is held near its middle, so that the gripper stays clear of its mouth).
    `seats` (in a module): every place where an item stands or is held in that module: a rack slot, the nest of an

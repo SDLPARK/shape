@@ -1,0 +1,471 @@
+{
+ "schema": "rigid_interview.v1",
+ "part": "dynamics",
+ "round": 0,
+ "contract_path": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\contract.json",
+ "contract_sha256": "19abedf7b39b54bcc427fb93fcc2ff843cc6c4ba944f6d0faa29647bab05e9a5",
+ "note": "For each question write the value in `answer`; `text` is your own words, optional but recommended (kept as evidence). choice: one of `options`; confirm: \"yes\" or \"no\"; number: one number in `unit`; numbers: a list in the order of `fields` (effort_velocity: null for a value you do not know); text: free text (`text` alone is enough); steps: a list of {joint, to, start_s or after, wait_s, speed}. \"unknown\" leaves the value unknown and it is not asked again. Leave `answer` and `text` empty to skip. answered_by: user, or measurement / document when the value comes from one (say which in `text`). Return kinematics.json and dynamics.json together.",
+ "questions": [
+  {
+   "id": "bodies[spring_pad_1].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/2/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'spring_pad_1'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Pad spring 1",
+     "Spring pad 1"
+    ],
+    "bbox_size_m": [
+     0.006,
+     0.006,
+     0.006
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "spring_pad_1",
+   "asked_by": "mcp",
+   "answer": 0.0002,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0002,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.0002 kg: the mass the CAD record gives",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[spring_pad_2].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/3/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'spring_pad_2'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Pad spring 2",
+     "Spring pad 2"
+    ],
+    "bbox_size_m": [
+     0.008196,
+     0.008196,
+     0.006
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "spring_pad_2",
+   "asked_by": "mcp",
+   "answer": 0.0002,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0002,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.0002 kg: the mass the CAD record gives",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[spring_pad_3].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/4/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'spring_pad_3'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Pad spring 3",
+     "Spring pad 3"
+    ],
+    "bbox_size_m": [
+     0.008196,
+     0.008196,
+     0.006
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "spring_pad_3",
+   "asked_by": "mcp",
+   "answer": 0.0002,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0002,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.0002 kg: the mass the CAD record gives",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "joints[spring pad 1 closing].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/1/actuated",
+   "kind": "choice",
+   "question": "Is joint 'spring pad 1 closing' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "orbit_platform",
+    "child": "spring_pad_1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "spring pad 1 closing",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "estimate",
+    "from": "document spring pad 1 closing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "radially inward slide, range 0 to 4.5 mm from the drawn pose (pushed back 2 mm from the vial)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "spring force about 7.5 N at contact, speed 0.1 m/s (estimates)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "spring pad 1 closing",
+   "seen": true
+  },
+  {
+   "id": "joints[spring pad 1 closing].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/1/limits",
+   "kind": "numbers",
+   "question": "If joint 'spring pad 1 closing' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     7.5,
+     0.1
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "orbit_platform",
+    "child": "spring_pad_1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "spring pad 1 closing",
+   "asked_by": "mcp",
+   "answer": [
+    7.5,
+    0.1
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     7.5,
+     0.1
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document spring pad 1 closing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "radially inward slide, range 0 to 4.5 mm from the drawn pose (pushed back 2 mm from the vial)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "spring force about 7.5 N at contact, speed 0.1 m/s (estimates)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "spring pad 1 closing",
+   "seen": true
+  },
+  {
+   "id": "joints[spring pad 1 closing].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/1/limits",
+   "kind": "number",
+   "question": "If joint 'spring pad 1 closing' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "orbit_platform",
+    "child": "spring_pad_1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "spring pad 1 closing",
+   "asked_by": "mcp",
+   "answer": 37500,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 37500.0,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 7.5 N / moved mass 0.0002 kg, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "spring pad 1 closing",
+   "seen": true
+  },
+  {
+   "id": "motions",
+   "rule": "motions",
+   "part": "dynamics",
+   "path": "/motions",
+   "kind": "steps",
+   "question": "In what order do the actuated joints move when the device runs (one cycle, or a run you watched)? List the steps: joint, target position (to, in the joint's unit from the CAD pose), when each starts (start_s from the start, or after an earlier step's index plus wait_s) and, if known, the speed of that move, the operation of the workflow it belongs to, and a wave when the joint swings about that position.",
+   "fields": [
+    "joint",
+    "to",
+    "start_s",
+    "after",
+    "wait_s",
+    "speed",
+    "operation",
+    "wave"
+   ],
+   "current": {
+    "value": [
+     {
+      "joint": "spring pad 1 closing",
+      "to": 0.002,
+      "start_s": 0.0,
+      "operation": "O51",
+      "status": "inferred",
+      "evidence": [
+       {
+        "kind": "document",
+        "ref": "step 2",
+        "text": "The three spring pads close 2 mm on the vial body and centre it.",
+        "basis": "estimate"
+       }
+      ]
+     },
+     {
+      "joint": "spring pad 1 closing",
+      "to": 0.0,
+      "after": 0,
+      "wait_s": 68.0,
+      "operation": "O52",
+      "status": "inferred",
+      "evidence": [
+       {
+        "kind": "document",
+        "ref": "step 6",
+        "text": "pads back off before the vial is taken; waits 60 s orbit (step 3) + 5 s rest (step 4) + 3 s reading (step 5)",
+        "basis": "estimate"
+       }
+      ]
+     }
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "joints": [
+     "spring pad 1 closing"
+    ],
+    "count": 1
+   },
+   "why": "The steps become the motion sequence of the package; a simulator plays each at its speed (else the velocity limit) and the acceleration limit. Unknown leaves no sequence.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": [
+    {
+     "joint": "spring pad 1 closing",
+     "to": 0.002,
+     "start_s": 0,
+     "operation": "O51",
+     "status": "inferred",
+     "evidence": [
+      {
+       "kind": "document",
+       "ref": "step 2",
+       "text": "The three spring pads close 2 mm on the vial body and centre it.",
+       "basis": "estimate"
+      }
+     ]
+    },
+    {
+     "joint": "spring pad 1 closing",
+     "to": 0,
+     "after": 0,
+     "wait_s": 68,
+     "operation": "O52",
+     "status": "inferred",
+     "evidence": [
+      {
+       "kind": "document",
+       "ref": "step 6",
+       "text": "pads back off before the vial is taken; waits 60 s orbit (step 3) + 5 s rest (step 4) + 3 s reading (step 5)",
+       "basis": "estimate"
+      }
+     ]
+    }
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     {
+      "joint": "spring pad 1 closing",
+      "to": 0.002,
+      "start_s": 0.0,
+      "operation": "O51",
+      "status": "inferred",
+      "evidence": [
+       {
+        "kind": "document",
+        "ref": "step 2",
+        "text": "The three spring pads close 2 mm on the vial body and centre it.",
+        "basis": "estimate"
+       }
+      ]
+     },
+     {
+      "joint": "spring pad 1 closing",
+      "to": 0.0,
+      "after": 0,
+      "wait_s": 68.0,
+      "operation": "O52",
+      "status": "inferred",
+      "evidence": [
+       {
+        "kind": "document",
+        "ref": "step 6",
+        "text": "pads back off before the vial is taken; waits 60 s orbit (step 3) + 5 s rest (step 4) + 3 s reading (step 5)",
+        "basis": "estimate"
+       }
+      ]
+     }
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document explain.steps",
+    "evidence": [
+     {
+      "id": null,
+      "title": "one use of the module in the steps of the record (steps 2 and 6 move the pads; step 3 is the orbit, which is played by its own drive)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "part": "dynamics",
+   "path": "/defaults/density_kg_m3",
+   "kind": "number",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "unit": "kg/m^3",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "bodies": [
+     "base",
+     "orbit_platform",
+     "spring_pad_1",
+     "spring_pad_2",
+     "spring_pad_3"
+    ]
+   },
+   "why": "Masses and inertias are volume x density; without an answer 2700 kg/m^3 (aluminium) is assumed.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": "",
+   "text": "",
+   "answered_by": "user",
+   "proposed": {
+    "answer": null,
+    "text": "",
+    "basis": "open",
+    "from": "the contract",
+    "evidence": []
+   },
+   "seen": true
+  }
+ ]
+}

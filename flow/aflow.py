@@ -111,8 +111,14 @@ def corrections(md: Path) -> list[str]:
     return sorted((p.stem[len("correct_"):] for p in (md / "logs").glob("correct_c*.json")), key=lambda c: int(c[1:]))
 
 
+def next_round(md: Path, kind: str, known: list[str]) -> str:
+    left = [int(x.group(1)) for p in md.iterdir() if (x := re.fullmatch(rf"(?:round|result_before_){kind}(\d+)", p.name))] if md.is_dir() else []
+    return f"{kind}{max([int(k[1:]) for k in known] + left, default=0) + 1}"
+
+
 def correction_open(md: Path) -> str | None:
-    return next((c for c in corrections(md) if not (md / f"round{c}" / "DONE").exists()), None)
+    return next((c for c in corrections(md) if not (md / f"round{c}" / "DONE").exists()
+                 and not RI.read_json(md / "logs" / f"correct_{c}.json").get("taken_back")), None)
 
 
 def correction_record(md: Path) -> list[dict]:
@@ -121,7 +127,7 @@ def correction_record(md: Path) -> list[dict]:
 
 
 def start_correction(md: Path, text: str, log) -> str:
-    c = f"c{len(corrections(md)) + 1}"
+    c = next_round(md, "c", corrections(md))
     old = md / f"result_before_{c}"
     RI.move_aside(md / "result", old)
     rd = md / f"round{c}"
@@ -137,6 +143,48 @@ def start_correction(md: Path, text: str, log) -> str:
     (rd / "READY").write_text("", encoding="utf-8")
     log(f"Correction round {c} opened; the finished result is kept in {old.name}.")
     return c
+
+
+def flagged_correction(md: Path) -> str | None:
+    try:
+        tag = str(RI.read_json(md / "logs" / "CONTAMINATED.json").get("tag") or "")
+    except (OSError, ValueError, AttributeError):
+        return None
+    m = re.fullmatch(r"chat(c\d+)(?:fix)?_\d+", tag)
+    return m.group(1) if m and (md / f"result_before_{m.group(1)}" / "DONE").exists() else None
+
+
+def take_back_correction(md: Path, c: str, by: str) -> Path:
+    away = md / "work" / f"round{c}_taken_back_{stamp()}"
+    away.mkdir(parents=True)
+    for rel in (f"round{c}", "result"):
+        if (md / rel).exists():
+            RI.move_aside(md / rel, away / rel)
+    if (md / "work" / "contract.json").exists():
+        shutil.copy2(md / "work" / "contract.json", away / "contract.json")
+    RI.move_aside(md / f"result_before_{c}", md / "result")
+    shutil.copy2(md / "result" / "contract.json", md / "work" / "contract.json")
+    flag = md / "logs" / f"CONTAMINATED_{c}.json"
+    (md / "logs" / "CONTAMINATED.json").replace(flag)
+    RI.write_json(flag, {**RI.read_json(flag), "taken_back": {"time": RI.now(), "by": by, "kept": away.name}})
+    if (log := md / "logs" / f"correct_{c}.json").is_file():
+        RI.write_json(log, {**RI.read_json(log), "taken_back": RI.now()})
+    return away
+
+
+def taken_back_note(md: Path) -> str:
+    for f in sorted((md / "logs").glob("CONTAMINATED_c*.json")):
+        try:
+            d = RI.read_json(f)
+        except (OSError, ValueError):
+            continue
+        if d.get("taken_back") and not d.get("told"):
+            RI.write_json(f, {**d, "told": RI.now()})
+            return (f"Your last correction round ({f.stem.split('_', 1)[1]}) was not kept. Its session reached material outside this "
+                    "folder, so the flow took the round back: the model, its contract and its package stand as they were before it, "
+                    "and what you changed then is not in them. Use only the files of this folder, and do the work of this message on "
+                    "the files as they are now.\n\n")
+    return ""
 
 
 MEASURE_SCHEMA = "measure_table.v1"
@@ -186,7 +234,7 @@ def start_measure(md: Path, table_path: Path, log) -> str:
     table = RI.read_json(table_path)
     if table.get("schema") != MEASURE_SCHEMA or table.get("module") != md.parent.name:
         raise SystemExit(f"{table_path} is not a {MEASURE_SCHEMA} file for {md.parent.name}")
-    m = f"m{len(measurements(md)) + 1}"
+    m = next_round(md, "m", measurements(md))
     rd, contract = md / f"round{m}", md / "work" / "contract.json"
     inv, note = RI.build_inventory(md, contract)
     old = md / f"result_before_{m}"
@@ -225,7 +273,11 @@ def start_measure(md: Path, table_path: Path, log) -> str:
                 if q["id"] in {x["question"] for x in refused}:
                     q.update(answer="", text="")
             RI.write_json(rd / f"{part}.json", data)
-    RI.move_aside(md / "result", old)
+    try:
+        RI.move_aside(md / "result", old)
+    except SystemExit:
+        shutil.move(str(rd), str(md / "work" / f"round{m}_not_applied_{stamp()}"))
+        raise
     rec = {"round": m, "time": RI.now(), "table": str(table_path), "table_sha256": RI.sha256(table_path),
            "source": table.get("source"), "code": str(RI.CODE), "inventory": str(inv), "result_before": old.name,
            "not_placed": [{k: e.get(k) for k in ("rule", "joints", "bodies")} for e in lost], "left_out": refused}
@@ -503,10 +555,21 @@ def cad_built(md: Path, tag: str, log) -> bool | None:
             code = RI.read_json(out / "cad_parts.json") if rc == 0 and made.exists() else None
         except (OSError, ValueError):
             code = None
-        ok = code is not None and not code.get("problems")
-        if not ok:
+        try:
+            came = set(K.problems_of(RI.read_json(W / CAD_BEFORE).get("parts") or []))
+        except (OSError, ValueError, KeyError, TypeError):
+            came = set()
+        bad = [x for x in (code or {}).get("problems") or [] if x not in came]
+        ok = code is not None and not bad
+        if code is None:
             log(f"work\\cad\\build.py did not make {step.name} when the tool ran it (logs\\{tag}_build.log): the STEP the session left stays, "
                 "and the next change of the CAD has no code to start from.")
+        elif bad:
+            log(f"work\\cad\\build.py makes {step.name} with {len(bad)} parts that cannot be used ({'; '.join(bad[:4])}{' ...' if len(bad) > 4 else ''}): "
+                "the STEP the session left stays, and the next change of the CAD has no code to start from.")
+        elif code.get("problems"):
+            log(f"{len(code['problems'])} parts were unusable in the CAD before this session and are as they came "
+                f"({'; '.join(code['problems'][:4])}{' ...' if len(code['problems']) > 4 else ''}): they do not hold the round back.", show=False)
         elif (same := kit_says(out / "same.json", "same", made, step, out / "same.json") or {}).get("same") is not True:
             shutil.copy2(made, step)
             now, took = parts_of(md, step, W / CAD_PARTS) or code, True
@@ -1045,6 +1108,10 @@ def reopen_cad(md: Path, log) -> str:
     if (md / "result").exists():
         RI.move_aside(md / "result", md / f"result_before_{k}")
     (md / "round0" / "DONE").unlink(missing_ok=True)
+    r0 = md / "round0"
+    if revised_first(md) and (r0 / "NO_CHANGE").exists() and not (r0 / "READY").exists():
+        (r0 / "NO_CHANGE").rename(r0 / f"NO_CHANGE_before_{k}")
+        (r0 / "READY").write_text(f"opened again ({k}): round 0 had kept the CAD as it was given", encoding="utf-8")
     try:
         record = viewed(RI.read_json(md / "work" / "trace.json"))
     except (OSError, ValueError):
@@ -1343,6 +1410,7 @@ def turned(R, v, scale: float = 1.0) -> list:
     return [round(scale * sum(R[i][k] * v[k] for k in range(3)), 6) for i in range(3)]
 
 
+ASKED = "requests_open.md"
 VIEWED = "trace_view.json"
 
 
@@ -1851,8 +1919,12 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
             shutil.copytree(old, old.with_name("review_before"))
     before, code0 = cad_key(md), code_key(md)
     RI.wait_free(log)
+    try:
+        asked = "" if items else "\n\n" + (md / "work" / ASKED).read_text(encoding="utf-8").strip()
+    except OSError:
+        asked = ""
     run(md, mdir, model, (60 if corr else 10) + people,
-        fill("fix0.md" if items else "chat_correct.md" if corr else f"chat{r}.md", words), tag, log)
+        (taken_back_note(md) if corr else "") + fill("fix0.md" if items else "chat_correct.md" if corr else f"chat{r}.md", words) + asked, tag, log)
     if (md / "logs" / "CONTAMINATED.json").exists():
         return
     code = cad_built(md, tag, log) if RI.cad_edit(md, tag) and (cad_key(md)[0] != before[0] or code_key(md) != code0) else None
@@ -2057,12 +2129,15 @@ def needs_session(q: dict) -> str | None:
         return None if same and q.get("kind") == "text" else "an answer in words"
     if q.get("kind") == "confirm" and q.get("answer") != "yes":
         return "a no: the model must be changed"
-    if q.get("asked_by") == "agent" and not same and str(q.get("answer")) not in (q.get("patches") if isinstance(q.get("patches"), dict) else {}):
+    patches = q.get("patches") if isinstance(q.get("patches"), dict) else {}
+    if q.get("asked_by") == "agent" and q.get("kind") in ("choice", "confirm") and not any(patches.values()):
+        return "an agent's question none of whose answers changes the model by itself"
+    if q.get("asked_by") == "agent" and not same and str(q.get("answer")) not in patches:
         return "an agent's question answered otherwise than proposed"
     return None
 
 
-def apply_by_tool(md: Path, t: str, tag: str, log) -> bool:
+def apply_by_tool(md: Path, t: str, tag: str, log, note: str = "") -> bool:
     rd, W, L = md / f"round{t}", md / "work", md / "logs"
     try:
         heads = [RI.read_json(rd / f"{part}.json") for part in RI.PARTS]
@@ -2075,7 +2150,8 @@ def apply_by_tool(md: Path, t: str, tag: str, log) -> bool:
         inv = next((W / "inventory").rglob("inventory.json"))
     except (OSError, ValueError, StopIteration, AttributeError):
         return False
-    why = next((f"{q.get('id')}: {w}" for q in asked if (w := needs_session(q))), None) or (
+    why = ("the person wrote a note with the answers" if (note or "").strip() else None) or next(
+        (f"{q.get('id')}: {w}" for q in asked if (w := needs_session(q))), None) or (
         "questions wait to be shown" if left else "checks of the review page failed" if failed else
         "the contract has splits" if doc.get("splits") else None)
     if why:
@@ -2144,7 +2220,14 @@ def apply(mdir: Path, md: Path, model: str, t: str, note: str | None, log, retry
         failed = RI.read_json(L / f"build_review_{t}.json").get("checks_failed") or []
     except (OSError, ValueError):
         failed = []
+    try:
+        said = str(RI.read_json(L / f"answers_round{t}" / "received.json").get("note") or "").strip()
+    except (OSError, ValueError, AttributeError):
+        said = (note or "").strip()
     words = {"{DIR}": f"round{t}", "{BASE}": RI.base_step(md).name, "{SUB}": steps,
+             "{NOTE}": (f"\n- The person wrote a note with the answers: \"{said}\". These are their words about the model: where they ask for a "
+                        "change, make it as in step 2 (evidence of kind `interview`, `ref` `note`), and say in your final message what you did "
+                        "about the note." if said else ""),
              "{CHECKS}": (f"\n- The review page of this interview was built from the contract as it was, and these checks of "
                           f"that package failed: {', '.join(f'`{c}`' for c in failed)} (`work/review_build_{t}/package/contract/"
                           "report.json`; for a functional space, the probes in `blocked_indices` lie inside a collision piece "
@@ -2158,7 +2241,7 @@ def apply(mdir: Path, md: Path, model: str, t: str, note: str | None, log, retry
                                  "interview); the MCP asks its own again in the next interview." if n else ""),
              **cad_words(md, tag)}
     before = RI.sha256(RI.base_step(md))
-    if not apply_by_tool(md, t, tag, log):
+    if not apply_by_tool(md, t, tag, log, said):
         RI.wait_free(log)
         run(md, mdir, model, 2, fill("apply.md", words), tag, log)
     if (L / "CONTAMINATED.json").exists():

@@ -1,0 +1,56 @@
+{
+ "round": "m2",
+ "time": "2026-11-28T07:09:04+09:00",
+ "table": "<project>\\modules\\M03_powder_balance_station\\sonnet\\logs\\set_20261128T070854.json",
+ "table_sha256": "2ca3cdb3a1d6873a9427972ca98a62501d407c50406931ad75adbe0b2bd3f8cc",
+ "source": "values the record of the CAD changed in f5, accepted by person",
+ "code": "<repo>\\3_sim",
+ "inventory": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\inventory\\inventory.json",
+ "result_before": "result_before_m2",
+ "not_placed": [],
+ "left_out": [],
+ "asked": {
+  "kinematics": 10,
+  "dynamics": 7,
+  "by_rule": {
+   "body": 1,
+   "limits": 8,
+   "joint": 1,
+   "mass": 1,
+   "acceleration": 2,
+   "actuated": 1,
+   "effort_velocity": 1,
+   "motions": 1,
+   "density": 1
+  }
+ },
+ "filled": [
+  "joints[vial_clamp_drive].limits",
+  "joints[vial_clamp].limits",
+  "joints[vial_back_jaw_slide].limits",
+  "motions"
+ ],
+ "not_filled": [
+  "bodies[vial_back_jaw].status",
+  "joints[top_panel_slide].limits",
+  "joints[cradle_slide].limits",
+  "joints[cradle_tilt].limits",
+  "joints[vial_back_jaw_slide].status",
+  "joints[vibrator].limits",
+  "joints[tray_lid_hinge].limits",
+  "bodies[vial_back_jaw].mass_kg",
+  "joints[vial_back_jaw_slide].acceleration",
+  "joints[vibrator].actuated",
+  "joints[vibrator].effort_velocity",
+  "joints[vibrator].acceleration",
+  "defaults.density_kg_m3"
+ ],
+ "applied": {
+  "applied": 4,
+  "unknown": 0,
+  "skipped": 13,
+  "rejected": 0,
+  "conflict": 0
+ },
+ "contract_errors": []
+}

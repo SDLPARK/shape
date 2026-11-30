@@ -70,12 +70,14 @@ def audit_stream(stream: Path, md: Path) -> dict:
     allowed = (own, own_tmp, *ALLOWED)
     swaps = [(r, f"{r[:3]}<{i}>") for i, r in enumerate(sorted(allowed, key=len, reverse=True)) if " " in r]
     allowed_short = tuple(short(r, swaps) for r in allowed)
-    uses, results = {}, {}
+    uses, results, sid = {}, {}, None
     for line in stream.read_text(encoding="utf-8").splitlines():
         try:
             e = json.loads(line)
         except json.JSONDecodeError:
             continue
+        if e.get("type") == "system" and e.get("subtype") == "init" and e.get("session_id"):
+            sid = str(e["session_id"]).lower()
         m = e.get("message") if isinstance(e.get("message"), dict) else {}
         for b in m.get("content") if isinstance(m.get("content"), list) else []:
             if not isinstance(b, dict):
@@ -99,8 +101,11 @@ def audit_stream(stream: Path, md: Path) -> dict:
             texts = [c] if isinstance(c, str) else [x.get("text", "") for x in c or [] if isinstance(x, dict) and x.get("type") == "text"]
             if texts:
                 inbound.append({"type": "user", "why": "user text outside the prompt", "text": " ".join(texts)[:200]})
+    mine = re.compile(r"[^\s\"'()\[\]]*/\.claude/projects/" + re.escape(slug) + "/" + re.escape(sid) + r"/tool-results(?:/[^\s\"'()\[\],;]*)?") if sid else None
     for uid, b in uses.items():
         t = "\n".join(norm(s) for s in strings(b.get("input")))
+        if mine:
+            t = mine.sub("", t)
         why = [w for w in REF_WORDS if w in t]
         if b.get("name") == "Bash" and CLAUDE_CLI.search(t):
             why.append("claude cli")
@@ -123,6 +128,7 @@ def audit_stream(stream: Path, md: Path) -> dict:
         rt_check = re.sub(r"full output saved to: [^\s\"']+", "", rt)
         rt_check = re.sub(r"\[binary content \([^)\n]*\) also saved to [^\]\n]*/\.claude/projects/" + re.escape(slug) + r"/[^\]\n]*(?:\]|$)",
                           "", rt_check, flags=re.M)
+        rt_check = mine.sub("", rt_check) if mine else rt_check
         if not empty and any(w in rt_check for w in REF_WORDS):
             shown.append({"tool": b.get("name"), "result": rt[:200]})
     reached = [f for f in flagged if f["outcome"] == "reached"] + shown + inbound

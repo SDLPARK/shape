@@ -1,0 +1,2128 @@
+{
+ "schema": "cadtwin.trace.v3",
+ "module": "M01",
+ "parts": [
+  {
+   "id": "P01",
+   "name": "Base plate",
+   "source": "make",
+   "function": "Carries the arm base on the bench and fixes it with five M5 holes on the 110 mm circle and four screws to the bench.",
+   "label": "Base plate",
+   "requirements": [
+    "M01-R01",
+    "M01-R02",
+    "M01-R03"
+   ],
+   "component": "C03",
+   "reason": "200 x 200 x 20 mm aluminium plate, centre at the arm axis x 750 y 340, top face at z 20 (M01-R01). Five tapped holes on r 55 at the angles of the maker's base pattern turned by 100 deg (the sixth hole position, toward the base connector, is empty as on the arm). Four counterbored M8 holes at +-85 / +-88 mm leave the 126 mm arm base and the cable run free (hole positions are estimates). The M5 holes are drawn at tap-drill size (threads not drawn); the M5 arm screws are not drawn because their heads lie in the arm base. The plate edge at y 240 keeps its place beside M04 (envelope to y 235).",
+   "method": "machined aluminium plate (milled to size, drilled, tapped, counterbored)",
+   "reference": "Looked at the library device albatross_platform_full (arm on a floor plate); nothing copied.",
+   "mass_g": 2132.7,
+   "material": "aluminium EN AW-6082",
+   "simplified": null,
+   "box_m": [
+    [
+     0.65,
+     0.24,
+     0.0
+    ],
+    [
+     0.85,
+     0.44,
+     0.02
+    ]
+   ]
+  },
+  {
+   "id": "P02",
+   "name": "Base plate screw 1",
+   "source": "buy",
+   "maker": "standard part (ISO 4762, no single maker)",
+   "product": "Hexagon socket head cap screw",
+   "part_number": "ISO 4762 M8",
+   "url": "https://engineersedge.com/iso_socket_head_screw.htm",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public standard table; unofficial simplified model",
+   "confirmed": [
+    "head diameter 13.0 mm",
+    "head height 8.0 mm",
+    "nominal thread diameter"
+   ],
+   "estimated": [
+    "length (drawn only down to the bench top; the real screw is longer)",
+    "mass"
+   ],
+   "evidence": [
+    "M01-E02"
+   ],
+   "function": "Fixes the base plate to the bench (head in the counterbore, below the top face).",
+   "requirements": [
+    "M01-R01"
+   ],
+   "component": "C03",
+   "reason": "Four fixing screws of the base plate (description: four M8 holes to the bench).",
+   "simplified": "No thread, drawn only from the head down to the bench top (z 0); the real screw is longer and threads into the bench.",
+   "mass_g": 12.1,
+   "material": "steel",
+   "label": null,
+   "reference": null,
+   "method": null,
+   "box_m": [
+    [
+     0.6585,
+     0.2455,
+     0.0
+    ],
+    [
+     0.6715,
+     0.2585,
+     0.0195
+    ]
+   ]
+  },
+  {
+   "id": "P03",
+   "name": "Base plate screw 2",
+   "source": "buy",
+   "maker": "standard part (ISO 4762, no single maker)",
+   "product": "Hexagon socket head cap screw",
+   "part_number": "ISO 4762 M8",
+   "url": "https://engineersedge.com/iso_socket_head_screw.htm",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public standard table; unofficial simplified model",
+   "confirmed": [
+    "head diameter 13.0 mm",
+    "head height 8.0 mm",
+    "nominal thread diameter"
+   ],
+   "estimated": [
+    "length (drawn only down to the bench top; the real screw is longer)",
+    "mass"
+   ],
+   "evidence": [
+    "M01-E02"
+   ],
+   "function": "Fixes the base plate to the bench (head in the counterbore, below the top face).",
+   "requirements": [
+    "M01-R01"
+   ],
+   "component": "C03",
+   "reason": "Four fixing screws of the base plate (description: four M8 holes to the bench).",
+   "simplified": "No thread, drawn only from the head down to the bench top (z 0); the real screw is longer and threads into the bench.",
+   "mass_g": 12.1,
+   "material": "steel",
+   "label": null,
+   "reference": null,
+   "method": null,
+   "box_m": [
+    [
+     0.6585,
+     0.4215,
+     0.0
+    ],
+    [
+     0.6715,
+     0.4345,
+     0.0195
+    ]
+   ]
+  },
+  {
+   "id": "P04",
+   "name": "Base plate screw 3",
+   "source": "buy",
+   "maker": "standard part (ISO 4762, no single maker)",
+   "product": "Hexagon socket head cap screw",
+   "part_number": "ISO 4762 M8",
+   "url": "https://engineersedge.com/iso_socket_head_screw.htm",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public standard table; unofficial simplified model",
+   "confirmed": [
+    "head diameter 13.0 mm",
+    "head height 8.0 mm",
+    "nominal thread diameter"
+   ],
+   "estimated": [
+    "length (drawn only down to the bench top; the real screw is longer)",
+    "mass"
+   ],
+   "evidence": [
+    "M01-E02"
+   ],
+   "function": "Fixes the base plate to the bench (head in the counterbore, below the top face).",
+   "requirements": [
+    "M01-R01"
+   ],
+   "component": "C03",
+   "reason": "Four fixing screws of the base plate (description: four M8 holes to the bench).",
+   "simplified": "No thread, drawn only from the head down to the bench top (z 0); the real screw is longer and threads into the bench.",
+   "mass_g": 12.1,
+   "material": "steel",
+   "label": null,
+   "reference": null,
+   "method": null,
+   "box_m": [
+    [
+     0.8285,
+     0.2455,
+     0.0
+    ],
+    [
+     0.8415,
+     0.2585,
+     0.0195
+    ]
+   ]
+  },
+  {
+   "id": "P05",
+   "name": "Base plate screw 4",
+   "source": "buy",
+   "maker": "standard part (ISO 4762, no single maker)",
+   "product": "Hexagon socket head cap screw",
+   "part_number": "ISO 4762 M8",
+   "url": "https://engineersedge.com/iso_socket_head_screw.htm",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public standard table; unofficial simplified model",
+   "confirmed": [
+    "head diameter 13.0 mm",
+    "head height 8.0 mm",
+    "nominal thread diameter"
+   ],
+   "estimated": [
+    "length (drawn only down to the bench top; the real screw is longer)",
+    "mass"
+   ],
+   "evidence": [
+    "M01-E02"
+   ],
+   "function": "Fixes the base plate to the bench (head in the counterbore, below the top face).",
+   "requirements": [
+    "M01-R01"
+   ],
+   "component": "C03",
+   "reason": "Four fixing screws of the base plate (description: four M8 holes to the bench).",
+   "simplified": "No thread, drawn only from the head down to the bench top (z 0); the real screw is longer and threads into the bench.",
+   "mass_g": 12.1,
+   "material": "steel",
+   "label": null,
+   "reference": null,
+   "method": null,
+   "box_m": [
+    [
+     0.8285,
+     0.4215,
+     0.0
+    ],
+    [
+     0.8415,
+     0.4345,
+     0.0195
+    ]
+   ]
+  },
+  {
+   "id": "P06",
+   "name": "Powder rack plate",
+   "source": "make",
+   "function": "Holds the three capped powder vials upright in round pockets at the front edge.",
+   "label": "Powder rack",
+   "requirements": [
+    "M01-R02",
+    "M01-R05",
+    "M01-R06"
+   ],
+   "component": "C04",
+   "reason": "270 x 45 x 20 mm plate at x 750 y 620 (estimate of the description). Three pockets 34 mm inside, 10 mm deep (vial base at z 10), pitch 75 along x at x 675/750/825, mouth widened to 38 mm by a 2 mm 45 deg chamfer: 3 mm room per side for the 28 mm vial against the 2 mm placing allowance. Two counterbored screws at the ends. The plate carries no cable.",
+   "method": "machined aluminium plate (milled to size, pockets bored and chamfered, counterbored holes)",
+   "reference": "Looked at (not copied): library components/labware pub_chroma_vial_holder, components/labware oslabware_pcrtubeholder_sbs_lasercutter, components/parts_of_published_devices smart_fraction_collector__3_20_positions_rack for pocket plates; no library model brought in.",
+   "mass_g": 574.2,
+   "material": "aluminium EN AW-6082",
+   "simplified": null,
+   "box_m": [
+    [
+     0.615,
+     0.5975,
+     0.0
+    ],
+    [
+     0.885,
+     0.6425,
+     0.02
+    ]
+   ]
+  },
+  {
+   "id": "P07",
+   "name": "Powder rack screw 1",
+   "source": "buy",
+   "maker": "standard part (ISO 4762, no single maker)",
+   "product": "Hexagon socket head cap screw",
+   "part_number": "ISO 4762 M6",
+   "url": "https://engineersedge.com/iso_socket_head_screw.htm",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public standard table; unofficial simplified model",
+   "confirmed": [
+    "head diameter 10.0 mm",
+    "head height 6.0 mm",
+    "nominal thread diameter"
+   ],
+   "estimated": [
+    "length (drawn only down to the bench top; the real screw is longer)",
+    "mass"
+   ],
+   "evidence": [
+    "M01-E02"
+   ],
+   "function": "Fixes the powder rack plate to the bench.",
+   "requirements": [
+    "M01-R05"
+   ],
+   "component": "C04",
+   "reason": "Two fixing screws at the plate ends, clear of the pockets.",
+   "simplified": "No thread, drawn only down to the bench top; the real screw is longer.",
+   "mass_g": 6.3,
+   "material": "steel",
+   "label": null,
+   "reference": null,
+   "method": null,
+   "box_m": [
+    [
+     0.623,
+     0.615,
+     0.0
+    ],
+    [
+     0.633,
+     0.625,
+     0.0195
+    ]
+   ]
+  },
+  {
+   "id": "P08",
+   "name": "Powder rack screw 2",
+   "source": "buy",
+   "maker": "standard part (ISO 4762, no single maker)",
+   "product": "Hexagon socket head cap screw",
+   "part_number": "ISO 4762 M6",
+   "url": "https://engineersedge.com/iso_socket_head_screw.htm",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public standard table; unofficial simplified model",
+   "confirmed": [
+    "head diameter 10.0 mm",
+    "head height 6.0 mm",
+    "nominal thread diameter"
+   ],
+   "estimated": [
+    "length (drawn only down to the bench top; the real screw is longer)",
+    "mass"
+   ],
+   "evidence": [
+    "M01-E02"
+   ],
+   "function": "Fixes the powder rack plate to the bench.",
+   "requirements": [
+    "M01-R05"
+   ],
+   "component": "C04",
+   "reason": "Two fixing screws at the plate ends, clear of the pockets.",
+   "simplified": "No thread, drawn only down to the bench top; the real screw is longer.",
+   "mass_g": 6.3,
+   "material": "steel",
+   "label": null,
+   "reference": null,
+   "method": null,
+   "box_m": [
+    [
+     0.867,
+     0.615,
+     0.0
+    ],
+    [
+     0.877,
+     0.625,
+     0.0195
+    ]
+   ]
+  },
+  {
+   "id": "P09",
+   "name": "Storage rack plate",
+   "source": "make",
+   "function": "Holds the four sample vials upright in round pockets at the front edge.",
+   "label": "Storage rack",
+   "requirements": [
+    "M01-R02",
+    "M01-R04",
+    "M01-R06"
+   ],
+   "component": "C05",
+   "reason": "340 x 45 x 20 mm plate at x 750 y 720 (estimate of the description). Four pockets 34 mm inside, 10 mm deep, pitch 75 along x at x 637.5 ... 862.5, chamfered mouth 38 mm. Open value U09: the description proposes 30 mm pockets for now, which would leave the 28 mm vial 1 mm per side, less than the 2 mm placing allowance, so the 34 mm of M01-R04 is drawn; U09 stays open.",
+   "method": "machined aluminium plate (milled to size, pockets bored and chamfered, counterbored holes)",
+   "reference": "Looked at (not copied): library components/labware pub_chroma_vial_holder, components/labware oslabware_pcrtubeholder_sbs_lasercutter, components/parts_of_published_devices smart_fraction_collector__3_20_positions_rack for pocket plates; no library model brought in.",
+   "mass_g": 719.2,
+   "material": "aluminium EN AW-6082",
+   "simplified": null,
+   "box_m": [
+    [
+     0.58,
+     0.6975,
+     0.0
+    ],
+    [
+     0.92,
+     0.7425,
+     0.02
+    ]
+   ]
+  },
+  {
+   "id": "P10",
+   "name": "Storage rack screw 1",
+   "source": "buy",
+   "maker": "standard part (ISO 4762, no single maker)",
+   "product": "Hexagon socket head cap screw",
+   "part_number": "ISO 4762 M6",
+   "url": "https://engineersedge.com/iso_socket_head_screw.htm",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public standard table; unofficial simplified model",
+   "confirmed": [
+    "head diameter 10.0 mm",
+    "head height 6.0 mm",
+    "nominal thread diameter"
+   ],
+   "estimated": [
+    "length (drawn only down to the bench top; the real screw is longer)",
+    "mass"
+   ],
+   "evidence": [
+    "M01-E02"
+   ],
+   "function": "Fixes the storage rack plate to the bench.",
+   "requirements": [
+    "M01-R04"
+   ],
+   "component": "C05",
+   "reason": "Two fixing screws at the plate ends, clear of the pockets.",
+   "simplified": "No thread, drawn only down to the bench top; the real screw is longer.",
+   "mass_g": 6.3,
+   "material": "steel",
+   "label": null,
+   "reference": null,
+   "method": null,
+   "box_m": [
+    [
+     0.595,
+     0.715,
+     0.0
+    ],
+    [
+     0.605,
+     0.725,
+     0.0195
+    ]
+   ]
+  },
+  {
+   "id": "P11",
+   "name": "Storage rack screw 2",
+   "source": "buy",
+   "maker": "standard part (ISO 4762, no single maker)",
+   "product": "Hexagon socket head cap screw",
+   "part_number": "ISO 4762 M6",
+   "url": "https://engineersedge.com/iso_socket_head_screw.htm",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public standard table; unofficial simplified model",
+   "confirmed": [
+    "head diameter 10.0 mm",
+    "head height 6.0 mm",
+    "nominal thread diameter"
+   ],
+   "estimated": [
+    "length (drawn only down to the bench top; the real screw is longer)",
+    "mass"
+   ],
+   "evidence": [
+    "M01-E02"
+   ],
+   "function": "Fixes the storage rack plate to the bench.",
+   "requirements": [
+    "M01-R04"
+   ],
+   "component": "C05",
+   "reason": "Two fixing screws at the plate ends, clear of the pockets.",
+   "simplified": "No thread, drawn only down to the bench top; the real screw is longer.",
+   "mass_g": 6.3,
+   "material": "steel",
+   "label": null,
+   "reference": null,
+   "method": null,
+   "box_m": [
+    [
+     0.895,
+     0.715,
+     0.0
+    ],
+    [
+     0.905,
+     0.725,
+     0.0195
+    ]
+   ]
+  },
+  {
+   "id": "P12",
+   "name": "Cable plinth",
+   "source": "make",
+   "function": "Carries the cable duct from the plate edge to the exit panel at the height of the plate top.",
+   "label": "Cable plinth",
+   "requirements": [
+    "M01-R06"
+   ],
+   "reason": "Bar 68 x 40 x 20 mm butted to the +x edge of the base plate so that the duct runs level over plate and plinth; two counterbored screws fix it, two tapped holes take the duct (positions are estimates).",
+   "method": "machined aluminium bar",
+   "mass_g": 140.6,
+   "material": "aluminium EN AW-6082",
+   "simplified": null,
+   "reference": null,
+   "component": null,
+   "box_m": [
+    [
+     0.85,
+     0.262,
+     0.0
+    ],
+    [
+     0.918,
+     0.302,
+     0.02
+    ]
+   ]
+  },
+  {
+   "id": "P13",
+   "name": "Plinth screw 1",
+   "source": "buy",
+   "maker": "standard part (ISO 4762, no single maker)",
+   "product": "Hexagon socket head cap screw",
+   "part_number": "ISO 4762 M6",
+   "url": "https://engineersedge.com/iso_socket_head_screw.htm",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public standard table; unofficial simplified model",
+   "confirmed": [
+    "head diameter 10.0 mm",
+    "head height 6.0 mm",
+    "nominal thread diameter"
+   ],
+   "estimated": [
+    "length (drawn only down to the bench top; the real screw is longer)",
+    "mass"
+   ],
+   "evidence": [
+    "M01-E02"
+   ],
+   "function": "Fixes the cable plinth to the bench.",
+   "requirements": [
+    "M01-R06"
+   ],
+   "reason": "Two screws under the duct floor.",
+   "simplified": "No thread, drawn only down to the bench top; the real screw is longer.",
+   "mass_g": 6.3,
+   "material": "steel",
+   "label": null,
+   "reference": null,
+   "component": null,
+   "method": null,
+   "box_m": [
+    [
+     0.857,
+     0.277,
+     0.0
+    ],
+    [
+     0.867,
+     0.287,
+     0.0195
+    ]
+   ]
+  },
+  {
+   "id": "P14",
+   "name": "Plinth screw 2",
+   "source": "buy",
+   "maker": "standard part (ISO 4762, no single maker)",
+   "product": "Hexagon socket head cap screw",
+   "part_number": "ISO 4762 M6",
+   "url": "https://engineersedge.com/iso_socket_head_screw.htm",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public standard table; unofficial simplified model",
+   "confirmed": [
+    "head diameter 10.0 mm",
+    "head height 6.0 mm",
+    "nominal thread diameter"
+   ],
+   "estimated": [
+    "length (drawn only down to the bench top; the real screw is longer)",
+    "mass"
+   ],
+   "evidence": [
+    "M01-E02"
+   ],
+   "function": "Fixes the cable plinth to the bench.",
+   "requirements": [
+    "M01-R06"
+   ],
+   "reason": "Two screws under the duct floor.",
+   "simplified": "No thread, drawn only down to the bench top; the real screw is longer.",
+   "mass_g": 6.3,
+   "material": "steel",
+   "label": null,
+   "reference": null,
+   "component": null,
+   "method": null,
+   "box_m": [
+    [
+     0.901,
+     0.277,
+     0.0
+    ],
+    [
+     0.911,
+     0.287,
+     0.0195
+    ]
+   ]
+  },
+  {
+   "id": "P15",
+   "name": "Cable duct",
+   "source": "make",
+   "function": "Holds the robot cable and the e-stop cable on the plate and the plinth from the arm base to the exit panel, away from the arm's way.",
+   "label": "Cable duct",
+   "requirements": [
+    "M01-R06"
+   ],
+   "reason": "U-channel 92 x 40 x 12 mm, 2 mm sheet, inner width 36 mm for the 8 mm and 6.5 mm cables side by side; open top so that the cables drop in from above. Starts 26 mm beyond the cable's descent so that no stretch of cable crosses air for more than 50 mm. The duct is fixed with four M4 screws (not drawn) and has no lid. Height 32 mm above the bench stays far below the arm's carrying height.",
+   "method": "bent aluminium sheet U-channel (2 mm)",
+   "mass_g": 28.2,
+   "material": "aluminium sheet",
+   "simplified": null,
+   "reference": null,
+   "component": null,
+   "box_m": [
+    [
+     0.826,
+     0.262,
+     0.02
+    ],
+    [
+     0.918,
+     0.302,
+     0.032
+    ]
+   ]
+  },
+  {
+   "id": "P16",
+   "name": "Cable exit panel",
+   "source": "make",
+   "function": "Holds the two cable glands where the lines leave the module on the side of the control cabinet.",
+   "label": "Cable exit",
+   "requirements": [
+    "M01-R06"
+   ],
+   "reason": "3 mm sheet with a vertical face (60 x 52 mm) and a foot toward +x with two bench screw holes (the two foot screws are not drawn); the face stands at x 921, so gland bodies end at x 953 and the foot at x 957, inside the envelope (x 960). Gland spacing 22 mm clears the wrench sizes 19 and 15.",
+   "method": "bent aluminium sheet 3 mm, punched",
+   "mass_g": 37.1,
+   "material": "aluminium sheet",
+   "simplified": null,
+   "reference": null,
+   "component": null,
+   "box_m": [
+    [
+     0.921,
+     0.252,
+     -0.0
+    ],
+    [
+     0.957,
+     0.312,
+     0.052
+    ]
+   ]
+  },
+  {
+   "id": "P17",
+   "name": "Cable gland W11 (SKINTOP M16)",
+   "source": "buy",
+   "maker": "Lapp",
+   "product": "SKINTOP ST-M cable gland",
+   "part_number": "53111010",
+   "url": "https://products.lappgroup.com/artno=53111020PDF",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public product information; unofficial simplified model",
+   "evidence": [
+    "M01-E01"
+   ],
+   "confirmed": [
+    "thread M16x1.5",
+    "wrench size 19 mm",
+    "overall length 34 mm",
+    "clamping range 4-10 mm"
+   ],
+   "estimated": [
+    "body and dome diameters",
+    "locknut thickness",
+    "mass"
+   ],
+   "function": "Strain relief and entry for the robot cable W11 at the module edge (named connector of the connection).",
+   "requirements": [
+    "M01-R06"
+   ],
+   "reason": "Cable passes through the gland; the connection continues to the cabinet M05 on the +x side.",
+   "simplified": "No thread, no sealing insert, locknut and body fused into one solid; bore a little wider than the cable.",
+   "mass_g": 6.7,
+   "material": "polyamide",
+   "label": null,
+   "reference": null,
+   "component": null,
+   "method": null,
+   "box_m": [
+    [
+     0.919,
+     0.26003,
+     0.0165
+    ],
+    [
+     0.953,
+     0.28197,
+     0.0355
+    ]
+   ]
+  },
+  {
+   "id": "P18",
+   "name": "Cable gland W12 (SKINTOP M12)",
+   "source": "buy",
+   "maker": "Lapp",
+   "product": "SKINTOP ST-M cable gland",
+   "part_number": "53111000",
+   "url": "https://products.lappgroup.com/artno=53111020PDF",
+   "checked": "2026-11-26",
+   "model": "generated",
+   "terms": "sizes from the public product information; unofficial simplified model",
+   "evidence": [
+    "M01-E01"
+   ],
+   "confirmed": [
+    "thread M12x1.5",
+    "wrench size 15 mm",
+    "overall length 30 mm",
+    "clamping range 3.5-7 mm"
+   ],
+   "estimated": [
+    "body and dome diameters",
+    "locknut thickness",
+    "mass"
+   ],
+   "function": "Strain relief and entry for the e-stop cable W12 at the module edge (named connector of the connection).",
+   "requirements": [
+    "M01-R06"
+   ],
+   "reason": "Cable passes through the gland; the connection continues to the cabinet M05 on the +x side.",
+   "simplified": "No thread, no sealing insert, locknut and body fused into one solid; bore a little wider than the cable.",
+   "mass_g": 3.4,
+   "material": "polyamide",
+   "label": null,
+   "reference": null,
+   "component": null,
+   "method": null,
+   "box_m": [
+    [
+     0.919,
+     0.28434,
+     0.01775
+    ],
+    [
+     0.949,
+     0.30166,
+     0.03275
+    ]
+   ]
+  },
+  {
+   "id": "P19",
+   "name": "Robot cable W11",
+   "source": "make",
+   "function": "Carries the arm power and communication line from the arm base connector to the exit panel (to the control box in M05).",
+   "requirements": [
+    "M01-R06"
+   ],
+   "reason": "Drawn as one solid of 8 mm (estimate): from the plug at the arm base side it runs 12 mm out, descends onto the duct floor, runs in the duct and ends in gland W11. Bend radius 18 mm (estimate).",
+   "method": "standard cable (xArm robot cable)",
+   "mass_g": 10.1,
+   "material": "PUR cable (estimate)",
+   "label": null,
+   "simplified": null,
+   "reference": null,
+   "component": null,
+   "box_m": [
+    [
+     0.78936,
+     0.267,
+     0.022
+    ],
+    [
+     0.925,
+     0.29201,
+     0.05
+    ]
+   ]
+  },
+  {
+   "id": "P20",
+   "name": "E-stop cable W12",
+   "source": "make",
+   "function": "Carries the emergency-stop signal (W12) and the grasp-turn signal (W18) from the exit panel to the arm side.",
+   "requirements": [
+    "M01-R06"
+   ],
+   "reason": "Drawn as one solid of 6.5 mm (estimate), beside W11: a 4-core signal cable, two cores for the emergency stop (W12) and two for the grasp-turn signal of W18 (M03 request Q02). From the arm side it runs 12 mm out, descends onto the duct floor, runs in the duct and ends in gland W12. Bend radius 14 mm (estimate).",
+   "method": "standard 4-core signal cable",
+   "mass_g": 5.8,
+   "material": "PVC cable (estimate)",
+   "label": null,
+   "simplified": null,
+   "reference": null,
+   "component": null,
+   "box_m": [
+    [
+     0.79989,
+     0.28535,
+     0.022
+    ],
+    [
+     0.925,
+     0.29989,
+     0.04925
+    ]
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "id": "M01-E01",
+   "kind": "catalogue",
+   "title": "Lapp SKINTOP ST-M product information (article numbers 53111000 and 53111010: thread, clamping range, wrench size, overall length)",
+   "url": "https://products.lappgroup.com/artno=53111020PDF",
+   "read": "full text",
+   "checked": "2026-11-26",
+   "note": "M12x1.5 gland 53111000: clamping range 3.5-7 mm, wrench size 15, overall length 30, thread length 8; M16x1.5 gland 53111010: 4-10 mm, wrench size 19, overall length 34, thread length 8."
+  },
+  {
+   "id": "M01-E02",
+   "kind": "page",
+   "title": "ISO 4762 socket head screw size table (Engineers Edge)",
+   "url": "https://engineersedge.com/iso_socket_head_screw.htm",
+   "read": "page",
+   "checked": "2026-11-26",
+   "note": "M5/M6/M8: head diameter 8.5/10/13 mm, head height 5/6/8 mm, hex socket width 4.1/5.1/6.1 mm."
+  },
+  {
+   "id": "M01-E03",
+   "kind": "manual",
+   "title": "UFACTORY xArm 6 maker files in reference/robots/ufactory_xarm6 (robot.json, xArm 6 STEP, gripper room)",
+   "url": "https://www.ufactory.cc/products/ufactory-xarm-series",
+   "read": "page",
+   "checked": "2026-11-26",
+   "note": "Base round 126 mm, 5 x M5 holes on a 110 mm circle, reach 700 mm, payload 5 kg, mass 12.5 kg; the position of the base connector and of the holes was read from the maker's STEP in the reference folder; gripper room (fingers 33 mm + opening by 34 mm, body 136 + 0.45 x opening by 77 mm) from robot.json."
+  }
+ ],
+ "routes": [
+  {
+   "id": "W11",
+   "kind": "power",
+   "from": {
+    "part": "P01",
+    "port": "arm base connector (xArm robot cable socket on the base side; the arm is not drawn)"
+   },
+   "to": {
+    "module": "M05",
+    "port": "xArm control box robot cable, through gland W11 at the +x edge of this module"
+   },
+   "part": "P19",
+   "path_mm": [
+    [
+     792.42,
+     289.44,
+     46.0
+    ],
+    [
+     800.14,
+     280.25,
+     46.0
+    ],
+    [
+     820.14,
+     280.25,
+     26.0
+    ],
+    [
+     870.0,
+     280.25,
+     26.0
+    ],
+    [
+     890.0,
+     271.0,
+     26.0
+    ],
+    [
+     925.0,
+     271.0,
+     26.0
+    ]
+   ],
+   "diameter_mm": 8.0,
+   "moving": false,
+   "slack": null,
+   "connection": "W11",
+   "path_m": [
+    [
+     0.79242,
+     0.28944,
+     0.046
+    ],
+    [
+     0.80014,
+     0.28025,
+     0.046
+    ],
+    [
+     0.82014,
+     0.28025,
+     0.026
+    ],
+    [
+     0.87,
+     0.28025,
+     0.026
+    ],
+    [
+     0.89,
+     0.271,
+     0.026
+    ],
+    [
+     0.925,
+     0.271,
+     0.026
+    ]
+   ]
+  },
+  {
+   "id": "W12",
+   "kind": "signal",
+   "from": {
+    "part": "P01",
+    "port": "arm emergency-stop input (at the arm base side; the arm is not drawn)"
+   },
+   "to": {
+    "module": "M05",
+    "port": "safety relay contacts, through gland W12 at the +x edge of this module"
+   },
+   "part": "P20",
+   "path_mm": [
+    [
+     802.38,
+     297.8,
+     46.0
+    ],
+    [
+     810.1,
+     288.6,
+     46.0
+    ],
+    [
+     830.85,
+     288.6,
+     25.25
+    ],
+    [
+     870.0,
+     288.6,
+     25.25
+    ],
+    [
+     890.0,
+     293.0,
+     25.25
+    ],
+    [
+     925.0,
+     293.0,
+     25.25
+    ]
+   ],
+   "diameter_mm": 6.5,
+   "moving": false,
+   "slack": null,
+   "connection": "W12",
+   "path_m": [
+    [
+     0.80238,
+     0.2978,
+     0.046
+    ],
+    [
+     0.8101,
+     0.2886,
+     0.046
+    ],
+    [
+     0.83085,
+     0.2886,
+     0.02525
+    ],
+    [
+     0.87,
+     0.2886,
+     0.02525
+    ],
+    [
+     0.89,
+     0.293,
+     0.02525
+    ],
+    [
+     0.925,
+     0.293,
+     0.02525
+    ]
+   ]
+  },
+  {
+   "id": "W18",
+   "kind": "signal",
+   "from": {
+    "part": "P01",
+    "port": "arm side: orientation command of the gripper (two spare cores of the 4-core cable; the arm is not drawn)"
+   },
+   "to": {
+    "module": "M03",
+    "port": "grasp rule for the boat seats S10.1-S10.4 and S11: fingers close along x, through the cabinet and gland W12 at the +x edge"
+   },
+   "part": "P20",
+   "path_mm": [
+    [
+     802.38,
+     297.8,
+     46.0
+    ],
+    [
+     810.1,
+     288.6,
+     46.0
+    ],
+    [
+     830.85,
+     288.6,
+     25.25
+    ],
+    [
+     870.0,
+     288.6,
+     25.25
+    ],
+    [
+     890.0,
+     293.0,
+     25.25
+    ],
+    [
+     925.0,
+     293.0,
+     25.25
+    ]
+   ],
+   "diameter_mm": 6.5,
+   "moving": false,
+   "slack": null,
+   "connection": "W18",
+   "path_m": [
+    [
+     0.80238,
+     0.2978,
+     0.046
+    ],
+    [
+     0.8101,
+     0.2886,
+     0.046
+    ],
+    [
+     0.83085,
+     0.2886,
+     0.02525
+    ],
+    [
+     0.87,
+     0.2886,
+     0.02525
+    ],
+    [
+     0.89,
+     0.293,
+     0.02525
+    ],
+    [
+     0.925,
+     0.293,
+     0.02525
+    ]
+   ]
+  }
+ ],
+ "explain": {
+  "summary": "The xArm 6 stands on a 20 mm aluminium base plate near the back of the bench and serves the other modules from above; the module itself has no moving part. Two low machined plates at the front edge hold the four sample vials and the three powder vials in round pockets, where the operator loads them while the system is stopped. The rack seats are served with the fingers closing along x, and the gripper is turned 90 degrees between S06 (closing along y) and the boat seats of M03 (closing along x; W18). Power and e-stop lines run from the arm base along a duct to a gland panel at the +x edge, toward the control cabinet.",
+  "steps": [
+   {
+    "n": 1,
+    "text": "Before a batch, with the system stopped, the operator sets the capped sample vials in the pockets of the storage rack plate and the capped powder vials in the pockets of the powder rack plate at the front edge.",
+    "parts": [
+     "P09",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 2,
+    "text": "The arm waits at its home pose over the racks with the gripper open; the base plate carries it and the plates stand low (20 mm) below it.",
+    "parts": [
+     "P01",
+     "P02",
+     "P03",
+     "P04",
+     "P05"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   },
+   {
+    "n": 3,
+    "text": "Arm takes the capped powder vial 1 from the powder rack to the nest of M02. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O01"
+   },
+   {
+    "n": 4,
+    "text": "Arm sets the open powder vial 1 back in its pocket of the powder rack. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O05"
+   },
+   {
+    "n": 5,
+    "text": "Arm takes the capped powder vial 2 from the powder rack to the nest of M02. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O06"
+   },
+   {
+    "n": 6,
+    "text": "Arm sets the open powder vial 2 back in its pocket of the powder rack. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O10"
+   },
+   {
+    "n": 7,
+    "text": "Arm takes the capped powder vial 3 from the powder rack to the nest of M02. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O11"
+   },
+   {
+    "n": 8,
+    "text": "Arm sets the open powder vial 3 back in its pocket of the powder rack. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O15"
+   },
+   {
+    "n": 9,
+    "text": "Arm takes the capped empty vial from its rack pocket and sets it in the nest of M02. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P09"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O16"
+   },
+   {
+    "n": 10,
+    "text": "Arm takes the boat of this vial from the tray and sets it on the pedestal in the chamber. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O22"
+   },
+   {
+    "n": 11,
+    "text": "Arm takes the open powder vial of this sample's powder from its rack pocket and sets it in the cradle. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O26"
+   },
+   {
+    "n": 12,
+    "text": "Arm takes the powder vial from the cradle back to its rack pocket. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O34"
+   },
+   {
+    "n": 13,
+    "text": "Arm takes the boat (with the weighed powder, or still holding powder) from the pedestal to the cradle of the tilter of M02. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O36"
+   },
+   {
+    "n": 14,
+    "text": "Arm takes the emptied boat back to the pedestal. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O40"
+   },
+   {
+    "n": 15,
+    "text": "Arm takes the used boat from the pedestal to its own pocket of the closed tray (a short way inside M03). (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O45"
+   },
+   {
+    "n": 16,
+    "text": "Arm takes the capped vial from the nest and presses it into the holder of the mixer. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O50"
+   },
+   {
+    "n": 17,
+    "text": "Arm takes the vial from the mixer holder back to its own pocket in the storage rack. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P09"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O53"
+   },
+   {
+    "n": 18,
+    "text": "Arm takes the open powder vial 1 to the nest of M02. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O54"
+   },
+   {
+    "n": 19,
+    "text": "Arm sets the closed powder vial 1 back in the powder rack. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O58"
+   },
+   {
+    "n": 20,
+    "text": "Arm takes the open powder vial 2 to the nest of M02. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O59"
+   },
+   {
+    "n": 21,
+    "text": "Arm sets the closed powder vial 2 back in the powder rack. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O63"
+   },
+   {
+    "n": 22,
+    "text": "Arm takes the open powder vial 3 to the nest of M02. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O64"
+   },
+   {
+    "n": 23,
+    "text": "Arm sets the closed powder vial 3 back in the powder rack. (the arm, not drawn, moves; nothing of this module moves)",
+    "parts": [
+     "P01",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": "O68"
+   },
+   {
+    "n": 24,
+    "text": "After the batch, with the system stopped, the operator takes the finished vials from the storage rack and the powder vials from the powder rack.",
+    "parts": [
+     "P09",
+     "P06"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": null,
+    "operation": null
+   }
+  ],
+  "motions": []
+ },
+ "openings": [
+  {
+   "id": "H01",
+   "what": "powder vial into its pocket of the powder rack plate (from above)",
+   "part": "P06",
+   "from_mm": [
+    675.0,
+    620.0,
+    90.0
+   ],
+   "to_mm": [
+    675.0,
+    620.0,
+    10.5
+   ],
+   "diameter_mm": 30.0,
+   "closed_by": [],
+   "from_m": [
+    0.675,
+    0.62,
+    0.09
+   ],
+   "to_m": [
+    0.675,
+    0.62,
+    0.0105
+   ],
+   "diameter_m": 0.03
+  },
+  {
+   "id": "H02",
+   "what": "powder vial into its pocket of the powder rack plate (from above)",
+   "part": "P06",
+   "from_mm": [
+    750.0,
+    620.0,
+    90.0
+   ],
+   "to_mm": [
+    750.0,
+    620.0,
+    10.5
+   ],
+   "diameter_mm": 30.0,
+   "closed_by": [],
+   "from_m": [
+    0.75,
+    0.62,
+    0.09
+   ],
+   "to_m": [
+    0.75,
+    0.62,
+    0.0105
+   ],
+   "diameter_m": 0.03
+  },
+  {
+   "id": "H03",
+   "what": "powder vial into its pocket of the powder rack plate (from above)",
+   "part": "P06",
+   "from_mm": [
+    825.0,
+    620.0,
+    90.0
+   ],
+   "to_mm": [
+    825.0,
+    620.0,
+    10.5
+   ],
+   "diameter_mm": 30.0,
+   "closed_by": [],
+   "from_m": [
+    0.825,
+    0.62,
+    0.09
+   ],
+   "to_m": [
+    0.825,
+    0.62,
+    0.0105
+   ],
+   "diameter_m": 0.03
+  },
+  {
+   "id": "H04",
+   "what": "sample vial into its pocket of the storage rack plate (from above)",
+   "part": "P09",
+   "from_mm": [
+    637.5,
+    720.0,
+    90.0
+   ],
+   "to_mm": [
+    637.5,
+    720.0,
+    10.5
+   ],
+   "diameter_mm": 30.0,
+   "closed_by": [],
+   "from_m": [
+    0.6375,
+    0.72,
+    0.09
+   ],
+   "to_m": [
+    0.6375,
+    0.72,
+    0.0105
+   ],
+   "diameter_m": 0.03
+  },
+  {
+   "id": "H05",
+   "what": "sample vial into its pocket of the storage rack plate (from above)",
+   "part": "P09",
+   "from_mm": [
+    712.5,
+    720.0,
+    90.0
+   ],
+   "to_mm": [
+    712.5,
+    720.0,
+    10.5
+   ],
+   "diameter_mm": 30.0,
+   "closed_by": [],
+   "from_m": [
+    0.7125,
+    0.72,
+    0.09
+   ],
+   "to_m": [
+    0.7125,
+    0.72,
+    0.0105
+   ],
+   "diameter_m": 0.03
+  },
+  {
+   "id": "H06",
+   "what": "sample vial into its pocket of the storage rack plate (from above)",
+   "part": "P09",
+   "from_mm": [
+    787.5,
+    720.0,
+    90.0
+   ],
+   "to_mm": [
+    787.5,
+    720.0,
+    10.5
+   ],
+   "diameter_mm": 30.0,
+   "closed_by": [],
+   "from_m": [
+    0.7875,
+    0.72,
+    0.09
+   ],
+   "to_m": [
+    0.7875,
+    0.72,
+    0.0105
+   ],
+   "diameter_m": 0.03
+  },
+  {
+   "id": "H07",
+   "what": "sample vial into its pocket of the storage rack plate (from above)",
+   "part": "P09",
+   "from_mm": [
+    862.5,
+    720.0,
+    90.0
+   ],
+   "to_mm": [
+    862.5,
+    720.0,
+    10.5
+   ],
+   "diameter_mm": 30.0,
+   "closed_by": [],
+   "from_m": [
+    0.8625,
+    0.72,
+    0.09
+   ],
+   "to_m": [
+    0.8625,
+    0.72,
+    0.0105
+   ],
+   "diameter_m": 0.03
+  }
+ ],
+ "fits": [
+  {
+   "seat": "S20.1",
+   "parts": [
+    "P09"
+   ],
+   "closes": [],
+   "room_mm": 3.0,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the vial from above into the 34 mm pocket (3 mm room per side, mouth chamfered to 38 mm); the pocket floor carries it and the walls only catch an error of the placing, the gripper centres it again when it takes the vial."
+  },
+  {
+   "seat": "S20.2",
+   "parts": [
+    "P09"
+   ],
+   "closes": [],
+   "room_mm": 3.0,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the vial from above into the 34 mm pocket (3 mm room per side, mouth chamfered to 38 mm); the pocket floor carries it and the walls only catch an error of the placing, the gripper centres it again when it takes the vial."
+  },
+  {
+   "seat": "S20.3",
+   "parts": [
+    "P09"
+   ],
+   "closes": [],
+   "room_mm": 3.0,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the vial from above into the 34 mm pocket (3 mm room per side, mouth chamfered to 38 mm); the pocket floor carries it and the walls only catch an error of the placing, the gripper centres it again when it takes the vial."
+  },
+  {
+   "seat": "S20.4",
+   "parts": [
+    "P09"
+   ],
+   "closes": [],
+   "room_mm": 3.0,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the vial from above into the 34 mm pocket (3 mm room per side, mouth chamfered to 38 mm); the pocket floor carries it and the walls only catch an error of the placing, the gripper centres it again when it takes the vial."
+  },
+  {
+   "seat": "S21.1",
+   "parts": [
+    "P06"
+   ],
+   "closes": [],
+   "room_mm": 3.0,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the vial from above into the 34 mm pocket (3 mm room per side, mouth chamfered to 38 mm); the pocket floor carries it and the walls only catch an error of the placing, the gripper centres it again when it takes the vial."
+  },
+  {
+   "seat": "S21.2",
+   "parts": [
+    "P06"
+   ],
+   "closes": [],
+   "room_mm": 3.0,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the vial from above into the 34 mm pocket (3 mm room per side, mouth chamfered to 38 mm); the pocket floor carries it and the walls only catch an error of the placing, the gripper centres it again when it takes the vial."
+  },
+  {
+   "seat": "S21.3",
+   "parts": [
+    "P06"
+   ],
+   "closes": [],
+   "room_mm": 3.0,
+   "lead_in_mm": 2.0,
+   "how": "The arm sets the vial from above into the 34 mm pocket (3 mm room per side, mouth chamfered to 38 mm); the pocket floor carries it and the walls only catch an error of the placing, the gripper centres it again when it takes the vial."
+  }
+ ],
+ "margins": [
+  {
+   "requirement": "M01-R01",
+   "what": "top face of the base plate above the bench",
+   "needs": 20.0,
+   "has": 20.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M01-E03"
+   ],
+   "part": "P01"
+  },
+  {
+   "requirement": "M01-R01",
+   "what": "plate side against the 126 mm round arm base",
+   "needs": 126.0,
+   "has": 200.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M01-E03"
+   ],
+   "part": "P01"
+  },
+  {
+   "requirement": "M01-R01",
+   "what": "bolt circle of the five arm holes",
+   "needs": 110.0,
+   "has": 110.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M01-E03"
+   ],
+   "part": "P01"
+  },
+  {
+   "requirement": "M01-R04",
+   "what": "room per side of the sample vial in a storage pocket (placing allowance 2 mm)",
+   "needs": 2.0,
+   "has": 3.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P09"
+  },
+  {
+   "requirement": "M01-R04",
+   "what": "lead-in widening of the pocket mouth per side",
+   "needs": 2.0,
+   "has": 2.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P09"
+  },
+  {
+   "requirement": "M01-R05",
+   "what": "room per side of the powder vial in a powder pocket (placing allowance 2 mm)",
+   "needs": 2.0,
+   "has": 3.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P06"
+  },
+  {
+   "requirement": "M01-R05",
+   "what": "lead-in widening of the powder pocket mouth per side",
+   "needs": 2.0,
+   "has": 2.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P06"
+  },
+  {
+   "requirement": "M01-R05",
+   "what": "gap between the gripper fingers (81 mm along x) and the neighbouring vial, pitch 75, vial 28",
+   "needs": 5.0,
+   "has": 20.5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M01-E03"
+   ],
+   "part": "P06"
+  },
+  {
+   "requirement": "M01-R05",
+   "what": "gap between the gripper body (77 mm across y) and the vial of the other row (rows 100 mm apart)",
+   "needs": 5.0,
+   "has": 47.5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M01-E03"
+   ],
+   "part": "P06"
+  },
+  {
+   "requirement": "M01-R05",
+   "what": "finger tips (29 mm below the vial top at z 71) above the rack plate top face",
+   "needs": 25.0,
+   "has": 42.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M01-E03"
+   ],
+   "part": "P06"
+  },
+  {
+   "requirement": "M01-R02",
+   "what": "farthest seat of the cell (S11 at x 1240, y 270) from the arm axis (x 750, y 340)",
+   "needs": 550.0,
+   "has": 495.0,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M01-E03"
+   ],
+   "part": "P01"
+  },
+  {
+   "requirement": "M01-R02",
+   "what": "farthest own rack seat (S20.4) from the arm axis",
+   "needs": 550.0,
+   "has": 396.0,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M01-E03"
+   ],
+   "part": "P09"
+  },
+  {
+   "requirement": "M01-R06",
+   "what": "longest stretch of cable W11 not within 3 mm of a solid (plug to duct)",
+   "needs": 50.0,
+   "has": 40.0,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P19"
+  },
+  {
+   "requirement": "M01-R06",
+   "what": "bend radius of cable W11 against 2 x its diameter (cable minimum not published, estimate)",
+   "needs": 16.0,
+   "has": 18.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P19"
+  },
+  {
+   "requirement": "M01-R06",
+   "what": "bend radius of cable W12 against 2 x its diameter (estimate)",
+   "needs": 13.0,
+   "has": 14.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P20"
+  },
+  {
+   "requirement": "M01-R06",
+   "what": "cable W11 (8 mm) above the smallest cable of gland M16 (4-10 mm)",
+   "needs": 4.0,
+   "has": 8.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M01-E01"
+   ],
+   "part": "P17"
+  },
+  {
+   "requirement": "M01-R06",
+   "what": "cable W11 (8 mm) below the largest cable of gland M16 (4-10 mm)",
+   "needs": 10.0,
+   "has": 8.0,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M01-E01"
+   ],
+   "part": "P17"
+  },
+  {
+   "requirement": "M01-R06",
+   "what": "cable W12 (6.5 mm) above the smallest cable of gland M12 (3.5-7 mm)",
+   "needs": 3.5,
+   "has": 6.5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "source",
+   "evidence": [
+    "M01-E01"
+   ],
+   "part": "P18"
+  },
+  {
+   "requirement": "M01-R06",
+   "what": "cable W12 (6.5 mm) below the largest cable of gland M12 (3.5-7 mm)",
+   "needs": 7.0,
+   "has": 6.5,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [
+    "M01-E01"
+   ],
+   "part": "P18"
+  },
+  {
+   "requirement": "M01-R06",
+   "what": "exit panel foot (x 957) inside the envelope edge (x 960)",
+   "needs": 960.0,
+   "has": 957.0,
+   "unit": "mm",
+   "sense": "at_most",
+   "basis": "source",
+   "evidence": [],
+   "part": "P16"
+  }
+ ],
+ "cautions": [
+  {
+   "id": "K01",
+   "part": "P20",
+   "kind": "wiring",
+   "condition": "when the arm is wired to the cabinet",
+   "problem": "On the xArm the emergency-stop and safety inputs are normally on the control box, not at the arm base; the description names an arm emergency-stop input in M01, so W12 is drawn to the arm side beside the robot cable.",
+   "action": "Confirm with the xArm manual where the emergency-stop input is wired and move the end of W12 to the control box side if it is there.",
+   "basis": "description connection W12; maker's manual not checked",
+   "status": "unreviewed",
+   "position_m": [
+    0.86245,
+    0.29262,
+    0.03563
+   ]
+  },
+  {
+   "id": "K09",
+   "part": "P20",
+   "kind": "wiring",
+   "condition": "when the arm programme turns the gripper between S06 (fingers close along y) and the boat seats of M03 (fingers close along x)",
+   "problem": "W18 is a grasp rule, not a physical line: the 90 degree turn of the gripper is set in the arm programme. It is drawn as two spare cores in the 4-core W12 cable, from the arm side to the gland panel; the real route of the command (PLC and xArm controller) is not drawn.",
+   "action": "Confirm that the turn is programmed in the arm controller, and that the racks of M01 are served closing along x; drop the two cores if no physical line is needed.",
+   "basis": "M03 request Q02, connection W18",
+   "status": "needs_check",
+   "resolution": "The cable W12 is now a 4-core cable with a route carrying W18; the real device must still confirm that the grasp turn is only a programme setting.",
+   "position_m": [
+    0.86245,
+    0.29262,
+    0.03563
+   ]
+  },
+  {
+   "id": "K02",
+   "part": "P19",
+   "kind": "wiring",
+   "condition": "when the cable is laid",
+   "problem": "Place and direction of the arm base connector were read from the maker's STEP, mapped to the space by the 100 deg turn of the base; the minimum bend radius of the xArm cable is not published here (18 mm and 12 mm drawn as estimates).",
+   "action": "Check the real connector position and the bend radius of the xArm cable; lengthen the descent if the cable is stiffer.",
+   "basis": "maker's STEP, estimate",
+   "status": "unreviewed",
+   "position_m": [
+    0.85718,
+    0.27951,
+    0.036
+   ]
+  },
+  {
+   "id": "K03",
+   "part": "P01",
+   "kind": "safety",
+   "condition": "when the arm moves fast with payload",
+   "problem": "The tipping and sliding load of the arm on the 200 x 200 mm plate and its four bench screws was not calculated; the screws are drawn only down to the bench top.",
+   "action": "Check the bench screw size and the bench's threads against the arm's base reaction loads from the xArm manual.",
+   "basis": "not calculated",
+   "status": "unreviewed",
+   "position_m": [
+    0.75,
+    0.34,
+    0.01
+   ]
+  },
+  {
+   "id": "K04",
+   "part": "P01",
+   "kind": "safety",
+   "condition": "while the operator loads or unloads the racks",
+   "problem": "Pinch points at every joint of the arm (M01-N1); the plates stand in the arm's working area.",
+   "action": "Load and unload only while the system is stopped by the cabinet emergency stop; add a floor marking or light curtain if the person decides so.",
+   "basis": "M01-N1",
+   "status": "unreviewed",
+   "position_m": [
+    0.75,
+    0.34,
+    0.01
+   ]
+  },
+  {
+   "id": "K05",
+   "part": "P09",
+   "kind": "access",
+   "condition": "when the arm programme is written",
+   "problem": "The plates are 20 mm high and the vials with caps reach z 75 mm; the carrying height above the plates and the module parts (M01-N2) is set by the arm programme, not by a part.",
+   "action": "Keep the carrying height of open vials and boats at least 5 mm above the tallest item with its cap and above other modules' parts.",
+   "basis": "M01-N2",
+   "status": "unreviewed",
+   "position_m": [
+    0.75,
+    0.72,
+    0.01
+   ]
+  },
+  {
+   "id": "K06",
+   "part": null,
+   "kind": "safety",
+   "condition": "during uncapping, solvent addition and capping in M02",
+   "problem": "The open sample vial with ethanol must stay clamped in the nest from uncapping to capping (M01-N3); the clamp belongs to M02, nothing of M01 holds it.",
+   "action": "Check that the M02 clamp holds the vial through that sequence and that the arm programme does not carry the open vial.",
+   "basis": "M01-N3",
+   "status": "unreviewed",
+   "position_m": null
+  },
+  {
+   "id": "K07",
+   "part": "P06",
+   "kind": "safety",
+   "condition": "at the arm's home pose",
+   "problem": "The home pose lies over the racks (M01-N4); an operator loading while the arm is only idle, not stopped, would stand under the arm.",
+   "action": "Operate the load procedure only with the arm stopped (cabinet emergency stop), as the description states.",
+   "basis": "M01-N4",
+   "status": "unreviewed",
+   "position_m": [
+    0.75,
+    0.62,
+    0.01
+   ]
+  },
+  {
+   "id": "K08",
+   "part": "P09",
+   "kind": "access",
+   "condition": "until the open value U09 is fixed",
+   "problem": "Pockets are drawn 34 mm inside (M01-R04) instead of the 30 mm of U09 because 30 mm leaves less than the 2 mm placing allowance; the real storage rack geometry may differ.",
+   "action": "The person decides the storage rack geometry (U09); change the pocket size and pitch in work/cad/build.py.",
+   "basis": "U09",
+   "status": "unreviewed",
+   "position_m": [
+    0.75,
+    0.72,
+    0.01
+   ]
+  }
+ ],
+ "requests": [],
+ "safety": [
+  {
+   "note": "M01-N1",
+   "parts": [],
+   "caution": "K04",
+   "how": "The plates and the duct are low and fixed; pinch points belong to the arm, so loading is only allowed with the arm stopped (a caution for the person)."
+  },
+  {
+   "note": "M01-N2",
+   "parts": [
+    "P06",
+    "P09",
+    "P15"
+   ],
+   "caution": "K05",
+   "how": "The plates are 20 mm and the duct 32 mm high, far below the carrying height; the height itself is set in the arm programme."
+  },
+  {
+   "note": "M01-N3",
+   "parts": [],
+   "caution": "K06",
+   "how": "The clamp that holds the open sample vial is in M02; nothing of M01 can hold it, so it is left to the person."
+  },
+  {
+   "note": "M01-N4",
+   "parts": [
+    "P06",
+    "P09"
+   ],
+   "caution": "K07",
+   "how": "The rack plates are at the front edge within the operator's reach and low below the home pose; loading is only done with the arm stopped."
+  }
+ ],
+ "ways": [
+  {
+   "id": "F06-A",
+   "parts": [
+    "P01",
+    "P02",
+    "P03",
+    "P04",
+    "P05"
+   ],
+   "how": "The base plate carries the xArm 6 (not drawn) with its five M5 holes and four bench screws; the arm picks from above and sets the vials and boats on the seats; the rack plates leave the finger and body room free above 42 mm."
+  },
+  {
+   "id": "F10-A",
+   "parts": [
+    "P06",
+    "P07",
+    "P08",
+    "P09",
+    "P10",
+    "P11"
+   ],
+   "how": "Two machined plates with chamfered round pockets at the front edge hold the three powder vials and four sample vials, where the operator and the arm reach them."
+  }
+ ],
+ "access": {
+  "assembly": "Put the base plate on the bench and fix it with four M8 screws (hex key from above into the counterbores), then the rack plates with two M6 screws each, then the plinth with two M6 screws; bolt the arm base on with five M5 screws (not drawn) through the plate's tapped holes, fix the exit panel foot to the bench, set the duct on plate and plinth with its M4 screws, then lay the robot cable and the e-stop cable from the arm side into the duct and push them through the glands from the cabinet side.",
+  "maintenance": [
+   {
+    "what": "arm base fixing and robot cable plug",
+    "part": "P01",
+    "how": "from above with a hex key after the arm is lifted off; the plug at the arm base side is reached from the rear right of the plate."
+   },
+   {
+    "what": "rack plates for cleaning or replacement of a worn pocket",
+    "part": "P06",
+    "how": "from above: undo the two M6 screws in the counterbores with a hex key and lift the plate; the storage rack plate is the same."
+   },
+   {
+    "what": "cables in the duct",
+    "part": "P15",
+    "how": "the duct is open at the top: lift the cables out from above; the glands are loosened from outside the panel (+x side) with a spanner."
+   }
+  ],
+  "not_looked_at": [
+   "the maker's arm model was not placed on the CAD: its reach, its whole shape in the home pose within 0.30 m of the axis and its sweep over the duct, the plinth and the gland panel were not checked",
+   "gripper room at the seats of M02, M03 and M04 (their parts are not in this CAD)",
+   "strength of the plates and of the bench fixing under the arm's loads",
+   "the cable lengths to the control box in M05 and the way the cabinet end is connected",
+   "threads, tolerances of the pockets and the real gripper opening on the vials with caps"
+  ]
+ },
+ "unresolved": [],
+ "parts_not_in_cad": []
+}

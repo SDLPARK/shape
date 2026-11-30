@@ -90,6 +90,15 @@ from OCP.gp import gp_Pln  # noqa: E402
 flat = K.Module("M03_flat").add("Sheet", BRepBuilderAPI_MakeFace(gp_Pln(), 0, 10, 0, 10).Face())
 check("a part without a solid stops the save", raises(lambda: flat.save(TMP / "f.step"), "Sheet: no solid")[0] and not (TMP / "f.step").exists())
 check("... and is listed when the save is not strict", flat.save(TMP / "f.step", strict=False)["problems"] == ["Sheet: no solid"])
+given = K.Module("M04_given")
+given.load(TMP / "f.step")
+given.add("Block", K.box(10, 10, 10))
+kept = given.save(TMP / "g.step")
+given.add("Lid", BRepBuilderAPI_MakeFace(gp_Pln(), 0, 5, 0, 5).Face())
+check("a part that a loaded file already had without a solid does not stop the save and stays listed; one the code makes so does",
+      kept["problems"] == ["Sheet: no solid"] and [p["name"] for p in kept["parts"]] == ["Sheet", "Block"]
+      and raises(lambda: given.save(TMP / "g2.step"), "not saved: Lid: no solid")[0] and not (TMP / "g2.step").exists()
+      and K.problems_of(kept["parts"]) == ["Sheet: no solid"], kept["problems"])
 
 spec = importlib.util.spec_from_file_location("check_cad", ROOT / "check_cad.py")
 CC = importlib.util.module_from_spec(spec)

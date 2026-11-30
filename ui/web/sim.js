@@ -635,7 +635,7 @@
       };
       if (still(m) && !(todo && todo.kind === "answers")) {
         side.appendChild(h("header", {}, h("h2", { text: "Model" }), h("span", { class: "grow" }), A.dot(made ? "made" : st), h("span", { class: "sub", text: made ? "made, not verified" : st })));
-        const body = h("div", { class: "body" }, A.verdictNote(sim.verdict), h("p", { text: "Nothing in this module moves. It becomes one fixed body, so there are no questions." }), explain(m, sim.status === "done"), failing());
+        const body = h("div", { class: "body" }, A.failedNote(sim), A.verdictNote(sim.verdict), h("p", { text: "Nothing in this module moves. It becomes one fixed body, so there are no questions." }), explain(m, sim.status === "done"), failing());
         side.appendChild(body);
         summary(body, sim, m);
         if (st === "idle" && sim.status !== "running") side.appendChild(h("footer", {}, h("span", { class: "grow" }), A.runButton("sim", m.id, sim.status, "Convert to simulation")));
@@ -646,7 +646,7 @@
         side.appendChild(h("header", {}, h("h2", { text: "Review" }), h("span", { class: "grow" }), count));
         if (A.reopened()) side.appendChild(h("div", { class: "row", style: "padding:6px 12px 0;align-items:baseline" }, A.dot("waiting"),
           h("span", { class: "sub", text: "Stage 1 is open again: if the description of this module changes, its CAD and these questions are made anew." })));
-        const lead = h("p", { class: "sub", style: "margin:8px 0" }), body = h("div", { class: "body" }, explain(m), failing(), lead);
+        const lead = h("p", { class: "sub", style: "margin:8px 0" }), body = h("div", { class: "body" }, A.failedNote(sim), explain(m), failing(), lead);
         side.appendChild(body);
         const openSlot = h("div");
         let held = [], openKey = null;

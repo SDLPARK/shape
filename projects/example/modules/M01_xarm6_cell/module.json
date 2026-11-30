@@ -1,0 +1,620 @@
+{
+ "create_from": "text",
+ "envelope_mm": [
+  440.0,
+  640.0,
+  600.0,
+  740.0,
+  560.0
+ ],
+ "seats": [
+  {
+   "id": "S20.1",
+   "item": "I01",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    637.5,
+    720.0,
+    10.0
+   ],
+   "stack_mm": 65.0,
+   "riders": [
+    {
+     "item": "I02",
+     "shape": "cylinder",
+     "size_mm": [
+      29,
+      14
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S20.2",
+   "item": "I01",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    712.5,
+    720.0,
+    10.0
+   ],
+   "stack_mm": 65.0,
+   "riders": [
+    {
+     "item": "I02",
+     "shape": "cylinder",
+     "size_mm": [
+      29,
+      14
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S20.3",
+   "item": "I01",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    787.5,
+    720.0,
+    10.0
+   ],
+   "stack_mm": 65.0,
+   "riders": [
+    {
+     "item": "I02",
+     "shape": "cylinder",
+     "size_mm": [
+      29,
+      14
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S20.4",
+   "item": "I01",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    862.5,
+    720.0,
+    10.0
+   ],
+   "stack_mm": 65.0,
+   "riders": [
+    {
+     "item": "I02",
+     "shape": "cylinder",
+     "size_mm": [
+      29,
+      14
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S21.1",
+   "item": "I03",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    675.0,
+    620.0,
+    10.0
+   ],
+   "stack_mm": 65.0,
+   "riders": [
+    {
+     "item": "I04",
+     "shape": "cylinder",
+     "size_mm": [
+      29,
+      14
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S21.2",
+   "item": "I03",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    750.0,
+    620.0,
+    10.0
+   ],
+   "stack_mm": 65.0,
+   "riders": [
+    {
+     "item": "I04",
+     "shape": "cylinder",
+     "size_mm": [
+      29,
+      14
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  },
+  {
+   "id": "S21.3",
+   "item": "I03",
+   "shape": "cylinder",
+   "size_mm": [
+    28,
+    61
+   ],
+   "at_mm": [
+    825.0,
+    620.0,
+    10.0
+   ],
+   "stack_mm": 65.0,
+   "riders": [
+    {
+     "item": "I04",
+     "shape": "cylinder",
+     "size_mm": [
+      29,
+      14
+     ],
+     "at_mm": [
+      0.0,
+      0.0,
+      51.0
+     ]
+    }
+   ],
+   "clearance_mm": 5.0,
+   "fit_mm": 2.0
+  }
+ ],
+ "static": true,
+ "web": true,
+ "question_cap": 0,
+ "motions": [],
+ "handovers": [],
+ "operations": [
+  {
+   "id": "O01",
+   "step": 0,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S21.1",
+   "to": "S07",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the capped powder vial 1 from the powder rack to the nest of M02."
+  },
+  {
+   "id": "O05",
+   "step": 0,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S07",
+   "to": "S21.1",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm sets the open powder vial 1 back in its pocket of the powder rack."
+  },
+  {
+   "id": "O06",
+   "step": 0,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S21.2",
+   "to": "S07",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the capped powder vial 2 from the powder rack to the nest of M02."
+  },
+  {
+   "id": "O10",
+   "step": 0,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S07",
+   "to": "S21.2",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm sets the open powder vial 2 back in its pocket of the powder rack."
+  },
+  {
+   "id": "O11",
+   "step": 0,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S21.3",
+   "to": "S07",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the capped powder vial 3 from the powder rack to the nest of M02."
+  },
+  {
+   "id": "O15",
+   "step": 0,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S07",
+   "to": "S21.3",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm sets the open powder vial 3 back in its pocket of the powder rack."
+  },
+  {
+   "id": "O16",
+   "step": 1,
+   "kind": "transfer",
+   "item": "I01",
+   "from": "S20",
+   "to": "S01",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the capped empty vial from its rack pocket and sets it in the nest of M02."
+  },
+  {
+   "id": "O22",
+   "step": 3,
+   "kind": "transfer",
+   "item": "I05",
+   "from": "S10",
+   "to": "S11",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the boat of this vial from the tray and sets it on the pedestal in the chamber."
+  },
+  {
+   "id": "O26",
+   "step": 3,
+   "kind": "transfer",
+   "item": "I03",
+   "from": [
+    "S21.1",
+    "S21.2",
+    "S21.3",
+    "S21.1"
+   ],
+   "to": "S12",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the open powder vial of this sample's powder from its rack pocket and sets it in the cradle."
+  },
+  {
+   "id": "O34",
+   "step": 3,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S12",
+   "to": [
+    "S21.1",
+    "S21.2",
+    "S21.3",
+    "S21.1"
+   ],
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the powder vial from the cradle back to its rack pocket."
+  },
+  {
+   "id": "O36",
+   "step": 4,
+   "kind": "transfer",
+   "item": "I05",
+   "from": "S11",
+   "to": "S06",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the boat (with the weighed powder, or still holding powder) from the pedestal to the cradle of the tilter of M02.",
+   "repeat": "X02"
+  },
+  {
+   "id": "O40",
+   "step": 4,
+   "kind": "transfer",
+   "item": "I05",
+   "from": "S06",
+   "to": "S11",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the emptied boat back to the pedestal.",
+   "repeat": "X02"
+  },
+  {
+   "id": "O45",
+   "step": 4,
+   "kind": "transfer",
+   "item": "I05",
+   "from": "S11",
+   "to": "S10",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the used boat from the pedestal to its own pocket of the closed tray (a short way inside M03)."
+  },
+  {
+   "id": "O50",
+   "step": 5,
+   "kind": "transfer",
+   "item": "I01",
+   "from": "S01",
+   "to": "S22",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the capped vial from the nest and presses it into the holder of the mixer."
+  },
+  {
+   "id": "O53",
+   "step": 7,
+   "kind": "transfer",
+   "item": "I01",
+   "from": "S22",
+   "to": "S20",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the vial from the mixer holder back to its own pocket in the storage rack."
+  },
+  {
+   "id": "O54",
+   "step": 8,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S21.1",
+   "to": "S07",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the open powder vial 1 to the nest of M02."
+  },
+  {
+   "id": "O58",
+   "step": 8,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S07",
+   "to": "S21.1",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm sets the closed powder vial 1 back in the powder rack."
+  },
+  {
+   "id": "O59",
+   "step": 8,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S21.2",
+   "to": "S07",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the open powder vial 2 to the nest of M02."
+  },
+  {
+   "id": "O63",
+   "step": 8,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S07",
+   "to": "S21.2",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm sets the closed powder vial 2 back in the powder rack."
+  },
+  {
+   "id": "O64",
+   "step": 8,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S21.3",
+   "to": "S07",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm takes the open powder vial 3 to the nest of M02."
+  },
+  {
+   "id": "O68",
+   "step": 8,
+   "kind": "transfer",
+   "item": "I03",
+   "from": "S07",
+   "to": "S21.3",
+   "by": "M01",
+   "motions": null,
+   "at": null,
+   "text": "Arm sets the closed powder vial 3 back in the powder rack."
+  }
+ ],
+ "repeats": [
+  {
+   "id": "X02",
+   "operations": [
+    "O35",
+    "O36",
+    "O37",
+    "O38",
+    "O39",
+    "O40",
+    "O41",
+    "O42"
+   ],
+   "until": "the emptied boat weighs at most 1 mg more than empty",
+   "decided_by": "O42",
+   "max": 3,
+   "expect": 1
+  }
+ ],
+ "clearance_mm": 5.0,
+ "components": [
+  "C03",
+  "C04",
+  "C05"
+ ],
+ "components_from_asset": [
+  {
+   "id": "C01",
+   "name": "xArm 6 robot arm",
+   "robot": "ufactory_xarm6",
+   "part": "arm",
+   "tool": null
+  },
+  {
+   "id": "C02",
+   "name": "xArm gripper",
+   "robot": "ufactory_xarm6",
+   "part": "tool",
+   "tool": "xArm Gripper"
+  }
+ ],
+ "safety": [
+  {
+   "id": "M01-N1",
+   "text": "Pinch points at every joint; the operator loads and unloads only while the system is stopped (R18)."
+  },
+  {
+   "id": "M01-N2",
+   "text": "The arm carries open powder vials and open boats: keep the carrying height above the module parts (see clearances)."
+  },
+  {
+   "id": "M01-N3",
+   "text": "The arm never carries the open sample vial with ethanol: that vial stays clamped in the nest from uncapping to capping."
+  },
+  {
+   "id": "M01-N4",
+   "text": "The racks are at the front edge within the operator's reach; the arm's home pose is above them, so loading only while the arm is stopped."
+  }
+ ],
+ "unknowns": [
+  {
+   "id": "U09",
+   "what": "Geometry of the storage rack (one place per vial): pitch and place of its 4 places.",
+   "needed_for": "rack seats and the room for the gripper fingers",
+   "modules": [
+    "M01"
+   ],
+   "requirements": [
+    "R07",
+    "R08"
+   ],
+   "assumed": "a row of 4 places along x with a pitch of 75 mm, each place a round pocket 30 mm wide and 10 mm deep",
+   "decided_by": "person",
+   "critical": false
+  }
+ ],
+ "ways": [
+  {
+   "id": "F06-A",
+   "function": "F06",
+   "text": "Move vials and boats between the places of the cell",
+   "name": "UFACTORY xArm 6 with its two-finger gripper",
+   "principle": "The arm picks an item from above with its gripper and sets it on a seat.",
+   "conditions": [
+    "gripper opens 0 to 84 mm"
+   ]
+  },
+  {
+   "id": "F10-A",
+   "function": "F10",
+   "text": "Hold the sample vials and the powder vials at fixed places where the operator loads them and the arm reaches them",
+   "name": "Rack plates at the front edge: a 4-place storage rack and a 3-place powder rack",
+   "principle": "Machined plates with locating pockets hold the storage rack and the powder vials on the front of two modules, in reach of the operator and of the arm.",
+   "conditions": [
+    "rack geometry (U09)"
+   ]
+  }
+ ],
+ "connections": [
+  "W11",
+  "W12",
+  "W18"
+ ],
+ "asset": {
+  "robot": "ufactory_xarm6",
+  "at": {
+   "x": 0.75,
+   "y": 0.34,
+   "z": 0.02,
+   "yaw_deg": 100
+  },
+  "name": "UFACTORY xArm 6"
+ }
+}

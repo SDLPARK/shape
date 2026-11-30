@@ -1,0 +1,2112 @@
+{
+ "schema": "rigid_interview.v1",
+ "part": "dynamics",
+ "round": 0,
+ "contract_path": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\contract.json",
+ "contract_sha256": "a5df3b682d9c3a7aae3335fbc2ad8bf62fd514f62f26145101c06d33c2596ed9",
+ "note": "For each question write the value in `answer`; `text` is your own words, optional but recommended (kept as evidence). choice: one of `options`; confirm: \"yes\" or \"no\"; number: one number in `unit`; numbers: a list in the order of `fields` (effort_velocity: null for a value you do not know); text: free text (`text` alone is enough); steps: a list of {joint, to, start_s or after, wait_s, speed}. \"unknown\" leaves the value unknown and it is not asked again. Leave `answer` and `text` empty to skip. answered_by: user, or measurement / document when the value comes from one (say which in `text`). Return kinematics.json and dynamics.json together.",
+ "questions": [
+  {
+   "id": "bodies[top_panel].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/0/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'top_panel'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 4,
+    "leaf_names": [
+     "Panel block 1 MGN9H",
+     "Panel block 2 MGN9H",
+     "Panel nut",
+     "Top panel"
+    ],
+    "bbox_size_m": [
+     0.17,
+     0.178,
+     0.044
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "top_panel",
+   "asked_by": "mcp",
+   "answer": 0.5094,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.5094,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.466 kg: the mass the CAD record gives; 0.0431 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part)",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[cradle_carriage].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/1/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'cradle_carriage'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 11,
+    "leaf_names": [
+     "Cable clamp servo link",
+     "Cable tilt servo moving",
+     "Cable vibrator moving",
+     "Carriage plate",
+     "Carrier moving run",
+     "Cradle block MGN9H",
+     "Drive arm",
+     "Slide nut",
+     "Tilt servo XM430",
+     "Tilt servo connector",
+     "Tilt servo connector 2"
+    ],
+    "bbox_size_m": [
+     0.0665,
+     0.124,
+     0.082
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "cradle_carriage",
+   "asked_by": "mcp",
+   "answer": 0.1773,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.1773,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.082 kg: the mass the CAD record gives from the part's page; 0.0776 kg: the mass the CAD record gives; 0.0177 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part)",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[cradle_tilt].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/2/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'cradle_tilt'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 8,
+    "leaf_names": [
+     "Cable clamp servo cradle",
+     "Cable vibrator cradle",
+     "Clamp servo XM430",
+     "Clamp servo bracket",
+     "Clamp servo connector",
+     "Clamp spring 1",
+     "Clamp spring 2",
+     "Cradle frame"
+    ],
+    "bbox_size_m": [
+     0.051,
+     0.1185,
+     0.09125
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "cradle_tilt",
+   "asked_by": "mcp",
+   "answer": 0.2285,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.2285,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.146 kg: the mass the CAD record gives; 0.082 kg: the mass the CAD record gives from the part's page; 0.000518 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part)",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[clamp_crank].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/3/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'clamp_crank'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Clamp crank"
+    ],
+    "bbox_size_m": [
+     0.019,
+     0.01,
+     0.012
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "clamp_crank",
+   "asked_by": "mcp",
+   "answer": 0.0025,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0025,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.0025 kg: the mass the CAD record gives",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[vial_clamp_jaw].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/4/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'vial_clamp_jaw'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Vial clamp jaw"
+    ],
+    "bbox_size_m": [
+     0.04,
+     0.042,
+     0.037
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "vial_clamp_jaw",
+   "asked_by": "mcp",
+   "answer": 0.0196,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0196,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.0196 kg: the mass the CAD record gives",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[vibrator].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/5/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'vibrator'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Vibration motor N20"
+    ],
+    "bbox_size_m": [
+     0.008,
+     0.021,
+     0.008
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "vibrator",
+   "asked_by": "mcp",
+   "answer": 0.003,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.003,
+    "text": "",
+    "basis": "source",
+    "label": "source",
+    "from": "the package (source): 0.003 kg: the mass the CAD record gives from the part's page",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[tray_lid].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/6/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'tray_lid'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Lid servo horn",
+     "Tray lid"
+    ],
+    "bbox_size_m": [
+     0.016,
+     0.302,
+     0.14
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "tray_lid",
+   "asked_by": "mcp",
+   "answer": 0.0793,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0793,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.0793 kg: the mass the CAD record gives",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "joints[top_panel_slide].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/0/actuated",
+   "kind": "choice",
+   "question": "Is joint 'top_panel_slide' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "top_panel",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "top_panel_slide",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "estimate",
+    "from": "document State of the item (Arrives), document top panel slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [-0.135, 0.0] m: Drawn open; -135 is closed. Force from the holding torque 0.28 N m, lead 6.35 mm and an efficiency of 0.3; about 5 N is needed. 34 mm/s is the 4 s of the description.",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 80 N at 0.034 m/s (M03-E03)",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the top panel closed; the CAD draws it open (0), closed is -0.135 m.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "top_panel_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[top_panel_slide].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/0/limits",
+   "kind": "numbers",
+   "question": "If joint 'top_panel_slide' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     80,
+     0.034
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "top_panel",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "top_panel_slide",
+   "asked_by": "mcp",
+   "answer": [
+    80,
+    0.034
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     80,
+     0.034
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document State of the item (Arrives), document top panel slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [-0.135, 0.0] m: Drawn open; -135 is closed. Force from the holding torque 0.28 N m, lead 6.35 mm and an efficiency of 0.3; about 5 N is needed. 34 mm/s is the 4 s of the description.",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 80 N at 0.034 m/s (M03-E03)",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the top panel closed; the CAD draws it open (0), closed is -0.135 m.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "top_panel_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[top_panel_slide].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/0/limits",
+   "kind": "number",
+   "question": "If joint 'top_panel_slide' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "top_panel",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "top_panel_slide",
+   "asked_by": "mcp",
+   "answer": 157,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 157.0,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 80 N / moved mass 0.509 kg, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "top_panel_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_slide].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/1/actuated",
+   "kind": "choice",
+   "question": "Is joint 'cradle_slide' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "cradle_carriage",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "cradle_slide",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "estimate",
+    "from": "document State of the item (Arrives), document cradle slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [0.0, 0.123] m: Drawn retracted; 123 puts the vial mouth at x = 1240 over the boat (description estimate 120).",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 80 N at 0.02 m/s (M03-E03)",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the cradle retracted (the drawn pose).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "cradle_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_slide].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/1/limits",
+   "kind": "numbers",
+   "question": "If joint 'cradle_slide' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     80,
+     0.02
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "cradle_carriage",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "cradle_slide",
+   "asked_by": "mcp",
+   "answer": [
+    80,
+    0.02
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     80,
+     0.02
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document State of the item (Arrives), document cradle slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [0.0, 0.123] m: Drawn retracted; 123 puts the vial mouth at x = 1240 over the boat (description estimate 120).",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 80 N at 0.02 m/s (M03-E03)",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the cradle retracted (the drawn pose).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "cradle_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_slide].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/1/limits",
+   "kind": "number",
+   "question": "If joint 'cradle_slide' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "cradle_carriage",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "cradle_slide",
+   "asked_by": "mcp",
+   "answer": 185.7,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 185.7,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 80 N / moved mass 0.431 kg, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "cradle_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_tilt].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/2/actuated",
+   "kind": "choice",
+   "question": "Is joint 'cradle_tilt' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_carriage",
+    "child": "cradle_tilt",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.06,
+     0.27,
+     0.405
+    ]
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "cradle_tilt",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document cradle tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 1, 0], range [0.0, 1.919862] rad: About the axis through the vial base along y; positive tips the mouth toward +x and down. 110 degrees is the description's estimate (open U03: tune per powder).",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the vial upright (the drawn pose).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "cradle_tilt",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_tilt].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/2/limits",
+   "kind": "numbers",
+   "question": "If joint 'cradle_tilt' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N*m, rad/s",
+   "current": {
+    "value": [
+     4.1,
+     4.817109
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_carriage",
+    "child": "cradle_tilt",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.06,
+     0.27,
+     0.405
+    ]
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "cradle_tilt",
+   "asked_by": "mcp",
+   "answer": [
+    4.1,
+    4.817109
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     4.1,
+     4.817109
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document cradle tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 1, 0], range [0.0, 1.919862] rad: About the axis through the vial base along y; positive tips the mouth toward +x and down. 110 degrees is the description's estimate (open U03: tune per powder).",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the vial upright (the drawn pose).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "cradle_tilt",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_tilt].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/2/limits",
+   "kind": "number",
+   "question": "If joint 'cradle_tilt' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "rad/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_carriage",
+    "child": "cradle_tilt",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.06,
+     0.27,
+     0.405
+    ]
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "cradle_tilt",
+   "asked_by": "mcp",
+   "answer": 7962,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 7962.0,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 4.1 N*m / moved inertia about the axis 0.000515 kg*m^2, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "cradle_tilt",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp_drive].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/3/actuated",
+   "kind": "choice",
+   "question": "Is joint 'vial_clamp_drive' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_tilt",
+    "child": "clamp_crank",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     1.06,
+     0.326,
+     0.448
+    ]
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "vial_clamp_drive",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document vial clamp drive",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 0, 1], range [0.0, 0.927293] rad: Crank of the second XM430 on the cheek of the cradle; drawn open (0), closed position +53.13 degrees where the pin pushes the yoke 8 mm; positive turns the arm counter-clockwise seen from above. Run with a current limit so the clamp force stays about 30 N.",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the clamp open (the drawn pose), so the arm can set the vial in.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp_drive",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp_drive].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/3/limits",
+   "kind": "numbers",
+   "question": "If joint 'vial_clamp_drive' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N*m, rad/s",
+   "current": {
+    "value": [
+     4.1,
+     4.817109
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_tilt",
+    "child": "clamp_crank",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     1.06,
+     0.326,
+     0.448
+    ]
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "vial_clamp_drive",
+   "asked_by": "mcp",
+   "answer": [
+    4.1,
+    4.817109
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     4.1,
+     4.817109
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document vial clamp drive",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 0, 1], range [0.0, 0.927293] rad: Crank of the second XM430 on the cheek of the cradle; drawn open (0), closed position +53.13 degrees where the pin pushes the yoke 8 mm; positive turns the arm counter-clockwise seen from above. Run with a current limit so the clamp force stays about 30 N.",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the clamp open (the drawn pose), so the arm can set the vial in.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp_drive",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp_drive].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/3/limits",
+   "kind": "number",
+   "question": "If joint 'vial_clamp_drive' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "rad/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_tilt",
+    "child": "clamp_crank",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     1.06,
+     0.326,
+     0.448
+    ]
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "vial_clamp_drive",
+   "asked_by": "mcp",
+   "answer": 25130000,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 25130000.0,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 4.1 N*m / moved inertia about the axis 1.63e-07 kg*m^2, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "vial_clamp_drive",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/4/actuated",
+   "kind": "choice",
+   "question": "Is joint 'vial_clamp' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vial_clamp_jaw",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [0, -1, 0], range [0.0, 0.008] m: Jaw of the clamp, moved by the crank of the clamp servo: drawn open (4 mm from the vial), 8 mm closes it on the vial; the two preload springs close it if the servo loses power.",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Moves with 'vial clamp drive' (8 mm of jaw for 0.927 rad of crank); the documents couple it to the crank (a follower gets no step of its own).",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Moves with vial clamp drive in the CAD record (0.008 m for 0.927293 rad). The model couples only joints of one kind (a slide to a slide, a rotation to a rotation), so this joint does not follow: it is driven on its own (driven on its own; velocity 0.0415585, effort 475.238 from the drive of the leader; 2 steps of its own in the motion sequence). Its drive stands in for the linkage.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/4/limits",
+   "kind": "numbers",
+   "question": "If joint 'vial_clamp' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     475.237683,
+     0.041558461
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vial_clamp_jaw",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": [
+    475.237683,
+    0.041558461
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     475.237683,
+     0.041558461
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [0, -1, 0], range [0.0, 0.008] m: Jaw of the clamp, moved by the crank of the clamp servo: drawn open (4 mm from the vial), 8 mm closes it on the vial; the two preload springs close it if the servo loses power.",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Moves with 'vial clamp drive' (8 mm of jaw for 0.927 rad of crank); the documents couple it to the crank (a follower gets no step of its own).",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Moves with vial clamp drive in the CAD record (0.008 m for 0.927293 rad). The model couples only joints of one kind (a slide to a slide, a rotation to a rotation), so this joint does not follow: it is driven on its own (driven on its own; velocity 0.0415585, effort 475.238 from the drive of the leader; 2 steps of its own in the motion sequence). Its drive stands in for the linkage.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/4/limits",
+   "kind": "number",
+   "question": "If joint 'vial_clamp' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vial_clamp_jaw",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": 24250,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 24250.0,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 475.238 N / moved mass 0.0196 kg, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "vial_clamp",
+   "seen": false
+  },
+  {
+   "id": "joints[vibrator].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/5/actuated",
+   "kind": "choice",
+   "question": "Is joint 'vibrator' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vibrator",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "vibrator",
+   "asked_by": "mcp",
+   "answer": "",
+   "text": "",
+   "answered_by": "user",
+   "proposed": {
+    "answer": null,
+    "text": "",
+    "basis": "open",
+    "from": "document vibrator",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [-0.0003, 0.0003] m: Eccentric motor under the cradle floor (PMD 308-102 size); it shakes the cradle about 0.3 mm at about 150 Hz (description estimate) in pulses of 0.1 to 1 s along x; it stands at 0 after a pulse.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vibrator",
+   "seen": false
+  },
+  {
+   "id": "joints[vibrator].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/5/limits",
+   "kind": "numbers",
+   "question": "If joint 'vibrator' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     null,
+     null
+    ],
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vibrator",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "vibrator",
+   "asked_by": "mcp",
+   "answer": "",
+   "text": "",
+   "answered_by": "user",
+   "proposed": {
+    "answer": null,
+    "text": "",
+    "basis": "open",
+    "from": "document vibrator",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [-0.0003, 0.0003] m: Eccentric motor under the cradle floor (PMD 308-102 size); it shakes the cradle about 0.3 mm at about 150 Hz (description estimate) in pulses of 0.1 to 1 s along x; it stands at 0 after a pulse.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vibrator",
+   "seen": false
+  },
+  {
+   "id": "joints[vibrator].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/5/limits",
+   "kind": "number",
+   "question": "If joint 'vibrator' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vibrator",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "vibrator",
+   "asked_by": "mcp",
+   "answer": "",
+   "text": "",
+   "answered_by": "user",
+   "proposed": {
+    "answer": null,
+    "text": "",
+    "basis": "open",
+    "from": "document vibrator",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [-0.0003, 0.0003] m: Eccentric motor under the cradle floor (PMD 308-102 size); it shakes the cradle about 0.3 mm at about 150 Hz (description estimate) in pulses of 0.1 to 1 s along x; it stands at 0 after a pulse.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vibrator",
+   "seen": false
+  },
+  {
+   "id": "joints[tray_lid_hinge].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/6/actuated",
+   "kind": "choice",
+   "question": "Is joint 'tray_lid_hinge' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "tray_lid",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.116,
+     0.562,
+     0.056
+    ]
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "tray_lid_hinge",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document tray lid",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 1, 0], range [-1.570796, 0.0] rad: Drawn open (standing at the right of the tray); -90 is closed. Hinge on the +x side and 90 degrees so that the open lid stays out of the gripper room.",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 0.52 N*m at 10.786135 rad/s (M03-E02)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the lid shut; the CAD draws it open (0), shut is -pi/2.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tray_lid_hinge",
+   "seen": false
+  },
+  {
+   "id": "joints[tray_lid_hinge].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/6/limits",
+   "kind": "numbers",
+   "question": "If joint 'tray_lid_hinge' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N*m, rad/s",
+   "current": {
+    "value": [
+     0.52,
+     10.786135
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "tray_lid",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.116,
+     0.562,
+     0.056
+    ]
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "tray_lid_hinge",
+   "asked_by": "mcp",
+   "answer": [
+    0.52,
+    10.786135
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.52,
+     10.786135
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document tray lid",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 1, 0], range [-1.570796, 0.0] rad: Drawn open (standing at the right of the tray); -90 is closed. Hinge on the +x side and 90 degrees so that the open lid stays out of the gripper room.",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 0.52 N*m at 10.786135 rad/s (M03-E02)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the lid shut; the CAD draws it open (0), shut is -pi/2.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tray_lid_hinge",
+   "seen": false
+  },
+  {
+   "id": "joints[tray_lid_hinge].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/6/limits",
+   "kind": "number",
+   "question": "If joint 'tray_lid_hinge' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "rad/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "tray_lid",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.116,
+     0.562,
+     0.056
+    ]
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "tray_lid_hinge",
+   "asked_by": "mcp",
+   "answer": 721.6,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 721.6,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 0.52 N*m / moved inertia about the axis 0.000721 kg*m^2, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "tray_lid_hinge",
+   "seen": false
+  },
+  {
+   "id": "motions",
+   "rule": "motions",
+   "part": "dynamics",
+   "path": "/motions",
+   "kind": "steps",
+   "question": "In what order do the actuated joints move when the device runs (one cycle, or a run you watched)? List the steps: joint, target position (to, in the joint's unit from the CAD pose), when each starts (start_s from the start, or after an earlier step's index plus wait_s) and, if known, the speed of that move, the operation of the workflow it belongs to, and a wave when the joint swings about that position.",
+   "fields": [
+    "joint",
+    "to",
+    "start_s",
+    "after",
+    "wait_s",
+    "speed",
+    "operation",
+    "wave"
+   ],
+   "current": {
+    "value": [
+     {
+      "joint": "top_panel_slide",
+      "to": 0.0,
+      "operation": "O20",
+      "start_s": 0.0,
+      "speed": 0.03375
+     },
+     {
+      "joint": "tray_lid_hinge",
+      "to": 0.0,
+      "operation": "O21",
+      "after": 0,
+      "speed": 0.523599
+     },
+     {
+      "joint": "tray_lid_hinge",
+      "to": -1.570796,
+      "operation": "O23",
+      "after": 1,
+      "speed": 0.523599
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": -0.135,
+      "operation": "O24",
+      "after": 2,
+      "speed": 0.03375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": 0.0,
+      "operation": "O27",
+      "after": 3,
+      "wait_s": 5.0,
+      "speed": 0.03375
+     },
+     {
+      "joint": "vial_clamp_drive",
+      "to": 0.927293,
+      "operation": "O27",
+      "after": 4
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.008,
+      "operation": "O27",
+      "after": 5
+     },
+     {
+      "joint": "cradle_slide",
+      "to": 0.123,
+      "operation": "O28",
+      "after": 6,
+      "speed": 0.015375
+     },
+     {
+      "joint": "cradle_tilt",
+      "to": 1.919862,
+      "operation": "O28",
+      "after": 7,
+      "speed": 0.274266
+     },
+     {
+      "joint": "vibrator",
+      "to": 0.0,
+      "operation": "O29",
+      "after": 8,
+      "wave": {
+       "amplitude": 0.0003,
+       "frequency_hz": 150,
+       "seconds": 1
+      }
+     },
+     {
+      "joint": "cradle_tilt",
+      "to": 0.0,
+      "operation": "O31",
+      "after": 9,
+      "wait_s": 4.0,
+      "speed": 0.274266
+     },
+     {
+      "joint": "cradle_slide",
+      "to": 0.0,
+      "operation": "O31",
+      "after": 10,
+      "speed": 0.015375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": -0.135,
+      "operation": "O32",
+      "after": 11,
+      "speed": 0.03375
+     },
+     {
+      "joint": "vial_clamp_drive",
+      "to": 0.0,
+      "operation": "O33",
+      "after": 12,
+      "wait_s": 5.0
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O33",
+      "after": 13
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": 0.0,
+      "operation": "O35",
+      "after": 14,
+      "speed": 0.03375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": -0.135,
+      "operation": "O37",
+      "after": 15,
+      "speed": 0.03375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": 0.0,
+      "operation": "O39",
+      "after": 16,
+      "speed": 0.03375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": -0.135,
+      "operation": "O41",
+      "after": 17,
+      "speed": 0.03375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": 0.0,
+      "operation": "O43",
+      "after": 18,
+      "wait_s": 5.0,
+      "speed": 0.03375
+     },
+     {
+      "joint": "tray_lid_hinge",
+      "to": 0.0,
+      "operation": "O44",
+      "after": 19,
+      "speed": 0.523599
+     },
+     {
+      "joint": "tray_lid_hinge",
+      "to": -1.570796,
+      "operation": "O46",
+      "after": 20,
+      "speed": 0.523599
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": -0.135,
+      "operation": "O47",
+      "after": 21,
+      "speed": 0.03375
+     }
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "joints": [
+     "top_panel_slide",
+     "cradle_slide",
+     "cradle_tilt",
+     "vial_clamp_drive",
+     "vial_clamp",
+     "vibrator",
+     "tray_lid_hinge"
+    ],
+    "count": 7
+   },
+   "why": "The steps become the motion sequence of the package; a simulator plays each at its speed (else the velocity limit) and the acceleration limit. Unknown leaves no sequence.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": [
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O20",
+     "start_s": 0,
+     "speed": 0.03375
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": 0,
+     "operation": "O21",
+     "after": 0,
+     "speed": 0.523599
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": -1.570796,
+     "operation": "O23",
+     "after": 1,
+     "speed": 0.523599
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O24",
+     "after": 2,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O27",
+     "after": 3,
+     "wait_s": 5,
+     "speed": 0.03375
+    },
+    {
+     "joint": "vial_clamp_drive",
+     "to": 0.927293,
+     "operation": "O27",
+     "after": 4
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.008,
+     "operation": "O27",
+     "after": 5
+    },
+    {
+     "joint": "cradle_slide",
+     "to": 0.123,
+     "operation": "O28",
+     "after": 6,
+     "speed": 0.015375
+    },
+    {
+     "joint": "cradle_tilt",
+     "to": 1.919862,
+     "operation": "O28",
+     "after": 7,
+     "speed": 0.274266
+    },
+    {
+     "joint": "vibrator",
+     "to": 0,
+     "operation": "O29",
+     "after": 8,
+     "wave": {
+      "amplitude": 0.0003,
+      "frequency_hz": 150,
+      "seconds": 1
+     }
+    },
+    {
+     "joint": "cradle_tilt",
+     "to": 0,
+     "operation": "O31",
+     "after": 9,
+     "wait_s": 4,
+     "speed": 0.274266
+    },
+    {
+     "joint": "cradle_slide",
+     "to": 0,
+     "operation": "O31",
+     "after": 10,
+     "speed": 0.015375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O32",
+     "after": 11,
+     "speed": 0.03375
+    },
+    {
+     "joint": "vial_clamp_drive",
+     "to": 0,
+     "operation": "O33",
+     "after": 12,
+     "wait_s": 5
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O33",
+     "after": 13
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O35",
+     "after": 14,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O37",
+     "after": 15,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O39",
+     "after": 16,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O41",
+     "after": 17,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O43",
+     "after": 18,
+     "wait_s": 5,
+     "speed": 0.03375
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": 0,
+     "operation": "O44",
+     "after": 19,
+     "speed": 0.523599
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": -1.570796,
+     "operation": "O46",
+     "after": 20,
+     "speed": 0.523599
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O47",
+     "after": 21,
+     "speed": 0.03375
+    }
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     {
+      "joint": "top_panel_slide",
+      "to": 0.0,
+      "operation": "O20",
+      "start_s": 0.0,
+      "speed": 0.03375
+     },
+     {
+      "joint": "tray_lid_hinge",
+      "to": 0.0,
+      "operation": "O21",
+      "after": 0,
+      "speed": 0.523599
+     },
+     {
+      "joint": "tray_lid_hinge",
+      "to": -1.570796,
+      "operation": "O23",
+      "after": 1,
+      "speed": 0.523599
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": -0.135,
+      "operation": "O24",
+      "after": 2,
+      "speed": 0.03375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": 0.0,
+      "operation": "O27",
+      "after": 3,
+      "wait_s": 5.0,
+      "speed": 0.03375
+     },
+     {
+      "joint": "vial_clamp_drive",
+      "to": 0.927293,
+      "operation": "O27",
+      "after": 4
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.008,
+      "operation": "O27",
+      "after": 5
+     },
+     {
+      "joint": "cradle_slide",
+      "to": 0.123,
+      "operation": "O28",
+      "after": 6,
+      "speed": 0.015375
+     },
+     {
+      "joint": "cradle_tilt",
+      "to": 1.919862,
+      "operation": "O28",
+      "after": 7,
+      "speed": 0.274266
+     },
+     {
+      "joint": "vibrator",
+      "to": 0.0,
+      "operation": "O29",
+      "after": 8,
+      "wave": {
+       "amplitude": 0.0003,
+       "frequency_hz": 150,
+       "seconds": 1
+      }
+     },
+     {
+      "joint": "cradle_tilt",
+      "to": 0.0,
+      "operation": "O31",
+      "after": 9,
+      "wait_s": 4.0,
+      "speed": 0.274266
+     },
+     {
+      "joint": "cradle_slide",
+      "to": 0.0,
+      "operation": "O31",
+      "after": 10,
+      "speed": 0.015375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": -0.135,
+      "operation": "O32",
+      "after": 11,
+      "speed": 0.03375
+     },
+     {
+      "joint": "vial_clamp_drive",
+      "to": 0.0,
+      "operation": "O33",
+      "after": 12,
+      "wait_s": 5.0
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O33",
+      "after": 13
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": 0.0,
+      "operation": "O35",
+      "after": 14,
+      "speed": 0.03375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": -0.135,
+      "operation": "O37",
+      "after": 15,
+      "speed": 0.03375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": 0.0,
+      "operation": "O39",
+      "after": 16,
+      "speed": 0.03375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": -0.135,
+      "operation": "O41",
+      "after": 17,
+      "speed": 0.03375
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": 0.0,
+      "operation": "O43",
+      "after": 18,
+      "wait_s": 5.0,
+      "speed": 0.03375
+     },
+     {
+      "joint": "tray_lid_hinge",
+      "to": 0.0,
+      "operation": "O44",
+      "after": 19,
+      "speed": 0.523599
+     },
+     {
+      "joint": "tray_lid_hinge",
+      "to": -1.570796,
+      "operation": "O46",
+      "after": 20,
+      "speed": 0.523599
+     },
+     {
+      "joint": "top_panel_slide",
+      "to": -0.135,
+      "operation": "O47",
+      "after": 21,
+      "speed": 0.03375
+     }
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document explain.steps",
+    "evidence": [
+     {
+      "id": null,
+      "title": "The 29 steps of one use in order (work/trace.json explain): each moving step gives its joint and where it stands afterwards; steps that move no joint (balance waits, readings) are the wait before the next move; the speed is the stroke over the seconds of the step; the vibrator pulse swings about 0 by 0.3 mm at 150 Hz for 1 s (estimate).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": false
+  },
+  {
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "part": "dynamics",
+   "path": "/defaults/density_kg_m3",
+   "kind": "number",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "unit": "kg/m^3",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "bodies": [
+     "top_panel",
+     "cradle_carriage",
+     "cradle_tilt",
+     "clamp_crank",
+     "vial_clamp_jaw",
+     "vibrator",
+     "tray_lid",
+     "base"
+    ]
+   },
+   "why": "Masses and inertias are volume x density; without an answer 2700 kg/m^3 (aluminium) is assumed.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": "",
+   "text": "",
+   "answered_by": "user",
+   "proposed": {
+    "answer": null,
+    "text": "",
+    "basis": "open",
+    "from": "the contract",
+    "evidence": []
+   },
+   "seen": false
+  }
+ ]
+}

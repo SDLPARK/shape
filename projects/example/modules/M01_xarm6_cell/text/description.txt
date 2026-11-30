@@ -1,0 +1,148 @@
+Module M01: xArm 6 robot arm with its base plate and the vial racks
+Kind: existing (a CAD model is needed for the new parts only)
+
+Provided by its maker (not drawn)
+ufactory_xarm6: the maker's CAD and simulation model are used as they are; `reference/robots/ufactory_xarm6/` holds them. Its base stands at x 750 mm, y 340 mm in the space, on a face 20 mm above the floor of the space, turned 100 deg. Do not draw it and do not bring it into the CAD: draw only the new parts below, with the face and the holes it mounts on. C01 (xArm 6 robot arm) comes with it (the arm itself): no part of the CAD is drawn for it. C02 (xArm gripper) comes with it (its tool xArm Gripper): no part of the CAD is drawn for it.
+
+Purpose
+Carries every vial and weighing boat between the places of the cell; nothing else moves items between modules. The deck in front of the arm holds the 4-place storage rack of the sample vials and the 3-place rack of the powder vials where the operator loads them.
+
+Working principle
+The UFACTORY xArm 6 stands on a 20 mm aluminium base plate 0.34 m from the back wall and serves the seats of the process modules from above with its two-finger gripper; its home pose (tool pointing down 0.26 m in front of the base, here toward the front edge) lies over the two rack plates, which are low and stand clear below it. Two machined plates on the bench in front of the arm carry the storage rack and the powder rack with locating pockets; the operator loads them from the front edge while the system is stopped. The arm and the gripper are used as the maker provides them and are not drawn; its control box stands in the shared cabinet.
+
+Chosen way of working
+The concept compared several ways of doing each task and took these. Keep them: when the drawing shows that one cannot work as described, do not draw another principle; say so in the record. The record names the parts that carry each of them out (`ways` of the trace).
+- F06-A, for F06 (Move vials and boats between the places of the cell): UFACTORY xArm 6 with its two-finger gripper. The arm picks an item from above with its gripper and sets it on a seat. Applies when: gripper opens 0 to 84 mm.
+- F10-A, for F10 (Hold the sample vials and the powder vials at fixed places where the operator loads them and the arm reaches them): Rack plates at the front edge: a 4-place storage rack and a 3-place powder rack. Machined plates with locating pockets hold the storage rack and the powder vials on the front of two modules, in reach of the operator and of the arm. Applies when: rack geometry (U09).
+
+Requirements of this module
+- M01-R01: The base plate is 200 x 200 mm, 20 mm thick, its top face at z = 0.02 m, and carries the robot base (round 126 mm, 5 x M5 on 110 mm) centred at x = 0.75 m, y = 0.34 m, turned by +100 degrees so that the home pose points to the front edge (a few degrees to the left). (from R22, R10)
+- M01-R02: Every seat the arm serves in M02, M03, M04 and on its own racks lies within 0.55 m of the arm base axis and its gripper room (fingers beside the item, body above) is free. (from R22)
+- M01-R03: The home pose (tool pointing down 0.26 m from the base axis toward the front edge, 0.31 m above the plate, the whole arm within 0.30 m of the axis) stays inside the envelope x 0.52 to 0.96 m, y 0.24 to 0.88 m, 0.60 m high; nothing of another module stands under it above z = 0.2 m. (from R10)
+- M01-R04: The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge. (from R07, R08, R23)
+- M01-R05: The powder rack has three pockets 34 mm inside with lead-in at x = 0.675, 0.75, 0.825 m, y = 0.62 m, vial base at z = 0.01 m; the gripper room beside each pocket is kept free (rows 0.10 m apart). (from R09, R22)
+- M01-R06: The arm is stopped by the emergency stop of the cabinet; the plates carry no cable that crosses its way. (from R18)
+
+Main components (a bought one is a candidate until the CAD stage fixes maker and part number)
+- C01 xArm 6 robot arm: Carrier of all vials and boats [existing, part of ufactory_xarm6, not drawn] robot arm, UFACTORY xArm 6. UFACTORY xArm 6, reach 700 mm, payload 5 kg; provided with its CAD and simulation model.
+- C02 xArm gripper: Grips vials from above and boats by the rim [existing, part of ufactory_xarm6, not drawn] gripper, UFACTORY xArm Gripper. Two-finger electric gripper, opens 0 to 84 mm, 30 N.
+- C03 Base plate: Carries the arm base and fixes it to the bench [make], box 200 x 200 x 20 mm, the centre of its bottom at x 750, y 340, z 0 mm in the space [source]. Aluminium plate 200 x 200 x 20 mm, 5 x M5 on a 110 mm circle for the arm (robot.json), four M8 holes to the bench; the arm base is round, 126 mm.
+- C04 Powder vial rack plate: Three pockets for the capped powder vials [make], box 270 x 45 x 20 mm, the centre of its bottom at x 750, y 620, z 0 mm in the space [estimate]. Aluminium or printed plate on the bench with three round pockets 34 mm inside, 10 mm deep, with lead-in, pitch 75 mm along x; the vial base stands at z = 0.01 m.
+- C05 Storage rack plate: Holds the 4-place storage rack of the sample vials [make], box 340 x 45 x 20 mm, the centre of its bottom at x 750, y 720, z 0 mm in the space [estimate]. Plate on the bench with four round pockets 34 mm inside, 10 mm deep, pitch 75 mm along x, standing in for the storage rack of the request (geometry U09); vial base at z = 0.01 m.
+
+Connections (power, signal, air, vacuum, liquid, dust)
+- W11: power from M05 (xArm control box robot cable) to M01 (arm base connector). Standard arm cable, routed on the bench behind the arm, not across its way.
+- W12: signal from M05 (safety relay contacts) to M01 (arm emergency-stop input). Emergency stop of the whole system.
+- W18: signal from M03 (boat seats S10.1 to S10.4 (tray) and S11 (pedestal): pockets with relief slots 40 mm wide along y at the two short ends) to M01 (gripper grasp (wrist turn of the xArm gripper)). Grasp rule at the boat seats of M03: the gripper fingers close along x of the space, with pads 20 mm wide on the two short ends of the boat (the 50 mm edge), because the relief slots are 40 mm wide along y and the pads enter them only closing along x. M02 gives S06 as closing along y, so the arm turns the gripper by 90 degrees between S06 and these seats (request M03:Q02).
+
+What moves
+- none
+
+One use, step by step
+1. Before a batch, with the system stopped, the operator sets the 4 empty capped vials in the storage rack and the 3 capped powder vials in the powder rack at the front.
+2. Waits at its home pose over the racks, gripper open.
+3. For each operation of the batch it takes an item from one seat, moves it over the other modules at a height above everything between, and sets it on the next seat; the opening and closing of covers and doors is done by the module that owns them before and after.
+4. After the batch, with the system stopped, the operator takes the finished vials out of the storage rack and the powder vials from their rack.
+
+State of the item
+Arrives: Idle at its rest pose, gripper open.
+Leaves: Idle at its rest pose, gripper open.
+
+Hand-over with the other modules
+- receives I03 powder vial, open, upright (cap parked in M02) from Capping, solvent and boat-pour station (M02), brought by M01. Back to its rack pocket, open, until the next dose or the end of the batch.
+- receives I03 powder vial, open, upright, powder partly used from Powder dosing and weighing station (M03), brought by M01. Back to the powder rack.
+- receives I01 sample vial, capped, solution clear from Vortex mixer with a two-beam dissolution check (M04), brought by M01. From the mixer holder to its own pocket of the storage rack.
+- gives I01 sample vial, empty and capped, upright to Capping, solvent and boat-pour station (M02), taken by M01. From its pocket in the storage rack into the nest; the arm grips the body 10 mm below the cap's top.
+- gives I03 powder vial, capped, upright to Capping, solvent and boat-pour station (M02), taken by M01. At the start and end of the batch for opening and closing the three powder vials.
+- gives I03 powder vial, open, upright to Powder dosing and weighing station (M03), taken by M01. Into the doser cradle; the spring clamp holds it.
+- carries I01 sample vial, empty and capped, upright from xArm 6 robot arm with its base plate and the vial racks (M01) to Capping, solvent and boat-pour station (M02)
+- carries I03 powder vial, capped, upright from xArm 6 robot arm with its base plate and the vial racks (M01) to Capping, solvent and boat-pour station (M02)
+- carries I03 powder vial, open, upright (cap parked in M02) from Capping, solvent and boat-pour station (M02) to xArm 6 robot arm with its base plate and the vial racks (M01)
+- carries I03 powder vial, open, upright from xArm 6 robot arm with its base plate and the vial racks (M01) to Powder dosing and weighing station (M03)
+- carries I03 powder vial, open, upright, powder partly used from Powder dosing and weighing station (M03) to xArm 6 robot arm with its base plate and the vial racks (M01)
+- carries I05 boat with the weighed powder from Powder dosing and weighing station (M03) to Capping, solvent and boat-pour station (M02)
+- carries I05 emptied boat (residue under 1 mg) from Capping, solvent and boat-pour station (M02) to Powder dosing and weighing station (M03)
+- carries I01 sample vial, filled and capped, closed, upright from Capping, solvent and boat-pour station (M02) to Vortex mixer with a two-beam dissolution check (M04)
+- carries I01 sample vial, capped, solution clear from Vortex mixer with a two-beam dissolution check (M04) to xArm 6 robot arm with its base plate and the vial racks (M01)
+
+Operations
+What happens in and around this module in one batch, in order. An operation of this module itself is carried out by the steps of your explanation, each naming its id.
+- O01 (step 0, once per batch): this module, with its own mechanism moves one I03 from seat S21.1 to seat S07. Arm takes the capped powder vial 1 from the powder rack to the nest of M02.
+- O05 (step 0, once per batch): this module, with its own mechanism moves one I03 from seat S07 to seat S21.1. Arm sets the open powder vial 1 back in its pocket of the powder rack.
+- O06 (step 0, once per batch): this module, with its own mechanism moves one I03 from seat S21.2 to seat S07. Arm takes the capped powder vial 2 from the powder rack to the nest of M02.
+- O10 (step 0, once per batch): this module, with its own mechanism moves one I03 from seat S07 to seat S21.2. Arm sets the open powder vial 2 back in its pocket of the powder rack.
+- O11 (step 0, once per batch): this module, with its own mechanism moves one I03 from seat S21.3 to seat S07. Arm takes the capped powder vial 3 from the powder rack to the nest of M02.
+- O15 (step 0, once per batch): this module, with its own mechanism moves one I03 from seat S07 to seat S21.3. Arm sets the open powder vial 3 back in its pocket of the powder rack.
+- O16 (step 1, once per sample): this module, with its own mechanism moves one I01 from seat S20 to seat S01. Arm takes the capped empty vial from its rack pocket and sets it in the nest of M02.
+- O22 (step 3, once per sample): this module, with its own mechanism moves one I05 from seat S10 to seat S11. Arm takes the boat of this vial from the tray and sets it on the pedestal in the chamber.
+- O26 (step 3, once per sample): this module, with its own mechanism moves one I03 from seat ['S21.1', 'S21.2', 'S21.3', 'S21.1'] to seat S12. Arm takes the open powder vial of this sample's powder from its rack pocket and sets it in the cradle.
+- O34 (step 3, once per sample): this module, with its own mechanism moves one I03 from seat S12 to seat ['S21.1', 'S21.2', 'S21.3', 'S21.1']. Arm takes the powder vial from the cradle back to its rack pocket.
+- O36 (step 4, once per sample): this module, with its own mechanism moves one I05 from seat S11 to seat S06. Arm takes the boat (with the weighed powder, or still holding powder) from the pedestal to the cradle of the tilter of M02. Part of repeat X02.
+- O40 (step 4, once per sample): this module, with its own mechanism moves one I05 from seat S06 to seat S11. Arm takes the emptied boat back to the pedestal. Part of repeat X02.
+- O45 (step 4, once per sample): this module, with its own mechanism moves one I05 from seat S11 to seat S10. Arm takes the used boat from the pedestal to its own pocket of the closed tray (a short way inside M03).
+- O50 (step 5, once per sample): this module, with its own mechanism moves one I01 from seat S01 to seat S22. Arm takes the capped vial from the nest and presses it into the holder of the mixer.
+- O53 (step 7, once per sample): this module, with its own mechanism moves one I01 from seat S22 to seat S20. Arm takes the vial from the mixer holder back to its own pocket in the storage rack.
+- O54 (step 8, once per batch): this module, with its own mechanism moves one I03 from seat S21.1 to seat S07. Arm takes the open powder vial 1 to the nest of M02.
+- O58 (step 8, once per batch): this module, with its own mechanism moves one I03 from seat S07 to seat S21.1. Arm sets the closed powder vial 1 back in the powder rack.
+- O59 (step 8, once per batch): this module, with its own mechanism moves one I03 from seat S21.2 to seat S07. Arm takes the open powder vial 2 to the nest of M02.
+- O63 (step 8, once per batch): this module, with its own mechanism moves one I03 from seat S07 to seat S21.2. Arm sets the closed powder vial 2 back in the powder rack.
+- O64 (step 8, once per batch): this module, with its own mechanism moves one I03 from seat S21.3 to seat S07. Arm takes the open powder vial 3 to the nest of M02.
+- O68 (step 8, once per batch): this module, with its own mechanism moves one I03 from seat S07 to seat S21.3. Arm sets the closed powder vial 3 back in the powder rack.
+- repeat X02: O35, O36, O37, O38, O39, O40, O41, O42 are done again, in this order, until "the emptied boat weighs at most 1 mg more than empty" (O42 decides), at most 3 rounds in all. The control carries the repeat out: explain the steps of each of these operations once, with the times given, and do not write a further round as extra steps.
+
+Items and their seats
+- 20 mL glass sample vial (empty at the start) (I01): cylinder, diameter 28 mm, height 61 mm, 14 g; it carries seat S30 (cap on the sample vial) for one I02, whose bottom centre is 0, 0, 51 mm from the centre of its own bottom, there when a batch starts
+- 20 mL powder stock vial (citric acid, benzoic acid or methylparaben) (I03): cylinder, diameter 28 mm, height 61 mm, 22 g; it carries seat S31 (cap on the powder vial) for one I04, whose bottom centre is 0, 0, 51 mm from the centre of its own bottom, there when a batch starts
+- Disposable antistatic weighing boat with a spout (I05): box 50 x 40 x 10 mm, 1.2 g
+- seat S20.1 (storage rack (sample vials)): one I01 stands upright with the centre of its bottom at x 637.5 mm, y 720 mm, z 10 mm in the space, there when a batch starts; at some moment of the batch I02 stands on it: together they are 65 mm high, and that whole height is the item's room
+- seat S20.2 (storage rack (sample vials)): one I01 stands upright with the centre of its bottom at x 712.5 mm, y 720 mm, z 10 mm in the space, there when a batch starts; at some moment of the batch I02 stands on it: together they are 65 mm high, and that whole height is the item's room
+- seat S20.3 (storage rack (sample vials)): one I01 stands upright with the centre of its bottom at x 787.5 mm, y 720 mm, z 10 mm in the space, there when a batch starts; at some moment of the batch I02 stands on it: together they are 65 mm high, and that whole height is the item's room
+- seat S20.4 (storage rack (sample vials)): one I01 stands upright with the centre of its bottom at x 862.5 mm, y 720 mm, z 10 mm in the space, there when a batch starts; at some moment of the batch I02 stands on it: together they are 65 mm high, and that whole height is the item's room
+- seat S21.1 (powder vial rack): one I03 stands upright with the centre of its bottom at x 675 mm, y 620 mm, z 10 mm in the space, there when a batch starts; at some moment of the batch I04 stands on it: together they are 65 mm high, and that whole height is the item's room
+- seat S21.2 (powder vial rack): one I03 stands upright with the centre of its bottom at x 750 mm, y 620 mm, z 10 mm in the space, there when a batch starts; at some moment of the batch I04 stands on it: together they are 65 mm high, and that whole height is the item's room
+- seat S21.3 (powder vial rack): one I03 stands upright with the centre of its bottom at x 825 mm, y 620 mm, z 10 mm in the space, there when a batch starts; at some moment of the batch I04 stands on it: together they are 65 mm high, and that whole height is the item's room
+The items are not drawn: the system stage sets them on these seats. The CAD carries each item at its seat and leaves its volume, and the room the requirements name above and around it, free.
+Clearance: a moving part that passes an item it does not hold, or what stands on that item, stays at least 5 mm from it. Set the travel heights and the shapes of the moving bodies accordingly, and count an item with what stands on it.
+Placing allowance: an item is put into its place up to 2 mm off. A place leaves the item that much room on every side and has a lead-in at its mouth; jaws and clamps open that much wider than the item on each side. Where an operation needs the item more exactly, a part that moves centres or clamps it.
+- seat S20.1: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 29 mm below the item's top to 5 mm above it (the fingers), and 158 x 77 mm from 5 mm to 170 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S20.2: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 29 mm below the item's top to 5 mm above it (the fingers), and 158 x 77 mm from 5 mm to 170 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S20.3: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 29 mm below the item's top to 5 mm above it (the fingers), and 158 x 77 mm from 5 mm to 170 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S20.4: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 29 mm below the item's top to 5 mm above it (the fingers), and 158 x 77 mm from 5 mm to 170 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S21.1: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 29 mm below the item's top to 5 mm above it (the fingers), and 158 x 77 mm from 5 mm to 170 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S21.2: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 29 mm below the item's top to 5 mm above it (the fingers), and 158 x 77 mm from 5 mm to 170 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S21.3: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 29 mm below the item's top to 5 mm above it (the fingers), and 158 x 77 mm from 5 mm to 170 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+
+Neighbours (read only)
+What stands next to this module in the space. No part of this module reaches into these envelopes in any position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour.
+- M02 Capping, solvent and boat-pour station: envelope x 40 to 480 mm, y 120 to 660 mm, up to 450 mm; 40 mm away on the -x side
+- M03 Powder dosing and weighing station: envelope x 970 to 1490 mm, y 30 to 720 mm, up to 600 mm; 10 mm away on the +x side
+- M04 Vortex mixer with a two-beam dissolution check: envelope x 600 to 900 mm, y 15 to 235 mm, up to 250 mm; 5 mm away on the -y side
+- M05 Shared control cabinet: envelope x 1070 to 1470 mm, y 735 to 885 mm, up to 400 mm; 110 mm away on the +x side
+
+Size and place
+Envelope 440 x 640 x 600 mm (width x depth x height). Centre of the footprint at x 740 mm, y 560 mm in the space, turned 0 deg. Height limit of the space 900 mm. Surface: Flat level bench top; the back edge at y = 0 is against a wall; the operator works from the front edge y = 0.9 m..
+
+Power and cost
+400 W. Cost 400 to 1,200 (Base plate and two rack plates (aluminium plate, machining); the arm, the gripper and its control box are outside the budget.).
+
+Safety and environment to take up in the design
+Each note is answered in the record of the CAD (`safety` of the trace), by the parts that take it up or by a caution that names it.
+- M01-N1: Pinch points at every joint; the operator loads and unloads only while the system is stopped (R18).
+- M01-N2: The arm carries open powder vials and open boats: keep the carrying height above the module parts (see clearances).
+- M01-N3: The arm never carries the open sample vial with ethanol: that vial stays clamped in the nest from uncapping to capping.
+- M01-N4: The racks are at the front edge within the operator's reach; the arm's home pose is above them, so loading only while the arm is stopped.
+
+Open values this module rests on
+A value below is not fixed. Where one is taken for now, design with it, mark what rests on it as an estimate and name its id; do not treat it as confirmed.
+- U09: Geometry of the storage rack (one place per vial): pitch and place of its 4 places.; needed for rack seats and the room for the gripper fingers; taken as a row of 4 places along x with a pitch of 75 mm, each place a round pocket 30 mm wide and 10 mm deep for now; person decides
+
+Sources
+- reference/ROBOTS.md and reference/robots/ufactory_xarm6/robot.json: reach 700 mm, payload 5 kg, gripper opening 0 to 84 mm, grip force 30 N, base round 126 mm.
+
+Assumptions
+- Peak power of the arm about 400 W (estimate).
+- Geometry of the storage rack as in U09.
+
+Not decided yet
+- Peak power and rest pose are taken from the robot record; the maker's exact folded height is not checked here.
+- Rack geometry (U09).

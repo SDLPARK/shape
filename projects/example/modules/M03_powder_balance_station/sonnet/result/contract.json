@@ -1,0 +1,1734 @@
+{
+ "schema": "rigid_contract.v2",
+ "step_sha256": "70e65f2a7029bd6f2c04c7a8e587058a40129e0b00198f2460d42d7e0e82b018",
+ "up_axis": {
+  "axis": "+Z",
+  "status": "inferred",
+  "evidence": [
+   {
+    "kind": "document",
+    "ref": "cad_revisions.json up_axis",
+    "text": "The CAD stands on its base plate with the up axis +Z (round 0 record: up_axis +Z); balance, rails and posts rise along +Z.",
+    "basis": "estimate"
+   }
+  ]
+ },
+ "default_body": "base",
+ "bodies": [
+  {
+   "name": "top_panel",
+   "select": [
+    {
+     "name": "Top panel"
+    },
+    {
+     "name": "Panel nut"
+    },
+    {
+     "name": "Panel block 1 MGN9H"
+    },
+    {
+     "name": "Panel block 2 MGN9H"
+    }
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "top panel slide",
+     "text": "Top panel, its nut and its two MGN9H blocks slide together along x on the panel rail.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[top_panel].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.5094
+  },
+  {
+   "name": "cradle_carriage",
+   "select": [
+    {
+     "name": "Cable clamp servo link"
+    },
+    {
+     "name": "Tilt servo connector 2"
+    },
+    {
+     "name": "Carriage plate"
+    },
+    {
+     "name": "Cradle block MGN9H"
+    },
+    {
+     "name": "Tilt servo XM430"
+    },
+    {
+     "name": "Tilt servo connector"
+    },
+    {
+     "name": "Slide nut"
+    },
+    {
+     "name": "Drive arm"
+    },
+    {
+     "name": "Carrier moving run"
+    },
+    {
+     "name": "Cable tilt servo moving"
+    },
+    {
+     "name": "Cable vibrator moving"
+    }
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cradle slide",
+     "text": "Carriage plate, block, tilt servo, slide nut, drive arm and the moving cable run slide together along x.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[cradle_carriage].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.1773
+  },
+  {
+   "name": "cradle_tilt",
+   "select": [
+    {
+     "name": "Clamp servo bracket"
+    },
+    {
+     "name": "Clamp servo XM430"
+    },
+    {
+     "name": "Clamp servo connector"
+    },
+    {
+     "name": "Cable clamp servo cradle"
+    },
+    {
+     "name": "Cable vibrator cradle"
+    },
+    {
+     "name": "Cradle frame"
+    },
+    {
+     "name": "Clamp spring 1"
+    },
+    {
+     "name": "Clamp spring 2"
+    }
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cradle tilt",
+     "text": "Cradle frame with its clamp springs, the clamp servo with its bracket and the cable stretches on the cradle tip about the axis along y at the vial base.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[cradle_tilt].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.2285
+  },
+  {
+   "name": "clamp_crank",
+   "select": [
+    {
+     "name": "Clamp crank"
+    }
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp drive",
+     "text": "The crank on the clamp servo turns 0 to 53.13 degrees about an axis along z and drives the jaw.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[clamp_crank].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.0025
+  },
+  {
+   "name": "vial_clamp_jaw",
+   "select": [
+    {
+     "name": "Vial clamp jaw"
+    }
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "The jaw moves 0 to 8 mm toward the vial along -y with the crank (the motion moves with 'vial clamp drive').",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[vial_clamp_jaw].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.0196
+  },
+  {
+   "name": "vibrator",
+   "select": [
+    {
+     "name": "Vibration motor N20"
+    }
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vibrator",
+     "text": "The 8 mm eccentric motor under the cradle floor shakes about 0.3 mm along x at about 150 Hz in pulses; the documents give it a prismatic range of +/-0.3 mm.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[vibrator].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.003
+  },
+  {
+   "name": "tray_lid",
+   "select": [
+    {
+     "name": "Tray lid"
+    },
+    {
+     "name": "Lid servo horn"
+    }
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tray lid",
+     "text": "Tray lid and the servo horn on the hinge axis turn together.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "bodies[tray_lid].mass_kg",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "mass_kg": 0.0793
+  },
+  {
+   "name": "vial_back_jaw",
+   "select": [
+    {
+     "name": "Vial back jaw"
+    }
+   ],
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial back jaw",
+     "text": "Back jaw of the clamp (replaces the fixed back plate): slides 0 to 4 mm along y with the crank.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "round c1",
+     "text": "Correction round c1: the CAD of M03 changed after this model was accepted (CAD record 1a471848cff8): a back jaw replaced the fixed back plate, and both jaws now close 4 mm each, driven by the two pins of one crank that turns 33.56 degrees to close. Update the model to this CAD: take over the new limits (vial_clamp 0 to 0.004 m, vial_clamp_drive 0 to 0.585732 rad) and the new steps in O27 and O33, and give the vial back jaw a joint so that it moves with the crank as the CAD record says. Set the jaw efforts by the same rule as before."
+    }
+   ]
+  }
+ ],
+ "excluded": [],
+ "joints": [
+  {
+   "name": "top_panel_slide",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "top_panel",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "limits": {
+    "lower": -0.135,
+    "upper": 0.0,
+    "effort": 80.0,
+    "velocity": 0.034,
+    "acceleration": 157.0
+   },
+   "home": -0.135,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "top panel slide",
+     "text": "prismatic motion, axis [1, 0, 0], range [-0.135, 0.0] m: Drawn open; -135 is closed. Force from the holding torque 0.28 N m, lead 6.35 mm and an efficiency of 0.3; about 5 N is needed. 34 mm/s is the 4 s of the description.",
+     "basis": "estimate",
+     "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "top panel slide",
+     "text": "drive 80 N at 0.034 m/s (M03-E03)",
+     "basis": "estimate",
+     "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "State of the item (Arrives)",
+     "text": "Arrives with the top panel closed; the CAD draws it open (0), closed is -0.135 m.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[top_panel_slide].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[top_panel_slide].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[top_panel_slide].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[top_panel_slide].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[top_panel_slide].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "actuated": true
+  },
+  {
+   "name": "cradle_slide",
+   "type": "prismatic",
+   "parent": "base",
+   "child": "cradle_carriage",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.123,
+    "effort": 80.0,
+    "velocity": 0.02,
+    "acceleration": 185.7
+   },
+   "home": 0.0,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cradle slide",
+     "text": "prismatic motion, axis [1, 0, 0], range [0.0, 0.123] m: Drawn retracted; 123 puts the vial mouth at x = 1240 over the boat (description estimate 120).",
+     "basis": "estimate",
+     "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "cradle slide",
+     "text": "drive 80 N at 0.02 m/s (M03-E03)",
+     "basis": "estimate",
+     "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf"
+    },
+    {
+     "kind": "document",
+     "ref": "State of the item (Arrives)",
+     "text": "Arrives with the cradle retracted (the drawn pose).",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_slide].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_slide].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_slide].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_slide].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_slide].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "actuated": true
+  },
+  {
+   "name": "cradle_tilt",
+   "type": "revolute",
+   "parent": "cradle_carriage",
+   "child": "cradle_tilt",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 1.919862,
+    "effort": 4.1,
+    "velocity": 4.817109,
+    "acceleration": 7962.0
+   },
+   "home": 0.0,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "cradle tilt",
+     "text": "revolute motion, axis [0, 1, 0], range [0.0, 1.919862] rad: About the axis through the vial base along y; positive tips the mouth toward +x and down. 110 degrees is the description's estimate (open U03: tune per powder).",
+     "basis": "estimate",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/"
+    },
+    {
+     "kind": "document",
+     "ref": "cradle tilt",
+     "text": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+     "basis": "source",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/"
+    },
+    {
+     "kind": "document",
+     "ref": "State of the item (Arrives)",
+     "text": "Arrives with the vial upright (the drawn pose).",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_tilt].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_tilt].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_tilt].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_tilt].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[cradle_tilt].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "actuated": true,
+   "origin_m": [
+    1.06,
+    0.27,
+    0.405
+   ]
+  },
+  {
+   "name": "vial_clamp_drive",
+   "type": "revolute",
+   "parent": "cradle_tilt",
+   "child": "clamp_crank",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.629715,
+    "effort": 4.1,
+    "velocity": 4.817109,
+    "acceleration": 25130000.0
+   },
+   "home": 0.0,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp drive",
+     "text": "revolute motion, axis [0, 0, 1], range [0.0, 0.927293] rad: Crank of the second XM430 on the cheek of the cradle; drawn open (0), closed position +53.13 degrees where the pin pushes the yoke 8 mm; positive turns the arm counter-clockwise seen from above. Run with a current limit so the clamp force stays about 30 N.",
+     "basis": "estimate",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp drive",
+     "text": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+     "basis": "source",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/"
+    },
+    {
+     "kind": "document",
+     "ref": "State of the item (Arrives)",
+     "text": "Arrives with the clamp open (the drawn pose), so the arm can set the vial in.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp_drive].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp_drive].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp_drive].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp_drive].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp_drive].acceleration",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp drive",
+     "text": "Crank of the second XM430 on the floor extension at the -x side of the cradle, axis along x through (1.0145, 0.27, 0.43) m, 0 to 33.56 degrees (0.585732 rad); the two pins close both jaws 4 mm.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "round c1",
+     "text": "Correction round c1: the CAD of M03 changed after this model was accepted (CAD record 1a471848cff8): a back jaw replaced the fixed back plate, and both jaws now close 4 mm each, driven by the two pins of one crank that turns 33.56 degrees to close. Update the model to this CAD: take over the new limits (vial_clamp 0 to 0.004 m, vial_clamp_drive 0 to 0.585732 rad) and the new steps in O27 and O33, and give the vial back jaw a joint so that it moves with the crank as the CAD record says. Set the jaw efforts by the same rule as before."
+    },
+    {
+     "kind": "document",
+     "ref": "joints[vial_clamp_drive].limits",
+     "text": "the record of the CAD changed the range in f5"
+    }
+   ],
+   "actuated": true,
+   "origin_m": [
+    1.0145,
+    0.27,
+    0.43
+   ]
+  },
+  {
+   "name": "vial_clamp",
+   "type": "prismatic",
+   "parent": "cradle_tilt",
+   "child": "vial_clamp_jaw",
+   "axis": [
+    0,
+    -1,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.0043,
+    "velocity": 0.032896,
+    "effort": 600.38,
+    "acceleration": 24250.0
+   },
+   "home": 0.0,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "prismatic motion, axis [0, -1, 0], range [0.0, 0.008] m: Jaw of the clamp, moved by the crank of the clamp servo: drawn open (4 mm from the vial), 8 mm closes it on the vial; the two preload springs close it if the servo loses power.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "Moves with 'vial clamp drive' (8 mm of jaw for 0.927 rad of crank); the documents couple it to the crank (a follower gets no step of its own).",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "Moves with vial clamp drive in the CAD record (0.008 m for 0.927293 rad). The model couples only joints of one kind (a slide to a slide, a rotation to a rotation), so this joint does not follow: it is driven on its own (driven on its own; velocity 0.0415585, effort 475.238 from the drive of the leader; 2 steps of its own in the motion sequence). Its drive stands in for the linkage.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vial_clamp].acceleration",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "document",
+     "ref": "vial clamp",
+     "text": "Front jaw: 0 to 4 mm along -y with the crank; effort = 4.1 N*m / (0.004 m / 0.585732 rad) = 600.38 N.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "round c1",
+     "text": "Correction round c1: the CAD of M03 changed after this model was accepted (CAD record 1a471848cff8): a back jaw replaced the fixed back plate, and both jaws now close 4 mm each, driven by the two pins of one crank that turns 33.56 degrees to close. Update the model to this CAD: take over the new limits (vial_clamp 0 to 0.004 m, vial_clamp_drive 0 to 0.585732 rad) and the new steps in O27 and O33, and give the vial back jaw a joint so that it moves with the crank as the CAD record says. Set the jaw efforts by the same rule as before."
+    },
+    {
+     "kind": "document",
+     "ref": "joints[vial_clamp].limits",
+     "text": "the record of the CAD changed the range in f5"
+    }
+   ],
+   "actuated": true
+  },
+  {
+   "name": "vial_back_jaw_slide",
+   "type": "prismatic",
+   "parent": "cradle_tilt",
+   "child": "vial_back_jaw",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "limits": {
+    "lower": 0.0,
+    "upper": 0.0043,
+    "effort": 600.38,
+    "velocity": 0.032896
+   },
+   "home": 0.0,
+   "actuated": true,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vial back jaw",
+     "text": "Back jaw: prismatic, axis +y (toward the vial from the -y side), 0 to 4 mm, moves with 'vial clamp drive' (the other pin of the crank), equal and opposite to the front jaw; effort by the same rule: 4.1 N*m / 0.006829 m/rad = 600.38 N.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "interview",
+     "ref": "round c1",
+     "text": "Correction round c1: the CAD of M03 changed after this model was accepted (CAD record 1a471848cff8): a back jaw replaced the fixed back plate, and both jaws now close 4 mm each, driven by the two pins of one crank that turns 33.56 degrees to close. Update the model to this CAD: take over the new limits (vial_clamp 0 to 0.004 m, vial_clamp_drive 0 to 0.585732 rad) and the new steps in O27 and O33, and give the vial back jaw a joint so that it moves with the crank as the CAD record says. Set the jaw efforts by the same rule as before."
+    },
+    {
+     "kind": "document",
+     "ref": "joints[vial_back_jaw_slide].limits",
+     "text": "the record of the CAD changed the range in f5"
+    }
+   ]
+  },
+  {
+   "name": "vibrator",
+   "type": "prismatic",
+   "parent": "cradle_tilt",
+   "child": "vibrator",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "limits": {
+    "lower": -0.0003,
+    "upper": 0.0003
+   },
+   "home": 0.0,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "vibrator",
+     "text": "prismatic motion, axis [1, 0, 0], range [-0.0003, 0.0003] m: Eccentric motor under the cradle floor (PMD 308-102 size); it shakes the cradle about 0.3 mm at about 150 Hz (description estimate) in pulses of 0.1 to 1 s along x; it stands at 0 after a pulse.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vibrator].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[vibrator].home",
+     "text": "the proposal, left as it was without a look"
+    }
+   ]
+  },
+  {
+   "name": "tray_lid_hinge",
+   "type": "revolute",
+   "parent": "base",
+   "child": "tray_lid",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "limits": {
+    "lower": -1.570796,
+    "upper": 0.0,
+    "effort": 0.52,
+    "velocity": 10.786135,
+    "acceleration": 721.6
+   },
+   "home": -1.570796,
+   "status": "inferred",
+   "evidence": [
+    {
+     "kind": "document",
+     "ref": "tray lid",
+     "text": "revolute motion, axis [0, 1, 0], range [-1.570796, 0.0] rad: Drawn open (standing at the right of the tray); -90 is closed. Hinge on the +x side and 90 degrees so that the open lid stays out of the gripper room.",
+     "basis": "estimate",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/"
+    },
+    {
+     "kind": "document",
+     "ref": "tray lid",
+     "text": "drive 0.52 N*m at 10.786135 rad/s (M03-E02)",
+     "basis": "source",
+     "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/"
+    },
+    {
+     "kind": "document",
+     "ref": "State of the item (Arrives)",
+     "text": "Arrives with the lid shut; the CAD draws it open (0), shut is -pi/2.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[tray_lid_hinge].limits",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[tray_lid_hinge].home",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[tray_lid_hinge].actuated",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[tray_lid_hinge].effort_velocity",
+     "text": "the proposal, left as it was without a look"
+    },
+    {
+     "kind": "design",
+     "ref": "joints[tray_lid_hinge].acceleration",
+     "text": "the proposal, left as it was without a look"
+    }
+   ],
+   "actuated": true,
+   "origin_m": [
+    1.116,
+    0.562,
+    0.056
+   ]
+  }
+ ],
+ "functional_spaces": [
+  {
+   "name": "boat_S10_1",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S10.1 (tools/seats.json): the boat stands in its tray pocket.",
+   "shape": {
+    "shape": "box",
+    "min_m": [
+     0.995,
+     0.43,
+     0.0415
+    ],
+    "max_m": [
+     1.045,
+     0.47,
+     0.051
+    ]
+   }
+  },
+  {
+   "name": "boat_S10_2",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S10.2 (tools/seats.json): the boat stands in its tray pocket.",
+   "shape": {
+    "shape": "box",
+    "min_m": [
+     0.995,
+     0.505,
+     0.0415
+    ],
+    "max_m": [
+     1.045,
+     0.545,
+     0.051
+    ]
+   }
+  },
+  {
+   "name": "boat_S10_3",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S10.3 (tools/seats.json): the boat stands in its tray pocket.",
+   "shape": {
+    "shape": "box",
+    "min_m": [
+     0.995,
+     0.58,
+     0.0415
+    ],
+    "max_m": [
+     1.045,
+     0.62,
+     0.051
+    ]
+   }
+  },
+  {
+   "name": "boat_S10_4",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S10.4 (tools/seats.json): the boat stands in its tray pocket.",
+   "shape": {
+    "shape": "box",
+    "min_m": [
+     0.995,
+     0.655,
+     0.0415
+    ],
+    "max_m": [
+     1.045,
+     0.695,
+     0.051
+    ]
+   }
+  },
+  {
+   "name": "boat_S11",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S11 (tools/seats.json): the boat in the pedestal pocket.",
+   "shape": {
+    "shape": "box",
+    "min_m": [
+     1.215,
+     0.25,
+     0.3205
+    ],
+    "max_m": [
+     1.265,
+     0.29,
+     0.33
+    ]
+   }
+  },
+  {
+   "name": "gripper_fingers_S11",
+   "body": "base",
+   "kind": "void",
+   "basis": "Seat S11: the gripper fingers close along x in the relief slots, 93 x 34 mm, from the boat bottom to 24 mm over its top.",
+   "shape": {
+    "shape": "box",
+    "min_m": [
+     1.1935,
+     0.253,
+     0.3205
+    ],
+    "max_m": [
+     1.2865,
+     0.287,
+     0.354
+    ]
+   }
+  },
+  {
+   "name": "vial_S12",
+   "body": "cradle_tilt",
+   "kind": "void",
+   "basis": "Seat S12 (tools/seats.json): 28 mm vial, 61 mm high, in the cradle ring.",
+   "shape": {
+    "shape": "cylinder",
+    "center_m": [
+     1.06,
+     0.27,
+     0.4355
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius_m": 0.014,
+    "length_m": 0.06
+   }
+  }
+ ],
+ "collision": {
+  "default": "convex_decomposition",
+  "omit_select": [
+   {
+    "name": "Cable *"
+   },
+   {
+    "name": "Connector J*"
+   },
+   {
+    "name": "Balance DC jack"
+   },
+   {
+    "name": "Balance data port"
+   },
+   {
+    "name": "Balance display"
+   },
+   {
+    "name": "Lid servo connector"
+   },
+   {
+    "name": "Tilt servo connector"
+   },
+   {
+    "name": "Slide stepper connector"
+   },
+   {
+    "name": "Panel stepper connector"
+   },
+   {
+    "name": "*cable clips"
+   },
+   {
+    "name": "Clamp servo connector"
+   },
+   {
+    "name": "Tilt servo connector 2"
+   },
+   {
+    "name": "Bench cable bundle W17"
+   }
+  ],
+  "omit_below_extent_m": null,
+  "max_hull_vertices": 64
+ },
+ "defaults": {
+  "density_kg_m3": null
+ },
+ "visual": {
+  "linear_deflection_m": 0.0002,
+  "relative_deflection": 0.002,
+  "angular_deflection_rad": 0.35
+ },
+ "budget": {
+  "max_collision_elements": null
+ },
+ "draft_notes": {
+  "leaf_occurrences": 86,
+  "structure": "assembly",
+  "top_level": [
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:1",
+    "name": "Base plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:2",
+    "name": "Balance base",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:3",
+    "name": "Balance rear housing",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:4",
+    "name": "Balance display",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:5",
+    "name": "Balance DC jack",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:6",
+    "name": "Balance data port",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:7",
+    "name": "Weighing pan",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:8",
+    "name": "Chamber wall left",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:9",
+    "name": "Chamber wall right",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:10",
+    "name": "Chamber wall front",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:11",
+    "name": "Pedestal tube",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:12",
+    "name": "Pedestal head",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:13",
+    "name": "Catch tray",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:14",
+    "name": "Boat tray",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:15",
+    "name": "Tray lid",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:16",
+    "name": "Lid servo bracket",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:17",
+    "name": "Lid servo XL330",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:18",
+    "name": "Lid servo horn",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:19",
+    "name": "Lid servo connector",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:20",
+    "name": "Lid idler bracket",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:21",
+    "name": "Connector panel",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:22",
+    "name": "Connector J1",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:23",
+    "name": "Connector J2",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:24",
+    "name": "Connector J3",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:25",
+    "name": "Connector J4",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:26",
+    "name": "Connector J5",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:27",
+    "name": "Connector J6",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:28",
+    "name": "Connector J7",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:29",
+    "name": "Cable duct",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:30",
+    "name": "Bench cable trough",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:31",
+    "name": "Panel column left",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:32",
+    "name": "Panel column right",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:33",
+    "name": "Panel guide bar",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:34",
+    "name": "Panel guide rail MGN9",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:35",
+    "name": "Panel block 1 MGN9H",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:36",
+    "name": "Panel block 2 MGN9H",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:37",
+    "name": "Top panel",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:38",
+    "name": "Panel nut",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:39",
+    "name": "Panel lead screw",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:40",
+    "name": "Panel motor bracket",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:41",
+    "name": "Panel stepper STP-LE17",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:42",
+    "name": "Panel stepper connector",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:43",
+    "name": "Doser post",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:44",
+    "name": "Doser rail bar",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:45",
+    "name": "Rail stay arm",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:46",
+    "name": "Rail stay column",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:47",
+    "name": "Cradle guide rail MGN9",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:48",
+    "name": "Cradle block MGN9H",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:49",
+    "name": "Carriage plate",
+    "leaves": 1
+   },
+   {
+    "id": "occ:0:1:1:1/0:1:1:1:50",
+    "name": "Tilt servo XM430",
+    "leaves": 1
+   }
+  ],
+  "units": [
+   "millimetre"
+  ]
+ },
+ "motions": {
+  "steps": [
+   {
+    "joint": "top_panel_slide",
+    "to": 0.0,
+    "start_s": 0.0,
+    "speed": 0.03375,
+    "operation": "O20"
+   },
+   {
+    "joint": "tray_lid_hinge",
+    "to": 0.0,
+    "after": 0,
+    "speed": 0.523599,
+    "operation": "O21"
+   },
+   {
+    "joint": "tray_lid_hinge",
+    "to": -1.570796,
+    "after": 1,
+    "speed": 0.523599,
+    "operation": "O23"
+   },
+   {
+    "joint": "top_panel_slide",
+    "to": -0.135,
+    "after": 2,
+    "speed": 0.03375,
+    "operation": "O24"
+   },
+   {
+    "joint": "top_panel_slide",
+    "to": 0.0,
+    "after": 3,
+    "wait_s": 5.0,
+    "speed": 0.03375,
+    "operation": "O27"
+   },
+   {
+    "joint": "vial_clamp_drive",
+    "to": 0.629715,
+    "after": 4,
+    "operation": "O27"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.0043,
+    "after": 5,
+    "operation": "O27"
+   },
+   {
+    "joint": "vial_back_jaw_slide",
+    "to": 0.0043,
+    "after": 6,
+    "operation": "O27"
+   },
+   {
+    "joint": "cradle_slide",
+    "to": 0.123,
+    "after": 7,
+    "speed": 0.015375,
+    "operation": "O28"
+   },
+   {
+    "joint": "cradle_tilt",
+    "to": 1.919862,
+    "after": 8,
+    "speed": 0.274266,
+    "operation": "O28"
+   },
+   {
+    "joint": "vibrator",
+    "to": 0.0,
+    "after": 9,
+    "operation": "O29",
+    "wave": {
+     "amplitude": 0.0003,
+     "frequency_hz": 150.0,
+     "seconds": 1.0
+    }
+   },
+   {
+    "joint": "cradle_tilt",
+    "to": 0.0,
+    "after": 10,
+    "wait_s": 4.0,
+    "speed": 0.274266,
+    "operation": "O31"
+   },
+   {
+    "joint": "cradle_slide",
+    "to": 0.0,
+    "after": 11,
+    "speed": 0.015375,
+    "operation": "O31"
+   },
+   {
+    "joint": "top_panel_slide",
+    "to": -0.135,
+    "after": 12,
+    "speed": 0.03375,
+    "operation": "O32"
+   },
+   {
+    "joint": "vial_clamp_drive",
+    "to": 0.0,
+    "after": 13,
+    "wait_s": 5.0,
+    "operation": "O33"
+   },
+   {
+    "joint": "vial_clamp",
+    "to": 0.0,
+    "after": 14,
+    "operation": "O33"
+   },
+   {
+    "joint": "vial_back_jaw_slide",
+    "to": 0.0,
+    "after": 15,
+    "operation": "O33"
+   },
+   {
+    "joint": "top_panel_slide",
+    "to": 0.0,
+    "after": 16,
+    "speed": 0.03375,
+    "operation": "O35"
+   },
+   {
+    "joint": "top_panel_slide",
+    "to": -0.135,
+    "after": 17,
+    "speed": 0.03375,
+    "operation": "O37"
+   },
+   {
+    "joint": "top_panel_slide",
+    "to": 0.0,
+    "after": 18,
+    "speed": 0.03375,
+    "operation": "O39"
+   },
+   {
+    "joint": "top_panel_slide",
+    "to": -0.135,
+    "after": 19,
+    "speed": 0.03375,
+    "operation": "O41"
+   },
+   {
+    "joint": "top_panel_slide",
+    "to": 0.0,
+    "after": 20,
+    "wait_s": 5.0,
+    "speed": 0.03375,
+    "operation": "O43"
+   },
+   {
+    "joint": "tray_lid_hinge",
+    "to": 0.0,
+    "after": 21,
+    "speed": 0.523599,
+    "operation": "O44"
+   },
+   {
+    "joint": "tray_lid_hinge",
+    "to": -1.570796,
+    "after": 22,
+    "speed": 0.523599,
+    "operation": "O46"
+   },
+   {
+    "joint": "top_panel_slide",
+    "to": -0.135,
+    "after": 23,
+    "speed": 0.03375,
+    "operation": "O47"
+   }
+  ],
+  "status": "confirmed",
+  "evidence": [
+   {
+    "kind": "document",
+    "ref": "motions",
+    "text": "the record of the CAD changed these targets in f5"
+   },
+   {
+    "kind": "interview",
+    "ref": "round c2",
+    "text": "The CAD record says each jaw closes 4.3 mm and presses each pad 0.3 mm into the vial, but the steps of both jaws in O27 are still 0.004 m. Set the steps of both jaws in O27 to 0.0043 m as the CAD record says, and change nothing else."
+   }
+  ]
+ },
+ "interview": [
+  {
+   "question_id": "up_axis",
+   "answer": "+Z",
+   "kept": true,
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[top_panel].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'top_panel'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[cradle_carriage].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'cradle_carriage'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[cradle_tilt].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'cradle_tilt'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[clamp_crank].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'clamp_crank'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[vial_clamp_jaw].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'vial_clamp_jaw'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[vibrator].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'vibrator'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "bodies[tray_lid].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do these parts move together as one rigid body 'tray_lid'?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "default_body",
+   "answer": "yes",
+   "kept": true,
+   "question": "Do all remaining parts stay fixed together as 'base' (none of them moves on its own)?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[top_panel_slide].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'top_panel_slide' right: 'top_panel' slides on 'base' (prismatic) along/about axis [1, 0, 0] through None m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[cradle_slide].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'cradle_slide' right: 'cradle_carriage' slides on 'base' (prismatic) along/about axis [1, 0, 0] through None m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[cradle_tilt].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'cradle_tilt' right: 'cradle_tilt' turns on 'cradle_carriage' (revolute) along/about axis [0, 1, 0] through [1.06, 0.27, 0.405] m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[vial_clamp_drive].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'vial_clamp_drive' right: 'clamp_crank' turns on 'cradle_tilt' (revolute) along/about axis [0, 0, 1] through [1.06, 0.326, 0.448] m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[vial_clamp].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'vial_clamp' right: 'vial_clamp_jaw' slides on 'cradle_tilt' (prismatic) along/about axis [0, -1, 0] through None m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[vibrator].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'vibrator' right: 'vibrator' slides on 'cradle_tilt' (prismatic) along/about axis [1, 0, 0] through None m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "joints[tray_lid_hinge].status",
+   "answer": "yes",
+   "kept": true,
+   "question": "Is joint 'tray_lid_hinge' right: 'tray_lid' turns on 'base' (revolute) along/about axis [0, 1, 0] through [1.116, 0.562, 0.056] m?",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "agent.vibrator_joint",
+   "question": "Should the vibration motor shake the cradle as a small slide of 0.3 mm, or stay fixed to the cradle?",
+   "answer": "small slide of 0.3 mm",
+   "text": "the proposal, left as it was without a look"
+  },
+  {
+   "question_id": "motions",
+   "answer": [
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O20",
+     "start_s": 0,
+     "speed": 0.03375
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": 0,
+     "operation": "O21",
+     "after": 0,
+     "speed": 0.523599
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": -1.570796,
+     "operation": "O23",
+     "after": 1,
+     "speed": 0.523599
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O24",
+     "after": 2,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O27",
+     "after": 3,
+     "wait_s": 5,
+     "speed": 0.03375
+    },
+    {
+     "joint": "vial_clamp_drive",
+     "to": 0.927293,
+     "operation": "O27",
+     "after": 4
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.008,
+     "operation": "O27",
+     "after": 5
+    },
+    {
+     "joint": "cradle_slide",
+     "to": 0.123,
+     "operation": "O28",
+     "after": 6,
+     "speed": 0.015375
+    },
+    {
+     "joint": "cradle_tilt",
+     "to": 1.919862,
+     "operation": "O28",
+     "after": 7,
+     "speed": 0.274266
+    },
+    {
+     "joint": "vibrator",
+     "to": 0,
+     "operation": "O29",
+     "after": 8,
+     "wave": {
+      "amplitude": 0.0003,
+      "frequency_hz": 150,
+      "seconds": 1
+     }
+    },
+    {
+     "joint": "cradle_tilt",
+     "to": 0,
+     "operation": "O31",
+     "after": 9,
+     "wait_s": 4,
+     "speed": 0.274266
+    },
+    {
+     "joint": "cradle_slide",
+     "to": 0,
+     "operation": "O31",
+     "after": 10,
+     "speed": 0.015375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O32",
+     "after": 11,
+     "speed": 0.03375
+    },
+    {
+     "joint": "vial_clamp_drive",
+     "to": 0,
+     "operation": "O33",
+     "after": 12,
+     "wait_s": 5
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O33",
+     "after": 13
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O35",
+     "after": 14,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O37",
+     "after": 15,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O39",
+     "after": 16,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O41",
+     "after": 17,
+     "speed": 0.03375
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": 0,
+     "operation": "O43",
+     "after": 18,
+     "wait_s": 5,
+     "speed": 0.03375
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": 0,
+     "operation": "O44",
+     "after": 19,
+     "speed": 0.523599
+    },
+    {
+     "joint": "tray_lid_hinge",
+     "to": -1.570796,
+     "operation": "O46",
+     "after": 20,
+     "speed": 0.523599
+    },
+    {
+     "joint": "top_panel_slide",
+     "to": -0.135,
+     "operation": "O47",
+     "after": 21,
+     "speed": 0.03375
+    }
+   ],
+   "kept": true,
+   "question": "In what order do the actuated joints move when the device runs (one cycle, or a run you watched)? List the steps: joint, target position (to, in the joint's unit from the CAD pose), when each starts (start_s from the start, or after an earlier step's index plus wait_s) and, if known, the speed of that move, the operation of the workflow it belongs to, and a wave when the joint swings about that position.",
+   "text": "the proposal, left as it was without a look"
+  }
+ ]
+}

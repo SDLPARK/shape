@@ -1,6 +1,6 @@
 # Third-party files
 
-The xArm 6 and gripper meshes in `modules/M01_robot_arm` and `system/` come from [xarm_ros2](https://github.com/xArm-Developer/xarm_ros2) (commit ac736c92), under this licence:
+The xArm 6 and gripper meshes in `modules/M01_xarm6_cell` and `system/` come from [xarm_ros2](https://github.com/xArm-Developer/xarm_ros2) (commit ac736c92), under this licence:
 
 ```
 Copyright (c) 2018, UFACTORY Inc.

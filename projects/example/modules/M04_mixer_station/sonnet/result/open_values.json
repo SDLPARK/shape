@@ -1,0 +1,43 @@
+{
+ "schema": "cadtwin.open_values.v1",
+ "values": [
+  {
+   "what": "bodies[base]",
+   "body": "base",
+   "field": "body",
+   "state": "never_asked",
+   "value": "one body",
+   "used": "its parts move together as one body",
+   "text": null,
+   "question": null,
+   "why": null
+  },
+  {
+   "what": "bodies[base].mass_kg",
+   "body": "base",
+   "basis": "estimate",
+   "field": "mass",
+   "state": "never_asked",
+   "value": null,
+   "used": "5.138 kg (estimate: 2.74 kg: the mass the CAD record gives; 2.4 kg: the mass the CAD record gives from the part's page)",
+   "text": null,
+   "question": null,
+   "why": null
+  },
+  {
+   "what": "bodies[orbit_platform].mass_kg",
+   "body": "orbit_platform",
+   "basis": "estimate",
+   "field": "mass",
+   "state": "never_asked",
+   "value": null,
+   "used": "0.3965 kg (estimate: 0.3 kg: the mass the CAD record gives from the part's page; 0.0964 kg: the mass the CAD record gives; 8.07e-05 kg: volume x density of the material the CAD record names (1400 kg/m^3))",
+   "text": null,
+   "question": null,
+   "why": null
+  }
+ ],
+ "counts": {
+  "never_asked": 3
+ }
+}

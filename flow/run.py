@@ -6,11 +6,13 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 TOOL = Path(__file__).resolve().parent
@@ -29,6 +31,7 @@ GATE = "cad_gate.json"
 STEP_KEYS = ("joint", "to", "start_s", "after", "wait_s", "speed", "operation", "wave")
 CAD_STATES = ("new", "failed0", "chat0")
 FETCHED = Path("work") / "vendor" / "fetched.json"
+SET_ASIDE = "set_aside.json"
 REF_INDEX = (" The folder `reference/` holds `LIBRARY.md`, the index of a library of CAD models of real laboratory devices "
              "and components: one line per model with what it is, its box size in mm and its source. Search it by keyword "
              "instead of reading it whole.\n")
@@ -97,6 +100,13 @@ def design(p: Path) -> dict | None:
         return None
 
 
+def asked_now(p: Path, stage: str, module: str | None = None) -> str:
+    d = design(p)
+    if d:
+        REQ.ledger(p, d, REQ.records(p, {"model": facts(p)["model"], "modules": [{"id": RI.module_id(m), "folder": rel(p, m)} for m in modules(p)]}))
+    return REQ.brief(REQ.waiting(p, stage, module), stage)
+
+
 def spent(L: Path, tags) -> tuple[float, float | None]:
     sec, cost, any_cost = 0.0, 0.0, False
     for f in L.glob("*_run.json") if L.is_dir() else []:
@@ -140,6 +150,52 @@ def concept_session(md: Path, name: str, model: str, n: int, prompt: str, tag: s
     s["last_tag"] = tag
     RI.write_json(md / "logs" / "session.json", s)
     return meta
+
+
+UNDONE_WORDS = ("Your last turn was not kept. Its session ran a program from outside this folder and the interpreter of this run, so the "
+                "flow took the turn back: `design.json` and the documents stand as they were before it, and what you wrote then is not in "
+                "them. Use only the files of this folder and the interpreter named for this run, and do the work of this message on the "
+                "files as they are now.\n\n")
+
+
+def flagged_reply(md: Path) -> int | None:
+    try:
+        tag = str(RI.read_json(md / "logs" / "CONTAMINATED.json").get("tag") or "")
+    except (OSError, ValueError):
+        return None
+    n = int(tag[6:]) if tag.startswith("reply_") and tag[6:].isdigit() else None
+    return n if n and (md / "logs" / f"design_before_reply_{n}.json").is_file() else None
+
+
+def undo_reply(md: Path, n: int, by: str = "flow") -> None:
+    L = md / "logs"
+    if (md / "design.json").is_file():
+        shutil.copy2(md / "design.json", L / f"design_not_accepted_reply_{n}.json")
+    shutil.copy2(L / f"design_before_reply_{n}.json", md / "design.json")
+    for f in md.glob("READY*"):
+        f.replace(L / f"{f.name}_of_reply_{n}")
+    for name in ("DONE", "READY"):
+        mark = L / f"{name}_before_reply_{n}"
+        if mark.exists():
+            mark.rename(md / name)
+    flag = L / f"CONTAMINATED_reply_{n}.json"
+    (L / "CONTAMINATED.json").replace(flag)
+    try:
+        RI.write_json(flag, {**RI.read_json(flag), "taken_back": {"time": RI.now(), "by": by}})
+    except (OSError, ValueError):
+        pass
+    try:
+        C = concept_tool()
+        C.render(C.read(md / "design.json"), md)
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        pass
+    try:
+        last = json.loads((L / "replies.jsonl").read_text(encoding="utf-8").strip().splitlines()[-1])
+        note = RI.read_json(L / PLAN_AGAIN)
+        if last.get("auto") and last.get("n") == n and note.get("result") in (None, "failed"):
+            RI.write_json(L / PLAN_AGAIN, {**note, "result": "undone", "tries": note.get("tries") or 1})
+    except (OSError, ValueError, IndexError):
+        pass
 
 
 def design_before(md: Path) -> dict | None:
@@ -284,6 +340,15 @@ def plan_module(p: Path, mdir: Path, model: str) -> dict:
     return out
 
 
+def plan_reference(p: Path, md: Path, model: str) -> list:
+    mods = [plan_module(p, m, model) for m in modules(p)]
+    (md / "reference").mkdir(parents=True, exist_ok=True)
+    RI.write_json(md / "reference" / "modules.json", {"note": "the modules of the project as the flow knows them: keep id and name; `model` is the finished "
+                                                             "simulation model where there is one (joints with limits, bodies, seats, the motion sequence it plays "
+                                                             "today, the box of its CAD), in metres and radians, up = +Z", "modules": mods})
+    return mods
+
+
 def plan_setup(p: Path, md: Path, model: str) -> str:
     for sub in ("logs", "input", "tools", "reference"):
         (md / sub).mkdir(parents=True, exist_ok=True)
@@ -291,14 +356,11 @@ def plan_setup(p: Path, md: Path, model: str) -> str:
     if src.is_dir():
         shutil.copytree(src, md / "input", dirs_exist_ok=True)
     concept_files(md)
-    mods = [plan_module(p, m, model) for m in modules(p)]
+    mods = plan_reference(p, md, model)
     for m, mdir in zip(mods, modules(p), strict=True):
         for q in RI.pictures(mdir):
             (md / "input" / "photos" / m["id"]).mkdir(parents=True, exist_ok=True)
             shutil.copy2(q, md / "input" / "photos" / m["id"] / q.name)
-    RI.write_json(md / "reference" / "modules.json", {"note": "the modules of the project as the flow knows them: keep id and name; `model` is the finished "
-                                                             "simulation model where there is one (joints with limits, bodies, seats, the motion sequence it plays "
-                                                             "today, the box of its CAD), in metres and radians, up = +Z", "modules": mods})
     frames, desc = VIDEO.read(src / "video"), (src / "workflow.md").is_file() and bool((src / "workflow.md").read_text(encoding="utf-8").strip())
     photos = [m["id"] for m in mods if m["photos"]]
     ev = []
@@ -418,6 +480,8 @@ def concept(p: Path, a, log) -> int:
             raise SystemExit(f"--select changes the selection of a finished concept; stage 1 is at: {st}.")
         words, chose = select_words(p, a)
         a.reply = words + (f" {a.reply}" if a.reply else "")
+    if st == "done" and getattr(a, "keep", None) and not a.reply and not a.proceed:
+        return concept_keep(p, {x.strip().upper() for x in a.keep.split(",") if x.strip()}, a, log)
     if st == "done" and not a.reply:
         print(f"Stage 1 is done: {md / 'system.md'}. A change request (--reply \"...\") opens it again.")
         return 0
@@ -441,30 +505,50 @@ def concept(p: Path, a, log) -> int:
     cap.assign_self()
     try:
         RI.wait_free(log)
+        if st == "failed" and a.retry and not a.reply and (n := flagged_reply(md)):
+            undo_reply(md, n, who(a))
+            log(f"The session of reply {n} reached material outside its folder: that reply is taken back (asked by {who(a)}), and stage 1 stands as "
+                f"it was before it (logs\\CONTAMINATED_reply_{n}.json keeps what it reached). The reply can be sent again.")
+            return 0
         if st == "new" or (st == "failed" and a.retry and not a.reply):
             if st == "failed":
                 RI.move_aside(md, p / "_old" / f"concept_failed_{AF.stamp()}")
             prompt = plan_setup(p, md, model) if plans(facts(p)) else concept_setup(p, md, model)
             concept_session(md, p.name, model, 0, prompt, "concept", log)
         else:
-            n = len(list((md / "logs").glob("reply_*_run.json"))) + 1
+            n, auto = len(list((md / "logs").glob("reply_*_run.json"))) + 1, bool(getattr(a, "plan_again", False))
             if st == "done":
                 (md / "DONE").rename(md / "logs" / f"DONE_before_reply_{n}")
             for f in md.glob("READY*"):
                 f.rename(md / "logs" / f"{f.name}_before_reply_{n}")
             with open(md / "logs" / "replies.jsonl", "a", encoding="utf-8") as f:
-                f.write(json.dumps({"time": RI.now(), "n": n, "text": a.reply, "by": who(a)}, ensure_ascii=False) + "\n")
+                f.write(json.dumps({"time": RI.now(), "n": n, "text": a.reply, "by": who(a), **({"auto": True} if auto else {})}, ensure_ascii=False) + "\n")
             asked, before = "select" if chose else "reply", seen(p, "concept")
             if (md / "design.json").is_file():
                 shutil.copy2(md / "design.json", md / "logs" / f"design_before_reply_{n}.json")
                 for mdir in modules(p):
                     drawn_at(p, mdir, model)
-            said = f"agent, on the reply of {who(a)}"
-            words = AF.prompt_file("plan_twin_reply.md" if plans(facts(p)) else "concept_reply.md").read_text(encoding="utf-8").replace("{REPLY}", a.reply)
+            said = "agent, asked by the flow once the models were finished" if auto else f"agent, on the reply of {who(a)}"
+            words = AF.prompt_file("plan_twin_again.md" if auto else "plan_twin_reply.md" if plans(facts(p)) else "concept_reply.md").read_text(
+                encoding="utf-8").replace("{REPLY}", a.reply)
             if concept_files(md):
                 words = "`guidelines.md` has changed since you read it: read it again first.\n\n" + words
+            if (md / "logs" / f"CONTAMINATED_reply_{n - 1}.json").exists():
+                words = UNDONE_WORDS + words
+            if asked_here := asked_now(p, "concept"):
+                words += "\n\n" + asked_here
+            if plans(facts(p)):
+                plan_reference(p, md, model)
+                if told := plan_told(plan_left(p, model), reply=not auto):
+                    words += "\n\n" + told
             concept_session(md, p.name, model, n, words, f"reply_{n}", log)
         if (md / "logs" / "CONTAMINATED.json").exists():
+            if asked and st in ("done", "ready") and flagged_reply(md) == n:
+                undo_reply(md, n)
+                decide(p, "concept", None, asked, a, {**seen(p, "concept"), **(chose or {})}, before, "failed")
+                log(f"The session of this reply reached material outside its folder: the reply is taken back, and stage 1 stands as it was before it "
+                    f"(logs\\CONTAMINATED_reply_{n}.json keeps what it reached). The reply can be sent again.")
+                return 1
             log("Stage 1 touched material outside its folder (logs\\CONTAMINATED.json). Run it again with --retry.")
             return 1
         concept_finish(md, log, said)
@@ -555,7 +639,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
     if tw:
         plan_guard(p, d)
     need = {f"{m['id']}_{m['name']}": m for m in d["modules"] if m.get("needs_cad")}
-    again, kept, C = [], [], concept_tool()
+    again, kept, C, aside = [], [], concept_tool(), {}
     for mdir in modules(p):
         if mdir.name not in need:
             RI.move_aside(mdir, p / "_old" / f"{mdir.name}_{AF.stamp()}")
@@ -567,7 +651,8 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
             if RI.module_id(mdir) in keep:
                 kept.append(mdir.name)
             else:
-                RI.move_aside(mdir / model, mdir / "_old" / f"{model}_{AF.stamp()}")
+                aside[mdir.name] = f"{model}_{AF.stamp()}"
+                RI.move_aside(mdir / model, mdir / "_old" / aside[mdir.name])
                 again.append(mdir.name)
         (mdir / "text").mkdir(parents=True, exist_ok=True)
         text.write_bytes(new)
@@ -596,8 +681,13 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
             AF.concept_again(mdir / model)
     reference(p)
     if (p / "system").exists():
+        import motion as MOTION
+        if MOTION.forget(p):
+            log("The motion script of the design as it was is deleted: the system is built anew from the accepted concept.")
         RI.move_aside(p / "system", p / "_old" / f"system_{AF.stamp()}")
-    (md / "DONE").write_text(f"accepted by the person {RI.now()}", encoding="utf-8")
+    at = RI.now()
+    RI.write_json(md / "logs" / SET_ASIDE, {"time": at, "modules": aside})
+    (md / "DONE").write_text(f"accepted by the person {at}", encoding="utf-8")
     went = {}
     for mdir in modules(p) if tw else []:
         r = apply_plan(p, mdir, model, a, log)
@@ -612,11 +702,64 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
     return 0
 
 
+def set_aside(p: Path, model: str) -> dict:
+    md = p / "concept"
+    try:
+        at = (md / "DONE").read_text(encoding="utf-8").split()[-1]
+        when = datetime.fromisoformat(at).astimezone().replace(tzinfo=None)
+    except (OSError, ValueError, IndexError):
+        return {}
+    try:
+        rec = RI.read_json(md / "logs" / SET_ASIDE)
+        named = rec["modules"] if rec.get("time") == at else None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        named = None
+    out = {}
+    for mdir in modules(p):
+        if (mdir / model).exists() or given_cad(mdir) or not (mdir / "_old").is_dir():
+            continue
+        if named is not None:
+            old = mdir / "_old" / named[mdir.name] if mdir.name in named else None
+        else:
+            near = [q for q in (mdir / "_old").iterdir() if (x := re.fullmatch(rf"{re.escape(model)}_(\d{{8}}T\d{{6}})", q.name))
+                    and 0 <= (when - datetime.strptime(x.group(1), "%Y%m%dT%H%M%S")).total_seconds() <= 120]
+            old = max(near, key=lambda q: q.name, default=None)
+        if old is not None and old.is_dir():
+            out[mdir.name] = old
+    return out
+
+
+def concept_keep(p: Path, keep: set, a, log) -> int:
+    if not keep:
+        raise SystemExit("--keep names the modules whose CAD comes back (M01,M02).")
+    model = facts(p)["model"]
+    back = {RI.module_id(p / "modules" / n): (n, old) for n, old in set_aside(p, model).items()}
+    if bad := sorted(k for k in keep if k not in back):
+        raise SystemExit(f"--keep: {', '.join(bad)} has no CAD that the last acceptance of stage 1 moved aside, or its module has started a new "
+                         "CAD since. " + (f"Those that can come back: {', '.join(sorted(back))}." if back else "No CAD can come back."))
+    names, went = [], {}
+    try:
+        for k in sorted(keep):
+            name, old = back[k]
+            RI.move_aside(old, p / "modules" / name / model)
+            names.append(name)
+            AF.concept_again(p / "modules" / name / model)
+            if plans(facts(p)) and (r := apply_plan(p, p / "modules" / name, model, a, log)):
+                went[k] = r
+    finally:
+        if names:
+            decide(p, "concept", None, "keep", a, seen(p, "concept"), None, "applied", {"modules": [RI.module_id(p / "modules" / n) for n in names]})
+            log(f"The description changed, the CAD is kept as the person asked: {', '.join(names)}. Each came back from where the acceptance of "
+                "stage 1 had moved it and is checked against the concept as it is now."
+                + (" The planned motion steps: " + ", ".join(f"{k} {v}" for k, v in went.items()) + "." if went else ""))
+    return 0
+
+
 def apply_plan(p: Path, mdir: Path, model: str, a, log) -> str | None:
     f = RI.module_facts(mdir)
     steps = f.get("steps") or []
-    mark = REQ.digest(steps)
-    if not steps or (f.get("steps_applied") or {}).get("steps") == mark or module_state(mdir, model) != "done":
+    mark, tried = REQ.digest(steps), f.get("steps_applied") or {}
+    if not steps or (tried.get("steps") == mark and not try_again(mdir / model, tried)) or module_state(mdir, model) != "done":
         return None
     mid, md = RI.module_id(mdir), mdir / model
     table = md / "logs" / f"plan_{AF.stamp()}.json"
@@ -626,19 +769,125 @@ def apply_plan(p: Path, mdir: Path, model: str, a, log) -> str | None:
                                        "text": "the motion sequence planned in stage 1 from the evidence of the existing device",
                                        "answered_by": "unattended" if getattr(a, "by", None) else "person"}]})
     was, rounds = seen(p, "sim", mdir), len(AF.measurements(md))
+    why = ""
     r = module_run(p, mdir, model, ["--measure", str(table)], getattr(a, "lane", 1) or 1)
     if len(AF.measurements(md)) > rounds:
         built = not r and module_state(mdir, model) == "done"
         result = "applied" if built else "failed"
         decide(p, "sim", mid, "set", a, seen(p, "sim", mdir), was, result, {"plan": mark})
     else:
-        result = "refused"
-    RI.write_json(RI.module_info(mdir), {**RI.module_facts(mdir), "steps_applied": {"steps": mark, "result": result, "time": RI.now(), "table": rel(p, table)}})
-    log(f"{mdir.name}: the planned motion steps ({len(steps)}) " + {"applied": "are in the model and the package is built again",
-                                                                    "failed": "went into the model, but the package was not built (logs\\build_result.json)",
-                                                                    "refused": "did not fit the model and were refused (its log says which); change them "
-                                                                               f"with sim {mid} --set, or correct the plan with concept --reply"}[result] + ".")
+        said = STOPPED.get(mdir.name) or ""
+        result, stopped = "refused", not said.startswith("Nothing was changed.")
+        why = said.removeprefix("Nothing was changed. ").strip()
+    RI.write_json(RI.module_info(mdir), {**RI.module_facts(mdir), "steps_applied": {"steps": mark, "result": result, "time": RI.now(), "table": rel(p, table),
+                                                                                     **({"why": why} if result == "refused" and why else {}),
+                                                                                     **({"stopped": True} if result == "refused" and stopped else {})}})
+    log(f"{mdir.name}: the planned motion steps ({len(steps)}) " + (
+        f"were not tried: the command stopped before the model took them ({why or 'no words'}); they are tried again at the next sim {mid}"
+        if result == "refused" and stopped else
+        {"applied": "are in the model and the package is built again",
+         "failed": "went into the model, but the package was not built (logs\\build_result.json)",
+         "refused": f"did not fit the model and were refused ({why or plan_why(md, steps)}); change them with sim {mid} --set, or reply to the "
+                    "plan (concept --reply): it then reads the joints of the model"}[result]) + ".")
     return result
+
+
+def try_again(md: Path, tried: dict) -> bool:
+    if tried.get("result") != "refused":
+        return False
+    if tried.get("stopped"):
+        return True
+    try:
+        return str(RI.read_json(md / "logs" / "build_result.json")["end"]) > str(tried["time"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def plan_left(p: Path, model: str) -> dict:
+    out = {"refused": [], "waiting": []}
+    for mdir in modules(p) if plans(facts(p)) else []:
+        f = RI.module_facts(mdir)
+        steps, tried = f.get("steps") or [], f.get("steps_applied") or {}
+        if not steps:
+            continue
+        if module_state(mdir, model) != "done":
+            out["waiting"].append(RI.module_id(mdir))
+        elif tried.get("result") == "refused" and tried.get("steps") == REQ.digest(steps):
+            mid = RI.module_id(mdir)
+            out["refused"].append({"module": mid, "steps": len(steps), **(
+                {"why": f"not tried, the command stopped ({tried.get('why') or 'no words'}): sim {mid} tries them again", "again": True}
+                if tried.get("stopped") else
+                {"why": f"refused before the model was built again ({tried.get('why') or 'no words'}): sim {mid} tries them again", "again": True}
+                if try_again(mdir / model, tried) else {"why": tried.get("why") or plan_why(mdir / model, steps)})})
+    return out
+
+
+def plan_why(md: Path, steps: list) -> str:
+    try:
+        have = sorted(j["name"] for j in RI.read_json(md / "result" / "package" / "report.json").get("joints") or []
+                      if isinstance(j, dict) and j.get("name") and j.get("type") != "fixed")
+    except (OSError, ValueError, TypeError):
+        return "the model did not take them"
+    off = sorted({str(s.get("joint")) for s in steps if isinstance(s, dict)} - set(have))
+    return f"the model has no moving joint {', '.join(off)} (it has: {', '.join(have) or 'none'})" if off else "the model did not take them"
+
+
+def plan_told(left: dict, reply: bool = True) -> str:
+    left = {**left, "refused": [x for x in left["refused"] if not x.get("again")]}
+    if not left["refused"]:
+        return ""
+    return ("The flow tried the motion steps of the plan on the models that are finished now. These did not fit and are not in the model:\n"
+            + "\n".join(f"- {x['module']} ({x['steps']} steps): {x['why']}" for x in left["refused"])
+            + "\n`reference/modules.json` is written anew: it lists the moving joints of every finished model (name, type, unit, limits, home) and "
+            "the motion sequence the model plays today. The steps of these modules cannot be played as they are: write them again with the "
+            "joints of their models, each target in the unit of its joint and within its limits, and keep what the steps show (the order, how "
+            "far, the moves back)." + (" What the reply says about a step comes first." if reply else "")
+            + (f" The models of {', '.join(left['waiting'])} are not finished: their steps stay as they are." if left["waiting"] else ""))
+
+
+PLAN_AGAIN = "plan_again.json"
+PLAN_AGAIN_WORDS = "Every model is finished: write the motion steps that did not fit them again with the joints of the models."
+
+
+def plan_again(p: Path, a) -> int | None:
+    f = facts(p)
+    md, model = p / "concept", f["model"]
+    try:
+        old = RI.read_json(md / "logs" / PLAN_AGAIN)
+    except (OSError, ValueError):
+        old = {} if (md / "logs" / PLAN_AGAIN).exists() else None
+    again = old is not None and old.get("result") == "undone" and (old.get("tries") or 1) < 2
+    if not plans(f) or (old is not None and not again) or concept_state(p) != "done":
+        return None
+    if any(module_state(m, model) != "done" for m in modules(p)):
+        return None
+    left = plan_left(p, model)
+    left["refused"] = [x for x in left["refused"] if not x.get("again")]
+    if not left["refused"]:
+        return None
+    note = {"time": RI.now(), "refused": left["refused"], "after": {"stage": getattr(a, "second", None), "module": getattr(a, "module", None)},
+            **({"tries": 2, "first": {k: old.get(k) for k in ("time", "ended")}} if again else {})}
+    RI.write_json(md / "logs" / PLAN_AGAIN, note)
+    print("Every model is finished and the motion steps the plan gave " + ", ".join(x["module"] for x in left["refused"]) + " did not fit: the plan "
+          "session writes them again from the joints of the models (once, by the flow itself). The plan then waits to be read and accepted.")
+    if (f.get("running") or {}).get("pid") == os.getpid():
+        f["running"] = {"stage": "concept", "module": None, "since": RI.now(), "pid": os.getpid(), "log": "concept/logs/run.log"}
+        save(p, f)
+    b = argparse.Namespace(**{**vars(a), "reply": PLAN_AGAIN_WORDS, "by": "flow", "plan_again": True, "module": None, "proceed": False, "retry": False,
+                              "select": None, "edit": None, "confirm": False, "keep": None, "note": None, "problem": None, "diagnosis": None})
+    rc = concept(p, b, RI.Log(md))
+    undone = bool(rc) and (md / "logs" / f"CONTAMINATED_reply_{len(list((md / 'logs').glob('reply_*_run.json')))}.json").exists()
+    RI.write_json(md / "logs" / PLAN_AGAIN, {**note, "result": "undone" if undone else "failed" if rc else "written",
+                                             **({"tries": note.get("tries") or 1} if undone else {}), "ended": RI.now()})
+    return rc
+
+
+def plan_auto(md: Path) -> dict | None:
+    try:
+        last = json.loads((md / "logs" / "replies.jsonl").read_text(encoding="utf-8").strip().splitlines()[-1])
+        return RI.read_json(md / "logs" / PLAN_AGAIN) if last.get("auto") else None
+    except (OSError, ValueError, IndexError):
+        return None
 
 
 def gate_check(step: Path, out: Path) -> None:
@@ -716,14 +965,19 @@ def reference(p: Path) -> None:
         (ref / "README.md").write_bytes(notes.encode("utf-8"))
 
 
+STOPPED: dict = {}
+
+
 def module_run(p: Path, mdir: Path, model: str, extra: list[str], lane: int = 1) -> int:
     keep = sys.argv
+    STOPPED.pop(mdir.name, None)
     sys.argv = ["run_interview.py", mdir.name, "--model", model, "--root", str(p / "modules"), "--lane", str(lane), *extra]
     try:
         return RI.main() or 0
     except SystemExit as e:
         if e.code not in (None, 0):
-            print(e.code if isinstance(e.code, str) else f"stopped ({e.code})")
+            STOPPED[mdir.name] = e.code if isinstance(e.code, str) else f"stopped ({e.code})"
+            print(STOPPED[mdir.name])
         return 0 if e.code in (None, 0) else 1
     finally:
         sys.argv = keep
@@ -1011,7 +1265,11 @@ def cad(p: Path, a) -> int:
             AF.reopen_cad(mdir / model, print)
             st = module_state(mdir, model)
         asked = bool(a.reply or getattr(a, "fix", None))
-        if given or st not in CAD_STATES:
+        again = bool(a.restart and a.module and not getattr(a, "child", False))
+        if given and again:
+            rc |= sim(p, a)
+            continue
+        if given or (st not in CAD_STATES and not again):
             if asked:
                 rc |= 1
                 print(f"{mdir.name}: nothing was changed. " + (
@@ -1049,7 +1307,11 @@ def cad(p: Path, a) -> int:
         extra = ["--until", "cad", *(["--restart", "--yes", "--prepare"] if a.restart else
                                     person(a) if st == "chat0" else ["--prepare", *(["--retry"] if a.retry else [])]),
                  *(["--photo-revise", "yes"] if given_cad(mdir) else [])]
+        told = mdir / model / "work" / AF.ASKED
+        if a.reply and told.parent.is_dir() and (asked_here := asked_now(p, "cad", RI.module_id(mdir))):
+            told.write_text(asked_here, encoding="utf-8")
         r = module_run(p, mdir, model, extra, a.lane)
+        told.unlink(missing_ok=True)
         rc |= r
         AF.trace_finish(mdir / model)
         drawn_at(p, mdir, model)
@@ -1101,6 +1363,26 @@ def sim(p: Path, a) -> int:
         st = module_state(mdir, model)
         if getattr(a, "confirm", False):
             rc |= confirm(p, "sim", mdir, a)
+            continue
+        if a.restart and a.module and not getattr(a, "child", False):
+            if not given_cad(mdir) or revised(mdir, model):
+                rc |= 1
+                print(f"{mdir.name}: nothing was changed. Its CAD is made in stage 2, so the module starts over there (cad {RI.module_id(mdir)} --restart).")
+                continue
+            if (mdir / model).exists():
+                old = mdir / "_old" / f"{model}_{AF.stamp()}"
+                while old.exists():
+                    old = old.with_name(old.name + "_")
+                RI.move_aside(mdir / model, old)
+                print(f"{mdir.name}: the module starts over from the CAD that was given; what was made is kept in {rel(p, old)}.")
+            st = module_state(mdir, model)
+        if st == "contaminated" and a.retry and (c := AF.flagged_correction(mdir / model)):
+            was = seen(p, "sim", mdir)
+            away = AF.take_back_correction(mdir / model, c, who(a))
+            decide(p, "sim", RI.module_id(mdir), "take_back", a, seen(p, "sim", mdir), was, "applied", {"correction": c})
+            print(f"{mdir.name}: the session of correction round {c} reached material outside its folder: that round is taken back (asked by "
+                  f"{who(a)}), and the model stands as it was before it; what the round left is kept in {rel(p, away)}. The words can be sent "
+                  f"again (sim {RI.module_id(mdir)} --reply \"...\").")
             continue
         if getattr(a, "set", None) or getattr(a, "rebuild", False):
             if st != "done":
@@ -1166,6 +1448,14 @@ def sim(p: Path, a) -> int:
     return rc
 
 
+def last_said(log: Path, n: int = 4) -> list:
+    try:
+        lines = [x.split(" ", 1)[-1] for x in log.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]
+    except OSError:
+        return []
+    return [x for x in lines if not x.startswith(("command:", "peak memory"))][-n:]
+
+
 def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, dict | None]:
     md, mid = mdir / model, RI.module_id(mdir)
     st = module_state(mdir, model)
@@ -1180,6 +1470,8 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
     c = {"status": cs, "step": rel(p, step), "bom": rel(p, md / "bom.csv"), "trace": rel(p, md / "work" / "trace.json"), "check": rel(p, md / "work" / "cad_check.json"),
          "parts": rel(p, md / "work" / AF.PARTS), "fetched": rel(p, md / FETCHED),
          "review": rel(p, md / "round0" / "review" / "review.html"), "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost}
+    if cs == "failed":
+        c["said"] = last_said(L / "run.log")
     try:
         marks = [x.get("status") or "unreviewed" for x in RI.read_json(md / "work" / "trace.json").get("cautions") or []] if c["trace"] else []
     except (OSError, ValueError, AttributeError):
@@ -1267,6 +1559,8 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
          "package": rel(p, pkg), "report": rel(p, pkg / "report.json"), "video": rel(p, md / "result" / "isaac" / "motion.mp4"),
          "record": rel(p, md / "result" / "review_record.json"),
          "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost}
+    if ss == "failed":
+        s["said"] = last_said(L / "run.log")
     try:
         bound = str(RI.read_json(md / "result" / "contract.json").get("step_sha256") or "")[:12] or None
     except (OSError, ValueError, AttributeError):
@@ -1305,6 +1599,11 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
     elif ss == "waiting":
         todo = {"kind": "proceed", "stage": "sim", "module": mid, "text": "Look at the model; say what to fix (--reply) or finish (--proceed).",
                 "files": {"review": rel(p, md / "round2" / "review" / "review.html")}}
+    elif st == "contaminated" and (cr := AF.flagged_correction(md)):
+        todo = {"kind": "takeback", "stage": "sim", "module": mid, "round": cr,
+                "text": f"The session of correction round {cr} of {mid} reached material outside its folder, so the model went no further. Take "
+                        f"that round back: the model stands as it was before it, and the words can be sent again (sim {mid} --retry); or start "
+                        f"the model over (sim {mid} --restart).", "files": {"flag": rel(p, md / "logs" / "CONTAMINATED.json")}}
     row = {"id": mid, "name": mdir.name.split("_", 1)[-1], "kind": info.get("kind", "new"), "needs_cad": True,
            "role": info.get("role") or "process", "static": AF.is_static(mdir, md),
            "folder": rel(p, mdir), "description": rel(p, mdir / "text" / RI.TEXT_FILE), "description_version": dv,
@@ -1321,6 +1620,24 @@ def rollup(rows: list[dict], key: str) -> dict:
             "verdict": {"made": bool(vs) and all(v["made"] for _, v in vs), "verified": bool(vs) and all(v["verified"] for _, v in vs),
                         "checks": {k: sum(v["checks"][k] for _, v in vs) for k in ("pass", "fail", "unknown")},
                         "open": [f"{i}: {x}" for i, v in vs for x in v["open"]]}}
+
+
+def verified(p: Path) -> str | None:
+    try:
+        return (RI.read_json(p / "system" / "verification.json").get("of") or {}).get("system")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def found_problems(p: Path, said: list) -> dict:
+    found = RI.read_json(p / "system" / "verification.json").get("problems") or []
+    keys, sent = {q.get("key") for q in found}, {}
+    for x in said:
+        if x.get("problem") in keys:
+            sent.setdefault(x["problem"], []).append({k: x.get(k) for k in ("time", "by", "stage", "module", "action", "result", "from", "of")})
+    return {"count": len(found), "fail": sum(q.get("severity") == "fail" for q in found),
+            "back_to": sorted({" ".join(str(b[k]) for k in ("stage", "module") if b.get(k)) for b in ((q.get("back_to") or {}) for q in found) if b.get("stage")}),
+            "sent": sent}
 
 
 def status(p: Path) -> dict:
@@ -1344,11 +1661,15 @@ def status(p: Path) -> dict:
     if c["status"] == "waiting":
         asks, none = bool(d and d.get("status") == "questions"), bool(d and d.get("status") == "infeasible")
         c["infeasible"] = d.get("infeasible") if none else None
+        auto = plan_auto(md) if plans(f) and not (asks or none) else None
         todos.append({"kind": "reply" if asks or none else "proceed", "stage": "concept", "module": None,
                       "text": "; ".join(f"{q.get('id')}: {q.get('text')}" for q in d["questions"]) if asks else
                       f"No design is proposed: {d.get('infeasible')} Change the request (--reply)." if none else
+                      "Every model is finished, and the flow had the motion steps the plan gave "
+                      + ", ".join(str(x.get("module")) for x in auto.get("refused") or []) + " written again from the joints of the models (they had not "
+                      "fitted; nobody replied). Read the plan; accept it (--proceed) or ask for a change (--reply)." if auto else
                       "Read the concept; ask for a change (--reply) or accept it (--proceed).",
-                      "files": {"system": c["system"], "design": c["design"]}})
+                      "files": {"system": c["system"], "design": c["design"]}, **({"plan_again": True} if auto else {})})
     by_id = {m["id"]: m for m in (d or {}).get("modules") or []}
     rows = []
     for mdir in modules(p):
@@ -1356,6 +1677,12 @@ def status(p: Path) -> dict:
         rows.append(row)
         if todo and (c["status"] == "done" or (plans(f) and todo["stage"] == "cad")):
             todos.append(todo)
+    for name, old in set_aside(p, model).items() if c["status"] == "done" else ():
+        mid = RI.module_id(p / "modules" / name)
+        todos.append({"kind": "keep", "stage": "cad", "module": mid,
+                      "text": f"The acceptance of stage 1 moved the CAD of {mid} aside because its description changed ({rel(p, old)}). Keep it: it "
+                              f"comes back as it was and is checked against the concept as it is now (concept --keep {mid}); or design it anew (cad {mid}).",
+                      "files": {}})
     listed = {r["id"] for r in rows}
     for m in (d or {}).get("modules") or []:
         if m["id"] not in listed:
@@ -1394,15 +1721,28 @@ def status(p: Path) -> dict:
     if c["status"] == "done" and d:
         REQ.ledger(p, d, REQ.records(p, {"model": model, "modules": rows}))
         todos += REQ.todos(p)
+    left = plan_left(p, model) if c["status"] == "done" else {"refused": [], "waiting": []}
+    for x in [x for x in left["refused"] if x.get("again")]:
+        todos.append({"kind": "again", "stage": "sim", "module": x["module"], "plan": [x["module"]],
+                      "text": f"The motion steps the plan gave {x['module']} are not in its model: {x['why']} (sim {x['module']}).", "files": {}})
+    if refused := [x for x in left["refused"] if not x.get("again")]:
+        ids = [x["module"] for x in refused]
+        todos.append({"kind": "review", "stage": "concept", "module": None, "plan": ids,
+                      "text": f"The motion steps the plan gave {', '.join(ids)} did not fit the finished model and are not in it ("
+                              + "; ".join(f"{x['module']}: {x['why']}" for x in refused[:6]) + "). The plan named those joints "
+                              "before the models existed. Reply to the plan: it then reads the joints of the models and writes the steps for them "
+                              f"(concept --reply), or set the steps of a module yourself (sim {ids[0]} --set)."
+                              + (f" Not finished yet, their steps are tried when they are: {', '.join(left['waiting'])}." if left["waiting"] else ""),
+                      "files": {}})
     scene = p / "system" / "scene.json"
     try:
         sc = RI.read_json(scene)
     except (OSError, ValueError):
         sc = {}
     draft, made = bool(sc.get("draft")), sc.get("from")
-    of_now = system_from(c, rows) if made else {}
+    of_now = system_from(c, rows, p) if made else {}
     system = {"status": "done" if scene.exists() and not draft else "idle", "scene": rel(p, scene),
-              "stale_why": [k for k in ("concept", "cad", "sim", "tools") if made and made.get(k) != of_now.get(k)],
+              "stale_why": [k for k in ("concept", "cad", "sim", "tools", "motion") if made and made.get(k) != of_now.get(k)],
               "workflow": None if draft else rel(p, p / "system" / "workflow.json"),
               "video": rel(p, p / "system" / "isaac" / "workflow.mp4"), "assets": None if draft else rel(p, p / "system" / "assets.zip"),
               "verification": None if draft else rel(p, p / "system" / "verification.json"),
@@ -1456,18 +1796,22 @@ def status(p: Path) -> dict:
             doc["requirements"] = SY.requirement_states(p, d, doc)
             c["selection"] = SY.selection_state(p, d, c["version"])
             doc["requirements"]["links"] = SY.write_links(p, d, doc)
-            if system["verification"]:
-                found = RI.read_json(p / "system" / "verification.json").get("problems") or []
-                keys, sent = {q.get("key") for q in found}, {}
-                for x in said:
-                    if x.get("problem") in keys:
-                        sent.setdefault(x["problem"], []).append({k: x.get(k) for k in ("time", "by", "stage", "module", "action", "result", "from", "of")})
-                system["problems"] = {"count": len(found), "fail": sum(q.get("severity") == "fail" for q in found),
-                                      "back_to": sorted({" ".join(str(b[k]) for k in ("stage", "module") if b.get(k))
-                                                         for b in ((q.get("back_to") or {}) for q in found) if b.get("stage")}),
-                                      "sent": sent}
         except Exception as e:  # noqa: BLE001
             doc["requirements"] = {"file": None, "rows": [], "error": f"{type(e).__name__}: {e}"}
+    if (system["status"] == "done" and not system["stale"] and not running and d and not d.get("requirements")
+            and verified(p) != system["version"]):
+        try:
+            import system as SY
+            SY.verification(p, d, doc, RI.read_json(p / "system" / "scene.json").get("checks") or [],
+                            RI.read_json(p / "system" / "workflow.json").get("steps") or [], system["version"])
+        except Exception:  # noqa: BLE001
+            pass
+        system["verification"] = rel(p, p / "system" / "verification.json")
+    if system["verification"] and doc.get("requirements", {}).get("error") is None:
+        try:
+            system["problems"] = found_problems(p, said)
+        except (OSError, ValueError):
+            pass
     if running:
         key, mid = running.get("stage"), str(running.get("module") or "").split("_")[0].upper()
         stage = doc["stages"].get(key)
@@ -1520,7 +1864,8 @@ def show(doc: dict) -> None:
         print(f"  to do [{t['stage']}{' ' + t['module'] if t['module'] else ''}]: {t['text']}")
 
 
-STALE = {"concept": "the concept", "cad": "a CAD", "sim": "a model", "tools": "the tools that make and judge the system"}
+STALE = {"concept": "the concept", "cad": "a CAD", "sim": "a model", "tools": "the tools that make and judge the system",
+         "motion": "the design's motion script"}
 
 
 def stale_words(system: dict) -> str:
@@ -1547,11 +1892,13 @@ def given(folder: Path) -> str | None:
     return ver(folder / "workflow.md", *attached(folder))
 
 
-def system_from(c: dict, rows: list[dict]) -> dict:
+def system_from(c: dict, rows: list[dict], p: Path | None = None) -> dict:
+    import motion as MOTION
     import system as SY
+    script = MOTION.active(p) if p else None
     return {"concept": c.get("version"),
             **{k: word(*[f"{r['id']}:{r[k]['version']}" for r in rows if (r.get(k) or {}).get("version")]) for k in ("cad", "sim")},
-            "tools": SY.tools_version(robots=ROBOTS)}
+            "tools": SY.tools_version(robots=ROBOTS), **({"motion": script} if script else {})}
 
 
 def isaac_state(p: Path, version: str | None) -> dict:
@@ -1565,9 +1912,50 @@ def isaac_state(p: Path, version: str | None) -> dict:
         st, note = "failed", "the run stopped without a result (system/isaac/runner.log)"
     made = (s.get("from") or {}).get("system")
     ran = st in ("done", "failed") and s.get("answer") == "yes"
+    old = p / ISAAC_OLD
     return {"status": st, "video": rel(p, home / "workflow.mp4"), "report": rel(p, home / "report.json"), "note": note,
             "version": ver(home / "report.json"), "from": {"system": made}, "diagnosis": DG.state(p),
-            "stale": bool(version and ((made and made != version) or (ran and not made)))}
+            "stale": bool(version and ((made and made != version) or (ran and not made))),
+            "earlier": [rel(p, x) for x in sorted(old.iterdir(), key=lambda x: x.stat().st_mtime)] if old.is_dir() else []}
+
+
+ISAAC_OLD = Path("system") / "_isaac_old"
+RUN_FILES = ("state.json", "runner.log", "report.json", "compare.json", "compare", "results", "workflow.mp4", "ran_on")
+
+
+def isaac_old(p: Path, version: str | None) -> Path:
+    name = str(version or "unknown")
+    dst = p / ISAAC_OLD / name
+    return dst.with_name(f"{name}_{AF.stamp()}") if dst.exists() else dst
+
+
+def isaac_set_aside(p: Path, keep_results: bool = False) -> Path | None:
+    home = p / "system" / "isaac"
+    try:
+        s = RI.read_json(home / "state.json")
+    except (OSError, ValueError):
+        s = {}
+    if s.get("status") == "running" and pid_alive(s.get("pid")):
+        return None
+    names = [n for n in RUN_FILES if (home / n).exists() and not (keep_results and n == "results")]
+    if not any(n not in ("state.json", "results") or (n == "results" and any((home / n).iterdir())) for n in names):
+        return None
+    try:
+        version = RI.read_json(home / "report.json").get("of")
+    except (OSError, ValueError, AttributeError):
+        version = None
+    dst = isaac_old(p, version or (s.get("from") or {}).get("system"))
+    for n in names:
+        keep_aside(home / n, dst / n)
+    return dst
+
+
+def keep_aside(src: Path, dst: Path) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.rename(src, dst)
+    except OSError:
+        shutil.copytree(src, dst) if src.is_dir() else shutil.copy2(src, dst)
 
 
 def refresh(p: Path) -> None:
@@ -1602,6 +1990,8 @@ def isaac(p: Path, a) -> int:
         return 0
     rc = None
     if a.yes:
+        if gone := isaac_set_aside(p):
+            print(f"The run of Isaac Sim before this one is kept in {rel(p, gone)}.")
         runner = PATHS.CFG.get("isaac_runner")
         if not runner:
             note = ("no Isaac Sim runner is set up on this machine (isaac_runner in paths.json); the job is ready in "
@@ -1618,6 +2008,14 @@ def isaac(p: Path, a) -> int:
         except OSError as e:
             rc, text = 1, f"{type(e).__name__}: {e}"
         (home / "runner.log").write_text(text, encoding="utf-8")
+    else:
+        try:
+            came = (RI.read_json(home / "results" / "motion_report.json").get("of") or {}).get("system")
+            had = RI.read_json(home / "report.json").get("of")
+        except (OSError, ValueError, AttributeError):
+            came = had = None
+        if came and had and came != had and (gone := isaac_set_aside(p, keep_results=True)):
+            print(f"The run of Isaac Sim before this one is kept in {rel(p, gone)}.")
     rep = SY.report(p, st["version"])
     if rep is None:
         if rc is None:
@@ -1640,6 +2038,10 @@ def isaac(p: Path, a) -> int:
     n = rep.get("counts") or {}
     note = f"{len(rep['ran'])} ran, {len(rep['skipped'])} skipped, {n.get('events', 0)} events, {len(rep['failed'])} failed after review"
     cmp_ = compare_run(p, st["version"], facts(p)["model"])
+    (home / "ran_on").mkdir(exist_ok=True)
+    for name in ("scene.json", "workflow.json", "verification.json"):
+        if (p / "system" / name).is_file():
+            shutil.copy2(p / "system" / name, home / "ran_on" / name)
     RI.write_json(home / "state.json", {**state, "answer": "yes", "status": "failed" if bad else "done", "note": note,
                                         "counts": {k: n.get(k, 0) for k in ("events", "released", "failed", "hard_failures")}, **({"compare": cmp_} if cmp_ else {})})
     print(f"Isaac Sim: {note}. Report: {home / 'report.json'}" + (f"\n  Against the real device: {cmp_['summary']}" if cmp_ else ""))
@@ -1655,6 +2057,24 @@ def diagnosis_run(p: Path, model: str, again: bool = False) -> dict | None:
     except Exception as e:  # noqa: BLE001
         print(f"Note: the run was not diagnosed ({type(e).__name__}: {e}).")
         return None
+
+
+def motion(p: Path, a) -> int:
+    import motion as MOTION
+    import system as SY
+    if not MOTION.enabled():
+        raise SystemExit("The motion add-on is off (experimental): set SHAPE_MOTION=on to use the design's motion script.")
+    if not a.reply:
+        raise SystemExit("motion takes the change as words: motion --reply \"...\"")
+    was = MOTION.version(p)
+    why = MOTION.fix(p, a.reply, facts(p)["model"], print)
+    if why:
+        decide(p, "motion", None, "reply", a, {"motion": was}, result="failed")
+        print(f"The motion script was not written again: {why}.")
+        return 1
+    rc = SY.run(p, a)
+    decide(p, "motion", None, "reply", a, {"motion": MOTION.version(p)}, {"motion": was}, result="applied" if MOTION.version(p) != was else "no_change")
+    return rc
 
 
 def diagnose(p: Path, a) -> int:
@@ -1879,7 +2299,7 @@ def main() -> int:
         pass
     ap = argparse.ArgumentParser(description="cadtwin flow: workflow -> description -> CAD -> simulation asset, one step per call")
     ap.add_argument("first", help="'new', or the project folder")
-    ap.add_argument("second", help="with new: the project folder; else: status | concept | cad | sim | system | isaac | input | pause | resume")
+    ap.add_argument("second", help="with new: the project folder; else: status | concept | cad | sim | system | motion | isaac | input | pause | resume")
     ap.add_argument("module", nargs="?", help="cad, sim: one module (M01); without it every module. input: the module the photos or the description are of")
     ap.add_argument("--model", choices=sorted(RI.MODELS), help=f"new: the model of this project (default {MODEL})")
     ap.add_argument("--workflow", help="new: the written request; copied to input\\workflow.md")
@@ -1912,8 +2332,10 @@ def main() -> int:
     ap.add_argument("--yes", action="store_true", help="isaac: test the finished assets in Isaac Sim")
     ap.add_argument("--no", action="store_true", help="isaac: keep the assets without a test in Isaac Sim")
     ap.add_argument("--retry", action="store_true", help="run a failed step again")
-    ap.add_argument("--restart", action="store_true", help="cad: start the module over (the old folder moves to _old)")
-    ap.add_argument("--keep", help="concept --proceed: modules (M01,M03) whose CAD stays although their description changed")
+    ap.add_argument("--restart", action="store_true", help="cad, sim: start the module over (the old folder moves to _old); a module whose CAD is given "
+                                                           "starts over at its model")
+    ap.add_argument("--keep", help="concept --proceed: modules (M01,M03) whose CAD stays although their description changed; concept on an "
+                    "accepted concept: their CADs that the acceptance moved aside come back, checked against the concept")
     ap.add_argument("--confirm", action="store_true", help="concept, cad, sim: the person has looked at the finished result of the stage as it "
                     "is now and accepts it, without a step (after a tool changed it, or after what counts as met was changed)")
     ap.add_argument("--problem", help="with --reply, --fix or --set: the key of the problem of system/verification.json this change answers; kept "
@@ -1934,8 +2356,8 @@ def main() -> int:
         a.project = Path(a.second)
         return new(a)
     p, cmd = Path(a.first).resolve(), a.second
-    if cmd not in ("status", "concept", "cad", "sim", "system", "isaac", "diagnose", "input", "pause", "resume"):
-        raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, isaac, diagnose, input, pause or resume.")
+    if cmd not in ("status", "concept", "cad", "sim", "system", "motion", "isaac", "diagnose", "input", "pause", "resume"):
+        raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, motion, isaac, diagnose, input, pause or resume.")
     f = facts(p)
     rc, message = 0, ""
     try:
@@ -1945,10 +2367,15 @@ def main() -> int:
             f["running"] = {"stage": cmd, "module": a.module, "since": RI.now(), "pid": os.getpid(),
                             "log": "concept/logs/run.log" if cmd == "concept" else None}
             save(p, f)
-        if cmd in ("cad", "sim", "system", "isaac") and modules(p) and f.get("entry", "workflow") == "workflow" and concept_state(p) != "done":
+        if cmd in ("cad", "sim", "system", "motion", "isaac") and modules(p) and f.get("entry", "workflow") == "workflow" and concept_state(p) != "done":
             raise SystemExit("Stage 1 is open again after a change request: accept it first (concept --proceed).")
-        if cmd in ("system", "isaac") and plans(f) and concept_state(p) != "done":
+        if cmd in ("system", "motion", "isaac") and plans(f) and concept_state(p) != "done":
             raise SystemExit("The plan of the existing device (stage 1) is not accepted yet: the system reads it. Run concept, then concept --proceed.")
+        if cmd == "system" and plans(f) and (left := plan_left(p, f["model"]))["refused"]:
+            raise SystemExit("The motion steps of the plan are not in the model of " + ", ".join(x["module"] for x in left["refused"])
+                             + " (they did not fit: " + "; ".join(f"{x['module']}: {x['why']}" for x in left["refused"][:6])
+                             + "), so the system would play nothing for them. Reply to the plan (concept --reply \"...\") or set the steps "
+                             "(sim M --set), then run system.")
         if cmd == "input":
             rc = add_input(p, a)
         elif cmd in ("pause", "resume"):
@@ -1964,9 +2391,15 @@ def main() -> int:
             rc = SY.run(p, a)
         elif cmd == "isaac":
             rc = isaac(p, a)
+        elif cmd == "motion":
+            rc = motion(p, a)
         elif cmd == "diagnose":
             rc = diagnose(p, a)
+        if rc == 0 and cmd == "concept" and a.retry and not a.child and plan_again(p, a):
+            rc = 1
         if (rc == 0 or (cmd in ("cad", "sim") and not a.module)) and not a.child and (cmd in ("cad", "sim") or (cmd == "concept" and a.proceed)):
+            if cmd == "sim" and plan_again(p, a):
+                rc = 1
             refresh(p)
     except SystemExit as e:
         rc, message = (0, "") if e.code in (None, 0) else (1, str(e.code))

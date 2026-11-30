@@ -73,17 +73,22 @@ def ledger(p: Path, d: dict, mods: dict, checks: list | None = None) -> list:
             seen = was["seen"] if same else {"time": RI.now(), "concept": concept, "connection": digest(conns[c]) if c else None,
                                               "between": between(d, mid, of), "cad": {mid: cad, of: mods[of][1]}}
             answer = (c if digest(conns[c]) != seen["connection"] else None) if c else next((x for x in between(d, mid, of) if x not in seen["between"]), None)
-            now = {"concept": bool(answer), "of": mods[of][1] != seen["cad"].get(of) and bool(answer) and draws(of, answer),
+            told = was.get("answered") if same else None
+            answered = None if not answer else told if told and told.get("answer") == answer else (
+                {"answer": answer, "time": None, "cad": seen["cad"].get(of)} if same and was.get("answer") == answer
+                else {"answer": answer, "time": RI.now(), "cad": mods[of][1]})
+            moved = bool(answer) and mods[of][1] != answered["cad"]
+            now = {"concept": bool(answer), "of": moved and draws(of, answer),
                    "from": bool(answer) and draws(mid, answer), "of_changed": mods[of][1] != seen["cad"].get(of)}
             ready, at = now["concept"] and now["of"] and now["from"], {"connection": digest(conns[answer]) if answer else None, "cad": {mid: cad, of: mods[of][1]}}
             looked = [x for x in checks or [] if x.get("connection") == answer and x.get("check") in ("connection_ends", "connection_kind")] if ready else []
             closed = (bool(looked) and all(x.get("status") == "pass" for x in looked)) if checks is not None else bool(
                 ready and same and was.get("status") == "closed" and was.get("at") == at)
-            left = ([f"{of} has not followed: its CAD " + (f"draws no route of {answer}" if now["of_changed"] else "is as it was")] * (not now["of"])
+            left = ([f"{of} has not followed: its CAD " + (f"draws no route of {answer}" if moved else "is as it was when the concept answered")] * (not now["of"])
                     + [f"{mid} draws no route of {answer}"] * (not now["from"])) if answer else [
                 f"the concept still has {'connection ' + c + ' as it was' if c else 'no new connection between ' + mid + ' and ' + of}"
                 + (f" ({of} changed its CAD on its own: that alone does not answer it)" if now["of_changed"] else "")]
-            rows.append({**row, "seen": seen, "now": now, "answer": answer, "at": at, "status": "closed" if closed else "ready" if ready else "open",
+            rows.append({**row, "seen": seen, "now": now, "answer": answer, "answered": answered, "at": at, "status": "closed" if closed else "ready" if ready else "open",
                          "reason": "answered in the concept and in both modules, and the connection is drawn in both" if closed else
                                    "answered in the concept and in both modules; the check of the connection has not passed yet" if ready else "; ".join(left)})
     rows += [{**r, "status": "withdrawn", "reason": "the record of the module no longer asks for it"} if r.get("status") != "closed" else r for r in old.values()]
@@ -95,6 +100,38 @@ def ledger(p: Path, d: dict, mods: dict, checks: list | None = None) -> list:
 def words(r: dict) -> str:
     return (f"{r['from']} asks of {r.get('of')}" + (f" (connection {r['connection']})" if r.get("connection") else "") + f": {r.get('what')}"
             + (f" Why: {r['why']}" if r.get("why") else "") + f" Still open: {r['reason']}.")
+
+
+def waiting(p: Path, stage: str, module: str | None = None) -> list:
+    try:
+        rows = [r for r in RI.read_json(p / FILE).get("requests") or [] if r.get("status") == "open" and r.get("now")]
+    except (OSError, ValueError, AttributeError):
+        return []
+    if stage == "concept":
+        return [r for r in rows if not r["now"].get("concept")]
+    return [r for r in rows if r["now"].get("concept") and ((r.get("of") == module and not r["now"].get("of")) or (r["from"] == module and not r["now"].get("from")))]
+
+
+def brief(rows: list, stage: str) -> str:
+    if not rows:
+        return ""
+    lines = "\n".join(f"- {r['key']}: {r['from']} asks of {r.get('of')}" + (f", connection {r['connection']}" if r.get("connection") else ", no connection named")
+                      + (f" (the concept answered it with connection {r['answer']})" if stage == "cad" and r.get("answer") else "")
+                      + f": {r.get('what')}" + (f" Why: {r['why']}" if r.get("why") else "") for r in rows)
+    head = ("Requests between modules that are open. The detailed design of one module asks something of another module that it cannot change itself. "
+            "The records these requests stand in are outside your folder, so they are given here in full; the person's reply may speak of them.\n\n" + lines + "\n\n")
+    if stage == "concept":
+        return head + ("For a request the reply takes up: change the connection the request names (or add the connection it needs) between the two modules, and "
+                       "nothing else. A request counts as answered here when the connection it names has changed or, where it names none, when a new connection "
+                       "joins the two modules. Where the design already gives what a request asks, change nothing for it and say so in its line: such a request ends "
+                       "when the module that asks takes it out of its record. A request the reply turns down or does not speak of stays as it is. At the "
+                       "end of your final message add one line per request above, with its key: what you changed in which connection, or that you left it "
+                       "and why.")
+    return head + ("For a request the reply takes up: draw what the request and that connection of the concept ask of this module, as a route of `work/trace.json` "
+                   "whose `connection` is the connection the concept answered it with. A request counts as followed by this module when its CAD has changed and "
+                   "such a route is there. Where this module already draws what a request asks, change nothing for it and say so in its line: such a request "
+                   "ends when the module that asks takes it out of its record. A request the reply does not speak of stays as it is. In your answer add "
+                   "one line per request above, with its key: what you drew, or that you left it and why.")
 
 
 def checks(p: Path, d: dict, doc: dict, out: list) -> None:
@@ -123,8 +160,13 @@ def todos(p: Path) -> list:
         rows = [r for r in RI.read_json(p / FILE).get("requests") or [] if r.get("status") in ("open", "ready")]
     except (OSError, ValueError, AttributeError):
         return []
+    def next_module(r):
+        now = r.get("now") or {}
+        return None if not now.get("concept") else r["from"] if now.get("of") and not now.get("from") else r.get("of")
+
     return [{"kind": "review", "stage": "concept" if not (r.get("now") or {}).get("concept") else "cad",
-             "module": None if not (r.get("now") or {}).get("concept") else r.get("of"), "request": r["key"],
+             "module": next_module(r), "request": r["key"],
              "text": f"A change one module asks of another is open ({r['key']}): {words(r)} What was accepted for "
                      f"{' and '.join(m for m in (r['from'], r.get('of')) if m)} and for that connection stands on a design that is asked to change: "
-                     "change the concept (concept --reply), then the modules (cad M --reply), and run system again.", "files": {}} for r in rows]
+                     "change the concept (concept --reply), then the modules (cad M --reply), and run system again. Where the design already "
+                     f"gives what is asked, {r['from']} takes the request out of its record (cad {r['from']} --reply).", "files": {}} for r in rows]

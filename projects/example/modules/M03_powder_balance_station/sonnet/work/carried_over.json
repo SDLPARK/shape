@@ -1,0 +1,27 @@
+{
+ "time": "2026-11-28T07:07:06+09:00",
+ "step_before": "1a471848cff8",
+ "step_after": "70e65f2a7029",
+ "parts": [
+  "Clamp crank",
+  "Cradle frame",
+  "Vial back jaw",
+  "Vial clamp jaw"
+ ],
+ "bodies": [
+  "clamp_crank",
+  "cradle_tilt",
+  "vial_back_jaw",
+  "vial_clamp_jaw"
+ ],
+ "joints": [
+  "cradle_tilt",
+  "vial_back_jaw_slide",
+  "vial_clamp",
+  "vial_clamp_drive",
+  "vibrator"
+ ],
+ "spaces": [
+  "vial_S12"
+ ]
+}

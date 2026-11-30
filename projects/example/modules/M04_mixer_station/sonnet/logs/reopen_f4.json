@@ -1,0 +1,68 @@
+{
+ "round": "f4",
+ "time": "2026-11-28T07:26:35+09:00",
+ "state_before": "done",
+ "step_sha256": "07cc78d1a71f23f7c38071b3f032e8e41d8ce067b87d4aca3f517adba91ade01",
+ "record": {
+  "motions": {
+   "vortex orbit": [
+    null,
+    null
+   ],
+   "spring pad 1 closing": [
+    [
+     0.0,
+     0.0055
+    ],
+    [
+     0.0,
+     5.5
+    ]
+   ],
+   "spring pad 2 closing": [
+    [
+     0.0,
+     0.0055
+    ],
+    [
+     0.0,
+     5.5
+    ]
+   ],
+   "spring pad 3 closing": [
+    [
+     0.0,
+     0.0055
+    ],
+    [
+     0.0,
+     5.5
+    ]
+   ]
+  },
+  "steps": {
+   "2": [
+    0.0055,
+    5.5,
+    "spring pad 1 closing",
+    "O51"
+   ],
+   "6": [
+    0.0,
+    0.0,
+    "spring pad 1 closing",
+    "O52"
+   ]
+  }
+ },
+ "taken_over": {
+  "time": "2026-11-28T07:39:47+09:00",
+  "took": [
+   "1 steps of spring pad 1 closing in O51: 0.0055 to 0.002"
+  ],
+  "left": [
+   "motions: a person gave this value: a value that comes without the person does not replace it; the person changes it, or leaves it"
+  ],
+  "round": "m2"
+ }
+}

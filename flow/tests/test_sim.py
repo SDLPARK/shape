@@ -178,11 +178,20 @@ cases = [({"kind": "numbers", "rule": "limits", "answer": [0.0, 1.5], "text": "f
          ({"kind": "text", "rule": "open", "answer": "No.", "text": "", "proposed": {"answer": "No.", "text": ""}}, None),
          ({"kind": "choice", "rule": "floating", "answer": "right as drawn", "text": ""}, "an answer in words"),
          ({"kind": "steps", "rule": "motions", "answer": [{"joint": "lid", "to": 1.0, "start_s": 0}], "text": ""}, None),
-         ({"kind": "choice", "asked_by": "agent", "answer": "b", "text": "", "patches": {"a": [], "b": []}, "proposed": {"answer": "a"}}, None),
+         ({"kind": "choice", "asked_by": "agent", "answer": "b", "text": "", "patches": {"a": [], "b": []}, "proposed": {"answer": "a"}},
+          "an agent's question none of whose answers changes the model by itself"),
+         ({"kind": "choice", "asked_by": "agent", "answer": "a", "text": "", "patches": {"a": [], "b": []}, "proposed": {"answer": "a"}},
+          "an agent's question none of whose answers changes the model by itself"),
+         ({"kind": "choice", "asked_by": "agent", "answer": "unknown", "text": "", "patches": {"a": [], "b": []}, "proposed": {"answer": "a"}}, None),
+         ({"kind": "choice", "asked_by": "agent", "answer": "a", "text": "", "patches": {"a": [], "b": [{"op": "remove", "path": "/x"}]}, "proposed": {"answer": "a"}}, None),
+         ({"kind": "choice", "asked_by": "agent", "answer": "b", "text": "", "patches": {"a": [], "b": [{"op": "remove", "path": "/x"}]}, "proposed": {"answer": "a"}}, None),
+         ({"kind": "confirm", "asked_by": "agent", "answer": "yes", "text": "", "patches": {"yes": [], "no": []}, "proposed": {"answer": "yes"}},
+          "an agent's question none of whose answers changes the model by itself"),
          ({"kind": "number", "asked_by": "agent", "answer": 3, "text": "", "patch": [], "proposed": {"answer": 2}}, "an agent's question answered otherwise than proposed"),
          ({"kind": "number", "rule": "mass", "answer": "", "text": ""}, None)]
 got = [AF.needs_session(c) for c, _ in cases]
-check("answers that only give or confirm a value need no session; a no, words of the person's own and answers in words do",
+check("answers that only give or confirm a value need no session; a no, words of the person's own, answers in words and an agent's question "
+      "that no answer of which changes the model do",
       got == [w for _, w in cases], got)
 
 mdir2, md2 = module("A02_box")
@@ -222,6 +231,12 @@ check("a no goes to a session: the tool applies nothing and marks nothing",
 for part, text in keep.items():
     (md2 / "round1" / f"{part}.json").write_text(text, encoding="utf-8")
 answers({"joints[lid_hinge].limits": {"answer": [0.0, 1.5]}, "joints[lid_hinge].acceleration": {"answer": 40.0}})
+noted = AF.apply_by_tool(md2, "1", "apply_round1", log, "The motor floats in midair.")
+text_n = AF.fill("apply.md", {"{DEFERRED_NOTE}": "", "{CHECKS}": "", "{NOTE}": "NOTE-HERE"})
+check("a note the person wrote with the answers goes to a session: the tool applies nothing, and the prompt of that session has a place for the note "
+      "and tells it to act on its own questions that carry no patch",
+      noted is False and RI.sha256(contract) == before and not (md2 / "work" / "ROUND1_DONE").exists() and not (md2 / "logs" / "apply_round1_run.json").exists()
+      and "yourself.NOTE-HERE" in text_n and "your own questions that carry no patch" in text_n, (noted, text_n[:400]))
 yes = AF.apply_by_tool(md2, "1", "apply_round1", log)
 after = RI.read_json(contract)["joints"][0]
 run = RI.read_json(md2 / "logs" / "apply_round1_run.json") if yes else {}

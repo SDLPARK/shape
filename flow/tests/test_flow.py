@@ -691,7 +691,7 @@ RI.AGENT_ENV, CX.AGENT_ENV_CODEX = Path("C:/tools/agent-env"), Path("C:/tools/ag
 pcl, pcx = RI.claude_prompt(p0), CX.codex_prompt(p0)
 RI.AGENT_ENV, CX.AGENT_ENV_CODEX = keep_env
 check("the prompts name no interpreter: a placeholder stands for the shell and the agent's Python",
-      sorted(tools) == ["concept.md", "plan_twin.md", "round0.md", "round0_create.md", "round1.md"] and len(texts) == 12 and "{SHELL}" in p0 and "{PYTHON}" in p0
+      sorted(tools) == ["concept.md", "plan_twin.md", "round0.md", "round0_create.md", "round1.md"] and len(texts) == 13 and "{SHELL}" in p0 and "{PYTHON}" in p0
       and not any(re.search(r"(?<![A-Za-z])[A-Za-z]:[\\/]", t) for t in texts.values()))
 check("Claude Code gets Bash and the interpreter of the agent's environment in both spellings",
       "You can use the shell (Bash) and Python. Use the Python interpreter `C:/tools/agent-env/Scripts/python.exe` "
@@ -728,6 +728,12 @@ check("the session record names the tool's files", {"run_interview.py", "aflow.p
 head = RI.code_commit(TOOL.parent)
 check("the code root's commit is read from COMMIT.txt or from the checkout", RI.code_commit(TMP / "archive") == "abc1234"
       and (head is None or re.fullmatch(r"[0-9a-f]{40}", head)) and RI.code_commit(TMP / "no_such_code") is None, head)
+
+_os.environ["MCP_TIMEOUT"], _os.environ["MCP_ANY"] = "5", "x"
+env0 = RI.clean_env()
+del _os.environ["MCP_TIMEOUT"], _os.environ["MCP_ANY"]
+check("a session's MCP servers get 120 s to start, whatever the caller's environment says",
+      env0.get("MCP_TIMEOUT") == "120000" and "MCP_ANY" not in env0 and RI.MCP_START_S == 120, {k: v for k, v in env0.items() if k.startswith("MCP_")})
 
 RI.FORBIDDEN_PLACES, RI.FORBIDDEN_WORDS = [TMP / "private"], ["Answer_Key"]
 rules = RI.isolation_rules(mmd)
@@ -789,6 +795,29 @@ a10 = stream(("WebFetch", {"url": "https://maker.example/sheet.pdf", "prompt": "
 check("path audit: the notice that a fetched PDF was saved in the session's own records is not a reach; another session's folder is",
       not a9["contaminated"] and not a9["results_showing_reference"] and a10["contaminated"], (a9, a10))
 check("path audit: saving a PDF from a web address with tools/fetch.py is not a path outside the folder", not a11["flagged"] and not a11["contaminated"], a11)
+
+
+def stream_s(sid, *calls):
+    rows = [{"type": "system", "subtype": "init", "session_id": sid}]
+    for i, (name, inp, result, err) in enumerate(calls):
+        rows += [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": f"s{i}", "name": name, "input": inp}]}},
+                 {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": f"s{i}", "content": result, "is_error": err}]}}]
+    f = TMP / "stream_s.jsonl"
+    f.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    return PA.audit_stream(f, mmd)
+
+
+sid_w = "3cc47c6f-45e0-4b79-9d81-d23c2e31e26e"
+own_w = "C:\\Users\\me\\.claude\\projects\\" + slug_w + "\\" + sid_w + "\\tool-results\\mcp-cadtwin-rigid-rigid_contract-1.txt"
+note_w = "Error: result (111,644 characters) exceeds maximum allowed tokens. Output has been saved to " + own_w + ".\nFormat: JSON with schema"
+a12 = stream_s(sid_w, ("mcp__cadtwin-rigid__rigid_contract", {"action": "check"}, note_w, False),
+               ("Read", {"file_path": own_w, "offset": 1, "limit": 200}, '{"status": "ok"}', False),
+               ("Bash", {"command": "python -c \"import json; json.load(open(r'" + own_w + "'))\""}, "", True))
+a13 = stream_s("another-session", ("mcp__cadtwin-rigid__rigid_contract", {"action": "check"}, note_w, False))
+a14 = stream_s(sid_w, ("Read", {"file_path": own_w.replace(sid_w, "0a1b2c3d")}, "the results of another session", False))
+check("path audit: a result too large to show, which Claude Code saved in the session's own tool-results folder, is the session's own: the "
+      "notice and reading it are no reach; the notice in another session, or reading another session's results, is",
+      not a12["contaminated"] and not a12["flagged"] and a13["contaminated"] and a14["contaminated"], (a12, a13["reached"], a14["reached"]))
 
 
 def said(**more):
@@ -973,6 +1002,13 @@ check("status asks whether a CAD session that stopped at a limit goes on or star
       row_t["cad"]["status"] == "failed" and row_t["cad"]["stopped"] == "cost" and todo_t["kind"] == "resume" and todo_t["module"] == "A72"
       and "cost limit" in todo_t["text"] and "--retry" in todo_t["text"] and "--restart" in todo_t["text"]
       and FLOW.module_status(root, mt.parent, "gpt", {})[0]["cad"]["stopped"] is None, (row_t["cad"], todo_t))
+log_t = TMP / "said.log"
+log_t.write_text("\n".join(f"2026-01-01T10:00:0{n}+00:00 {x}" for n, x in enumerate(
+    ("Session ended: round0", "one", "two", "three", "Round 0 is not accepted: the reason", "command: A72 --prepare | state failed0", "peak memory 2 GB"))) + "\n\n", encoding="utf-8")
+check("a step that failed carries the last lines of its log for the page (no time, not the line of the command or of the memory); a step that did not fail carries none",
+      FLOW.last_said(log_t) == ["one", "two", "three", "Round 0 is not accepted: the reason"] and FLOW.last_said(TMP / "no_such.log") == []
+      and row_t["cad"]["said"] and all(not x[:4].isdigit() and not x.startswith("command:") for x in row_t["cad"]["said"]) and len(row_t["cad"]["said"]) <= 4
+      and "said" not in FLOW.module_status(root, mt.parent, "gpt", {})[0]["cad"], row_t["cad"].get("said"))
 
 
 def session_cut(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None):
@@ -1202,6 +1238,8 @@ def session_4(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=
         RI.write_json(W / "contract.json", {**RI.read_json(W / "contract.json"), "corrected": tag})
         if MODE4.get("chatc") == "end":
             (md / f"round{tag[4:tag.rindex('_')]}" / "DONE").write_text("")
+        if MODE4.get("chatc") == "outside":
+            RI.write_json(md / "logs" / "CONTAMINATED.json", {"round": rnd, "tag": tag, "time": RI.now(), "reached": [{"tool": "Read"}], "note": "x"})
     say(md, tag, "ok")
     meta = {"tag": tag, "session_id": "thread-4", "problems": [], "wall_sec": 2.0, "result": {"round_cost_usd": 0.5},
             **({"interrupted": True} if tag.startswith("chat0") and MODE4.get("chat0") == "stopped" else {})}
@@ -1385,6 +1423,51 @@ rc, last, doc = flow(proj, "cad", "M01", "--proceed")
 check("stage 2: a change on request, then --proceed ends it without starting the interview",
       [t for t, _ in SEEN4[n4 - 1:]] == ["chat0_1"] and AF.state(g4) == "prep1" and doc["stages"]["cad"]["status"] == "done"
       and doc["modules"][0]["sim"]["status"] == "idle" and doc["todo"] is None, AF.state(g4))
+again4 = TMP / "starts_over"
+shutil.copytree(proj, again4)
+ga4, n4 = again4 / g4.relative_to(proj), len(SEEN4)
+old4 = ga4.parent / "_old"
+had4 = len(list(old4.iterdir())) if old4.exists() else 0
+rc_all = flow(again4, "cad", "--restart")[0]
+left4 = (AF.state(ga4), len(SEEN4) - n4, len(list(old4.iterdir())) if old4.exists() else 0)
+rc_one = flow(again4, "cad", "M01", "--restart")[0]
+went4 = (AF.state(ga4), [t for t, _ in SEEN4[n4:]], len(list(old4.iterdir())) if old4.exists() else 0)
+real_asked = FLOW.asked_now
+FLOW.asked_now = lambda p, stage, module=None: f"WAITING HERE: {stage} {module}"
+flow(again4, "cad", "M01", "--reply", "draw what the other module asks")
+told_cad = SEEN4[-1]
+flow(again4, "concept", "--reply", "take up the request of M02")
+told_concept = SEEN4[-1]
+FLOW.asked_now = real_asked
+said4 = [json.loads(x)["text"] for x in (again4 / "concept" / "logs" / "replies.jsonl").read_text(encoding="utf-8").splitlines()]
+check("a reply of the person reaches the agent together with the requests between modules that wait there: after the person's words, for that session only; "
+      "the record of the person's words holds the person's words only",
+      told_cad[0] == "chat0_1" and "draw what the other module asks" in told_cad[1] and told_cad[1].rstrip().endswith("WAITING HERE: cad M01")
+      and not (ga4 / "work" / AF.ASKED).exists() and told_concept[0].startswith("reply_") and "take up the request of M02" in told_concept[1]
+      and told_concept[1].rstrip().endswith("WAITING HERE: concept None") and said4[-1] == "take up the request of M02", (told_cad[1][-300:], told_concept[1][-300:]))
+rq4 = TMP / "asks"
+W4 = {"id": "W03", "kind": "water", "from": {"module": "M01", "port": "outlet"}, "to": {"module": "M02", "port": "rinse valve"}}
+RI.write_json(rq4 / "project.json", {"schema": "cadtwin.project.v3", "model": "gpt"})
+RI.write_json(rq4 / "concept" / "design.json", {"connections": [W4]})
+for i4, t4 in (("M01", {"routes": [{"connection": "W03"}]}),
+               ("M02", {"routes": [{"connection": "W03"}], "requests": [{"id": "Q01", "of": "M01", "connection": "W03", "what": "a second outlet for the rinse line",
+                                                                         "why": "the rinse valve is new"}]})):
+    RI.write_json(rq4 / "modules" / f"{i4}_x" / "gpt" / "work" / "trace.json", t4)
+    RI.write_json(rq4 / "modules" / f"{i4}_x" / "gpt" / "logs" / "session.json", {"step": f"{i4}.step"})
+    (rq4 / "modules" / f"{i4}_x" / "gpt" / f"{i4}_revised.step").write_text(i4, encoding="utf-8")
+first4, none4 = FLOW.asked_now(rq4, "concept"), FLOW.asked_now(rq4, "cad", "M01")
+RI.write_json(rq4 / "concept" / "design.json", {"connections": [{**W4, "from": {"module": "M01", "port": "outlet 2"}}]})
+second4, then4, own4 = FLOW.asked_now(rq4, "concept"), FLOW.asked_now(rq4, "cad", "M01"), FLOW.asked_now(rq4, "cad", "M02")
+check("the concept is told a request in full while its connection is as it was; once the concept has changed that connection a second reply no longer carries it, "
+      "and it goes to the module that has not followed, with the connection it was answered with",
+      "- M02:Q01: M02 asks of M01, connection W03: a second outlet for the rinse line Why: the rinse valve is new" in first4 and none4 == "" and second4 == ""
+      and "- M02:Q01: M02 asks of M01, connection W03 (the concept answered it with connection W03): a second outlet for the rinse line" in then4 and own4 == "",
+      (first4[-300:], second4, then4[-300:], own4))
+del SEEN4[n4:]
+check("stage 2: a module whose CAD is accepted starts over when the person names it (the folder is moved aside, round 0 runs again and waits); "
+      "the command for every module leaves an accepted CAD alone",
+      left4 == ("prep1", 0, had4) and went4 == ("chat0", ["round0"], had4 + 1) and rc_one == 0
+      and RI.read_json(again4 / "project.json")["modules"][0]["cad"]["status"] == "waiting" and AF.state(g4) == "prep1", (left4, went4, rc_all, rc_one))
 rc, last, doc = flow(proj, "sim")
 p4 = next(p for t, p in SEEN4 if t == "prep1")
 check("stage 3: the interview prompt takes the documents as the proposal the person reviews; the questionnaire waits",
@@ -1572,11 +1655,40 @@ FLOW.PATHS.CFG["isaac_runner"] = keep_runner
 r4, i4 = RI.read_json(proj / "system" / "isaac" / "report.json"), doc["stages"]["system"]["isaac"]
 check("isaac --yes with a runner: the job runs, the report says per entry what ran and what failed, and names the version it tested",
       b4["status"] == "failed" and b4["note"] == "1 ran, 0 skipped, 0 events, 1 failed after review" and i4["status"] == "done" and not i4["stale"]
-      and i4["report"] == "system/isaac/report.json" and i4["video"] == "system/isaac/workflow.mp4"
+      and i4["report"] == "system/isaac/report.json" and i4["video"] is None
       and r4["schema"] == "cadtwin.isaac.v1" and r4["of"] == doc["stages"]["system"]["version"] and r4["seconds"] == 3.5
       and [(x["result"], x["level"]) for x in r4["ran"]] == [("complete", "kinematic"), ("carried, slip 0.3 mm", "dynamic")] and r4["failed"] == []
       and r4["skipped"] == [] and [x["item"] for x in RI.read_json(proj / "system" / "isaac" / "job" / "job.json")["entries"][-1]["sets"]] == ["I01.1"],
       (b4, i4, r4))
+v4, iso4 = doc["stages"]["system"]["version"], proj / "system" / "_isaac_old"
+old4i = sorted(iso4.iterdir(), key=lambda x: x.stat().st_mtime)
+check("a new run of Isaac Sim never overwrites the one before: what it left (state, log, report, comparison, results, video) moves to "
+      "system/_isaac_old/<version of its system>/ with the scene, workflow and verification it was judged against; a version that ran twice takes a new name",
+      [x.name for x in old4i] == ["unknown", v4] and i4["earlier"] == [f"system/_isaac_old/{x.name}" for x in old4i]
+      and (old4i[0] / "results" / "system.mp4").is_file() and (old4i[0] / "workflow.mp4").is_file() and not (old4i[0] / "report.json").exists()
+      and RI.read_json(old4i[1] / "report.json")["failed"] and RI.read_json(old4i[1] / "state.json")["status"] == "failed"
+      and (old4i[1] / "results" / "motion_report.json").is_file() and (old4i[1] / "runner.log").is_file() and (old4i[1] / "compare.json").is_file()
+      and RI.read_json(old4i[1] / "ran_on" / "workflow.json") == RI.read_json(proj / "system" / "workflow.json")
+      and (proj / "system" / "isaac" / "ran_on" / "verification.json").is_file() and not (proj / "system" / "isaac" / "results" / "system.mp4").exists()
+      and FLOW.isaac_old(proj, v4).name.startswith(f"{v4}_") and FLOW.isaac_old(proj, "fedcba987654").name == "fedcba987654",
+      ([x.name for x in old4i], i4["earlier"]))
+ka4 = TMP / "keep_aside"
+(ka4 / "results").mkdir(parents=True)
+(ka4 / "results" / "system.mp4").write_bytes(b"video")
+with open(ka4 / "results" / "system.mp4", "rb"):
+    FLOW.keep_aside(ka4 / "results", ka4 / "old" / "results")
+check("what cannot move while a file in it is open is copied aside instead and stays: the command goes on and nothing has only one copy",
+      (ka4 / "old" / "results" / "system.mp4").read_bytes() == b"video" and (ka4 / "results" / "system.mp4").is_file(), list(ka4.rglob("*")))
+got4 = RI.read_json(proj / "system" / "isaac" / "results" / "motion_report.json")
+RI.write_json(proj / "system" / "isaac" / "results" / "motion_report.json", {**got4, "of": {**got4["of"], "system": "0123456789ab"}})
+rc_h4, _, doc_h4 = flow(proj, "isaac")
+hand4 = sorted(iso4.iterdir(), key=lambda x: x.stat().st_mtime)[-1]
+check("results of another system put in by hand: the run before goes aside first, what came back stays where it is and is read as of that other system",
+      rc_h4 == 1 and hand4.name.startswith(f"{v4}_") and (hand4 / "report.json").is_file() and (hand4 / "ran_on").is_dir() and not (hand4 / "results").exists()
+      and (proj / "system" / "isaac" / "results" / "motion_report.json").is_file() and doc_h4["stages"]["system"]["isaac"]["stale"], (rc_h4, hand4.name))
+FLOW.PATHS.CFG["isaac_runner"] = [sys.executable, "-c", RUNNER, "{job}", "{results}", "good"]
+flow(proj, "isaac", "--yes")
+FLOW.PATHS.CFG["isaac_runner"] = keep_runner
 wf_in = proj / "input" / "workflow.md"
 keep_in = wf_in.read_bytes()
 wf_in.write_text("# Workflow\nPut salt into a vial.\n", encoding="utf-8")
@@ -1593,7 +1705,11 @@ check("a change request opens an accepted concept again: the same session, the g
       and (cm / "guidelines.md").read_bytes() == (FLOW.STAGE1 / "guidelines.md").read_bytes()
       and doc["stages"]["concept"]["status"] == "waiting" and doc["todo"]["stage"] == "concept"
       and not late["ok"] and "open again" in late["message"], (doc["todo"], late))
+(proj / "system" / "motion").mkdir(parents=True, exist_ok=True)
+(proj / "system" / "motion" / "motion.py").write_text("print(1)", encoding="utf-8")
 rc, last, doc = flow(proj, "concept", "--proceed")
+check("an acceptance of the concept deletes the design's motion script: not in the new system, not in the one moved to _old",
+      not (proj / "system" / "motion").exists() and not any((x / "motion").exists() for x in (proj / "_old").glob("system_*")))
 check("accepted again with the same description: the module keeps its CAD and its package; the system files are made anew",
       AF.state(g4) == "done" and RI.module_facts(m1)["envelope_mm"] == [200.0, 100.0, 300.0, 300.0, 200.0]
       and RI.module_facts(m1)["create_from"] == "text" and doc["stages"]["system"]["status"] == "done"
@@ -1614,6 +1730,39 @@ rc, last, doc = flow(proj, "concept", "--proceed")
 check("accepted with a changed description: the CAD of that module starts over, the old one is kept in _old",
       not g4.exists() and len(list((m1 / "_old").glob("gpt_*"))) == 1 and "250 mm" in (m1 / "text" / RI.TEXT_FILE).read_text(encoding="utf-8")
       and doc["modules"][0]["cad"]["status"] == "idle" and doc["stages"]["cad"]["status"] == "idle", doc["modules"][0])
+mid4, old4k = doc["modules"][0]["id"], next((m1 / "_old").glob("gpt_*"))
+k4, rec4 = [t for t in doc["todos"] if t["kind"] == "keep"], cm / "logs" / FLOW.SET_ASIDE
+check("a CAD the acceptance moved aside is a to-do at its module (keep it, or draw it anew), and the acceptance writes down what it moved",
+      [(t["stage"], t["module"]) for t in k4] == [("cad", mid4)] and f"concept --keep {mid4}" in k4[0]["text"] and f"cad {mid4}" in k4[0]["text"]
+      and RI.read_json(rec4) == {"time": (cm / "DONE").read_text(encoding="utf-8").split()[-1], "modules": {m1.name: old4k.name}}, (k4, RI.read_json(rec4)))
+held4 = rec4.read_bytes()
+from datetime import datetime as DT4, timedelta as TD4  # noqa: E402
+rec4.unlink()
+when4 = DT4.fromisoformat((cm / "DONE").read_text(encoding="utf-8").split()[-1]).astimezone().replace(tzinfo=None)
+near4, far4 = (old4k.with_name(f"{g4.name}_{when4 - TD4(seconds=s):%Y%m%dT%H%M%S}") for s in (30, 3600))
+_os.rename(old4k, near4)
+fb4 = FLOW.set_aside(proj, g4.name)
+_os.rename(near4, far4)
+fb4b = FLOW.set_aside(proj, g4.name)
+_os.rename(far4, old4k)
+rec4.write_bytes(held4)
+check("an acceptance made before it wrote down what it moved: the folder named with its time, or up to two minutes before, is the one; an older one is not",
+      fb4 == {m1.name: near4} and fb4b == {}, (fb4, fb4b))
+bad4k = flow(proj, "concept", "--keep", "M09")[1]
+again4k = []
+AF.concept_again = lambda md: (again4k.append(md.parent.name), keep_again(md))[1]
+rc, last, doc = flow(proj, "concept", "--keep", mid4)
+AF.concept_again = keep_again
+twice4k = flow(proj, "concept", "--keep", mid4)[1]
+check("concept --keep on the accepted concept: the CAD that acceptance moved aside comes back as it was and is checked against the concept as it "
+      "is now, as if it had been kept at the acceptance; the to-do goes and the decision is kept; a module with nothing to bring back is refused",
+      not bad4k["ok"] and "M09 has no CAD that the last acceptance" in bad4k["message"] and f"can come back: {mid4}" in bad4k["message"]
+      and rc == 0 and AF.state(g4) == "done" and not old4k.exists() and again4k == [m1.name]
+      and not [t for t in doc["todos"] if t["kind"] == "keep"] and doc["modules"][0]["cad"]["status"] == "done"
+      and doc["modules"][0]["cad"]["stale"] is False and {k: FLOW.decision_rows(proj)[-1].get(k) for k in ("stage", "action", "modules", "result")}
+      == {"stage": "concept", "action": "keep", "modules": [mid4], "result": "applied"}
+      and not twice4k["ok"] and "No CAD can come back" in twice4k["message"], (bad4k, last, again4k, doc["modules"][0]["cad"], twice4k))
+_os.rename(g4, old4k)
 check("the room of a module for the CAD check: a quarter turn swaps width and depth, another angle gives none",
       FLOW.envelope({"size_m": [0.2, 0.1, 0.4], "place": {"x": 0.3, "y": 0.2, "yaw_deg": 90}}) == [100.0, 200.0, 400.0, 300.0, 200.0]
       and FLOW.envelope({"size_m": [0.2, 0.1, 0.4], "place": {"x": 0.3, "y": 0.2, "yaw_deg": 30}}) is None and FLOW.envelope({}) is None)
@@ -2014,6 +2163,33 @@ check("correction: words on a finished model open a correction round of stage 3 
       and AF.state(g4) == "done" and (g4 / "result_before_c1" / "DONE").exists()
       and RI.read_json(g4 / "result" / "DONE")["corrections"][0]["done"] is True
       and doc_k2["modules"][0]["sim"]["accepted"]["current"] is False, (rc_k1, st_k1, row_k1, rc_k2, row_k2, AF.state(g4)))
+v_c1 = doc_k2["modules"][0]["sim"]["version"]
+MODE4["chatc"] = "outside"
+rc_t1, _, doc_t1 = flow(proj, "sim", "M01", "--reply", "Let the lid stop 2 mm higher")
+MODE4.clear()
+st_t1, tk = AF.state(g4), [t for t in doc_t1["todos"] if t["kind"] == "takeback"]
+rc_t2, last_t2, doc_t2 = flow(proj, "sim", "M01", "--retry")
+flag_t = g4 / "logs" / "CONTAMINATED_c2.json"
+check("correction: a round whose session reached outside its folder is a to-do of the module (take it back, or start over); sim --retry takes "
+      "it back: the model stands as before it with its contract as the draft, the round is kept aside, the flag stays with who took it back, "
+      "and the take-back is a decision",
+      st_t1 == "contaminated" and [(t["stage"], t["module"], t["round"]) for t in tk] == [("sim", "M01", "c2")] and "sim M01 --retry" in tk[0]["text"]
+      and rc_t2 == 0 and AF.state(g4) == "done" and doc_t2["modules"][0]["sim"]["version"] == v_c1 and not (g4 / "result_before_c2").exists()
+      and not (g4 / "logs" / "CONTAMINATED.json").exists() and RI.read_json(flag_t)["taken_back"]["by"] == "person"
+      and len(list((g4 / "work").glob("roundc2_taken_back_*/roundc2"))) == 1 and RI.read_json(g4 / "logs" / "correct_c2.json").get("taken_back")
+      and RI.read_json(g4 / "work" / "contract.json") == RI.read_json(g4 / "result" / "contract.json")
+      and (said4()[-1]["action"], said4()[-1]["correction"], said4()[-1]["result"]) == ("take_back", "c2", "applied")
+      and not [t for t in doc_t2["todos"] if t["kind"] == "takeback"], (st_t1, tk, rc_t2, last_t2, AF.state(g4), said4()[-1]))
+MODE4["chatc"] = "open"
+flow(proj, "sim", "M01", "--reply", "Let the lid stop 2 mm higher")
+told_t = SEEN4[-1]
+MODE4["chatc"] = "end"
+flow(proj, "sim", "M01", "--reply", "That is right, finish")
+MODE4.clear()
+check("correction: after a take-back the next round takes the next number (c3), and its session is told once, first, that its last turn was not kept",
+      told_t[0] == "chatc3_1" and told_t[1].startswith("Your last correction round (c2) was not kept")
+      and SEEN4[-1][0] == "chatc3_2" and not SEEN4[-1][1].startswith("Your last correction round") and AF.state(g4) == "done"
+      and RI.read_json(flag_t).get("told"), (told_t[0], told_t[1][:80], SEEN4[-1][0], AF.state(g4)))
 flow(proj, "sim", "M01", "--confirm")
 rc_n, last_n, _ = flow(proj, "concept", "--confirm")
 check("versions: --confirm on stage 1 accepts the design as it is now with what counts as met for every requirement",
@@ -2341,6 +2517,230 @@ try:
           and tbl["answers"][0]["answer"] == [{"joint": "lid", "to": 1.2, "start_s": 0.0, "operation": "O01"}, {"joint": "lid", "to": 0.0, "after": 0, "wait_s": 0.5, "operation": "O01"}]
           and info_t["steps_applied"]["result"] == "applied" and rows_t[-1]["action"] == "set" and rows_t[-1]["stage"] == "sim" and rows_t[-1]["module"] == "M01"
           and rows_t[-1]["plan"] == info_t["steps_applied"]["steps"], (r1, r2, tbl.get("answers"), info_t.get("steps_applied"), rows_t[-1]))
+    pkg_t = mdir_t / "gpt" / "result" / "package"
+    pkg_t.mkdir(parents=True, exist_ok=True)
+    RI.write_json(pkg_t / "report.json", {"joints": [{"name": "lid_hinge", "type": "revolute", "parent": "base", "child": "lid", "limits": {"lower": 0.0, "upper": 1.5}}],
+                                          "bodies": {"base": {}, "lid": {}}})
+    RI.write_json(pkg_t / "scene.json", {"up_axis": {"axis": "+Z"}, "motions": []})
+    REFUSAL = "motions: step 0: joint must be one of the moving joints"
+
+    def run_no(p, mdir, model, extra, lane=1):
+        FLOW.STOPPED[mdir.name] = "Nothing was changed. " + REFUSAL
+        return 1
+
+    def run_m2(p, mdir, model, extra, lane=1):
+        k = len(AF.measurements(mdir / model)) + 1
+        RI.write_json(mdir / model / "logs" / f"measure_m{k}.json", {"table": extra[1]})
+        return 0
+
+    def plan_steps(joint):
+        RI.write_json(RI.module_info(mdir_t), {**RI.module_facts(mdir_t), "steps": [{"joint": joint, "to": 1.2, "start_s": 0.0, "operation": "O01"}]})
+    plan_steps("cover")
+    FLOW.module_run = run_no
+    r3 = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    tried = RI.module_facts(mdir_t)["steps_applied"]
+    _, _, doc_l = flow_t(projt, "status")
+    todo_l = [t for t in doc_l["todos"] if t.get("plan")]
+    rc_sy, last_sy, _ = flow_t(projt, "system")
+    check("planned steps that do not fit the finished model: refused with the words of the refusal kept, a to-do at stage 1 that names the module, why and "
+          "both ways on, and system does not start",
+          r3 == "refused" and tried["result"] == "refused" and tried["why"] == REFUSAL and FLOW.plan_left(projt, "gpt")["refused"] == [{"module": "M01", "steps": 1, "why": REFUSAL}]
+          and len(todo_l) == 1 and todo_l[0]["plan"] == ["M01"] and todo_l[0]["stage"] == "concept" and todo_l[0]["kind"] == "review" and todo_l[0]["module"] is None
+          and "M01: " + REFUSAL in todo_l[0]["text"] and "concept --reply" in todo_l[0]["text"] and "sim M01 --set" in todo_l[0]["text"]
+          and rc_sy == 1 and "The motion steps of the plan are not in the model of M01" in last_sy["message"] and REFUSAL in last_sy["message"],
+          (r3, tried, todo_l, rc_sy, last_sy))
+    bres = mdir_t / "gpt" / "logs" / "build_result.json"
+    RI.write_json(bres, {"end": "2026-11-28T20:24:44+09:00"})
+    again_t = [FLOW.try_again(mdir_t / "gpt", t) for t in ({"result": "refused", "time": "2026-11-28T09:46:53+09:00"}, {"result": "refused", "time": "2026-11-28T21:00:00+09:00"},
+                                                           {"result": "refused", "stopped": True, "time": "2026-11-28T21:00:00+09:00"}, {"result": "applied", "time": "2026-11-28T09:00:00+09:00"})]
+    bres.unlink()
+
+    def run_stop(p, mdir, model, extra, lane=1):
+        FLOW.STOPPED[mdir.name] = "Could not move result to result_before_m1: a folder of that name is there already (left by an earlier run); nothing was moved."
+        return 1
+    RI.write_json(RI.module_info(mdir_t), {**RI.module_facts(mdir_t), "steps": [{"joint": "lid_hinge", "to": 1.0, "start_s": 0.0, "operation": "O01"}]})
+    FLOW.module_run = run_stop
+    r3s = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    tried_s, left_s = RI.module_facts(mdir_t)["steps_applied"], FLOW.plan_left(projt, "gpt")
+    _, _, doc_s = flow_t(projt, "status")
+    todo_s = [t for t in doc_s["todos"] if t.get("plan")]
+    rc_ss, last_ss, _ = flow_t(projt, "system")
+    RI.write_json(RI.module_info(mdir_t), {**RI.module_facts(mdir_t), "steps_applied": {**tried_s, "stopped": None, "time": "2026-11-28T09:46:53+09:00"}})
+    RI.write_json(bres, {"end": "2026-11-28T20:24:44+09:00"})
+    left_b = FLOW.plan_left(projt, "gpt")
+    _, _, doc_b = flow_t(projt, "status")
+    todo_b = [t for t in doc_b["todos"] if t.get("plan")]
+    FLOW.module_run = run_m2
+    r3a = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    bres.unlink()
+    check("planned steps a command stopped (a folder that could not move) are kept as stopped, not as steps that did not fit: the to-do is at the "
+          "module (Try again), the plan is not asked, system waits, and the next sim tries them again; so is a refusal once the model was built after it",
+          r3s == "refused" and tried_s.get("stopped") is True and "there already" in tried_s.get("why", "") and left_s["refused"][0].get("again") is True
+          and "not tried, the command stopped" in left_s["refused"][0]["why"] and FLOW.plan_told(left_s) == ""
+          and len(todo_s) == 1 and todo_s[0]["kind"] == "again" and todo_s[0]["stage"] == "sim" and todo_s[0]["module"] == "M01" and "sim M01" in todo_s[0]["text"]
+          and rc_ss == 1 and "not tried, the command stopped" in last_ss["message"]
+          and left_b["refused"][0].get("again") is True and "refused before the model was built again" in left_b["refused"][0]["why"]
+          and len(todo_b) == 1 and todo_b[0]["kind"] == "again" and todo_b[0]["module"] == "M01"
+          and r3a == "applied" and "stopped" not in RI.module_facts(mdir_t)["steps_applied"] and again_t == [True, False, True, False],
+          (r3s, tried_s, left_s, todo_s, rc_ss, last_ss, left_b, todo_b, r3a, again_t))
+    plan_steps("lid_hinge")
+    FLOW.module_run = run_m2
+    r4 = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    _, _, doc_g = flow_t(projt, "status")
+    check("once the steps are in the model nothing is left of it: no to-do, nothing a reply would carry",
+          r4 == "applied" and "why" not in RI.module_facts(mdir_t)["steps_applied"] and FLOW.plan_left(projt, "gpt") == {"refused": [], "waiting": []}
+          and not [t for t in doc_g["todos"] if t.get("plan")] and FLOW.plan_told(FLOW.plan_left(projt, "gpt")) == ""
+          and FLOW.plan_why(mdir_t / "gpt", [{"joint": "cover"}, {"joint": "lid_hinge"}]) == "the model has no moving joint cover (it has: lid_hinge)"
+          and FLOW.plan_why(mdir_t / "gpt", [{"joint": "lid_hinge"}]) == "the model did not take them", (r4, doc_g["todos"]))
+    plan_steps("cover")
+    FLOW.module_run = run_no
+    r5 = FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    RI.run_session, n_seen = session_t, len(SEEN_T)
+    try:
+        rc_rp, last_rp, doc_rp = flow_t(projt, "concept", "--reply", "Fit the steps to the model.")
+    finally:
+        RI.run_session = session_4
+    refm2 = RI.read_json(projt / "concept" / "reference" / "modules.json")["modules"]
+    said_rp = SEEN_T[-1][1]
+    checks_rp = [c for c in RI.read_json(projt / "concept" / "design.json").get("checks") or [] if "moving joint" in str(c.get("reason"))]
+    kept_rp = json.loads((projt / "concept" / "logs" / "replies.jsonl").read_text(encoding="utf-8").splitlines()[-1])["text"]
+    check("a reply to the plan after the model exists: reference/modules.json is written anew with the joints of the model, the session gets the person's "
+          "words and after them which steps did not fit and why, the record of replies keeps the person's words only, and the checker holds the steps of "
+          "the plan against the joints of the model (the fake session wrote the old joint name: the check fails and names the joint the model has)",
+          r5 == "refused" and rc_rp == 0 and len(SEEN_T) == n_seen + 1 and SEEN_T[-1][0].startswith("reply_")
+          and refm2[0]["model"] is not None and [(j["name"], j["unit"], j["lower"], j["upper"]) for j in refm2[0]["model"]["joints"]] == [("lid_hinge", "rad", 0.0, 1.5)]
+          and "Fit the steps to the model." in said_rp and "These did not fit and are not in the model" in said_rp and f"- M01 (1 steps): {REFUSAL}" in said_rp
+          and said_rp.index("Fit the steps to the model.") < said_rp.index("These did not fit") and "`reference/modules.json` is written anew" in said_rp
+          and kept_rp == "Fit the steps to the model."
+          and len(checks_rp) == 1 and checks_rp[0]["status"] == "fail" and "the model of M01 has no moving joint lid (it has: lid_hinge)" in checks_rp[0]["reason"],
+          (r5, rc_rp, last_rp, refm2[0].get("model"), said_rp[-900:], kept_rp, checks_rp))
+    mark_a = projt / "concept" / "logs" / FLOW.PLAN_AGAIN
+    rc_ac, _, _ = flow_t(projt, "concept", "--proceed")
+    left_a = FLOW.plan_left(projt, "gpt")["refused"]
+    (mdir_t / "gpt" / "result" / "DONE").unlink()
+    none_a = FLOW.plan_again(projt, argparse.Namespace(second="sim", module="M01", by=None, lane=1))
+    (mdir_t / "gpt" / "result" / "DONE").write_text("")
+    none_d = FLOW.plan_again(proj, argparse.Namespace(second="sim", module="M01", by=None, lane=1))
+    FLOW.module_run, RI.run_session, n_seen = run_m2, session_t, len(SEEN_T)
+    try:
+        rc_ag, last_ag, doc_ag = flow_t(projt, "sim", "M01", "--rebuild")
+        said_ag, note_ag = SEEN_T[-1], RI.read_json(mark_a) if mark_a.is_file() else {}
+        line_ag = json.loads((projt / "concept" / "logs" / "replies.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+        dec_ag = [json.loads(x) for x in (projt / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+        dec_ag = [x for x in dec_ag if x["stage"] == "concept"][-1]
+        todo_ag = [t for t in doc_ag["todos"] if t["stage"] == "concept"]
+        st_ag = FLOW.concept_state(projt)
+        rc_a2, _, _ = flow_t(projt, "concept", "--proceed")
+        FLOW.module_run = run_no
+        FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+        FLOW.module_run = run_m2
+        n_once = len(SEEN_T)
+        rc_a3, _, doc_a3 = flow_t(projt, "sim", "M01", "--rebuild")
+    finally:
+        RI.run_session = session_4
+    check("an existing device, every model finished, steps of the plan refused: the sim command that ends so has the plan session write the steps "
+          "again, by the flow itself (its own prompt, the refusals, no word of a reply), recorded as the flow's and not the person's; the plan waits "
+          "for the person and the to-do says who wrote it; it happens once per project, not for a design, and not while a model is unfinished",
+          rc_ac == 0 and [x["module"] for x in left_a] == ["M01"] and none_a is None and none_d is None and not (proj / "concept" / "logs" / FLOW.PLAN_AGAIN).exists()
+          and rc_ag == 0 and len(SEEN_T) >= n_seen + 1 and said_ag[0].startswith("reply_") and said_ag[1].startswith("Nobody replied.")
+          and "These did not fit and are not in the model" in said_ag[1] and "- M01 (2 steps)" in said_ag[1] and "What the reply says" not in said_ag[1]
+          and line_ag["by"] == "flow" and line_ag["auto"] is True and line_ag["text"] == FLOW.PLAN_AGAIN_WORDS
+          and dec_ag["action"] == "reply" and dec_ag["by"] == "flow"
+          and note_ag["result"] == "written" and [x["module"] for x in note_ag["refused"]] == ["M01"] and note_ag["after"] == {"stage": "sim", "module": "M01"}
+          and st_ag == "ready" and len(todo_ag) == 1 and todo_ag[0]["kind"] == "proceed" and todo_ag[0].get("plan_again") is True
+          and "nobody replied" in todo_ag[0]["text"] and "M01" in todo_ag[0]["text"]
+          and rc_a2 == 0 and FLOW.plan_left(projt, "gpt")["refused"] and rc_a3 == 0 and len(SEEN_T) == n_once
+          and not [t for t in doc_a3["todos"] if t.get("plan_again")],
+          (rc_ac, left_a, none_a, none_d, rc_ag, said_ag[0], said_ag[1][:200], line_ag, dec_ag, note_ag, st_ag, todo_ag, rc_a2, rc_a3, len(SEEN_T), n_once))
+    def session_flag(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None):
+        meta = session_t(md, mid, model, rnd, prompt, sid, resume, log, tag=tag, prev_tag=prev_tag)
+        RI.write_json(md / "design.json", {**RI.read_json(md / "design.json"), "flagged_note": "kept"})
+        RI.write_json(md / "logs" / "CONTAMINATED.json", {"round": rnd, "tag": tag, "reached": [{"tool": "Bash", "outcome": "reached"}]})
+        return meta
+
+    cl, ns_sim = projt / "concept" / "logs", argparse.Namespace(second="sim", module="M01", by=None, lane=1)
+    FLOW.module_run = run_no
+    FLOW.apply_plan(projt, mdir_t, "gpt", ns, lambda *a: None)
+    FLOW.module_run = run_m2
+    left_f, st_f0, n_f0 = FLOW.plan_left(projt, "gpt")["refused"], FLOW.concept_state(projt), len(SEEN_T)
+    RI.write_json(mark_a, {"result": "undone", "tries": 2})
+    none_3 = FLOW.plan_again(projt, ns_sim)
+    mark_a.unlink()
+    keep_undo, FLOW.undo_reply = FLOW.undo_reply, lambda md, n, by="flow": None
+    RI.run_session = session_flag
+    try:
+        rc_f1, _, _ = flow_t(projt, "sim", "M01", "--rebuild")
+        FLOW.undo_reply = keep_undo
+        st_f1, note_f1, n_f1 = FLOW.concept_state(projt), RI.read_json(mark_a), FLOW.flagged_reply(projt / "concept")
+        olds_f = {x.name for x in (projt / "_old").iterdir()} if (projt / "_old").is_dir() else set()
+        RI.run_session, n_f2 = session_t, len(SEEN_T)
+        rc_f2, _, doc_f2 = flow_t(projt, "concept", "--retry", "--by", "environment")
+        note_f2, st_f2, said_f2, seen_f2 = RI.read_json(mark_a), FLOW.concept_state(projt), SEEN_T[-1], len(SEEN_T) - n_f2
+        olds_f2 = ({x.name for x in (projt / "_old").iterdir()} if (projt / "_old").is_dir() else set()) - olds_f
+        flag_f2 = [(cl / "CONTAMINATED.json").exists(), RI.read_json(cl / f"CONTAMINATED_reply_{n_f1}.json")["taken_back"]["by"],
+                   RI.read_json(cl / f"design_not_accepted_reply_{n_f1}.json").get("flagged_note")]
+        by_f2 = [json.loads(x) for x in (projt / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()][-1]["by"]
+        line_f2 = json.loads((cl / "replies.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+        todo_f2 = [t for t in doc_f2["todos"] if t.get("plan_again")]
+        RI.run_session, n_f3, ready_f = session_flag, len(SEEN_T), (projt / "concept" / "design.json").read_bytes()
+        rc_f3, _, _ = flow_t(projt, "concept", "--reply", "Move the rack.")
+        n_f4 = len(list(cl.glob("reply_*_run.json")))
+        dec_f = [json.loads(x) for x in (projt / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()][-1]
+        st_f3, same_f3 = FLOW.concept_state(projt), (projt / "concept" / "design.json").read_bytes() == ready_f
+        flag_f3 = [(cl / "CONTAMINATED.json").exists(), RI.read_json(cl / f"CONTAMINATED_reply_{n_f4}.json")["taken_back"]["by"], (cl / f"READY_of_reply_{n_f4}").is_file(),
+                   RI.read_json(cl / f"design_not_accepted_reply_{n_f4}.json").get("flagged_note")]
+    finally:
+        RI.run_session, FLOW.undo_reply = session_4, keep_undo
+    check("a reply whose session reached material outside its folder is taken back, not the whole stage: the design and the marks stand as before "
+          "the reply, what the session wrote and the flag stay in logs, and the request counts as failed; a stage left failed by such a reply is "
+          "taken back by --retry (nothing is moved aside, no plan is started over; the flag says who asked), the flow's own reply is then asked "
+          "once more under the flow's name, told that its last turn was not kept, and not a third time",
+          left_f and st_f0 == "done" and none_3 is None and len(SEEN_T) >= n_f0
+          and rc_f1 == 1 and st_f1 == "failed" and note_f1["result"] == "failed" and n_f1
+          and rc_f2 == 0 and seen_f2 == 1 and said_f2[0] == f"reply_{n_f1 + 1}" and said_f2[1].startswith(FLOW.UNDONE_WORDS) and "Nobody replied." in said_f2[1]
+          and not [x for x in olds_f2 if x.startswith("concept_failed")] and flag_f2 == [False, "environment", "kept"]
+          and by_f2 == "flow" and line_f2["by"] == "flow" and line_f2["auto"] is True
+          and st_f2 == "ready" and note_f2["result"] == "written" and note_f2["tries"] == 2 and note_f2["first"]["time"] == note_f1["time"] and len(todo_f2) == 1
+          and rc_f3 == 1 and len(SEEN_T) == n_f3 + 1 and not SEEN_T[-1][1].startswith(FLOW.UNDONE_WORDS) and st_f3 == "ready" and same_f3
+          and flag_f3 == [False, "flow", True, "kept"] and dec_f["action"] == "reply" and dec_f["by"] == "person" and dec_f["result"] == "failed" and dec_f["stage"] == "concept",
+          (left_f, st_f0, none_3, rc_f1, st_f1, note_f1.get("result"), n_f1, rc_f2, seen_f2, said_f2[0], said_f2[1][:120], olds_f2, flag_f2, st_f2,
+           {k: note_f2.get(k) for k in ("result", "tries", "first")}, len(todo_f2), rc_f3, st_f3, same_f3, flag_f3, dec_f))
+    RI.write_json(cl / "t_told_run.json", {"python": "C:/a/python.exe"})
+    check("a session that goes on is told the interpreter of this run again when the record of its last turn does not show it (another "
+          "environment, or a record from before the records kept it); a first prompt and an unchanged interpreter get nothing",
+          RI.python_again("go on", True, None, "C:/a/python.exe") == RI.PYTHON_AGAIN + "go on"
+          and RI.python_again("go on", True, "C:/b/python.exe", "C:/a/python.exe") == RI.PYTHON_AGAIN + "go on"
+          and RI.python_again("go on", True, "C:/a/python.exe", "C:/a/python.exe") == "go on" and RI.python_again("start", False, None, "C:/a/python.exe") == "start"
+          and RI.told_python(cl, "t_told") == "C:/a/python.exe" and RI.told_python(cl, "no_such_turn") is None
+          and "{PYTHON}" in RI.PYTHON_AGAIN and "{PYTHON}" not in RI.claude_prompt(RI.PYTHON_AGAIN) and "python.exe" in RI.claude_prompt(RI.PYTHON_AGAIN),
+          RI.claude_prompt(RI.PYTHON_AGAIN))
+    (cl / "t_told_run.json").unlink()
+    FLOW.module_run = run_no
+    (mdir_t / "gpt" / "result" / "DONE").unlink()
+    RI.write_json(mdir_t / "gpt" / "logs" / "CONTAMINATED.json", {"tag": "prep1"})
+    FLOW.module_run, n_runs = run_t, len(RUNS_T)
+    olds0 = {x.name for x in (mdir_t / "_old").iterdir()} if (mdir_t / "_old").is_dir() else set()
+    st_c = FLOW.module_state(mdir_t, "gpt")
+    rc_ro, last_ro, _ = flow_t(projt, "sim", "M01", "--restart")
+    olds1 = {x.name for x in (mdir_t / "_old").iterdir()} - olds0
+    kept_ro = [(mdir_t / "_old" / o / "logs" / "CONTAMINATED.json").is_file() for o in olds1]
+    st_ro, run_ro = FLOW.module_state(mdir_t, "gpt"), RUNS_T[n_runs:]
+    (mdir_t / "gpt" / "logs").mkdir(parents=True, exist_ok=True)
+    RI.write_json(mdir_t / "gpt" / "logs" / "CONTAMINATED.json", {"tag": "round0"})
+    rc_rc, last_rc, _ = flow_t(projt, "cad", "M01", "--restart")
+    olds2 = {x.name for x in (mdir_t / "_old").iterdir()} - olds0 - olds1
+    drawn = next((proj / "modules").glob("M01_*"))
+    was_rd = (FLOW.module_state(drawn, "gpt"), sorted(x.name for x in drawn.iterdir()))
+    rc_rd, last_rd, _ = flow(proj, "sim", "M01", "--restart")
+    now_rd = (FLOW.module_state(drawn, "gpt"), sorted(x.name for x in drawn.iterdir()))
+    check("sim M01 --restart on a module whose CAD is given: what was made moves to _old (the stopped session with it), the gate before stage 3 is made "
+          "anew and the module runs as a first start does; cad M01 --restart hands the same module to that step; a module whose CAD stage 2 makes is "
+          "left as it is and the command fails",
+          st_c == "contaminated" and rc_ro == 0 and len(olds1) == 1 and kept_ro == [True] and st_ro == "new" and run_ro == [["--photo-revise", "no"]]
+          and (mdir_t / "gpt" / "work" / "cad_gate.json").is_file()
+          and rc_rc == 0 and len(olds2) == 1 and RUNS_T[-1] == ["--photo-revise", "no"] and len(RUNS_T) == n_runs + 2
+          and rc_rd == 1 and not FLOW.given_cad(drawn) and now_rd == was_rd,
+          (st_c, rc_ro, olds1, kept_ro, st_ro, run_ro, rc_rc, olds2, RUNS_T[n_runs:], rc_rd, was_rd, now_rd))
 finally:
     FLOW.gate_check, FLOW.module_run = real_gate, real_mr
 projc = TMP / "compare"
@@ -2389,6 +2789,14 @@ check("the comparison reads the simulation video later by the rest the runner re
 projn = TMP / "compare_none"
 shutil.copytree(projc, projn, ignore=shutil.ignore_patterns("input"))
 c3 = CMP.run(projn, "abc123def456", "gpt", lambda *a: None)
+(projn / "system" / "isaac" / "compare").mkdir(exist_ok=True)
+(projn / "system" / "isaac" / "compare" / "O01.jpg").write_bytes(b"sheet")
+c3b = CMP.run(projn, "0123456789ab", "gpt", lambda *a: None)
+check("compare: the comparison of another system's run goes to system/_isaac_old, not away; only the system's own is made anew",
+      RI.read_json(projn / "system" / "_isaac_old" / "abc123def456" / "compare.json")["of"] == {"system": "abc123def456"}
+      and (projn / "system" / "_isaac_old" / "abc123def456" / "compare" / "O01.jpg").read_bytes() == b"sheet"
+      and RI.read_json(projn / "system" / "isaac" / "compare.json")["of"] == {"system": "0123456789ab"} and c3b["of"] == {"system": "0123456789ab"},
+      [x.name for x in (projn / "system").iterdir()])
 o1, o2 = c1["operations"]
 check("the comparison after an Isaac run: one sheet per operation (the simulation at three moments of its row over the real video at the seconds of the plan's "
       "evidence), one review session for the batch with its verdict and reason per operation, the counts and the cost; without an answer every operation is "
@@ -2937,6 +3345,31 @@ check("system: the Isaac job carries the arm with its rows and kinematics, the i
       and "9 rows of one batch (5 shown, 1 run into something, 3 missing; 3 carries by the arm, " in out6.getvalue(), (e6.get("arm", {}).get("name"), out6.getvalue()))
 new = {p.name for p in TOOL.iterdir()} - IN_TOOL - {"__pycache__"}
 check("the test wrote nothing into the tool folder", not new, new)
+
+tw = TMP / "twin_problems"
+(tw / "system").mkdir(parents=True)
+(tw / "system" / "verification.json").write_text(json.dumps({"problems": [
+    {"id": "PB01", "key": "k1", "severity": "fail", "back_to": {"stage": "cad", "module": "M03"}},
+    {"id": "PB02", "key": "k2", "severity": "error", "back_to": {"stage": "concept"}}]}), encoding="utf-8")
+fp = FLOW.found_problems(tw, [{"problem": "k1", "time": "t", "by": "person", "stage": "cad", "module": "M03", "action": "reply", "result": "applied"},
+                              {"problem": "gone", "time": "t"}])
+check("the problems the system found are given with or without requirements: how many, how many fail, where they lead back, what was sent for them",
+      fp == {"count": 2, "fail": 1, "back_to": ["cad M03", "concept"], "sent": {"k1": [{"time": "t", "by": "person", "stage": "cad", "module": "M03",
+                                                                                 "action": "reply", "result": "applied", "from": None, "of": None}]}}, fp)
+
+kept = TMP / "kept_given" / "opus"
+for sub in ("logs", "round0", "result", "work"):
+    (kept / sub).mkdir(parents=True)
+(kept / "logs" / "session.json").write_text(json.dumps({"flow": AF.FLOW, "step": "A10_given.step", "revision_mode": {"cad_revision_before_round0": True}}), encoding="utf-8")
+(kept / "logs" / "round0_run.json").write_text("{}", encoding="utf-8")
+(kept / "round0" / "NO_CHANGE").write_text("the given CAD stands", encoding="utf-8")
+(kept / "result" / "DONE").write_text("", encoding="utf-8")
+(kept / "A10_given.step").write_text("ISO-10303-21;", encoding="utf-8")
+was_st = AF.state(kept)
+k_ = AF.reopen_cad(kept, lambda *_: None)
+check("a finished model whose given CAD round 0 kept as it was opens again as a CAD to review (chat0), so stage 2 takes the change asked for",
+      was_st == "done" and AF.state(kept) == "chat0" and (kept / "round0" / f"NO_CHANGE_before_{k_}").exists()
+      and (kept / f"result_before_{k_}").exists() and not (kept / "result").exists(), (was_st, AF.state(kept)))
 
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 if all(ok):

@@ -1,0 +1,646 @@
+{
+ "schema": "rigid_interview.v1",
+ "part": "kinematics",
+ "round": 0,
+ "contract_path": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\contract.json",
+ "contract_sha256": "19abedf7b39b54bcc427fb93fcc2ff843cc6c4ba944f6d0faa29647bab05e9a5",
+ "note": "For each question write the value in `answer`; `text` is your own words, optional but recommended (kept as evidence). choice: one of `options`; confirm: \"yes\" or \"no\"; number: one number in `unit`; numbers: a list in the order of `fields` (effort_velocity: null for a value you do not know); text: free text (`text` alone is enough); steps: a list of {joint, to, start_s or after, wait_s, speed}. \"unknown\" leaves the value unknown and it is not asked again. Leave `answer` and `text` empty to skip. answered_by: user, or measurement / document when the value comes from one (say which in `text`). Return kinematics.json and dynamics.json together.",
+ "questions": [
+  {
+   "id": "up_axis",
+   "rule": "up_axis",
+   "part": "kinematics",
+   "path": "/up_axis",
+   "kind": "choice",
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "options": [
+    "+Z",
+    "-Z",
+    "+Y",
+    "-Y",
+    "+X",
+    "-X"
+   ],
+   "current": {
+    "value": "+Z",
+    "status": "inferred"
+   },
+   "context": {
+    "model": {
+     "leaves": 48,
+     "leaf_names": [
+      "Amplifier output wires",
+      "Base plate",
+      "Cable post USB",
+      "Cable post mains",
+      "Connector panel",
+      "Housing cable clip",
+      "J1 mains inlet C14",
+      "J2 USB feed-through",
+      "J3 M12 socket",
+      "LED block bracket",
+      "LED block housing",
+      "LED board"
+     ],
+     "bbox_size_m": [
+      0.3,
+      0.22,
+      0.113625
+     ]
+    }
+   },
+   "why": "The package is turned so that this axis becomes +Z, the simulator's up; without an answer +Z is assumed.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": "+Z",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "+Z",
+    "text": "",
+    "basis": "estimate",
+    "from": "document M04-R03, geometry Base plate",
+    "evidence": [
+     {
+      "id": null,
+      "title": "the base plate lies at z 0 to 15 mm and every other part stands above it; the mixer stands on its feet on the plate",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "the mixer stands on the plate; module envelope is 250 mm high above the bench",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[orbit_platform].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/1/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'orbit_platform'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 17,
+    "leaf_names": [
+     "LED block bracket",
+     "LED block housing",
+     "LED board",
+     "LED lead moving stretch",
+     "LED lower",
+     "LED upper",
+     "Mixer orbiting platform",
+     "Pad plug 1",
+     "Pad plug 2",
+     "Pad plug 3",
+     "Photodiode block bracket",
+     "Photodiode block housing"
+    ],
+    "bbox_size_m": [
+     0.1,
+     0.1,
+     0.051625
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "orbit_platform",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "source",
+    "from": "assembly Mixer orbiting platform, document vortex orbit",
+    "evidence": [
+     {
+      "id": null,
+      "title": "The platform with the collar and the two blocks goes round a circle of 4.5 mm diameter at 1500 rpm without turning; the vial moves with it.",
+      "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "collar, pad plugs, LED and photodiode blocks with brackets and the moving lead stretches are fixed to the platform",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[spring_pad_1].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/2/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'spring_pad_1'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Pad spring 1",
+     "Spring pad 1"
+    ],
+    "bbox_size_m": [
+     0.006,
+     0.006,
+     0.006
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "spring_pad_1",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document spring pad 1 closing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "Passive spring plunger, pushed radially in by its spring (plunger and its spring move together).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[spring_pad_2].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/3/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'spring_pad_2'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Pad spring 2",
+     "Spring pad 2"
+    ],
+    "bbox_size_m": [
+     0.008196,
+     0.008196,
+     0.006
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "spring_pad_2",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document spring pad 2 closing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "Passive spring plunger, pushed radially in by its spring (plunger and its spring move together).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[spring_pad_3].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/4/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'spring_pad_3'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Pad spring 3",
+     "Spring pad 3"
+    ],
+    "bbox_size_m": [
+     0.008196,
+     0.008196,
+     0.006
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "spring_pad_3",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document spring pad 3 closing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "Passive spring plunger, pushed radially in by its spring (plunger and its spring move together).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "joints[vortex orbit].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/0/status",
+   "kind": "confirm",
+   "question": "Is joint 'vortex orbit' right: 'orbit_platform' goes round a circle of radius 2.25 mm on 'base', 25 times a second, without turning (orbit; the normal of the circle is axis [0, 0, 1])?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "orbit",
+    "parent": "base",
+    "child": "orbit_platform",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.75,
+     0.125,
+     0.078
+    ]
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "vortex orbit",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "source",
+    "from": "document vortex orbit",
+    "evidence": [
+     {
+      "id": null,
+      "title": "orbit, axis vertical, radius 2.25 mm, 25 Hz (1500 rpm), up to 3000 rpm",
+      "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 0.05 N*m (8 W motor output at 1500 rpm), 157.08 rad/s",
+      "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+      "page": null
+     }
+    ]
+   },
+   "joint": "vortex orbit",
+   "seen": true
+  },
+  {
+   "id": "joints[spring pad 1 closing].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/1/status",
+   "kind": "confirm",
+   "question": "Is joint 'spring pad 1 closing' right: 'spring_pad_1' slides on 'orbit_platform' (prismatic) along/about axis [0, -1, 0] through None m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "orbit_platform",
+    "child": "spring_pad_1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "spring pad 1 closing",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document spring pad 1 closing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "radially inward slide, range 0 to 4.5 mm from the drawn pose (pushed back 2 mm from the vial)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "spring force about 7.5 N at contact, speed 0.1 m/s (estimates)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "spring pad 1 closing",
+   "seen": true
+  },
+  {
+   "id": "joints[spring pad 1 closing].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/1/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'spring pad 1 closing', measured from the CAD pose? Positive slides along axis [0, -1, 0].",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "m",
+   "current": {
+    "value": [
+     0.0,
+     0.0045
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "orbit_platform",
+    "child": "spring_pad_1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "spring pad 1 closing",
+   "asked_by": "mcp",
+   "answer": [
+    0,
+    0.0045
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.0,
+     0.0045
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document spring pad 1 closing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "radially inward slide, range 0 to 4.5 mm from the drawn pose (pushed back 2 mm from the vial)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "spring force about 7.5 N at contact, speed 0.1 m/s (estimates)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "spring pad 1 closing",
+   "seen": true
+  },
+  {
+   "id": "joints[spring pad 1 closing].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/1/home",
+   "kind": "number",
+   "question": "Where does joint 'spring pad 1 closing' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, -1, 0].",
+   "unit": "m",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "orbit_platform",
+    "child": "spring_pad_1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "spring pad 1 closing",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "as drawn in the CAD",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "as drawn in the CAD",
+    "basis": "estimate",
+    "from": "document spring pad 1 closing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "radially inward slide, range 0 to 4.5 mm from the drawn pose (pushed back 2 mm from the vial)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "spring force about 7.5 N at contact, speed 0.1 m/s (estimates)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "spring pad 1 closing",
+   "seen": true
+  },
+  {
+   "id": "joints[spring pad 2 closing].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/2/status",
+   "kind": "confirm",
+   "question": "Is joint 'spring pad 2 closing' right: 'spring_pad_2' slides on 'orbit_platform' (prismatic) along/about axis [0.866, 0.5, 0] through None m? It always moves together with 'spring pad 1 closing' (x 1).",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "orbit_platform",
+    "child": "spring_pad_2",
+    "axis": [
+     0.866,
+     0.5,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "spring pad 2 closing",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document spring pad 2 closing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "radially inward slide, range 0 to 4.5 mm from the drawn pose (pushed back 2 mm from the vial)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "spring force about 7.5 N at contact, speed 0.1 m/s (estimates)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "moves with spring pad 1 closing",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "spring pad 2 closing",
+   "seen": true
+  },
+  {
+   "id": "joints[spring pad 3 closing].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/3/status",
+   "kind": "confirm",
+   "question": "Is joint 'spring pad 3 closing' right: 'spring_pad_3' slides on 'orbit_platform' (prismatic) along/about axis [-0.866, 0.5, 0] through None m? It always moves together with 'spring pad 1 closing' (x 1).",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "orbit_platform",
+    "child": "spring_pad_3",
+    "axis": [
+     -0.866,
+     0.5,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "spring pad 3 closing",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document spring pad 3 closing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "radially inward slide, range 0 to 4.5 mm from the drawn pose (pushed back 2 mm from the vial)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "spring force about 7.5 N at contact, speed 0.1 m/s (estimates)",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "moves with spring pad 1 closing",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "spring pad 3 closing",
+   "seen": true
+  }
+ ]
+}

@@ -203,6 +203,65 @@ def top_pad(arm: dict, grasp: float) -> float:
     return min(arm.get("pad") or 0.0, max(0.0, grasp - (arm.get("tip") or 0.0)))
 
 
+def pad_span(arm: dict, m: dict) -> tuple[float, float] | None:
+    """From where to where above the bottom of its item the pad faces lie while a move holds it (m): taken from above,
+    from the TCP (`top_pad` under the grasp point) up their length; from the side, their width about the grasp point.
+    None when the tool states no pad faces or the item is held with another point of the tool (cup, rods)."""
+    pads, grip = arm.get("pads") or {}, m.get("grip") or "top"
+    if grip not in ("top", "side") or not pads.get("above_grasp"):
+        return None
+    grasp = grasp_height(m)
+    if grip == "side":
+        half = float(pads.get("across") or 0.0) / 2000
+        return grasp - half, grasp + half
+    low = grasp - top_pad(arm, grasp)
+    return low, low + float(pads["above_grasp"]) / 1000
+
+
+def pads_on(arm: dict, m: dict, own: list, riders: list) -> dict | None:
+    """What the plan can see of the pad faces not lying on the item alone when a move takes it. `own`: [width along the
+    closing line, height] of the item itself (m); `riders`: [name, width along the closing line, bottom above the item's
+    bottom, height, locked on the item] of everything that stands on it. `closes_on`: the riders wider than the item
+    that reach into the height of the faces (the pads meet them first), each with its width and how much of the faces it
+    takes; `passes`: those of them the design says are locked on the item (one body with it: the gripper does not meet
+    them and closes on the item under them); `above_top_mm`: how far above the item's top the middle of the faces lies,
+    the point the plan holds an item with; `on_item_mm` of `of_mm` of the faces are on the item itself. None when none
+    of this is so, or the tool states no pad faces. Lengths are compared as they are; nothing here says that a grip
+    holds or fails."""
+    span = pad_span(arm, m)
+    if span is None:
+        return None
+    (lo, hi), (wide, h), out = span, own, {}
+    over = [({"item": r[0], "wide_mm": round(r[1] * 1000, 3), "over_mm": round((min(hi, r[2] + r[3]) - max(lo, r[2])) * 1000, 3)}, len(r) > 4 and bool(r[4]))
+            for r in riders if r[1] > wide + 1e-9 and min(hi, r[2] + r[3]) - max(lo, r[2]) > 1e-9]
+    first, past, on_item = [x for x, fast in over if not fast], [x for x, fast in over if fast], round(max(0.0, min(hi, h) - max(lo, 0.0)) * 1000, 3)
+    if first:
+        out.update(closes_on=first, item_wide_mm=round(wide * 1000, 3))
+    if past:
+        out.update(passes=past, item_wide_mm=round(wide * 1000, 3), on_item_mm=on_item)
+    if (lo + hi) / 2 > h + 1e-9:
+        out.update(above_top_mm=round(((lo + hi) / 2 - h) * 1000, 3), on_item_mm=on_item)
+    return {**out, "of_mm": round((hi - lo) * 1000, 3)} if out else None
+
+
+def pads_words(note: dict | None) -> str:
+    """`pads_on` as a clause for a sentence about the move ("" when there is nothing to say)."""
+    if not note:
+        return ""
+    said = []
+    for x in note.get("closes_on") or []:
+        said.append(f"the pad faces close on {x['item']} ({x['wide_mm']:g} mm wide, {x['over_mm']:g} of their {note['of_mm']:g} mm), which stands on "
+                    f"the item and is wider than it ({note['item_wide_mm']:g} mm)")
+    for x in note.get("passes") or []:
+        said.append(f"the pad faces pass {x['item']} ({x['wide_mm']:g} mm wide), which is locked on the item, and close on the item under it "
+                    f"({note['item_wide_mm']:g} mm wide): {note['on_item_mm']:g} of their {note['of_mm']:g} mm are on the item"
+                    + ("" if note["on_item_mm"] > 0 else ", so nothing of them holds it"))
+    if note.get("above_top_mm") is not None:
+        said.append(f"the middle of the pad faces lies {note['above_top_mm']:g} mm above the top of the item: {note['on_item_mm']:g} of their "
+                    f"{note['of_mm']:g} mm are on it")
+    return "; ".join(said)
+
+
 def _down(Bi: np.ndarray, p, turn_deg: float, side: bool = False, pad: float = 0.0) -> np.ndarray:
     """The TCP pose in the base frame that holds an upright item whose grasp point (on its axis, at the height it is
     gripped) is at world point p. From above: the tool points straight down along the item's axis, its x axis turned

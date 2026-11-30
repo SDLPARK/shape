@@ -103,6 +103,11 @@
     return h("span", { class: "chip stale", text: "out of date", title: (why || "An earlier step has changed") + ": look at it again." });
   }
   const unverified = (x) => !!(x && x.verdict && x.verdict.made && !x.verdict.verified);
+  function failedNote(st) {
+    const said = st && st.status === "failed" ? st.said || [] : [];
+    return said.length ? h("div", { class: "verdict" }, h("div", { class: "row wrap" }, dot("fail"), h("b", { text: "The last step failed" }),
+      h("span", { class: "sub", text: "the last lines of its log:" })), h("ul", {}, said.map((t) => h("li", { text: t })))) : null;
+  }
   function verdictNote(v) {
     if (!v) return null;
     const c = v.checks || {}, open = v.open || [];
@@ -227,11 +232,19 @@
   }
 
   function reopened() {
-    return applies("concept") && stage("concept").status !== "done" && modules().some((m) => m.cad || m.sim);
+    return !plans() && applies("concept") && stage("concept").status !== "done" && modules().some((m) => m.cad || m.sim);
   }
   async function run(stageKey, moduleId, args, more) {
     if (stageKey !== "concept" && reopened()) {
       notify("Stage 1 is open again: read the concept and accept it first.");
+      return;
+    }
+    if ((stageKey === "system" || stageKey === "isaac") && plans() && stage("concept").status !== "done") {
+      notify("The plan of the equipment (stage 1) is not accepted yet: the system reads it.");
+      return;
+    }
+    if (stageKey === "system" && todos().some((t) => t.plan)) {
+      notify("The motion steps of the plan are not in every model yet: see the " + (todos().some((t) => t.plan && t.kind !== "again") ? "note at stage 1." : "to-do of the module."));
       return;
     }
     try {
@@ -258,6 +271,23 @@
         (t.failed || []).length > 8 ? h("span", { class: "sub num", text: t.failed.length + " checks" }) : (t.failed || []).map((id) => chip(id, "id")),
         S.view === t.stage ? null : h("button", { text: "Look", onclick: () => { S.query = { tab: t.stage === "cad" ? "cautions" : "checks" }; go(t.stage, t.module, true); } }));
     }
+    if (t.kind === "again") {
+      return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\(sim [^)]*\)\.?$/, ".") }),
+        h("button", { class: "primary", text: "Try again", disabled: busy(), onclick: () => run("sim", t.module || moduleId) }));
+    }
+    if (t.kind === "takeback") {
+      return h("div", { class: "row wrap" }, dot("fail"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\(sim [^)]*\)/g, "") }),
+        h("button", { text: "Start over", disabled: busy(), onclick: () => confirmThen(
+          "Start the model of " + t.module + " over? What it made is moved aside; the answers of its sessions are given again.", "Start over",
+          () => run("sim", t.module, ["--restart"])) }),
+        h("button", { class: "primary", text: "Take back", disabled: busy(), title: "The model stands as it was before round " + (t.round || "") + "; send the words again after",
+          onclick: () => run("sim", t.module || moduleId, ["--retry"]) }));
+    }
+    if (t.kind === "keep") {
+      return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\((concept|cad) [^)]*\)/g, "") }),
+        h("button", { class: "primary", text: "Keep the CAD", disabled: busy(), title: "It comes back as it was and is checked against the concept as it is now",
+          onclick: () => run("concept", null, ["--keep", t.module]) }));
+    }
     if (t.kind === "revise") {
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\(cad [^)]*\)/g, "") }),
         h("button", { text: "Take it as it is", disabled: busy(), onclick: () => run(key, t.module, ["--confirm"]) }),
@@ -266,7 +296,7 @@
     if (t.kind === "resume") {
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text) }),
         moduleId ? null : h("button", { text: "Start over", disabled: busy(), onclick: () => confirmThen(
-          "Draw the CAD of " + t.module + " again from its description? What the stopped session made is moved aside.", "Start over",
+          "Start " + t.module + " over from its beginning (its description, or the CAD that was given)? What the stopped session made is moved aside.", "Start over",
           () => run(key, t.module, ["--restart"])) }),
         h("button", { class: "primary", text: "Resume", disabled: busy(), onclick: () => run(key, t.module || moduleId, ["--retry"]) }));
     }
@@ -282,7 +312,7 @@
           onclick: () => run(key, null, ["--proceed", "--keep", modules().filter((m) => m.cad).map((m) => m.id).join(",")]) }) : null,
         t.kind === "proceed" ? h("button", { class: "primary", text: "Accept", disabled: busy(),
           onclick: () => run(key, t.module || moduleId, ["--proceed"]) }) : null,
-        t.kind === "review" && !t.request ? h("button", { class: "primary", text: "Accept as it is", disabled: busy(), title: "You looked at it again and accept it; no step runs",
+        t.kind === "review" && !t.request && !t.plan ? h("button", { class: "primary", text: "Accept as it is", disabled: busy(), title: "You looked at it again and accept it; no step runs",
           onclick: () => run(key, t.module || moduleId, ["--confirm"]) }) : null));
   }
   function changeConcept(start, title) {
@@ -1122,7 +1152,7 @@
 
   window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
-    join: join, span: span, money: money, notify: notify, unverified: unverified, verdictNote: verdictNote, decisions: decisions, standIns: standIns, standChip: standChip, tally: tally, openValues: openValues,
+    join: join, span: span, money: money, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
     run: run, go: go, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready } });
 

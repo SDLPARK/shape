@@ -1,0 +1,223 @@
+Module M02: Capping, solvent and boat-pour station
+Kind: new (a CAD model is needed)
+
+Purpose
+Opens and closes the sample vials and the powder vials, delivers 10.0 mL of ethanol into the open sample vial, and takes the powder from the weighing boat into the vial; the sample vial stays clamped in one nest from uncapping to capping.
+
+Working principle
+The vial stands in a nest and is held by a pneumatic V-jaw clamp against the reaction torque. A head on a swing-and-lift column carries a torque-controlled 3-jaw cap chuck and, 15 degrees beside it, the solvent nozzle; the chuck unscrews the cap, lifts it and swings away holding it (or sets it on a cap seat of a powder vial), and screws it back to a set torque. The nozzle is fed by a 10 mL syringe pump from a closed reservoir. A tilter next to the nest slides a boat cradle over the vial mouth and tips the boat to pour the powder in.
+
+Chosen way of working
+The concept compared several ways of doing each task and took these. Keep them: when the drawing shows that one cannot work as described, do not draw another principle; say so in the record. The record names the parts that carry each of them out (`ways` of the trace).
+- F01-B, for F01 (Take the screw cap off a 20 mL vial and screw it back on to a set torque, keeping the cap for its own vial): Chuck station: vial clamp, torque-controlled spinning cap chuck, cap seats. A pneumatic clamp holds the vial in a nest against the reaction torque; a 3-jaw chuck on a servo with a torque sensor grips the cap sides, unscrews it, lifts it and holds it (or sets it on a cap seat); the capping runs the same way in reverse until the set torque is reached. Applies when: 22-400 type cap on a 28 mm vial (U03); compressed air 0.5 MPa.
+- F02-A, for F02 (Deliver 10.0 mL of ethanol into the open vial): Syringe pump with fixed nozzle. A 10 mL syringe on a valve is filled from a closed reservoir and emptied by one full stroke through a PTFE line to a fixed nozzle above the vial; the pump's valve also lets it prime into a waste bottle. Applies when: ethanol at 20 to 25 C; 24 V DC; RS-232/RS-485.
+- F04-A, for F04 (Put all of the weighed powder into the vial that holds the solvent): Boat tilter at the vial nest. The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout enters the vial mouth, taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue. Applies when: boat with a spout narrower than the vial mouth (U07).
+
+Method and conditions
+Each sample vial is clamped, uncapped with the chuck, filled with 10.0 mL ethanol from the nozzle above its mouth, receives the weighed powder by a boat tipped over the mouth, and is capped again by the same chuck to a controlled torque; the three powder vials are uncapped once at the start and closed again at the end.
+- closing torque: 1.0 N*m target, accepted range 0.5 to 1.5 N*m [estimate]
+- unscrewing: up to 3 turns at 60 rpm, lift 0.012 m once the cap turns free [estimate]
+- vial clamp force: at least 120 N normal force on two pads (0.5 MPa on a bore of 20 mm gives 157 N) [estimate]
+- ethanol volume: 10.0 mL in one full stroke of a 10 mL syringe, 0.7 mL/s, nozzle tip 0.019 m above the vial mouth, no contact [estimate] [E04]
+- boat pour: slide 0.10 m, tilt 120 degrees, three taps of 0.3 s, hold 5 s; at most 3 rounds with a residue weighing between [estimate]
+Quality targets
+- ethanol volume: 10.0 mL +/-1 % (9.90 to 10.10 mL); checked by gravimetric: ten doses into a tared vessel at set-up, 7.89 g +/-0.08 g at 0.789 g/mL [estimate] [E04]
+- closing torque: 1.0 N*m +/-10 % at the chuck, logged for each vial; checked by torque sensor in the chuck; a leak test (mass loss <= 10 mg after 30 min of vortexing) at set-up [open]
+- powder left in the boat: at most 1 mg after the pour; checked by the boat is weighed empty on the balance of M03 (the residue weighing of step 4) [estimate] [E03]
+
+Equipment
+custom: custom station on the principle of the PAL DeCapper (screw-cap chuck with a defined torque); Tecan Cavro XLP 6000 for the solvent chuck station and boat tilter built here; syringe pump bought [E04, E05]. A commercial decapper for 20 mL vials with a defined torque exists (E05) but gives neither a torque value, a size nor a way to keep each cap for its own vial or to load it by the arm; the station is therefore built on that principle with parts that can be bought, and the 10 mL pump of E04 gives 0.5 % at full stroke.
+- added to run it without a person: torque-controlled chuck with a torque sensor
+- added to run it without a person: pneumatic vial clamp
+- added to run it without a person: swing-and-lift head with three parked cap seats
+- added to run it without a person: boat tilter with a slide and a tilt servo
+- open: Torque for a leak-tight closing of the real cap is an estimate (U04); the performance of the station is checked with a leak test and a gravimetric test of the dose on the real device.
+- open: The swing drive stands in the column 0.15 m from the nest axis (0.136 m from the vial wall), below the plate level and inside a closed housing; this is a little under the 150 mm of R15, so the CAD stage should move the column back, enclose the drive, or confirm with the person that 150 mm from the nest axis is what R15 means. The chuck servo is at least 0.14 m above the open mouth.
+
+Requirements of this module
+- M02-R01: The vial nest is a round pocket 34 mm inside with a lead-in chamfer of at least 3 mm; the vial bottom stands at z = 0.025 m at x = 0.37 m, y = 0.38 m. (from R01, R22)
+- M02-R02: The clamp gives at least 120 N normal force on the vial body between 5 and 35 mm above its base, and its pads stand at least 15 mm clear of the vial when open. (from R20, R05)
+- M02-R03: The chuck holds a 29 mm cap, turns it at up to 60 rpm and reaches 0.5 to 1.5 N*m with a torque reading; its jaw bottom travels between z = 0.015 m and z = 0.135 m. (from R01, R05, R20)
+- M02-R04: The head at its park position and at the cap seats stands at least 0.10 m clear of the nest axis; the gripper room of the arm at the nest seat (fingers beside the vial, body above) is free of every part of the head, the clamp and the tilter when they are parked. (from R22)
+- M02-R05: The three cap seats are round pockets 32 mm inside at the places of components C16 to C18; each holds one 29 mm cap at z = 0.021 m. (from R01, R09)
+- M02-R06: The nozzle tip stands 0.019 m above the vial mouth when the head is at -15 degrees and touches nothing; the line from the pump is PTFE or FEP. (from R02, R17)
+- M02-R07: The boat cradle holds a 50 x 40 x 10 mm boat in a pocket with finger relief slots at both short ends so that the gripper fingers reach 4 mm below the grasp line; its seat stands at z = 0.115 m at x = 0.37 m, y = 0.50 m; the spout of the tipped boat enters the 17.5 mm vial mouth. (from R04, R22)
+- M02-R08: A tray with a lip of at least 6 mm lies under the nest and the pour position, and a spill tray holds the two bottles; no electrical part stands in the drip path. (from R16, R19)
+- M02-R09: The module's moving parts and the swept head stay inside 0.44 x 0.54 x 0.45 m; the boat tilter's north end stays south of the arm's way to the nest. (from R10)
+- M02-R10: Compressed air at 0.5 MPa reaches the clamp cylinder and the cap jaws through tubes from the cabinet; nothing needs vacuum. (from R13)
+
+Main components (a bought one is a candidate until the CAD stage fixes maker and part number)
+- C01 Base plate: Carries the station; its top edge is a lip that keeps spills inside [make], box 440 x 540 x 15 mm, the centre of its bottom at x 260, y 390, z 0 mm in the space [estimate]. Aluminium plate 15 mm, 440 x 540 mm, drilled for the parts; raised lip 3 mm around the edge.
+- C02 Vial nest cup: Centres the vial bottom on the nest seat [make], cylinder diameter 38 x 10 mm along z, the centre of its bottom at x 370, y 380, z 15 mm in the space [estimate]. Round pocket 34 mm inside with a 3 mm lead-in chamfer; the vial bottom stands at z = 0.025 m. Printed or turned.
+- C03 Catch tray under the nest and the tilter: Holds a spilled drop of ethanol or powder [make], box 160 x 220 x 8 mm, the centre of its bottom at x 370, y 445, z 15 mm in the space [estimate]. Printed or bent plate with a 6 mm lip, below the nest and the pour position of the boat.
+- C04 Vial clamp cylinder: Holds the vial against the torque of the chuck [buy] pneumatic compact cylinder, SMC CQ2B20-25D (bore 20, stroke 25; candidate) (candidate), box 32 x 75 x 32 mm, the centre of its bottom at x 370, y 285, z 30 mm in the space [estimate]. At 0.5 MPa it gives about 157 N, above the 119 N needed for 1.0 N*m (U04).
+- C05 Clamp jaw pad: Moving jaw, silicone pad on glass [make], box 30 x 12 x 30 mm, the centre of its bottom at x 370, y 345, z 30 mm in the space, at the end of vial clamp at x 370, y 360, z 30 mm [estimate]. Moves 0.015 m along y toward the fixed V-jaw; stands 15 mm clear of the vial when open.
+- C06 Fixed V-jaw: Fixed counter jaw with V-groove, silicone pad [make], box 30 x 12 x 30 mm, the centre of its bottom at x 370, y 400, z 30 mm in the space [estimate]. V-groove 28 mm wide for the vial; the vial stands against it.
+- C07 Swing and lift column: Carries the head: swing about its axis and lift 0.12 m [make], box 90 x 90 x 390 mm, the centre of its bottom at x 220, y 380, z 15 mm in the space [estimate]. Aluminium housing of a swing drive and a vertical slide; the head arm leaves it at the top.
+- C08 Swing drive: Turns the head between nozzle, nest, cap seats and park [buy] closed-loop stepper with planetary gearhead, Oriental Motor AZM46 with a 10:1 gearhead (candidate) (candidate), box 60 x 60 x 100 mm, the centre of its bottom at x 220, y 380, z 20 mm in the space [estimate]. Inside the column, 0.15 m from the nest axis; closed loop for the angle of the cap seats.
+- C09 Lift slide: Lifts the head 0.12 m [buy] linear slide with stepper and lead screw, igus / Misumi to be chosen by the CAD stage (candidate), box 40 x 40 x 200 mm, the centre of its bottom at x 220, y 380, z 120 mm in the space [estimate]. Inside the column; stroke 0.12 m moves the jaw bottom between z = 0.015 m (cap seats) and z = 0.135 m.
+- C10 Swing arm: Carries the chuck and the nozzle at 0.15 m from the column axis [make], box 170 x 60 x 30 mm, the centre of its bottom at x 145, y 380, z 360 mm in the space [estimate]. Drawn parked at the west position (180 degrees); the head turns about the column from -15 to 180 degrees and lifts with the slide.
+- C11 Chuck assembly: Grips the cap, turns it and measures the torque [make], box 60 x 60 x 260 mm, the centre of its bottom at x 70, y 380, z 135 mm in the space [estimate]. Servo, torque sensor, rotary union and 3-jaw gripper in one stack, jaws down; drawn parked at 180 degrees with the jaw bottom at z = 0.135 m; its top reaches 0.395 m.
+- C12 Chuck servo with gearhead: Turns the chuck, torque from motor current and sensor [buy] servo motor with planetary gearhead, maxon EC-i 40 (70 W) with GP 42 C 15:1 (candidate) (candidate), box 42 x 42 x 130 mm, the centre of its bottom at x 70, y 380, z 265 mm in the space [estimate]. Continuous torque at the chuck about 3 N*m after the gearhead; stands at least 0.14 m above the vial mouth at every place where the vial is open.
+- C13 Torque sensor: Measures the closing torque [buy] rotary reaction torque sensor 0 to 5 N*m, FUTEK TRS300 class (candidate) (candidate), box 40 x 40 x 50 mm, the centre of its bottom at x 70, y 380, z 215 mm in the space [open]. Model and range to be confirmed by the CAD stage; 0 to 5 N*m covers 0.5 to 1.5 N*m.
+- C14 Cap jaws: Pneumatic 3-jaw gripper, silicone-lined, grips the cap by its sides [buy] pneumatic 3-finger gripper, SMC MHS3-32D (candidate) (candidate), box 45 x 45 x 50 mm, the centre of its bottom at x 70, y 380, z 135 mm in the space [estimate]. Air passes through a rotary union above the torque sensor; opens wider than the cap (29 mm) by 6 mm.
+- C15 Solvent nozzle: Delivers the ethanol above the mouth without touching the vial [make], box 12 x 12 x 60 mm, the centre of its bottom at x 75, y 419, z 105 mm in the space [estimate]. Stainless nozzle on the head, 0.039 m beside the chuck (15 degrees of the swing); its tip stands 0.019 m above the vial mouth when it is over the nest; PTFE line to the pump.
+- C16 Stock cap seat 1: Parks the cap of powder vial 1 [make], cylinder diameter 34 x 6 mm along z, the centre of its bottom at x 295, y 250, z 15 mm in the space [estimate]. Round pocket 32 mm with lead-in; cap seat at z = 0.021 m.
+- C17 Stock cap seat 2: Parks the cap of powder vial 2 [make], cylinder diameter 34 x 6 mm along z, the centre of its bottom at x 194, y 232, z 15 mm in the space [estimate]. As seat 1.
+- C18 Stock cap seat 3: Parks the cap of powder vial 3 [make], cylinder diameter 34 x 6 mm along z, the centre of its bottom at x 105, y 284, z 15 mm in the space [estimate]. As seat 1.
+- C19 Tilter stand: Carries the guides of the boat tilter [make], box 80 x 90 x 100 mm, the centre of its bottom at x 370, y 600, z 15 mm in the space [estimate]. Aluminium block with two linear guides along y; its top at z = 0.115 m.
+- C20 Tilter carriage with beam: Pushes the boat cradle over the vial mouth and back [make], box 80 x 160 x 20 mm, the centre of its bottom at x 370, y 550, z 95 mm in the space, at the end of tilter slide at x 370, y 450, z 95 mm [estimate]. Beam slides 0.10 m north (toward the nest), driven by a small lead-screw stepper; the cradle is at its north end.
+- C21 Tilter slide drive: Moves the carriage 0.10 m [buy] stepper linear actuator (lead screw), Haydon Kerk size 17 (candidate) (candidate), box 42 x 42 x 80 mm, the centre of its bottom at x 400, y 620, z 115 mm in the space [estimate]. On top of the stand, behind the cradle.
+- C22 Boat cradle with tilt servo: Holds the boat in a pocket and tips it about the spout end by 120 degrees [make], box 60 x 60 x 36 mm, the centre of its bottom at x 370, y 500, z 115 mm in the space [estimate]. Printed cradle with a pocket 56 x 46 mm and finger relief slots 40 mm wide on both short sides; a small servo (Dynamixel XL430 class) tips it about the axis along x at its north end. Drawn retracted; the boat seat is at z = 0.115 m.
+- C23 Syringe pump: Delivers 10.0 mL of ethanol per stroke [buy] syringe pump with 3-port valve, Tecan Cavro XLP 6000 with a 10 mL syringe (candidate), box 65 x 121 x 254 mm, the centre of its bottom at x 445, y 580, z 15 mm in the space [source] [E04]. 2.56 x 4.76 x 10 in, 24 V DC 1 A peak, RS-232/485; the pump electronics stand 0.15 m or more beside the spill tray, not above it.
+- C24 Spill tray: Holds a leak of the two bottles [make], box 240 x 130 x 40 mm, the centre of its bottom at x 200, y 585, z 15 mm in the space [estimate]. Printed or bent tray with a 40 mm wall; holds the whole 0.5 L of the reservoir.
+- C25 Ethanol reservoir: 0.5 L closed bottle with a vent filter, loaded by the operator [buy] laboratory bottle with a cap with ports, DWK Life Sciences Duran 500 mL GL45 with a 3-port cap (candidate) (candidate), cylinder diameter 85 x 180 mm along z, the centre of its bottom at x 140, y 585, z 25 mm in the space [estimate]. At the front: reachable by the operator; tubing PTFE.
+- C26 Waste bottle: Closed bottle for priming and drip liquid [buy] laboratory bottle with a cap with ports, DWK Life Sciences Duran 250 mL GL45 with a 2-port cap (candidate) (candidate), cylinder diameter 80 x 160 mm along z, the centre of its bottom at x 260, y 585, z 25 mm in the space [estimate]
+
+Connections (power, signal, air, vacuum, liquid, dust)
+- W01: power from M05 (motor driver outputs (swing actuator, chuck servo, lift stepper)) to M02 (back connector rail (x 220 to 266 mm, y 124 mm, back edge of the plate)). Motor cables of the swing actuator, the chuck servo and the lift stepper end on the back rail, away from the arm's way (request M02:Q01). The tilter drives are on W14 (front rail).
+- W02: signal from M05 (PLC I/O and encoder lines) to M02 (back connector rail (x 220 to 266 mm, y 124 mm): torque sensor, lift switch). Torque sensor signal in a shielded cable, lift switch with it, on the back rail (request M02:Q01). The tilter switch is on W15 (front rail).
+- W03: power from M05 (24 V DC out) to M02 (front connector rail (x 298 to 338 mm, y 656 mm): syringe pump 24 V). 24 V, 1 A peak, to the front rail where the pump stands (request M02:Q03).
+- W04: signal from M05 (RS-485 / RS-232 port) to M02 (front connector rail (x 298 to 338 mm, y 656 mm): syringe pump RS-485). RS-485 of the pump on the front rail (request M02:Q03).
+- W05: air from M05 (valve manifold outputs 0.5 MPa) to M02 (east air rail (x 476 mm, y 288 and 318 mm): clamp cylinder, two 6 mm tubes). Two 6 mm tubes at 0.5 MPa reach the east air rail through the 40 mm gap to M01, not across the arm's way (request M02:Q02). The twin 4 mm hose of the cap jaws is W13.
+- W13: air from M05 (valve manifold outputs 0.5 MPa (cap jaws)) to M02 (back connector rail (x 220 to 266 mm, y 124 mm): twin 4 mm hose to the chuck rotary union). Twin 4 mm air hose for the cap jaws, led to the same back rail as the motor and signal cables of W01 and W02 (request M02:Q01, which names the hose of W05).
+- W14: power from M05 (motor driver outputs and servo supply (tilter)) to M02 (front connector rail (x 298 to 338 mm, y 656 mm): tilt servo, tilter stepper). Tilt servo and tilter stepper cables to the front rail where the tilter stands (request M02:Q03).
+- W15: signal from M05 (PLC I/O) to M02 (front connector rail (x 298 to 338 mm, y 656 mm): tilter switch). Tilter end switch on the front rail (request M02:Q03).
+
+What moves
+- swing: revolute, axis vertical, through the column axis at x = 0.22 m, y = 0.38 m, range from -15 to 180 degrees (195 degrees; estimate from the layout): nozzle over the nest at -15, chuck over the nest at 0, cap seats 1 to 3 at 60, 100 and 140, park at 180. The head carries chuck and nozzle together; no more than one is over the nest.
+- lift: prismatic, axis vertical, range 0.12 m (estimate from the layout): jaw bottom from z = 0.015 m to 0.135 m. Lifts the whole head; the swing only happens at the upper end.
+- chuck spin: continuous, axis vertical, about the chuck axis. Turns the cap at up to 60 rpm; torque limit 0.5 to 1.5 N*m.
+- chuck jaws: prismatic, axis radial, three jaws, range not decided. Stroke inside the bought gripper; opens to 35 mm, closes on the 29 mm cap.
+- vial clamp: prismatic, axis horizontal along y, range 0.015 m (estimate from the layout). Jaw pad moves toward the fixed V-jaw; 157 N at 0.5 MPa.
+- tilter slide: prismatic, axis horizontal along y, range 0.10 m (estimate from the layout). Brings the boat cradle from its loading place over the vial mouth.
+- tilter tilt: revolute, axis horizontal along x, through the cradle's north end, range 0 to 120 degrees (estimate). Tips the boat so the spout points down into the mouth, then back.
+- syringe plunger: prismatic, axis inside the bought pump, range not decided. Full stroke of the 10 mL syringe is the 10.0 mL dose.
+
+One use, step by step
+1. At the start of a batch the arm sets a capped powder vial in the nest; the clamp closes; the head swings to the nest, the chuck takes the cap, unscrews it and lifts it; the head swings to a free cap seat and sets the cap down; the clamp opens and the arm takes the open powder vial away (three times).
+2. For a sample vial the arm sets the capped vial in the nest; the clamp closes; the chuck takes the cap, unscrews it, lifts it and swings to the park position holding it, the vial staying clamped and open.
+3. The head swings 15 degrees the other way; the nozzle stands over the mouth; the pump delivers 10.0 mL of ethanol; the head returns to the park position.
+4. After the weighing the arm sets the boat with the powder on the cradle; the carriage slides 0.10 m so the spout is over the mouth; the cradle tips 120 degrees, taps, and returns; the carriage slides back; the arm takes the boat away (weighs it empty, and brings it back if more than 1 mg is left).
+5. The head swings to the nest, the chuck screws the cap on to 1.0 N*m, opens, lifts and swings to the park position; the clamp opens and the arm takes the capped vial.
+6. At the end of a batch the three powder vials are closed again with their own caps in the same way.
+
+State of the item
+Arrives: Capped sample vial or capped powder vial set upright by the arm; a boat with the weighed powder set on the cradle; an ethanol reservoir loaded; the head parked.
+Leaves: Sample vial: filled, capped, standing in the nest, clamp open; boat empty on the cradle; caps of powder vials on their seats until the end of the batch, then back on their vials.
+
+Hand-over with the other modules
+- receives I01 sample vial, empty and capped, upright from xArm 6 robot arm with its base plate and the vial racks (M01), brought by M01. From its pocket in the storage rack into the nest; the arm grips the body 10 mm below the cap's top.
+- receives I03 powder vial, capped, upright from xArm 6 robot arm with its base plate and the vial racks (M01), brought by M01. At the start and end of the batch for opening and closing the three powder vials.
+- receives I05 boat with the weighed powder from Powder dosing and weighing station (M03), brought by M01. From the pedestal to the tilter cradle; carried level.
+- gives I03 powder vial, open, upright (cap parked in M02) to xArm 6 robot arm with its base plate and the vial racks (M01), taken by M01. Back to its rack pocket, open, until the next dose or the end of the batch.
+- gives I05 emptied boat (residue under 1 mg) to Powder dosing and weighing station (M03), taken by M01. Back to the pedestal for the residue weighing; at most 3 rounds.
+- gives I01 sample vial, filled and capped, closed, upright to Vortex mixer with a two-beam dissolution check (M04), taken by M01. From the nest to the mixer holder; the vial is closed and has its own cap.
+
+Operations
+What happens in and around this module in one batch, in order. An operation of this module itself is carried out by the steps of your explanation, each naming its id.
+- O01 (step 0, once per batch): the arm of M01 moves one I03 from seat S21.1 to seat S07. Arm takes the capped powder vial 1 from the powder rack to the nest of M02.
+- O02 (step 0, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp closes on powder vial 1. Fixed duration: 2 s.
+- O03 (step 0, once per batch): this module, with its own mechanism (swing, then lift, then chuck jaws, then chuck spin, then lift, then swing, then lift, then chuck jaws, then lift) moves one I04 from seat S31.1 to seat S03. The chuck takes the cap of powder vial 1, unscrews it, lifts it and sets it on cap seat 1. Fixed duration: 50 s.
+- O04 (step 0, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp opens; powder vial 1 is open. Fixed duration: 2 s.
+- O05 (step 0, once per batch): the arm of M01 moves one I03 from seat S07 to seat S21.1. Arm sets the open powder vial 1 back in its pocket of the powder rack.
+- O06 (step 0, once per batch): the arm of M01 moves one I03 from seat S21.2 to seat S07. Arm takes the capped powder vial 2 from the powder rack to the nest of M02.
+- O07 (step 0, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp closes on powder vial 2. Fixed duration: 2 s.
+- O08 (step 0, once per batch): this module, with its own mechanism (swing, then lift, then chuck jaws, then chuck spin, then lift, then swing, then lift, then chuck jaws, then lift) moves one I04 from seat S31.2 to seat S04. The chuck takes the cap of powder vial 2, unscrews it, lifts it and sets it on cap seat 2. Fixed duration: 50 s.
+- O09 (step 0, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp opens; powder vial 2 is open. Fixed duration: 2 s.
+- O10 (step 0, once per batch): the arm of M01 moves one I03 from seat S07 to seat S21.2. Arm sets the open powder vial 2 back in its pocket of the powder rack.
+- O11 (step 0, once per batch): the arm of M01 moves one I03 from seat S21.3 to seat S07. Arm takes the capped powder vial 3 from the powder rack to the nest of M02.
+- O12 (step 0, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp closes on powder vial 3. Fixed duration: 2 s.
+- O13 (step 0, once per batch): this module, with its own mechanism (swing, then lift, then chuck jaws, then chuck spin, then lift, then swing, then lift, then chuck jaws, then lift) moves one I04 from seat S31.3 to seat S05. The chuck takes the cap of powder vial 3, unscrews it, lifts it and sets it on cap seat 3. Fixed duration: 50 s.
+- O14 (step 0, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp opens; powder vial 3 is open. Fixed duration: 2 s.
+- O15 (step 0, once per batch): the arm of M01 moves one I03 from seat S07 to seat S21.3. Arm sets the open powder vial 3 back in its pocket of the powder rack.
+- O16 (step 1, once per sample): the arm of M01 moves one I01 from seat S20 to seat S01. Arm takes the capped empty vial from its rack pocket and sets it in the nest of M02.
+- O17 (step 1, once per sample): M02 works on the I01 on seat S01 with vial clamp. Clamp closes on the vial. Fixed duration: 2 s.
+- O18 (step 1, once per sample): this module, with its own mechanism (swing, then lift, then chuck jaws, then chuck spin, then lift, then swing) moves one I02 from seat S30 to seat S02. The chuck takes the cap, unscrews it, lifts it and swings to the park position holding it; the vial stays clamped and open. Fixed duration: 45 s.
+- O19 (step 2, once per sample): M02 works on the I01 on seat S01 with swing, then lift, then syringe plunger, then lift, then swing. The head swings 15 degrees so the nozzle stands over the mouth; the pump delivers 10.0 mL ethanol; the head returns to the park position. Fixed duration: 45 s.
+- O36 (step 4, once per sample): the arm of M01 moves one I05 from seat S11 to seat S06. Arm takes the boat (with the weighed powder, or still holding powder) from the pedestal to the cradle of the tilter of M02. Part of repeat X02.
+- O38 (step 4, once per sample): M02 works on the I05 on seat S06 with tilter slide, then tilter tilt, then tilter tilt, then tilter slide. The carriage slides the boat over the vial mouth, the cradle tips 120 degrees with three taps, tips back, and the carriage slides out. Fixed duration: 30 s. Part of repeat X02.
+- O40 (step 4, once per sample): the arm of M01 moves one I05 from seat S06 to seat S11. Arm takes the emptied boat back to the pedestal. Part of repeat X02.
+- O48 (step 5, once per sample): this module, with its own mechanism (swing, then lift, then chuck spin, then chuck jaws, then lift, then swing) moves one I02 from seat S02 to seat S30. The chuck takes its cap from the park position, swings to the nest, screws it on to 1.0 N*m, opens, lifts and swings back. Fixed duration: 50 s.
+- O49 (step 5, once per sample): M02 works on the I01 on seat S01 with vial clamp. Clamp opens. Fixed duration: 2 s.
+- O50 (step 5, once per sample): the arm of M01 moves one I01 from seat S01 to seat S22. Arm takes the capped vial from the nest and presses it into the holder of the mixer.
+- O54 (step 8, once per batch): the arm of M01 moves one I03 from seat S21.1 to seat S07. Arm takes the open powder vial 1 to the nest of M02.
+- O55 (step 8, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp closes on powder vial 1. Fixed duration: 2 s.
+- O56 (step 8, once per batch): this module, with its own mechanism (swing, then lift, then chuck jaws, then swing, then lift, then chuck spin, then chuck jaws, then lift, then swing) moves one I04 from seat S03 to seat S31.1. The chuck takes the cap from cap seat 1, screws it back on powder vial 1. Fixed duration: 50 s.
+- O57 (step 8, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp opens; powder vial 1 is closed. Fixed duration: 2 s.
+- O58 (step 8, once per batch): the arm of M01 moves one I03 from seat S07 to seat S21.1. Arm sets the closed powder vial 1 back in the powder rack.
+- O59 (step 8, once per batch): the arm of M01 moves one I03 from seat S21.2 to seat S07. Arm takes the open powder vial 2 to the nest of M02.
+- O60 (step 8, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp closes on powder vial 2. Fixed duration: 2 s.
+- O61 (step 8, once per batch): this module, with its own mechanism (swing, then lift, then chuck jaws, then swing, then lift, then chuck spin, then chuck jaws, then lift, then swing) moves one I04 from seat S04 to seat S31.2. The chuck takes the cap from cap seat 2, screws it back on powder vial 2. Fixed duration: 50 s.
+- O62 (step 8, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp opens; powder vial 2 is closed. Fixed duration: 2 s.
+- O63 (step 8, once per batch): the arm of M01 moves one I03 from seat S07 to seat S21.2. Arm sets the closed powder vial 2 back in the powder rack.
+- O64 (step 8, once per batch): the arm of M01 moves one I03 from seat S21.3 to seat S07. Arm takes the open powder vial 3 to the nest of M02.
+- O65 (step 8, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp closes on powder vial 3. Fixed duration: 2 s.
+- O66 (step 8, once per batch): this module, with its own mechanism (swing, then lift, then chuck jaws, then swing, then lift, then chuck spin, then chuck jaws, then lift, then swing) moves one I04 from seat S05 to seat S31.3. The chuck takes the cap from cap seat 3, screws it back on powder vial 3. Fixed duration: 50 s.
+- O67 (step 8, once per batch): M02 works on the I03 on seat S07 with vial clamp. Clamp opens; powder vial 3 is closed. Fixed duration: 2 s.
+- O68 (step 8, once per batch): the arm of M01 moves one I03 from seat S07 to seat S21.3. Arm sets the closed powder vial 3 back in the powder rack.
+While another module or the operator takes an item from a seat of this module, sets one on it or holds one over it, nothing of this module moves: O01 (after the start of the batch, the parts as drawn, before O02); O05 (after O04, before O07); O06 (after O04, before O07); O10 (after O09, before O12); O11 (after O09, before O12); O15 (after O14, before O17); O16 (after O14, before O17); O36 (after O19, before O38); O40 (after O38, before O48); O50 (after O49, before O55); O54 (after O49, before O55); O58 (after O57, before O60); O59 (after O57, before O60); O63 (after O62, before O65); O64 (after O62, before O65); O68 (after O67, before the end of the batch). The seat and the room of the gripper are then free as this module's last operation before it leaves its parts. A part that must open before such a hand-over or close after it (a clamp, a lid, a door, a cover) does so as a step of an operation of this module, naming that operation's id; a motion that belongs to no operation is never played. When the description gives this module no operation at that moment, do not add such a motion: make the seat free without one, or write the operation that is missing under `unresolved` (the concept must add it).
+- repeat X02: O35, O36, O37, O38, O39, O40, O41, O42 are done again, in this order, until "the emptied boat weighs at most 1 mg more than empty" (O42 decides), at most 3 rounds in all. The control carries the repeat out: explain the steps of each of these operations once, with the times given, and do not write a further round as extra steps.
+
+Items and their seats
+- 20 mL glass sample vial (empty at the start) (I01): cylinder, diameter 28 mm, height 61 mm, 14 g; it carries seat S30 (cap on the sample vial) for one I02, whose bottom centre is 0, 0, 51 mm from the centre of its own bottom, there when a batch starts
+- Screw cap of a sample vial (I02): cylinder, diameter 29 mm, height 14 mm, 4 g
+- 20 mL powder stock vial (citric acid, benzoic acid or methylparaben) (I03): cylinder, diameter 28 mm, height 61 mm, 22 g; it carries seat S31 (cap on the powder vial) for one I04, whose bottom centre is 0, 0, 51 mm from the centre of its own bottom, there when a batch starts
+- Screw cap of a powder vial (I04): cylinder, diameter 29 mm, height 14 mm, 4 g
+- Disposable antistatic weighing boat with a spout (I05): box 50 x 40 x 10 mm, 1.2 g
+- seat S01 (vial nest): one I01 stands upright with the centre of its bottom at x 370 mm, y 380 mm, z 25 mm in the space; at some moment of the batch I02 stands on it: together they are 65 mm high, and that whole height is the item's room
+- seat S07 (vial nest (powder vial)): one I03 stands upright with the centre of its bottom at x 370 mm, y 380 mm, z 25 mm in the space; at some moment of the batch I04 stands on it: together they are 65 mm high, and that whole height is the item's room
+- seat S02 (cap held by the chuck at the park position): one I02 stands upright with the centre of its bottom at x 70 mm, y 380 mm, z 135 mm in the space
+- seat S03 (cap seat 1 (powder vial 1)): one I04 stands upright with the centre of its bottom at x 295 mm, y 250 mm, z 21 mm in the space
+- seat S04 (cap seat 2 (powder vial 2)): one I04 stands upright with the centre of its bottom at x 194 mm, y 232 mm, z 21 mm in the space
+- seat S05 (cap seat 3 (powder vial 3)): one I04 stands upright with the centre of its bottom at x 105 mm, y 284 mm, z 21 mm in the space
+- seat S06 (boat cradle of the tilter (retracted)): one I05 stands upright with the centre of its bottom at x 370 mm, y 500 mm, z 115 mm in the space
+The items are not drawn: the system stage sets them on these seats. The CAD carries each item at its seat and leaves its volume, and the room the requirements name above and around it, free.
+Clearance: a moving part that passes an item it does not hold, or what stands on that item, stays at least 5 mm from it. Set the travel heights and the shapes of the moving bodies accordingly, and count an item with what stands on it.
+Placing allowance: an item is put into its place up to 2 mm off. A place leaves the item that much room on every side and has a lead-in at its mouth; jaws and clamps open that much wider than the item on each side. Where an operation needs the item more exactly, a part that moves centres or clamps it.
+- seat S01: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 29 mm below the item's top to 5 mm above it (the fingers), and 158 x 77 mm from 5 mm to 170 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S07: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 81 mm along the closing direction x 34 mm across from 29 mm below the item's top to 5 mm above it (the fingers), and 158 x 77 mm from 5 mm to 170 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+- seat S06: the arm of M01 (xArm Gripper) sets the item down and takes it straight from above, its fingers closing along x or y of the space (either way: the CAD keeps one free and says which). Keep free, centred on the item's axis: 93 mm along the closing direction x 34 mm across from 10 mm below the item's top to 24 mm above it (the fingers), and 163 x 77 mm from 24 mm to 189 mm above the item's top (the linkage and the body). The gripper comes straight down, so nothing may stand over these rooms either; a lid, a door or a cover over the seat must move clear of them.
+
+Neighbours (read only)
+What stands next to this module in the space. No part of this module reaches into these envelopes in any position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour.
+- M01 xArm 6 robot arm with its base plate and the vial racks: envelope x 520 to 960 mm, y 240 to 880 mm, up to 600 mm; 40 mm away on the +x side
+- M04 Vortex mixer with a two-beam dissolution check: envelope x 600 to 900 mm, y 15 to 235 mm, up to 250 mm; 120 mm away on the +x side
+
+Size and place
+Envelope 440 x 540 x 450 mm (width x depth x height). Centre of the footprint at x 260 mm, y 390 mm in the space, turned 0 deg. Height limit of the space 900 mm. Surface: Flat level bench top; the back edge at y = 0 is against a wall; the operator works from the front edge y = 0.9 m..
+
+Power and cost
+250 W. Cost 9,000 to 14,000 (Chuck servo with gearhead and torque sensor 2,500 to 3,500; swing and lift drives 1,000 to 1,600; pneumatics 600 to 1,000; Tecan pump with syringe and valve 3,500 to 5,000; tilter 600 to 1,000; plate, column and made parts 1,000 to 2,000; bottles and trays 300 to 500 (catalogue price classes, estimate).).
+
+Safety and environment to take up in the design
+Each note is answered in the record of the CAD (`safety` of the trace), by the parts that take it up or by a caution that names it.
+- M02-N1: Pinch points at the clamp, the chuck and the swinging head: the head moves only while the arm is parked and the operator is away (R18).
+- M02-N2: Ethanol: the vial is open only from uncapping to capping; the chuck servo stands 0.14 m above the open mouth and the drive motors are below the plate or on the column, 0.15 m or more from it; no heater.
+- M02-N3: Spill path: the nozzle never touches the vial; a drip falls into the lipped tray; the reservoir and waste bottles sit in a lipped tray at the front, away from every electrical part but the pump 0.15 m beside it.
+- M02-N4: The boat is tipped inside the tray; powder dust is not blown: the taps are of a short, small stroke.
+- M02-N5: Room air at 20 to 25 C, no hood: the small ethanol volume (10 mL per vial), the open time (uncapping to capping only) and the closed reservoir and waste bottle are the vapour control; nothing in the station needs extraction or an inert atmosphere.
+
+Open values this module rests on
+A value below is not fixed. Where one is taken for now, design with it, mark what rests on it as an estimate and name its id; do not treat it as confirmed.
+- U03: Neck finish and size of the vial caps (22-400 assumed), cap diameter and height, and whether the cap has a liner.; needed for chuck jaws, vial clamp, cap seats, capping torque; taken as 22-400 phenolic cap, 29 mm outer diameter, 14 mm high, sitting 10 mm over the neck (capped height 65 mm) for now; person decides; a device choice or a main dimension hangs on it
+- U04: Closing torque that makes the capped vial leak-tight against ethanol while stirring and that the cap and liner stand.; needed for torque range of the chuck motor and force of the vial clamp; taken as 1.0 N*m (about 9 in-lb) target, range 0.5 to 1.5 N*m; no source found for now; test decides; a device choice or a main dimension hangs on it
+- U07: Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout must enter.; needed for boat seats, finger relief, tilter geometry; taken as boat 50 x 40 x 10 mm with a 10 mm wide spout, 1.2 g; mouth of the vial 17.5 mm inside for now; supplier decides
+- U08: Flow and quality of the bench air line (0.6 MPa dry air).; needed for size of the pneumatic clamp, jaws and lid cylinders; taken as at least 30 L/min free air; all pneumatic users run at 0.5 MPa after a regulator for now; person decides
+
+Sources
+- PAL DeCapper product page: screw-cap vial decapper with a defined torque (E05).
+- Tecan Cavro XLP 6000 data as listed (E04).
+
+Evidence
+- E03: METTLER TOLEDO XPR Analytical Balances - Technical Specifications (data sheet 30476764A) (catalogue, read: full text) https://cdn.shopify.com/s/files/1/0489/6990/8374/files/XPR204_Spec_Sheet.pdf. XPR204: 220 g, readability 0.1 mg, repeatability 0.05 mg (typ. 0.04 mg), minimum weight (U = 1 %) 8.2 mg, settling 1.5 s, pan 78 x 73 mm, draft shield (chamber) 160 x 137 x 235 mm; XPR205DR: 0.1/0.01 mg, minimum weight 1.4 mg.
+- E04: Tecan Cavro XLP 6000 syringe pump (specifications as listed by Labwrench) (catalogue, read: page) https://www.labwrench.com/equipment/14621/tecan-cavro-xlp-6000-pump. Syringes 50 uL to 25 mL (10 mL in range); accuracy <= 0.5 % and precision 0.05 % CV at full stroke with water at 23 C (500 uL and larger); 24 V DC, 1 A peak; 2.56 x 4.76 x 10 in; wetted FEP and PCTFE; RS-232/RS-485/CAN.
+- E05: PAL DeCapper (CTC Analytics) on SelectScience (page, read: page) https://www.selectscience.net/product/pal-decapper. Opens and closes 2, 10 and 20 mL screw-cap vials with a defined torque; no torque value, no dimensions, made to work with an autosampler (not given as stand-alone).
+
+Assumptions
+- Cap 29 mm outer diameter, 14 mm high, 22-400 neck (U03).
+- The reaction torque of 1.0 N*m is held by friction on two silicone pads (coefficient 0.6, estimate).
+
+Not decided yet
+- Torque value for a leak-tight cap (U04) and cap size (U03) are estimates.
+- Whether the 15-degree nozzle offset is enough to clear the cap held by the chuck over the open vial is a CAD check.

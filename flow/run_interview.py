@@ -38,6 +38,7 @@ LOCKS, PAUSE = TOOL, TOOL / "PAUSE.json"
 MODELS = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5", "gpt": "gpt-6.1-sol"}
 HARNESS = {"opus": "claude", "sonnet": "claude", "gpt": "codex"}
 EFFORT = "high"
+MCP_START_S = 120
 BASE_TOOLS = ["Bash", "Edit", "Glob", "Grep", "Read", "Write"]
 WEB_TOOLS = ["WebFetch", "WebSearch"]
 WEB_TAGS = ("concept", "reply_", "round0", "chat0")
@@ -162,7 +163,8 @@ def clean_env(harness: str = "claude") -> dict:
     env = {k: v for k, v in os.environ.items()
            if not (k.upper().startswith("CLAUDE") or k.upper().startswith("MCP_") or k.upper() == "VIRTUAL_ENV")}
     env.update({"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "DISABLE_AUTOUPDATER": "1",
-                "CLAUDE_CODE_HARBOR_KITE": "0"})
+                "CLAUDE_CODE_HARBOR_KITE": "0",
+                "MCP_TIMEOUT": str(MCP_START_S * 1000)})
     if harness == "codex":
         env = {k: v for k, v in env.items() if not k.upper().startswith("CODEX_")}
         env["CODEX_MANAGED_BY_NPM"] = "1"
@@ -293,6 +295,8 @@ def cad_check(md: Path) -> dict:
 
 def move_aside(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.exists():
+        raise SystemExit(f"Could not move {src} to {dst.name}: a folder of that name is there already (left by an earlier run); nothing was moved.")
     try:
         os.rename(src, dst)
     except OSError as e:
@@ -439,6 +443,20 @@ def web_on(md: Path, tag: str | None) -> bool:
     return True
 
 
+PYTHON_AGAIN = "Use the Python interpreter {PYTHON} from here on, also where an earlier message of this session named another path.\n\n"
+
+
+def told_python(L: Path, tag: str) -> str | None:
+    try:
+        return read_json(L / f"{tag}_run.json").get("python")
+    except (OSError, ValueError):
+        return None
+
+
+def python_again(prompt: str, resume: bool, told: str | None, python: str) -> str:
+    return PYTHON_AGAIN + prompt if resume and told != python else prompt
+
+
 def claude_prompt(text: str) -> str:
     py = CX.python_exe(AGENT_ENV)
     bash = "/" + py[0].lower() + py[2:] if py[1:2] == ":" else py
@@ -485,6 +503,8 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     fetch_tool(md, tg)
     wait_pause(md, log, f"before the agent session {tg}")
     harness = HARNESS[model]
+    python = CX.python_exe(CX.AGENT_ENV_CODEX if harness == "codex" else AGENT_ENV)
+    prompt = python_again(prompt, resume, told_python(L, prev_tag or f"round{rnd - 1}"), python)
     if harness == "codex":
         prompt = CX.codex_prompt(prompt)
         cmd = codex_cmd(md, model, sid, resume, tg)
@@ -496,7 +516,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     (L / f"{tg}_prompt.txt").write_bytes(prompt.encode("utf-8"))
     model_id = MODELS[model]
     meta = {"module": mid, "model": model, "model_id": model_id, "harness": harness, "round": rnd, "tag": tg, "session_id": sid,
-            "resume": resume, "effort": CX.CODEX_EFFORT if harness == "codex" else EFFORT, "cmd": shown_cmd,
+            "resume": resume, "effort": CX.CODEX_EFFORT if harness == "codex" else EFFORT, "cmd": shown_cmd, "python": python,
             "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
             "code_snapshot": {"path": str(CODE), "commit": code_commit(CODE)},
             "tool_sha256": tool_hashes(),

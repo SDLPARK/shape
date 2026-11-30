@@ -246,6 +246,28 @@ plain = TMP / "given" / "G02_plain" / "gpt"
 (plain / "G02_plain.step").write_bytes(src.read_bytes())
 RI.write_json(plain / "logs" / "session.json", {"step": str(plain / "G02_plain.step"), "harness": "claude", "revision_mode": {}})
 check("a CAD nobody changed has no code and needs none", AF.cad_built(plain, "chat2_1", RI.Log(plain)) is None)
+real_code, came = (given / AF.BUILD).read_text(encoding="utf-8"), RI.read_json(given / "work" / AF.CAD_BEFORE)
+SAYS = ('import json, os, shutil\nout = os.environ["CADKIT_DIR"]\nshutil.copy(os.environ["CADKIT_OWN_STEP"], os.path.join(out, "G01_rack_revised.step"))\n'
+        'json.dump({"parts": [], "problems": %r}, open(os.path.join(out, "cad_parts.json"), "w"))\n')
+
+
+def built_with(problems, bad_before=("Post",)):
+    RI.write_json(given / "work" / AF.CAD_BEFORE, {**came, "parts": [{**p, "valid": p["name"] not in bad_before} for p in came["parts"]]})
+    (given / AF.BUILD).write_text(SAYS % (problems,), encoding="utf-8")
+    return AF.cad_built(given, "chat2_2", RI.Log(given))
+
+
+kept, worse, strict = built_with(["Post: the solid is not valid"]), built_with(["Post: the solid is not valid", "Stop block: no solid"]), built_with(["Post: the solid is not valid"], ())
+(given / AF.BUILD).write_text(real_code, encoding="utf-8")
+RI.write_json(given / "work" / AF.CAD_BEFORE, came)
+said = (given / "logs" / "run.log").read_text(encoding="utf-8")
+check("code that keeps a part as unusable as the CAD had it before the session makes the CAD (it is said, and does not hold the round back); a part the code "
+      "makes unusable, or one that was sound before, does not",
+      kept is True and worse is False and strict is False and "1 parts were unusable in the CAD before this session and are as they came (Post: the solid is not valid)" in said
+      and "with 1 parts that cannot be used (Stop block: no solid)" in said and "with 1 parts that cannot be used (Post: the solid is not valid)" in said
+      and AF.kit().problems_of([{"name": "a", "solids": 1, "volume_mm3": 5.0, "valid": True}, {"name": "b", "solids": 0, "volume_mm3": 0.0, "valid": True},
+                                {"name": "c", "solids": 2, "volume_mm3": 9.0, "valid": False}]) == ["b: no solid", "c: the solid is not valid"],
+      (kept, worse, strict, said[-600:]))
 
 AF.mcp = REAL_MCP
 contract = TMP / "contract.json"
@@ -270,8 +292,7 @@ p, cmd, mid, lane = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[sys.ar
 plan = json.loads((p / "plan.json").read_text())
 t0 = time.time()
 time.sleep(plan.get(mid, {}).get("seconds", 1.5))
-with open(p / "ran.jsonl", "a") as f:
-    f.write(json.dumps({"module": mid, "lane": lane, "start": t0, "end": time.time(), "args": sys.argv[4:], "tmp": __import__("os").environ.get("TMP")}) + "\\n")
+(p / f"ran_{mid}.json").write_text(json.dumps({"module": mid, "lane": lane, "start": t0, "end": time.time(), "args": sys.argv[4:], "tmp": __import__("os").environ.get("TMP")}))
 print("module", mid, "on lane", lane)
 sys.exit(plan.get(mid, {}).get("rc", 0))
 ''', encoding="utf-8")
@@ -282,13 +303,14 @@ mods = sorted((proj / "modules").iterdir())
 
 def side(plan, **opts):
     RI.write_json(proj / "plan.json", plan)
-    (proj / "ran.jsonl").unlink(missing_ok=True)
+    for old in proj.glob("ran_*.json"):
+        old.unlink()
     a = types.SimpleNamespace(**{"child": False, "serial": False, "confirm": False, "reply": None, "fix": None, "set": None, "note": None,
                                  "proceed": False, "submit": False, "retry": False, "restart": False, "rebuild": False, "by": None, **opts})
     buf, t0 = io.StringIO(), time.time()
     with contextlib.redirect_stdout(buf):
         rc = FLOW.fan_out(proj, a, "cad", mods)
-    rows = [json.loads(x) for x in (proj / "ran.jsonl").read_text().splitlines()] if (proj / "ran.jsonl").exists() else []
+    rows = sorted((json.loads(x.read_text()) for x in proj.glob("ran_*.json")), key=lambda r: r["end"])
     return rc, rows, buf.getvalue(), time.time() - t0
 
 

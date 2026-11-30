@@ -1,0 +1,32 @@
+{
+ "schema": "cadtwin.open_values.v1",
+ "values": [
+  {
+   "what": "bodies[base]",
+   "body": "base",
+   "field": "body",
+   "state": "never_asked",
+   "value": "one body",
+   "used": "its parts move together as one body",
+   "text": null,
+   "question": null,
+   "why": null
+  },
+  {
+   "what": "bodies[base].mass_kg",
+   "body": "base",
+   "basis": "assumed",
+   "field": "mass",
+   "state": "assumed",
+   "value": null,
+   "used": "23.39 kg (assumed: 13.9 kg: the mass the CAD record gives; 8.7 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part); 0.557 kg: volume x density of the material the CAD record names (7850 kg/m^3); and 3 more)",
+   "text": null,
+   "question": null,
+   "why": null
+  }
+ ],
+ "counts": {
+  "assumed": 1,
+  "never_asked": 1
+ }
+}

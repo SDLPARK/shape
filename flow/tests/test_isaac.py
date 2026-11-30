@@ -10,6 +10,7 @@ and sets the exit code. Every rule is fed a made-up recording. Temporary folders
 import importlib.util
 import json
 import math
+import random
 import subprocess
 import sys
 import tempfile
@@ -261,6 +262,21 @@ def fixed(pose, planned=None, log=None, more=()):
 
 
 x = fixed(GOAL @ at(0.0005), GOAL)
+LOCK = [{"item": "I04.1", "to": {"item": "I03.1", "locked": True}, "t0": 0.0, "t1": 40.0}, {"item": "I04.1", "to": {"urdf": "M02_base", "link": "chuck"}, "t0": 40.0, "t1": 60.0},
+        {"item": "I04.1", "to": {"item": "I03.1"}, "t0": 60.0, "t1": None}]
+check("attach: an item is locked on the one under it while its row says so (`to.locked`), not while a module holds it, it only lies on the item "
+      "or it stands loose; the gripper's bodies are its pads, their carriers and the links of the arm",
+      [IM.locked_on(IM.fixed_to(LOCK, "I04.1", t)) for t in (0.0, 39.9, 40.0, 60.0)] == [True, True, False, False] and not IM.locked_on(None)
+      and not IM.locked_on({"urdf": "M02_base", "link": "chuck", "locked": True}) and IM.hand_bodies(None) == []
+      and IM.hand_bodies({"pads": {"a": "/World/Grip/a_pad"}, "jaws": {"a": "/World/Grip/a_jaw"}, "links": {"l6": "/World/arm/l6"}})
+      == ["/World/Grip/a_jaw", "/World/Grip/a_pad", "/World/arm/l6"])
+HW = IM.hold_windows({"holds": [{"item": "I01.1", "link": "l6", "t0": 10.0, "t1": 20.0}, {"item": "I01.1", "link": "l6", "t0": 50.0, "t1": 55.0},
+                                {"item": "I02.1", "link": "l6", "t0": None, "t1": 3.0}]})
+check("depenetration: an item is in the gripper from a second before each of its holds to a second after it (then it leaves a body it was "
+      "pushed into as slowly as GRASP says); at every other time, and an item without holds, it leaves it as fast as a module's body (REAL)",
+      HW == {"I01.1": [(9.0, 21.0), (49.0, 56.0)]} and [IM.in_hand(HW, "I01.1", t) for t in (8.9, 9.0, 15.0, 21.0, 21.1, 30.0, 49.5, 56.5)]
+      == [False, True, True, True, False, False, True, False] and not IM.in_hand(HW, "I02.1", 2.0) and not IM.in_hand(HW, "I09.1", 15.0)
+      and IM.hold_windows({}) == {} and IM.GRASP["max_depenetration_m_s"] < IM.REAL["max_depenetration_m_s"], HW)
 check("attach: an item that is where the plan has it when it is taken is attached", x["result"] == "attached" and x["ok"] and x["against"] == "plan" and x["off_mm"] == 0.5 and "note" not in x, x)
 x = fixed(LYING, GOAL)
 check("attach: an item that lies on its side 130 mm from where the plan has it is an event with the numbers", x["result"] == "not where the plan has it" and x["ok"] is None
@@ -281,6 +297,14 @@ check("attach: the pose the runner noted at the step it fixed the item is what i
       and IM.attach_rows({"items": ITEMS, "attach": []}, tp, {"item:item": [GOAL] * len(tp)}, [{"item": "item", "to": FINGER, "t0": 3.0, "t1": 5.0, "at": GOAL.tolist(),
                                                                                              "pose": LYING.tolist()}])[0]["result"] == "not where the plan has it"
       and x4["ok"] is None and x4["event"] and x4["result"] == "missed" and "not taken" in x4["why"], (x, x4))
+PLAN2 = [{"item": "item", "to": FINGER, "t0": 3.0, "t1": 5.0}, {"item": "item", "to": FINGER, "t0": 7.0, "t1": 9.0}, {"item": "box", "to": FINGER, "t0": 8.0, "t1": None},
+         {"item": "item", "to": FINGER, "t0": 30.0, "t1": None}]
+x5 = IM.attach_rows({"items": ITEMS, "attach": PLAN2}, tp, {"item:item": [GOAL] * len(tp), "item:box": [GOAL] * len(tp)},
+                    [{"item": "item", "to": FINGER, "t0": 3.004, "t1": 5.0, "result": "attached", "pose": START.tolist()}])
+check("attach: an attach of the plan that the runner's notes do not have is a row of its own: a failure when the run went past its time (the item was never "
+      "fixed), not judged when the run ended before it; the notes of the runner stand for the attaches of an item in the order of the plan",
+      [(r["item"], r["t0"], r["result"], r["ok"]) for r in x5[1:]] == [("item", 7.0, "not fixed", False), ("box", 8.0, "not fixed", False), ("item", 30.0, "not reached", None)]
+      and "event" not in x5[3] and x5[3]["why"].startswith("not judged") and "never" not in x5[0].get("why", "") and len(x5) == 4, x5)
 
 def expected(pose, item="item", attach=(), goal=GOAL):
     entry = {"items": ITEMS, "attach": list(attach), "expect": [{"row": 7, "item": item, "t": 3.0, "pose": goal.tolist()}]}
@@ -370,6 +394,62 @@ check("contact: a contact report not read to its end, and a carrier filter that 
 T = IM.tally({"collisions": C})
 check("contact: the tally counts the events of the contact rows", T["verdicts"]["contact"] == {"passed": 0, "failed": 0, "events": 6} and T["events"] == 6 and T["failed_rows"] == 0, T)
 
+NOTES = {}
+for t_, sep_ in ((1.2, -0.0002), (2.5, -0.0004), (4.0, -0.006), (8.5, -0.006), (9.5, -0.0025), (9.6, -0.0012)):
+    IM.note_contact(NOTES, "U/jaw", "item:vial", t_, sep_, 5.0 if t_ < 9.0 else 30.0, t_ < 1.5, cuts=[3.0, 9.0])
+for t_ in (4.0, 5.0):
+    IM.note_contact(NOTES, "U/base", "item:vial", t_, -0.005, 2.0, False, cuts=[3.0, 9.0])
+for t_ in (1.2, 9.5):
+    IM.note_contact(NOTES, "U/cover", "item:vial", t_, -0.0003, 1.0, t_ < 1.5, cuts=[3.0, 9.0])
+jaw, cover, base = IM.recorded_pairs(NOTES)
+check("contact record: a pair keeps its totals as before and, beside them, the same numbers per stretch between two changes of what carries what; a pair "
+      "noted in another way has the one span of its totals",
+      {k: jaw[k] for k in IM.SPAN} == {"first": 1.2, "last": 9.6, "steps": 6, "min_sep": -0.006, "min_sep_t": 4.0, "max_force_n": 30.0, "rest": True, "rest_min_sep": -0.0002}
+      and [(s["first"], s["last"], s["steps"], s["min_sep"], s["min_sep_t"], s["rest"]) for s in jaw["spans"]]
+      == [(1.2, 2.5, 2, -0.0004, 2.5, True), (4.0, 8.5, 2, -0.006, 4.0, False), (9.5, 9.6, 2, -0.0025, 9.5, False)]
+      and [p["a"] for p in (jaw, cover, base)] == ["U/jaw", "U/cover", "U/base"] and len(base["spans"]) == 1 and len(cover["spans"]) == 2
+      and IM.recorded_pairs({("a", "b"): pair("a", "b", -0.003)})[0]["spans"] == [{k: pair("a", "b", -0.003)[k] for k in IM.SPAN}], jaw)
+out = IM.uncarried(jaw, [(3.0, 9.0)])
+C2 = IM.collision_rows(CONTACT, {**REC, "contacts": {**REC["contacts"], "pairs": [jaw, base, cover]}})
+r2 = {(x["a"], x["b"]): x for x in C2["rows"] if x["kind"] == "contact"}
+check("contact: what an item and a body of the module that carries it do before it is taken and after it is let go is a contact like any other (how deep, "
+      "how hard and when, from the spans outside the carry); what they do while it is carried makes no row; within the noise it is a touch",
+      {k: out[k] for k in IM.SPAN} == {"first": 1.2, "last": 9.6, "steps": 4, "min_sep": -0.0025, "min_sep_t": 9.5, "max_force_n": 30.0, "rest": True, "rest_min_sep": -0.0002}
+      and IM.uncarried(base, [(3.0, 9.0)]) is None and list(r2) == [("U/jaw", "item:vial")] and C2["touches"] == 1 and "carried_untold" not in C2
+      and (r2[("U/jaw", "item:vial")]["penetration_mm"], r2[("U/jaw", "item:vial")]["deepest_s"], r2[("U/jaw", "item:vial")]["first_s"], r2[("U/jaw", "item:vial")]["force_n"])
+      == (2.5, 8.5, 0.2, 30.0) and r2[("U/jaw", "item:vial")]["carried"] is None and r2[("U/jaw", "item:vial")]["module"] == "M01", (out, C2))
+old = [pair("U/jaw", "item:vial", -0.006, t=5.0, first=3.5, last=8.0), pair("U/base", "item:vial", -0.006, t=9.5, first=3.5, last=9.6),
+       pair("U/cover", "item:vial", -0.006, t=5.0, first=1.5, last=8.0), pair("pad:left", "item:vial", -0.004, t=20.0, first=19.0, last=21.0)]
+C3 = IM.collision_rows(CONTACT, {**REC, "contacts": {**REC["contacts"], "pairs": old}})
+check("contact: a recording that has one total per pair (no spans) is read as far as it tells: the carrying when the whole of it lies in the carry, a contact "
+      "like any other when its deepest moment lies outside it, and counted as not told when the deepest moment was the carrying and the two also met outside; "
+      "the pads of the gripper meet an item only to carry it, at any time",
+      [(x["a"], x["b"], x["penetration_mm"]) for x in C3["rows"] if x["kind"] == "contact"] == [("U/base", "item:vial", 6.0)] and C3["carried_untold"] == 1
+      and C.get("carried_untold") == 1, (C3["rows"], C3.get("carried_untold")))
+drawn = [IM.collision_rows(CONTACT, {**REC, "contacts": {**REC["contacts"], "arm": {"status": s_, "links": {}}}})["rows"] for s_ in
+         ("not used: no joint joint7 in the USD", "on, base anchored to the world by this runner", "off")]
+check("contact: an arm that was drawn and not simulated (its USD did not fit) is a failure of the run, with the runner's reason: none of its contacts is "
+      "in the report; an arm in the physics, or one switched off by the person, is not",
+      [(x["kind"], x["ok"]) for x in drawn[0] if x["ok"] is False] == [("contact_report", False)] and "drawn and not simulated (not used: no joint joint7" in
+      next(x["why"] for x in drawn[0] if x["ok"] is False) and not any(x["ok"] is False for d_ in drawn[1:] for x in d_), drawn[0][-1])
+
+
+def no_loose(*_a, **_k):
+    raise ValueError("no such file")
+
+
+keep, IM.loose_rows = IM.loose_rows, no_loose
+try:
+    J = IM.judge({"name": "system", "arm": {"robot": "none"}}, {**REC, "t": [0.0, 1.0, 2.0], "poses": {}})
+finally:
+    IM.loose_rows = keep
+T = IM.tally(J)
+check("judge: a part of the run the judging itself could not do (the holds of the arm, the loose parts) is listed as an error of the run and counts "
+      "among its failed rows: it is not passed over",
+      [x["part"] for x in J["errors"]] == ["the holds of the arm", "the loose parts of the modules"] and all(x["why"].startswith("they could not be judged: ") for x in J["errors"])
+      and "loose" not in J and J["transfer"]["error"] and T["failed_rows"] == 2
+      and IM.tally({"transfer": {"error": "x"}})["failed_rows"] == 1 and "errors" not in IM.judge({"name": "system"}, {**REC, "t": [0.0, 1.0, 2.0], "poses": {}}), (J.get("errors"), T))
+
 t12 = np.round(np.arange(0.0, 3.0, 1 / FPS), 4)
 still = [at(0.1, 0.0, 0.1).tolist()] * len(t12)
 flown = [at(0.1 + (0.5 if u > 2.0 else 0.0), 0.0, 0.1).tolist() for u in t12]
@@ -435,6 +515,133 @@ check("the link the boxes of a tool hang on comes from the robot's record: the p
       IM.tool_parent(KIN["ufactory_xarm6_lab"]) == "xarm_gripper_base_link" and IM.tool_parent(KIN["ufactory_xarm6"]) is None and IM.tool_parent({}) is None
       and IM.tool_parent({"usd": {"links": {"jaw": "jaw", "claw": None}}, "tool": {"joints": [{"parent": "flange", "child": "jaw"}, {"parent": "wrist", "child": "claw"}]}}) == "wrist",
       {r: IM.tool_parent(k) for r, k in KIN.items()})
+
+P0, NEAR, FAR = np.array([0.1, 0.2, 0.3]), np.array([0.1, 0.2, 0.33]), np.array([0.1, 0.2, 0.36])
+f1 = IM.filter_now([], ["/base"], ["/a/tray", "/a/pin"], True, {}, P0, 0.05)
+f2 = IM.filter_now(f1[0], ["/base"], [], True, f1[1], P0, 0.05)
+f3 = IM.filter_now(f2[0], ["/base"], [], True, f2[1], NEAR, 0.05)
+f4 = IM.filter_now(f3[0], ["/base"], [], True, f3[1], FAR, 0.05)
+f5 = IM.filter_now(f4[0], ["/base"], ["/b/cup"], True, f4[1], FAR, 0.05)
+f6 = IM.filter_now(f5[0], ["/base"], ["/a/tray", "/a/pin"], True, f5[1], FAR, 0.05)
+check("an item is kept from the module that carries it; once another carrier has it, the module it left collides with it again when the item is farther than "
+      "its own size from where it was taken over, and not before; what holds for the whole run stays",
+      f1 == (["/a/tray", "/a/pin"], {}) and f2[0] == ["/a/tray", "/a/pin"] and {k: v.tolist() for k, v in f2[1].items()} == {"/a/tray": P0.tolist(), "/a/pin": P0.tolist()}
+      and f3[0] == ["/a/tray", "/a/pin"] and f4 == ([], {}) and f5 == (["/b/cup"], {})
+      and f6[0] == ["/b/cup", "/a/tray", "/a/pin"] and list(f6[1]) == ["/b/cup"]
+      and IM.filter_now(["/base", "/a/tray"], ["/base"], [], True, {"/a/tray": P0}, FAR, 0.05) == (["/base"], {})
+      and IM.filter_now(["/base", "/a/tray"], ["/base"], [], True, {"/a/tray": P0}, FAR, None)[0] == ["/base", "/a/tray"]
+      and IM.filter_now(["/base", "/a/tray", "/b/cup"], ["/base"], [], False, {"/a/tray": P0}, None, 0.05) == (["/base"], {}), (f1, f2, f3, f4, f5, f6))
+
+v0, v3, vbad = IM.video_plan(10, 15, None), IM.video_plan(10, 15, {"every": 3, "subframes": 2}), IM.video_plan(10, 15, {"every": 0, "subframes": True})
+check("video: without a word of the job every recorded frame is shown at the rate of the record, with 4 subframes; `video` of the job shows every "
+      "third one at a third of the rate, so a second of the video stays a second of the run; a value that is no whole number from 1 on is not taken",
+      v0 == (list(range(10)), 15.0, 4, {"every": 1, "subframes": 4}) and v3 == ([0, 3, 6, 9], 5.0, 2, {"every": 3, "subframes": 2})
+      and vbad == v0 and IM.video_plan(0, 15, {"every": 3})[0] == [] and len(v3[0]) / v3[1] == 0.8 and IM.video_plan(7, 15, {"every": 2})[1] == 7.5, (v0, v3, vbad))
+
+class _Point:
+    def __init__(self, sep, imp):
+        self.separation, self.impulse = sep, imp
+
+
+class _Head:
+    def __init__(self, a0, a1, n, off):
+        self.actor0, self.actor1, self.num_contact_data, self.contact_data_offset = a0, a1, n, off
+
+
+def _report(rng, actors, n):
+    heads, data = [], []
+    for _ in range(n):
+        a0, a1 = rng.sample(actors, 2)
+        k = rng.choice((0, 1, 3, 4))
+        heads.append(_Head(a0, a1, k, len(data)))
+        data += [_Point(rng.uniform(-0.003, 0.001), (rng.uniform(-1e-3, 1e-3), rng.uniform(-1e-3, 1e-3), rng.uniform(0, 3e-3))) for _ in range(k)]
+    return heads, data
+
+
+def _read_as_before(cont, heads, data, t, hz, name_of, where_, filt, hand, passed, cuts):
+    cont["steps"] += 1
+    for h in heads:
+        if not h.num_contact_data:
+            continue
+        pts = [data[i] for i in range(h.contact_data_offset, h.contact_data_offset + h.num_contact_data)]
+        a, b = sorted((name_of(h.actor0), name_of(h.actor1)))
+        sep = min(float(d.separation) for d in pts)
+        for x_, y_ in ((a, b), (b, a)):
+            if x_.startswith("item:") and any((where_.get(y_) or "").startswith(c_)
+                                              for c_ in [*(filt.get(x_[5:]) or []), *(hand if x_[5:] in passed else [])]):
+                cont["carrier_leaks"] = cont.get("carrier_leaks", 0) + 1
+        force = sum(math.sqrt(sum(float(v) * float(v) for v in d.impulse)) for d in pts) * hz
+        IM.note_contact(cont["pairs"], a, b, t, sep, force, cont["steps"] <= IM.REAL["rest_steps"], cuts)
+
+
+def _contacts_both_ways(seed):
+    rng = random.Random(seed)
+    names = {i: f"item:I{i:02d}.1" if i % 3 == 0 else f"M{i % 4:02d}_base/part_{i}" for i in range(60)}
+    where_ = {}
+
+    def name_of(x):
+        where_.setdefault(names[x], "/World/" + names[x].replace(":", "_").replace(".", "_"))
+        return names[x]
+
+    filt = {"I03.1": ["/World/M03_base/part_"], "I06.1": ["/World/M02_base"]}
+    hand, passed, cuts = ["/World/M01_base/part_1", "/World/M01_base/part_5"], {"I09.1"}, [1.0, 2.5]
+    frames = [_report(rng, list(names), 140) for _ in range(30)]
+    old, new = {"steps": 0, "pairs": {}}, {"steps": 0, "pairs": {}}
+    pn = IM.PairNames(name_of, where_, filt, hand, passed)
+    for k, (heads, data) in enumerate(frames):
+        if k == 12:
+            filt["I12.1"] = ["/World/M00_base"]
+            passed.add("I15.1")
+            pn.forget()
+        t = 0.1 * k
+        _read_as_before(old, heads, data, t, 960, name_of, where_, filt, hand, passed, cuts)
+        new["steps"] += 1
+        leaks = IM.contact_step(new["pairs"], heads, data, t, 960, new["steps"] <= IM.REAL["rest_steps"], cuts, pn)
+        if leaks:
+            new["carrier_leaks"] = new.get("carrier_leaks", 0) + leaks
+    return old, new
+
+
+_same = [_contacts_both_ways(s) for s in (1, 2, 3)]
+check("contacts: the faster reading of the contact report gives the record of the pairs and the leaks it gave before, value for value, "
+      "also when a filter changes in the middle of the run",
+      all(o == n for o, n in _same) and all(o.get("carrier_leaks") for o, _ in _same) and all(len(o["pairs"]) > 50 for o, _ in _same),
+      [(len(o["pairs"]), o.get("carrier_leaks"), n.get("carrier_leaks")) for o, n in _same])
+check("contacts: the report is read every step unless the job asks for less (`contacts`: {every}); then the first steps, how the pieces "
+      "stood, and every k-th after; a value that is no whole number from 1 on is not taken",
+      IM.contacts_every(None) == 1 and IM.contacts_every({"every": 4}) == 4 and IM.contacts_every({"every": 0}) == 1
+      and IM.contacts_every({"every": True}) == 1 and IM.contacts_every({"every": 2.0}) == 1
+      and all(IM.read_now(s, 1, 3) for s in range(1, 50))
+      and [s for s in range(1, 20) if IM.read_now(s, 4, 3)] == [1, 2, 3, 5, 9, 13, 17])
+
+def _turned(rad):
+    c, s = math.cos(rad), math.sin(rad)
+    return [[1, 0, 0, 0], [0, c, -s, 0], [0, s, c, 0], [0, 0, 0, 1]]
+
+
+_tp = [round(0.1 * k, 2) for k in range(41)]
+_open = [0.0 if t < 1.0 else min(0.45, 0.45 * (t - 1.0)) if t < 2.5 else max(0.0, 0.45 - 0.9 * (t - 2.5)) for t in _tp]
+_entry = {"urdfs": [{"name": "M12_base", "drive_hold_targets": [{"name": "lever", "type": "revolute", "home": 0.0}]}],
+          "joint_expect": [{"urdf": "M12_base", "joint": "lever", "to": 0.48, "t0": 1.0, "t1": 3.0, "module": "M12", "row": 7, "operation": "O29"}]}
+_J = {"M12_base/lever": {"type": "revolute", "axis": [1, 0, 0]}}
+_rows = IM.pressed_rows(_entry, {"rel": {"M12_base/lever": [_turned(a) for a in _open]}}, np.asarray(_tp), _J)
+_stuck = IM.pressed_rows(_entry, {"rel": {"M12_base/lever": [_turned(a if t < 2.5 else 0.45) for a, t in zip(_open, _tp)]}}, np.asarray(_tp), _J)
+_shut = IM.pressed_rows(_entry, {"rel": {"M12_base/lever": [_turned(0.0) for _ in _tp]}}, np.asarray(_tp), _J)
+_none = IM.pressed_rows(_entry, {"rel": {}}, np.asarray(_tp), _J)
+_sd = IM.spring_drive({"stiffness": 0.3, "damping": 0.01}, "angular")
+check("pressed: a joint another module presses passes when the press takes it within a tenth of the way to where the plan has it in its row and "
+      "it stands at its home again at the end; not taken there, or not back, is an event; nothing recorded is not judged",
+      _rows[0]["ok"] is True and abs(_rows[0]["reached"] - 0.45) < 1e-6 and _rows[0]["row"] == 7
+      and _stuck[0]["ok"] is None and _stuck[0].get("event") and "not at its home" in _stuck[0]["why"]
+      and _shut[0]["ok"] is None and "took it to 0 rad at most" in _shut[0]["why"]
+      and _none[0]["ok"] is None and not _none[0].get("event") and _none[0]["why"].startswith("not judged"), (_rows, _stuck, _shut, _none))
+check("pressed: the spring of a passive joint is its drive in USD units (per degree for a turning joint), with the cap of the passive drive; "
+      "no spring, no drive of its own",
+      abs(_sd["angular_stiffness"] - 0.3 * math.pi / 180) < 1e-12 and abs(_sd["angular_damping"] - 0.01 * math.pi / 180) < 1e-12
+      and _sd["angular_max_force"] == IM.PASSIVE["angular_max_force"] and IM.spring_drive(None, "angular") is None
+      and IM.spring_drive({"stiffness": 200.0}, "linear")["linear_stiffness"] == 200.0)
+check("pressed: the rows of a press count among the verdicts of an entry",
+      IM.tally({"pressed": {"rows": _rows + _stuck}})["verdicts"].get("pressed") == {"passed": 1, "failed": 0, "events": 1})
 
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)

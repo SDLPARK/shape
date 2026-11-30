@@ -1,0 +1,1861 @@
+{
+ "schema": "rigid_interview.v1",
+ "part": "kinematics",
+ "round": 0,
+ "contract_path": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\contract.json",
+ "contract_sha256": "a5df3b682d9c3a7aae3335fbc2ad8bf62fd514f62f26145101c06d33c2596ed9",
+ "note": "For each question write the value in `answer`; `text` is your own words, optional but recommended (kept as evidence). choice: one of `options`; confirm: \"yes\" or \"no\"; number: one number in `unit`; numbers: a list in the order of `fields` (effort_velocity: null for a value you do not know); text: free text (`text` alone is enough); steps: a list of {joint, to, start_s or after, wait_s, speed}. \"unknown\" leaves the value unknown and it is not asked again. Leave `answer` and `text` empty to skip. answered_by: user, or measurement / document when the value comes from one (say which in `text`). Return kinematics.json and dynamics.json together.",
+ "questions": [
+  {
+   "id": "up_axis",
+   "rule": "up_axis",
+   "part": "kinematics",
+   "path": "/up_axis",
+   "kind": "choice",
+   "question": "Which axis of the CAD model points up (against gravity)?",
+   "options": [
+    "+Z",
+    "-Z",
+    "+Y",
+    "-Y",
+    "+X",
+    "-X"
+   ],
+   "current": {
+    "value": "+Z",
+    "status": "inferred"
+   },
+   "context": {
+    "model": {
+     "leaves": 86,
+     "leaf_names": [
+      "Balance DC jack",
+      "Balance base",
+      "Balance data port",
+      "Balance display",
+      "Balance rear housing",
+      "Base plate",
+      "Bench cable bundle W17",
+      "Bench cable trough",
+      "Boat tray",
+      "Cable balance DC",
+      "Cable balance data",
+      "Cable clamp servo cradle"
+     ],
+     "bbox_size_m": [
+      0.52,
+      0.69,
+      0.483
+     ]
+    }
+   },
+   "why": "The package is turned so that this axis becomes +Z, the simulator's up; without an answer +Z is assumed.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": "+Z",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "+Z",
+    "text": "",
+    "basis": "estimate",
+    "from": "document cad_revisions.json up_axis",
+    "evidence": [
+     {
+      "id": null,
+      "title": "The CAD stands on its base plate with the up axis +Z (round 0 record: up_axis +Z); balance, rails and posts rise along +Z.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[top_panel].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/0/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'top_panel'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 4,
+    "leaf_names": [
+     "Panel block 1 MGN9H",
+     "Panel block 2 MGN9H",
+     "Panel nut",
+     "Top panel"
+    ],
+    "bbox_size_m": [
+     0.17,
+     0.178,
+     0.044
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "top_panel",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document top panel slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "Top panel, its nut and its two MGN9H blocks slide together along x on the panel rail.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[cradle_carriage].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/1/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'cradle_carriage'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 11,
+    "leaf_names": [
+     "Cable clamp servo link",
+     "Cable tilt servo moving",
+     "Cable vibrator moving",
+     "Carriage plate",
+     "Carrier moving run",
+     "Cradle block MGN9H",
+     "Drive arm",
+     "Slide nut",
+     "Tilt servo XM430",
+     "Tilt servo connector",
+     "Tilt servo connector 2"
+    ],
+    "bbox_size_m": [
+     0.0665,
+     0.124,
+     0.082
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "cradle_carriage",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document cradle slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "Carriage plate, block, tilt servo, slide nut, drive arm and the moving cable run slide together along x.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[cradle_tilt].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/2/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'cradle_tilt'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 8,
+    "leaf_names": [
+     "Cable clamp servo cradle",
+     "Cable vibrator cradle",
+     "Clamp servo XM430",
+     "Clamp servo bracket",
+     "Clamp servo connector",
+     "Clamp spring 1",
+     "Clamp spring 2",
+     "Cradle frame"
+    ],
+    "bbox_size_m": [
+     0.051,
+     0.1185,
+     0.09125
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "cradle_tilt",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document cradle tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "Cradle frame with its clamp springs, the clamp servo with its bracket and the cable stretches on the cradle tip about the axis along y at the vial base.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[clamp_crank].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/3/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'clamp_crank'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Clamp crank"
+    ],
+    "bbox_size_m": [
+     0.019,
+     0.01,
+     0.012
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "clamp_crank",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp drive",
+    "evidence": [
+     {
+      "id": null,
+      "title": "The crank on the clamp servo turns 0 to 53.13 degrees about an axis along z and drives the jaw.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[vial_clamp_jaw].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/4/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'vial_clamp_jaw'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Vial clamp jaw"
+    ],
+    "bbox_size_m": [
+     0.04,
+     0.042,
+     0.037
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "vial_clamp_jaw",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "The jaw moves 0 to 8 mm toward the vial along -y with the crank (the motion moves with 'vial clamp drive').",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[vibrator].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/5/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'vibrator'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Vibration motor N20"
+    ],
+    "bbox_size_m": [
+     0.008,
+     0.021,
+     0.008
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "vibrator",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document vibrator",
+    "evidence": [
+     {
+      "id": null,
+      "title": "The 8 mm eccentric motor under the cradle floor shakes about 0.3 mm along x at about 150 Hz in pulses; the documents give it a prismatic range of +/-0.3 mm.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": false
+  },
+  {
+   "id": "bodies[tray_lid].status",
+   "rule": "body",
+   "part": "kinematics",
+   "path": "/bodies/6/status",
+   "kind": "confirm",
+   "question": "Do these parts move together as one rigid body 'tray_lid'?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Lid servo horn",
+     "Tray lid"
+    ],
+    "bbox_size_m": [
+     0.016,
+     0.302,
+     0.14
+    ]
+   },
+   "why": "Yes confirms the body; no marks it pending, and the agent must regroup its parts.",
+   "target": "tray_lid",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document tray lid",
+    "evidence": [
+     {
+      "id": null,
+      "title": "Tray lid and the servo horn on the hinge axis turn together.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": false
+  },
+  {
+   "id": "default_body",
+   "rule": "default_body",
+   "part": "kinematics",
+   "path": "/bodies/-",
+   "kind": "confirm",
+   "question": "Do all remaining parts stay fixed together as 'base' (none of them moves on its own)?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "leaves": 58,
+    "leaf_names": [
+     "Balance DC jack",
+     "Balance base",
+     "Balance data port",
+     "Balance display",
+     "Balance rear housing",
+     "Base plate",
+     "Bench cable bundle W17",
+     "Bench cable trough",
+     "Boat tray",
+     "Cable balance DC",
+     "Cable balance data",
+     "Cable duct"
+    ],
+    "bbox_size_m": [
+     0.52,
+     0.69,
+     0.428
+    ]
+   },
+   "why": "Yes confirms the fixed default body; no marks it pending, and the agent must split out what moves.",
+   "target": "base",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "the contract",
+    "evidence": []
+   },
+   "seen": false
+  },
+  {
+   "id": "joints[top_panel_slide].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/0/status",
+   "kind": "confirm",
+   "question": "Is joint 'top_panel_slide' right: 'top_panel' slides on 'base' (prismatic) along/about axis [1, 0, 0] through None m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "top_panel",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "top_panel_slide",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document State of the item (Arrives), document top panel slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [-0.135, 0.0] m: Drawn open; -135 is closed. Force from the holding torque 0.28 N m, lead 6.35 mm and an efficiency of 0.3; about 5 N is needed. 34 mm/s is the 4 s of the description.",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 80 N at 0.034 m/s (M03-E03)",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the top panel closed; the CAD draws it open (0), closed is -0.135 m.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "top_panel_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[top_panel_slide].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/0/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'top_panel_slide', measured from the CAD pose? Positive slides along axis [1, 0, 0].",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "m",
+   "current": {
+    "value": [
+     -0.135,
+     0.0
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "top_panel",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "top_panel_slide",
+   "asked_by": "mcp",
+   "answer": [
+    -0.135,
+    0
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     -0.135,
+     0.0
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document State of the item (Arrives), document top panel slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [-0.135, 0.0] m: Drawn open; -135 is closed. Force from the holding torque 0.28 N m, lead 6.35 mm and an efficiency of 0.3; about 5 N is needed. 34 mm/s is the 4 s of the description.",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 80 N at 0.034 m/s (M03-E03)",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the top panel closed; the CAD draws it open (0), closed is -0.135 m.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "top_panel_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[top_panel_slide].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/0/home",
+   "kind": "number",
+   "question": "Where does joint 'top_panel_slide' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [1, 0, 0].",
+   "unit": "m",
+   "current": {
+    "value": -0.135,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "top_panel",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "top_panel_slide",
+   "asked_by": "mcp",
+   "answer": -0.135,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": -0.135,
+    "text": "",
+    "basis": "estimate",
+    "from": "document State of the item (Arrives), document top panel slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [-0.135, 0.0] m: Drawn open; -135 is closed. Force from the holding torque 0.28 N m, lead 6.35 mm and an efficiency of 0.3; about 5 N is needed. 34 mm/s is the 4 s of the description.",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 80 N at 0.034 m/s (M03-E03)",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the top panel closed; the CAD draws it open (0), closed is -0.135 m.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "top_panel_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_slide].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/1/status",
+   "kind": "confirm",
+   "question": "Is joint 'cradle_slide' right: 'cradle_carriage' slides on 'base' (prismatic) along/about axis [1, 0, 0] through None m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "cradle_carriage",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "cradle_slide",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document State of the item (Arrives), document cradle slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [0.0, 0.123] m: Drawn retracted; 123 puts the vial mouth at x = 1240 over the boat (description estimate 120).",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 80 N at 0.02 m/s (M03-E03)",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the cradle retracted (the drawn pose).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "cradle_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_slide].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/1/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'cradle_slide', measured from the CAD pose? Positive slides along axis [1, 0, 0].",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "m",
+   "current": {
+    "value": [
+     0.0,
+     0.123
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "cradle_carriage",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "cradle_slide",
+   "asked_by": "mcp",
+   "answer": [
+    0,
+    0.123
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.0,
+     0.123
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document State of the item (Arrives), document cradle slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [0.0, 0.123] m: Drawn retracted; 123 puts the vial mouth at x = 1240 over the boat (description estimate 120).",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 80 N at 0.02 m/s (M03-E03)",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the cradle retracted (the drawn pose).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "cradle_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_slide].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/1/home",
+   "kind": "number",
+   "question": "Where does joint 'cradle_slide' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [1, 0, 0].",
+   "unit": "m",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "cradle_carriage",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "cradle_slide",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "estimate",
+    "from": "document State of the item (Arrives), document cradle slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [0.0, 0.123] m: Drawn retracted; 123 puts the vial mouth at x = 1240 over the boat (description estimate 120).",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 80 N at 0.02 m/s (M03-E03)",
+      "url": "https://cdn.automationdirect.com/static/specs/cutsheet/STP-LE17-2A09ANN_cutsheet.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the cradle retracted (the drawn pose).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "cradle_slide",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_tilt].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/2/status",
+   "kind": "confirm",
+   "question": "Is joint 'cradle_tilt' right: 'cradle_tilt' turns on 'cradle_carriage' (revolute) along/about axis [0, 1, 0] through [1.06, 0.27, 0.405] m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_carriage",
+    "child": "cradle_tilt",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.06,
+     0.27,
+     0.405
+    ]
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "cradle_tilt",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document cradle tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 1, 0], range [0.0, 1.919862] rad: About the axis through the vial base along y; positive tips the mouth toward +x and down. 110 degrees is the description's estimate (open U03: tune per powder).",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the vial upright (the drawn pose).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "cradle_tilt",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_tilt].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/2/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'cradle_tilt', measured from the CAD pose? Positive turns right-handed about axis [0, 1, 0] (thumb along the axis).",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "rad",
+   "current": {
+    "value": [
+     0.0,
+     1.919862
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_carriage",
+    "child": "cradle_tilt",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.06,
+     0.27,
+     0.405
+    ]
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "cradle_tilt",
+   "asked_by": "mcp",
+   "answer": [
+    0,
+    1.919862
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.0,
+     1.919862
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document cradle tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 1, 0], range [0.0, 1.919862] rad: About the axis through the vial base along y; positive tips the mouth toward +x and down. 110 degrees is the description's estimate (open U03: tune per powder).",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the vial upright (the drawn pose).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "cradle_tilt",
+   "seen": false
+  },
+  {
+   "id": "joints[cradle_tilt].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/2/home",
+   "kind": "number",
+   "question": "Where does joint 'cradle_tilt' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [0, 1, 0] (thumb along the axis).",
+   "unit": "rad",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_carriage",
+    "child": "cradle_tilt",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.06,
+     0.27,
+     0.405
+    ]
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "cradle_tilt",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document cradle tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 1, 0], range [0.0, 1.919862] rad: About the axis through the vial base along y; positive tips the mouth toward +x and down. 110 degrees is the description's estimate (open U03: tune per powder).",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the vial upright (the drawn pose).",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "cradle_tilt",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp_drive].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/3/status",
+   "kind": "confirm",
+   "question": "Is joint 'vial_clamp_drive' right: 'clamp_crank' turns on 'cradle_tilt' (revolute) along/about axis [0, 0, 1] through [1.06, 0.326, 0.448] m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_tilt",
+    "child": "clamp_crank",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     1.06,
+     0.326,
+     0.448
+    ]
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "vial_clamp_drive",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document vial clamp drive",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 0, 1], range [0.0, 0.927293] rad: Crank of the second XM430 on the cheek of the cradle; drawn open (0), closed position +53.13 degrees where the pin pushes the yoke 8 mm; positive turns the arm counter-clockwise seen from above. Run with a current limit so the clamp force stays about 30 N.",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the clamp open (the drawn pose), so the arm can set the vial in.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp_drive",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp_drive].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/3/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'vial_clamp_drive', measured from the CAD pose? Positive turns right-handed about axis [0, 0, 1] (thumb along the axis).",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "rad",
+   "current": {
+    "value": [
+     0.0,
+     0.927293
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_tilt",
+    "child": "clamp_crank",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     1.06,
+     0.326,
+     0.448
+    ]
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "vial_clamp_drive",
+   "asked_by": "mcp",
+   "answer": [
+    0,
+    0.927293
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.0,
+     0.927293
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document vial clamp drive",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 0, 1], range [0.0, 0.927293] rad: Crank of the second XM430 on the cheek of the cradle; drawn open (0), closed position +53.13 degrees where the pin pushes the yoke 8 mm; positive turns the arm counter-clockwise seen from above. Run with a current limit so the clamp force stays about 30 N.",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the clamp open (the drawn pose), so the arm can set the vial in.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp_drive",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp_drive].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/3/home",
+   "kind": "number",
+   "question": "Where does joint 'vial_clamp_drive' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [0, 0, 1] (thumb along the axis).",
+   "unit": "rad",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "cradle_tilt",
+    "child": "clamp_crank",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     1.06,
+     0.326,
+     0.448
+    ]
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "vial_clamp_drive",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document vial clamp drive",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 0, 1], range [0.0, 0.927293] rad: Crank of the second XM430 on the cheek of the cradle; drawn open (0), closed position +53.13 degrees where the pin pushes the yoke 8 mm; positive turns the arm counter-clockwise seen from above. Run with a current limit so the clamp force stays about 30 N.",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 4.1 N*m at 4.817109 rad/s (M03-E01)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the clamp open (the drawn pose), so the arm can set the vial in.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp_drive",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/4/status",
+   "kind": "confirm",
+   "question": "Is joint 'vial_clamp' right: 'vial_clamp_jaw' slides on 'cradle_tilt' (prismatic) along/about axis [0, -1, 0] through None m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vial_clamp_jaw",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [0, -1, 0], range [0.0, 0.008] m: Jaw of the clamp, moved by the crank of the clamp servo: drawn open (4 mm from the vial), 8 mm closes it on the vial; the two preload springs close it if the servo loses power.",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Moves with 'vial clamp drive' (8 mm of jaw for 0.927 rad of crank); the documents couple it to the crank (a follower gets no step of its own).",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Moves with vial clamp drive in the CAD record (0.008 m for 0.927293 rad). The model couples only joints of one kind (a slide to a slide, a rotation to a rotation), so this joint does not follow: it is driven on its own (driven on its own; velocity 0.0415585, effort 475.238 from the drive of the leader; 2 steps of its own in the motion sequence). Its drive stands in for the linkage.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/4/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'vial_clamp', measured from the CAD pose? Positive slides along axis [0, -1, 0].",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "m",
+   "current": {
+    "value": [
+     0.0,
+     0.008
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vial_clamp_jaw",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": [
+    0,
+    0.008
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     0.0,
+     0.008
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [0, -1, 0], range [0.0, 0.008] m: Jaw of the clamp, moved by the crank of the clamp servo: drawn open (4 mm from the vial), 8 mm closes it on the vial; the two preload springs close it if the servo loses power.",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Moves with 'vial clamp drive' (8 mm of jaw for 0.927 rad of crank); the documents couple it to the crank (a follower gets no step of its own).",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Moves with vial clamp drive in the CAD record (0.008 m for 0.927293 rad). The model couples only joints of one kind (a slide to a slide, a rotation to a rotation), so this joint does not follow: it is driven on its own (driven on its own; velocity 0.0415585, effort 475.238 from the drive of the leader; 2 steps of its own in the motion sequence). Its drive stands in for the linkage.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp",
+   "seen": false
+  },
+  {
+   "id": "joints[vial_clamp].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/4/home",
+   "kind": "number",
+   "question": "Where does joint 'vial_clamp' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [0, -1, 0].",
+   "unit": "m",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vial_clamp_jaw",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [0, -1, 0], range [0.0, 0.008] m: Jaw of the clamp, moved by the crank of the clamp servo: drawn open (4 mm from the vial), 8 mm closes it on the vial; the two preload springs close it if the servo loses power.",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Moves with 'vial clamp drive' (8 mm of jaw for 0.927 rad of crank); the documents couple it to the crank (a follower gets no step of its own).",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Moves with vial clamp drive in the CAD record (0.008 m for 0.927293 rad). The model couples only joints of one kind (a slide to a slide, a rotation to a rotation), so this joint does not follow: it is driven on its own (driven on its own; velocity 0.0415585, effort 475.238 from the drive of the leader; 2 steps of its own in the motion sequence). Its drive stands in for the linkage.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp",
+   "seen": false
+  },
+  {
+   "id": "joints[vibrator].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/5/status",
+   "kind": "confirm",
+   "question": "Is joint 'vibrator' right: 'vibrator' slides on 'cradle_tilt' (prismatic) along/about axis [1, 0, 0] through None m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vibrator",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "vibrator",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "estimate",
+    "from": "document vibrator",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [-0.0003, 0.0003] m: Eccentric motor under the cradle floor (PMD 308-102 size); it shakes the cradle about 0.3 mm at about 150 Hz (description estimate) in pulses of 0.1 to 1 s along x; it stands at 0 after a pulse.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vibrator",
+   "seen": false
+  },
+  {
+   "id": "joints[vibrator].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/5/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'vibrator', measured from the CAD pose? Positive slides along axis [1, 0, 0].",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "m",
+   "current": {
+    "value": [
+     -0.0003,
+     0.0003
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vibrator",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "vibrator",
+   "asked_by": "mcp",
+   "answer": [
+    -0.0003,
+    0.0003
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     -0.0003,
+     0.0003
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document vibrator",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [-0.0003, 0.0003] m: Eccentric motor under the cradle floor (PMD 308-102 size); it shakes the cradle about 0.3 mm at about 150 Hz (description estimate) in pulses of 0.1 to 1 s along x; it stands at 0 after a pulse.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vibrator",
+   "seen": false
+  },
+  {
+   "id": "joints[vibrator].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/5/home",
+   "kind": "number",
+   "question": "Where does joint 'vibrator' rest at the start (0 = as drawn in the CAD)? Positive slides along axis [1, 0, 0].",
+   "unit": "m",
+   "current": {
+    "value": 0.0,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "cradle_tilt",
+    "child": "vibrator",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "vibrator",
+   "asked_by": "mcp",
+   "answer": 0,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0,
+    "text": "",
+    "basis": "estimate",
+    "from": "document vibrator",
+    "evidence": [
+     {
+      "id": null,
+      "title": "prismatic motion, axis [1, 0, 0], range [-0.0003, 0.0003] m: Eccentric motor under the cradle floor (PMD 308-102 size); it shakes the cradle about 0.3 mm at about 150 Hz (description estimate) in pulses of 0.1 to 1 s along x; it stands at 0 after a pulse.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vibrator",
+   "seen": false
+  },
+  {
+   "id": "joints[tray_lid_hinge].status",
+   "rule": "joint",
+   "part": "kinematics",
+   "path": "/joints/6/status",
+   "kind": "confirm",
+   "question": "Is joint 'tray_lid_hinge' right: 'tray_lid' turns on 'base' (revolute) along/about axis [0, 1, 0] through [1.116, 0.562, 0.056] m?",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "current": {
+    "value": "inferred",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "tray_lid",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.116,
+     0.562,
+     0.056
+    ]
+   },
+   "why": "Yes confirms the joint; no marks it pending, and the agent must correct it.",
+   "target": "tray_lid_hinge",
+   "asked_by": "mcp",
+   "answer": "yes",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "yes",
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document tray lid",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 1, 0], range [-1.570796, 0.0] rad: Drawn open (standing at the right of the tray); -90 is closed. Hinge on the +x side and 90 degrees so that the open lid stays out of the gripper room.",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 0.52 N*m at 10.786135 rad/s (M03-E02)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the lid shut; the CAD draws it open (0), shut is -pi/2.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tray_lid_hinge",
+   "seen": false
+  },
+  {
+   "id": "joints[tray_lid_hinge].limits",
+   "rule": "limits",
+   "part": "kinematics",
+   "path": "/joints/6/limits",
+   "kind": "numbers",
+   "question": "What are the lower and upper limits of joint 'tray_lid_hinge', measured from the CAD pose? Positive turns right-handed about axis [0, 1, 0] (thumb along the axis).",
+   "fields": [
+    "lower",
+    "upper"
+   ],
+   "unit": "rad",
+   "current": {
+    "value": [
+     -1.570796,
+     0.0
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "tray_lid",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.116,
+     0.562,
+     0.056
+    ]
+   },
+   "why": "With them the joint moves in that range; without them the package assumes the range the CAD geometry leaves free, marked as an assumption on each limit.",
+   "target": "tray_lid_hinge",
+   "asked_by": "mcp",
+   "answer": [
+    -1.570796,
+    0
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     -1.570796,
+     0.0
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document tray lid",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 1, 0], range [-1.570796, 0.0] rad: Drawn open (standing at the right of the tray); -90 is closed. Hinge on the +x side and 90 degrees so that the open lid stays out of the gripper room.",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 0.52 N*m at 10.786135 rad/s (M03-E02)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the lid shut; the CAD draws it open (0), shut is -pi/2.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tray_lid_hinge",
+   "seen": false
+  },
+  {
+   "id": "joints[tray_lid_hinge].home",
+   "rule": "home",
+   "part": "kinematics",
+   "path": "/joints/6/home",
+   "kind": "number",
+   "question": "Where does joint 'tray_lid_hinge' rest at the start (0 = as drawn in the CAD)? Positive turns right-handed about axis [0, 1, 0] (thumb along the axis).",
+   "unit": "rad",
+   "current": {
+    "value": -1.570796,
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "tray_lid",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": [
+     1.116,
+     0.562,
+     0.056
+    ]
+   },
+   "why": "The simulation starts the joint there; unknown means the CAD pose.",
+   "target": "tray_lid_hinge",
+   "asked_by": "mcp",
+   "answer": -1.570796,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": -1.570796,
+    "text": "",
+    "basis": "source",
+    "from": "document State of the item (Arrives), document tray lid",
+    "evidence": [
+     {
+      "id": null,
+      "title": "revolute motion, axis [0, 1, 0], range [-1.570796, 0.0] rad: Drawn open (standing at the right of the tray); -90 is closed. Hinge on the +x side and 90 degrees so that the open lid stays out of the gripper room.",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive 0.52 N*m at 10.786135 rad/s (M03-E02)",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "Arrives with the lid shut; the CAD draws it open (0), shut is -pi/2.",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tray_lid_hinge",
+   "seen": false
+  },
+  {
+   "id": "agent.vibrator_joint",
+   "asked_by": "agent",
+   "part": "kinematics",
+   "kind": "choice",
+   "question": "Should the vibration motor shake the cradle as a small slide of 0.3 mm, or stay fixed to the cradle?",
+   "options": [
+    "small slide of 0.3 mm",
+    "fixed to the cradle"
+   ],
+   "targets": [
+    "vibrator"
+   ],
+   "proposed": {
+    "answer": "small slide of 0.3 mm",
+    "text": "The record gives the vibration as a slide of 0.3 mm at about 150 Hz in pulses (an estimate).",
+    "basis": "estimate",
+    "from": "the contract",
+    "evidence": []
+   },
+   "patches": {
+    "small slide of 0.3 mm": [],
+    "fixed to the cradle": [
+     {
+      "op": "set",
+      "path": "/joints/5/type",
+      "value": "fixed"
+     },
+     {
+      "op": "remove",
+      "path": "/joints/5/limits"
+     },
+     {
+      "op": "remove",
+      "path": "/joints/5/axis"
+     },
+     {
+      "op": "remove",
+      "path": "/joints/5/home"
+     }
+    ]
+   },
+   "answer": "small slide of 0.3 mm",
+   "text": "The record gives the vibration as a slide of 0.3 mm at about 150 Hz in pulses (an estimate).",
+   "answered_by": "proposal",
+   "seen": false
+  }
+ ]
+}

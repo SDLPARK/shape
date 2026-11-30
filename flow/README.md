@@ -32,6 +32,9 @@ python flow/run.py <project> concept --select K02 | F02=F02-B ..   stage 1: the 
 python flow/run.py <project> cad [M01]          stage 2 for every module that needs CAD, or for one; a CAD that came as a file is revised from its photos and the video
 python flow/run.py <project> cad M01 --fix FILE stage 2: fix chosen cautions, checks and parts of a CAD (one that was accepted is opened again)
 python flow/run.py <project> sim [M01]          stage 3: up to the questionnaire with its proposed answers
+python flow/run.py <project> cad M01 --restart  the module starts over from its beginning (what was made moves to _old): a CAD that stage 2
+                                                draws or revises is made again; a module whose CAD is given starts over at its model
+                                                (`sim M01 --restart` is the same command for such a module)
 python flow/run.py <project> sim M01 --submit   stage 3: the person has looked at the answers and submits them
 python flow/run.py <project> sim M01 --submit --by NAME   the same with no person there: NAME sends them in the person's place
 python flow/run.py <project> sim M01 --set FILE stage 3, a finished model: the values the person changed; the tool applies them, no agent session
@@ -40,6 +43,8 @@ python flow/run.py <project> sim M01 --reply "..."   stage 3, a finished model: 
 python flow/run.py <project> concept --confirm | cad M01 --confirm | sim M01 --confirm   a finished stage as it is now: the person looked at it again and accepts it; no step runs
 python flow/run.py <project> system             the scene, the workflow replay, the assets bundle and the Isaac job
 python flow/run.py <project> system --scenario X01=3 | X01=never   the same batch with another outcome of its repeats, beside the result
+python flow/run.py <project> motion --reply "..."   the design's own motion script is written again with the person's change, then the system
+                                                    (an experimental add-on: only with SHAPE_MOTION=on)
 python flow/run.py <project> isaac --yes|--no   the person's choice: test the finished assets in Isaac Sim, or not
 python flow/run.py <project> diagnose           the diagnosis of the Isaac Sim run, made again (it follows a run that left failures by itself)
 python flow/run.py <project> diagnose --reply '{"D01.Q1": "..."}' | --dismiss D03 [--note "..."]   the person answers its questions, or sets an entry aside
@@ -98,7 +103,8 @@ a failed step again. On a finished model `sim M01 --set FILE` takes the values t
 `acceleration`, `mass`, `motions`; a value that is already there is asked again so that it can be changed, one question per
 joint or body; a row that finds no value of the model stops the command before anything changes; a joint that follows another
 has no values of its own): the tool writes a short questionnaire on the final contract (`roundm<k>`), fills
-these answers in, applies them and builds the package again; the result before it is kept as `result_before_m<k>`. The
+these answers in, applies them and builds the package again; the result before it is kept as `result_before_m<k>` (k is
+the next number no log, round folder or kept result of the model has: a stage 3 that started over keeps the results). The
 values go in whole or not at all: the tool first applies them to a copy, and when one is refused nothing changes and
 the command says which and why. A value a person gave, confirmed or measured is never replaced by one that comes
 without the person (`--by NAME`, or a value taken over from a record): that answer is a `conflict`, and the person
@@ -134,7 +140,10 @@ against the concept as it is now (`work/cad_check.json`: the times of its operat
 A change request on an accepted concept (`concept --reply "..."`) opens stage 1 again; when it is accepted anew, the
 modules whose description changed start their CAD over (the old folder moves to `_old`) and the others go on;
 `concept --proceed --keep M01` keeps the CAD of a module whose description changed in a way that does not touch
-what is drawn.
+what is drawn. Accepted without it, the CAD can still be kept afterwards: `concept --keep M01` on the accepted concept
+brings back the CAD that acceptance moved aside (`concept/logs/set_aside.json`), as long as the module has started no
+new CAD, and checks it against the concept as `--keep` does (`keep` in `decisions.jsonl`); `status` has a to-do `keep`
+at the module, the viewer's "Keep the CAD".
 
 ### The plan of an existing device (goal `twin`, entry `cad` or `photos`)
 
@@ -164,9 +173,35 @@ arm's ways, the evidence (an operation without evidence fails, one on an assumpt
 module files (`steps` included; a given CAD is never restarted or redrawn), and puts the planned steps into every finished
 model as `sim M01 --set` with rule `motions` would (no session; `result_before_m<k>` kept; a decision `set` with `plan`;
 `steps_applied` in the module file says what became of them: `applied`, `failed`, `refused` when the names or targets did
-not fit the model, which its log names). A model finished later takes its planned steps when `sim` finishes it. The
-system stage then replays exactly these steps. For such a project `status` does not skip stage 1, `system` and `isaac`
+not fit the model, with the words of the refusal in `why`, and `stopped` when the command stopped before the model could
+take them; stopped steps, and refused ones once the model was built after the refusal, are tried at the next `sim` of
+that module: `status` has a to-do `again` at it, the viewer's Try again). A model finished later takes its planned steps when `sim`
+finishes it. The system stage then replays exactly these steps. A project that starts from CAD alone has no model when
+the plan is written: the plan names the moving parts as the CAD does, and those steps are refused once the model is
+there. `status` then has a to-do at stage 1 (`plan`: the modules, with the reason), `system` does not start while such
+steps are left, and a reply to the plan (`concept --reply "..."`) writes `reference/modules.json` anew, so the session
+and its checker see the joints of the finished models, and carries the refusals after the person's words; the plan
+writes the steps with those joints and waits to be accepted again. `sim M01 --set` sets the steps of one module by hand. For such a project `status` does not skip stage 1, `system` and `isaac`
 need the plan accepted, and `sim` may run before it.
+When the `sim` command that finishes the last model ends, every model is finished and steps are refused, the flow asks
+the plan session for this by itself: once per project, with fixed words and nobody's reply (the prompt
+`1_concept/prompts/plan_twin_again.md` and the refusals; only the steps of the modules listed are written again). The
+record of replies keeps the fixed words with `by` `flow` and `auto`, the decision is a `reply` by `flow`, and
+`concept/logs/plan_again.json` says when it ran, for which modules and what came of it (`written`, `failed` or
+`undone`; a session that fails leaves the plan as it was, and nothing is asked a second time, except after `undone`,
+below). The plan then waits for the person, who reads it and accepts it or replies; the to-do says that the flow wrote
+it (`plan_again`). Nothing is accepted by the flow.
+A reply to stage 1 whose session the isolation check flags (it reached something outside its folder) is taken back,
+not the stage: `design.json`, its documents and the marks `DONE` and `READY` stand as before the reply, the request
+counts as failed, and what the session wrote, its records, its cost and the flag stay in `concept/logs`
+(`design_not_accepted_reply_<n>.json`, `READY_of_reply_<n>`, `CONTAMINATED_reply_<n>.json` with `taken_back`: when,
+and by whom). The person can send the
+reply again; the session is then told that its last turn was not kept. When the reply was the flow's own, it is asked
+once more (`undone`, `tries` in `plan_again.json`) and not a third time. `concept --retry` does the same for a stage 1
+that such a reply left failed, and starts the stage over only when its first session was the one flagged.
+A session that goes on is told the Python interpreter of the run again, in the first line of its prompt, whenever the
+record of its last turn does not show it (`python` in `logs/<tag>_run.json`): the first prompt of a session names it,
+and a session must not go on with a path from another environment.
 
 Before stage 3 of a module whose CAD is given and not revised in stage 2, the gate: `sim M01` (or `cad M01`, when there
 is nothing to revise the CAD from) runs the geometry check of the CAD
@@ -303,6 +338,9 @@ The decision is recorded as `select` with the candidates asked for.
     isaac/job/                 the job for Isaac Sim; isaac/results/ is where its output comes back
     isaac/state.json, report.json, workflow.mp4   the person's choice, and what the run showed
     isaac/compare.json, compare/<operation>.jpg   the simulation against the real video or description, operation by operation
+    _isaac_old/<version>/      an earlier run, set aside when the next one started (with ran_on/: its scene, workflow, verification)
+    motion/                    the design's own motion script (motion.py) with its input, output and sessions; deleted when the
+                               concept is accepted again
 ```
 
 Ids connect the stages and are never renumbered: a requirement `R01`, a module `M01`, a requirement of one module
@@ -340,6 +378,7 @@ Ids connect the stages and are never renumbered: a requirement `R01`, a module `
                       "parts": ".../work/parts_data.js" | null, "fetched": ".../work/vendor/fetched.json" | null,
                       "review": ".../round0/review/review.html", "log": "...", "seconds": 0, "cost_usd": null,
                       "stopped": null | "turns" | "cost" | "usage" | "stop" (the session that draws it stopped at this limit, or was cut off: todo `resume`),
+                      "said": ["..."] (only while the status is "failed", also under "sim": the last lines of the module's log),
                       "cautions": {"unreviewed": 0, "resolved": 0, "needs_check": 0} | null,
                       "fix_log": ".../logs/fixes.json" | null, "verdict": VERDICT,
                       "gate": {"verdict": "pass" | "fail", "reviewed": true, "accepted": false, "file": ".../work/cad_gate.json", "review": "review/..."} | null
@@ -443,14 +482,42 @@ Sim is, its output put into `system/isaac/results`, and `isaac` without an optio
 Isaac Sim before the person says yes. The job carries the versions it was made from (`job.json` `of`), the runner
 writes them into its report, and a result is read in as a result for the assets only when it names the version of the
 system that is there: one of another version, or one that names none, is kept with a note, `isaac.stale` is true and
-the todo asks again. The version of the system is made from the concept, the CADs, the models and the tools
+the todo asks again. A new run never overwrites an earlier one: when it starts (or when results of another system are read in), what the run before left in `system/isaac` (state, runner log, report, comparison and its sheets, results, video, and `ran_on/`, the scene, workflow and verification of the system it was judged against) moves to `system/_isaac_old/<version of that system>/` (`isaac.earlier` lists them); until then the report stays in place, so that its diagnosis can still be answered after the system is made again. The version of the system is made from the concept, the CADs, the models and the tools
 (`from.tools`: the planner and the checks of the system stage, the checks of the concept and of the CADs together, the
 Isaac job and its runner, and the robot files the arm is planned from), so a scene, a verification and a run made by
 other tools are stale like those of another CAD. A result also names the runner that moved and judged it (`runner`,
 the hash of `isaac_motion.py` as it ran): one made by another runner than the one here, or by one that does not say,
 is not read in as a result of these assets until its recordings are judged again or the job is run again.
 `stages.system.stale_why` of project.json names what changed since the scene was made (`concept`, `cad`, `sim`,
-`tools`); `status` prints it, and `isaac` refuses a stale system with the same words instead of reading a result in.
+`tools`, `motion`); `status` prints it, and `isaac` refuses a stale system with the same words instead of reading a result in.
+
+### The design's own motion script
+
+An experimental add-on, off unless `SHAPE_MOTION=on` (in the environment of the viewer or of `run.py`). Off, the
+default and how the runs of the paper were made, the system is built as before the add-on: no script is read or
+written, a row without a step stays `missing` and goes to the design, and the diagnosis has no stage `motion`.
+Not yet tested: floor moves in Isaac Sim; a robot arm on a moving base is not supported.
+
+A row of the batch that a module with a model carries out, while the module's motion sequence has no step for it, is
+`missing` in the replay. With the add-on on, the system stage then lets a new session of the project's model (read only, at most 3 USD, two
+sessions for one input) write `system/motion/motion.py`: a Python script (standard library and numpy only) that reads
+`input.json` (the space, the modules with their joints, the seats, the items, the rows and the operations to give moves,
+`need`, each with its rows) and writes `steps.json` (`shape.motion.v1`: `floor`, `steps` in the form of a package's motion sequence
+`{module, operation, joint, to, speed, wait_s}`, and `left`: the rows no joint can carry out, with the reason). The stage
+runs the script at every build and plays the steps it may use (`checked.json`: an operation of `need`; for one the concept
+names motions for, only a joint that answers to one of them, so that no other joint stands in for a motion whose joint is
+fixed or missing — that operation stays `missing` and goes to the design; a joint of the module,
+within its limits) like a package's, with the same checks and the same Isaac job; such a row says `generated` (the
+version of the script). A module named in `floor` (one fixed articulation, no robot arm on it) moves across the space:
+it gets floor_x and floor_y (metres along the space) and floor_yaw (about the vertical through its place), in the
+replay, the viewer and the Isaac job (a URDF around its package's, `<urdf>_floor.urdf`); while it moves its bodies are
+also held against the other modules and every item, and the arm is not looked at. The script judges nothing and never
+replaces a package's steps. It belongs to its design: it is never part of the repository, the version of the system
+includes it (`from.motion`), and an acceptance of the concept deletes `system/motion`. With the review
+agents off (`SHAPE_REVIEW=off`) no session writes a script; one that lies there still runs. A problem the script causes goes back to it: a row
+with `generated` moves that runs into something is traced to `motion` (the CAD of the module is the other way), the
+diagnosis of a run may name `motion` as the stage of a cause, and the change goes as `motion --reply "..."` (the viewer
+sends it after the changes of the models and the CADs of the same round, which it reads).
 
 Attachments in `input/files/` are copied into the session folders. `--files A B ..` (with `new` or `input`) puts files there, and a
 folder as it is: what the person has about the set-up or the request, such as the control code of an existing device, its
@@ -837,19 +904,30 @@ confirm, and `round0/review_before/` keeps the page as it was.
 A session cannot change another module or a connection of the concept, and a caution in words reaches nobody, so the
 tool carries the request (`flow/change_requests.py`). `requests.json` in the project folder (`cadtwin.requests.v1`)
 keeps each one as `{"key": "M03:Q01", "from", "of", "connection", "what", "why", "part", "caution", "seen": {"time",
-"concept", "connection", "between", "cad"}, "now": {"concept", "of", "from", "of_changed"}, "answer", "at", "status",
-"reason"}`. `seen` is what stood when the request was first read (`status` reads the records after every command). It
+"concept", "connection", "between", "cad"}, "now": {"concept", "of", "from", "of_changed"}, "answer", "answered":
+{"answer", "time", "cad"}, "at", "status", "reason"}`. `seen` is what stood when the request was first read (`status` reads the records after every command). It
 is answered at three places: the connection it names has changed in the concept (or a new connection joins the two
-modules: `answer`), the module that is asked has changed its CAD and draws a route of that connection, and the module
-that asks draws one too. One of them alone leaves it `open` (`reason` says what is still as it was), all three make it
+modules: `answer`), the module that is asked has changed its CAD after that (`answered` keeps its CAD as it was when
+the answer was first seen; a change it made before does not count) and draws a route of that connection, and the
+module that asks draws one too. One of them alone leaves it `open` (`reason` says what is still as it was), all three make it
 `ready`, and `system` sets it `closed` when `connection_ends` and `connection_kind` pass for that connection with the
 CADs standing together; it stays closed while the connection and the two CADs are those it was closed on (`at`). A
 request that left its record is `withdrawn`. Every request that stands is a check of the system level
 (`change_request`, with `request`, `modules`, `connection` and `redo`: failed until closed) and so a problem of
 `verification.json`: it goes back to the concept while the connection is as it was, then to the module that has not
 followed, with the other places under `also`. While it is open or ready, `status` lists a todo `review` for the
-concept or for the asked module (`request`: its key): what was accepted there stands on a design that is asked to
-change. Only the two modules and the connection are named; the other modules keep what they have.
+concept or for the module that has not followed (`request`: its key): what was accepted there stands on a design that
+is asked to change. The sessions cannot read the ledger or the record of another module, so the words of the person
+carry the requests with them: `concept --reply "..."` gives the concept every open request whose connection is as it
+was, and `cad M05 --reply "..."` gives that module the requests the concept has answered and it has not followed,
+each in full (key, the two modules, the connection, what and why) with what makes it count as answered. The words
+of the person decide which of them are taken up; the agent says for each what it did. Only the two modules and the
+connection are named; the other modules keep what they have. A request ends in one of two ways: closed as above, or
+`withdrawn` because the module that asks took it out of its record. One that the design already meets (a module
+drawn anew may repeat a request its description already answers), or one that is about no connection (a strip to
+keep free), ends the second way: `cad M04 --reply "..."` to the module that asks. The ledger reads results (a
+connection changed, a CAD changed after the answer, a route is there); whether the content of a request was taken up
+it cannot see: that is for the check of the connection and for the person who reviews.
 
 ### The stage 3 questionnaire as a review
 
@@ -892,6 +970,15 @@ body keeps its direction and goes round when the two swing a quarter period apar
 (`{name, body, joints, radius_m, frequency_hz, normal}`), the joints carry `mimic` and `orbit`, and the build fails
 (`checks_failed`: `coupling: ...`, `orbit: ...`) while the contract lacks what the record says.
 
+A follower is of the kind of its leader: a slide follows a slide and a rotation a rotation. A motion the record couples
+to one of the other kind (a jaw that a crank pushes) therefore does not become a follower. The tool leaves its joint on
+its own: no `mimic`, `actuated`, the speed and the force of its drive from the leader's through the ratio of the two
+ranges (an ideal transmission: speed times the ratio, force the torque over it), and in the motion sequence a step of
+its own behind every step of the leader, to the place the record gives it there. The joint's evidence says so, and the
+build fails (`sequence: ...`) while the sequence gives the leader a step in an operation and the joint none. Three
+things this leaves out: the two joints move one after the other and not together; the drive of the joint stands in for
+the linkage, which is not simulated; and a joint the person says is not coupled (`"mimic": false`) gets none of this.
+
 `report.json` `dynamics` says for every mass and every drive value where it comes from: `{"bodies": {name: {"mass_kg",
 "basis", "from"}}, "joints": {name: {"effort" | "velocity" | "acceleration": {"value", "used", "basis", "from"}}}, "counts"}`,
 `basis` one of `source` (a document, or the person), `estimate`, `calculated` (mass from the parts' materials; acceleration =
@@ -902,7 +989,10 @@ dynamics questions come with these values as proposals (`proposed.label` carries
 
 A submit whose answers are all plain (numbers, choices, steps, the proposals as they stand) is applied by the tool
 itself, without an agent session (`logs/apply_round<t>_run.json` has `tool: true` and cost 0); anything in the person's
-own words, a "no", a deferred question or a failed check goes to the session as before.
+own words, a "no", a deferred question or a failed check goes to the session as before. So does a submit with a note
+(`--note "..."`, the box beside Approve): the note is the person's words about the model, the session is given it and
+says what it did about it. And so does a choice the agent asked with no patch for any of its answers: applied by the
+tool it would change nothing, so the session acts on the answer, also when it is the one the agent proposed.
 
 `result/review_record.json` (`cadtwin.review_record.v2`) keeps for every question `proposed`, `basis`, `final`,
 `seen`, `changed`, `answered_by`, `by_person`, `status` and `why`, with `submitted` (`[{round, by, time}]`),
@@ -930,7 +1020,7 @@ text, question, why}`, `state` being `rejected` (the answer could not be applied
  "items": [{"id": "I01.1", "type": "I01", "seat": "S03.1", "pose": [[...4x4, the centre of its bottom face...]], "on": "I01.1" (an item it stands on)}],
  "seats": {"S01": {"module": "M02", "body": "carriage"}, "S08": {"module": "M02", "body": "jaw", "holds": true}, "S20.1": {"item": "I01.1"}},
  "checks": [{"id": "S01", "check": "inside_space" | "under_height_limit" | "clear_of_each_other" | "moving_clear" | "seat_room" | "arm_ways" | "transfer"
-                                   | "operation" | "clearance" | "end_state" | "workflow_shown" | "workflow_complete",
+                                   | "operation" | "clearance" | "grip_on_rider" | "end_state" | "workflow_shown" | "workflow_complete",
              "modules": ["M01"], "status": "pass" | "fail" | "unknown", "reason": "...", "level": "kinematic",
              "scope": "record" | "static" | "poses" | "path", "checked": 12,
              "select": {"row": 5, "t": 31.2, "module": "M02", "body": "lid", "item": "I01.1"} | {"module": "M01"} | null,
@@ -945,7 +1035,9 @@ text, question, why}`, `state` being `rejected` (the answer could not be applied
             "state": "shown" | "collides" | "missing", "why": "..." | null, "check": "S24" | null,
             "cause": "concept" | "arm" | "no_model" | "no_step" | "target" | "apart" (a missing row: what is missing, see verification.json `problems`),
             "meets": "M02 lid" (only when it collides),
-            "arm": {"grip": "top" | "side", "turn_deg": 90, "path": "straight", "approach": "folded, the other way round", "t_at": [t0, t1]}
+            "arm": {"grip": "top" | "side", "turn_deg": 90, "path": "straight", "approach": "folded, the other way round", "t_at": [t0, t1],
+                    "pads": {"closes_on": [{"item": "I04.1", "wide_mm": 29, "over_mm": 14}] (`passes` when it is locked on the item),
+                             "item_wide_mm": 28, "above_top_mm": 9, "on_item_mm": 6, "of_mm": 30} (only when the pad faces do not lie on the item alone)}
                    (a row the arm carries out),
             "nearest": {"mm": 0.4, "item": "I02.1", "module": "M02", "body": "lift", "t": 23.7} (a body that passes an item closely),
             "moves": [{"module": "M02", "joint": "carriage_slide", "from": 0.0, "to": 0.22, "start_s": 0.0, "seconds": 2.0},
@@ -1021,6 +1113,24 @@ Who carries a row out:
   other way; when every one of them does, and on the way back to rest too, over what is in the way: at the height of
   the higher end to the other end, then straight down (`arm.approach` names the way when it is not the straight one).
   Only the first robot arm of a design is planned; the arm against itself is not checked.
+  Where the pad faces of the gripper lie on the item is planned, not tested: a row says so when they do not lie on
+  the item alone (`arm.pads`, and in the words of its check). `closes_on`: something that stands on the item, is
+  wider than it along the line the fingers close along and reaches into the height of the faces, so the pads meet
+  it before the item (how wide, and how much of the faces it takes). `above_top_mm`: the middle of the faces, the
+  point the plan holds an item with, lies above the item's top (a low item whose bottom the finger tips do not pass),
+  with `on_item_mm` of the `of_mm` of the faces on it. Lengths are compared as they are and nothing is decided: the
+  check of the row stays what its path makes it, and whether the grip holds is seen in Isaac Sim. A grip that fails
+  there carries this sentence of its row in the trace (`problems`).
+  One thing is decided, in a check of its own (`grip_on_rider`, one for an item, what stands on it and the seat it
+  stands on, with the rows): pad faces that close on something wider that stands on the item do not hold the item, so
+  the check fails and goes back to the concept, unless the design says that the thing is locked on the item there
+  (`locked` of the seat on the item: a screwed cap). Then the two are taken as one (`passes` instead of `closes_on`,
+  the check passes), the tracks and the job say so (`on.locked`, `attach[].to.locked`), and the runner keeps the
+  gripper from colliding with what is locked on for as long as it is, so that the pads close on the item under it.
+  Three things this does not show: the weight of what is locked on is not in the grip (it is set where the item
+  under it stands, as everything that stands on an item is); pad faces that lie on the locked thing alone hold
+  nothing (`on_item_mm` 0 in the row); and while it is locked on, a collision of the arm with the locked thing is
+  not seen.
 - A module: the steps of the package's motion sequence that name the operation, in their order, each joint from where
   it stands to the step's `to` (the step's `speed`, else the joint's velocity limit, else 2 s), then its `wave`. A
   joint whose motion the CAD's explanation says moves `with` the step's motion, and that the sequence never names,
@@ -1103,7 +1213,7 @@ out of the plan), "seconds": ..., "noise_mm": 1.0, "counts": {"ran", "skipped", 
 "skipped": [{"what": "...", "why": "...", "kind": "partial", "module": "M01", "row": 12, "joint": "...", "asked": ..., "ran": ...}],
 "events": [{"id": "E01", "what": "...", "why": "...", "kind": ..., <the measured facts>, "review": {"verdict": "violation" | "not_a_violation" | null, "reason", "record"}}],
 "released": [<events the review agent found no violation, with `released`>],
-"failed": [{"what": "...", "why": "...", "level": ..., "kind": "entry" | "blowup" | "contact_report" | "carrier_filter" | "joint_not_found" | "hold" |
+"failed": [{"what": "...", "why": "...", "level": ..., "kind": "entry" | "run" | "blowup" | "contact_report" | "carrier_filter" | "joint_not_found" | "hold" |
 "attach" | "expect" | "move" | "wave" | "mimic" | "command" | "contact" | "arm_track" | "loose_part", "module": "M01" | null, "unmapped": true,
 "entry": "<entry of the job>", "articulation": "<its URDF in that entry>", "joint": "...", "row": 12, "operation": "O05", "item": "I01.1", "with": "I02.1"}]}`
 (`kind` and what it names tie a row to the design element it speaks about). Every row of the runner goes by its `ok`
@@ -1140,7 +1250,7 @@ For Isaac Sim the entry `system` of `system/isaac/job/job.json` carries the whol
 module}`, in every entry), `moves` and `waves` of the
 modules' joints (every drive target with the `effort` and `velocity` of its model, their `basis`, and `mimic` for a
 follower; each move and wave with its `module`, the `row` and the `operation` of the batch it belongs to, and a move
-that plays a part of a longer turn with `turn_of`, the end of the whole turn), `items` (loose bodies), `attach` (`{item, to: {urdf, link} | {item}, t0, t1}`: an item goes with the body of a
+that plays a part of a longer turn with `turn_of`, the end of the whole turn), `items` (loose bodies), `attach` (`{item, to: {urdf, link} | {item, locked}, t0, t1}`: an item goes with the body of a
 module that carries it, or with the item it stands on), `sets` (an item set over without a motion), `expect` (where an
 item must be after the row that sets it down: an item taken in one row and held through the next ones is looked at
 after the row that lets go of it), `apart` (`{urdf, link, item}`: contacts the simulator leaves out, because the body
@@ -1152,11 +1262,36 @@ their PhysX coupling, draws the arm along its rows without simulating it and gri
 fingers that are pressed on by springs (the closing force is reached when a pad is held back by its stall distance, so
 the item stands in the middle of the fingers), so that friction carries the item; a joint without ends is driven by its
 speed; an item that a module carries is set
-where that body stands, its collision off, and is left to gravity when it is set down. Its report says per hold
+where that body stands, kept from colliding with that module while it goes with it, and is left to gravity when it is set down. Its report says per hold
 whether the item was carried, per `expect` how far the item lies from where the replay puts it, per move whether the
 joint reached its target, per wave the amplitude and frequency measured, and per follower how far it went with its
 leader. What the batch has beyond that (the orbit of an old package without joints, a row that is missing) is listed
 in the entry's `left_out` and comes back as `skipped` in the report, and so does every contact of `apart`.
+
+The video is drawn after the physics, from the record the verdicts were made of: one image for every recorded frame
+(`--fps`), at `--width` x `--height`. A job may ask for a lighter one with `video` at the top of `job.json`,
+`{"every": 3, "subframes": 2}`: every third recorded frame only, played at a third of the rate so that a second of the
+video stays a second of the run, with 2 ray-traced subframes an image instead of 4. Physics, the record and its
+verdicts do not read `video`, and the job's hash (`of.job`, of its entries) does not change with it. The result says
+what was drawn (`settings.video`, and `video_frames` of the entry: shown, recorded, fps). A lighter video is for the
+runs between two changes; the frames a diagnosis reads are 960 px wide, so a video narrower than that shows it less.
+
+A joint without an actuator that another module presses (a clip lever under a finger, a flap) is passive in its
+model (`actuated` false, effort empty) and may have a `spring` (stiffness and damping) for how it comes back. Its step
+in the motion sequence carries `"passive": true` and goes to where the press takes it, in the operation of the press.
+The system takes it as a step of that operation and its replay moves the joint there, so the body that presses it
+does not run into it; the Isaac job does not send it to the joint but asks whether the press takes it there
+(`joint_expect`: the joint, where to, and the row's time). The runner holds a passive joint only with its spring (or
+a weak return when the model gives none) toward its home, and judges each `joint_expect` as a row of `pressed`: it
+passes when the press took the joint within a tenth of the way to where the plan has it during the row and the joint
+stood at its home again when the record ends; else it is an event.
+
+The contact report is read after every physics step: every pair of bodies that touch, with its least separation and
+its force (the impulses of its points times the rate). A job may ask for it less often with `contacts` at the top of
+`job.json`, `{"every": 4}`: the first steps, how the pieces stood before anything moved, and then every fourth. That
+is faster where many pieces touch all the time, but a contact shorter than four steps can go unseen, and the deepest
+reach and the largest force of a pair are those of the steps that were read. Without it every step is read
+(`settings.contacts` of the result says which).
 
 ### system/verification.json (`cadtwin.verification.v1`)
 
@@ -1488,13 +1623,20 @@ one line in your own words where it helps. [answer_guide_en.md](answer_guide_en.
 ## Isolation and audits
 
 1. Claude Code runs with `--restricted`, without user settings, memory or skills, with six built-in tools (and the two
-   web tools in a session that may search the web) and the session's MCP servers, and with deny rules for the other modules and models, the forbidden places and words,
+   web tools in a session that may search the web) and the session's MCP servers (each has 120 s to start), and with deny rules for the other modules and models, the forbidden places and words,
    parent paths and the commands that kill processes. Codex runs in its elevated Windows sandbox: a sandbox user
    that can write only in the model folder, without network, user configuration, rules or sub-agents, and with web
    search only in a session that may search the web.
 2. After every session the path audit reads all tool calls. A call that names a path outside the model folder, a
    parent path or a forbidden word is recorded; if it got an answer, the run is marked `logs\CONTAMINATED.json` and
-   goes no further until `--restart`. The kill audit records every command that stops a process and whose it was.
+   goes no further until the module starts over (`cad M01 --restart`, the button "Start over"). A correction round of a
+   finished model (`sim M01 --reply`) whose session is flagged can instead be taken back (`sim M01 --retry`, the button
+   "Take back"): the result from before it is the result again and its contract the draft, what the round left goes to
+   `work/round<c>_taken_back_<time>/`, the flag stays as `logs/CONTAMINATED_<c>.json` with `taken_back`, the decision
+   is `take_back`, and the next words to the model's session first say that its last turn was not kept. A result too
+   large to show that Claude Code saved in the session's own folder (`~/.claude/projects/<folder>/<session>/tool-results`)
+   is the session's own: neither the notice nor an attempt to read it counts as a reach. The folder stays closed to the
+   session like the rest of the Claude Code folder. The kill audit records every command that stops a process and whose it was.
 
 On Windows this detects more than it prevents. The shell of Claude Code is not sandboxed, so a script can get
 around a deny rule, and the Codex sandbox can read the whole disk. The audit reads command text and can miss a
@@ -1518,9 +1660,11 @@ and cycles, and two slides a quarter period apart as one circle with its radius 
 run is not passed (`planned_s`, `not_run_s`); an item that is carried is read by the change of its pose in the frame of
 what holds it and by where it is set down; a row says whether it was read under forces or fixed to a body (`level`,
 `held`); a command over the speed limit of a drive is an event of its own (`drives.infeasible`, kind `command` in the
-report of the flow); a contact pair deeper than the noise is an event with its facts, while an item and what carries it
-and two stacked items make no row; a body that flew off, a contact report not read and a joint the stage does not have
-are failures; and a run with a failed row ends with exit code 1, a run with events alone with 0. The plan gives a joint
+report of the flow); a contact pair deeper than the noise is an event with its facts, while an item and the module
+that carries it make no row for the time it is carried (what the two do before and after is a contact like any other),
+nor do an item and the gripper that holds it or two stacked items; a body that flew off, a contact report not read or
+without the arm (it was drawn and not simulated), a part of the run the runner could not judge, a run that stopped
+before its plan ended, an attach of the plan that was never made and a joint the stage does not have are failures; and a run with a failed row ends with exit code 1, a run with events alone with 0. The plan gives a joint
 move at least pi/2 times its travel over the speed limit, because the runner eases a move in and out, and an `attach`
 row carries where the plan has the item then (`at`). `flow/tests/test_pycad.py` checks the CAD as Python code: a fake
 session writes real code, the tool makes the CAD again from it, lists the parts and says which part is which after a

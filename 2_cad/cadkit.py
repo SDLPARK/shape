@@ -332,6 +332,13 @@ def _count(shape, kind) -> int:
     return m.Extent()
 
 
+def problems_of(parts: list) -> list:
+    """What would make a STEP unusable, from the measures of its parts ({name, solids, volume_mm3, valid}, as `measure` and a
+    list of parts give them): a part without a solid, or one the kernel calls invalid."""
+    return [f"{p['name']}: no solid" if p["solids"] < 1 or p["volume_mm3"] <= 0 else f"{p['name']}: the solid is not valid"
+            for p in parts if p["solids"] < 1 or p["volume_mm3"] <= 0 or not p["valid"]]
+
+
 def measure(shape) -> dict:
     """What tells one part from another: volume, area, box, centre, counts, and two hashes: `shape` (the same wherever
     the part stands and however it is turned) and `placed` (the same only when it also stands where it stood)."""
@@ -479,6 +486,7 @@ class Module:
             if at is not None:
                 shape = moved(shape, *at)
             self.add(new, shape, color, source=str(path))
+            self.parts[new]["came"] = self.parts[new]["shape"]  # as the file has it: what it lacks there is not made here
             added.append(new)
         if not added:
             raise ValueError(f"no part was taken from {path}" + (f" (asked for {sorted(only)})" if only is not None else ""))
@@ -513,20 +521,13 @@ class Module:
 
     def problems(self) -> list:
         """What would make the STEP unusable: a part without a solid, or one the kernel calls invalid."""
-        bad = []
-        for n, p in self.parts.items():
-            m = measure(p["shape"])
-            if m["solids"] < 1 or m["volume_mm3"] <= 0:
-                bad.append(f"{n}: no solid")
-            elif not m["valid"]:
-                bad.append(f"{n}: the solid is not valid")
-        return bad
+        return problems_of([{"name": n, **measure(p["shape"])} for n, p in self.parts.items()])
 
     def save(self, path, manifest=None, strict: bool = True) -> dict:
         """Writes the STEP (millimetres, one named part per solid group, flat under the module) and the list of parts with
         their measures (`work/cad_parts.json` beside the STEP when that folder is there, else `<stem>.parts.json`, or
         `manifest`). `seconds` in it: making the parts (from the module's first line to the save), writing the STEP and
-        measuring the parts. Stops when a part has no valid solid."""
+        measuring the parts. Stops when a part has no valid solid, unless the file it was loaded from had it so."""
         from OCP.IFSelect import IFSelect_RetDone
         from OCP.Interface import Interface_Static
         from OCP.Quantity import Quantity_Color, Quantity_TOC_RGB
@@ -542,7 +543,9 @@ class Module:
             raise ValueError("the module has no part")
         bad = self.problems()
         if bad and strict:
-            raise ValueError("not saved: " + "; ".join(bad))
+            came = set(problems_of([{"name": n, **measure(p["came"])} for n, p in self.parts.items() if p.get("came") is not None and any(x.startswith(f"{n}: ") for x in bad)]))
+            if made := [x for x in bad if x not in came]:
+                raise ValueError("not saved: " + "; ".join(made))
         path, t_save = Path(path), time.time()
         if os.environ.get("CADKIT_DIR"):  # the tool runs the code again into a folder of its own and compares
             path = Path(os.environ["CADKIT_DIR"]) / path.name

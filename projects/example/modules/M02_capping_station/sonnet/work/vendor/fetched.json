@@ -1,0 +1,26 @@
+[
+ {
+  "file": "work/vendor/smc_mhs3.pdf",
+  "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+  "from": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+  "bytes": 423108,
+  "sha256": "89bb90575241337f948158188d29fef0b708180105f1a7bacd86705d0e6358a3",
+  "time": "2026-11-27T01:14:29",
+  "text": "work/vendor/smc_mhs3.txt",
+  "pages": 4,
+  "pages_in_text": 4,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/futek_trs605.pdf",
+  "url": "https://scigate.com.sg/images/stories/scigate/products/futek/trs605.pdf",
+  "from": "https://scigate.com.sg/images/stories/scigate/products/futek/trs605.pdf",
+  "bytes": 939436,
+  "sha256": "dd648f911c2f43986e5344898dc43e291a92445a857842f9454a53f0898922a8",
+  "time": "2026-11-27T01:15:03",
+  "text": "work/vendor/futek_trs605.txt",
+  "pages": 3,
+  "pages_in_text": 3,
+  "pages_without_text": 0
+ }
+]

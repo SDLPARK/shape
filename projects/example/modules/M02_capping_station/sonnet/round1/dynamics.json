@@ -1,0 +1,3694 @@
+{
+ "schema": "rigid_interview.v1",
+ "part": "dynamics",
+ "round": 0,
+ "contract_path": "<project>\\modules\\M02_capping_station\\sonnet\\work\\contract.json",
+ "contract_sha256": "3b4bda5a7f02115afbea00cf6d4eef2da2bdee01124754c3f3e863c6833db0a7",
+ "note": "For each question write the value in `answer`; `text` is your own words, optional but recommended (kept as evidence). choice: one of `options`; confirm: \"yes\" or \"no\"; number: one number in `unit`; numbers: a list in the order of `fields` (effort_velocity: null for a value you do not know); text: free text (`text` alone is enough); steps: a list of {joint, to, start_s or after, wait_s, speed}. \"unknown\" leaves the value unknown and it is not asked again. Leave `answer` and `text` empty to skip. answered_by: user, or measurement / document when the value comes from one (say which in `text`). Return kinematics.json and dynamics.json together.",
+ "questions": [
+  {
+   "id": "bodies[swing_column].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/0/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'swing_column'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 15,
+    "leaf_names": [
+     "Chain fixed-end bracket",
+     "Chuck servo cable: tube stretch",
+     "Column top cap",
+     "Jaw air hose: tube stretch",
+     "Lift cable chain",
+     "Lift limit switch",
+     "Lift motor connector",
+     "Lift slide (stepper and lead screw)",
+     "Lift stepper cable: tube stretch",
+     "Lift switch cable: tube stretch",
+     "Solvent PTFE line: tube stretch",
+     "Swing hub"
+    ],
+    "bbox_size_m": [
+     0.1367,
+     0.136,
+     0.237
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "swing_column",
+   "asked_by": "mcp",
+   "answer": 2.314,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 2.314,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): 1.45 kg: the mass the CAD record gives; 0.864 kg: volume x density of the material the CAD record names (2700 kg/m^3); 0.00201 kg: volume x density of the material the CAD record names (7850 kg/m^3)",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[lift_head].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/1/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'lift_head'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 19,
+    "leaf_names": [
+     "Chuck frame",
+     "Chuck servo cable: arm stretch",
+     "Chuck servo gearhead (maxon GP 42 C 15:1)",
+     "Chuck servo motor (maxon EC-i 40)",
+     "Jaw air hose: arm stretch",
+     "Lift carriage with arm mount",
+     "Nozzle PTFE fitting",
+     "Nozzle holder",
+     "Rotary union",
+     "Sensor bracket",
+     "Servo connector",
+     "Solvent PTFE line: arm stretch"
+    ],
+    "bbox_size_m": [
+     0.204,
+     0.1041,
+     0.2665
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "lift_head",
+   "asked_by": "mcp",
+   "answer": 1.975,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 1.975,
+    "text": "",
+    "basis": "estimate",
+    "label": "assumed",
+    "from": "the package (assumed): 1.12 kg: the mass the CAD record gives; 0.459 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part); 0.3 kg: the mass the CAD record gives from the part's page; and 2 more",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[chuck_spin].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/2/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'chuck_spin'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Cap gripper body (SMC MHS3-32D)",
+     "Chuck drive shaft"
+    ],
+    "bbox_size_m": [
+     0.052,
+     0.052,
+     0.136
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "chuck_spin",
+   "asked_by": "mcp",
+   "answer": 0.2934,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.2934,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.237 kg: the mass the CAD record gives from the part's page; 0.0564 kg: the mass the CAD record gives",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[finger_1].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/3/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'finger_1'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Cap jaw finger 1"
+    ],
+    "bbox_size_m": [
+     0.012,
+     0.006,
+     0.015
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "finger_1",
+   "asked_by": "mcp",
+   "answer": 0.002916,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.002916,
+    "text": "",
+    "basis": "estimate",
+    "label": "assumed",
+    "from": "the package (assumed): 0.00292 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part)",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[finger_2].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/4/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'finger_2'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Cap jaw finger 2"
+    ],
+    "bbox_size_m": [
+     0.011196,
+     0.013392,
+     0.015
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "finger_2",
+   "asked_by": "mcp",
+   "answer": 0.002916,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.002916,
+    "text": "",
+    "basis": "estimate",
+    "label": "assumed",
+    "from": "the package (assumed): 0.00292 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part)",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[finger_3].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/5/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'finger_3'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Cap jaw finger 3"
+    ],
+    "bbox_size_m": [
+     0.011196,
+     0.013392,
+     0.015
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "finger_3",
+   "asked_by": "mcp",
+   "answer": 0.002916,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.002916,
+    "text": "",
+    "basis": "estimate",
+    "label": "assumed",
+    "from": "the package (assumed): 0.00292 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part)",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[clamp_jaw].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/6/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'clamp_jaw'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 3,
+    "leaf_names": [
+     "Clamp piston rod",
+     "Moving jaw block",
+     "Moving jaw silicone pad"
+    ],
+    "bbox_size_m": [
+     0.03,
+     0.035,
+     0.021
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "clamp_jaw",
+   "asked_by": "mcp",
+   "answer": 0.0544,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0544,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.0394 kg: the mass the CAD record gives; 0.015 kg: the mass the CAD record gives from the part's page",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[tilter_carriage].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/7/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'tilter_carriage'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 7,
+    "leaf_names": [
+     "Guide block MGN9H (east)",
+     "Guide block MGN9H (west)",
+     "Lead-screw nut block",
+     "Servo connector (tilt)",
+     "Shaft bearing post",
+     "Tilt servo (Dynamixel XL430-W250)",
+     "Tilter carriage plate"
+    ],
+    "bbox_size_m": [
+     0.134,
+     0.12225,
+     0.06825
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "tilter_carriage",
+   "asked_by": "mcp",
+   "answer": 0.3243,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.3243,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.239 kg: the mass the CAD record gives; 0.0572 kg: the mass the CAD record gives from the part's page; 0.0254 kg: volume at 2700 kg/m^3, a density nobody gave; and 1 more",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[boat_cradle].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/8/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'boat_cradle'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 2,
+    "leaf_names": [
+     "Boat cradle",
+     "Tilt shaft"
+    ],
+    "bbox_size_m": [
+     0.097,
+     0.056,
+     0.035
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "boat_cradle",
+   "asked_by": "mcp",
+   "answer": 0.0736,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.0736,
+    "text": "",
+    "basis": "estimate",
+    "label": "estimate",
+    "from": "the package (estimate): 0.0736 kg: the mass the CAD record gives",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "bodies[syringe_plunger].mass_kg",
+   "rule": "mass",
+   "part": "dynamics",
+   "path": "/bodies/9/mass_kg",
+   "kind": "number",
+   "question": "What is the total mass of body 'syringe_plunger'?",
+   "unit": "kg",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "leaves": 1,
+    "leaf_names": [
+     "Syringe plunger with drive arm"
+    ],
+    "bbox_size_m": [
+     0.0144,
+     0.0262,
+     0.089
+    ]
+   },
+   "why": "Otherwise its mass and inertia are CAD volume x density, an assumption; with the mass the inertia is scaled to it.",
+   "target": "syringe_plunger",
+   "asked_by": "mcp",
+   "answer": 0.01666,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 0.01666,
+    "text": "",
+    "basis": "estimate",
+    "label": "assumed",
+    "from": "the package (assumed): 0.0167 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part)",
+    "evidence": []
+   },
+   "seen": true
+  },
+  {
+   "id": "joints[swing].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/0/actuated",
+   "kind": "choice",
+   "question": "Is joint 'swing' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "swing_column",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.22,
+     0.38,
+     0.0
+    ]
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "swing",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "estimate",
+    "from": "document swing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: revolute about [0, 0, 1], range [0.0, 3.403392] rad; positive = counter-clockwise seen from above; drawn at the park position (180 deg of the description). +180 = chuck over the nest, +195 = nozzle over the nest, +120/+80/+40 = cap seats 1/2/3. Swings only at the upper level.",
+      "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 1.0 N*m, 0.523599 rad/s",
+      "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "swing",
+   "seen": true
+  },
+  {
+   "id": "joints[swing].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/0/limits",
+   "kind": "numbers",
+   "question": "If joint 'swing' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N*m, rad/s",
+   "current": {
+    "value": [
+     1.0,
+     0.523599
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "swing_column",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.22,
+     0.38,
+     0.0
+    ]
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "swing",
+   "asked_by": "mcp",
+   "answer": [
+    1,
+    0.523599
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     1.0,
+     0.523599
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document swing",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: revolute about [0, 0, 1], range [0.0, 3.403392] rad; positive = counter-clockwise seen from above; drawn at the park position (180 deg of the description). +180 = chuck over the nest, +195 = nozzle over the nest, +120/+80/+40 = cap seats 1/2/3. Swings only at the upper level.",
+      "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 1.0 N*m, 0.523599 rad/s",
+      "url": "https://catalog.orientalmotor.com/item/az-series-42mm-absolute-stepper-motors/az-series-42mm-absolute-encoder-stepper-motors-dc/azm46akh-ps36",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "swing",
+   "seen": true
+  },
+  {
+   "id": "joints[swing].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/0/limits",
+   "kind": "number",
+   "question": "If joint 'swing' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "rad/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "base",
+    "child": "swing_column",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.22,
+     0.38,
+     0.0
+    ]
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "swing",
+   "asked_by": "mcp",
+   "answer": 21.51,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 21.51,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 1 N*m / moved inertia about the axis 0.0465 kg*m^2, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "swing",
+   "seen": true
+  },
+  {
+   "id": "joints[lift].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/1/actuated",
+   "kind": "choice",
+   "question": "Is joint 'lift' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "swing_column",
+    "child": "lift_head",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "lift",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "estimate",
+    "from": "document lift",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 0, 1], range [-0.106, 0.0] m; downward from the swing level; -106 puts the jaw bottom at z 29 (cap seats), -58 at z 77 (cap on the vial in the nest), -44 at z 91 (nozzle 19 mm over the mouth). The slide has 120 mm of stroke.",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 100 N, 0.015 m/s",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "lift",
+   "seen": true
+  },
+  {
+   "id": "joints[lift].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/1/limits",
+   "kind": "numbers",
+   "question": "If joint 'lift' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     100,
+     0.015
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "swing_column",
+    "child": "lift_head",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "lift",
+   "asked_by": "mcp",
+   "answer": [
+    100,
+    0.015
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     100,
+     0.015
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document lift",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 0, 1], range [-0.106, 0.0] m; downward from the swing level; -106 puts the jaw bottom at z 29 (cap seats), -58 at z 77 (cap on the vial in the nest), -44 at z 91 (nozzle 19 mm over the mouth). The slide has 120 mm of stroke.",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 100 N, 0.015 m/s",
+      "url": null,
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "lift",
+   "seen": true
+  },
+  {
+   "id": "joints[lift].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/1/limits",
+   "kind": "number",
+   "question": "If joint 'lift' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "swing_column",
+    "child": "lift_head",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "lift",
+   "asked_by": "mcp",
+   "answer": 43.91,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 43.91,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 100 N / moved mass 2.28 kg, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "lift",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_spin].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/2/actuated",
+   "kind": "choice",
+   "question": "Is joint 'chuck_spin' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "continuous",
+    "parent": "lift_head",
+    "child": "chuck_spin",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.07,
+     0.38,
+     0.0
+    ]
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "chuck_spin",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "estimate",
+    "from": "document chuck spin",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: continuous about [0, 0, 1], range None rad; gripper, jaws and shaft turn about the chuck axis, up to 60 rpm, torque limit 0.5-1.5 N*m",
+      "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 3.0 N*m, 6.283185 rad/s",
+      "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "chuck_spin",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_spin].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/2/limits",
+   "kind": "numbers",
+   "question": "If joint 'chuck_spin' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N*m, rad/s",
+   "current": {
+    "value": [
+     3.0,
+     6.283185
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "continuous",
+    "parent": "lift_head",
+    "child": "chuck_spin",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.07,
+     0.38,
+     0.0
+    ]
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "chuck_spin",
+   "asked_by": "mcp",
+   "answer": [
+    3,
+    6.283185
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     3.0,
+     6.283185
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document chuck spin",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: continuous about [0, 0, 1], range None rad; gripper, jaws and shaft turn about the chuck axis, up to 60 rpm, torque limit 0.5-1.5 N*m",
+      "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 3.0 N*m, 6.283185 rad/s",
+      "url": "https://www.maxongroup.com/medias/sys_master/root/9406824972318/GP-42-C.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "chuck_spin",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_spin].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/2/limits",
+   "kind": "number",
+   "question": "If joint 'chuck_spin' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "rad/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "continuous",
+    "parent": "lift_head",
+    "child": "chuck_spin",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": [
+     0.07,
+     0.38,
+     0.0
+    ]
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "chuck_spin",
+   "asked_by": "mcp",
+   "answer": 35880,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 35880.0,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 3 N*m / moved inertia about the axis 8.36e-05 kg*m^2, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "chuck_spin",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_jaws].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/3/actuated",
+   "kind": "choice",
+   "question": "Is joint 'chuck_jaws' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "chuck_spin",
+    "child": "finger_1",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "chuck_jaws",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "source",
+    "from": "document chuck jaws",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.00325] m; finger 1, radial: drawn closed on the cap, 3.25 mm outward opens the jaws to 35.5 mm; the other two fingers move with it",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 74 N, 0.02 m/s",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "chuck_jaws",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_jaws].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/3/limits",
+   "kind": "numbers",
+   "question": "If joint 'chuck_jaws' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     74,
+     0.02
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "chuck_spin",
+    "child": "finger_1",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "chuck_jaws",
+   "asked_by": "mcp",
+   "answer": [
+    74,
+    0.02
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     74,
+     0.02
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document chuck jaws",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.00325] m; finger 1, radial: drawn closed on the cap, 3.25 mm outward opens the jaws to 35.5 mm; the other two fingers move with it",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 74 N, 0.02 m/s",
+      "url": "https://www.smcworld.com/upfiles/pgpdf/SP173X-021E-MHS3.pdf",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "chuck_jaws",
+   "seen": true
+  },
+  {
+   "id": "joints[chuck_jaws].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/3/limits",
+   "kind": "number",
+   "question": "If joint 'chuck_jaws' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "chuck_spin",
+    "child": "finger_1",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "chuck_jaws",
+   "asked_by": "mcp",
+   "answer": 25380,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 25380.0,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 74 N / moved mass 0.00292 kg, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "chuck_jaws",
+   "seen": true
+  },
+  {
+   "id": "joints[vial_clamp].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/6/actuated",
+   "kind": "choice",
+   "question": "Is joint 'vial_clamp' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "clamp_jaw",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.0203] m; drawn open (pad face 15 mm from the vial); 15 mm touches the centred vial, 20.3 mm pushes it 5.3 mm along the slot onto the V; the cylinder has 25 mm",
+      "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 157 N, 0.1 m/s",
+      "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp",
+   "seen": true
+  },
+  {
+   "id": "joints[vial_clamp].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/6/limits",
+   "kind": "numbers",
+   "question": "If joint 'vial_clamp' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     157,
+     0.1
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "clamp_jaw",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": [
+    157,
+    0.1
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     157,
+     0.1
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document vial clamp",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 1, 0], range [0.0, 0.0203] m; drawn open (pad face 15 mm from the vial); 15 mm touches the centred vial, 20.3 mm pushes it 5.3 mm along the slot onto the V; the cylinder has 25 mm",
+      "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 157 N, 0.1 m/s",
+      "url": "https://uk.rs-online.com/web/p/pneumatic-piston-rod-cylinders/2547126",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "vial_clamp",
+   "seen": true
+  },
+  {
+   "id": "joints[vial_clamp].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/6/limits",
+   "kind": "number",
+   "question": "If joint 'vial_clamp' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "clamp_jaw",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "vial_clamp",
+   "asked_by": "mcp",
+   "answer": 2886,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 2886.0,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 157 N / moved mass 0.0544 kg, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "vial_clamp",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_slide].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/7/actuated",
+   "kind": "choice",
+   "question": "Is joint 'tilter_slide' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "tilter_carriage",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "tilter_slide",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "source",
+    "from": "document tilter slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, -1, 0], range [0.0, 0.0955] m; toward the nest (north); 95.5 mm puts the spout of the tipped boat over the mouth (the description says 100 mm, an estimate)",
+      "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 222 N, 0.02 m/s",
+      "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tilter_slide",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_slide].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/7/limits",
+   "kind": "numbers",
+   "question": "If joint 'tilter_slide' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     222,
+     0.02
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "tilter_carriage",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "tilter_slide",
+   "asked_by": "mcp",
+   "answer": [
+    222,
+    0.02
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     222,
+     0.02
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document tilter slide",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, -1, 0], range [0.0, 0.0955] m; toward the nest (north); 95.5 mm puts the spout of the tipped boat over the mouth (the description says 100 mm, an estimate)",
+      "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 222 N, 0.02 m/s",
+      "url": "https://store.haydonkerkpittman.com/size-17-800-single-stack-external-hybrid-linear-actuator-0-000625-0-0158-linear-travel-per-step",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tilter_slide",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_slide].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/7/limits",
+   "kind": "number",
+   "question": "If joint 'tilter_slide' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "tilter_carriage",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "tilter_slide",
+   "asked_by": "mcp",
+   "answer": 557.9,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 557.9,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 222 N / moved mass 0.398 kg, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "tilter_slide",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_tilt].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/8/actuated",
+   "kind": "choice",
+   "question": "Is joint 'tilter_tilt' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "tilter_carriage",
+    "child": "boat_cradle",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": [
+     0.37,
+     0.49,
+     0.0975
+    ]
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "tilter_tilt",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "source",
+    "from": "document tilter tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: revolute about [1, 0, 0], range [0.0, 2.094395] rad; about the x axis at y 490, z 97.5 (under the north end of the boat); positive raises the south end so that the spout points down",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 1.0 N*m, 3.490659 rad/s",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tilter_tilt",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_tilt].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/8/limits",
+   "kind": "numbers",
+   "question": "If joint 'tilter_tilt' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N*m, rad/s",
+   "current": {
+    "value": [
+     1.0,
+     3.490659
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "tilter_carriage",
+    "child": "boat_cradle",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": [
+     0.37,
+     0.49,
+     0.0975
+    ]
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "tilter_tilt",
+   "asked_by": "mcp",
+   "answer": [
+    1,
+    3.490659
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     1.0,
+     3.490659
+    ],
+    "text": "",
+    "basis": "source",
+    "from": "document tilter tilt",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: revolute about [1, 0, 0], range [0.0, 2.094395] rad; about the x axis at y 490, z 97.5 (under the north end of the boat); positive raises the south end so that the spout points down",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 1.0 N*m, 3.490659 rad/s",
+      "url": "https://emanual.robotis.com/docs/en/dxl/x/xl430-w250/",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "tilter_tilt",
+   "seen": true
+  },
+  {
+   "id": "joints[tilter_tilt].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/8/limits",
+   "kind": "number",
+   "question": "If joint 'tilter_tilt' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "rad/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "revolute",
+    "parent": "tilter_carriage",
+    "child": "boat_cradle",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin_m": [
+     0.37,
+     0.49,
+     0.0975
+    ]
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "tilter_tilt",
+   "asked_by": "mcp",
+   "answer": 43980,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 43980.0,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 1 N*m / moved inertia about the axis 2.27e-05 kg*m^2, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "tilter_tilt",
+   "seen": true
+  },
+  {
+   "id": "joints[syringe_plunger].actuated",
+   "rule": "actuated",
+   "part": "dynamics",
+   "path": "/joints/9/actuated",
+   "kind": "choice",
+   "question": "Is joint 'syringe_plunger' driven by an actuator (motor, cylinder, controller), or does it move only when something pushes it (hand, gravity, contact)?",
+   "options": [
+    "actuated",
+    "passive"
+   ],
+   "current": {
+    "value": "actuated",
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "syringe_plunger",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "A passive joint is written without actuator force (effort 0); an actuated one gets its force and speed limits.",
+   "target": "syringe_plunger",
+   "asked_by": "mcp",
+   "answer": "actuated",
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": "actuated",
+    "text": "",
+    "basis": "estimate",
+    "from": "document syringe plunger",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 0, 1], range [-0.06, 0.0] m; drawn full (10 mL); -60 mm empties the syringe (14.6 mm bore x 60 mm = 10.04 mL) at 0.7 mL/s = 4.2 mm/s",
+      "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 20 N, 0.0042 m/s",
+      "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "syringe_plunger",
+   "seen": true
+  },
+  {
+   "id": "joints[syringe_plunger].effort_velocity",
+   "rule": "effort_velocity",
+   "part": "dynamics",
+   "path": "/joints/9/limits",
+   "kind": "numbers",
+   "question": "If joint 'syringe_plunger' is actuated: what are its maximum force (torque) and maximum speed?",
+   "fields": [
+    "effort",
+    "velocity"
+   ],
+   "unit": "N, m/s",
+   "current": {
+    "value": [
+     20,
+     0.0042
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "syringe_plunger",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "They become the URDF effort and velocity limits; unknown means effort 0 and velocity 1000 (no limit), not hardware data.",
+   "target": "syringe_plunger",
+   "asked_by": "mcp",
+   "answer": [
+    20,
+    0.0042
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     20,
+     0.0042
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document syringe plunger",
+    "evidence": [
+     {
+      "id": null,
+      "title": "explain.motions: prismatic about [0, 0, 1], range [-0.06, 0.0] m; drawn full (10 mL); -60 mm empties the syringe (14.6 mm bore x 60 mm = 10.04 mL) at 0.7 mL/s = 4.2 mm/s",
+      "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "drive: 20 N, 0.0042 m/s",
+      "url": "https://partnering.tecan.com/cavro-xlp-6000-pump-for-oem-liquid-handling",
+      "page": null
+     },
+     {
+      "id": null,
+      "title": "rest position = the drawn pose of the CAD (head parked, clamp open, jaws closed, carriage retracted, plunger full)",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "joint": "syringe_plunger",
+   "seen": true
+  },
+  {
+   "id": "joints[syringe_plunger].acceleration",
+   "rule": "acceleration",
+   "part": "dynamics",
+   "path": "/joints/9/limits",
+   "kind": "number",
+   "question": "If joint 'syringe_plunger' is actuated: what is its maximum acceleration (how fast it reaches full speed)?",
+   "unit": "m/s^2",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "type": "prismatic",
+    "parent": "base",
+    "child": "syringe_plunger",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin_m": null
+   },
+   "why": "It sets how the drive speeds up and slows down when the motion sequence is played; unknown means no limit (full speed at once), not hardware data. A measured lower bound is an answer too: say so in text.",
+   "target": "syringe_plunger",
+   "asked_by": "mcp",
+   "answer": 1200,
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": 1200.0,
+    "text": "",
+    "basis": "estimate",
+    "label": "calculated",
+    "from": "the package (calculated): effort 20 N / moved mass 0.0167 kg, gravity and friction left out",
+    "evidence": []
+   },
+   "joint": "syringe_plunger",
+   "seen": true
+  },
+  {
+   "id": "motions",
+   "rule": "motions",
+   "part": "dynamics",
+   "path": "/motions",
+   "kind": "steps",
+   "question": "In what order do the actuated joints move when the device runs (one cycle, or a run you watched)? List the steps: joint, target position (to, in the joint's unit from the CAD pose), when each starts (start_s from the start, or after an earlier step's index plus wait_s) and, if known, the speed of that move, the operation of the workflow it belongs to, and a wave when the joint swings about that position.",
+   "fields": [
+    "joint",
+    "to",
+    "start_s",
+    "after",
+    "wait_s",
+    "speed",
+    "operation",
+    "wave"
+   ],
+   "current": {
+    "value": [
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O02",
+      "start_s": 0.0,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O03",
+      "after": 0,
+      "speed": 0.314159
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O03",
+      "after": 1,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O03",
+      "after": 2
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O03",
+      "after": 3,
+      "wait_s": 8.0,
+      "speed": 0.0145
+     },
+     {
+      "joint": "swing",
+      "to": 2.094395,
+      "operation": "O03",
+      "after": 4,
+      "speed": 0.10472
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O03",
+      "after": 5
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O03",
+      "after": 6,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O03",
+      "after": 7
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O04",
+      "after": 8,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O07",
+      "after": 9,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O08",
+      "after": 10,
+      "speed": 0.10472
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O08",
+      "after": 11,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O08",
+      "after": 12,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O08",
+      "after": 13,
+      "wait_s": 8.0,
+      "speed": 0.0145
+     },
+     {
+      "joint": "swing",
+      "to": 1.396263,
+      "operation": "O08",
+      "after": 14,
+      "speed": 0.174533
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O08",
+      "after": 15
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O08",
+      "after": 16,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O08",
+      "after": 17
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O09",
+      "after": 18,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O12",
+      "after": 19,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O13",
+      "after": 20,
+      "speed": 0.174533
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O13",
+      "after": 21,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O13",
+      "after": 22,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O13",
+      "after": 23,
+      "wait_s": 8.0,
+      "speed": 0.0145
+     },
+     {
+      "joint": "swing",
+      "to": 0.698132,
+      "operation": "O13",
+      "after": 24,
+      "speed": 0.244346
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O13",
+      "after": 25
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O13",
+      "after": 26,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O13",
+      "after": 27
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O14",
+      "after": 28,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O17",
+      "after": 29,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O18",
+      "after": 30,
+      "speed": 0.305433
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O18",
+      "after": 31,
+      "speed": 0.0116
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O18",
+      "after": 32,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O18",
+      "after": 33,
+      "wait_s": 10.0,
+      "speed": 0.009667
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O18",
+      "after": 34,
+      "speed": 0.241661
+     },
+     {
+      "joint": "swing",
+      "to": 3.403392,
+      "operation": "O19",
+      "after": 35,
+      "speed": 0.425424
+     },
+     {
+      "joint": "lift",
+      "to": -0.044,
+      "operation": "O19",
+      "after": 36,
+      "speed": 0.011
+     },
+     {
+      "joint": "syringe_plunger",
+      "to": -0.06,
+      "operation": "O19",
+      "after": 37,
+      "speed": 0.004196
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O19",
+      "after": 38,
+      "speed": 0.011
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O19",
+      "after": 39,
+      "speed": 0.425424
+     },
+     {
+      "joint": "syringe_plunger",
+      "to": 0.0,
+      "operation": "O19",
+      "after": 40
+     },
+     {
+      "joint": "tilter_slide",
+      "to": 0.0955,
+      "operation": "O38",
+      "after": 41,
+      "speed": 0.015917
+     },
+     {
+      "joint": "tilter_tilt",
+      "to": 2.094395,
+      "operation": "O38",
+      "after": 42,
+      "speed": 0.232711
+     },
+     {
+      "joint": "tilter_tilt",
+      "to": 0.0,
+      "operation": "O38",
+      "after": 43,
+      "speed": 0.232711
+     },
+     {
+      "joint": "tilter_slide",
+      "to": 0.0,
+      "operation": "O38",
+      "after": 44,
+      "speed": 0.015917
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O48",
+      "after": 45,
+      "speed": 0.349066
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O48",
+      "after": 46,
+      "speed": 0.009667
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O48",
+      "after": 47,
+      "wait_s": 15.0,
+      "speed": 0.00065
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O48",
+      "after": 48,
+      "speed": 0.009667
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O48",
+      "after": 49,
+      "speed": 0.349066
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O49",
+      "after": 50,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O55",
+      "after": 51,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 2.094395,
+      "operation": "O56",
+      "after": 52,
+      "speed": 0.261799
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O56",
+      "after": 53
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O56",
+      "after": 54,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O56",
+      "after": 55
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O56",
+      "after": 56,
+      "speed": 0.10472
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O56",
+      "after": 57,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O56",
+      "after": 58,
+      "wait_s": 8.0,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O56",
+      "after": 59
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O56",
+      "after": 60
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O57",
+      "after": 61,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O60",
+      "after": 62,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 1.396263,
+      "operation": "O61",
+      "after": 63,
+      "speed": 0.174533
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O61",
+      "after": 64
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O61",
+      "after": 65,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O61",
+      "after": 66
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O61",
+      "after": 67,
+      "speed": 0.174533
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O61",
+      "after": 68,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O61",
+      "after": 69,
+      "wait_s": 8.0,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O61",
+      "after": 70
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O61",
+      "after": 71
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O62",
+      "after": 72,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O65",
+      "after": 73,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 0.698132,
+      "operation": "O66",
+      "after": 74,
+      "speed": 0.087266
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O66",
+      "after": 75
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O66",
+      "after": 76,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O66",
+      "after": 77
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O66",
+      "after": 78,
+      "speed": 0.244346
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O66",
+      "after": 79,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O66",
+      "after": 80,
+      "wait_s": 8.0,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O66",
+      "after": 81
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O66",
+      "after": 82
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O67",
+      "after": 83,
+      "speed": 0.0075
+     }
+    ],
+    "status": "inferred"
+   },
+   "context": {
+    "joints": [
+     "swing",
+     "lift",
+     "chuck_spin",
+     "chuck_jaws",
+     "vial_clamp",
+     "tilter_slide",
+     "tilter_tilt",
+     "syringe_plunger"
+    ],
+    "count": 8
+   },
+   "why": "The steps become the motion sequence of the package; a simulator plays each at its speed (else the velocity limit) and the acceleration limit. Unknown leaves no sequence.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": [
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O02",
+     "start_s": 0,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O03",
+     "after": 0,
+     "speed": 0.314159
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O03",
+     "after": 1,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O03",
+     "after": 2
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O03",
+     "after": 3,
+     "wait_s": 8,
+     "speed": 0.0145
+    },
+    {
+     "joint": "swing",
+     "to": 2.094395,
+     "operation": "O03",
+     "after": 4,
+     "speed": 0.10472
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O03",
+     "after": 5
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O03",
+     "after": 6,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O03",
+     "after": 7
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O04",
+     "after": 8,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O07",
+     "after": 9,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O08",
+     "after": 10,
+     "speed": 0.10472
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O08",
+     "after": 11,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O08",
+     "after": 12,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O08",
+     "after": 13,
+     "wait_s": 8,
+     "speed": 0.0145
+    },
+    {
+     "joint": "swing",
+     "to": 1.396263,
+     "operation": "O08",
+     "after": 14,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O08",
+     "after": 15
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O08",
+     "after": 16,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O08",
+     "after": 17
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O09",
+     "after": 18,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O12",
+     "after": 19,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O13",
+     "after": 20,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O13",
+     "after": 21,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O13",
+     "after": 22,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O13",
+     "after": 23,
+     "wait_s": 8,
+     "speed": 0.0145
+    },
+    {
+     "joint": "swing",
+     "to": 0.698132,
+     "operation": "O13",
+     "after": 24,
+     "speed": 0.244346
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O13",
+     "after": 25
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O13",
+     "after": 26,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O13",
+     "after": 27
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O14",
+     "after": 28,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O17",
+     "after": 29,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O18",
+     "after": 30,
+     "speed": 0.305433
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O18",
+     "after": 31,
+     "speed": 0.0116
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O18",
+     "after": 32,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O18",
+     "after": 33,
+     "wait_s": 10,
+     "speed": 0.009667
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O18",
+     "after": 34,
+     "speed": 0.241661
+    },
+    {
+     "joint": "swing",
+     "to": 3.403392,
+     "operation": "O19",
+     "after": 35,
+     "speed": 0.425424
+    },
+    {
+     "joint": "lift",
+     "to": -0.044,
+     "operation": "O19",
+     "after": 36,
+     "speed": 0.011
+    },
+    {
+     "joint": "syringe_plunger",
+     "to": -0.06,
+     "operation": "O19",
+     "after": 37,
+     "speed": 0.004196
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O19",
+     "after": 38,
+     "speed": 0.011
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O19",
+     "after": 39,
+     "speed": 0.425424
+    },
+    {
+     "joint": "syringe_plunger",
+     "to": 0,
+     "operation": "O19",
+     "after": 40
+    },
+    {
+     "joint": "tilter_slide",
+     "to": 0.0955,
+     "operation": "O38",
+     "after": 41,
+     "speed": 0.015917
+    },
+    {
+     "joint": "tilter_tilt",
+     "to": 2.094395,
+     "operation": "O38",
+     "after": 42,
+     "speed": 0.232711
+    },
+    {
+     "joint": "tilter_tilt",
+     "to": 0,
+     "operation": "O38",
+     "after": 43,
+     "speed": 0.232711
+    },
+    {
+     "joint": "tilter_slide",
+     "to": 0,
+     "operation": "O38",
+     "after": 44,
+     "speed": 0.015917
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O48",
+     "after": 45,
+     "speed": 0.349066
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O48",
+     "after": 46,
+     "speed": 0.009667
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O48",
+     "after": 47,
+     "wait_s": 15,
+     "speed": 0.00065
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O48",
+     "after": 48,
+     "speed": 0.009667
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O48",
+     "after": 49,
+     "speed": 0.349066
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O49",
+     "after": 50,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O55",
+     "after": 51,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 2.094395,
+     "operation": "O56",
+     "after": 52,
+     "speed": 0.261799
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O56",
+     "after": 53
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O56",
+     "after": 54,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O56",
+     "after": 55
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O56",
+     "after": 56,
+     "speed": 0.10472
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O56",
+     "after": 57,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O56",
+     "after": 58,
+     "wait_s": 8,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O56",
+     "after": 59
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O56",
+     "after": 60
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O57",
+     "after": 61,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O60",
+     "after": 62,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 1.396263,
+     "operation": "O61",
+     "after": 63,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O61",
+     "after": 64
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O61",
+     "after": 65,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O61",
+     "after": 66
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O61",
+     "after": 67,
+     "speed": 0.174533
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O61",
+     "after": 68,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O61",
+     "after": 69,
+     "wait_s": 8,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O61",
+     "after": 70
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O61",
+     "after": 71
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O62",
+     "after": 72,
+     "speed": 0.0075
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0.015,
+     "operation": "O65",
+     "after": 73,
+     "speed": 0.0075
+    },
+    {
+     "joint": "swing",
+     "to": 0.698132,
+     "operation": "O66",
+     "after": 74,
+     "speed": 0.087266
+    },
+    {
+     "joint": "lift",
+     "to": -0.106,
+     "operation": "O66",
+     "after": 75
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0,
+     "operation": "O66",
+     "after": 76,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O66",
+     "after": 77
+    },
+    {
+     "joint": "swing",
+     "to": 3.141593,
+     "operation": "O66",
+     "after": 78,
+     "speed": 0.244346
+    },
+    {
+     "joint": "lift",
+     "to": -0.058,
+     "operation": "O66",
+     "after": 79,
+     "speed": 0.0145
+    },
+    {
+     "joint": "chuck_jaws",
+     "to": 0.00325,
+     "operation": "O66",
+     "after": 80,
+     "wait_s": 8,
+     "speed": 0.001083
+    },
+    {
+     "joint": "lift",
+     "to": 0,
+     "operation": "O66",
+     "after": 81
+    },
+    {
+     "joint": "swing",
+     "to": 0,
+     "operation": "O66",
+     "after": 82
+    },
+    {
+     "joint": "vial_clamp",
+     "to": 0,
+     "operation": "O67",
+     "after": 83,
+     "speed": 0.0075
+    }
+   ],
+   "text": "",
+   "answered_by": "proposal",
+   "proposed": {
+    "answer": [
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O02",
+      "start_s": 0.0,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O03",
+      "after": 0,
+      "speed": 0.314159
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O03",
+      "after": 1,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O03",
+      "after": 2
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O03",
+      "after": 3,
+      "wait_s": 8.0,
+      "speed": 0.0145
+     },
+     {
+      "joint": "swing",
+      "to": 2.094395,
+      "operation": "O03",
+      "after": 4,
+      "speed": 0.10472
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O03",
+      "after": 5
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O03",
+      "after": 6,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O03",
+      "after": 7
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O04",
+      "after": 8,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O07",
+      "after": 9,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O08",
+      "after": 10,
+      "speed": 0.10472
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O08",
+      "after": 11,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O08",
+      "after": 12,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O08",
+      "after": 13,
+      "wait_s": 8.0,
+      "speed": 0.0145
+     },
+     {
+      "joint": "swing",
+      "to": 1.396263,
+      "operation": "O08",
+      "after": 14,
+      "speed": 0.174533
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O08",
+      "after": 15
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O08",
+      "after": 16,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O08",
+      "after": 17
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O09",
+      "after": 18,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O12",
+      "after": 19,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O13",
+      "after": 20,
+      "speed": 0.174533
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O13",
+      "after": 21,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O13",
+      "after": 22,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O13",
+      "after": 23,
+      "wait_s": 8.0,
+      "speed": 0.0145
+     },
+     {
+      "joint": "swing",
+      "to": 0.698132,
+      "operation": "O13",
+      "after": 24,
+      "speed": 0.244346
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O13",
+      "after": 25
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O13",
+      "after": 26,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O13",
+      "after": 27
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O14",
+      "after": 28,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O17",
+      "after": 29,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O18",
+      "after": 30,
+      "speed": 0.305433
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O18",
+      "after": 31,
+      "speed": 0.0116
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O18",
+      "after": 32,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O18",
+      "after": 33,
+      "wait_s": 10.0,
+      "speed": 0.009667
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O18",
+      "after": 34,
+      "speed": 0.241661
+     },
+     {
+      "joint": "swing",
+      "to": 3.403392,
+      "operation": "O19",
+      "after": 35,
+      "speed": 0.425424
+     },
+     {
+      "joint": "lift",
+      "to": -0.044,
+      "operation": "O19",
+      "after": 36,
+      "speed": 0.011
+     },
+     {
+      "joint": "syringe_plunger",
+      "to": -0.06,
+      "operation": "O19",
+      "after": 37,
+      "speed": 0.004196
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O19",
+      "after": 38,
+      "speed": 0.011
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O19",
+      "after": 39,
+      "speed": 0.425424
+     },
+     {
+      "joint": "syringe_plunger",
+      "to": 0.0,
+      "operation": "O19",
+      "after": 40
+     },
+     {
+      "joint": "tilter_slide",
+      "to": 0.0955,
+      "operation": "O38",
+      "after": 41,
+      "speed": 0.015917
+     },
+     {
+      "joint": "tilter_tilt",
+      "to": 2.094395,
+      "operation": "O38",
+      "after": 42,
+      "speed": 0.232711
+     },
+     {
+      "joint": "tilter_tilt",
+      "to": 0.0,
+      "operation": "O38",
+      "after": 43,
+      "speed": 0.232711
+     },
+     {
+      "joint": "tilter_slide",
+      "to": 0.0,
+      "operation": "O38",
+      "after": 44,
+      "speed": 0.015917
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O48",
+      "after": 45,
+      "speed": 0.349066
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O48",
+      "after": 46,
+      "speed": 0.009667
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O48",
+      "after": 47,
+      "wait_s": 15.0,
+      "speed": 0.00065
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O48",
+      "after": 48,
+      "speed": 0.009667
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O48",
+      "after": 49,
+      "speed": 0.349066
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O49",
+      "after": 50,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O55",
+      "after": 51,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 2.094395,
+      "operation": "O56",
+      "after": 52,
+      "speed": 0.261799
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O56",
+      "after": 53
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O56",
+      "after": 54,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O56",
+      "after": 55
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O56",
+      "after": 56,
+      "speed": 0.10472
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O56",
+      "after": 57,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O56",
+      "after": 58,
+      "wait_s": 8.0,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O56",
+      "after": 59
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O56",
+      "after": 60
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O57",
+      "after": 61,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O60",
+      "after": 62,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 1.396263,
+      "operation": "O61",
+      "after": 63,
+      "speed": 0.174533
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O61",
+      "after": 64
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O61",
+      "after": 65,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O61",
+      "after": 66
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O61",
+      "after": 67,
+      "speed": 0.174533
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O61",
+      "after": 68,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O61",
+      "after": 69,
+      "wait_s": 8.0,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O61",
+      "after": 70
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O61",
+      "after": 71
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O62",
+      "after": 72,
+      "speed": 0.0075
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.015,
+      "operation": "O65",
+      "after": 73,
+      "speed": 0.0075
+     },
+     {
+      "joint": "swing",
+      "to": 0.698132,
+      "operation": "O66",
+      "after": 74,
+      "speed": 0.087266
+     },
+     {
+      "joint": "lift",
+      "to": -0.106,
+      "operation": "O66",
+      "after": 75
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.0,
+      "operation": "O66",
+      "after": 76,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O66",
+      "after": 77
+     },
+     {
+      "joint": "swing",
+      "to": 3.141593,
+      "operation": "O66",
+      "after": 78,
+      "speed": 0.244346
+     },
+     {
+      "joint": "lift",
+      "to": -0.058,
+      "operation": "O66",
+      "after": 79,
+      "speed": 0.0145
+     },
+     {
+      "joint": "chuck_jaws",
+      "to": 0.00325,
+      "operation": "O66",
+      "after": 80,
+      "wait_s": 8.0,
+      "speed": 0.001083
+     },
+     {
+      "joint": "lift",
+      "to": 0.0,
+      "operation": "O66",
+      "after": 81
+     },
+     {
+      "joint": "swing",
+      "to": 0.0,
+      "operation": "O66",
+      "after": 82
+     },
+     {
+      "joint": "vial_clamp",
+      "to": 0.0,
+      "operation": "O67",
+      "after": 83,
+      "speed": 0.0075
+     }
+    ],
+    "text": "",
+    "basis": "estimate",
+    "from": "document explain.steps",
+    "evidence": [
+     {
+      "id": null,
+      "title": "the steps of one whole use in the order of the description (O02 ... O68); chuck spin steps have no end and are written as waits",
+      "url": null,
+      "page": null
+     }
+    ]
+   },
+   "seen": true
+  },
+  {
+   "id": "defaults.density_kg_m3",
+   "rule": "density",
+   "part": "dynamics",
+   "path": "/defaults/density_kg_m3",
+   "kind": "number",
+   "question": "What is the density of the material of bodies without their own density or mass?",
+   "unit": "kg/m^3",
+   "current": {
+    "value": null,
+    "status": "pending"
+   },
+   "context": {
+    "bodies": [
+     "swing_column",
+     "lift_head",
+     "chuck_spin",
+     "finger_1",
+     "finger_2",
+     "finger_3",
+     "clamp_jaw",
+     "tilter_carriage",
+     "boat_cradle",
+     "syringe_plunger",
+     "base"
+    ]
+   },
+   "why": "Masses and inertias are volume x density; without an answer 2700 kg/m^3 (aluminium) is assumed.",
+   "target": null,
+   "asked_by": "mcp",
+   "answer": "",
+   "text": "",
+   "answered_by": "user",
+   "proposed": {
+    "answer": null,
+    "text": "",
+    "basis": "open",
+    "from": "the contract",
+    "evidence": []
+   },
+   "seen": true
+  }
+ ]
+}

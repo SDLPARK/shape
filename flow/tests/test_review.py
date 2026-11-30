@@ -96,6 +96,18 @@ check("isaac events: every flagged row goes to the review agent once; `not_a_vio
 n = len(asked)
 rep2 = SY.report(pi, "v1")
 check("isaac events: the same events again use the record, no second session; the report is the same", len(asked) == n and rep2["counts"] == rep["counts"])
+mr = pi / "system" / "isaac" / "results" / "motion_report.json"
+was = RI.read_json(mr)
+RI.write_json(mr, {**was, "entries": {"system": {"status": "incomplete", "owners": was["entries"]["system"]["owners"],
+                                                 "errors": [{"part": "the holds of the arm", "why": "they could not be judged: KeyError('pads')"}],
+                                                 "stopped": {"entry": "system", "t": 12.5, "why": "2 bodies without a pose"}}}})
+rep3 = SY.report(pi, "v1")
+RI.write_json(mr, was)
+check("isaac: a part of the run the runner could not judge, and a run that stopped before its plan ended, are failures of the run in the report (kind `run`): "
+      "they are not passed over and not reviewed",
+      [(x["kind"], x["what"]) for x in rep3["failed"]] == [("run", "system: the holds of the arm"), ("run", "system: the run")] and rep3["failed"][1]["t"] == 12.5
+      and "stopped at 12.5 s, before the plan ended: 2 bodies without a pose" in rep3["failed"][1]["why"] and rep3["counts"]["events"] == 0
+      and SY.report(pi, "v1")["counts"] == rep["counts"], rep3["failed"])
 os.environ["SHAPE_REVIEW"] = "off"
 RI.write_json(pi / "system" / "isaac" / "compare.json", {"of": {"system": "v1"}, "applicable": True, "note": "two operations seen", "counts": {"yes": 1, "no": 0, "cannot_tell": 1}, "operations": [{}]})
 rep3 = SY.report(pi, "v1")

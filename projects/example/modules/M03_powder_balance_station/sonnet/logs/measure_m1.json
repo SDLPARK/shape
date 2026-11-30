@@ -1,0 +1,59 @@
+{
+ "round": "m1",
+ "time": "2026-11-28T03:17:47+09:00",
+ "table": "<project>\\modules\\M03_powder_balance_station\\sonnet\\logs\\set_20261128T031742.json",
+ "table_sha256": "15325df2d4f79b957ef415fe7051b93d6a389180286d50bd1a5440d06d9c089b",
+ "source": "values the record of the CAD changed in f4, accepted by person",
+ "code": "<repo>\\3_sim",
+ "inventory": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\inventory\\inventory.json",
+ "result_before": "result_before_m1",
+ "not_placed": [],
+ "left_out": [
+  {
+   "question": "joints[vial_clamp_drive].limits",
+   "status": "rejected",
+   "reason": "the contract would become invalid: motions: step 5: to 0.927293 lies outside the limits [0, 0.585732]"
+  },
+  {
+   "question": "joints[vial_clamp].limits",
+   "status": "rejected",
+   "reason": "the contract would become invalid: motions: step 6: to 0.008 lies outside the limits [0, 0.004]"
+  }
+ ],
+ "asked": {
+  "kinematics": 7,
+  "dynamics": 5,
+  "by_rule": {
+   "limits": 7,
+   "actuated": 1,
+   "effort_velocity": 1,
+   "acceleration": 1,
+   "motions": 1,
+   "density": 1
+  }
+ },
+ "filled": [
+  "joints[vial_clamp_drive].limits",
+  "joints[vial_clamp].limits",
+  "motions"
+ ],
+ "not_filled": [
+  "joints[top_panel_slide].limits",
+  "joints[cradle_slide].limits",
+  "joints[cradle_tilt].limits",
+  "joints[vibrator].limits",
+  "joints[tray_lid_hinge].limits",
+  "joints[vibrator].actuated",
+  "joints[vibrator].effort_velocity",
+  "joints[vibrator].acceleration",
+  "defaults.density_kg_m3"
+ ],
+ "applied": {
+  "applied": 1,
+  "unknown": 0,
+  "skipped": 11,
+  "rejected": 0,
+  "conflict": 0
+ },
+ "contract_errors": []
+}

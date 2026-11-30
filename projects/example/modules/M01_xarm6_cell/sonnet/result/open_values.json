@@ -1,0 +1,43 @@
+{
+ "schema": "cadtwin.open_values.v1",
+ "values": [
+  {
+   "what": "bodies[base]",
+   "body": "base",
+   "field": "body",
+   "state": "never_asked",
+   "value": "one body",
+   "used": "its parts move together as one body",
+   "text": null,
+   "question": null,
+   "why": null
+  },
+  {
+   "what": "bodies[base].mass_kg",
+   "body": "base",
+   "basis": "assumed",
+   "field": "mass",
+   "state": "assumed",
+   "value": null,
+   "used": "3.717 kg (assumed: 3.72 kg: volume at 2700 kg/m^3, a density nobody gave)",
+   "text": null,
+   "question": null,
+   "why": null
+  },
+  {
+   "what": "up_axis",
+   "field": "up axis",
+   "state": "kept",
+   "value": "+Z",
+   "used": "+Z",
+   "text": "Which axis of the CAD model points up (against gravity)?",
+   "question": "up_axis",
+   "why": null
+  }
+ ],
+ "counts": {
+  "assumed": 1,
+  "kept": 1,
+  "never_asked": 1
+ }
+}

@@ -1,0 +1,50 @@
+[
+ {
+  "file": "work/vendor/ms3control.pdf",
+  "url": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+  "from": "https://cdn.abicart.com/shop/ws72/72372/art45/161285345-ad7f91-Data_Sheet_MS_3_control.pdf",
+  "bytes": 151618,
+  "sha256": "aa802486f68d8699478bbb65c05b19218b89e5699240af46afc864fb421c52a3",
+  "time": "2026-11-27T01:01:21",
+  "text": "work/vendor/ms3control.txt",
+  "pages": 3,
+  "pages_in_text": 3,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/nausbw.pdf",
+  "url": "https://www.neutrik.com/en/product/nausb-w.pdf",
+  "from": "https://www.neutrik.com/en/product/nausb-w.pdf",
+  "bytes": 89233,
+  "sha256": "43bb8f988f7209db0d10973290faf0fa7ded96013b84826cc2b51e722a4627c0",
+  "time": "2026-11-27T01:04:25",
+  "text": "work/vendor/nausbw.txt",
+  "pages": 2,
+  "pages_in_text": 2,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/binder.pdf",
+  "url": "https://docs.rs-online.com/ee2a/A700000015171869.pdf",
+  "from": "https://docs.rs-online.com/ee2a/A700000015171869.pdf",
+  "bytes": 175391,
+  "sha256": "aeb966a0837808ef23328cc3f9a01a87c645684e8556ef95ecffd745d8b70858",
+  "time": "2026-11-27T01:04:33",
+  "text": "work/vendor/binder.txt",
+  "pages": 3,
+  "pages_in_text": 3,
+  "pages_without_text": 0
+ },
+ {
+  "file": "work/vendor/c14_0900766b8144234c.pdf",
+  "url": "https://docs.rs-online.com/903f/0900766b8144234c.pdf",
+  "from": "https://docs.rs-online.com/903f/0900766b8144234c.pdf",
+  "bytes": 527866,
+  "sha256": "62432b2154e0e1895cb0e441723f0ee3f8ba4ddf3acf27f147d445873f35f093",
+  "time": "2026-11-27T01:05:27",
+  "text": "work/vendor/c14_0900766b8144234c.txt",
+  "pages": 5,
+  "pages_in_text": 5,
+  "pages_without_text": 0
+ }
+]
