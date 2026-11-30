@@ -1895,7 +1895,7 @@ def given(folder: Path) -> str | None:
 def system_from(c: dict, rows: list[dict], p: Path | None = None) -> dict:
     import motion as MOTION
     import system as SY
-    script = MOTION.version(p) if p else None
+    script = MOTION.active(p) if p else None
     return {"concept": c.get("version"),
             **{k: word(*[f"{r['id']}:{r[k]['version']}" for r in rows if (r.get(k) or {}).get("version")]) for k in ("cad", "sim")},
             "tools": SY.tools_version(robots=ROBOTS), **({"motion": script} if script else {})}
@@ -2062,6 +2062,8 @@ def diagnosis_run(p: Path, model: str, again: bool = False) -> dict | None:
 def motion(p: Path, a) -> int:
     import motion as MOTION
     import system as SY
+    if not MOTION.enabled():
+        raise SystemExit("The motion add-on is off (experimental): set SHAPE_MOTION=on to use the design's motion script.")
     if not a.reply:
         raise SystemExit("motion takes the change as words: motion --reply \"...\"")
     was = MOTION.version(p)

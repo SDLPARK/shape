@@ -44,6 +44,7 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOL))
 import compare as CMP  # noqa: E402
+import motion as MOTIONS  # noqa: E402
 import review as REV  # noqa: E402
 import run_interview as RI  # noqa: E402
 import video as VIDEO  # noqa: E402
@@ -86,9 +87,7 @@ For each finding decide:
 2. {task}
 3. The cause. Either a stage of the design, the earliest one whose record holds the fault: "requirements", "concept", "plan"
    (the plan of an existing device), "cad" (a part, a fit, a motion, a drive or a step target of a module's CAD and its
-   record), "sim" (a value or a collision piece of a module's simulation model that its CAD record does not ask for) or
-   "motion" (the design's own motion script, system/motion/motion.py: the steps it gives a row marked `generated`, whose
-   module's own sequence has none, when the module's joints are in order and the steps the script gives them are wrong); or
+   record){sim_join} "sim" (a value or a collision piece of a module's simulation model that its CAD record does not ask for){stage_motion}; or
    the tools ("tool": the runner of the simulator, an artifact of its physics, the planner of the arm, the build that
    makes a model's collision pieces from its CAD, another tool of the flow), when the design is in order and a tool
    mishandles it; or "unknown". A cause is "confirmed" only when files you name show it (the file and what it says);
@@ -113,7 +112,7 @@ Answer with JSON only, in this form:
 {{"entries": [{{"findings": ["<id>"], "title": "<a few words>",
   "what": {{"text": "<what happened, where and when>", "frames": ["<path of a frame or a sheet>"]}},
   "reference": {{"text": "<what the reference shows at this step: the photo, the second of the video, the sentence>", "differs": "<how the model differs>"}} or null,
-  "cause": {{"origin": "design" or "tool" or "unknown", "stage": "requirements" or "concept" or "plan" or "cad" or "sim" or "motion" or null,
+  "cause": {{"origin": "design" or "tool" or "unknown", "stage": "requirements" or "concept" or "plan" or "cad" or "sim"{or_motion} or null,
             "module": "<id of the module>" or null, "tool": "runner" or "physics" or "planner" or "build" or "other" or null,
             "certainty": "confirmed" or "candidate", "why": "<the reasoning, in a few sentences>",
             "evidence": [{{"file": "<path from the project folder>", "says": "<what it says>"}}]}},
@@ -489,7 +488,7 @@ def evidence(p: Path) -> dict:
                       "system/isaac/results/motion_report.json (the runner's rows: `drives`, `carries`, `collisions`, `loose` of each entry)",
                       "system/isaac/job/job.json (what the run was asked)",
                       *(["system/motion/motion.py (the design's own motion script: the steps of the rows marked `generated`)",
-                         "system/motion/checked.json (what of its steps was used)"] if (p / "system" / "motion" / "motion.py").is_file() else []),
+                         "system/motion/checked.json (what of its steps was used)"] if MOTIONS.active(p) else []),
                       *(f"{m[k][f]} ({word} of {m['id']})" for m in mods.values() for k, f, word in (("cad", "trace", "the CAD record"), ("sim", "report", "the model"))
                         if (m.get(k) or {}).get(f)), *earlier]}
     text = json.dumps(shared(out), ensure_ascii=False, indent=1)
@@ -522,6 +521,15 @@ def ask(project: Path, model: str, prompt: str, rec: Path) -> tuple[str | None, 
     if not REV.enabled() or model not in RI.MODELS:
         return None, None, "the review agents are off (SHAPE_REVIEW)" if not REV.enabled() else f"unknown model {model}"
     return REV._ask(project, model, prompt, rec, cap=CAP_USD, turns=TURNS)
+
+
+def stage_words() -> dict:
+    if not MOTIONS.enabled():
+        return {"sim_join": " or", "stage_motion": "", "or_motion": ""}
+    return {"sim_join": ",", "or_motion": ' or "motion"',
+            "stage_motion": " or\n   \"motion\" (the design's own motion script, system/motion/motion.py: the steps it gives a row "
+                            "marked `generated`, whose\n   module's own sequence has none, when the module's joints are in order and "
+                            "the steps the script gives them are wrong)"}
 
 
 def target(stage: str, module, mods: dict, given: set) -> tuple[tuple | None, str | None]:
@@ -614,7 +622,7 @@ def run(p: Path, model: str, log=print) -> dict | None:
     told = "".join(f"- {a.get('question')}: {a.get('asked') or ''} The person answered: {a['text']}\n" for a in ev["answers"])
     prompt = PROMPT.format(about=about.format(sources=", ".join(k for k in ("description", "video", "pictures") if ref.get(k))) if ref else about,
                            real=real if ref and ref.get("video") else "", task=task, evidence=(home / "evidence.json").relative_to(p).as_posix(), cap=CAP_USD,
-                           motion=MOTION if ev["run"].get("frame_record") else "",
+                           motion=MOTION if ev["run"].get("frame_record") else "", **stage_words(),
                            findings="\n".join(f"- {s['id']} ({s['kind']}" + (f", rows {', '.join(map(str, s['rows']))}" if s["rows"] else "") + f"): {str(s['reason'])[:500]}"
                                               + (f" Sheet: {s['frames']['sheet']}" if s["frames"]["sheet"] else "") for s in ev["findings"]),
                            answers=("\nAnswers of the person to questions of an earlier diagnosis of this run (facts: use them):\n" + told) if told else "",

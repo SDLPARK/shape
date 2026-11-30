@@ -69,13 +69,21 @@ Answer with the script only, in one ```python block.
 """
 
 
+def enabled() -> bool:
+    return os.environ.get("SHAPE_MOTION", "off").strip().lower() in ("on", "1", "true", "yes")
+
+
 def on() -> bool:
-    return os.environ.get("SHAPE_MOTION", "on").lower() != "off" and REV.enabled()
+    return enabled() and REV.enabled()
 
 
 def version(p: Path) -> str | None:
     f = Path(p) / HOME / SCRIPT
     return hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:12] if f.is_file() else None
+
+
+def active(p: Path) -> str | None:
+    return version(p) if enabled() else None
 
 
 def forget(p: Path) -> bool:
@@ -208,7 +216,8 @@ def fix(p: Path, words: str, model: str, log=print) -> str | None:
     if not (home / "input.json").is_file():
         return "the design has no motion script and no operation that needs one: there is nothing to change"
     if not on() or model not in RI.MODELS:
-        return "the agents are off (SHAPE_MOTION or SHAPE_REVIEW)" if not on() else f"unknown model {model}"
+        return ("the motion add-on is off (SHAPE_MOTION=on turns it on)" if not enabled() else "the review agents are off (SHAPE_REVIEW)"
+                if not on() else f"unknown model {model}")
     try:
         last = RI.read_json(home / "checked.json")
     except (OSError, ValueError):
@@ -218,6 +227,8 @@ def fix(p: Path, words: str, model: str, log=print) -> str | None:
 
 
 def prepare(p: Path, data: dict, need: list, joints: dict, floor_ok: dict, model: str, log=print) -> dict | None:
+    if not enabled():
+        return None
     home, want = Path(p) / HOME, {(x["module"], x["operation"]) for x in need}
     named = {(x["module"], x["operation"]): x for x in need if x.get("motions")}
     if not (home / SCRIPT).is_file() and not (want and on() and model in RI.MODELS):

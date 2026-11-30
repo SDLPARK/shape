@@ -44,6 +44,7 @@ python flow/run.py <project> concept --confirm | cad M01 --confirm | sim M01 --c
 python flow/run.py <project> system             the scene, the workflow replay, the assets bundle and the Isaac job
 python flow/run.py <project> system --scenario X01=3 | X01=never   the same batch with another outcome of its repeats, beside the result
 python flow/run.py <project> motion --reply "..."   the design's own motion script is written again with the person's change, then the system
+                                                    (an experimental add-on: only with SHAPE_MOTION=on)
 python flow/run.py <project> isaac --yes|--no   the person's choice: test the finished assets in Isaac Sim, or not
 python flow/run.py <project> diagnose           the diagnosis of the Isaac Sim run, made again (it follows a run that left failures by itself)
 python flow/run.py <project> diagnose --reply '{"D01.Q1": "..."}' | --dismiss D03 [--note "..."]   the person answers its questions, or sets an entry aside
@@ -492,8 +493,13 @@ is not read in as a result of these assets until its recordings are judged again
 
 ### The design's own motion script
 
+An experimental add-on, off unless `SHAPE_MOTION=on` (in the environment of the viewer or of `run.py`). Off, the
+default and how the runs of the paper were made, the system is built as before the add-on: no script is read or
+written, a row without a step stays `missing` and goes to the design, and the diagnosis has no stage `motion`.
+Not yet tested: floor moves in Isaac Sim; a robot arm on a moving base is not supported.
+
 A row of the batch that a module with a model carries out, while the module's motion sequence has no step for it, is
-`missing` in the replay. The system stage then lets a new session of the project's model (read only, at most 3 USD, two
+`missing` in the replay. With the add-on on, the system stage then lets a new session of the project's model (read only, at most 3 USD, two
 sessions for one input) write `system/motion/motion.py`: a Python script (standard library and numpy only) that reads
 `input.json` (the space, the modules with their joints, the seats, the items, the rows and the operations to give moves,
 `need`, each with its rows) and writes `steps.json` (`shape.motion.v1`: `floor`, `steps` in the form of a package's motion sequence
@@ -507,8 +513,8 @@ it gets floor_x and floor_y (metres along the space) and floor_yaw (about the ve
 replay, the viewer and the Isaac job (a URDF around its package's, `<urdf>_floor.urdf`); while it moves its bodies are
 also held against the other modules and every item, and the arm is not looked at. The script judges nothing and never
 replaces a package's steps. It belongs to its design: it is never part of the repository, the version of the system
-includes it (`from.motion`), and an acceptance of the concept deletes `system/motion`. `SHAPE_MOTION=off` (or the
-review agents off) writes no script; one that lies there still runs. A problem the script causes goes back to it: a row
+includes it (`from.motion`), and an acceptance of the concept deletes `system/motion`. With the review
+agents off (`SHAPE_REVIEW=off`) no session writes a script; one that lies there still runs. A problem the script causes goes back to it: a row
 with `generated` moves that runs into something is traced to `motion` (the CAD of the module is the other way), the
 diagnosis of a run may name `motion` as the stage of a cause, and the change goes as `motion --reply "..."` (the viewer
 sends it after the changes of the models and the CADs of the same round, which it reads).

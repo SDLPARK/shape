@@ -438,6 +438,8 @@ def floor_joints(space: dict, place: dict) -> dict:
 
 def design_motion(p: Path, d: dict, model: str, W: dict, rows: list, mods: dict, joints: dict, plays: dict, traces: dict, arms: dict,
                   spots: dict, on: dict, items: list, kinds: dict, seat_at, q: dict) -> dict | None:
+    if not MOTION.enabled():
+        return None
     import numpy as np
     geo, by = {g["n"] for g in W["geo"]}, {r["id"]: r for r in rows}
     need = {}
@@ -1584,7 +1586,7 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                     check=c["id"], module=who, item=sel.get("item"), operation=op, row=n, cause=cause,
                     also=[("sim", who, set_.format(m=who), "when only a number of the model is wrong")] if cause in ("target", "apart") else
                     [("motion", None, "`motion --reply \"...\"`", "when the module has the joints for it and the design's motion script left it out")]
-                    if cause == "no_step" and MOTION.version(p) else [])
+                    if cause == "no_step" and MOTION.active(p) else [])
         elif kind == "grip_on_rider":
             what, rider = str(sel.get("item")).split(".")[0], c.get("rider")
             add("system", kind, "fail", why, ("concept", None),

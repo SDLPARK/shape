@@ -183,7 +183,7 @@ check("the recording begins before the plan (the runner lets the scene rest firs
       and DG.lead_s(pm / "system" / "isaac", {"rest": 2}) == 2.0 and DG.lead_s(pm / "nowhere", None) == 0.0, (evl["run"], seen))
 (pm / "system" / "isaac" / "results" / "motion_report.json").unlink()
 check("without that record a finding has no motion, and the prompt does not speak of it", F["PB01"]["motion"] is None and "`motion`" not in DG.PROMPT.format(
-    about="", evidence="e", real="", task="", cap=1, findings="", answers="", files="", motion=""))
+    about="", evidence="e", real="", task="", cap=1, findings="", answers="", files="", motion="", **DG.stage_words()))
 
 from PIL import Image  # noqa: E402
 

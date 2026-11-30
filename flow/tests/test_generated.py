@@ -1,7 +1,8 @@
-import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off"); _os.environ.pop("SHAPE_MOTION", None)
 """The design's own motion script (flow/motion.py) and the floor joints of the system stage, without agents and without
 Isaac Sim: what of a script's steps is used, which scripts may run, the input and the result of one build, the script
-deleted with its design, a module moved across the space in the replay and in the Isaac job.
+deleted with its design, a module moved across the space in the replay and in the Isaac job; and that all of it is off
+unless SHAPE_MOTION=on (an experimental add-on).
 
     python -I flow/tests/test_generated.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import json
@@ -78,6 +79,32 @@ check("a script may import the standard modules of IMPORTS and numpy, nothing th
       and "eval" in MOTION.imports_ok("x = eval('1')\n") and "syntax" in MOTION.imports_ok("def (:\n"))
 check("the code of a session's answer is its python block", MOTION.code_of("text\n```python\nprint(1)\n```\nmore") == "print(1)\n"
       and MOTION.code_of("no code") is None)
+
+import diagnose as DG  # noqa: E402
+import run as FLOW  # noqa: E402
+
+p0 = TMP / "off"
+(p0 / MOTION.HOME).mkdir(parents=True)
+(p0 / MOTION.HOME / MOTION.SCRIPT).write_text("raise SystemExit(5)\n", encoding="utf-8")
+words0 = DG.PROMPT.format(about="", evidence="e", real="", task="", cap=1, findings="", answers="", files="", motion="", **DG.stage_words())
+try:
+    FLOW.motion(p0, type("A", (), {"reply": "x"})())
+    refused = None
+except SystemExit as e:
+    refused = str(e)
+check("off by default: a script in the project is not run and not counted (no input written, no version of the system), no row goes to it, "
+      "the diagnosis has no stage motion and the command motion refuses",
+      not MOTION.enabled() and not MOTION.on() and MOTION.version(p0) and MOTION.active(p0) is None
+      and MOTION.prepare(p0, {"modules": [], "rows": []}, [{"module": "M05", "operation": "O07", "rows": [4]}], joints, floor_ok, "opus") is None
+      and not (p0 / MOTION.HOME / "input.json").exists()
+      and SY.design_motion(p0, {}, "opus", {}, [], {}, {}, {}, {}, {}, {}, {}, [], {}, None, {}) is None
+      and "motion" not in FLOW.system_from({}, [], p0)
+      and '"motion"' not in words0 and 'record) or "sim"' in words0 and refused and "SHAPE_MOTION=on" in refused, (refused,))
+_os.environ["SHAPE_MOTION"] = "on"
+words1 = DG.PROMPT.format(about="", evidence="e", real="", task="", cap=1, findings="", answers="", files="", motion="", **DG.stage_words())
+check("SHAPE_MOTION=on turns it on: the script counts for the system and the diagnosis may name the stage motion",
+      MOTION.enabled() and MOTION.active(p0) == MOTION.version(p0) and FLOW.system_from({}, [], p0).get("motion") == MOTION.version(p0)
+      and '"sim" or "motion" or null' in words1 and '"motion" (the design' in words1)
 
 p = TMP / "proj"
 p.mkdir()
