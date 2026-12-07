@@ -1,22 +1,22 @@
 {
  "schema": "cadtwin.verification.v1",
- "time": "2026-11-30T23:31:38+09:00",
+ "time": "2026-12-08T03:12:22+09:00",
  "of": {
-  "system": "dc43a8ade338",
+  "system": "f1a20a8df4c1",
   "tools": "9f67cc16a41b",
-  "concept": "391693e18493",
+  "concept": "0c81154c6bed",
   "cad": {
-   "M01": "2c628a69aea6",
+   "M01": "3e40683b4735",
    "M02": "527f64b74f7f",
    "M03": "70e65f2a7029",
-   "M04": "768a5c3a7978",
+   "M04": "ac3f250c5176",
    "M05": "7be196fcb6fb"
   },
   "sim": {
-   "M01": "b9cc1e16ca88",
+   "M01": "879fa67e1ab2",
    "M02": "2fa7c2f43b73",
    "M03": "4715081aca50",
-   "M04": "2886cac1cafe",
+   "M04": "67a22a638603",
    "M05": "f3d53d12c0b9"
   }
  },
@@ -59,7 +59,7 @@
   "asked": null,
   "accepted": {
    "by": "person",
-   "time": "2026-11-28T03:47:45+09:00"
+   "time": "2026-11-30T14:11:45+09:00"
   }
  },
  "counts": {
@@ -70,8 +70,8 @@
   "inconclusive": 14
  },
  "linked": {
-  "linked": 21,
-  "partly_linked": 0,
+  "linked": 19,
+  "partly_linked": 2,
   "not_linked": 4,
   "no_cad": 2
  },
@@ -227,14 +227,14 @@
     "requirement": "f2204463fc5c",
     "criterion": "193c9058d163",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M02": "527f64b74f7f"
     },
     "sim": {
      "M02": "2fa7c2f43b73"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -242,7 +242,7 @@
      "stage": "concept",
      "check": "C02",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "carried by M02",
      "file": "concept/design.json",
      "status": "pass"
@@ -251,7 +251,7 @@
      "stage": "concept",
      "check": "C18",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U03 (Neck finish and size of the vial caps (22-400 assumed), cap diameter and height, and whether the cap has a liner.), needed for chuck jaws, vial clamp, cap seats, capping torque: taken as 22-400 phenolic cap, 29 ",
      "file": "concept/design.json",
      "status": "unknown"
@@ -260,7 +260,7 @@
      "stage": "concept",
      "check": "C92",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "12 rows of one batch carry out its steps, every repeat played to its limit: every item stands on the seat its operation takes it from, and every seat it goes to is free and made for it",
      "file": "concept/design.json",
      "name": "batch",
@@ -491,7 +491,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "file": "system/workflow.json",
      "status": "unknown",
      "reason": "12 rows of the batch carry it out: 12 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S82, S83, S84, S166, S167, S168, S250, S251"
@@ -605,14 +605,14 @@
     "requirement": "b2c010662f90",
     "criterion": "4f50dbac01ae",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M02": "527f64b74f7f"
     },
     "sim": {
      "M02": "2fa7c2f43b73"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -620,7 +620,7 @@
      "stage": "concept",
      "check": "C03",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "carried by M02",
      "file": "concept/design.json",
      "status": "pass"
@@ -629,7 +629,7 @@
      "stage": "concept",
      "check": "C93",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "4 rows of one batch carry out its steps, every repeat played to its limit: every item stands on the seat its operation takes it from, and every seat it goes to is free and made for it",
      "file": "concept/design.json",
      "name": "batch",
@@ -710,7 +710,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "file": "system/workflow.json",
      "status": "pass",
      "reason": "4 rows of the batch carry it out: 4 shown, 0 run into something, 0 not carried out by the assets"
@@ -869,14 +869,14 @@
     "requirement": "a3a94920ab67",
     "criterion": "0c9cf4e19cc4",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M03": "70e65f2a7029"
     },
     "sim": {
      "M03": "4715081aca50"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -884,7 +884,7 @@
      "stage": "concept",
      "check": "C04",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "carried by M03",
      "file": "concept/design.json",
      "status": "pass"
@@ -893,7 +893,7 @@
      "stage": "concept",
      "check": "C14",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U01 (The batch list: which powder and which target mass (0.10 to 1.50 g) each of the 4 vials gets.), needed for dose range of the doser, number of stock-vial changes, run time: taken as vial 1 citric acid 0.50 g, via",
      "file": "concept/design.json",
      "status": "unknown"
@@ -902,7 +902,7 @@
      "stage": "concept",
      "check": "C16",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U02 (Pouring and flow behaviour of the three powders from a 20 mL vial (angle of repose, bridging, static) and whether a tilt-and-tap doser reaches +/-2 mg at 0.10 g.), needed for choice of the powder doser and its f",
      "file": "concept/design.json",
      "status": "unknown"
@@ -911,7 +911,7 @@
      "stage": "concept",
      "check": "C25",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U06 (Whether the draft shield of the chosen analytical balance can have a top aperture of at least 115 x 45 mm (for the gripper fingers) and a side opening for the doser, and whether an automatic-door version with an",
      "file": "concept/design.json",
      "status": "unknown"
@@ -920,7 +920,7 @@
      "stage": "concept",
      "check": "C94",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "692 rows of one batch carry out its steps, every repeat played to its limit: every item stands on the seat its operation takes it from, and every seat it goes to is free and made for it",
      "file": "concept/design.json",
      "name": "batch",
@@ -1151,7 +1151,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "file": "system/workflow.json",
      "status": "unknown",
      "reason": "212 rows of the batch carry it out: 212 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S92, S96, S97, S98, S99, S100, S101, S102"
@@ -1259,7 +1259,7 @@
     "requirement": "36093951c6a3",
     "criterion": "005445cd51a2",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M02": "527f64b74f7f",
      "M03": "70e65f2a7029"
@@ -1268,7 +1268,7 @@
      "M02": "2fa7c2f43b73",
      "M03": "4715081aca50"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -1276,7 +1276,7 @@
      "stage": "concept",
      "check": "C05",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "carried by M02, M03",
      "file": "concept/design.json",
      "status": "pass"
@@ -1285,7 +1285,7 @@
      "stage": "concept",
      "check": "C17",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U02 (Pouring and flow behaviour of the three powders from a 20 mL vial (angle of repose, bridging, static) and whether a tilt-and-tap doser reaches +/-2 mg at 0.10 g.), needed for choice of the powder doser and its f",
      "file": "concept/design.json",
      "status": "unknown"
@@ -1294,7 +1294,7 @@
      "stage": "concept",
      "check": "C27",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U07 (Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout must enter.), needed for boat seats, finger relief, tilter geometry: taken as boat 50 x 40",
      "file": "concept/design.json",
      "status": "unknown"
@@ -1303,7 +1303,7 @@
      "stage": "concept",
      "check": "C95",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "116 rows of one batch carry out its steps, every repeat played to its limit: every item stands on the seat its operation takes it from, and every seat it goes to is free and made for it",
      "file": "concept/design.json",
      "name": "batch",
@@ -1429,7 +1429,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "file": "system/workflow.json",
      "status": "unknown",
      "reason": "52 rows of the batch carry it out: 52 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S147, S231, S315, S399"
@@ -1583,14 +1583,14 @@
     "requirement": "ea4e9780b0d0",
     "criterion": "6e3cd0e4878b",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M02": "527f64b74f7f"
     },
     "sim": {
      "M02": "2fa7c2f43b73"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -1598,7 +1598,7 @@
      "stage": "concept",
      "check": "C06",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "carried by M02",
      "file": "concept/design.json",
      "status": "pass"
@@ -1607,7 +1607,7 @@
      "stage": "concept",
      "check": "C19",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U03 (Neck finish and size of the vial caps (22-400 assumed), cap diameter and height, and whether the cap has a liner.), needed for chuck jaws, vial clamp, cap seats, capping torque: taken as 22-400 phenolic cap, 29 ",
      "file": "concept/design.json",
      "status": "unknown"
@@ -1616,7 +1616,7 @@
      "stage": "concept",
      "check": "C21",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U04 (Closing torque that makes the capped vial leak-tight against ethanol while stirring and that the cap and liner stand.), needed for torque range of the chuck motor and force of the vial clamp: taken as 1.0 N*m (a",
      "file": "concept/design.json",
      "status": "unknown"
@@ -1625,7 +1625,7 @@
      "stage": "concept",
      "check": "C96",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "12 rows of one batch carry out its steps, every repeat played to its limit: every item stands on the seat its operation takes it from, and every seat it goes to is free and made for it",
      "file": "concept/design.json",
      "name": "batch",
@@ -1901,7 +1901,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "file": "system/workflow.json",
      "status": "unknown",
      "reason": "12 rows of the batch carry it out: 12 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S153, S154, S155, S237, S238, S239, S321, S322"
@@ -1939,7 +1939,7 @@
      {
       "id": "M04-R01",
       "module": "M04",
-      "text": "The holder collar holds a closed 28 mm vial with its base at z = 0.083 m at x = 0.75 m, y = 0.125 m by three spring pads; its top stands below the fingertips of the gripper (z = 0.115 m) and it has a 34 mm lead-in; it takes the orbit of 4.5 mm and 1500 rpm without the vial moving in it.",
+      "text": "The holder collar holds a closed 28 mm vial with its base at z = 0.083 m at x = 0.75 m, y = 0.125 m by three spring pads; its top stands below the fingertips of the gripper (z = 0.115 m) and it has a 34 mm lead-in; it takes the orbit of 4.5 mm and 1500 rpm without the vial moving in it. The collar pads and the mixer have stopped and the pads are open at least 1 s before the arm comes in to take the vial.",
       "parts": [
        "P13",
        "P14",
@@ -1954,7 +1954,7 @@
       ],
       "status": "linked",
       "why": null,
-      "rev": 1
+      "rev": 2
      },
      {
       "id": "M04-R03",
@@ -2063,14 +2063,14 @@
     "requirement": "b547b4d4fea4",
     "criterion": "93b16fdca2a3",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
-     "M04": "768a5c3a7978"
+     "M04": "ac3f250c5176"
     },
     "sim": {
-     "M04": "2886cac1cafe"
+     "M04": "67a22a638603"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -2078,7 +2078,7 @@
      "stage": "concept",
      "check": "C07",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "carried by M04",
      "file": "concept/design.json",
      "status": "pass"
@@ -2087,7 +2087,7 @@
      "stage": "concept",
      "check": "C31",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U10 (The time the powders need to dissolve by vortexing and the reading that separates dissolved from undissolved (two-beam transmission ratio).), needed for rounds and time of the stirring, threshold of the optical ",
      "file": "concept/design.json",
      "status": "unknown"
@@ -2096,7 +2096,7 @@
      "stage": "concept",
      "check": "C97",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "64 rows of one batch carry out its steps, every repeat played to its limit: every item stands on the seat its operation takes it from, and every seat it goes to is free and made for it",
      "file": "concept/design.json",
      "name": "batch",
@@ -2106,7 +2106,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "record",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "parts",
      "status": "pass",
@@ -2116,7 +2116,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2131,7 +2131,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2146,7 +2146,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2161,7 +2161,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2176,7 +2176,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2191,22 +2191,37 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
      "status": "pass",
-     "needs": 5.5,
-     "has": 5.5,
+     "needs": 6.5,
+     "has": 6.5,
      "unit": "mm",
-     "value": 5.5,
-     "reason": "pad travel from the pushed-back pose to the free end stop against the 2 mm to the vial plus 3.5 mm spring travel to grip: needs at least 5.5 mm, the design has 5.5 [estimate]"
+     "value": 6.5,
+     "reason": "pad travel from the pushed-back pose to the free end stop against the 3.5 mm to a centred vial plus 0.3 mm preload plus 2.7 mm spare travel: needs at least 6.5 mm, the design has 6.5 [estimate]"
     },
     {
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
+     "file": "modules/M04_mixer_station/sonnet/work/trace.json",
+     "check": "margin",
+     "name": "margin",
+     "status": "pass",
+     "needs": 0.0,
+     "has": 0.5,
+     "unit": "mm",
+     "value": 0.5,
+     "reason": "clearance of the open pad faces from a vial offset by the full 3 mm room (the face is 0.5 mm behind the pocket wall): needs at least 0.0 mm, the design has 0.5 [estimate]"
+    },
+    {
+     "stage": "cad",
+     "module": "M04",
+     "kind": "cad",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2221,7 +2236,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2236,7 +2251,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2251,7 +2266,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2266,22 +2281,22 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
      "status": "pass",
      "needs": 500.0,
-     "has": 159.7,
+     "has": 158.8,
      "unit": "g",
-     "value": 159.7,
-     "reason": "load on the platform (collar, pads, blocks, brackets, leads, vial 60 g) against the permitted 0.5 kg: needs at most 500.0 g, the design has 159.7 [source]"
+     "value": 158.8,
+     "reason": "load on the platform (collar, pads, blocks, brackets, leads, vial 60 g) against the permitted 0.5 kg: needs at most 500.0 g, the design has 158.8 [source]"
     },
     {
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2296,7 +2311,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2311,7 +2326,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2326,7 +2341,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2342,7 +2357,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "file": "system/workflow.json",
      "status": "pass",
      "reason": "16 rows of the batch carry it out: 16 shown, 0 run into something, 0 not carried out by the assets"
@@ -2370,7 +2385,7 @@
    },
    "binding": "as_written",
    "link": {
-    "status": "linked",
+    "status": "partly_linked",
     "modules": [
      "M01"
     ],
@@ -2378,13 +2393,22 @@
      {
       "id": "M01-R04",
       "module": "M01",
-      "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge.",
+      "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge. The vial is set straight down into the centre of its pocket and the gripper opens only when the vial base rests on the pocket floor.",
       "parts": [
        "P09",
        "P10",
        "P11"
       ],
       "status": "linked",
+      "why": null,
+      "rev": 2
+     },
+     {
+      "id": "M01-R07",
+      "module": "M01",
+      "text": "The sample vial I01 is gripped by its cap only: pad faces on the cap's 29 mm diameter about 7 mm below the cap top (fingertips no lower than with the earlier 10 mm grasp); from the mixer holder to the rack it is carried upright with slow, smooth motions.",
+      "parts": [],
+      "status": "not_linked",
       "why": null,
       "rev": 1
      }
@@ -2455,14 +2479,14 @@
     "requirement": "627f7cc781da",
     "criterion": "c4569693733b",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
-     "M01": "2c628a69aea6"
+     "M01": "3e40683b4735"
     },
     "sim": {
-     "M01": "b9cc1e16ca88"
+     "M01": "879fa67e1ab2"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -2470,7 +2494,7 @@
      "stage": "concept",
      "check": "C08",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "carried by M01",
      "file": "concept/design.json",
      "status": "pass"
@@ -2479,7 +2503,7 @@
      "stage": "concept",
      "check": "C29",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U09 (Geometry of the storage rack (one place per vial): pitch and place of its 4 places.), needed for rack seats and the room for the gripper fingers: taken as a row of 4 places along x with a pitch of 75 mm, each pl",
      "file": "concept/design.json",
      "status": "unknown"
@@ -2488,7 +2512,7 @@
      "stage": "concept",
      "check": "C51",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "when the batch ends, 18 items stand where it says: I01 on S20, I02 on S30, I03 on S21, I04 on S31, I05 on S10",
      "file": "concept/design.json",
      "name": "batch_end",
@@ -2498,7 +2522,7 @@
      "stage": "concept",
      "check": "C98",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "4 rows of one batch carry out its steps, every repeat played to its limit: every item stands on the seat its operation takes it from, and every seat it goes to is free and made for it",
      "file": "concept/design.json",
      "name": "batch",
@@ -2508,17 +2532,17 @@
      "stage": "cad",
      "module": "M01",
      "kind": "record",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "parts",
      "status": "pass",
-     "reason": "3 parts of the CAD name it or what M01 needs for it (M01-R04, R07)"
+     "reason": "3 parts of the CAD name it or what M01 needs for it (M01-R04, M01-R07, R07)"
     },
     {
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2533,7 +2557,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2549,7 +2573,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "file": "system/workflow.json",
      "status": "pass",
      "reason": "4 rows of the batch carry it out: 4 shown, 0 run into something, 0 not carried out by the assets"
@@ -2587,7 +2611,7 @@
      {
       "id": "M01-R04",
       "module": "M01",
-      "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge.",
+      "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge. The vial is set straight down into the centre of its pocket and the gripper opens only when the vial base rests on the pocket floor.",
       "parts": [
        "P09",
        "P10",
@@ -2595,7 +2619,7 @@
       ],
       "status": "linked",
       "why": null,
-      "rev": 1
+      "rev": 2
      }
     ]
    },
@@ -2676,14 +2700,14 @@
     "requirement": "a24e5b22848b",
     "criterion": "7fdb27b06250",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
-     "M01": "2c628a69aea6"
+     "M01": "3e40683b4735"
     },
     "sim": {
-     "M01": "b9cc1e16ca88"
+     "M01": "879fa67e1ab2"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -2691,7 +2715,7 @@
      "stage": "concept",
      "check": "C09",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "carried by M01; no workflow step names it",
      "file": "concept/design.json",
      "status": "pass"
@@ -2700,7 +2724,7 @@
      "stage": "concept",
      "check": "C30",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U09 (Geometry of the storage rack (one place per vial): pitch and place of its 4 places.), needed for rack seats and the room for the gripper fingers: taken as a row of 4 places along x with a pitch of 75 mm, each pl",
      "file": "concept/design.json",
      "status": "unknown"
@@ -2709,7 +2733,7 @@
      "stage": "concept",
      "check": "C51",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "when the batch ends, 18 items stand where it says: I01 on S20, I02 on S30, I03 on S21, I04 on S31, I05 on S10",
      "file": "concept/design.json",
      "name": "batch_end",
@@ -2719,7 +2743,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "record",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "parts",
      "status": "pass",
@@ -2729,7 +2753,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2744,7 +2768,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -2760,7 +2784,7 @@
      "check": "S442",
      "name": "end_state",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "18 items stand where the batch says when it ends",
      "file": "system/scene.json"
@@ -2963,18 +2987,18 @@
     "requirement": "b67101044ccc",
     "criterion": "728e935d9157",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
-     "M01": "2c628a69aea6",
+     "M01": "3e40683b4735",
      "M02": "527f64b74f7f",
      "M03": "70e65f2a7029"
     },
     "sim": {
-     "M01": "b9cc1e16ca88",
+     "M01": "879fa67e1ab2",
      "M02": "2fa7c2f43b73",
      "M03": "4715081aca50"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -2982,7 +3006,7 @@
      "stage": "concept",
      "check": "C10",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "carried by M01, M02, M03",
      "file": "concept/design.json",
      "status": "pass"
@@ -2991,7 +3015,7 @@
      "stage": "concept",
      "check": "C51",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "when the batch ends, 18 items stand where it says: I01 on S20, I02 on S30, I03 on S21, I04 on S31, I05 on S10",
      "file": "concept/design.json",
      "name": "batch_end",
@@ -3001,7 +3025,7 @@
      "stage": "concept",
      "check": "C99",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "30 rows of one batch carry out its steps, every repeat played to its limit: every item stands on the seat its operation takes it from, and every seat it goes to is free and made for it",
      "file": "concept/design.json",
      "name": "batch",
@@ -3011,7 +3035,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "record",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "parts",
      "status": "pass",
@@ -3021,7 +3045,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -3036,7 +3060,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -3051,7 +3075,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -3066,7 +3090,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -3081,7 +3105,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -3267,7 +3291,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "file": "system/workflow.json",
      "status": "unknown",
      "reason": "30 rows of the batch carry it out: 30 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S58, S59, S60, S66, S67, S68, S74, S75"
@@ -3427,20 +3451,20 @@
     "requirement": "668a8e8d394a",
     "criterion": "d7675ed3fe00",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
-     "M01": "2c628a69aea6",
+     "M01": "3e40683b4735",
      "M02": "527f64b74f7f",
      "M03": "70e65f2a7029",
-     "M04": "768a5c3a7978"
+     "M04": "ac3f250c5176"
     },
     "sim": {
-     "M01": "b9cc1e16ca88",
+     "M01": "879fa67e1ab2",
      "M02": "2fa7c2f43b73",
      "M03": "4715081aca50",
-     "M04": "2886cac1cafe"
+     "M04": "67a22a638603"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -3448,7 +3472,7 @@
      "stage": "concept",
      "check": "C47",
      "kind": "geometry",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "5 footprints lie inside the outline, do not overlap and stay under the height limit",
      "file": "concept/design.json",
      "name": "space",
@@ -3458,7 +3482,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "record",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "parts",
      "status": "pass",
@@ -3468,7 +3492,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -3483,7 +3507,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -3498,7 +3522,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -3638,7 +3662,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "record",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "parts",
      "status": "pass",
@@ -3648,7 +3672,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -3663,7 +3687,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -3678,7 +3702,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -3694,7 +3718,7 @@
      "check": "S01",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: the footprint (x 580 to 957 mm, y 240 to 742 mm) lies inside the space",
      "file": "system/scene.json"
@@ -3704,7 +3728,7 @@
      "check": "S02",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: top at 52 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -3714,7 +3738,7 @@
      "check": "S03",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: the footprint (x 40 to 480 mm, y 120 to 660 mm) lies inside the space",
      "file": "system/scene.json"
@@ -3724,7 +3748,7 @@
      "check": "S04",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: top at 416 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -3734,7 +3758,7 @@
      "check": "S05",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: the footprint (x 970 to 1490 mm, y 30 to 720 mm) lies inside the space",
      "file": "system/scene.json"
@@ -3744,7 +3768,7 @@
      "check": "S06",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: top at 470 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -3754,7 +3778,7 @@
      "check": "S07",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: the footprint (x 600 to 900 mm, y 15 to 235 mm) lies inside the space",
      "file": "system/scene.json"
@@ -3764,7 +3788,7 @@
      "check": "S08",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: top at 114 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -3774,7 +3798,7 @@
      "check": "S09",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: the footprint (x 1070 to 1470 mm, y 735 to 885 mm) lies inside the space",
      "file": "system/scene.json"
@@ -3784,7 +3808,7 @@
      "check": "S10",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: top at 367 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -3794,7 +3818,7 @@
      "check": "S11",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3804,7 +3828,7 @@
      "check": "S12",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3814,7 +3838,7 @@
      "check": "S13",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3824,7 +3848,7 @@
      "check": "S14",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3834,7 +3858,7 @@
      "check": "S15",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3844,7 +3868,7 @@
      "check": "S16",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3854,7 +3878,7 @@
      "check": "S17",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3864,7 +3888,7 @@
      "check": "S18",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3874,7 +3898,7 @@
      "check": "S19",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3884,7 +3908,7 @@
      "check": "S20",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3932,7 +3956,7 @@
     "requirement": "4a436c7c2862",
     "criterion": "3a1bfc7cb343",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {},
     "sim": {},
     "system": null,
@@ -3943,7 +3967,7 @@
      "stage": "concept",
      "check": "C52",
      "kind": "sum",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "the estimates add up to 29,400..49,000, limit 75,000",
      "file": "concept/design.json",
      "name": "cost_sum",
@@ -4089,13 +4113,13 @@
     "requirement": "b87b3f7ca930",
     "criterion": "a2950156b9b8",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
-     "M01": "2c628a69aea6",
+     "M01": "3e40683b4735",
      "M05": "7be196fcb6fb"
     },
     "sim": {
-     "M01": "b9cc1e16ca88",
+     "M01": "879fa67e1ab2",
      "M05": "f3d53d12c0b9"
     },
     "system": null,
@@ -4106,7 +4130,7 @@
      "stage": "concept",
      "check": "C53",
      "kind": "sum",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "the peak is 880 W of 3000 W",
      "file": "concept/design.json",
      "name": "power_peak",
@@ -4353,7 +4377,7 @@
     "requirement": "cfe812b00293",
     "criterion": "8d2b0a4641fd",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M02": "527f64b74f7f",
      "M03": "70e65f2a7029",
@@ -4372,7 +4396,7 @@
      "stage": "concept",
      "check": "C28",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U08 (Flow and quality of the bench air line (0.6 MPa dry air).), needed for size of the pneumatic clamp, jaws and lid cylinders: taken as at least 30 L/min free air; all pneumatic users run at 0.5 MPa after a regulat",
      "file": "concept/design.json",
      "status": "unknown"
@@ -4509,17 +4533,17 @@
     "requirement": "86724be30a31",
     "criterion": "2bcbd7f7684d",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M02": "527f64b74f7f",
      "M03": "70e65f2a7029",
-     "M04": "768a5c3a7978",
+     "M04": "ac3f250c5176",
      "M05": "7be196fcb6fb"
     },
     "sim": {
      "M02": "2fa7c2f43b73",
      "M03": "4715081aca50",
-     "M04": "2886cac1cafe",
+     "M04": "67a22a638603",
      "M05": "f3d53d12c0b9"
     },
     "system": null,
@@ -4530,7 +4554,7 @@
      "stage": "concept",
      "check": "C59",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "taken up by M02, M03, M04, M05 (stated, not verified)",
      "file": "concept/design.json",
      "status": "stated"
@@ -4559,7 +4583,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "record",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/cad_check.json",
      "check": "safety notes",
      "status": "stated",
@@ -4700,14 +4724,14 @@
     "requirement": "024fe11338e2",
     "criterion": "5cd22f7b938d",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M02": "527f64b74f7f",
-     "M04": "768a5c3a7978"
+     "M04": "ac3f250c5176"
     },
     "sim": {
      "M02": "2fa7c2f43b73",
-     "M04": "2886cac1cafe"
+     "M04": "67a22a638603"
     },
     "system": null,
     "isaac": null
@@ -4717,7 +4741,7 @@
      "stage": "concept",
      "check": "C60",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "taken up by M02, M04 (stated, not verified)",
      "file": "concept/design.json",
      "status": "stated"
@@ -4736,7 +4760,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "record",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/cad_check.json",
      "check": "safety notes",
      "status": "stated",
@@ -4895,7 +4919,7 @@
     "requirement": "792ee5f13dd2",
     "criterion": "33244b9ccdbe",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M02": "527f64b74f7f",
      "M03": "70e65f2a7029",
@@ -4914,7 +4938,7 @@
      "stage": "concept",
      "check": "C61",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "taken up by M02, M03, M05 (stated, not verified)",
      "file": "concept/design.json",
      "status": "stated"
@@ -5277,7 +5301,7 @@
     "requirement": "8da60e9c4443",
     "criterion": "17047db0dcc5",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M02": "527f64b74f7f",
      "M03": "70e65f2a7029"
@@ -5294,7 +5318,7 @@
      "stage": "concept",
      "check": "C23",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U05 (Whether the operator may load disposable weighing boats (a consumable) and the closed boat tray before a batch like the powder; the request lists vials, powder and solvent only.), needed for the way a clean weig",
      "file": "concept/design.json",
      "status": "unknown"
@@ -5303,7 +5327,7 @@
      "stage": "concept",
      "check": "C62",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "taken up by M02, M03 (stated, not verified)",
      "file": "concept/design.json",
      "status": "stated"
@@ -5565,13 +5589,13 @@
     "requirement": "323c1fdcd77c",
     "criterion": "687681e58d5b",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
-     "M01": "2c628a69aea6",
+     "M01": "3e40683b4735",
      "M05": "7be196fcb6fb"
     },
     "sim": {
-     "M01": "b9cc1e16ca88",
+     "M01": "879fa67e1ab2",
      "M05": "f3d53d12c0b9"
     },
     "system": null,
@@ -5582,7 +5606,7 @@
      "stage": "concept",
      "check": "C63",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "taken up by M01, M05 (stated, not verified)",
      "file": "concept/design.json",
      "status": "stated"
@@ -5591,7 +5615,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "record",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "parts",
      "status": "pass",
@@ -5601,7 +5625,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -5616,7 +5640,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -5631,7 +5655,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -5646,7 +5670,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -5661,7 +5685,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -5676,7 +5700,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -5691,7 +5715,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -5706,7 +5730,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -5721,7 +5745,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "record",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/cad_check.json",
      "check": "safety notes",
      "status": "stated",
@@ -5982,7 +6006,7 @@
     "requirement": "3af1c017a74c",
     "criterion": "98f416ef3814",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M02": "527f64b74f7f",
      "M03": "70e65f2a7029"
@@ -5999,7 +6023,7 @@
      "stage": "concept",
      "check": "C51",
      "kind": "process",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "when the batch ends, 18 items stand where it says: I01 on S20, I02 on S30, I03 on S21, I04 on S31, I05 on S10",
      "file": "concept/design.json",
      "name": "batch_end",
@@ -6009,7 +6033,7 @@
      "stage": "concept",
      "check": "C64",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "taken up by M02, M03 (stated, not verified)",
      "file": "concept/design.json",
      "status": "stated"
@@ -6307,14 +6331,14 @@
     "requirement": "b57f3960a9ed",
     "criterion": "9bad12865153",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M02": "527f64b74f7f"
     },
     "sim": {
      "M02": "2fa7c2f43b73"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -6322,7 +6346,7 @@
      "stage": "concept",
      "check": "C11",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "carried by M02; no workflow step names it",
      "file": "concept/design.json",
      "status": "pass"
@@ -6331,7 +6355,7 @@
      "stage": "concept",
      "check": "C20",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U03 (Neck finish and size of the vial caps (22-400 assumed), cap diameter and height, and whether the cap has a liner.), needed for chuck jaws, vial clamp, cap seats, capping torque: taken as 22-400 phenolic cap, 29 ",
      "file": "concept/design.json",
      "status": "unknown"
@@ -6340,7 +6364,7 @@
      "stage": "concept",
      "check": "C22",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U04 (Closing torque that makes the capped vial leak-tight against ethanol while stirring and that the cap and liner stand.), needed for torque range of the chuck motor and force of the vial clamp: taken as 1.0 N*m (a",
      "file": "concept/design.json",
      "status": "unknown"
@@ -6349,7 +6373,7 @@
      "stage": "concept",
      "check": "C74",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "the device of M02 is not shown to meet it: needs a torque range with a stated basis, gives 0.5 to 1.5 N*m, target 1.0 N*m; no source found for 22-400 caps [open]",
      "file": "concept/design.json",
      "status": "unknown"
@@ -6624,7 +6648,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "file": "system/workflow.json",
      "status": "unknown",
      "reason": "12 rows of the batch carry it out (rows of step 5, which names R05, of which this derives): 12 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S153, S154, S155, S237, S238, S239, S321, S322"
@@ -6727,14 +6751,14 @@
     "requirement": "8ba842af2b6c",
     "criterion": "dd6c71d9a98c",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
-     "M04": "768a5c3a7978"
+     "M04": "ac3f250c5176"
     },
     "sim": {
-     "M04": "2886cac1cafe"
+     "M04": "67a22a638603"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -6742,7 +6766,7 @@
      "stage": "concept",
      "check": "C12",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "carried by M04; no workflow step names it",
      "file": "concept/design.json",
      "status": "pass"
@@ -6751,7 +6775,7 @@
      "stage": "concept",
      "check": "C32",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U10 (The time the powders need to dissolve by vortexing and the reading that separates dissolved from undissolved (two-beam transmission ratio).), needed for rounds and time of the stirring, threshold of the optical ",
      "file": "concept/design.json",
      "status": "unknown"
@@ -6760,7 +6784,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "record",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "parts",
      "status": "pass",
@@ -6770,7 +6794,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -6785,7 +6809,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -6800,7 +6824,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -6815,7 +6839,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -6830,7 +6854,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -6846,7 +6870,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "file": "system/workflow.json",
      "status": "pass",
      "reason": "16 rows of the batch carry it out (rows of step 6, which names R06, of which this derives): 16 shown, 0 run into something, 0 not carried out by the assets"
@@ -6874,7 +6898,7 @@
    },
    "binding": "as_written",
    "link": {
-    "status": "linked",
+    "status": "partly_linked",
     "modules": [
      "M01",
      "M02",
@@ -6920,6 +6944,15 @@
        "P08"
       ],
       "status": "linked",
+      "why": null,
+      "rev": 1
+     },
+     {
+      "id": "M01-R07",
+      "module": "M01",
+      "text": "The sample vial I01 is gripped by its cap only: pad faces on the cap's 29 mm diameter about 7 mm below the cap top (fingertips no lower than with the earlier 10 mm grasp); from the mixer holder to the rack it is carried upright with slow, smooth motions.",
+      "parts": [],
+      "status": "not_linked",
       "why": null,
       "rev": 1
      },
@@ -7117,7 +7150,7 @@
      {
       "id": "M04-R01",
       "module": "M04",
-      "text": "The holder collar holds a closed 28 mm vial with its base at z = 0.083 m at x = 0.75 m, y = 0.125 m by three spring pads; its top stands below the fingertips of the gripper (z = 0.115 m) and it has a 34 mm lead-in; it takes the orbit of 4.5 mm and 1500 rpm without the vial moving in it.",
+      "text": "The holder collar holds a closed 28 mm vial with its base at z = 0.083 m at x = 0.75 m, y = 0.125 m by three spring pads; its top stands below the fingertips of the gripper (z = 0.115 m) and it has a 34 mm lead-in; it takes the orbit of 4.5 mm and 1500 rpm without the vial moving in it. The collar pads and the mixer have stopped and the pads are open at least 1 s before the arm comes in to take the vial.",
       "parts": [
        "P13",
        "P14",
@@ -7132,7 +7165,7 @@
       ],
       "status": "linked",
       "why": null,
-      "rev": 1
+      "rev": 2
      },
      {
       "id": "M04-R02",
@@ -7311,20 +7344,20 @@
     "requirement": "e04769f56002",
     "criterion": "acd9f06bdaec",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
-     "M01": "2c628a69aea6",
+     "M01": "3e40683b4735",
      "M02": "527f64b74f7f",
      "M03": "70e65f2a7029",
-     "M04": "768a5c3a7978"
+     "M04": "ac3f250c5176"
     },
     "sim": {
-     "M01": "b9cc1e16ca88",
+     "M01": "879fa67e1ab2",
      "M02": "2fa7c2f43b73",
      "M03": "4715081aca50",
-     "M04": "2886cac1cafe"
+     "M04": "67a22a638603"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -7332,7 +7365,7 @@
      "stage": "concept",
      "check": "C26",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U06 (Whether the draft shield of the chosen analytical balance can have a top aperture of at least 115 x 45 mm (for the gripper fingers) and a side opening for the doser, and whether an automatic-door version with an",
      "file": "concept/design.json",
      "status": "unknown"
@@ -7341,17 +7374,17 @@
      "stage": "cad",
      "module": "M01",
      "kind": "record",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "parts",
      "status": "pass",
-     "reason": "9 parts of the CAD name it or what M01 needs for it (M01-R01, M01-R02, M01-R05, R22)"
+     "reason": "9 parts of the CAD name it or what M01 needs for it (M01-R01, M01-R02, M01-R05, M01-R07, R22)"
     },
     {
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -7366,7 +7399,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -7381,7 +7414,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -7396,7 +7429,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -7411,7 +7444,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -7426,7 +7459,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -7441,7 +7474,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -7456,7 +7489,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -7471,7 +7504,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -7486,7 +7519,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8061,7 +8094,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "record",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "parts",
      "status": "pass",
@@ -8071,7 +8104,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8086,7 +8119,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8101,7 +8134,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8116,7 +8149,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8131,7 +8164,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8146,22 +8179,37 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
      "status": "pass",
-     "needs": 5.5,
-     "has": 5.5,
+     "needs": 6.5,
+     "has": 6.5,
      "unit": "mm",
-     "value": 5.5,
-     "reason": "pad travel from the pushed-back pose to the free end stop against the 2 mm to the vial plus 3.5 mm spring travel to grip: needs at least 5.5 mm, the design has 5.5 [estimate]"
+     "value": 6.5,
+     "reason": "pad travel from the pushed-back pose to the free end stop against the 3.5 mm to a centred vial plus 0.3 mm preload plus 2.7 mm spare travel: needs at least 6.5 mm, the design has 6.5 [estimate]"
     },
     {
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
+     "file": "modules/M04_mixer_station/sonnet/work/trace.json",
+     "check": "margin",
+     "name": "margin",
+     "status": "pass",
+     "needs": 0.0,
+     "has": 0.5,
+     "unit": "mm",
+     "value": 0.5,
+     "reason": "clearance of the open pad faces from a vial offset by the full 3 mm room (the face is 0.5 mm behind the pocket wall): needs at least 0.0 mm, the design has 0.5 [estimate]"
+    },
+    {
+     "stage": "cad",
+     "module": "M04",
+     "kind": "cad",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8176,7 +8224,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8191,7 +8239,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8206,7 +8254,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8221,22 +8269,22 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
      "status": "pass",
      "needs": 500.0,
-     "has": 159.7,
+     "has": 158.8,
      "unit": "g",
-     "value": 159.7,
-     "reason": "load on the platform (collar, pads, blocks, brackets, leads, vial 60 g) against the permitted 0.5 kg: needs at most 500.0 g, the design has 159.7 [source]"
+     "value": 158.8,
+     "reason": "load on the platform (collar, pads, blocks, brackets, leads, vial 60 g) against the permitted 0.5 kg: needs at most 500.0 g, the design has 158.8 [source]"
     },
     {
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8251,7 +8299,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8266,7 +8314,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8281,7 +8329,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8296,7 +8344,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8311,7 +8359,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8326,7 +8374,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8341,7 +8389,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8356,7 +8404,7 @@
      "stage": "cad",
      "module": "M04",
      "kind": "cad",
-     "version": "768a5c3a7978",
+     "version": "ac3f250c5176",
      "file": "modules/M04_mixer_station/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8372,7 +8420,7 @@
      "check": "S01",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: the footprint (x 580 to 957 mm, y 240 to 742 mm) lies inside the space",
      "file": "system/scene.json"
@@ -8382,7 +8430,7 @@
      "check": "S02",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: top at 52 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -8392,7 +8440,7 @@
      "check": "S03",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: the footprint (x 40 to 480 mm, y 120 to 660 mm) lies inside the space",
      "file": "system/scene.json"
@@ -8402,7 +8450,7 @@
      "check": "S04",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: top at 416 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -8412,7 +8460,7 @@
      "check": "S05",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: the footprint (x 970 to 1490 mm, y 30 to 720 mm) lies inside the space",
      "file": "system/scene.json"
@@ -8422,7 +8470,7 @@
      "check": "S06",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: top at 470 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -8432,7 +8480,7 @@
      "check": "S07",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: the footprint (x 600 to 900 mm, y 15 to 235 mm) lies inside the space",
      "file": "system/scene.json"
@@ -8442,7 +8490,7 @@
      "check": "S08",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: top at 114 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -8452,7 +8500,7 @@
      "check": "S09",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: the footprint (x 1070 to 1470 mm, y 735 to 885 mm) lies inside the space",
      "file": "system/scene.json"
@@ -8462,7 +8510,7 @@
      "check": "S10",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "CAD box: top at 367 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -8472,7 +8520,7 @@
      "check": "S11",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8482,7 +8530,7 @@
      "check": "S12",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8492,7 +8540,7 @@
      "check": "S13",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8502,7 +8550,7 @@
      "check": "S14",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8512,7 +8560,7 @@
      "check": "S15",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8522,7 +8570,7 @@
      "check": "S16",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8532,7 +8580,7 @@
      "check": "S17",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8542,7 +8590,7 @@
      "check": "S18",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8552,7 +8600,7 @@
      "check": "S19",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8562,7 +8610,7 @@
      "check": "S20",
      "name": "layout",
      "kind": "geometry",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8598,7 +8646,7 @@
      {
       "id": "M01-R04",
       "module": "M01",
-      "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge.",
+      "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge. The vial is set straight down into the centre of its pocket and the gripper opens only when the vial base rests on the pocket floor.",
       "parts": [
        "P09",
        "P10",
@@ -8606,7 +8654,7 @@
       ],
       "status": "linked",
       "why": null,
-      "rev": 1
+      "rev": 2
      }
     ]
    },
@@ -8688,13 +8736,13 @@
     "requirement": "5f0130e1f416",
     "criterion": "5e630250dfea",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
-     "M01": "2c628a69aea6",
+     "M01": "3e40683b4735",
      "M03": "70e65f2a7029"
     },
     "sim": {
-     "M01": "b9cc1e16ca88",
+     "M01": "879fa67e1ab2",
      "M03": "4715081aca50"
     },
     "system": null,
@@ -8705,7 +8753,7 @@
      "stage": "concept",
      "check": "C24",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U05 (Whether the operator may load disposable weighing boats (a consumable) and the closed boat tray before a batch like the powder; the request lists vials, powder and solvent only.), needed for the way a clean weig",
      "file": "concept/design.json",
      "status": "unknown"
@@ -8714,7 +8762,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "record",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "parts",
      "status": "pass",
@@ -8724,7 +8772,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8739,7 +8787,7 @@
      "stage": "cad",
      "module": "M01",
      "kind": "cad",
-     "version": "2c628a69aea6",
+     "version": "3e40683b4735",
      "file": "modules/M01_xarm6_cell/sonnet/work/trace.json",
      "check": "margin",
      "name": "margin",
@@ -8875,16 +8923,16 @@
     "requirement": "b45a132156b9",
     "criterion": "4e1c0ea99cb4",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M03": "70e65f2a7029",
-     "M04": "768a5c3a7978"
+     "M04": "ac3f250c5176"
     },
     "sim": {
      "M03": "4715081aca50",
-     "M04": "2886cac1cafe"
+     "M04": "67a22a638603"
     },
-    "system": "dc43a8ade338",
+    "system": "f1a20a8df4c1",
     "isaac": null
    },
    "evidence": [
@@ -8892,7 +8940,7 @@
      "stage": "concept",
      "check": "C15",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U01 (The batch list: which powder and which target mass (0.10 to 1.50 g) each of the 4 vials gets.), needed for dose range of the doser, number of stock-vial changes, run time: taken as vial 1 citric acid 0.50 g, via",
      "file": "concept/design.json",
      "status": "unknown"
@@ -8901,7 +8949,7 @@
      "stage": "concept",
      "check": "C33",
      "kind": "record",
-     "version": "391693e18493",
+     "version": "0c81154c6bed",
      "reason": "rests on the open value U10 (The time the powders need to dissolve by vortexing and the reading that separates dissolved from undissolved (two-beam transmission ratio).), needed for rounds and time of the stirring, threshold of the optical ",
      "file": "concept/design.json",
      "status": "unknown"
@@ -8911,11 +8959,11 @@
      "check": "time",
      "name": "time",
      "kind": "replay",
-     "version": "dc43a8ade338",
+     "version": "f1a20a8df4c1",
      "file": "system/workflow.json",
-     "value": 4247.31,
+     "value": 4259.81,
      "status": "pass",
-     "reason": "the 342 rows of the batch last 4247.31 s from the first to the end of the last; the requirement asks for at most 7200 s"
+     "reason": "the 342 rows of the batch last 4259.81 s from the first to the end of the last; the requirement asks for at most 7200 s"
     }
    ],
    "problems": []
@@ -9018,7 +9066,7 @@
     "requirement": "48e9b88e37ef",
     "criterion": "1f2c278a8c6c",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M05": "7be196fcb6fb"
     },
@@ -9146,7 +9194,7 @@
     "requirement": "853d7ef9c7f3",
     "criterion": "36050e4554bb",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {},
     "sim": {},
     "system": null,
@@ -9186,7 +9234,7 @@
     "requirement": "2e745bbb49c7",
     "criterion": "6e55a0ba344f",
     "rev": 1,
-    "design": "a25f2e55ab08",
+    "design": "cbefe4eca548",
     "cad": {
      "M05": "7be196fcb6fb"
     },
@@ -9375,7 +9423,7 @@
   }
  ],
  "isaac": {
-  "of": "37c260defa49",
+  "of": "4c31bae9195a",
   "current": false,
   "note": "a run of the simulator lies in the project, made from another version of the system: it does not count for these assets"
  },
@@ -9386,9 +9434,9 @@
     "module": null,
     "action": "accept",
     "by": "person",
-    "time": "2026-11-28T03:47:45+09:00",
+    "time": "2026-11-30T14:11:45+09:00",
     "of": {
-     "concept": "391693e18493"
+     "concept": "0c81154c6bed"
     },
     "requirements": {
      "R01": "193c9058d163",
@@ -9426,10 +9474,10 @@
     "module": "M01",
     "action": "accept",
     "by": "person",
-    "time": "2026-11-28T03:58:56+09:00",
+    "time": "2026-11-30T14:20:10+09:00",
     "of": {
-     "cad": "2c628a69aea6",
-     "record": "d5a4ec1eaebd"
+     "cad": "3e40683b4735",
+     "record": "804505f9412e"
     },
     "requirements": {
      "R07": "c4569693733b",
@@ -9443,9 +9491,10 @@
      "M01-R01": "942ee95a6b98",
      "M01-R02": "61b25f132203",
      "M01-R03": "6ab4faadf198",
-     "M01-R04": "4dfa7a046bb5",
+     "M01-R04": "0b0c8993aeed",
      "M01-R05": "6dd29937e9fa",
-     "M01-R06": "1c4aaa4ec9b1"
+     "M01-R06": "1c4aaa4ec9b1",
+     "M01-R07": "00b4d0dea8e0"
     },
     "current": true
    },
@@ -9454,12 +9503,12 @@
     "module": "M01",
     "action": "accept",
     "by": "person",
-    "time": "2026-11-28T04:05:43+09:00",
+    "time": "2026-11-30T14:25:56+09:00",
     "of": {
-     "cad": "2c628a69aea6",
-     "record": "d5a4ec1eaebd",
-     "model": "b9cc1e16ca88",
-     "draft": "aa0847e75b25"
+     "cad": "3e40683b4735",
+     "record": "804505f9412e",
+     "model": "879fa67e1ab2",
+     "draft": "b9279bf97ec0"
     },
     "requirements": {
      "R07": "c4569693733b",
@@ -9473,9 +9522,10 @@
      "M01-R01": "942ee95a6b98",
      "M01-R02": "61b25f132203",
      "M01-R03": "6ab4faadf198",
-     "M01-R04": "4dfa7a046bb5",
+     "M01-R04": "0b0c8993aeed",
      "M01-R05": "6dd29937e9fa",
-     "M01-R06": "1c4aaa4ec9b1"
+     "M01-R06": "1c4aaa4ec9b1",
+     "M01-R07": "00b4d0dea8e0"
     },
     "current": true
    },
@@ -9632,10 +9682,10 @@
     "module": "M04",
     "action": "accept",
     "by": "person",
-    "time": "2026-11-28T07:38:49+09:00",
+    "time": "2026-11-30T14:17:35+09:00",
     "of": {
-     "cad": "768a5c3a7978",
-     "record": "5c027797e33d"
+     "cad": "ac3f250c5176",
+     "record": "db7505e58fe5"
     },
     "requirements": {
      "R06": "93b16fdca2a3",
@@ -9645,7 +9695,7 @@
      "R21": "dd6c71d9a98c",
      "R22": "acd9f06bdaec",
      "R24": "4e1c0ea99cb4",
-     "M04-R01": "054dffb0ec70",
+     "M04-R01": "a88fd67f678b",
      "M04-R02": "9c3bf7c0f86b",
      "M04-R03": "caac7299186b",
      "M04-R04": "0fa759ea41b0"
@@ -9657,12 +9707,12 @@
     "module": "M04",
     "action": "accept",
     "by": "person",
-    "time": "2026-11-28T07:51:29+09:00",
+    "time": "2026-11-30T14:26:11+09:00",
     "of": {
-     "cad": "768a5c3a7978",
-     "record": "5c027797e33d",
-     "model": "2886cac1cafe",
-     "draft": "fd41105fb13a"
+     "cad": "ac3f250c5176",
+     "record": "db7505e58fe5",
+     "model": "67a22a638603",
+     "draft": "0426dc48ec73"
     },
     "requirements": {
      "R06": "93b16fdca2a3",
@@ -9672,7 +9722,7 @@
      "R21": "dd6c71d9a98c",
      "R22": "acd9f06bdaec",
      "R24": "4e1c0ea99cb4",
-     "M04-R01": "054dffb0ec70",
+     "M04-R01": "a88fd67f678b",
      "M04-R02": "9c3bf7c0f86b",
      "M04-R03": "caac7299186b",
      "M04-R04": "0fa759ea41b0"

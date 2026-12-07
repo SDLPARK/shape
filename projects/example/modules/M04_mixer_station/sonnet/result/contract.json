@@ -1,6 +1,6 @@
 {
  "schema": "rigid_contract.v2",
- "step_sha256": "768a5c3a79782ab47eee3bd1326bd76fa4ec013025d29b19fd61996f78b5ceb1",
+ "step_sha256": "ac3f250c517642aae72091daf65361fa4d956f83377a297640d518e64548d4ee",
  "up_axis": {
   "axis": "+Z",
   "status": "confirmed",
@@ -264,7 +264,7 @@
    ],
    "limits": {
     "lower": 0.0,
-    "upper": 0.0055,
+    "upper": 0.0065,
     "effort": 12.3,
     "velocity": 0.1,
     "acceleration": 37500.0
@@ -326,6 +326,12 @@
      "ref": "spring pad 1 closing",
      "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
      "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "The CAD record changed the mixer pads into one self-centring clamp: one pad drive, the other two pads follow it with the same travel; limits 0 to 0.0065 m; closing step in O51 to 0.0038 m (contact of a centred vial plus 0.3 mm preload) with an effort of 12.3 N; opening step in O52 to 0, then a settle time of about 1 s before O53.",
+     "basis": "estimate"
     }
    ]
   },
@@ -341,7 +347,7 @@
    ],
    "limits": {
     "lower": 0.0,
-    "upper": 0.0055,
+    "upper": 0.0065,
     "effort": 12.3,
     "velocity": 0.1,
     "acceleration": 37500.0
@@ -384,6 +390,12 @@
      "ref": "spring pad 1 closing",
      "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
      "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "The CAD record changed the mixer pads into one self-centring clamp: one pad drive, the other two pads follow it with the same travel; limits 0 to 0.0065 m; closing step in O51 to 0.0038 m (contact of a centred vial plus 0.3 mm preload) with an effort of 12.3 N; opening step in O52 to 0, then a settle time of about 1 s before O53.",
+     "basis": "estimate"
     }
    ],
    "mimic": {
@@ -404,7 +416,7 @@
    ],
    "limits": {
     "lower": 0.0,
-    "upper": 0.0055,
+    "upper": 0.0065,
     "effort": 12.3,
     "velocity": 0.1,
     "acceleration": 37500.0
@@ -446,6 +458,12 @@
      "kind": "document",
      "ref": "spring pad 1 closing",
      "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
+     "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "The CAD record changed the mixer pads into one self-centring clamp: one pad drive, the other two pads follow it with the same travel; limits 0 to 0.0065 m; closing step in O51 to 0.0038 m (contact of a centred vial plus 0.3 mm preload) with an effort of 12.3 N; opening step in O52 to 0, then a settle time of about 1 s before O53.",
      "basis": "estimate"
     }
    ],
@@ -810,7 +828,7 @@
   "steps": [
    {
     "joint": "spring pad 1 closing",
-    "to": 0.002,
+    "to": 0.0038,
     "start_s": 0.0,
     "operation": "O51",
     "evidence": [
@@ -825,6 +843,12 @@
       "ref": "spring pad 1 closing",
       "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
       "basis": "estimate"
+     },
+     {
+      "kind": "document",
+      "ref": "spring pad 1 closing",
+      "text": "The CAD record changed the mixer pads into one self-centring clamp: one pad drive, the other two pads follow it with the same travel; limits 0 to 0.0065 m; closing step in O51 to 0.0038 m (contact of a centred vial plus 0.3 mm preload) with an effort of 12.3 N; opening step in O52 to 0, then a settle time of about 1 s before O53.",
+      "basis": "estimate"
      }
     ]
    },
@@ -833,7 +857,30 @@
     "to": 0.0,
     "after": 0,
     "wait_s": 68.0,
-    "operation": "O52"
+    "operation": "O52",
+    "evidence": [
+     {
+      "kind": "document",
+      "ref": "spring pad 1 closing",
+      "text": "Opening step in O52 to 0, all pads together.",
+      "basis": "estimate"
+     }
+    ]
+   },
+   {
+    "joint": "spring pad 1 closing",
+    "to": 0.0,
+    "after": 1,
+    "wait_s": 1.0,
+    "operation": "O52",
+    "evidence": [
+     {
+      "kind": "document",
+      "ref": "spring pad 1 closing",
+      "text": "The pads stand still about 1 s (settle time) after opening, before the arm comes in at O53.",
+      "basis": "estimate"
+     }
+    ]
    }
   ],
   "status": "confirmed",
@@ -853,6 +900,12 @@
     "kind": "document",
     "ref": "spring pad 1 closing",
     "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
+    "basis": "estimate"
+   },
+   {
+    "kind": "document",
+    "ref": "spring pad 1 closing",
+    "text": "The CAD record changed the mixer pads into one self-centring clamp: one pad drive, the other two pads follow it with the same travel; limits 0 to 0.0065 m; closing step in O51 to 0.0038 m (contact of a centred vial plus 0.3 mm preload) with an effort of 12.3 N; opening step in O52 to 0, then a settle time of about 1 s before O53.",
     "basis": "estimate"
    }
   ]

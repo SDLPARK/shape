@@ -1,23 +1,9 @@
 {
- "time": "2026-11-28T03:59:00+09:00",
- "step_before": "c0e02b9e9228",
- "step_after": "2c628a69aea6",
- "parts": [
-  "Cable exit panel",
-  "Cable gland W12 (SKINTOP M12)",
-  "E-stop cable W12"
- ],
- "bodies": [
-  "base"
- ],
+ "time": "2026-11-30T14:20:14+09:00",
+ "step_before": "2c628a69aea6",
+ "step_after": "3e40683b4735",
+ "parts": [],
+ "bodies": [],
  "joints": [],
- "spaces": [
-  "powder_vial_seat_1",
-  "powder_vial_seat_2",
-  "powder_vial_seat_3",
-  "storage_vial_seat_1",
-  "storage_vial_seat_2",
-  "storage_vial_seat_3",
-  "storage_vial_seat_4"
- ]
+ "spaces": []
 }

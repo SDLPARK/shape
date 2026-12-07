@@ -586,18 +586,18 @@
    "requirements": [
     "M04-R01"
    ],
-   "reason": "POM plunger block with a flat face 7.4 wide x 16 tall (z 90 to 106, inside 5 to 25 mm above the vial base: the tall face also holds the vial against tilting), hollow for the spring, in a 7.8 x 16.4 mm radial slot; drawn pushed back 2 mm (tip at r 16 mm, 2 mm room); the vial surface is reached after 2 mm, the free end stop after 5.5 mm, so the pad still has 3.5 mm of spring travel left when it grips the vial (problem: pads only touched the vial at 2 mm).",
+   "reason": "POM plunger block with a flat face 7.4 wide x 16 tall (z 90 to 106, inside 5 to 25 mm above the vial base: the tall face also holds the vial against tilting), hollow for the spring, in a 7.8 x 16.4 mm radial slot; drawn in its open pose with the face at r 17.5 mm, 0.5 mm behind the 34 mm pocket wall, so a vial offset by the full 3 mm room still clears it; the vial surface is reached after 3.5 mm, the closed target is 3.8 mm (0.3 mm of preload), the free end stop after 6.5 mm (my estimates).",
    "method": "turned POM",
    "reference": null,
    "component": "C03",
    "simplified": null,
-   "mass_g": 0.9,
+   "mass_g": 0.7,
    "material": "POM",
    "model": "designed",
    "box_m": [
     [
      0.7463,
-     0.141,
+     0.1425,
      0.09
     ],
     [
@@ -616,18 +616,18 @@
    "requirements": [
     "M04-R01"
    ],
-   "reason": "Music wire 0.6 mm, 5.1 mm outer diameter, about 4 active coils, free length 10 mm, 4.5 mm long as drawn (rate 3.5 N/mm calculated; shear stress about 1000 MPa at 19 N, solid length 3.6 mm).",
+   "reason": "Music wire 0.6 mm, 5.1 mm outer diameter, about 4 active coils, free length 10 mm, 3 mm long as drawn (rate 3.5 N/mm calculated; shear stress about 1000 MPa at 19 N, solid length 3.6 mm).",
    "method": "wound stainless steel spring",
    "reference": null,
    "component": "C03",
    "simplified": "the coil is drawn as a plain cylinder (wire, pitch and ends not drawn); rate and force are calculated, not from a catalogue",
-   "mass_g": 0.2,
+   "mass_g": 0.1,
    "material": "steel",
    "model": "designed",
    "box_m": [
     [
      0.74745,
-     0.1425,
+     0.144,
      0.09545
     ],
     [
@@ -676,12 +676,12 @@
    "requirements": [
     "M04-R01"
    ],
-   "reason": "POM plunger block with a flat face 7.4 wide x 16 tall (z 90 to 106, inside 5 to 25 mm above the vial base: the tall face also holds the vial against tilting), hollow for the spring, in a 7.8 x 16.4 mm radial slot; drawn pushed back 2 mm (tip at r 16 mm, 2 mm room); the vial surface is reached after 2 mm, the free end stop after 5.5 mm, so the pad still has 3.5 mm of spring travel left when it grips the vial (problem: pads only touched the vial at 2 mm).",
+   "reason": "POM plunger block with a flat face 7.4 wide x 16 tall (z 90 to 106, inside 5 to 25 mm above the vial base: the tall face also holds the vial against tilting), hollow for the spring, in a 7.8 x 16.4 mm radial slot; drawn in its open pose with the face at r 17.5 mm, 0.5 mm behind the 34 mm pocket wall, so a vial offset by the full 3 mm room still clears it; the vial surface is reached after 3.5 mm, the closed target is 3.8 mm (0.3 mm of preload), the free end stop after 6.5 mm (my estimates).",
    "method": "turned POM",
    "reference": null,
    "component": "C03",
    "simplified": null,
-   "mass_g": 0.9,
+   "mass_g": 0.7,
    "material": "POM",
    "model": "designed",
    "box_m": [
@@ -691,8 +691,8 @@
      0.09
     ],
     [
-     0.73799,
-     0.1202,
+     0.73669,
+     0.11945,
      0.106
     ]
    ]
@@ -706,12 +706,12 @@
    "requirements": [
     "M04-R01"
    ],
-   "reason": "Music wire 0.6 mm, 5.1 mm outer diameter, about 4 active coils, free length 10 mm, 4.5 mm long as drawn (rate 3.5 N/mm calculated; shear stress about 1000 MPa at 19 N, solid length 3.6 mm).",
+   "reason": "Music wire 0.6 mm, 5.1 mm outer diameter, about 4 active coils, free length 10 mm, 3 mm long as drawn (rate 3.5 N/mm calculated; shear stress about 1000 MPa at 19 N, solid length 3.6 mm).",
    "method": "wound stainless steel spring",
    "reference": null,
    "component": "C03",
    "simplified": "the coil is drawn as a plain cylinder (wire, pitch and ends not drawn); rate and force are calculated, not from a catalogue",
-   "mass_g": 0.2,
+   "mass_g": 0.1,
    "material": "steel",
    "model": "designed",
    "box_m": [
@@ -721,8 +721,8 @@
      0.09545
     ],
     [
-     0.73612,
-     0.11846,
+     0.73482,
+     0.11771,
      0.10055
     ]
    ]
@@ -766,23 +766,23 @@
    "requirements": [
     "M04-R01"
    ],
-   "reason": "POM plunger block with a flat face 7.4 wide x 16 tall (z 90 to 106, inside 5 to 25 mm above the vial base: the tall face also holds the vial against tilting), hollow for the spring, in a 7.8 x 16.4 mm radial slot; drawn pushed back 2 mm (tip at r 16 mm, 2 mm room); the vial surface is reached after 2 mm, the free end stop after 5.5 mm, so the pad still has 3.5 mm of spring travel left when it grips the vial (problem: pads only touched the vial at 2 mm).",
+   "reason": "POM plunger block with a flat face 7.4 wide x 16 tall (z 90 to 106, inside 5 to 25 mm above the vial base: the tall face also holds the vial against tilting), hollow for the spring, in a 7.8 x 16.4 mm radial slot; drawn in its open pose with the face at r 17.5 mm, 0.5 mm behind the 34 mm pocket wall, so a vial offset by the full 3 mm room still clears it; the vial surface is reached after 3.5 mm, the closed target is 3.8 mm (0.3 mm of preload), the free end stop after 6.5 mm (my estimates).",
    "method": "turned POM",
    "reference": null,
    "component": "C03",
    "simplified": null,
-   "mass_g": 0.9,
+   "mass_g": 0.7,
    "material": "POM",
    "model": "designed",
    "box_m": [
     [
-     0.76201,
+     0.76331,
      0.1108,
      0.09
     ],
     [
      0.7709,
-     0.1202,
+     0.11945,
      0.106
     ]
    ]
@@ -796,23 +796,23 @@
    "requirements": [
     "M04-R01"
    ],
-   "reason": "Music wire 0.6 mm, 5.1 mm outer diameter, about 4 active coils, free length 10 mm, 4.5 mm long as drawn (rate 3.5 N/mm calculated; shear stress about 1000 MPa at 19 N, solid length 3.6 mm).",
+   "reason": "Music wire 0.6 mm, 5.1 mm outer diameter, about 4 active coils, free length 10 mm, 3 mm long as drawn (rate 3.5 N/mm calculated; shear stress about 1000 MPa at 19 N, solid length 3.6 mm).",
    "method": "wound stainless steel spring",
    "reference": null,
    "component": "C03",
    "simplified": "the coil is drawn as a plain cylinder (wire, pitch and ends not drawn); rate and force are calculated, not from a catalogue",
-   "mass_g": 0.2,
+   "mass_g": 0.1,
    "material": "steel",
    "model": "designed",
    "box_m": [
     [
-     0.76388,
+     0.76518,
      0.11179,
      0.09545
     ],
     [
      0.77033,
-     0.11846,
+     0.11771,
      0.10055
     ]
    ]
@@ -2250,7 +2250,7 @@
   "steps": [
    {
     "n": 1,
-    "text": "The arm of M01 sets the capped vial into the collar from above: 2 mm room each side, 38 mm mouth; nothing of the module moves, and the pads stand in their open pose (2 mm clear of the vial) as drawn.",
+    "text": "The arm of M01 sets the capped vial into the collar from above: 2 mm room each side, 38 mm mouth; nothing of the module moves, and the pads stand in their open pose (face behind the pocket wall, 3.5 mm from a centred vial, clear even of a vial offset by the full 3 mm room) as drawn.",
     "parts": [
      "P13",
      "P14",
@@ -2264,7 +2264,7 @@
    },
    {
     "n": 2,
-    "text": "The three spring pads close to the contact position, 2 mm in, which is the vial surface, and press on its body with a force of 12.3 N each (force drive, compliant contact of 3.5 N/mm); they do not go deeper, so they cannot penetrate the glass.",
+    "text": "The three coupled spring pads close together by the same amount, like a three-jaw chuck, to 3.8 mm: the contact position of a centred vial (3.5 mm) plus 0.3 mm of preload. They press on the body with the drive effort limit of 12.3 N each (compliant contact of 3.5 N/mm), centre the vial and do not go into the glass.",
     "parts": [
      "P14",
      "P17",
@@ -2274,10 +2274,10 @@
      "P21"
     ],
     "motion": "spring pad 1 closing",
-    "to": 0.002,
+    "to": 0.0038,
     "seconds": null,
     "operation": "O51",
-    "to_cad": 2.0
+    "to_cad": 3.8
    },
    {
     "n": 3,
@@ -2342,7 +2342,7 @@
    },
    {
     "n": 6,
-    "text": "Before the arm takes the vial, the three pads retract fully to their open pose, 2 mm clear of the vial, and stay there until the next vial is pressed in.",
+    "text": "Before the arm takes the vial, the three pads go back together to their open pose (0), fully clear of the vial, and stand still for about 1 s before the arm comes in; they stay there until the next vial is pressed in.",
     "parts": [
      "P14",
      "P17",
@@ -2451,7 +2451,7 @@
     ],
     "range": [
      0.0,
-     0.0055
+     0.0065
     ],
     "unit": "m",
     "drive": {
@@ -2462,7 +2462,7 @@
     },
     "basis": "estimate",
     "evidence": [],
-    "note": "Passive spring plunger, pushed radially in by its spring; drawn pose is pushed back 2 mm from the vial (room for the placing allowance); 2 mm in it touches the vial; the closed target is the contact position, 2 mm in; there the pad is held with a force drive of 12.3 N (spring 3.5 N/mm, compliant contact), so it presses on the vial without going into it; 5.5 mm is only the free end stop without a vial, never a target. The arm pushing the vial in or out moves it back; written as a step of O51 and O52 because the seat must be free before and after the hand-over.",
+    "note": "Passive spring plunger, pushed radially in by its spring; drawn pose is the open pose, face 0.5 mm behind the pocket wall and 3.5 mm from a centred vial; the three pads are coupled and move by the same amount, so they centre the vial; the closed target is 3.8 mm (contact 3.5 mm plus 0.3 mm preload); there the pad is held with a force drive of 12.3 N (spring 3.5 N/mm, compliant contact), so it presses on the vial without going into it; 6.5 mm is only the free end stop without a vial, never a target; the pads go back to 0 together and stand still about 1 s before the arm comes in. The arm pushing the vial in or out moves it back; written as a step of O51 and O52 because the seat must be free before and after the hand-over.",
     "cad": {
      "axis": [
       0,
@@ -2472,7 +2472,7 @@
      "point_mm": null,
      "range": [
       0.0,
-      5.5
+      6.5
      ],
      "unit": "mm"
     },
@@ -2492,7 +2492,7 @@
     ],
     "range": [
      0.0,
-     0.0055
+     0.0065
     ],
     "unit": "m",
     "drive": {
@@ -2503,7 +2503,7 @@
     },
     "basis": "estimate",
     "evidence": [],
-    "note": "Passive spring plunger, pushed radially in by its spring; drawn pose is pushed back 2 mm from the vial (room for the placing allowance); 2 mm in it touches the vial; the closed target is the contact position, 2 mm in; there the pad is held with a force drive of 12.3 N (spring 3.5 N/mm, compliant contact), so it presses on the vial without going into it; 5.5 mm is only the free end stop without a vial, never a target. The arm pushing the vial in or out moves it back; written as a step of O51 and O52 because the seat must be free before and after the hand-over.",
+    "note": "Passive spring plunger, pushed radially in by its spring; drawn pose is the open pose, face 0.5 mm behind the pocket wall and 3.5 mm from a centred vial; the three pads are coupled and move by the same amount, so they centre the vial; the closed target is 3.8 mm (contact 3.5 mm plus 0.3 mm preload); there the pad is held with a force drive of 12.3 N (spring 3.5 N/mm, compliant contact), so it presses on the vial without going into it; 6.5 mm is only the free end stop without a vial, never a target; the pads go back to 0 together and stand still about 1 s before the arm comes in. The arm pushing the vial in or out moves it back; written as a step of O51 and O52 because the seat must be free before and after the hand-over.",
     "with": "spring pad 1 closing",
     "cad": {
      "axis": [
@@ -2514,7 +2514,7 @@
      "point_mm": null,
      "range": [
       0.0,
-      5.5
+      6.5
      ],
      "unit": "mm"
     },
@@ -2534,7 +2534,7 @@
     ],
     "range": [
      0.0,
-     0.0055
+     0.0065
     ],
     "unit": "m",
     "drive": {
@@ -2545,7 +2545,7 @@
     },
     "basis": "estimate",
     "evidence": [],
-    "note": "Passive spring plunger, pushed radially in by its spring; drawn pose is pushed back 2 mm from the vial (room for the placing allowance); 2 mm in it touches the vial; the closed target is the contact position, 2 mm in; there the pad is held with a force drive of 12.3 N (spring 3.5 N/mm, compliant contact), so it presses on the vial without going into it; 5.5 mm is only the free end stop without a vial, never a target. The arm pushing the vial in or out moves it back; written as a step of O51 and O52 because the seat must be free before and after the hand-over.",
+    "note": "Passive spring plunger, pushed radially in by its spring; drawn pose is the open pose, face 0.5 mm behind the pocket wall and 3.5 mm from a centred vial; the three pads are coupled and move by the same amount, so they centre the vial; the closed target is 3.8 mm (contact 3.5 mm plus 0.3 mm preload); there the pad is held with a force drive of 12.3 N (spring 3.5 N/mm, compliant contact), so it presses on the vial without going into it; 6.5 mm is only the free end stop without a vial, never a target; the pads go back to 0 together and stand still about 1 s before the arm comes in. The arm pushing the vial in or out moves it back; written as a step of O51 and O52 because the seat must be free before and after the hand-over.",
     "with": "spring pad 1 closing",
     "cad": {
      "axis": [
@@ -2556,7 +2556,7 @@
      "point_mm": null,
      "range": [
       0.0,
-      5.5
+      6.5
      ],
      "unit": "mm"
     },
@@ -2667,7 +2667,7 @@
    ],
    "room_mm": 2.0,
    "lead_in_mm": 2.0,
-   "how": "The vial goes into the 34 mm pocket through a 38 mm chamfered mouth and rests on the 5 mm collar floor at z 83 (3 mm room each side, pads drawn pushed back with 2 mm room); the three spring pads then centre it and press it at 12.3 N each; its position then depends on the pads and the collar, not on where the arm put it."
+   "how": "The vial goes into the 34 mm pocket through a 38 mm chamfered mouth and rests on the 5 mm collar floor at z 83 (3 mm room each side, pads drawn in their open pose behind the pocket wall); the three coupled spring pads then centre it and press it at 12.3 N each; its position then depends on the pads and the collar, not on where the arm put it."
   }
  ],
  "margins": [
@@ -2728,9 +2728,20 @@
   },
   {
    "requirement": "M04-R01",
-   "what": "pad travel from the pushed-back pose to the free end stop against the 2 mm to the vial plus 3.5 mm spring travel to grip",
-   "needs": 5.5,
-   "has": 5.5,
+   "what": "pad travel from the pushed-back pose to the free end stop against the 3.5 mm to a centred vial plus 0.3 mm preload plus 2.7 mm spare travel",
+   "needs": 6.5,
+   "has": 6.5,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P14"
+  },
+  {
+   "requirement": "M04-R01",
+   "what": "clearance of the open pad faces from a vial offset by the full 3 mm room (the face is 0.5 mm behind the pocket wall)",
+   "needs": 0.0,
+   "has": 0.5,
    "unit": "mm",
    "sense": "at_least",
    "basis": "estimate",
@@ -2789,7 +2800,7 @@
    "requirement": "M04-R01",
    "what": "load on the platform (collar, pads, blocks, brackets, leads, vial 60 g) against the permitted 0.5 kg",
    "needs": 500.0,
-   "has": 159.7,
+   "has": 158.8,
    "unit": "g",
    "sense": "at_most",
    "basis": "source",
@@ -2997,10 +3008,10 @@
    "action": "Test with the real filled vial at the set speed; a spring of higher rate fits the same bore.",
    "basis": "M04-R01, U10",
    "status": "needs_check",
-   "resolution": "The closed target of the pads is now the contact position (2 mm) with a force drive of 12.3 N on tall flat faces, so they press on the vial without penetrating it, and they retract to the open pose before the arm takes it; the real device must still show by a test with the filled vial at the set speed that the vial neither shifts nor tilts in 60 s of orbit and that the friction on the glass is as assumed.",
+   "resolution": "The pads are coupled and close to 3.8 mm (contact plus 0.3 mm preload) with a force limit of 12.3 N on tall flat faces, so they centre and press on the vial without penetrating it; in the open pose they stand behind the pocket wall and clear even a vial offset by the full 3 mm room, and they go back together and rest 1 s before the arm takes it; the real device must still show by a test with the filled vial at the set speed that the vial neither shifts nor tilts in 60 s of orbit and that the friction on the glass is as assumed.",
    "position_m": [
     0.75,
-    0.144,
+    0.14475,
     0.098
    ]
   },

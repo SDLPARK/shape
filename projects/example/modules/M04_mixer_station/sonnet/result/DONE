@@ -1,12 +1,12 @@
 {
- "time": "2026-11-28T07:47:09+09:00",
- "contract_sha256": "fd41105fb13ad46fe586e17d41ecd50f858b98f90b48dcf2c1f6f3d1923e31e5",
+ "time": "2026-11-30T13:52:43+09:00",
+ "contract_sha256": "0426dc48ec733e267addf376483cc6726c87b31d446fd6e256efa86c39dd424a",
  "build": {
   "label": "final result",
   "contract": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\contract_final.json",
-  "contract_sha256": "fd41105fb13ad46fe586e17d41ecd50f858b98f90b48dcf2c1f6f3d1923e31e5",
+  "contract_sha256": "0426dc48ec733e267addf376483cc6726c87b31d446fd6e256efa86c39dd424a",
   "output_dir": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\final_build",
-  "wall_sec": 3.7,
+  "wall_sec": 3.4,
   "returncode": 0,
   "ok": true,
   "package_written": true,
@@ -14,23 +14,23 @@
   "result": "{\"ok\": true}",
   "stderr_tail": "",
   "coacd_workers": "3",
-  "end": "2026-11-28T07:47:09+09:00",
+  "end": "2026-11-30T13:52:43+09:00",
   "inventory": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\inventory\\inventory.json",
   "inventory_note": null,
   "reused_review_build": {
-   "record": "build_review_c2_1.json",
-   "label": "review page c2_1",
-   "output_dir": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\review_build_c2_1\\package",
-   "end": "2026-11-28T07:45:40+09:00",
-   "wall_sec": 11.8
+   "record": "build_review_c3_1.json",
+   "label": "review page c3_1",
+   "output_dir": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\review_build_c3_1\\package",
+   "end": "2026-11-30T13:51:00+09:00",
+   "wall_sec": 10.9
   }
  },
  "cad": {
   "base": "M04_mixer_station_revised.step",
-  "base_sha256": "768a5c3a79782ab47eee3bd1326bd76fa4ec013025d29b19fd61996f78b5ceb1",
+  "base_sha256": "ac3f250c517642aae72091daf65361fa4d956f83377a297640d518e64548d4ee",
   "revised": true,
   "revised_log": true,
-  "inventory_sha256": "768a5c3a79782ab47eee3bd1326bd76fa4ec013025d29b19fd61996f78b5ceb1",
+  "inventory_sha256": "ac3f250c517642aae72091daf65361fa4d956f83377a297640d518e64548d4ee",
   "inventory_matches_base": true
  },
  "corrections": [
@@ -46,6 +46,13 @@
    "time": "2026-11-28T07:44:59+09:00",
    "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Take this over: set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N, as the CAD record says, and change nothing else.",
    "result_before": "result_before_c2",
+   "done": true
+  },
+  {
+   "round": "c3",
+   "time": "2026-11-30T13:50:18+09:00",
+   "text": "The CAD record changed the mixer pads into one self-centring clamp: the three pads are coupled to one drive and move together. Take this over as the record says: one pad drive, with the other two pads following it with the same travel; its limits as the record gives them; its closing step in O51 to the record's contact target (the pads touching a centred vial, with the record's small preload) with an effort of 12.3 N, all three pads in that one step; and its opening step in O52 to 0, followed by the record's settle time before O53. Change nothing else.",
+   "result_before": "result_before_c3",
    "done": true
   }
  ],
@@ -136,6 +143,55 @@
     "applied": 0,
     "unknown": 0,
     "skipped": 3,
+    "rejected": 0,
+    "conflict": 0
+   },
+   "contract_errors": []
+  },
+  {
+   "round": "m3",
+   "time": "2026-11-30T13:44:57+09:00",
+   "table": "<project>\\modules\\M04_mixer_station\\sonnet\\logs\\set_20261130T134452.json",
+   "table_sha256": "cfd72d383e7c29ca56b954a352e0a028e60f76950bb767dc2da691466f20636a",
+   "source": "values the record of the CAD changed in f5, accepted by person",
+   "code": "<repo>\\3_sim",
+   "inventory": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\inventory\\inventory.json",
+   "result_before": "result_before_m3",
+   "not_placed": [],
+   "left_out": [
+    {
+     "question": "joints[spring pad 1 closing].limits",
+     "status": "conflict",
+     "reason": "a person gave this value: a value that comes without the person does not replace it; the person changes it, or leaves it"
+    },
+    {
+     "question": "motions",
+     "status": "conflict",
+     "reason": "a person gave this value: a value that comes without the person does not replace it; the person changes it, or leaves it"
+    }
+   ],
+   "asked": {
+    "kinematics": 2,
+    "dynamics": 2,
+    "by_rule": {
+     "default_body": 1,
+     "limits": 1,
+     "motions": 1,
+     "density": 1
+    }
+   },
+   "filled": [
+    "joints[spring pad 1 closing].limits",
+    "motions"
+   ],
+   "not_filled": [
+    "default_body",
+    "defaults.density_kg_m3"
+   ],
+   "applied": {
+    "applied": 0,
+    "unknown": 0,
+    "skipped": 4,
     "rejected": 0,
     "conflict": 0
    },

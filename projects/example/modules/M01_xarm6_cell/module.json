@@ -429,7 +429,8 @@
    "by": "M01",
    "motions": null,
    "at": null,
-   "text": "Arm takes the vial from the mixer holder back to its own pocket in the storage rack."
+   "text": "About 1 s after O52, when the mixer has stopped and the collar pads have opened, the arm takes the vial from the mixer holder by its cap only (pad faces on the cap's 29 mm diameter, 7 mm below the cap top), carries it upright with slow, smooth motions to its own rack pocket, sets it straight down into the centre of the pocket and opens the gripper only when the vial base rests on the pocket floor.",
+   "wait_s": 1
   },
   {
    "id": "O54",

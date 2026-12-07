@@ -4949,10 +4949,10 @@
   "part_definitions": 20,
   "solids": 20,
   "fallbacks": 0,
-  "seconds": 60.567,
-  "cpu_seconds": 153.421,
-  "wall_seconds": 32.047,
-  "cached": 17,
+  "seconds": 0.0,
+  "cpu_seconds": 0,
+  "wall_seconds": 0.0,
+  "cached": 20,
   "cache_dir": "<LOCALAPPDATA>\\cadtwin\\coacd",
   "per_solid": [
    {
@@ -5030,10 +5030,10 @@
     "solid": 1,
     "triangles": 684,
     "pieces": 21,
-    "seconds": 25.116,
-    "cpu_seconds": 63.109,
+    "seconds": 0.0,
+    "cpu_seconds": null,
     "fallback": null,
-    "cached": false
+    "cached": true
    },
    {
     "part_id": "part:0:1:1:18",
@@ -5050,10 +5050,10 @@
     "solid": 1,
     "triangles": 480,
     "pieces": 29,
-    "seconds": 26.096,
-    "cpu_seconds": 80.156,
+    "seconds": 0.0,
+    "cpu_seconds": null,
     "fallback": null,
-    "cached": false
+    "cached": true
    },
    {
     "part_id": "part:0:1:1:2",
@@ -5080,10 +5080,10 @@
     "solid": 1,
     "triangles": 1724,
     "pieces": 3,
-    "seconds": 9.355,
-    "cpu_seconds": 10.156,
+    "seconds": 0.0,
+    "cpu_seconds": null,
     "fallback": null,
-    "cached": false
+    "cached": true
    },
    {
     "part_id": "part:0:1:1:3",
@@ -5157,15 +5157,15 @@
    }
   ]
  },
- "build_seconds": 44.188,
+ "build_seconds": 10.844,
  "provenance": {
   "code": {
    "cadtwin": "0.1.0",
-   "git_commit": "d33f519796795c71c2c3fcf01c8f8bd69a2a5d31",
-   "git_commit_date": "2026-11-27T22:08:55+09:00",
+   "git_commit": "5fe461741cfbe2476c6d953376a11ebaa0f8e23b",
+   "git_commit_date": "2026-11-29T23:46:05+09:00",
    "git_dirty": false
   },
-  "created_at": "2026-11-28T04:00:21+09:00",
+  "created_at": "2026-11-30T14:20:45+09:00",
   "python": "3.12.12",
   "platform": "Windows-11-10.0.26200-SP0",
   "packages": {
@@ -5181,11 +5181,11 @@
   "inputs": {
    "inventory": {
     "path": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\inventory\\inventory.json",
-    "sha256": "068b0e68b145a9b22840177f12d481631590aa83e881bf09a09b7aeadfbb5850"
+    "sha256": "4b131796993ef0fe4032711e2bae1743600dc6689ca4bc58a81c0e880088e3b8"
    },
    "contract": {
     "path": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\contract_final.json",
-    "sha256": "aa0847e75b253a3faaa37c47a362e3b8199573f43323848e380c73d71d95e283"
+    "sha256": "b9279bf97ec0d1a43a35037f54c3ead95417b89dca2d0957a7985b048cf9815c"
    },
    "seats": {
     "path": "<project>\\modules\\M01_xarm6_cell\\sonnet\\tools\\seats.json",

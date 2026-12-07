@@ -3242,19 +3242,25 @@
     },
     {
      "id": "M01-R04",
-     "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge.",
+     "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge. The vial is set straight down into the centre of its pocket and the gripper opens only when the vial base rests on the pocket floor.",
      "from": [
       "R07",
       "R08",
       "R23"
      ],
-     "rev": 1,
+     "rev": 2,
      "history": [
       {
        "rev": 1,
        "time": "2026-11-26T22:22:02+09:00",
        "by": "agent",
        "change": "written"
+      },
+      {
+       "rev": 2,
+       "time": "2026-11-30T14:09:17+09:00",
+       "by": "agent, on the reply of person",
+       "change": "changed: text"
       }
      ]
     },
@@ -3287,6 +3293,23 @@
        "rev": 1,
        "time": "2026-11-26T22:22:02+09:00",
        "by": "agent",
+       "change": "written"
+      }
+     ]
+    },
+    {
+     "id": "M01-R07",
+     "text": "The sample vial I01 is gripped by its cap only: pad faces on the cap's 29 mm diameter about 7 mm below the cap top (fingertips no lower than with the earlier 10 mm grasp); from the mixer holder to the rack it is carried upright with slow, smooth motions.",
+     "from": [
+      "R07",
+      "R22"
+     ],
+     "rev": 1,
+     "history": [
+      {
+       "rev": 1,
+       "time": "2026-11-30T14:09:17+09:00",
+       "by": "agent, on the reply of person",
        "change": "written"
       }
      ]
@@ -5744,18 +5767,24 @@
    "requires": [
     {
      "id": "M04-R01",
-     "text": "The holder collar holds a closed 28 mm vial with its base at z = 0.083 m at x = 0.75 m, y = 0.125 m by three spring pads; its top stands below the fingertips of the gripper (z = 0.115 m) and it has a 34 mm lead-in; it takes the orbit of 4.5 mm and 1500 rpm without the vial moving in it.",
+     "text": "The holder collar holds a closed 28 mm vial with its base at z = 0.083 m at x = 0.75 m, y = 0.125 m by three spring pads; its top stands below the fingertips of the gripper (z = 0.115 m) and it has a 34 mm lead-in; it takes the orbit of 4.5 mm and 1500 rpm without the vial moving in it. The collar pads and the mixer have stopped and the pads are open at least 1 s before the arm comes in to take the vial.",
      "from": [
       "R06",
       "R22"
      ],
-     "rev": 1,
+     "rev": 2,
      "history": [
       {
        "rev": 1,
        "time": "2026-11-26T22:22:02+09:00",
        "by": "agent",
        "change": "written"
+      },
+      {
+       "rev": 2,
+       "time": "2026-11-30T14:09:17+09:00",
+       "by": "agent, on the reply of person",
+       "change": "changed: text"
       }
      ]
     },
@@ -6316,7 +6345,7 @@
    ],
    "mass_g": 14,
    "basis": "Request: about 28 mm outer diameter and 61 mm high without the cap (source); mass of an empty 20 mL scintillation vial estimated at 14 g; filled about 23 g.",
-   "grip_below_top_mm": 10,
+   "grip_below_top_mm": 7,
    "seats": [
     {
      "id": "S30",
@@ -7213,12 +7242,14 @@
    "id": "O53",
    "step": 7,
    "kind": "transfer",
-   "text": "Arm takes the vial from the mixer holder back to its own pocket in the storage rack.",
+   "text": "About 1 s after O52, when the mixer has stopped and the collar pads have opened, the arm takes the vial from the mixer holder by its cap only (pad faces on the cap's 29 mm diameter, 7 mm below the cap top), carries it upright with slow, smooth motions to its own rack pocket, sets it straight down into the centre of the pocket and opens the gripper only when the vial base rests on the pocket floor.",
    "item": "I01",
    "from": "S22",
    "to": "S20",
    "by": "M01",
-   "grip": "top"
+   "grip": "top",
+   "wait_s": 1,
+   "basis": "estimate"
   },
   {
    "id": "O54",
@@ -7833,14 +7864,14 @@
    "fingers": [
     81,
     34,
-    -29,
-    5
+    -26,
+    8
    ],
    "body": [
     158,
     77,
-    5,
-    170
+    8,
+    173
    ],
    "arm": "M01",
    "closing": [
@@ -7853,14 +7884,14 @@
    "fingers": [
     81,
     34,
-    -29,
-    5
+    -26,
+    8
    ],
    "body": [
     158,
     77,
-    5,
-    170
+    8,
+    173
    ],
    "arm": "M01",
    "closing": [
@@ -7873,14 +7904,14 @@
    "fingers": [
     81,
     34,
-    -29,
-    5
+    -26,
+    8
    ],
    "body": [
     158,
     77,
-    5,
-    170
+    8,
+    173
    ],
    "arm": "M01",
    "closing": [
@@ -7893,14 +7924,14 @@
    "fingers": [
     81,
     34,
-    -29,
-    5
+    -26,
+    8
    ],
    "body": [
     158,
     77,
-    5,
-    170
+    8,
+    173
    ],
    "arm": "M01",
    "closing": [
@@ -7973,14 +8004,14 @@
    "fingers": [
     81,
     34,
-    -29,
-    5
+    -26,
+    8
    ],
    "body": [
     158,
     77,
-    5,
-    170
+    8,
+    173
    ],
    "arm": "M01",
    "closing": [
@@ -8153,14 +8184,14 @@
    "fingers": [
     81,
     34,
-    -29,
-    5
+    -26,
+    8
    ],
    "body": [
     158,
     77,
-    5,
-    170
+    8,
+    173
    ],
    "arm": "M01",
    "closing": [
@@ -10636,7 +10667,7 @@
      "status": "pass",
      "reason": "straight, the tool 268 mm high on the way",
      "meets": null,
-     "turn_deg": 90
+     "turn_deg": 180
     }
    },
    {
@@ -10768,7 +10799,8 @@
     "motions": [],
     "at": null,
     "grip": "top",
-    "text": "Arm takes the vial from the mixer holder back to its own pocket in the storage rack.",
+    "text": "About 1 s after O52, when the mixer has stopped and the collar pads have opened, the arm takes the vial from the mixer holder by its cap only (pad faces on the cap's 29 mm diameter, 7 mm below the cap top), carries it upright with slow, smooth motions to its own rack pocket, sets it straight down into the centre of the pocket and opens the gripper only when the vial base rests on the pocket floor.",
+    "wait_s": 1,
     "status": "pass",
     "reason": null,
     "motion": {
@@ -12748,7 +12780,7 @@
      "status": "pass",
      "reason": "straight, the tool 268 mm high on the way",
      "meets": null,
-     "turn_deg": 90
+     "turn_deg": 180
     }
    },
    {
@@ -12880,7 +12912,8 @@
     "motions": [],
     "at": null,
     "grip": "top",
-    "text": "Arm takes the vial from the mixer holder back to its own pocket in the storage rack.",
+    "text": "About 1 s after O52, when the mixer has stopped and the collar pads have opened, the arm takes the vial from the mixer holder by its cap only (pad faces on the cap's 29 mm diameter, 7 mm below the cap top), carries it upright with slow, smooth motions to its own rack pocket, sets it straight down into the centre of the pocket and opens the gripper only when the vial base rests on the pocket floor.",
+    "wait_s": 1,
     "status": "pass",
     "reason": null,
     "motion": {
@@ -14860,7 +14893,7 @@
      "status": "pass",
      "reason": "straight, the tool 268 mm high on the way",
      "meets": null,
-     "turn_deg": 90
+     "turn_deg": 180
     }
    },
    {
@@ -14992,7 +15025,8 @@
     "motions": [],
     "at": null,
     "grip": "top",
-    "text": "Arm takes the vial from the mixer holder back to its own pocket in the storage rack.",
+    "text": "About 1 s after O52, when the mixer has stopped and the collar pads have opened, the arm takes the vial from the mixer holder by its cap only (pad faces on the cap's 29 mm diameter, 7 mm below the cap top), carries it upright with slow, smooth motions to its own rack pocket, sets it straight down into the centre of the pocket and opens the gripper only when the vial base rests on the pocket floor.",
+    "wait_s": 1,
     "status": "pass",
     "reason": null,
     "motion": {
@@ -16972,7 +17006,7 @@
      "status": "pass",
      "reason": "straight, the tool 268 mm high on the way",
      "meets": null,
-     "turn_deg": 90
+     "turn_deg": 180
     }
    },
    {
@@ -17104,7 +17138,8 @@
     "motions": [],
     "at": null,
     "grip": "top",
-    "text": "Arm takes the vial from the mixer holder back to its own pocket in the storage rack.",
+    "text": "About 1 s after O52, when the mixer has stopped and the collar pads have opened, the arm takes the vial from the mixer holder by its cap only (pad faces on the cap's 29 mm diameter, 7 mm below the cap top), carries it upright with slow, smooth motions to its own rack pocket, sets it straight down into the centre of the pocket and opens the gripper only when the vial base rests on the pocket floor.",
+    "wait_s": 1,
     "status": "pass",
     "reason": null,
     "motion": {
@@ -19725,7 +19760,7 @@
    "requirement": null,
    "module": null,
    "status": "pass",
-   "reason": "47 of 68 operations state a time (O02, O03, O04, O07, O08, O09, O12, O13, ...): one normal batch states 2352 s of fixed durations and waits, 5592 s with every repeat at its limit; the moves themselves are not timed here"
+   "reason": "48 of 68 operations state a time (O02, O03, O04, O07, O08, O09, O12, O13, ...): one normal batch states 2356 s of fixed durations and waits, 5596 s with every repeat at its limit; the moves themselves are not timed here"
   }
  ],
  "totals": {
@@ -19740,8 +19775,8 @@
   "peak_w": 880,
   "power_limit_w": 3000,
   "time_s": {
-   "stated": 2352,
-   "worst": 5592
+   "stated": 2356,
+   "worst": 5596
   }
  },
  "status": "conditional",

@@ -23,8 +23,8 @@
    "unknown": 0
   },
   "visual_triangles": 21370,
-  "collision_pieces": 422,
-  "collision_triangles": 13426,
+  "collision_pieces": 418,
+  "collision_triangles": 13352,
   "hulls_capped": 49,
   "max_hull_vertices": 61,
   "hulls_over_64_triangles": 55,
@@ -254,30 +254,30 @@
    ],
    "frame_origin_world_m": [
     0.75,
-    0.144375,
+    0.145125,
     0.098
    ],
    "mass_kg": 0.0002,
    "com_world_m": [
-    0.7500000000000001,
-    0.14403223526412476,
+    0.75,
+    0.1447465955697556,
     0.09799999999999999
    ],
    "inertia_kg_m2": [
     [
-     4.6851362029361916e-09,
-     6.488958142302312e-21,
-     4.367212260424327e-21
+     4.617295788953955e-09,
+     -2.4973925712560406e-21,
+     -3.8518598887744724e-38
     ],
     [
-     6.488958142302312e-21,
-     4.973738257529152e-09,
-     8.107775152788787e-23
+     -2.4973925712560406e-21,
+     5.189690715881478e-09,
+     -1.2679914756890812e-22
     ],
     [
-     4.367212260424327e-21,
-     8.107775152788787e-23,
-     1.4752923040023391e-09
+     -3.8518598887744724e-38,
+     -1.2679914756890812e-22,
+     1.2480711768860698e-09
     ]
    ],
    "density_kg_m3": 2700.0,
@@ -285,7 +285,7 @@
    "visual_triangles": 296,
    "collision_method": "convex_decomposition",
    "collision_pieces": 13,
-   "collision_triangles": 304,
+   "collision_triangles": 294,
    "open_shell_leaves": 0,
    "mass_note": null,
    "rgba": [
@@ -331,39 +331,39 @@
     }
    ],
    "frame_origin_world_m": [
-    0.7332207578016732,
-    0.1153124999999975,
+    0.7325712387488359,
+    0.11493749999999728,
     0.098
    ],
    "mass_kg": 0.0002,
    "com_world_m": [
-    0.7335176007704616,
-    0.11548388236793379,
-    0.09799999999999999
+    0.7328989465983332,
+    0.11512670221511778,
+    0.09799999999999998
    ],
    "inertia_kg_m2": [
     [
-     4.901587743929765e-09,
-     1.249683554549599e-10,
-     -1.4554237304138718e-21
+     5.046591984134106e-09,
+     2.4785427385132194e-10,
+     -3.1701694960166624e-21
     ],
     [
-     1.249683554549599e-10,
-     4.75728671665203e-09,
-     -1.408849752065393e-22
+     2.4785427385132194e-10,
+     4.760394520709796e-09,
+     2.697334291034647e-22
     ],
     [
-     -1.4554237304138718e-21,
-     -1.408849752065393e-22,
-     1.4752923041336667e-09
+     -3.1701694960166624e-21,
+     2.697334291034647e-22,
+     1.2480711769504598e-09
     ]
    ],
    "density_kg_m3": 2700.0,
    "density_assumed": false,
    "visual_triangles": 296,
    "collision_method": "convex_decomposition",
-   "collision_pieces": 29,
-   "collision_triangles": 634,
+   "collision_pieces": 25,
+   "collision_triangles": 582,
    "open_shell_leaves": 0,
    "mass_note": null,
    "rgba": [
@@ -409,31 +409,31 @@
     }
    ],
    "frame_origin_world_m": [
-    0.7667792421983184,
-    0.1153124999999975,
+    0.7674287612511559,
+    0.11493749999999728,
     0.098
    ],
    "mass_kg": 0.0002,
    "com_world_m": [
-    0.7664823992295309,
-    0.1154838823679324,
+    0.7671010534016592,
+    0.1151267022151163,
     0.09799999999999998
    ],
    "inertia_kg_m2": [
     [
-     4.9015877439292825e-09,
-     -1.249683554574866e-10,
-     1.4554237304139809e-21
+     5.046591984136761e-09,
+     -2.478542738517281e-10,
+     6.74641672031101e-22
     ],
     [
-     -1.249683554574866e-10,
-     4.7572867165639605e-09,
-     -4.455554331107639e-22
+     -2.478542738517281e-10,
+     4.7603945206619395e-09,
+     -3.117819869011519e-22
     ],
     [
-     1.4554237304139809e-21,
-     -4.455554331107639e-22,
-     1.475292304047972e-09
+     6.74641672031101e-22,
+     -3.117819869011519e-22,
+     1.2480711768824132e-09
     ]
    ],
    "density_kg_m3": 2700.0,
@@ -441,7 +441,7 @@
    "visual_triangles": 296,
    "collision_method": "convex_decomposition",
    "collision_pieces": 30,
-   "collision_triangles": 644,
+   "collision_triangles": 632,
    "open_shell_leaves": 0,
    "mass_note": null,
    "rgba": [
@@ -664,7 +664,7 @@
    "origin_m": null,
    "limits": {
     "lower": 0.0,
-    "upper": 0.0055,
+    "upper": 0.0065,
     "effort": 12.3,
     "velocity": 0.1,
     "acceleration": 37500.0
@@ -726,6 +726,12 @@
      "ref": "spring pad 1 closing",
      "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
      "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "The CAD record changed the mixer pads into one self-centring clamp: one pad drive, the other two pads follow it with the same travel; limits 0 to 0.0065 m; closing step in O51 to 0.0038 m (contact of a centred vial plus 0.3 mm preload) with an effort of 12.3 N; opening step in O52 to 0, then a settle time of about 1 s before O53.",
+     "basis": "estimate"
     }
    ],
    "urdf_type": "prismatic",
@@ -737,7 +743,7 @@
      "basis": "the person's answer"
     },
     "upper": {
-     "value": 0.0055,
+     "value": 0.0065,
      "status": "confirmed",
      "source": "interview",
      "basis": "the person's answer"
@@ -787,7 +793,7 @@
    "origin_m": null,
    "limits": {
     "lower": 0.0,
-    "upper": 0.0055,
+    "upper": 0.0065,
     "effort": 12.3,
     "velocity": 0.1,
     "acceleration": 37500.0
@@ -830,6 +836,12 @@
      "ref": "spring pad 1 closing",
      "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
      "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "The CAD record changed the mixer pads into one self-centring clamp: one pad drive, the other two pads follow it with the same travel; limits 0 to 0.0065 m; closing step in O51 to 0.0038 m (contact of a centred vial plus 0.3 mm preload) with an effort of 12.3 N; opening step in O52 to 0, then a settle time of about 1 s before O53.",
+     "basis": "estimate"
     }
    ],
    "urdf_type": "prismatic",
@@ -841,7 +853,7 @@
      "basis": "the documents (spring pad 2 closing)"
     },
     "upper": {
-     "value": 0.0055,
+     "value": 0.0065,
      "status": "inferred",
      "source": "document",
      "basis": "the documents (spring pad 2 closing)"
@@ -896,7 +908,7 @@
    "origin_m": null,
    "limits": {
     "lower": 0.0,
-    "upper": 0.0055,
+    "upper": 0.0065,
     "effort": 12.3,
     "velocity": 0.1,
     "acceleration": 37500.0
@@ -939,6 +951,12 @@
      "ref": "spring pad 1 closing",
      "text": "The CAD record changed the pads: they close to the contact position, 2 mm in at the vial surface, and press on it with 12.3 N each. Set the step of the spring pads in O51 to 0.002 m and the drive effort of the pads to 12.3 N.",
      "basis": "estimate"
+    },
+    {
+     "kind": "document",
+     "ref": "spring pad 1 closing",
+     "text": "The CAD record changed the mixer pads into one self-centring clamp: one pad drive, the other two pads follow it with the same travel; limits 0 to 0.0065 m; closing step in O51 to 0.0038 m (contact of a centred vial plus 0.3 mm preload) with an effort of 12.3 N; opening step in O52 to 0, then a settle time of about 1 s before O53.",
+     "basis": "estimate"
     }
    ],
    "urdf_type": "prismatic",
@@ -950,7 +968,7 @@
      "basis": "the documents (spring pad 3 closing)"
     },
     "upper": {
-     "value": 0.0055,
+     "value": 0.0065,
      "status": "inferred",
      "source": "document",
      "basis": "the documents (spring pad 3 closing)"
@@ -3754,21 +3772,21 @@
    "met": [
     {
      "joint": "spring pad 1 closing",
-     "at": 0.001999999,
+     "at": 0.003499999,
      "body": "spring_pad_1",
-     "depth_m": -2.81e-07
+     "depth_m": -1.34e-07
     },
     {
      "joint": "spring pad 2 closing",
-     "at": 0.001999999,
+     "at": 0.003499999,
      "body": "spring_pad_2",
-     "depth_m": 9.7e-08
+     "depth_m": 1.19e-07
     },
     {
      "joint": "spring pad 3 closing",
-     "at": 0.001999999,
+     "at": 0.003499999,
      "body": "spring_pad_3",
-     "depth_m": 1.19e-07
+     "depth_m": -2.5e-08
     }
    ]
   }
@@ -3870,7 +3888,7 @@
    "confirmed": 8
   },
   "evidence_counts": {
-   "document": 20,
+   "document": 23,
    "assembly": 1,
    "interview": 16
   },
@@ -4010,7 +4028,7 @@
     "part_id": "part:0:1:1:18",
     "solid": 1,
     "triangles": 156,
-    "pieces": 28,
+    "pieces": 24,
     "seconds": 0.0,
     "cpu_seconds": null,
     "fallback": null,
@@ -4408,15 +4426,15 @@
    }
   ]
  },
- "build_seconds": 8.813,
+ "build_seconds": 8.062,
  "provenance": {
   "code": {
    "cadtwin": "0.1.0",
-   "git_commit": "d33f519796795c71c2c3fcf01c8f8bd69a2a5d31",
-   "git_commit_date": "2026-11-27T22:08:55+09:00",
+   "git_commit": "5fe461741cfbe2476c6d953376a11ebaa0f8e23b",
+   "git_commit_date": "2026-11-29T23:46:05+09:00",
    "git_dirty": false
   },
-  "created_at": "2026-11-28T07:45:39+09:00",
+  "created_at": "2026-11-30T13:50:59+09:00",
   "python": "3.12.12",
   "platform": "Windows-11-10.0.26200-SP0",
   "packages": {
@@ -4432,11 +4450,11 @@
   "inputs": {
    "inventory": {
     "path": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\inventory\\inventory.json",
-    "sha256": "d65e9261f99daa94be05fa66e67e7049f72ab03a5530e0f3e119e1d325eecf66"
+    "sha256": "1d98778ac8a62ed254b6b117d343e03b1d40081fc8aa7a348bf6fdb8cd7b861c"
    },
    "contract": {
-    "path": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\review_build_c2_1\\contract_used.json",
-    "sha256": "fd41105fb13ad46fe586e17d41ecd50f858b98f90b48dcf2c1f6f3d1923e31e5"
+    "path": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\review_build_c3_1\\contract_used.json",
+    "sha256": "0426dc48ec733e267addf376483cc6726c87b31d446fd6e256efa86c39dd424a"
    },
    "seats": {
     "path": "<project>\\modules\\M04_mixer_station\\sonnet\\tools\\seats.json",

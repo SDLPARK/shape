@@ -1290,7 +1290,19 @@
    },
    {
     "n": 17,
-    "text": "Arm takes the vial from the mixer holder back to its own pocket in the storage rack. (the arm, not drawn, moves; nothing of this module moves)",
+    "text": "The arm waits 1 s at its place until the mixer has stopped and its pads have opened (nothing of this module moves).",
+    "parts": [
+     "P01",
+     "P09"
+    ],
+    "motion": null,
+    "to": null,
+    "seconds": 1,
+    "operation": "O53"
+   },
+   {
+    "n": 18,
+    "text": "About 1 s after O52, when the mixer has stopped and the collar pads have opened, the arm takes the vial from the mixer holder by its cap only (pad faces on the cap's 29 mm diameter, 7 mm below the cap top), carries it upright with slow, smooth motions to its own rack pocket, sets it straight down into the centre of the pocket and opens the gripper only when the vial base rests on the pocket floor. (the arm, not drawn, moves; nothing of this module moves)",
     "parts": [
      "P01",
      "P09"
@@ -1301,7 +1313,7 @@
     "operation": "O53"
    },
    {
-    "n": 18,
+    "n": 19,
     "text": "Arm takes the open powder vial 1 to the nest of M02. (the arm, not drawn, moves; nothing of this module moves)",
     "parts": [
      "P01",
@@ -1313,7 +1325,7 @@
     "operation": "O54"
    },
    {
-    "n": 19,
+    "n": 20,
     "text": "Arm sets the closed powder vial 1 back in the powder rack. (the arm, not drawn, moves; nothing of this module moves)",
     "parts": [
      "P01",
@@ -1325,7 +1337,7 @@
     "operation": "O58"
    },
    {
-    "n": 20,
+    "n": 21,
     "text": "Arm takes the open powder vial 2 to the nest of M02. (the arm, not drawn, moves; nothing of this module moves)",
     "parts": [
      "P01",
@@ -1337,7 +1349,7 @@
     "operation": "O59"
    },
    {
-    "n": 21,
+    "n": 22,
     "text": "Arm sets the closed powder vial 2 back in the powder rack. (the arm, not drawn, moves; nothing of this module moves)",
     "parts": [
      "P01",
@@ -1349,7 +1361,7 @@
     "operation": "O63"
    },
    {
-    "n": 22,
+    "n": 23,
     "text": "Arm takes the open powder vial 3 to the nest of M02. (the arm, not drawn, moves; nothing of this module moves)",
     "parts": [
      "P01",
@@ -1361,7 +1373,7 @@
     "operation": "O64"
    },
    {
-    "n": 23,
+    "n": 24,
     "text": "Arm sets the closed powder vial 3 back in the powder rack. (the arm, not drawn, moves; nothing of this module moves)",
     "parts": [
      "P01",
@@ -1373,7 +1385,7 @@
     "operation": "O68"
    },
    {
-    "n": 24,
+    "n": 25,
     "text": "After the batch, with the system stopped, the operator takes the finished vials from the storage rack and the powder vials from the powder rack.",
     "parts": [
      "P09",
