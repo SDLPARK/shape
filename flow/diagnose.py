@@ -1,35 +1,6 @@
-r"""Diagnosis of a run of Isaac Sim: what went wrong physically, why, and what to change at which stage.
-
-After a run the report says what failed (system/isaac/report.json), and the verification follows every failure through the
-identifier links to the design elements it names and to a stage (`problems` of system/verification.json, the trace).
-Neither says what happened in the run, or why. A diagnosis agent (a new, read-only session of the project's model with
-its image tool, at most CAP_USD, no time limit) reads for every finding the measured rows of the run, frames of the
-simulation video before, at and after it, how the joints, bodies and items in it moved (the runner's record of every
-frame, when it lies in the results), its row of the batch, the records of the model and of the CAD it leads to and, for
-an existing device, what the person gave of it (photos, frames of its video, its description). It answers with one
-entry per cause: what happened, how the model differs from the reference, the cause (a stage of the design, the tools,
-or unknown; confirmed only with files that show it), for a cause in the design the change request to the agent of that
-stage, and the questions to the person about facts no file shows. The findings are the problems the run found and the
-operations the comparison with the real device says the simulation does not reproduce (compare.py). The trace stays
-the backbone: an entry names the problems it is about by their keys, and adds the cause and the words.
+r"""Diagnose an Isaac run: what failed, why, and what to change at which stage.
 
     python diagnose.py <project>
-
-system/diagnosis/<version of the system the run was made from>/
-  evidence.json    what the session is given: per finding the rows of the run, the trace, the motion and the frames; once for all the rows of
-                   the batch, the operations and the records of the modules
-  frames/          per finding the single frames and one contact sheet (the simulation above, the real device below)
-  run_video/       the whole simulation video as frames and contact sheets (video.py)
-  diagnosis.json   (`cadtwin.diagnosis.v1`) {time, of: {system, report}, model, cost_usd, error, session, entries: [{id, title,
-                   problems: [keys], findings: [ids], what: {text, rows, operations, modules, frames, sheets}, reference:
-                   {text, differs} | null, cause: {origin: design | tool | unknown, stage, module, tool, certainty: confirmed |
-                   candidate, why, evidence: [{file, says}]}, request: {stage, module, args, text} | null, no_request,
-                   questions: [{id, text, why}], trace: [{problem, stage, module, agrees}]}], tools: [ids], questions: n}
-  diagnosis.md     the same for reading
-  diagnosis_<n>.json, session_<n>.json   an earlier diagnosis of the same run, and the record of every session
-  answers.json     the person's answers to the questions; the next diagnosis of this run reads them
-Nothing here is a decision: the person forwards a request as drafted, changes it or dismisses it, and that is recorded
-as the person's in decisions.jsonl (run.py).
 """
 from __future__ import annotations
 

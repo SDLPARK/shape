@@ -1,10 +1,4 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""What the CAD of one module asks of another (flow/change_requests.py), without agents and without a kernel: a request
-of a record is open until the connection of the concept, the module that is asked and the module that asks have all
-followed; one of them alone does not answer it; a module that is not named keeps what it has. The fixture is a
-temporary folder.
-
-    python -I flow/tests/test_requests.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import copy
 import re
 import sys

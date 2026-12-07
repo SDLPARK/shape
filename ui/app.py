@@ -1,10 +1,6 @@
-r"""SHAPE UI: a local web page over project folders. Standard library only.
+r"""SHAPE UI: a local web page over project folders.
 
     3_sim\.venv\Scripts\python.exe ui\app.py --projects <folder that holds project folders>
-
-The page reads a project's project.json and the files it names, and starts the flow's commands
-(python flow\run.py new <project> ..., and <project> concept | cad | sim | system | isaac). It imports nothing from the flow.
-The commands run with the interpreter that runs this file (or --python), so it has to be the one of the flow's environment.
 """
 from __future__ import annotations
 

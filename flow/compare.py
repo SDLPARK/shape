@@ -1,18 +1,6 @@
-r"""After a run of Isaac Sim of a project that was planned from a video or a description of the existing device (goal twin):
-does the simulation reproduce the real motion, operation by operation? For every operation of the batch the frames of the
-simulation video (system/isaac/results/system.mp4, the runner renders it only when asked) at the times the replay gives the
-operation (system/workflow.json) are set beside the frames of the real video at the seconds the plan took the operation
-from (`evidence` of kind video in concept/design.json), as one contact sheet per operation (system/isaac/compare/<id>.jpg,
-the simulation above, the device below, every frame with its second). A review-style agent session (review.py: a new,
-read-only session of the project's model, at most its cap, several operations per session) reads the sheets and says
-for each operation yes, no or cannot_tell with its reason. Without a video the sheets show the simulation alone and
-the sentences of the description the operation rests on are put to the agent instead.
+r"""Compare an Isaac run of a goal-twin project with the real device, operation by operation.
 
-    python compare.py <project>          (the system version is read from the Isaac state)
-
-system/isaac/compare.json (`cadtwin.compare.v1`): {time, of: {system}, applicable, note, sim_video, real_video, description,
- operations: [{id, text, verdict: "yes" | "no" | "cannot_tell", reason, sheet, sim_t_s, real_t_s, evidence}],
- counts: {yes, no, cannot_tell}, cost_usd, records: [<the records of the sessions>]}
+    python compare.py <project>
 """
 from __future__ import annotations
 

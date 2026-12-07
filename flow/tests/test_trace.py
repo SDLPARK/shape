@@ -1,9 +1,4 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""What a failed run is traced to, and what a result still stands for, without agents and without Isaac Sim: the module a
-row of the simulator belongs to (said by the job, never read from a name), failures that do not follow from each other,
-a run that covers a part of what was asked, and results made by other tools. The fixture is a temporary folder.
-
-    python -I flow/tests/test_trace.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import importlib.util
 import shutil
 import sys

@@ -1,10 +1,4 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off"); _os.environ.pop("SHAPE_MOTION", None)
-"""The design's own motion script (flow/motion.py) and the floor joints of the system stage, without agents and without
-Isaac Sim: what of a script's steps is used, which scripts may run, the input and the result of one build, the script
-deleted with its design, a module moved across the space in the replay and in the Isaac job; and that all of it is off
-unless SHAPE_MOTION=on (an experimental add-on).
-
-    python -I flow/tests/test_generated.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import json
 import math
 import sys

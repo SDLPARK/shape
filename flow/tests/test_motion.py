@@ -1,9 +1,4 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""One place of the item in the tool from the grip to the set-down (arm.py, concept.side_room, the Isaac runner's pads),
-and the actions a hand-over needs from the module that owns the seat (concept.check, run.times_of, the replay of
-system.py). No agents, no Isaac Sim.
-
-    python -I flow/tests/test_motion.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import importlib.util
 import json
 import math

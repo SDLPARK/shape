@@ -1,15 +1,4 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""The three rounds without agents: sessions, builds and inventories are fakes; the fixture is a temporary folder.
-
-    python -I flow/tests/test_flow.py        (from the repository root, no arguments; exit code 0 = all passed)
-
-Part 1: a module made from a text. Round 0 makes the CAD with the reference folder and changes it on request without
-a turn limit; Enter or --proceed goes on; round 2 is optional. Part 2: a module with a STEP file and photos through
-the whole flow (question cap, sub-round, fix, retries), then the pause file, locks, lanes and build
-slots. Part 3: the settings (paths.json, prompts, module file, permission rules, path audit). Part 4: a project
-through run.py, from a workflow to the system files. Part 5: the arm a maker provides (arm.py), on a copy of the
-xArm 6 kinematics: where its links are, the joint values for a pose, a pick-and-place plan, its URDF, and the system
-files of a design whose arm carries an item from seat to seat."""
 import argparse
 import base64
 import contextlib

@@ -1,8 +1,4 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""Stage 1 and stage 2 checks of the concept, without agents: times and repeats of operations, the clearance and the
-item stacks, and the components a robot asset brings along. The fixture is a temporary folder.
-
-    python -I flow/tests/test_concept.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import copy
 import importlib.util
