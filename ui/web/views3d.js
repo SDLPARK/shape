@@ -950,8 +950,11 @@
     const slider = h("input", { type: "range", min: 0, max: 1, step: 0.01, value: 0, "aria-label": "Time" });
     const clock = h("span", { class: "time" }), steps = h("ol", { class: "list" }), tabs = h("div", { class: "seg" }), list = h("div", { class: "body" });
     const levels = h("div", { class: "levels" });
+    let rate = 1;
+    const speed = h("div", { class: "seg", title: "Playback speed", style: "flex:none;flex-wrap:nowrap" }, [0.5, 1, 2, 4, 8, 16, 32].map((r) => h("button", { type: "button", class: r === rate ? "on" : "", text: r + "×",
+      onclick: (e) => { rate = r; speed.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); } })));
     const left = h("section", { class: "box" }, h("div", { class: "body", style: "display:flex;padding:8px" }, view),
-      h("div", { class: "player" }, play, slider, clock, canReport() ? h("button", { text: "Report a problem", onclick: reportProblem }) : null));
+      h("div", { class: "player" }, play, slider, clock, speed, canReport() ? h("button", { text: "Report a problem", onclick: reportProblem }) : null));
     let replay = null, t = 0, playing = false, last = 0, at = -1, checks = [], tab = S.query.tab || "workflow", check = S.query.check || null;
     let wf = {}, pinned = null;
     let M = null;
@@ -1210,7 +1213,7 @@
     }
     stage3d.onFrame = (now) => {
       if (!playing) return false;
-      if (last) t = Math.min(t + (now - last) / 1000, replay.total);
+      if (last) t = Math.min(t + rate * (now - last) / 1000, replay.total);
       last = now;
       show();
       if (t >= replay.total) setPlaying(false);
