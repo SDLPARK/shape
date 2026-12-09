@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -47,7 +48,7 @@ def load(file: Path = FILE) -> dict:
         "claude_bin": command(raw.get("claude_bin"), "claude"),
         "claude_bin_set": bool(raw.get("claude_bin")),
         "claude_version": raw.get("claude_version"),
-        "codex_bin": codex_dir / "bin" / "codex.exe" if codex_dir else command(None, "codex"),
+        "codex_bin": codex_dir / "bin" / ("codex.exe" if os.name == "nt" else "codex") if codex_dir else command(None, "codex"),
         "codex_version": raw.get("codex_version"),
         "parallel": max(1, int(raw.get("parallel") or 4)),
         "isaac_runner": [str(x) for x in raw["isaac_runner"]] if raw.get("isaac_runner") else None,

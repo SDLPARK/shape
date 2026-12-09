@@ -4,7 +4,6 @@ import argparse
 import ctypes
 import hashlib
 import json
-import msvcrt
 import os
 import re
 import shutil
@@ -14,7 +13,12 @@ import time
 import uuid
 from collections import Counter
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 TOOL = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOL))
@@ -23,7 +27,10 @@ import api_cost as AC  # noqa: E402
 import ask as ASK  # noqa: E402
 import codex_harness as CX  # noqa: E402
 from kill_audit import audit as kill_audit  # noqa: E402
-from memcap import MemCap  # noqa: E402
+if os.name == "nt":
+    from memcap import MemCap  # noqa: E402
+else:
+    from memcap_posix import MemCap  # noqa: E402
 from path_audit import audit_stream  # noqa: E402
 from paths import CFG  # noqa: E402
 
@@ -94,6 +101,9 @@ def write_json(p: Path, data) -> None:
 
 
 def free_gb() -> float:
+    if os.name != "nt":
+        import psutil
+        return round(psutil.virtual_memory().available / 2 ** 30, 2)
     class MS(ctypes.Structure):
         _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), ("ullTotalPhys", ctypes.c_ulonglong),
                     ("ullAvailPhys", ctypes.c_ulonglong), ("ullTotalPageFile", ctypes.c_ulonglong),
@@ -106,11 +116,16 @@ def free_gb() -> float:
 
 
 def below_normal() -> None:
+    if os.name != "nt":
+        os.nice(10)
+        return
     k = ctypes.windll.kernel32
     k.SetPriorityClass(k.GetCurrentProcess(), 0x00004000)
 
 
 def console(stream) -> bool:
+    if os.name != "nt":
+        return bool(stream and stream.isatty())
     mode = ctypes.c_uint32()
     return bool(stream and stream.isatty()
                 and ctypes.windll.kernel32.GetConsoleMode(msvcrt.get_osfhandle(stream.fileno()), ctypes.byref(mode)))
@@ -168,9 +183,9 @@ def clean_env(harness: str = "claude") -> dict:
     if harness == "codex":
         env = {k: v for k, v in env.items() if not k.upper().startswith("CODEX_")}
         env["CODEX_MANAGED_BY_NPM"] = "1"
-        env["PATH"] = str(CX.AGENT_ENV_CODEX / "Scripts") + os.pathsep + env.get("PATH", "")
+        env["PATH"] = CX.env_bin(CX.AGENT_ENV_CODEX) + os.pathsep + env.get("PATH", "")
         return env
-    env["PATH"] = str(AGENT_ENV / "Scripts") + os.pathsep + env.get("PATH", "")
+    env["PATH"] = CX.env_bin(AGENT_ENV) + os.pathsep + env.get("PATH", "")
     return env
 
 
@@ -266,7 +281,7 @@ def photo_answers(mdir: Path, a, interactive: bool) -> dict | None:
 
 
 def step_link(md: Path) -> Path:
-    return md / Path(read_json(md / "logs" / "session.json")["step"]).name
+    return md / PureWindowsPath(read_json(md / "logs" / "session.json")["step"]).name
 
 
 def revised_path(md: Path) -> Path:
@@ -346,7 +361,16 @@ def guidelines_text(code: Path) -> str:
 
 
 def kill_tree(pid: int) -> None:
-    subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+        return
+    import psutil
+    try:
+        top = psutil.Process(pid)
+        for p in [*top.children(recursive=True), top]:
+            p.kill()
+    except psutil.Error:
+        pass
 
 
 def records(path: Path) -> list:
@@ -459,7 +483,9 @@ def python_again(prompt: str, resume: bool, told: str | None, python: str) -> st
 
 def claude_prompt(text: str) -> str:
     py = CX.python_exe(AGENT_ENV)
-    bash = "/" + py[0].lower() + py[2:] if py[1:2] == ":" else py
+    if py[1:2] != ":":
+        return text.replace("{SHELL}", "Bash").replace("{PYTHON}", f"`{py}`")
+    bash = "/" + py[0].lower() + py[2:]
     return text.replace("{SHELL}", "Bash").replace("{PYTHON}", f"`{py}` (in Bash: `{bash}`)")
 
 
@@ -1209,7 +1235,10 @@ class RunLock:
         while True:
             try:
                 fh.seek(0)
-                msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                if os.name == "nt":
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
             except OSError:
                 if not wait:
@@ -1245,7 +1274,10 @@ class RunLock:
             return
         try:
             self.fh.seek(0)
-            msvcrt.locking(self.fh.fileno(), msvcrt.LK_UNLCK, 1)
+            if os.name == "nt":
+                msvcrt.locking(self.fh.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(self.fh.fileno(), fcntl.LOCK_UN)
         except OSError:
             pass
         self.fh.close()

@@ -503,7 +503,8 @@ except SystemExit as e:
     why = str(e)
 fh.close()
 check("a folder with an open file is not half-moved", "in use" in why and (held / "open_in_cad.par").exists()
-      and not (root / "A96_lock" / "_old" / "gpt_x").exists(), why)
+      and not (root / "A96_lock" / "_old" / "gpt_x").exists() if _os.name == "nt" else
+      why == "moved" and (root / "A96_lock" / "_old" / "gpt_x" / "open_in_cad.par").exists(), why)
 (mdn / "#EGE-001.stp.par").write_bytes(b"x")
 AF.tidy(mdn, RI.Log(mdn))
 check("stray files leave the model folder", not (mdn / "#EGE-001.stp.par").exists()
@@ -550,7 +551,7 @@ rc, out = run_out(root, "A88", tty=True)
 d8 = RI.read_json(mt / "result" / "DONE")
 check("terminal: round 2 ends and the model is built; never_asked comes from the last questionnaire shown",
       AF.state(mt) == "done" and not FEED
-      and d8["never_asked"] == {"file": "round1\\deferred.json", "count": 10}, (AF.state(mt), FEED))
+      and d8["never_asked"] == {"file": str(Path("round1/deferred.json")), "count": 10}, (AF.state(mt), FEED))
 
 before = RI.read_json(md / "result" / "DONE")["contract_sha256"]
 check("--correct is for a finished run", main(root, "A98", "--correct", "the lid opens the wrong way") == 1)
@@ -643,8 +644,8 @@ check("two builds at a time: a third waits for a free slot, a build lets its slo
       n == 2 and waited and box and box[0][1] == 1 and rec == {"ok": True, "build_slot": 1} and s3.take(),
       (n, waited, box, rec))
 s3.release()
-with open("NUL") as nul:
-    check("NUL is not a terminal", nul.isatty() and not RI.console(nul) and not RI.console(None))
+with open(_os.devnull) as nul:
+    check("NUL is not a terminal", (nul.isatty() or _os.name != "nt") and not RI.console(nul) and not RI.console(None))
 
 env = Path(sys.executable).parent.parent
 d = P.load(TMP / "no_such_paths.json")
@@ -660,7 +661,7 @@ d = P.load(TMP / "paths.json")
 check("paths.json sets a key; a null or missing key keeps its default", d["code"] == TMP / "code"
       and d["agent_env"] == d["agent_env_codex"] == TMP / "env" and d["python"] == Path(sys.executable)
       and d["claude_bin"] == TMP / "cli" / "claude.exe" and d["claude_bin_set"]
-      and d["codex_bin"] == TMP / "codex" / "bin" / "codex.exe" and d["parallel"] == 2
+      and d["codex_bin"] == TMP / "codex" / "bin" / ("codex.exe" if _os.name == "nt" else "codex") and d["parallel"] == 2
       and d["forbidden_places"] == [TMP / "private"] and d["forbidden_words"] == ["Answer_Key"], d)
 RI.write_json(TMP / "paths_typo.json", {"agent_envv": "x"})
 try:
@@ -676,19 +677,23 @@ check("paths.example.json lists every key and changes nothing", tuple(example) =
 texts = {f.name: f.read_text(encoding="utf-8") for d in AF.PROMPT_DIRS for f in sorted(d.glob("*.md"))}
 tools = [n for n, t in texts.items() if "{PYTHON}" in t]
 keep_env = RI.AGENT_ENV, CX.AGENT_ENV_CODEX
-RI.AGENT_ENV, CX.AGENT_ENV_CODEX = Path("C:/tools/agent-env"), Path("C:/tools/agent-env-codex")
+NT = _os.name == "nt"
+RI.AGENT_ENV, CX.AGENT_ENV_CODEX = (Path("C:/tools/agent-env"), Path("C:/tools/agent-env-codex")) if NT else \
+    (Path("/opt/agent-env"), Path("/opt/agent-env-codex"))
 pcl, pcx = RI.claude_prompt(p0), CX.codex_prompt(p0)
 RI.AGENT_ENV, CX.AGENT_ENV_CODEX = keep_env
 check("the prompts name no interpreter: a placeholder stands for the shell and the agent's Python",
       sorted(tools) == ["concept.md", "plan_twin.md", "round0.md", "round0_create.md", "round1.md"] and len(texts) == 13 and "{SHELL}" in p0 and "{PYTHON}" in p0
       and not any(re.search(r"(?<![A-Za-z])[A-Za-z]:[\\/]", t) for t in texts.values()))
-check("Claude Code gets Bash and the interpreter of the agent's environment in both spellings",
-      "You can use the shell (Bash) and Python. Use the Python interpreter `C:/tools/agent-env/Scripts/python.exe` "
-      "(in Bash: `/c/tools/agent-env/Scripts/python.exe`); it has" in pcl and "{" not in pcl.split("## This session")[0])
-check("Codex gets PowerShell and the interpreter of its own environment",
-      "You can use the shell (PowerShell) and Python. Use the Python interpreter "
-      "`C:/tools/agent-env-codex/Scripts/python.exe`; it has" in pcx and "Bash" not in pcx.split("; it has")[0]
-      and "{" not in pcx.split("## This session")[0])
+check("Claude Code gets Bash and the interpreter of the agent's environment in both spellings (one on macOS and Linux)",
+      ("You can use the shell (Bash) and Python. Use the Python interpreter `C:/tools/agent-env/Scripts/python.exe` "
+       "(in Bash: `/c/tools/agent-env/Scripts/python.exe`); it has" if NT else
+       "You can use the shell (Bash) and Python. Use the Python interpreter `/opt/agent-env/bin/python`; it has") in pcl
+      and "{" not in pcl.split("## This session")[0])
+check("Codex gets PowerShell (Bash on macOS and Linux) and the interpreter of its own environment",
+      ("You can use the shell (PowerShell) and Python. Use the Python interpreter `C:/tools/agent-env-codex/Scripts/python.exe`; it has" if NT else
+       "You can use the shell (Bash) and Python. Use the Python interpreter `/opt/agent-env-codex/bin/python`; it has") in pcx
+      and ("Bash" not in pcx.split("; it has")[0]) == NT and "{" not in pcx.split("## This session")[0])
 
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
@@ -757,7 +762,7 @@ AUDITED = None
 
 
 keep_pa = PA.REF_WORDS, PA.ALLOWED
-outside = f"{TMP.drive}/zz_no_such_folder/notes.txt"
+outside = f"{TMP.drive}/zz_no_such_folder/notes.txt" if _os.name == "nt" else "/home/zz_no_such_folder/notes.txt"
 PA.REF_WORDS, PA.ALLOWED = [PA.norm("Answer_Key"), "/.claude"], [PA.norm(str(TMP / "env"))]
 a1 = stream(("Read", {"file_path": str(mmd / "work" / "contract.json")}, "{}", False),
             ("Bash", {"command": f"{TMP / 'env' / 'Scripts' / 'python.exe'} work/check.py"}, "ok", False))
@@ -769,12 +774,14 @@ PA.REF_WORDS = ["/.claude"]
 a6 = stream(("Bash", {"command": "type work\\ANSWER_key.txt"}, "the values", False))
 a11 = stream(("Bash", {"command": f"{TMP / 'env' / 'Scripts' / 'python.exe'} tools/fetch.py https://maker.example/c/docs/a/sheet.pdf ezs"},
               '{"ok": true, "file": "work/vendor/ezs.pdf"}', False))
-AUDITED = TMP / "two words" / "B01_x" / "opus"
-(AUDITED / "work").mkdir(parents=True)
-PA.ALLOWED = [PA.norm(str(TMP / "two words" / "env"))]
+FAR = TMP if _os.name == "nt" else Path("/home") / TMP.name
+AUDITED = FAR / "two words" / "B01_x" / "opus"
+if _os.name == "nt":
+    (AUDITED / "work").mkdir(parents=True)
+PA.ALLOWED = [PA.norm(str(FAR / "two words" / "env"))]
 a7 = stream(("Read", {"file_path": str(AUDITED / "work" / "contract.json")}, "{}", False),
-            ("Bash", {"command": f'& "{TMP / "two words" / "env" / "Scripts" / "python.exe"}" "work/my check.py"'}, "ok", False))
-a8 = stream(("Read", {"file_path": str(TMP / "two words" / "B01_x" / "cad" / "x.step")}, "some text", False))
+            ("Bash", {"command": f'& "{FAR / "two words" / "env" / "Scripts" / "python.exe"}" "work/my check.py"'}, "ok", False))
+a8 = stream(("Read", {"file_path": str(FAR / "two words" / "B01_x" / "cad" / "x.step")}, "some text", False))
 AUDITED = None
 PA.REF_WORDS, PA.ALLOWED = keep_pa
 slug_w = re.sub(r"[^A-Za-z0-9]", "-", str(mmd.resolve()))
@@ -1667,7 +1674,8 @@ ka4 = TMP / "keep_aside"
 with open(ka4 / "results" / "system.mp4", "rb"):
     FLOW.keep_aside(ka4 / "results", ka4 / "old" / "results")
 check("what cannot move while a file in it is open is copied aside instead and stays: the command goes on and nothing has only one copy",
-      (ka4 / "old" / "results" / "system.mp4").read_bytes() == b"video" and (ka4 / "results" / "system.mp4").is_file(), list(ka4.rglob("*")))
+      (ka4 / "old" / "results" / "system.mp4").read_bytes() == b"video" and (ka4 / "results" / "system.mp4").is_file() == (_os.name == "nt"),
+      list(ka4.rglob("*")))
 got4 = RI.read_json(proj / "system" / "isaac" / "results" / "motion_report.json")
 RI.write_json(proj / "system" / "isaac" / "results" / "motion_report.json", {**got4, "of": {**got4["of"], "system": "0123456789ab"}})
 rc_h4, _, doc_h4 = flow(proj, "isaac")
@@ -2701,7 +2709,7 @@ try:
           and RI.python_again("go on", True, "C:/b/python.exe", "C:/a/python.exe") == RI.PYTHON_AGAIN + "go on"
           and RI.python_again("go on", True, "C:/a/python.exe", "C:/a/python.exe") == "go on" and RI.python_again("start", False, None, "C:/a/python.exe") == "start"
           and RI.told_python(cl, "t_told") == "C:/a/python.exe" and RI.told_python(cl, "no_such_turn") is None
-          and "{PYTHON}" in RI.PYTHON_AGAIN and "{PYTHON}" not in RI.claude_prompt(RI.PYTHON_AGAIN) and "python.exe" in RI.claude_prompt(RI.PYTHON_AGAIN),
+          and "{PYTHON}" in RI.PYTHON_AGAIN and "{PYTHON}" not in RI.claude_prompt(RI.PYTHON_AGAIN) and Path(CX.python_exe(RI.AGENT_ENV)).name in RI.claude_prompt(RI.PYTHON_AGAIN),
           RI.claude_prompt(RI.PYTHON_AGAIN))
     (cl / "t_told_run.json").unlink()
     FLOW.module_run = run_no

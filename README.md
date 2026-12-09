@@ -15,7 +15,7 @@
 Windows 11, PowerShell:
 
 ```powershell
-winget install -e --id Git.Git --accept-source-agreements --accept-package-agreements; winget install -e --id astral-sh.uv
+winget install -e --no-upgrade --id Git.Git --accept-source-agreements --accept-package-agreements; winget install -e --no-upgrade --id astral-sh.uv
 & ([scriptblock]::Create((irm https://claude.ai/install.ps1))) 2.1.301
 ```
 
@@ -30,6 +30,24 @@ $py = ".\3_sim\.venv\Scripts\python.exe"
 & $py ui\app.py --projects projects     # http://127.0.0.1:8765/
 ```
 
+macOS, Terminal:
+
+```bash
+xcode-select --install; curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -fsSL https://claude.ai/install.sh | bash -s 2.1.301
+```
+
+In a new Terminal window:
+
+```bash
+claude auth login
+cd ~ && git clone --recursive https://github.com/SDLPARK/shape.git && cd shape
+export UV_PYTHON_INSTALL_DIR="$PWD/.runtime/python"
+(cd 3_sim && uv sync --managed-python --extra cad --extra eval --extra web)
+py=3_sim/.venv/bin/python
+$py ui/app.py --projects projects       # http://127.0.0.1:8765/
+```
+
 The viewer opens with the paper's example, SolPrep at cycle 5 (after four rounds of simulation-guided revision), with its simulation assets. Press **New** for a project of your own. Codex CLI 0.164.0 also works (`--model gpt`, `codex login`).
 
 ## Command line
@@ -40,7 +58,7 @@ The viewer opens with the paper's example, SolPrep at cycle 5 (after four rounds
 & $py flow\run.py projects\my_lab status
 ```
 
-All commands and file formats: [flow/README.md](flow/README.md). `$env:SHAPE_MOTION = "on"` turns on the experimental motion scripts (off in the paper's runs).
+On macOS, write `$py flow/run.py ...` with forward slashes. All commands and file formats: [flow/README.md](flow/README.md). `$env:SHAPE_MOTION = "on"` turns on the experimental motion scripts (off in the paper's runs).
 
 ## Isaac Sim
 
