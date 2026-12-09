@@ -12,7 +12,7 @@
 
 ## Install
 
-Windows 11, PowerShell:
+### Windows 11 (PowerShell)
 
 ```powershell
 winget install -e --no-upgrade --id Git.Git --accept-source-agreements --accept-package-agreements; winget install -e --no-upgrade --id astral-sh.uv
@@ -30,7 +30,7 @@ $py = ".\3_sim\.venv\Scripts\python.exe"
 & $py ui\app.py --projects projects     # http://127.0.0.1:8765/
 ```
 
-macOS, Terminal:
+### macOS (Terminal)
 
 ```bash
 xcode-select --install; curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -48,7 +48,7 @@ py=3_sim/.venv/bin/python
 $py ui/app.py --projects projects       # http://127.0.0.1:8765/
 ```
 
-The viewer opens with the paper's example, SolPrep at cycle 5 (after four rounds of simulation-guided revision), with its simulation assets. Press **New** for a project of your own. Codex CLI 0.164.0 also works (`--model gpt`, `codex login`).
+On both systems, the viewer opens with the paper's example, SolPrep at cycle 5 (after four rounds of simulation-guided revision), with its simulation assets. Press **New** for a project of your own. Codex CLI 0.164.0 also works (`--model gpt`, `codex login`).
 
 ## Command line
 
