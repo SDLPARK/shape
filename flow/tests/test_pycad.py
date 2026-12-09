@@ -1,10 +1,4 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""The CAD of a module as Python code, without agents and without a CAD program: a fake session writes real code
-(work/cad/build.py with tools/cadkit.py) and the tool makes the CAD again from it, lists the parts and says which
-part is which after a change; a CAD that came as a file is changed the same way; the model follows a part that got
-another name; and the modules of a stage run side by side as processes of their own. The fixture is a temporary folder.
-
-    python -I flow/tests/test_pycad.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import io
 import json

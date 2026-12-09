@@ -1,13 +1,13 @@
 {
  "schema": "cadtwin.scene.v3",
- "time": "2026-11-30T23:28:51+09:00",
+ "time": "2026-12-08T03:09:50+09:00",
  "units": "metres, up = +Z",
  "draft": false,
- "version": "dc43a8ade338",
+ "version": "f1a20a8df4c1",
  "from": {
-  "concept": "391693e18493",
-  "cad": "dc8f6ead3171",
-  "sim": "ab7defdc5384",
+  "concept": "0c81154c6bed",
+  "cad": "4d9f9391341d",
+  "sim": "dff09d110354",
   "tools": "9f67cc16a41b"
  },
  "clearance_mm": 5.0,
@@ -6362,7 +6362,7 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 16 (O16, I01.1 from seat S20.1 to seat S01): a motion was found: straight, the tool 210 mm high on the way, the item held from the top; the pad faces pass I02.1 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 16 (O16, I01.1 from seat S20.1 to seat S01): a motion was found: straight, the tool 210 mm high on the way, the item held from the top; the pad faces pass I02.1 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
@@ -7952,7 +7952,7 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 88 (O50, I01.1 from seat S01 to seat S22): a motion was found: straight, the tool 268 mm high on the way, the item held from the top; the pad faces pass I02.1 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 88 (O50, I01.1 from seat S01 to seat S22): a motion was found: straight, the tool 268 mm high on the way, the item held from the top; the pad faces pass I02.1 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
@@ -8017,7 +8017,7 @@
    "checked": 5,
    "select": {
     "row": 91,
-    "t": 1047.14,
+    "t": 1048.14,
     "module": "M04",
     "body": null,
     "item": "I01.1"
@@ -8037,7 +8037,7 @@
    "checked": 5,
    "select": {
     "row": 92,
-    "t": 1107.64,
+    "t": 1108.64,
     "module": "M04",
     "body": null,
     "item": "I01.1"
@@ -8052,12 +8052,12 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 93 (O53, I01.1 from seat S22 to seat S20.1): a motion was found: around the base, the tool 318 mm high on the way, the item held from the top, the arm coming to the item folded; the pad faces pass I02.1 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 93 (O53, I01.1 from seat S22 to seat S20.1): a motion was found: around the base, the tool 368 mm high on the way, the item held from the top, the arm coming to the item folded; the pad faces pass I02.1 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
     "row": 93,
-    "t": 1181.14,
+    "t": 1183.14,
     "module": null,
     "body": null,
     "item": "I01.1"
@@ -8072,12 +8072,12 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 94 (O16, I01.2 from seat S20.2 to seat S01): a motion was found: straight, the tool 210 mm high on the way, the item held from the top; the pad faces pass I02.2 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 94 (O16, I01.2 from seat S20.2 to seat S01): a motion was found: straight, the tool 210 mm high on the way, the item held from the top; the pad faces pass I02.2 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
     "row": 94,
-    "t": 1202.34,
+    "t": 1206.34,
     "module": null,
     "body": null,
     "item": "I01.2"
@@ -8097,7 +8097,7 @@
    "checked": 5,
    "select": {
     "row": 95,
-    "t": 1214.74,
+    "t": 1218.64,
     "module": "M02",
     "body": null,
     "item": "I01.2"
@@ -8118,7 +8118,7 @@
    "checked": 155,
    "select": {
     "row": 96,
-    "t": 1236.1,
+    "t": 1240.0,
     "module": "M02",
     "body": "finger_1",
     "item": "I01.2"
@@ -8143,7 +8143,7 @@
    "checked": 155,
    "select": {
     "row": 96,
-    "t": 1236.1,
+    "t": 1240.0,
     "module": "M02",
     "body": "finger_2",
     "item": "I01.2"
@@ -8168,7 +8168,7 @@
    "checked": 155,
    "select": {
     "row": 96,
-    "t": 1236.1,
+    "t": 1240.0,
     "module": "M02",
     "body": "finger_3",
     "item": "I01.2"
@@ -8192,7 +8192,7 @@
    "checked": 155,
    "select": {
     "row": 96,
-    "t": 1216.74,
+    "t": 1220.64,
     "module": "M02",
     "body": null,
     "item": "I02.2"
@@ -8212,7 +8212,7 @@
    "checked": 180,
    "select": {
     "row": 97,
-    "t": 1265.17,
+    "t": 1269.07,
     "module": "M02",
     "body": null,
     "item": "I01.2"
@@ -8232,7 +8232,7 @@
    "checked": 27,
    "select": {
     "row": 98,
-    "t": 1339.69,
+    "t": 1343.59,
     "module": "M03",
     "body": null,
     "item": null
@@ -8252,7 +8252,7 @@
    "checked": 32,
    "select": {
     "row": 99,
-    "t": 1345.93,
+    "t": 1349.83,
     "module": "M03",
     "body": null,
     "item": null
@@ -8272,7 +8272,7 @@
    "checked": 44,
    "select": {
     "row": 100,
-    "t": 1348.93,
+    "t": 1352.83,
     "module": null,
     "body": null,
     "item": "I05.2"
@@ -8292,7 +8292,7 @@
    "checked": 32,
    "select": {
     "row": 101,
-    "t": 1365.68,
+    "t": 1369.58,
     "module": "M03",
     "body": null,
     "item": null
@@ -8312,7 +8312,7 @@
    "checked": 27,
    "select": {
     "row": 102,
-    "t": 1368.68,
+    "t": 1372.58,
     "module": "M03",
     "body": null,
     "item": null
@@ -8332,7 +8332,7 @@
    "checked": 0,
    "select": {
     "row": 103,
-    "t": 1374.92,
+    "t": 1378.82,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8352,7 +8352,7 @@
    "checked": 44,
    "select": {
     "row": 104,
-    "t": 1379.92,
+    "t": 1383.82,
     "module": null,
     "body": null,
     "item": "I03.2"
@@ -8372,7 +8372,7 @@
    "checked": 50,
    "select": {
     "row": 105,
-    "t": 1405.27,
+    "t": 1409.17,
     "module": "M03",
     "body": null,
     "item": null
@@ -8392,7 +8392,7 @@
    "checked": 64,
    "select": {
     "row": 106,
-    "t": 1418.01,
+    "t": 1421.91,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8412,7 +8412,7 @@
    "checked": 0,
    "select": {
     "row": 107,
-    "t": 1434.67,
+    "t": 1438.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8432,7 +8432,7 @@
    "checked": 0,
    "select": {
     "row": 108,
-    "t": 1435.67,
+    "t": 1439.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8452,7 +8452,7 @@
    "checked": 0,
    "select": {
     "row": 109,
-    "t": 1439.67,
+    "t": 1443.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8472,7 +8472,7 @@
    "checked": 0,
    "select": {
     "row": 110,
-    "t": 1440.67,
+    "t": 1444.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8492,7 +8492,7 @@
    "checked": 0,
    "select": {
     "row": 111,
-    "t": 1444.67,
+    "t": 1448.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8512,7 +8512,7 @@
    "checked": 0,
    "select": {
     "row": 112,
-    "t": 1445.67,
+    "t": 1449.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8532,7 +8532,7 @@
    "checked": 0,
    "select": {
     "row": 113,
-    "t": 1449.67,
+    "t": 1453.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8552,7 +8552,7 @@
    "checked": 0,
    "select": {
     "row": 114,
-    "t": 1450.67,
+    "t": 1454.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8572,7 +8572,7 @@
    "checked": 0,
    "select": {
     "row": 115,
-    "t": 1454.67,
+    "t": 1458.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8592,7 +8592,7 @@
    "checked": 0,
    "select": {
     "row": 116,
-    "t": 1455.67,
+    "t": 1459.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8612,7 +8612,7 @@
    "checked": 0,
    "select": {
     "row": 117,
-    "t": 1459.67,
+    "t": 1463.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8632,7 +8632,7 @@
    "checked": 0,
    "select": {
     "row": 118,
-    "t": 1460.67,
+    "t": 1464.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8652,7 +8652,7 @@
    "checked": 0,
    "select": {
     "row": 119,
-    "t": 1464.67,
+    "t": 1468.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8672,7 +8672,7 @@
    "checked": 0,
    "select": {
     "row": 120,
-    "t": 1465.67,
+    "t": 1469.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8692,7 +8692,7 @@
    "checked": 0,
    "select": {
     "row": 121,
-    "t": 1469.67,
+    "t": 1473.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8712,7 +8712,7 @@
    "checked": 0,
    "select": {
     "row": 122,
-    "t": 1470.67,
+    "t": 1474.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8732,7 +8732,7 @@
    "checked": 0,
    "select": {
     "row": 123,
-    "t": 1474.67,
+    "t": 1478.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8752,7 +8752,7 @@
    "checked": 0,
    "select": {
     "row": 124,
-    "t": 1475.67,
+    "t": 1479.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8772,7 +8772,7 @@
    "checked": 0,
    "select": {
     "row": 125,
-    "t": 1479.67,
+    "t": 1483.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8792,7 +8792,7 @@
    "checked": 0,
    "select": {
     "row": 126,
-    "t": 1480.67,
+    "t": 1484.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8812,7 +8812,7 @@
    "checked": 0,
    "select": {
     "row": 127,
-    "t": 1484.67,
+    "t": 1488.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8832,7 +8832,7 @@
    "checked": 0,
    "select": {
     "row": 128,
-    "t": 1485.67,
+    "t": 1489.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8852,7 +8852,7 @@
    "checked": 0,
    "select": {
     "row": 129,
-    "t": 1489.67,
+    "t": 1493.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8872,7 +8872,7 @@
    "checked": 0,
    "select": {
     "row": 130,
-    "t": 1490.67,
+    "t": 1494.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8892,7 +8892,7 @@
    "checked": 0,
    "select": {
     "row": 131,
-    "t": 1494.67,
+    "t": 1498.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8912,7 +8912,7 @@
    "checked": 0,
    "select": {
     "row": 132,
-    "t": 1495.67,
+    "t": 1499.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8932,7 +8932,7 @@
    "checked": 0,
    "select": {
     "row": 133,
-    "t": 1499.67,
+    "t": 1503.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8952,7 +8952,7 @@
    "checked": 0,
    "select": {
     "row": 134,
-    "t": 1500.67,
+    "t": 1504.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -8972,7 +8972,7 @@
    "checked": 0,
    "select": {
     "row": 135,
-    "t": 1504.67,
+    "t": 1508.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -8992,7 +8992,7 @@
    "checked": 0,
    "select": {
     "row": 136,
-    "t": 1505.67,
+    "t": 1509.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -9012,7 +9012,7 @@
    "checked": 0,
    "select": {
     "row": 137,
-    "t": 1509.67,
+    "t": 1513.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -9032,7 +9032,7 @@
    "checked": 0,
    "select": {
     "row": 138,
-    "t": 1510.67,
+    "t": 1514.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -9052,7 +9052,7 @@
    "checked": 0,
    "select": {
     "row": 139,
-    "t": 1514.67,
+    "t": 1518.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -9072,7 +9072,7 @@
    "checked": 0,
    "select": {
     "row": 140,
-    "t": 1515.67,
+    "t": 1519.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -9092,7 +9092,7 @@
    "checked": 0,
    "select": {
     "row": 141,
-    "t": 1519.67,
+    "t": 1523.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -9112,7 +9112,7 @@
    "checked": 0,
    "select": {
     "row": 142,
-    "t": 1520.67,
+    "t": 1524.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -9132,7 +9132,7 @@
    "checked": 0,
    "select": {
     "row": 143,
-    "t": 1524.67,
+    "t": 1528.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -9152,7 +9152,7 @@
    "checked": 0,
    "select": {
     "row": 144,
-    "t": 1525.67,
+    "t": 1529.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -9172,7 +9172,7 @@
    "checked": 0,
    "select": {
     "row": 145,
-    "t": 1529.67,
+    "t": 1533.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -9192,7 +9192,7 @@
    "checked": 0,
    "select": {
     "row": 146,
-    "t": 1530.67,
+    "t": 1534.57,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -9212,7 +9212,7 @@
    "checked": 64,
    "select": {
     "row": 147,
-    "t": 1534.67,
+    "t": 1538.57,
     "module": "M03",
     "body": null,
     "item": "I03.2"
@@ -9232,7 +9232,7 @@
    "checked": 27,
    "select": {
     "row": 148,
-    "t": 1555.33,
+    "t": 1559.23,
     "module": "M03",
     "body": null,
     "item": null
@@ -9252,7 +9252,7 @@
    "checked": 23,
    "select": {
     "row": 149,
-    "t": 1561.57,
+    "t": 1565.47,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -9272,7 +9272,7 @@
    "checked": 44,
    "select": {
     "row": 150,
-    "t": 1571.07,
+    "t": 1574.97,
     "module": null,
     "body": null,
     "item": "I03.2"
@@ -9292,7 +9292,7 @@
    "checked": 27,
    "select": {
     "row": 151,
-    "t": 1599.42,
+    "t": 1603.32,
     "module": "M03",
     "body": null,
     "item": null
@@ -9312,7 +9312,7 @@
    "checked": 44,
    "select": {
     "row": 152,
-    "t": 1605.66,
+    "t": 1609.56,
     "module": null,
     "body": null,
     "item": "I05.2"
@@ -9332,7 +9332,7 @@
    "checked": 27,
    "select": {
     "row": 153,
-    "t": 1626.21,
+    "t": 1630.11,
     "module": "M03",
     "body": null,
     "item": null
@@ -9352,7 +9352,7 @@
    "checked": 124,
    "select": {
     "row": 154,
-    "t": 1632.45,
+    "t": 1636.35,
     "module": "M02",
     "body": null,
     "item": "I05.2"
@@ -9372,7 +9372,7 @@
    "checked": 27,
    "select": {
     "row": 155,
-    "t": 1665.45,
+    "t": 1669.35,
     "module": "M03",
     "body": null,
     "item": null
@@ -9392,7 +9392,7 @@
    "checked": 44,
    "select": {
     "row": 156,
-    "t": 1671.69,
+    "t": 1675.59,
     "module": null,
     "body": null,
     "item": "I05.2"
@@ -9412,7 +9412,7 @@
    "checked": 27,
    "select": {
     "row": 157,
-    "t": 1691.79,
+    "t": 1695.69,
     "module": "M03",
     "body": null,
     "item": null
@@ -9432,7 +9432,7 @@
    "checked": 0,
    "select": {
     "row": 158,
-    "t": 1698.03,
+    "t": 1701.93,
     "module": "M03",
     "body": null,
     "item": "I05.2"
@@ -9452,7 +9452,7 @@
    "checked": 27,
    "select": {
     "row": 159,
-    "t": 1703.03,
+    "t": 1706.93,
     "module": "M03",
     "body": null,
     "item": null
@@ -9472,7 +9472,7 @@
    "checked": 32,
    "select": {
     "row": 160,
-    "t": 1714.27,
+    "t": 1718.17,
     "module": "M03",
     "body": null,
     "item": null
@@ -9492,7 +9492,7 @@
    "checked": 44,
    "select": {
     "row": 161,
-    "t": 1717.27,
+    "t": 1721.17,
     "module": null,
     "body": null,
     "item": "I05.2"
@@ -9512,7 +9512,7 @@
    "checked": 32,
    "select": {
     "row": 162,
-    "t": 1734.02,
+    "t": 1737.92,
     "module": "M03",
     "body": null,
     "item": null
@@ -9532,7 +9532,7 @@
    "checked": 27,
    "select": {
     "row": 163,
-    "t": 1737.02,
+    "t": 1740.92,
     "module": "M03",
     "body": null,
     "item": null
@@ -9553,7 +9553,7 @@
    "checked": 155,
    "select": {
     "row": 164,
-    "t": 1758.76,
+    "t": 1762.66,
     "module": "M02",
     "body": "finger_1",
     "item": "I01.2"
@@ -9578,7 +9578,7 @@
    "checked": 155,
    "select": {
     "row": 164,
-    "t": 1758.76,
+    "t": 1762.66,
     "module": "M02",
     "body": "finger_2",
     "item": "I01.2"
@@ -9603,7 +9603,7 @@
    "checked": 155,
    "select": {
     "row": 164,
-    "t": 1758.76,
+    "t": 1762.66,
     "module": "M02",
     "body": "finger_3",
     "item": "I01.2"
@@ -9627,7 +9627,7 @@
    "checked": 155,
    "select": {
     "row": 164,
-    "t": 1743.26,
+    "t": 1747.16,
     "module": "M02",
     "body": null,
     "item": "I02.2"
@@ -9647,7 +9647,7 @@
    "checked": 5,
    "select": {
     "row": 165,
-    "t": 1794.26,
+    "t": 1798.16,
     "module": "M02",
     "body": null,
     "item": "I01.2"
@@ -9662,12 +9662,12 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 166 (O50, I01.2 from seat S01 to seat S22): a motion was found: straight, the tool 268 mm high on the way, the item held from the top; the pad faces pass I02.2 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 166 (O50, I01.2 from seat S01 to seat S22): a motion was found: straight, the tool 268 mm high on the way, the item held from the top; the pad faces pass I02.2 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
     "row": 166,
-    "t": 1796.26,
+    "t": 1800.16,
     "module": null,
     "body": null,
     "item": "I01.2"
@@ -9687,7 +9687,7 @@
    "checked": 5,
    "select": {
     "row": 167,
-    "t": 1815.36,
+    "t": 1819.26,
     "module": "M04",
     "body": null,
     "item": "I01.2"
@@ -9707,7 +9707,7 @@
    "checked": 5,
    "select": {
     "row": 168,
-    "t": 1875.86,
+    "t": 1879.76,
     "module": "M04",
     "body": null,
     "item": "I01.2"
@@ -9727,7 +9727,7 @@
    "checked": 5,
    "select": {
     "row": 169,
-    "t": 1949.36,
+    "t": 1954.26,
     "module": "M04",
     "body": null,
     "item": "I01.2"
@@ -9747,7 +9747,7 @@
    "checked": 5,
    "select": {
     "row": 170,
-    "t": 2009.86,
+    "t": 2014.76,
     "module": "M04",
     "body": null,
     "item": "I01.2"
@@ -9762,12 +9762,12 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 171 (O53, I01.2 from seat S22 to seat S20.2): a motion was found: around the base, the tool 318 mm high on the way, the item held from the top, the arm coming to the item folded; the pad faces pass I02.2 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 171 (O53, I01.2 from seat S22 to seat S20.2): a motion was found: around the base, the tool 318 mm high on the way, the item held from the top, the arm coming to the item folded; the pad faces pass I02.2 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
     "row": 171,
-    "t": 2083.36,
+    "t": 2089.26,
     "module": null,
     "body": null,
     "item": "I01.2"
@@ -9782,12 +9782,12 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 172 (O16, I01.3 from seat S20.3 to seat S01): a motion was found: straight, the tool 210 mm high on the way, the item held from the top; the pad faces pass I02.3 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 172 (O16, I01.3 from seat S20.3 to seat S01): a motion was found: straight, the tool 210 mm high on the way, the item held from the top; the pad faces pass I02.3 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
     "row": 172,
-    "t": 2105.26,
+    "t": 2112.06,
     "module": null,
     "body": null,
     "item": "I01.3"
@@ -9807,7 +9807,7 @@
    "checked": 5,
    "select": {
     "row": 173,
-    "t": 2118.51,
+    "t": 2125.21,
     "module": "M02",
     "body": null,
     "item": "I01.3"
@@ -9828,7 +9828,7 @@
    "checked": 155,
    "select": {
     "row": 174,
-    "t": 2139.87,
+    "t": 2146.57,
     "module": "M02",
     "body": "finger_1",
     "item": "I01.3"
@@ -9853,7 +9853,7 @@
    "checked": 155,
    "select": {
     "row": 174,
-    "t": 2139.87,
+    "t": 2146.57,
     "module": "M02",
     "body": "finger_2",
     "item": "I01.3"
@@ -9878,7 +9878,7 @@
    "checked": 155,
    "select": {
     "row": 174,
-    "t": 2139.87,
+    "t": 2146.57,
     "module": "M02",
     "body": "finger_3",
     "item": "I01.3"
@@ -9902,7 +9902,7 @@
    "checked": 155,
    "select": {
     "row": 174,
-    "t": 2120.51,
+    "t": 2127.21,
     "module": "M02",
     "body": null,
     "item": "I02.3"
@@ -9922,7 +9922,7 @@
    "checked": 180,
    "select": {
     "row": 175,
-    "t": 2168.94,
+    "t": 2175.64,
     "module": "M02",
     "body": null,
     "item": "I01.3"
@@ -9942,7 +9942,7 @@
    "checked": 27,
    "select": {
     "row": 176,
-    "t": 2243.46,
+    "t": 2250.16,
     "module": "M03",
     "body": null,
     "item": null
@@ -9962,7 +9962,7 @@
    "checked": 32,
    "select": {
     "row": 177,
-    "t": 2249.7,
+    "t": 2256.4,
     "module": "M03",
     "body": null,
     "item": null
@@ -9982,7 +9982,7 @@
    "checked": 44,
    "select": {
     "row": 178,
-    "t": 2252.7,
+    "t": 2259.4,
     "module": null,
     "body": null,
     "item": "I05.3"
@@ -10002,7 +10002,7 @@
    "checked": 32,
    "select": {
     "row": 179,
-    "t": 2269.5,
+    "t": 2276.2,
     "module": "M03",
     "body": null,
     "item": null
@@ -10022,7 +10022,7 @@
    "checked": 27,
    "select": {
     "row": 180,
-    "t": 2272.5,
+    "t": 2279.2,
     "module": "M03",
     "body": null,
     "item": null
@@ -10042,7 +10042,7 @@
    "checked": 0,
    "select": {
     "row": 181,
-    "t": 2278.74,
+    "t": 2285.44,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10062,7 +10062,7 @@
    "checked": 44,
    "select": {
     "row": 182,
-    "t": 2283.74,
+    "t": 2290.44,
     "module": null,
     "body": null,
     "item": "I03.3"
@@ -10082,7 +10082,7 @@
    "checked": 50,
    "select": {
     "row": 183,
-    "t": 2308.54,
+    "t": 2315.24,
     "module": "M03",
     "body": null,
     "item": null
@@ -10102,7 +10102,7 @@
    "checked": 64,
    "select": {
     "row": 184,
-    "t": 2321.28,
+    "t": 2327.98,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10122,7 +10122,7 @@
    "checked": 0,
    "select": {
     "row": 185,
-    "t": 2337.94,
+    "t": 2344.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10142,7 +10142,7 @@
    "checked": 0,
    "select": {
     "row": 186,
-    "t": 2338.94,
+    "t": 2345.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10162,7 +10162,7 @@
    "checked": 0,
    "select": {
     "row": 187,
-    "t": 2342.94,
+    "t": 2349.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10182,7 +10182,7 @@
    "checked": 0,
    "select": {
     "row": 188,
-    "t": 2343.94,
+    "t": 2350.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10202,7 +10202,7 @@
    "checked": 0,
    "select": {
     "row": 189,
-    "t": 2347.94,
+    "t": 2354.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10222,7 +10222,7 @@
    "checked": 0,
    "select": {
     "row": 190,
-    "t": 2348.94,
+    "t": 2355.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10242,7 +10242,7 @@
    "checked": 0,
    "select": {
     "row": 191,
-    "t": 2352.94,
+    "t": 2359.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10262,7 +10262,7 @@
    "checked": 0,
    "select": {
     "row": 192,
-    "t": 2353.94,
+    "t": 2360.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10282,7 +10282,7 @@
    "checked": 0,
    "select": {
     "row": 193,
-    "t": 2357.94,
+    "t": 2364.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10302,7 +10302,7 @@
    "checked": 0,
    "select": {
     "row": 194,
-    "t": 2358.94,
+    "t": 2365.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10322,7 +10322,7 @@
    "checked": 0,
    "select": {
     "row": 195,
-    "t": 2362.94,
+    "t": 2369.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10342,7 +10342,7 @@
    "checked": 0,
    "select": {
     "row": 196,
-    "t": 2363.94,
+    "t": 2370.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10362,7 +10362,7 @@
    "checked": 0,
    "select": {
     "row": 197,
-    "t": 2367.94,
+    "t": 2374.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10382,7 +10382,7 @@
    "checked": 0,
    "select": {
     "row": 198,
-    "t": 2368.94,
+    "t": 2375.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10402,7 +10402,7 @@
    "checked": 0,
    "select": {
     "row": 199,
-    "t": 2372.94,
+    "t": 2379.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10422,7 +10422,7 @@
    "checked": 0,
    "select": {
     "row": 200,
-    "t": 2373.94,
+    "t": 2380.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10442,7 +10442,7 @@
    "checked": 0,
    "select": {
     "row": 201,
-    "t": 2377.94,
+    "t": 2384.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10462,7 +10462,7 @@
    "checked": 0,
    "select": {
     "row": 202,
-    "t": 2378.94,
+    "t": 2385.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10482,7 +10482,7 @@
    "checked": 0,
    "select": {
     "row": 203,
-    "t": 2382.94,
+    "t": 2389.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10502,7 +10502,7 @@
    "checked": 0,
    "select": {
     "row": 204,
-    "t": 2383.94,
+    "t": 2390.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10522,7 +10522,7 @@
    "checked": 0,
    "select": {
     "row": 205,
-    "t": 2387.94,
+    "t": 2394.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10542,7 +10542,7 @@
    "checked": 0,
    "select": {
     "row": 206,
-    "t": 2388.94,
+    "t": 2395.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10562,7 +10562,7 @@
    "checked": 0,
    "select": {
     "row": 207,
-    "t": 2392.94,
+    "t": 2399.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10582,7 +10582,7 @@
    "checked": 0,
    "select": {
     "row": 208,
-    "t": 2393.94,
+    "t": 2400.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10602,7 +10602,7 @@
    "checked": 0,
    "select": {
     "row": 209,
-    "t": 2397.94,
+    "t": 2404.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10622,7 +10622,7 @@
    "checked": 0,
    "select": {
     "row": 210,
-    "t": 2398.94,
+    "t": 2405.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10642,7 +10642,7 @@
    "checked": 0,
    "select": {
     "row": 211,
-    "t": 2402.94,
+    "t": 2409.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10662,7 +10662,7 @@
    "checked": 0,
    "select": {
     "row": 212,
-    "t": 2403.94,
+    "t": 2410.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10682,7 +10682,7 @@
    "checked": 0,
    "select": {
     "row": 213,
-    "t": 2407.94,
+    "t": 2414.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10702,7 +10702,7 @@
    "checked": 0,
    "select": {
     "row": 214,
-    "t": 2408.94,
+    "t": 2415.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10722,7 +10722,7 @@
    "checked": 0,
    "select": {
     "row": 215,
-    "t": 2412.94,
+    "t": 2419.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10742,7 +10742,7 @@
    "checked": 0,
    "select": {
     "row": 216,
-    "t": 2413.94,
+    "t": 2420.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10762,7 +10762,7 @@
    "checked": 0,
    "select": {
     "row": 217,
-    "t": 2417.94,
+    "t": 2424.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10782,7 +10782,7 @@
    "checked": 0,
    "select": {
     "row": 218,
-    "t": 2418.94,
+    "t": 2425.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10802,7 +10802,7 @@
    "checked": 0,
    "select": {
     "row": 219,
-    "t": 2422.94,
+    "t": 2429.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10822,7 +10822,7 @@
    "checked": 0,
    "select": {
     "row": 220,
-    "t": 2423.94,
+    "t": 2430.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10842,7 +10842,7 @@
    "checked": 0,
    "select": {
     "row": 221,
-    "t": 2427.94,
+    "t": 2434.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10862,7 +10862,7 @@
    "checked": 0,
    "select": {
     "row": 222,
-    "t": 2428.94,
+    "t": 2435.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10882,7 +10882,7 @@
    "checked": 0,
    "select": {
     "row": 223,
-    "t": 2432.94,
+    "t": 2439.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10902,7 +10902,7 @@
    "checked": 0,
    "select": {
     "row": 224,
-    "t": 2433.94,
+    "t": 2440.64,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10922,7 +10922,7 @@
    "checked": 64,
    "select": {
     "row": 225,
-    "t": 2437.94,
+    "t": 2444.64,
     "module": "M03",
     "body": null,
     "item": "I03.3"
@@ -10942,7 +10942,7 @@
    "checked": 27,
    "select": {
     "row": 226,
-    "t": 2458.6,
+    "t": 2465.3,
     "module": "M03",
     "body": null,
     "item": null
@@ -10962,7 +10962,7 @@
    "checked": 23,
    "select": {
     "row": 227,
-    "t": 2464.84,
+    "t": 2471.54,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -10982,7 +10982,7 @@
    "checked": 44,
    "select": {
     "row": 228,
-    "t": 2474.34,
+    "t": 2481.04,
     "module": null,
     "body": null,
     "item": "I03.3"
@@ -11002,7 +11002,7 @@
    "checked": 27,
    "select": {
     "row": 229,
-    "t": 2501.69,
+    "t": 2508.39,
     "module": "M03",
     "body": null,
     "item": null
@@ -11022,7 +11022,7 @@
    "checked": 44,
    "select": {
     "row": 230,
-    "t": 2507.93,
+    "t": 2514.63,
     "module": null,
     "body": null,
     "item": "I05.3"
@@ -11042,7 +11042,7 @@
    "checked": 27,
    "select": {
     "row": 231,
-    "t": 2528.48,
+    "t": 2535.18,
     "module": "M03",
     "body": null,
     "item": null
@@ -11062,7 +11062,7 @@
    "checked": 124,
    "select": {
     "row": 232,
-    "t": 2534.72,
+    "t": 2541.42,
     "module": "M02",
     "body": null,
     "item": "I05.3"
@@ -11082,7 +11082,7 @@
    "checked": 27,
    "select": {
     "row": 233,
-    "t": 2567.72,
+    "t": 2574.42,
     "module": "M03",
     "body": null,
     "item": null
@@ -11102,7 +11102,7 @@
    "checked": 44,
    "select": {
     "row": 234,
-    "t": 2573.96,
+    "t": 2580.66,
     "module": null,
     "body": null,
     "item": "I05.3"
@@ -11122,7 +11122,7 @@
    "checked": 27,
    "select": {
     "row": 235,
-    "t": 2594.06,
+    "t": 2600.76,
     "module": "M03",
     "body": null,
     "item": null
@@ -11142,7 +11142,7 @@
    "checked": 0,
    "select": {
     "row": 236,
-    "t": 2600.3,
+    "t": 2607.0,
     "module": "M03",
     "body": null,
     "item": "I05.3"
@@ -11162,7 +11162,7 @@
    "checked": 27,
    "select": {
     "row": 237,
-    "t": 2605.3,
+    "t": 2612.0,
     "module": "M03",
     "body": null,
     "item": null
@@ -11182,7 +11182,7 @@
    "checked": 32,
    "select": {
     "row": 238,
-    "t": 2616.54,
+    "t": 2623.24,
     "module": "M03",
     "body": null,
     "item": null
@@ -11202,7 +11202,7 @@
    "checked": 44,
    "select": {
     "row": 239,
-    "t": 2619.54,
+    "t": 2626.24,
     "module": null,
     "body": null,
     "item": "I05.3"
@@ -11222,7 +11222,7 @@
    "checked": 32,
    "select": {
     "row": 240,
-    "t": 2636.34,
+    "t": 2643.04,
     "module": "M03",
     "body": null,
     "item": null
@@ -11242,7 +11242,7 @@
    "checked": 27,
    "select": {
     "row": 241,
-    "t": 2639.34,
+    "t": 2646.04,
     "module": "M03",
     "body": null,
     "item": null
@@ -11263,7 +11263,7 @@
    "checked": 155,
    "select": {
     "row": 242,
-    "t": 2661.08,
+    "t": 2667.78,
     "module": "M02",
     "body": "finger_1",
     "item": "I01.3"
@@ -11288,7 +11288,7 @@
    "checked": 155,
    "select": {
     "row": 242,
-    "t": 2661.08,
+    "t": 2667.78,
     "module": "M02",
     "body": "finger_2",
     "item": "I01.3"
@@ -11313,7 +11313,7 @@
    "checked": 155,
    "select": {
     "row": 242,
-    "t": 2661.08,
+    "t": 2667.78,
     "module": "M02",
     "body": "finger_3",
     "item": "I01.3"
@@ -11337,7 +11337,7 @@
    "checked": 155,
    "select": {
     "row": 242,
-    "t": 2645.58,
+    "t": 2652.28,
     "module": "M02",
     "body": null,
     "item": "I02.3"
@@ -11357,7 +11357,7 @@
    "checked": 5,
    "select": {
     "row": 243,
-    "t": 2696.58,
+    "t": 2703.28,
     "module": "M02",
     "body": null,
     "item": "I01.3"
@@ -11372,12 +11372,12 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 244 (O50, I01.3 from seat S01 to seat S22): a motion was found: straight, the tool 268 mm high on the way, the item held from the top; the pad faces pass I02.3 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 244 (O50, I01.3 from seat S01 to seat S22): a motion was found: straight, the tool 268 mm high on the way, the item held from the top; the pad faces pass I02.3 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
     "row": 244,
-    "t": 2698.58,
+    "t": 2705.28,
     "module": null,
     "body": null,
     "item": "I01.3"
@@ -11397,7 +11397,7 @@
    "checked": 5,
    "select": {
     "row": 245,
-    "t": 2717.68,
+    "t": 2724.38,
     "module": "M04",
     "body": null,
     "item": "I01.3"
@@ -11417,7 +11417,7 @@
    "checked": 5,
    "select": {
     "row": 246,
-    "t": 2778.18,
+    "t": 2784.88,
     "module": "M04",
     "body": null,
     "item": "I01.3"
@@ -11437,7 +11437,7 @@
    "checked": 5,
    "select": {
     "row": 247,
-    "t": 2851.68,
+    "t": 2859.38,
     "module": "M04",
     "body": null,
     "item": "I01.3"
@@ -11457,7 +11457,7 @@
    "checked": 5,
    "select": {
     "row": 248,
-    "t": 2912.18,
+    "t": 2919.88,
     "module": "M04",
     "body": null,
     "item": "I01.3"
@@ -11472,12 +11472,12 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 249 (O53, I01.3 from seat S22 to seat S20.3): a motion was found: around the base, the tool 268 mm high on the way, the item held from the top, the arm coming to the item folded; the pad faces pass I02.3 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 249 (O53, I01.3 from seat S22 to seat S20.3): a motion was found: around the base, the tool 268 mm high on the way, the item held from the top, the arm coming to the item folded; the pad faces pass I02.3 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
     "row": 249,
-    "t": 2985.68,
+    "t": 2994.38,
     "module": null,
     "body": null,
     "item": "I01.3"
@@ -11492,12 +11492,12 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 250 (O16, I01.4 from seat S20.4 to seat S01): a motion was found: straight, the tool 210 mm high on the way, the item held from the top; the pad faces pass I02.4 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 250 (O16, I01.4 from seat S20.4 to seat S01): a motion was found: straight, the tool 210 mm high on the way, the item held from the top; the pad faces pass I02.4 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
     "row": 250,
-    "t": 3008.18,
+    "t": 3017.78,
     "module": null,
     "body": null,
     "item": "I01.4"
@@ -11517,7 +11517,7 @@
    "checked": 5,
    "select": {
     "row": 251,
-    "t": 3025.93,
+    "t": 3035.53,
     "module": "M02",
     "body": null,
     "item": "I01.4"
@@ -11538,7 +11538,7 @@
    "checked": 155,
    "select": {
     "row": 252,
-    "t": 3047.29,
+    "t": 3056.89,
     "module": "M02",
     "body": "finger_1",
     "item": "I01.4"
@@ -11563,7 +11563,7 @@
    "checked": 155,
    "select": {
     "row": 252,
-    "t": 3047.29,
+    "t": 3056.89,
     "module": "M02",
     "body": "finger_2",
     "item": "I01.4"
@@ -11588,7 +11588,7 @@
    "checked": 155,
    "select": {
     "row": 252,
-    "t": 3047.29,
+    "t": 3056.89,
     "module": "M02",
     "body": "finger_3",
     "item": "I01.4"
@@ -11612,7 +11612,7 @@
    "checked": 155,
    "select": {
     "row": 252,
-    "t": 3027.93,
+    "t": 3037.53,
     "module": "M02",
     "body": null,
     "item": "I02.4"
@@ -11632,7 +11632,7 @@
    "checked": 180,
    "select": {
     "row": 253,
-    "t": 3076.36,
+    "t": 3085.96,
     "module": "M02",
     "body": null,
     "item": "I01.4"
@@ -11652,7 +11652,7 @@
    "checked": 27,
    "select": {
     "row": 254,
-    "t": 3150.88,
+    "t": 3160.48,
     "module": "M03",
     "body": null,
     "item": null
@@ -11672,7 +11672,7 @@
    "checked": 32,
    "select": {
     "row": 255,
-    "t": 3157.12,
+    "t": 3166.72,
     "module": "M03",
     "body": null,
     "item": null
@@ -11692,7 +11692,7 @@
    "checked": 44,
    "select": {
     "row": 256,
-    "t": 3160.12,
+    "t": 3169.72,
     "module": null,
     "body": null,
     "item": "I05.4"
@@ -11712,7 +11712,7 @@
    "checked": 32,
    "select": {
     "row": 257,
-    "t": 3177.42,
+    "t": 3187.02,
     "module": "M03",
     "body": null,
     "item": null
@@ -11732,7 +11732,7 @@
    "checked": 27,
    "select": {
     "row": 258,
-    "t": 3180.42,
+    "t": 3190.02,
     "module": "M03",
     "body": null,
     "item": null
@@ -11752,7 +11752,7 @@
    "checked": 0,
    "select": {
     "row": 259,
-    "t": 3186.66,
+    "t": 3196.26,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -11772,7 +11772,7 @@
    "checked": 44,
    "select": {
     "row": 260,
-    "t": 3191.66,
+    "t": 3201.26,
     "module": null,
     "body": null,
     "item": "I03.1"
@@ -11792,7 +11792,7 @@
    "checked": 50,
    "select": {
     "row": 261,
-    "t": 3218.56,
+    "t": 3228.16,
     "module": "M03",
     "body": null,
     "item": null
@@ -11812,7 +11812,7 @@
    "checked": 64,
    "select": {
     "row": 262,
-    "t": 3231.3,
+    "t": 3240.9,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -11832,7 +11832,7 @@
    "checked": 0,
    "select": {
     "row": 263,
-    "t": 3247.96,
+    "t": 3257.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -11852,7 +11852,7 @@
    "checked": 0,
    "select": {
     "row": 264,
-    "t": 3248.96,
+    "t": 3258.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -11872,7 +11872,7 @@
    "checked": 0,
    "select": {
     "row": 265,
-    "t": 3252.96,
+    "t": 3262.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -11892,7 +11892,7 @@
    "checked": 0,
    "select": {
     "row": 266,
-    "t": 3253.96,
+    "t": 3263.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -11912,7 +11912,7 @@
    "checked": 0,
    "select": {
     "row": 267,
-    "t": 3257.96,
+    "t": 3267.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -11932,7 +11932,7 @@
    "checked": 0,
    "select": {
     "row": 268,
-    "t": 3258.96,
+    "t": 3268.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -11952,7 +11952,7 @@
    "checked": 0,
    "select": {
     "row": 269,
-    "t": 3262.96,
+    "t": 3272.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -11972,7 +11972,7 @@
    "checked": 0,
    "select": {
     "row": 270,
-    "t": 3263.96,
+    "t": 3273.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -11992,7 +11992,7 @@
    "checked": 0,
    "select": {
     "row": 271,
-    "t": 3267.96,
+    "t": 3277.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12012,7 +12012,7 @@
    "checked": 0,
    "select": {
     "row": 272,
-    "t": 3268.96,
+    "t": 3278.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12032,7 +12032,7 @@
    "checked": 0,
    "select": {
     "row": 273,
-    "t": 3272.96,
+    "t": 3282.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12052,7 +12052,7 @@
    "checked": 0,
    "select": {
     "row": 274,
-    "t": 3273.96,
+    "t": 3283.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12072,7 +12072,7 @@
    "checked": 0,
    "select": {
     "row": 275,
-    "t": 3277.96,
+    "t": 3287.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12092,7 +12092,7 @@
    "checked": 0,
    "select": {
     "row": 276,
-    "t": 3278.96,
+    "t": 3288.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12112,7 +12112,7 @@
    "checked": 0,
    "select": {
     "row": 277,
-    "t": 3282.96,
+    "t": 3292.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12132,7 +12132,7 @@
    "checked": 0,
    "select": {
     "row": 278,
-    "t": 3283.96,
+    "t": 3293.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12152,7 +12152,7 @@
    "checked": 0,
    "select": {
     "row": 279,
-    "t": 3287.96,
+    "t": 3297.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12172,7 +12172,7 @@
    "checked": 0,
    "select": {
     "row": 280,
-    "t": 3288.96,
+    "t": 3298.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12192,7 +12192,7 @@
    "checked": 0,
    "select": {
     "row": 281,
-    "t": 3292.96,
+    "t": 3302.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12212,7 +12212,7 @@
    "checked": 0,
    "select": {
     "row": 282,
-    "t": 3293.96,
+    "t": 3303.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12232,7 +12232,7 @@
    "checked": 0,
    "select": {
     "row": 283,
-    "t": 3297.96,
+    "t": 3307.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12252,7 +12252,7 @@
    "checked": 0,
    "select": {
     "row": 284,
-    "t": 3298.96,
+    "t": 3308.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12272,7 +12272,7 @@
    "checked": 0,
    "select": {
     "row": 285,
-    "t": 3302.96,
+    "t": 3312.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12292,7 +12292,7 @@
    "checked": 0,
    "select": {
     "row": 286,
-    "t": 3303.96,
+    "t": 3313.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12312,7 +12312,7 @@
    "checked": 0,
    "select": {
     "row": 287,
-    "t": 3307.96,
+    "t": 3317.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12332,7 +12332,7 @@
    "checked": 0,
    "select": {
     "row": 288,
-    "t": 3308.96,
+    "t": 3318.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12352,7 +12352,7 @@
    "checked": 0,
    "select": {
     "row": 289,
-    "t": 3312.96,
+    "t": 3322.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12372,7 +12372,7 @@
    "checked": 0,
    "select": {
     "row": 290,
-    "t": 3313.96,
+    "t": 3323.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12392,7 +12392,7 @@
    "checked": 0,
    "select": {
     "row": 291,
-    "t": 3317.96,
+    "t": 3327.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12412,7 +12412,7 @@
    "checked": 0,
    "select": {
     "row": 292,
-    "t": 3318.96,
+    "t": 3328.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12432,7 +12432,7 @@
    "checked": 0,
    "select": {
     "row": 293,
-    "t": 3322.96,
+    "t": 3332.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12452,7 +12452,7 @@
    "checked": 0,
    "select": {
     "row": 294,
-    "t": 3323.96,
+    "t": 3333.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12472,7 +12472,7 @@
    "checked": 0,
    "select": {
     "row": 295,
-    "t": 3327.96,
+    "t": 3337.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12492,7 +12492,7 @@
    "checked": 0,
    "select": {
     "row": 296,
-    "t": 3328.96,
+    "t": 3338.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12512,7 +12512,7 @@
    "checked": 0,
    "select": {
     "row": 297,
-    "t": 3332.96,
+    "t": 3342.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12532,7 +12532,7 @@
    "checked": 0,
    "select": {
     "row": 298,
-    "t": 3333.96,
+    "t": 3343.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12552,7 +12552,7 @@
    "checked": 0,
    "select": {
     "row": 299,
-    "t": 3337.96,
+    "t": 3347.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12572,7 +12572,7 @@
    "checked": 0,
    "select": {
     "row": 300,
-    "t": 3338.96,
+    "t": 3348.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12592,7 +12592,7 @@
    "checked": 0,
    "select": {
     "row": 301,
-    "t": 3342.96,
+    "t": 3352.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12612,7 +12612,7 @@
    "checked": 0,
    "select": {
     "row": 302,
-    "t": 3343.96,
+    "t": 3353.56,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12632,7 +12632,7 @@
    "checked": 64,
    "select": {
     "row": 303,
-    "t": 3347.96,
+    "t": 3357.56,
     "module": "M03",
     "body": null,
     "item": "I03.1"
@@ -12652,7 +12652,7 @@
    "checked": 27,
    "select": {
     "row": 304,
-    "t": 3368.62,
+    "t": 3378.22,
     "module": "M03",
     "body": null,
     "item": null
@@ -12672,7 +12672,7 @@
    "checked": 23,
    "select": {
     "row": 305,
-    "t": 3374.86,
+    "t": 3384.46,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12692,7 +12692,7 @@
    "checked": 44,
    "select": {
     "row": 306,
-    "t": 3384.36,
+    "t": 3393.96,
     "module": null,
     "body": null,
     "item": "I03.1"
@@ -12712,7 +12712,7 @@
    "checked": 27,
    "select": {
     "row": 307,
-    "t": 3414.61,
+    "t": 3424.21,
     "module": "M03",
     "body": null,
     "item": null
@@ -12732,7 +12732,7 @@
    "checked": 44,
    "select": {
     "row": 308,
-    "t": 3420.85,
+    "t": 3430.45,
     "module": null,
     "body": null,
     "item": "I05.4"
@@ -12752,7 +12752,7 @@
    "checked": 27,
    "select": {
     "row": 309,
-    "t": 3441.4,
+    "t": 3451.0,
     "module": "M03",
     "body": null,
     "item": null
@@ -12772,7 +12772,7 @@
    "checked": 124,
    "select": {
     "row": 310,
-    "t": 3447.64,
+    "t": 3457.24,
     "module": "M02",
     "body": null,
     "item": "I05.4"
@@ -12792,7 +12792,7 @@
    "checked": 27,
    "select": {
     "row": 311,
-    "t": 3480.64,
+    "t": 3490.24,
     "module": "M03",
     "body": null,
     "item": null
@@ -12812,7 +12812,7 @@
    "checked": 44,
    "select": {
     "row": 312,
-    "t": 3486.88,
+    "t": 3496.48,
     "module": null,
     "body": null,
     "item": "I05.4"
@@ -12832,7 +12832,7 @@
    "checked": 27,
    "select": {
     "row": 313,
-    "t": 3506.98,
+    "t": 3516.58,
     "module": "M03",
     "body": null,
     "item": null
@@ -12852,7 +12852,7 @@
    "checked": 0,
    "select": {
     "row": 314,
-    "t": 3513.22,
+    "t": 3522.82,
     "module": "M03",
     "body": null,
     "item": "I05.4"
@@ -12872,7 +12872,7 @@
    "checked": 27,
    "select": {
     "row": 315,
-    "t": 3518.22,
+    "t": 3527.82,
     "module": "M03",
     "body": null,
     "item": null
@@ -12892,7 +12892,7 @@
    "checked": 32,
    "select": {
     "row": 316,
-    "t": 3529.46,
+    "t": 3539.06,
     "module": "M03",
     "body": null,
     "item": null
@@ -12912,7 +12912,7 @@
    "checked": 44,
    "select": {
     "row": 317,
-    "t": 3532.46,
+    "t": 3542.06,
     "module": null,
     "body": null,
     "item": "I05.4"
@@ -12932,7 +12932,7 @@
    "checked": 32,
    "select": {
     "row": 318,
-    "t": 3549.76,
+    "t": 3559.36,
     "module": "M03",
     "body": null,
     "item": null
@@ -12952,7 +12952,7 @@
    "checked": 27,
    "select": {
     "row": 319,
-    "t": 3552.76,
+    "t": 3562.36,
     "module": "M03",
     "body": null,
     "item": null
@@ -12973,7 +12973,7 @@
    "checked": 155,
    "select": {
     "row": 320,
-    "t": 3574.5,
+    "t": 3584.1,
     "module": "M02",
     "body": "finger_1",
     "item": "I01.4"
@@ -12998,7 +12998,7 @@
    "checked": 155,
    "select": {
     "row": 320,
-    "t": 3574.5,
+    "t": 3584.1,
     "module": "M02",
     "body": "finger_2",
     "item": "I01.4"
@@ -13023,7 +13023,7 @@
    "checked": 155,
    "select": {
     "row": 320,
-    "t": 3574.5,
+    "t": 3584.1,
     "module": "M02",
     "body": "finger_3",
     "item": "I01.4"
@@ -13047,7 +13047,7 @@
    "checked": 155,
    "select": {
     "row": 320,
-    "t": 3559.0,
+    "t": 3568.6,
     "module": "M02",
     "body": null,
     "item": "I02.4"
@@ -13067,7 +13067,7 @@
    "checked": 5,
    "select": {
     "row": 321,
-    "t": 3610.0,
+    "t": 3619.6,
     "module": "M02",
     "body": null,
     "item": "I01.4"
@@ -13082,12 +13082,12 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 322 (O50, I01.4 from seat S01 to seat S22): a motion was found: straight, the tool 268 mm high on the way, the item held from the top; the pad faces pass I02.4 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 322 (O50, I01.4 from seat S01 to seat S22): a motion was found: straight, the tool 268 mm high on the way, the item held from the top; the pad faces pass I02.4 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
     "row": 322,
-    "t": 3612.0,
+    "t": 3621.6,
     "module": null,
     "body": null,
     "item": "I01.4"
@@ -13107,7 +13107,7 @@
    "checked": 5,
    "select": {
     "row": 323,
-    "t": 3631.1,
+    "t": 3640.7,
     "module": "M04",
     "body": null,
     "item": "I01.4"
@@ -13127,7 +13127,7 @@
    "checked": 5,
    "select": {
     "row": 324,
-    "t": 3691.6,
+    "t": 3701.2,
     "module": "M04",
     "body": null,
     "item": "I01.4"
@@ -13147,7 +13147,7 @@
    "checked": 5,
    "select": {
     "row": 325,
-    "t": 3765.1,
+    "t": 3775.7,
     "module": "M04",
     "body": null,
     "item": "I01.4"
@@ -13167,7 +13167,7 @@
    "checked": 5,
    "select": {
     "row": 326,
-    "t": 3825.6,
+    "t": 3836.2,
     "module": "M04",
     "body": null,
     "item": "I01.4"
@@ -13182,12 +13182,12 @@
    "modules": [
     "M01"
    ],
-   "reason": "row 327 (O53, I01.4 from seat S22 to seat S20.4): a motion was found: around the base, the tool 268 mm high on the way, the item held from the top, the arm coming to the item folded; the pad faces pass I02.4 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 25 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
+   "reason": "row 327 (O53, I01.4 from seat S22 to seat S20.4): a motion was found: around the base, the tool 268 mm high on the way, the item held from the top, the arm coming to the item folded; the pad faces pass I02.4 (29 mm wide), which is locked on the item, and close on the item under it (28 mm wide): 22 of their 30 mm are on the item; the arm from its second link on, its tool and the item clear 43 bodies and items on the ways to the item, with it and back to rest; the arm against itself is not checked",
    "scope": "path",
    "checked": 43,
    "select": {
     "row": 327,
-    "t": 3899.1,
+    "t": 3910.7,
     "module": null,
     "body": null,
     "item": "I01.4"
@@ -13207,7 +13207,7 @@
    "checked": 44,
    "select": {
     "row": 328,
-    "t": 3923.6,
+    "t": 3936.1,
     "module": null,
     "body": null,
     "item": "I03.1"
@@ -13227,7 +13227,7 @@
    "checked": 5,
    "select": {
     "row": 329,
-    "t": 3935.9,
+    "t": 3948.4,
     "module": "M02",
     "body": null,
     "item": "I03.1"
@@ -13248,7 +13248,7 @@
    "checked": 204,
    "select": {
     "row": 330,
-    "t": 3987.18,
+    "t": 3999.68,
     "module": "M02",
     "body": "finger_1",
     "item": "I03.1"
@@ -13273,7 +13273,7 @@
    "checked": 204,
    "select": {
     "row": 330,
-    "t": 3987.18,
+    "t": 3999.68,
     "module": "M02",
     "body": "finger_2",
     "item": "I03.1"
@@ -13298,7 +13298,7 @@
    "checked": 204,
    "select": {
     "row": 330,
-    "t": 3987.18,
+    "t": 3999.68,
     "module": "M02",
     "body": "finger_3",
     "item": "I03.1"
@@ -13322,7 +13322,7 @@
    "checked": 204,
    "select": {
     "row": 330,
-    "t": 3937.9,
+    "t": 3950.4,
     "module": "M02",
     "body": null,
     "item": "I04.1"
@@ -13342,7 +13342,7 @@
    "checked": 5,
    "select": {
     "row": 331,
-    "t": 4013.67,
+    "t": 4026.17,
     "module": "M02",
     "body": null,
     "item": "I03.1"
@@ -13362,7 +13362,7 @@
    "checked": 43,
    "select": {
     "row": 332,
-    "t": 4015.67,
+    "t": 4028.17,
     "module": null,
     "body": null,
     "item": "I03.1"
@@ -13382,7 +13382,7 @@
    "checked": 44,
    "select": {
     "row": 333,
-    "t": 4028.87,
+    "t": 4041.37,
     "module": null,
     "body": null,
     "item": "I03.2"
@@ -13402,7 +13402,7 @@
    "checked": 5,
    "select": {
     "row": 334,
-    "t": 4042.22,
+    "t": 4054.72,
     "module": "M02",
     "body": null,
     "item": "I03.2"
@@ -13423,7 +13423,7 @@
    "checked": 204,
    "select": {
     "row": 335,
-    "t": 4093.5,
+    "t": 4106.0,
     "module": "M02",
     "body": "finger_1",
     "item": "I03.2"
@@ -13448,7 +13448,7 @@
    "checked": 204,
    "select": {
     "row": 335,
-    "t": 4093.5,
+    "t": 4106.0,
     "module": "M02",
     "body": "finger_2",
     "item": "I03.2"
@@ -13473,7 +13473,7 @@
    "checked": 204,
    "select": {
     "row": 335,
-    "t": 4093.5,
+    "t": 4106.0,
     "module": "M02",
     "body": "finger_3",
     "item": "I03.2"
@@ -13497,7 +13497,7 @@
    "checked": 204,
    "select": {
     "row": 335,
-    "t": 4044.22,
+    "t": 4056.72,
     "module": "M02",
     "body": null,
     "item": "I04.2"
@@ -13517,7 +13517,7 @@
    "checked": 5,
    "select": {
     "row": 336,
-    "t": 4119.99,
+    "t": 4132.49,
     "module": "M02",
     "body": null,
     "item": "I03.2"
@@ -13537,7 +13537,7 @@
    "checked": 43,
    "select": {
     "row": 337,
-    "t": 4121.99,
+    "t": 4134.49,
     "module": null,
     "body": null,
     "item": "I03.2"
@@ -13557,7 +13557,7 @@
    "checked": 44,
    "select": {
     "row": 338,
-    "t": 4136.34,
+    "t": 4148.84,
     "module": null,
     "body": null,
     "item": "I03.3"
@@ -13577,7 +13577,7 @@
    "checked": 5,
    "select": {
     "row": 339,
-    "t": 4150.89,
+    "t": 4163.39,
     "module": "M02",
     "body": null,
     "item": "I03.3"
@@ -13598,7 +13598,7 @@
    "checked": 204,
    "select": {
     "row": 340,
-    "t": 4202.17,
+    "t": 4214.67,
     "module": "M02",
     "body": "finger_1",
     "item": "I03.3"
@@ -13623,7 +13623,7 @@
    "checked": 204,
    "select": {
     "row": 340,
-    "t": 4202.17,
+    "t": 4214.67,
     "module": "M02",
     "body": "finger_2",
     "item": "I03.3"
@@ -13648,7 +13648,7 @@
    "checked": 204,
    "select": {
     "row": 340,
-    "t": 4202.17,
+    "t": 4214.67,
     "module": "M02",
     "body": "finger_3",
     "item": "I03.3"
@@ -13672,7 +13672,7 @@
    "checked": 204,
    "select": {
     "row": 340,
-    "t": 4152.89,
+    "t": 4165.39,
     "module": "M02",
     "body": null,
     "item": "I04.3"
@@ -13692,7 +13692,7 @@
    "checked": 5,
    "select": {
     "row": 341,
-    "t": 4228.66,
+    "t": 4241.16,
     "module": "M02",
     "body": null,
     "item": "I03.3"
@@ -13712,7 +13712,7 @@
    "checked": 43,
    "select": {
     "row": 342,
-    "t": 4230.66,
+    "t": 4243.16,
     "module": null,
     "body": null,
     "item": "I03.3"
@@ -13749,7 +13749,7 @@
    "modules": [
     "M01"
    ],
-   "reason": "rows 16, 88, 93, 94, 166, 171, 172, 244 ..: the gripper takes I01 (28 mm wide where it closes) with I02 on it on seat S30; 14 of the 30 mm of its pad faces lie at the height of I02, which is wider (29 mm): the design says I02 is locked on I01 there, so the two are taken as one and the pad faces close on I01 (25 of their 30 mm are on it)",
+   "reason": "rows 16, 88, 93, 94, 166, 171, 172, 244 ..: the gripper takes I01 (28 mm wide where it closes) with I02 on it on seat S30; 14 of the 30 mm of its pad faces lie at the height of I02, which is wider (29 mm): the design says I02 is locked on I01 there, so the two are taken as one and the pad faces close on I01 (22 of their 30 mm are on it)",
    "scope": "poses",
    "checked": 12,
    "select": {

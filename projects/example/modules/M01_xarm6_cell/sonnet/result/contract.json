@@ -1,6 +1,6 @@
 {
  "schema": "rigid_contract.v2",
- "step_sha256": "2c628a69aea605fd602a4915ede80c72d7046c347c0630b54c50553e183ae9af",
+ "step_sha256": "3e40683b47351ab3a51e2c5ea85c45d998189122572241fb53c70001dad4c548",
  "up_axis": {
   "axis": "+Z",
   "status": "inferred",

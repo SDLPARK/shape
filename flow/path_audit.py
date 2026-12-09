@@ -12,6 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from paths import CFG  # noqa: E402
 
 DRIVES = {d for d in "abcdefghijklmnopqrstuvwxyz" if os.path.exists(f"{d}:/")}
+OUTSIDE = re.compile(r"(?<![a-z0-9_.-])/[a-z]/[^\s\"'),;\]]+" if os.name == "nt" else
+                     r"(?<![a-z0-9_.:-])/(?:users|home|volumes|mnt|media)/[^\s\"'),;\]]+")
 CLAUDE_CLI = re.compile(r"(?:^|[\s;&|(`'\"/])claude(?:\.exe)?(?:\s|$|[\"'])")
 
 
@@ -116,8 +118,8 @@ def audit_stream(stream: Path, md: Path) -> dict:
             rels = [r for r in REL_DOTDOT.findall(t) if ".." in r and not r.startswith("/")]
             if not rels or any(leaves(r, bases, own) for r in rels):
                 why.append("parent (..)")
-        for p in [] if web else re.findall(r"(?<![a-z0-9_.-])/[a-z]/[^\s\"'),;\]]+", short(t, swaps)):
-            if p[1] in DRIVES and not p.startswith(allowed_short):
+        for p in [] if web else OUTSIDE.findall(short(t, swaps)):
+            if (os.name != "nt" or p[1] in DRIVES) and not p.startswith(allowed_short):
                 why.append("outside " + p[:100])
         r = results.get(uid) or {}
         rt = "\n".join(norm(s) for s in strings(r.get("content")))

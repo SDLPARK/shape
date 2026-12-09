@@ -1,14 +1,6 @@
-r"""Frames of a video the person gives (run.py new --video FILE, <project> input --video FILE). With ffmpeg (`ffmpeg` in
-paths.json, else the one on PATH) the video is sampled into numbered frames and contact sheets under <project>/input/video/,
-so that an agent session reads them with its image tool; without ffmpeg the video is kept and frames.json says so. The
-sampling is fixed (one frame every `every_s`, chosen so that at most MAX_FRAMES come out of the whole video; width WIDTH;
-JPEG quality QUALITY), so the same video gives the same frames.
+r"""Sample a video into frames and contact sheets for agent sessions.
 
     python video.py <video> <out folder> [--every S]
-
-input/video/frames.json (`cadtwin.video.v1`): {video, sha256, bytes, time, ffmpeg, duration_s, every_s, width,
- frames: [{file: "frames/f_0001.jpg", t_s: 0.0}], sheets: [{file: "sheet_01.jpg", from_s, to_s, frames: [t_s, ...]}], note}
-Paths in it are relative to the folder it lies in.
 """
 from __future__ import annotations
 

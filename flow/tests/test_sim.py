@@ -1,9 +1,4 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""Stage 3, without agents: what the runner takes from the CAD record (followers, orbits, drives,
-masses), the proposals and open values it writes from the package's dynamics, and answers that only give values
-applied by the tool itself. The fixture is a temporary folder; the rigid tools run for real on a small STEP file.
-
-    python -I flow/tests/test_sim.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import contextlib
 import copy
 import json

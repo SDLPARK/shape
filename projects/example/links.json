@@ -1,22 +1,22 @@
 {
  "schema": "cadtwin.links.v1",
  "of": {
-  "concept": "391693e18493",
+  "concept": "0c81154c6bed",
   "cad": {
-   "M01": "2c628a69aea6",
+   "M01": "3e40683b4735",
    "M02": "527f64b74f7f",
    "M03": "70e65f2a7029",
-   "M04": "768a5c3a7978",
+   "M04": "ac3f250c5176",
    "M05": "7be196fcb6fb"
   },
   "sim": {
-   "M01": "b9cc1e16ca88",
+   "M01": "879fa67e1ab2",
    "M02": "2fa7c2f43b73",
    "M03": "4715081aca50",
-   "M04": "2886cac1cafe",
+   "M04": "67a22a638603",
    "M05": "f3d53d12c0b9"
   },
-  "system": "dc43a8ade338"
+  "system": "f1a20a8df4c1"
  },
  "note": "For every requirement: `function` (what must happen, and the candidate taken for it with its principle), `structure` (the modules that carry it, what each needs for it, the parts that provide that with what each part does, and the body of the model a part belongs to) and `behaviour` (the workflow steps, their operations, the motions with their joints and the rows of the replay). Each link has the ids on both ends and the sentence that says what the element does. A stage that has not run yet leaves its part empty.",
  "requirements": [
@@ -4779,7 +4779,7 @@
      "needs": [
       {
        "id": "M04-R01",
-       "text": "The holder collar holds a closed 28 mm vial with its base at z = 0.083 m at x = 0.75 m, y = 0.125 m by three spring pads; its top stands below the fingertips of the gripper (z = 0.115 m) and it has a 34 mm lead-in; it takes the orbit of 4.5 mm and 1500 rpm without the vial moving in it.",
+       "text": "The holder collar holds a closed 28 mm vial with its base at z = 0.083 m at x = 0.75 m, y = 0.125 m by three spring pads; its top stands below the fingertips of the gripper (z = 0.115 m) and it has a 34 mm lead-in; it takes the orbit of 4.5 mm and 1500 rpm without the vial moving in it. The collar pads and the mixer have stopped and the pads are open at least 1 s before the arm comes in to take the vial.",
        "parts": [
         {
          "id": "P13",
@@ -5301,7 +5301,7 @@
      "needs": [
       {
        "id": "M01-R04",
-       "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge.",
+       "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge. The vial is set straight down into the centre of its pocket and the gripper opens only when the vial base rests on the pocket floor.",
        "parts": [
         {
          "id": "P09",
@@ -5322,6 +5322,11 @@
          "body": "base"
         }
        ]
+      },
+      {
+       "id": "M01-R07",
+       "text": "The sample vial I01 is gripped by its cap only: pad faces on the cap's 29 mm diameter about 7 mm below the cap top (fingertips no lower than with the earlier 10 mm grasp); from the mixer holder to the rack it is carried upright with slow, smooth motions.",
+       "parts": []
       }
      ],
      "parts": [],
@@ -5362,14 +5367,16 @@
       {
        "id": "O53",
        "kind": "transfer",
-       "text": "Arm takes the vial from the mixer holder back to its own pocket in the storage rack.",
+       "text": "About 1 s after O52, when the mixer has stopped and the collar pads have opened, the arm takes the vial from the mixer holder by its cap only (pad faces on the cap's 29 mm diameter, 7 mm below the cap top), carries it upright with slow, smooth motions to its own rack pocket, sets it straight down into the centre of the pocket and opens the gripper only when the vial base rests on the pocket floor.",
        "by": "M01",
        "item": "I01",
        "from": "S22",
        "to": "S20",
+       "wait_s": 1,
        "motions": [],
        "cad_steps": [
-        17
+        17,
+        18
        ],
        "rows": [
         {
@@ -5447,7 +5454,7 @@
      "needs": [
       {
        "id": "M01-R04",
-       "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge.",
+       "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge. The vial is set straight down into the centre of its pocket and the gripper opens only when the vial base rests on the pocket floor.",
        "parts": [
         {
          "id": "P09",
@@ -6621,7 +6628,7 @@
        "to": "S07",
        "motions": [],
        "cad_steps": [
-        18
+        19
        ],
        "rows": [
         {
@@ -6841,7 +6848,7 @@
        "to": "S21.1",
        "motions": [],
        "cad_steps": [
-        19
+        20
        ],
        "rows": [
         {
@@ -6863,7 +6870,7 @@
        "to": "S07",
        "motions": [],
        "cad_steps": [
-        20
+        21
        ],
        "rows": [
         {
@@ -7083,7 +7090,7 @@
        "to": "S21.2",
        "motions": [],
        "cad_steps": [
-        21
+        22
        ],
        "rows": [
         {
@@ -7105,7 +7112,7 @@
        "to": "S07",
        "motions": [],
        "cad_steps": [
-        22
+        23
        ],
        "rows": [
         {
@@ -7325,7 +7332,7 @@
        "to": "S21.3",
        "motions": [],
        "cad_steps": [
-        23
+        24
        ],
        "rows": [
         {
@@ -10301,6 +10308,11 @@
          "body": "base"
         }
        ]
+      },
+      {
+       "id": "M01-R07",
+       "text": "The sample vial I01 is gripped by its cap only: pad faces on the cap's 29 mm diameter about 7 mm below the cap top (fingertips no lower than with the earlier 10 mm grasp); from the mixer holder to the rack it is carried upright with slow, smooth motions.",
+       "parts": []
       }
      ],
      "parts": [],
@@ -11092,7 +11104,7 @@
      "needs": [
       {
        "id": "M04-R01",
-       "text": "The holder collar holds a closed 28 mm vial with its base at z = 0.083 m at x = 0.75 m, y = 0.125 m by three spring pads; its top stands below the fingertips of the gripper (z = 0.115 m) and it has a 34 mm lead-in; it takes the orbit of 4.5 mm and 1500 rpm without the vial moving in it.",
+       "text": "The holder collar holds a closed 28 mm vial with its base at z = 0.083 m at x = 0.75 m, y = 0.125 m by three spring pads; its top stands below the fingertips of the gripper (z = 0.115 m) and it has a 34 mm lead-in; it takes the orbit of 4.5 mm and 1500 rpm without the vial moving in it. The collar pads and the mixer have stopped and the pads are open at least 1 s before the arm comes in to take the vial.",
        "parts": [
         {
          "id": "P13",
@@ -11479,7 +11491,7 @@
      "needs": [
       {
        "id": "M01-R04",
-       "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge.",
+       "text": "The storage rack has four pockets 34 mm inside with lead-in, pitch 75 mm along x, at x = 0.6375, 0.7125, 0.7875, 0.8625 m, y = 0.72 m, vial base at z = 0.01 m, reachable by the operator from the front edge. The vial is set straight down into the centre of its pocket and the gripper opens only when the vial base rests on the pocket floor.",
        "parts": [
         {
          "id": "P09",

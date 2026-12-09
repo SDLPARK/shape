@@ -1,0 +1,24 @@
+{
+ "time": "2026-11-30T13:43:57+09:00",
+ "step_before": "768a5c3a7978",
+ "step_after": "ac3f250c5176",
+ "parts": [
+  "Pad spring 1",
+  "Pad spring 2",
+  "Pad spring 3",
+  "Spring pad 1",
+  "Spring pad 2",
+  "Spring pad 3"
+ ],
+ "bodies": [
+  "spring_pad_1",
+  "spring_pad_2",
+  "spring_pad_3"
+ ],
+ "joints": [
+  "spring pad 1 closing",
+  "spring pad 2 closing",
+  "spring pad 3 closing"
+ ],
+ "spaces": []
+}

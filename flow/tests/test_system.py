@@ -1,9 +1,4 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""The system level and the Isaac job, without agents and without Isaac Sim: a CAD that goes along with
-its place, the seats where a CAD was drawn, the table of values a person changes on a finished model, and the plan of
-an Isaac job (waves, followers, items that go with a body). The fixture is a temporary folder.
-
-    python -I flow/tests/test_system.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import argparse
 import json
 import shutil

@@ -79,10 +79,10 @@
    "solids": 6,
    "against": 42,
    "places": [
-    1.375,
-    2.75,
-    4.125,
-    5.5
+    1.625,
+    3.25,
+    4.875,
+    6.5
    ],
    "with": [
     "spring pad 2 closing",
@@ -108,7 +108,7 @@
  "openings": 3,
  "openings_blocked": [],
  "openings_unreadable": [],
- "margins": 24,
+ "margins": 25,
  "margins_short": [],
  "margins_unreadable": [],
  "lines_in_the_air": [],

@@ -509,7 +509,7 @@ What happens to the items, in order. A step done once per sample is gone through
 | O50 | 5 | transfer | I01 | S01 | S22 | M01 |  |  |  |  |  | Arm takes the capped vial from the nest and presses it into the holder of the mixer. |
 | O51 | 6 | act | I01 | S22 |  | M04 | vortex orbit |  |  | 60 | X03 | The mixer runs 60 s at 1500 rpm. |
 | O52 | 6 | act | I01 | S22 |  | M04 |  |  | 5 | 3 | X03 | After 5 s at rest the two beams are read; dissolved when lower/upper >= 0.97. |
-| O53 | 7 | transfer | I01 | S22 | S20 | M01 |  |  |  |  |  | Arm takes the vial from the mixer holder back to its own pocket in the storage rack. |
+| O53 | 7 | transfer | I01 | S22 | S20 | M01 |  |  | 1 |  |  | About 1 s after O52, when the mixer has stopped and the collar pads have opened, the arm takes the vial from the mixer holder by its cap only (pad faces on the cap's 29 mm diameter, 7 mm below the cap top), carries it upright with slow, smooth motions to its own rack pocket, sets it straight down into the centre of the pocket and opens the gripper only when the vial base rests on the pocket floor. |
 | O54 | 8 | transfer | I03 | S21.1 | S07 | M01 |  |  |  |  |  | Arm takes the open powder vial 1 to the nest of M02. |
 | O55 | 8 | act | I03 | S07 |  | M02 | vial clamp |  |  | 2 |  | Clamp closes on powder vial 1. |
 | O56 | 8 | transfer | I04 | S03 | S31.1 | M02 | swing, lift, chuck jaws, swing, lift, chuck spin, chuck jaws, lift, swing |  |  | 50 |  | The chuck takes the cap from cap seat 1, screws it back on powder vial 1. |
@@ -530,7 +530,7 @@ What happens to the items, in order. A step done once per sample is gone through
 - repeat X02: O35, O36, O37, O38, O39, O40, O41, O42 again until "the emptied boat weighs at most 1 mg more than empty" (O42 decides), at most 3 rounds, 1 expected; if it is still not met the batch stops as failed
 - repeat X03: O51, O52 again until "the two-beam ratio lower/upper is at least 0.97 (powder dissolved)" (O52 decides), at most 8 rounds, 2 expected; if it is still not met the batch stops as failed
 
-Stated times of one normal batch: 2352 s of fixed durations and waits, 5592 s with every repeat at its limit. Moves are not timed here.
+Stated times of one normal batch: 2356 s of fixed durations and waits, 5596 s with every repeat at its limit. Moves are not timed here.
 
 ## Hand-overs
 
@@ -665,7 +665,7 @@ Kinds: record = the statements are there and agree; sum = numbers added up; geom
 | C97 | process | R06 |  | pass | 64 rows of one batch carry out its steps, every repeat played to its limit: every item stands on the seat its operation takes it from, and every seat it goes to is free and made for it |
 | C98 | process | R07 |  | pass | 4 rows of one batch carry out its steps, every repeat played to its limit: every item stands on the seat its operation takes it from, and every seat it goes to is free and made for it |
 | C99 | process | R09 |  | pass | 30 rows of one batch carry out its steps, every repeat played to its limit: every item stands on the seat its operation takes it from, and every seat it goes to is free and made for it |
-| C100 | sum |  |  | pass | 47 of 68 operations state a time (O02, O03, O04, O07, O08, O09, O12, O13, ...): one normal batch states 2352 s of fixed durations and waits, 5592 s with every repeat at its limit; the moves themselves are not timed here |
+| C100 | sum |  |  | pass | 48 of 68 operations state a time (O02, O03, O04, O07, O08, O09, O12, O13, ...): one normal batch states 2356 s of fixed durations and waits, 5596 s with every repeat at its limit; the moves themselves are not timed here |
 
 ## Assumptions and open points
 

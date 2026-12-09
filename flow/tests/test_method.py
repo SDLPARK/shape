@@ -1,9 +1,4 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""What the concept holds for a design review, without agents: what counts as met for a requirement and how it is shown,
-open values and what rests on them, the ways not taken, the fit of a device, the review criteria of a CAD, and the
-table of the system stage that sets every requirement against its checks. The fixture is a temporary folder.
-
-    python -I flow/tests/test_method.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import copy
 import importlib.util
 import json

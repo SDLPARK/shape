@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -14,16 +15,20 @@ FEATURES_OFF = ("apps", "browser_use", "browser_use_external", "computer_use", "
                 "remote_plugin", "goals", "skill_search", "skill_mcp_dependency_install", "tool_suggest", "hooks", "fast_mode",
                 "ultrafast_mode", "workspace_dependencies", "in_app_browser", "multi_agent_v2", "sleep_tool")
 MCP_ENV_VARS = ("PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "USERPROFILE", "APPDATA",
-                "LOCALAPPDATA", "PROGRAMDATA", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE")
+                "LOCALAPPDATA", "PROGRAMDATA", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE") + (("HOME", "TMPDIR") if os.name != "nt" else ())
 AGENT_ENV_CODEX = CFG["agent_env_codex"]
 
 
+def env_bin(env: Path) -> str:
+    return str(Path(env) / ("Scripts" if os.name == "nt" else "bin"))
+
+
 def python_exe(env: Path) -> str:
-    return (Path(env) / "Scripts" / "python.exe").as_posix()
+    return (Path(env_bin(env)) / ("python.exe" if os.name == "nt" else "python")).as_posix()
 
 
 def codex_prompt(text: str) -> str:
-    return text.replace("{SHELL}", "PowerShell").replace("{PYTHON}", f"`{python_exe(AGENT_ENV_CODEX)}`")
+    return text.replace("{SHELL}", "PowerShell" if os.name == "nt" else "Bash").replace("{PYTHON}", f"`{python_exe(AGENT_ENV_CODEX)}`")
 
 
 def toml_str(s: str) -> str:

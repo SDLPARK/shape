@@ -1,12 +1,4 @@
 import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
-"""How the Isaac runner (3_sim/simulator/isaac_motion.py) reads a run, without Isaac Sim: joint moves by their signed
-travel turn after turn, waves and orbits over their whole time, a grip by the pose of the item in the holding link,
-attached items and set-downs against where the plan has them, contacts above the simulator's noise, loose parts and
-blow-ups. The code holds one number (NOISE_M) and no verdicts of its own: what it notices above the noise is an event
-(`ok` None, `event`) for the review agent of the flow; what the run or the stage could not do is a failure (`ok` False)
-and sets the exit code. Every rule is fed a made-up recording. Temporary folders only.
-
-    python -I flow/tests/test_isaac.py      (from the repository root, no arguments; exit code 0 = all passed)"""
 import importlib.util
 import json
 import math

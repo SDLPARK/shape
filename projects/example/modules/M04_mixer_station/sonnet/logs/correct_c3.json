@@ -1,0 +1,6 @@
+{
+ "round": "c3",
+ "time": "2026-11-30T13:50:18+09:00",
+ "text": "The CAD record changed the mixer pads into one self-centring clamp: the three pads are coupled to one drive and move together. Take this over as the record says: one pad drive, with the other two pads following it with the same travel; its limits as the record gives them; its closing step in O51 to the record's contact target (the pads touching a centred vial, with the record's small preload) with an effort of 12.3 N, all three pads in that one step; and its opening step in O52 to 0, followed by the record's settle time before O53. Change nothing else.",
+ "result_before": "result_before_c3"
+}

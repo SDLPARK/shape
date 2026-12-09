@@ -1,22 +1,22 @@
 {
  "schema": "cadtwin.isaac.v1",
- "of": "37c260defa49",
- "runner": "375cdf0eba4b",
+ "of": "4c31bae9195a",
+ "runner": "e77ae411fe97",
  "current": true,
  "windows": [
   [
    0.0,
-   1202.34
+   1206.34
   ]
  ],
- "seconds": 6894.7,
+ "seconds": 7530.9,
  "noise_mm": 1.0,
  "counts": {
-  "ran": 50,
-  "skipped": 42,
-  "events": 16,
-  "released": 4,
-  "failed": 12,
+  "ran": 51,
+  "skipped": 46,
+  "events": 14,
+  "released": 6,
+  "failed": 8,
   "hard_failures": 0
  },
  "ran": [
@@ -33,6 +33,8 @@
    "set_down_error_mm": 0.0,
    "tilt_deg": 0.0,
    "at_rest": true,
+   "row": 1,
+   "operation": "O01",
    "result": "carried, slip 0.42 mm"
   },
   {
@@ -45,9 +47,11 @@
    "at": "grip",
    "slip_mm": 0.35,
    "turn_deg": 0.001,
-   "set_down_error_mm": 0.03,
+   "set_down_error_mm": 0.05,
    "tilt_deg": 0.0,
    "at_rest": true,
+   "row": 5,
+   "operation": "O05",
    "result": "carried, slip 0.35 mm"
   },
   {
@@ -63,6 +67,8 @@
    "set_down_error_mm": 0.01,
    "tilt_deg": 0.0,
    "at_rest": true,
+   "row": 6,
+   "operation": "O06",
    "result": "carried, slip 0.37 mm"
   },
   {
@@ -75,9 +81,11 @@
    "at": "grip",
    "slip_mm": 0.3,
    "turn_deg": 0.001,
-   "set_down_error_mm": 0.03,
+   "set_down_error_mm": 0.01,
    "tilt_deg": 0.0,
    "at_rest": true,
+   "row": 10,
+   "operation": "O10",
    "result": "carried, slip 0.3 mm"
   },
   {
@@ -89,10 +97,12 @@
    "t": 204.55,
    "at": "grip",
    "slip_mm": 0.31,
-   "turn_deg": 0.001,
-   "set_down_error_mm": 0.0,
+   "turn_deg": 0.002,
+   "set_down_error_mm": 0.01,
    "tilt_deg": 0.0,
    "at_rest": true,
+   "row": 11,
+   "operation": "O11",
    "result": "carried, slip 0.31 mm"
   },
   {
@@ -103,12 +113,14 @@
    "entry": "system",
    "t": 292.6,
    "at": "grip",
-   "slip_mm": 0.5,
-   "turn_deg": 0.004,
+   "slip_mm": 0.51,
+   "turn_deg": 0.005,
    "set_down_error_mm": 0.03,
    "tilt_deg": 0.0,
    "at_rest": true,
-   "result": "carried, slip 0.5 mm"
+   "row": 15,
+   "operation": "O15",
+   "result": "carried, slip 0.51 mm"
   },
   {
    "what": "system: I01.1 held by xarm_gripper_base_link",
@@ -118,12 +130,14 @@
    "entry": "system",
    "t": 305.05,
    "at": "grip",
-   "slip_mm": 0.52,
-   "turn_deg": 0.09,
-   "set_down_error_mm": 0.48,
+   "slip_mm": 0.54,
+   "turn_deg": 0.004,
+   "set_down_error_mm": 0.43,
    "tilt_deg": 0.0,
    "at_rest": true,
-   "result": "carried, slip 0.52 mm"
+   "row": 16,
+   "operation": "O16",
+   "result": "carried, slip 0.54 mm"
   },
   {
    "what": "system: I03.1 held by xarm_gripper_base_link",
@@ -133,12 +147,14 @@
    "entry": "system",
    "t": 494.85,
    "at": "grip",
-   "slip_mm": 0.22,
+   "slip_mm": 0.2,
    "turn_deg": 0.001,
-   "set_down_error_mm": 0.01,
+   "set_down_error_mm": 0.02,
    "tilt_deg": 0.0,
    "at_rest": true,
-   "result": "carried, slip 0.22 mm"
+   "row": 26,
+   "operation": "O26",
+   "result": "carried, slip 0.2 mm"
   },
   {
    "what": "system: I03.1 held by xarm_gripper_base_link",
@@ -148,12 +164,14 @@
    "entry": "system",
    "t": 684.5,
    "at": "grip",
-   "slip_mm": 0.22,
+   "slip_mm": 0.23,
    "turn_deg": 0.001,
    "set_down_error_mm": 0.3,
    "tilt_deg": 0.0,
    "at_rest": true,
-   "result": "carried, slip 0.22 mm"
+   "row": 72,
+   "operation": "O34",
+   "result": "carried, slip 0.23 mm"
   },
   {
    "what": "system: I01.1 held by xarm_gripper_base_link",
@@ -163,12 +181,31 @@
    "entry": "system",
    "t": 903.79,
    "at": "grip",
-   "slip_mm": 0.36,
-   "turn_deg": 0.027,
-   "set_down_error_mm": 0.03,
+   "slip_mm": 0.37,
+   "turn_deg": 0.078,
+   "set_down_error_mm": 0.3,
    "tilt_deg": 0.0,
    "at_rest": true,
-   "result": "carried, slip 0.36 mm"
+   "row": 88,
+   "operation": "O50",
+   "result": "carried, slip 0.37 mm"
+  },
+  {
+   "what": "system: I01.1 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I01.1",
+   "entry": "system",
+   "t": 1199.44,
+   "at": "grip",
+   "slip_mm": 0.38,
+   "turn_deg": 0.002,
+   "set_down_error_mm": 0.1,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 93,
+   "operation": "O53",
+   "result": "carried, slip 0.38 mm"
   },
   {
    "what": "system: I02.1 goes with {'item': 'I01.1', 'locked': True} from 0.0 s",
@@ -181,6 +218,8 @@
    "tilt_deg": 0.0,
    "against": "plan",
    "with": "I01.1",
+   "row": 1,
+   "operation": "O01",
    "result": "attached"
   },
   {
@@ -194,6 +233,8 @@
    "tilt_deg": 0.0,
    "against": "plan",
    "with": "I01.2",
+   "row": 1,
+   "operation": "O01",
    "result": "attached"
   },
   {
@@ -207,6 +248,8 @@
    "tilt_deg": 0.0,
    "against": "plan",
    "with": "I01.3",
+   "row": 1,
+   "operation": "O01",
    "result": "attached"
   },
   {
@@ -220,6 +263,8 @@
    "tilt_deg": 0.0,
    "against": "plan",
    "with": "I01.4",
+   "row": 1,
+   "operation": "O01",
    "result": "attached"
   },
   {
@@ -233,6 +278,8 @@
    "tilt_deg": 0.0,
    "against": "plan",
    "with": "I03.1",
+   "row": 1,
+   "operation": "O01",
    "result": "attached"
   },
   {
@@ -246,6 +293,8 @@
    "tilt_deg": 0.0,
    "against": "plan",
    "with": "I03.2",
+   "row": 1,
+   "operation": "O01",
    "result": "attached"
   },
   {
@@ -259,6 +308,8 @@
    "tilt_deg": 0.0,
    "against": "plan",
    "with": "I03.3",
+   "row": 1,
+   "operation": "O01",
    "result": "attached"
   },
   {
@@ -271,6 +322,8 @@
    "off_mm": 0.1,
    "tilt_deg": 0.0,
    "against": "plan",
+   "row": 3,
+   "operation": "O03",
    "result": "attached"
   },
   {
@@ -280,9 +333,11 @@
    "item": "I04.2",
    "entry": "system",
    "t": 137.981,
-   "off_mm": 0.11,
+   "off_mm": 0.1,
    "tilt_deg": 0.0,
    "against": "plan",
+   "row": 8,
+   "operation": "O08",
    "result": "attached"
   },
   {
@@ -292,9 +347,11 @@
    "item": "I04.3",
    "entry": "system",
    "t": 239.231,
-   "off_mm": 0.1,
+   "off_mm": 0.12,
    "tilt_deg": 0.0,
    "against": "plan",
+   "row": 13,
+   "operation": "O13",
    "result": "attached"
   },
   {
@@ -304,9 +361,11 @@
    "item": "I02.1",
    "entry": "system",
    "t": 329.225,
-   "off_mm": 0.45,
+   "off_mm": 0.41,
    "tilt_deg": 0.0,
    "against": "plan",
+   "row": 18,
+   "operation": "O18",
    "result": "attached"
   },
   {
@@ -316,10 +375,12 @@
    "item": "I02.1",
    "entry": "system",
    "t": 856.539,
-   "off_mm": 0.45,
+   "off_mm": 0.41,
    "tilt_deg": 0.0,
    "against": "plan",
    "with": "I01.1",
+   "row": 86,
+   "operation": "O48",
    "result": "attached"
   },
   {
@@ -330,9 +391,9 @@
    "item": "I02.1",
    "entry": "system",
    "t": 892.04,
-   "error_mm": 0.44,
+   "error_mm": 0.45,
    "tilt_deg": 0.0,
-   "result": "0.44 mm from where the replay puts it, tilted 0.0 deg, fixed to what carries it"
+   "result": "0.45 mm from where the replay puts it, tilted 0.0 deg, fixed to what carries it"
   },
   {
    "what": "system: 79 joint moves of the workflow",
@@ -351,7 +412,7 @@
    "operation": "O51",
    "joint": "vortex orbit (u)",
    "t": 913.64,
-   "result": "measured 0.002169 at 25.0 Hz over 59.998 s; with vortex orbit (v) a circle of radius 0.00217, 1497.34 turns for 1497.5"
+   "result": "measured 0.00217 at 25.0 Hz over 59.998 s; with vortex orbit (v) a circle of radius 0.00217, 1497.34 turns for 1497.5"
   },
   {
    "what": "system: M04_base/vortex orbit (v) swings 0.00225 at 25.0 Hz for 60 s",
@@ -376,8 +437,8 @@
    "row": 91,
    "operation": "O51",
    "joint": "vortex orbit (u)",
-   "t": 1047.64,
-   "result": "measured 0.002169 at 25.0 Hz over 59.998 s; with vortex orbit (v) a circle of radius 0.00217, 1497.34 turns for 1497.5"
+   "t": 1048.64,
+   "result": "measured 0.00217 at 25.0 Hz over 59.998 s; with vortex orbit (v) a circle of radius 0.00217, 1497.34 turns for 1497.5"
   },
   {
    "what": "system: M04_base/vortex orbit (v) swings 0.00225 at 25.0 Hz for 60 s",
@@ -389,8 +450,8 @@
    "row": 91,
    "operation": "O51",
    "joint": "vortex orbit (v)",
-   "t": 1047.64,
-   "result": "measured 0.002169 at 25.0 Hz over 59.998 s; with vortex orbit (u) a circle of radius 0.00217, 1497.34 turns for 1497.5"
+   "t": 1048.64,
+   "result": "measured 0.00217 at 25.0 Hz over 59.998 s; with vortex orbit (u) a circle of radius 0.00217, 1497.34 turns for 1497.5"
   },
   {
    "what": "system: M02_base/chuck_jaws_finger_2 goes with chuck_jaws",
@@ -600,7 +661,7 @@
    "joint": "spring pad 2 closing",
    "leader": "spring pad 1 closing",
    "t": 913.14,
-   "result": "moved 0.00199 for 0.002 (job), its leader 0.002"
+   "result": "moved 0.00371 for 0.0038 (job), its leader 0.0038"
   },
   {
    "what": "system: M04_base/spring pad 3 closing goes with spring pad 1 closing",
@@ -614,7 +675,7 @@
    "joint": "spring pad 3 closing",
    "leader": "spring pad 1 closing",
    "t": 913.14,
-   "result": "moved 0.00198 for 0.002 (job), its leader 0.002"
+   "result": "moved 0.00366 for 0.0038 (job), its leader 0.0038"
   },
   {
    "what": "system: M04_base/spring pad 2 closing goes with spring pad 1 closing",
@@ -628,7 +689,7 @@
    "joint": "spring pad 2 closing",
    "leader": "spring pad 1 closing",
    "t": 1046.64,
-   "result": "moved -0.00198 for -0.00199 (job), its leader -0.00199"
+   "result": "moved -0.00371 for -0.0038 (job), its leader -0.0038"
   },
   {
    "what": "system: M04_base/spring pad 3 closing goes with spring pad 1 closing",
@@ -642,7 +703,7 @@
    "joint": "spring pad 3 closing",
    "leader": "spring pad 1 closing",
    "t": 1046.64,
-   "result": "moved -0.00198 for -0.00199 (job), its leader -0.00199"
+   "result": "moved -0.00367 for -0.0038 (job), its leader -0.0038"
   },
   {
    "what": "system: M04_base/spring pad 2 closing goes with spring pad 1 closing",
@@ -655,8 +716,8 @@
    "operation": "O51",
    "joint": "spring pad 2 closing",
    "leader": "spring pad 1 closing",
-   "t": 1047.14,
-   "result": "moved 0.00198 for 0.00199 (job), its leader 0.00199"
+   "t": 1048.14,
+   "result": "moved 0.00371 for 0.0038 (job), its leader 0.0038"
   },
   {
    "what": "system: M04_base/spring pad 3 closing goes with spring pad 1 closing",
@@ -669,8 +730,8 @@
    "operation": "O51",
    "joint": "spring pad 3 closing",
    "leader": "spring pad 1 closing",
-   "t": 1047.14,
-   "result": "moved 0.00198 for 0.00199 (job), its leader 0.00199"
+   "t": 1048.14,
+   "result": "moved 0.00366 for 0.0038 (job), its leader 0.0038"
   },
   {
    "what": "system: M04_base/spring pad 2 closing goes with spring pad 1 closing",
@@ -683,8 +744,8 @@
    "operation": "O52",
    "joint": "spring pad 2 closing",
    "leader": "spring pad 1 closing",
-   "t": 1180.64,
-   "result": "moved -0.00199 for -0.002 (job), its leader -0.002"
+   "t": 1181.64,
+   "result": "moved -0.00372 for -0.0038 (job), its leader -0.0038"
   },
   {
    "what": "system: M04_base/spring pad 3 closing goes with spring pad 1 closing",
@@ -697,11 +758,31 @@
    "operation": "O52",
    "joint": "spring pad 3 closing",
    "leader": "spring pad 1 closing",
-   "t": 1180.64,
-   "result": "moved -0.00199 for -0.002 (job), its leader -0.002"
+   "t": 1181.64,
+   "result": "moved -0.00367 for -0.0038 (job), its leader -0.0038"
   }
  ],
  "skipped": [
+  {
+   "what": "M01__module",
+   "why": "not in the report"
+  },
+  {
+   "what": "M02__module",
+   "why": "not in the report"
+  },
+  {
+   "what": "M03__module",
+   "why": "not in the report"
+  },
+  {
+   "what": "M04__module",
+   "why": "not in the report"
+  },
+  {
+   "what": "M05__module",
+   "why": "not in the report"
+  },
   {
    "what": "system: M03_base/vibrator swings 0.0003 at 150.0 Hz for 1.0 s",
    "why": "not judged: recorded 960 times a second, a wave of 150 Hz needs 8 samples a period: its cycles and its direction cannot be counted"
@@ -865,10 +946,6 @@
   {
    "what": "system: contact of finger_3 with I01.4",
    "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives the item cannot say whether they meet (the replay lists the same pair as not decided)"
-  },
-  {
-   "what": "system: cut to the windows [(0.0, 1202.34)] of a plan of 4247.31 s",
-   "why": "not part of the Isaac job"
   }
  ],
  "events": [
@@ -885,12 +962,14 @@
    "set_down_error_mm": 399.29,
    "tilt_deg": 0.0,
    "at_rest": true,
+   "row": 22,
+   "operation": "O22",
    "why": "the item went 2.3 mm while the link went 493.9 mm",
    "id": "E01",
    "review": {
     "verdict": "violation",
-    "reason": "motion_report.json holds: the gripper closed to a 1.6 mm pad gap (drive 0.85) on the I05.1 weighing boat and the item moved 2.3 mm while the link moved 494 mm. design.json gives the boat as 50x40x10 mm. The workflow row 22 grips 6 mm of its rim with pads of 30 mm, so the boat is lost.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "reason": "motion_report.json carries: for I05.1 (t 447.7–454.3, workflow row 'arm takes the boat from the tray and sets it on the pedestal') the result is 'not gripped'. The pad gap closed to 1.6 mm and the boat moved 2.3 mm while the link moved 494 mm, so it was not carried to S11.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -906,12 +985,14 @@
    "set_down_error_mm": 656.01,
    "tilt_deg": 0.0,
    "at_rest": true,
+   "row": 74,
+   "operation": "O36",
    "why": "the item went 0.0 mm while the link went 922.7 mm",
    "id": "E02",
    "review": {
     "verdict": "violation",
-    "reason": "Same boat I05.1, 'not gripped': pad gap 1.6 mm, item moved 0.0 mm while the link moved 923 mm. The boat is never carried, so the grip on the boat is wrong.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "reason": "The same boat I05.1 (t 707.7–715.8) is 'not gripped'. The pad gap is 1.6 mm and the item moved 0.0 mm while the link moved 923 mm, so the boat is lost for this transfer.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -927,12 +1008,14 @@
    "set_down_error_mm": 399.29,
    "tilt_deg": 0.0,
    "at_rest": true,
+   "row": 78,
+   "operation": "O40",
    "why": "the item went 0.0 mm while the link went 958.4 mm",
    "id": "E03",
    "review": {
     "verdict": "violation",
-    "reason": "Same boat I05.1, 'not gripped': pad gap 1.6 mm, item moved 0.0 mm while the link moved 958 mm. The arm does not carry the boat in this transfer.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "reason": "I05.1 (t 773.5–781.7) is 'not gripped'. The item stays put (0.0 mm) while the link moves 958 mm, so the boat is not moved as planned.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -943,38 +1026,19 @@
    "entry": "system",
    "t": 825.85,
    "at": "grip",
-   "slip_mm": 397.36,
-   "turn_deg": 0.01,
-   "set_down_error_mm": 2.27,
+   "slip_mm": 397.35,
+   "turn_deg": 0.004,
+   "set_down_error_mm": 2.29,
    "tilt_deg": 0.0,
    "at_rest": true,
+   "row": 83,
+   "operation": "O45",
    "why": "the item went 0.0 mm while the link went 397.4 mm",
    "id": "E04",
    "review": {
     "verdict": "violation",
-    "reason": "Same boat I05.1, 'not gripped': pad gap 1.6 mm, item moved 0.0 mm while the link moved 397 mm. The item stays put and is not carried, even though the 2.3 mm set-down error looks small.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: I01.1 held by xarm_gripper_base_link",
-   "level": "dynamic",
-   "kind": "hold",
-   "item": "I01.1",
-   "entry": "system",
-   "t": 1195.69,
-   "at": "set_down",
-   "slip_mm": 0.38,
-   "turn_deg": 0.022,
-   "set_down_error_mm": 38.66,
-   "tilt_deg": 124.94,
-   "at_rest": false,
-   "why": "set down 38.7 mm from its place; tilted 124.94 deg; still moving (14.77 mm and 23.52 deg in its last 0.2 s)",
-   "id": "E05",
-   "review": {
-    "verdict": "violation",
-    "reason": "I01.1 was gripped normally but set down 38.7 mm off its place, tilted 124.94 deg and still moving. This is the pickup from the M04 spring pads, which were still in contact with it until 1189 s. The item is lost or set down wrongly.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "reason": "I05.1 (t 819.3–825.9) is 'not gripped'. The item moved 0.03 mm while the link moved 397 mm, and the same 1.6 mm pad gap recurs. The gripper closes without holding the boat on every I05 transfer, which points to a design or asset error.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -989,11 +1053,11 @@
    "tilt_deg": 0.0,
    "at_rest": true,
    "why": "21.5 mm from its place",
-   "id": "E06",
+   "id": "E05",
    "review": {
     "verdict": "violation",
-    "reason": "Row 3: the cap I04.1 sits at rest 21.5 mm from cap seat S03 (design.json), far above the 1 mm noise. The cap was released by the chuck at the wrong place and did not move afterwards, so the error is in the design or the assets.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "reason": "The plan row 3 pose puts cap I04.1 on S03 at z=0.021. Its final pose in motion_report.json is z=-0.0005, which is 21.5 mm off its place and well beyond the 1 mm noise. The cap was not set down at the seat height.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -1008,11 +1072,11 @@
    "tilt_deg": 0.0,
    "at_rest": true,
    "why": "21.5 mm from its place",
-   "id": "E07",
+   "id": "E06",
    "review": {
     "verdict": "violation",
-    "reason": "Row 8: the cap I04.2 sits 21.5 mm from its seat, at rest and unmoved. The same offset repeats in every cap row, so the seat and chuck release position do not match.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "reason": "Row 8 cap I04.2 ends 21.52 mm from its seat. This is the same systematic offset as E05, so the cap is set down wrong.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -1027,11 +1091,11 @@
    "tilt_deg": 0.0,
    "at_rest": true,
    "why": "21.5 mm from its place",
-   "id": "E08",
+   "id": "E07",
    "review": {
     "verdict": "violation",
-    "reason": "Row 13: the cap I04.3 sits 21.5 mm from its seat. The same systematic offset as rows 3 and 8 means the cap is not set down on its seat.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "reason": "Row 13 cap I04.3 ends 21.5 mm from its seat. This is the same systematic offset, so the cap is not set down on its place.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -1051,11 +1115,11 @@
    "shortfall": -0.00165,
    "effort_limit": 1.0,
    "why": "it went -3.1399 rad for -3.1416 (-0.50 turns for -0.50)",
-   "id": "E09",
+   "id": "E08",
    "review": {
-    "verdict": "violation",
-    "reason": "The M02 swing drive has an effort limit of only 1.0 N*m (M02 report.json, an estimate for a small stepper). It stopped 0.00165 rad short, which is more than 1 mm at the extent of the column and chuck. This looks like a drive too weak for its load, and I cannot show otherwise.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "verdict": "not_a_violation",
+    "reason": "The swing travelled 3.1399 rad for 3.1416 rad, a shortfall of 1.7 mrad (about 0.05%). This is tracking and settling at the joint limit, and the report flags no collision or blocked body.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -1075,11 +1139,11 @@
    "shortfall": 0.00164,
    "effort_limit": 1.0,
    "why": "it went +3.4017 rad for +3.4034 (+0.54 turns for +0.54)",
-   "id": "E10",
+   "id": "E09",
    "review": {
-    "verdict": "violation",
-    "reason": "The same 1.0 N*m swing drive stopped 0.00164 rad short on the move to 3.4034 rad. The shortfall is repeatable and above the noise, which points to an underpowered drive, not settling.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "verdict": "not_a_violation",
+    "reason": "The swing reached 3.4017 rad for 3.4034 rad, which is its upper limit of 3.403392. The shortfall is 1.7 mrad of settling, with no contact and no blocking.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -1101,8 +1165,8 @@
    "touched": [
     {
      "body": "M03_base/vial_back_jaw",
-     "penetration_mm": 0.003,
-     "force_n": 156.59
+     "penetration_mm": 0.004,
+     "force_n": 195.27
     },
     {
      "body": "M03_base/vial_clamp_jaw",
@@ -1110,12 +1174,12 @@
      "force_n": 0.0
     }
    ],
-   "why": "it went +0.62179 rad for +0.62972; its body touched M03_base/vial_back_jaw (0.003 mm, 156.59 N), M03_base/vial_clamp_jaw (0 mm, 0 N)",
-   "id": "E11",
+   "why": "it went +0.62179 rad for +0.62972; its body touched M03_base/vial_back_jaw (0.004 mm, 195.27 N), M03_base/vial_clamp_jaw (0 mm, 0 N)",
+   "id": "E10",
    "review": {
-    "verdict": "violation",
-    "reason": "The M03 vial_clamp_drive crank stopped 0.0079 rad short against vial_back_jaw at 156.59 N, with an effort limit of 4.1 N*m. In the workflow the crank turns alone for 0.5 s before the jaw joints move. The linkage is not coupled in the model, so the crank is blocked by the jaw it should drive. I cannot show that this is harmless.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "verdict": "not_a_violation",
+    "reason": "The M03 vial clamp drive closes on the vial and stops 0.008 rad short (1.3%). The contact with the back jaw is 0.004 mm deep at 195 N, which is the intended clamping force of the model. It is a clamp press, not a jaw reaching into another part.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -1137,8 +1201,8 @@
    "touched": [
     {
      "body": "M03_base/vial_back_jaw",
-     "penetration_mm": 0.003,
-     "force_n": 156.59
+     "penetration_mm": 0.004,
+     "force_n": 195.27
     },
     {
      "body": "M03_base/vial_clamp_jaw",
@@ -1146,12 +1210,12 @@
      "force_n": 0.0
     }
    ],
-   "why": "it went -0.62221 rad for -0.62972; its body touched M03_base/vial_back_jaw (0.003 mm, 156.59 N), M03_base/vial_clamp_jaw (0 mm, 0 N)",
-   "id": "E12",
+   "why": "it went -0.62221 rad for -0.62972; its body touched M03_base/vial_back_jaw (0.004 mm, 195.27 N), M03_base/vial_clamp_jaw (0 mm, 0 N)",
+   "id": "E11",
    "review": {
-    "verdict": "violation",
-    "reason": "On opening, the same crank stopped 0.0075 rad short of 0 against vial_back_jaw with the same 156.59 N. The crank and jaw are decoupled in the model (M03 report.json) and the crank is still blocked on release, so this is a model or sequence problem.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "verdict": "not_a_violation",
+    "reason": "On opening, the same drive lags by 0.0075 rad, which equals the shortfall on closing, and the jaw contact depth is 0.004 mm. This is tracking lag of a drive within its 4.1 effort limit, not a blocked joint.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -1171,11 +1235,11 @@
    "shortfall": 0.00239,
    "effort_limit": 1.0,
    "why": "it went +2.092 rad for +2.0944",
-   "id": "E13",
+   "id": "E12",
    "review": {
     "verdict": "not_a_violation",
-    "reason": "motion_report.json shows O38 (row 76) tilting M02 tilter_tilt to 2.094395 rad and stopping 0.0024 rad short, which is about 0.1% of the move. The same lag appears on the way back (E14), so it looks like trailing lag at the end of a 9 s move rather than a blocked or overloaded joint. The workflow text for O38 (\"tips 120 degrees with three taps\") is met, and a 0.14° shortfall does not change the pour.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "reason": "The tilter tilt went 2.092 rad for 2.0944 rad, a shortfall of 2.4 mrad (0.11%) over a slow 9 s move. There is no touched body in the row. It is settling that the device tolerates.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -1195,375 +1259,47 @@
    "shortfall": -0.00248,
    "effort_limit": 1.0,
    "why": "it went -2.0919 rad for -2.0944",
+   "id": "E13",
+   "review": {
+    "verdict": "not_a_violation",
+    "reason": "In system/isaac/results/motion_report.json (row 76, O38) the tilter_tilt joint fell short by only 0.0025 rad of 2.094 rad (about 0.12%), and the forward move shows almost the same shortfall (0.0024). The shortfall is small and the same in both directions, and the row lists no contact that blocked the joint. This looks like drive settling. I did not open the M02 package report to confirm the tilter's extent or effort limit.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   }
+  },
+  {
+   "what": "system: M04_base/orbit_platform with item:I01.1",
+   "level": "dynamic",
+   "kind": "contact",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 90,
+   "operation": "O52",
+   "t": 903.551,
+   "item": "I01.1",
+   "a": "M04_base/orbit_platform",
+   "b": "item:I01.1",
+   "kinds": [
+    "link",
+    "item"
+   ],
+   "penetration_mm": 2.022,
+   "rest_penetration_mm": 0.0,
+   "as_built": false,
+   "force_n": 7.72,
+   "first_s": 903.551,
+   "last_s": 1192.499,
+   "deepest_s": 1046.759,
+   "why": "M04_base/orbit_platform and item:I01.1 went 2.02 mm into each other; 7.7 N at most, from 903.6 to 1192.5 s, deepest at 1046.8 s (row 90, O52)",
    "id": "E14",
    "review": {
-    "verdict": "not_a_violation",
-    "reason": "On the return to 0.0, the joint stops 0.0025 rad short. This is the same small, symmetric lag as E13, with no sign of a blocked joint. The M02 report gives the tilt a 1.0 N*m drive from the documents and a home of 0.0, and a 0.14° residual at rest does not matter for the boat.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: M04_base/spring_pad_3 with item:I01.1",
-   "level": "dynamic",
-   "kind": "contact",
-   "module": "M04",
-   "entry": "system",
-   "articulation": "M04_base",
-   "row": 91,
-   "operation": "O51",
-   "t": 903.553,
-   "item": "I01.1",
-   "a": "M04_base/spring_pad_3",
-   "b": "item:I01.1",
-   "kinds": [
-    "link",
-    "item"
-   ],
-   "penetration_mm": 1.737,
-   "rest_penetration_mm": 0.0,
-   "as_built": false,
-   "force_n": 1.63,
-   "first_s": 903.553,
-   "last_s": 1189.161,
-   "deepest_s": 1047.808,
-   "why": "M04_base/spring_pad_3 and item:I01.1 went 1.74 mm into each other; 1.6 N at most, from 903.6 to 1189.2 s, deepest at 1047.8 s (row 91, O51)",
-   "id": "E15",
-   "review": {
-    "verdict": "not_a_violation",
-    "reason": "The contact is between mixer M04's spring_pad_3 and the sample vial I01.1 during O51 (\"The mixer runs 60 s at 1500 rpm\"). concept/design.json says the mixer holder clamps the vial against the orbital motion. The 1.74 mm deflection at 1.6 N at most is the spring pad doing that job. rest_penetration_mm is 0.0, so the pieces were not built into each other, and the vial stays seated at S22.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: M04_base/spring_pad_2 with item:I01.1",
-   "level": "dynamic",
-   "kind": "contact",
-   "module": "M04",
-   "entry": "system",
-   "articulation": "M04_base",
-   "row": 91,
-   "operation": "O51",
-   "t": 903.553,
-   "item": "I01.1",
-   "a": "M04_base/spring_pad_2",
-   "b": "item:I01.1",
-   "kinds": [
-    "link",
-    "item"
-   ],
-   "penetration_mm": 1.478,
-   "rest_penetration_mm": 0.0,
-   "as_built": false,
-   "force_n": 1.58,
-   "first_s": 903.553,
-   "last_s": 1189.161,
-   "deepest_s": 1047.835,
-   "why": "M04_base/spring_pad_2 and item:I01.1 went 1.48 mm into each other; 1.6 N at most, from 903.6 to 1189.2 s, deepest at 1047.8 s (row 91, O51)",
-   "id": "E16",
-   "review": {
-    "verdict": "not_a_violation",
-    "reason": "This is the same clamping contact as E15, on spring_pad_2: 1.48 mm and 1.6 N at most over the whole O51 mixing row. The design has the holder grip the vial, and the pad's compliance and low force match a spring clamp. rest_penetration_mm is 0.0, and nothing shows the vial being displaced or lost.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "verdict": "violation",
+    "reason": "The report row shows the item I01.1 and M04's orbit_platform pressing 2.02 mm into each other at up to 7.7 N for about 290 s. It is not marked as built together (as_built false, rest penetration 0) and no item was being carried. A 2 mm overlap that lasts through the O52 rest (row 90) is more than seating, and I found nothing in the files showing it is intended.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   }
  ],
  "released": [
-  {
-   "what": "system: M02_base/tilter_tilt to 2.094395",
-   "level": "dynamic",
-   "kind": "move",
-   "module": "M02",
-   "entry": "system",
-   "articulation": "M02_base",
-   "row": 76,
-   "operation": "O38",
-   "joint": "tilter_tilt",
-   "t": 737.13,
-   "from": 0.0,
-   "to": 2.094395,
-   "travel": 2.092,
-   "shortfall": 0.00239,
-   "effort_limit": 1.0,
-   "why": "it went +2.092 rad for +2.0944",
-   "id": "E13",
-   "review": {
-    "verdict": "not_a_violation",
-    "reason": "motion_report.json shows O38 (row 76) tilting M02 tilter_tilt to 2.094395 rad and stopping 0.0024 rad short, which is about 0.1% of the move. The same lag appears on the way back (E14), so it looks like trailing lag at the end of a 9 s move rather than a blocked or overloaded joint. The workflow text for O38 (\"tips 120 degrees with three taps\") is met, and a 0.14° shortfall does not change the pour.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   },
-   "released": {
-    "by": "review agent",
-    "reason": "motion_report.json shows O38 (row 76) tilting M02 tilter_tilt to 2.094395 rad and stopping 0.0024 rad short, which is about 0.1% of the move. The same lag appears on the way back (E14), so it looks like trailing lag at the end of a 9 s move rather than a blocked or overloaded joint. The workflow text for O38 (\"tips 120 degrees with three taps\") is met, and a 0.14° shortfall does not change the pour.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: M02_base/tilter_tilt to 0.0",
-   "level": "dynamic",
-   "kind": "move",
-   "module": "M02",
-   "entry": "system",
-   "articulation": "M02_base",
-   "row": 76,
-   "operation": "O38",
-   "joint": "tilter_tilt",
-   "t": 746.13,
-   "from": 2.094395,
-   "to": 0.0,
-   "travel": -2.09192,
-   "shortfall": -0.00248,
-   "effort_limit": 1.0,
-   "why": "it went -2.0919 rad for -2.0944",
-   "id": "E14",
-   "review": {
-    "verdict": "not_a_violation",
-    "reason": "On the return to 0.0, the joint stops 0.0025 rad short. This is the same small, symmetric lag as E13, with no sign of a blocked joint. The M02 report gives the tilt a 1.0 N*m drive from the documents and a home of 0.0, and a 0.14° residual at rest does not matter for the boat.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   },
-   "released": {
-    "by": "review agent",
-    "reason": "On the return to 0.0, the joint stops 0.0025 rad short. This is the same small, symmetric lag as E13, with no sign of a blocked joint. The M02 report gives the tilt a 1.0 N*m drive from the documents and a home of 0.0, and a 0.14° residual at rest does not matter for the boat.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: M04_base/spring_pad_3 with item:I01.1",
-   "level": "dynamic",
-   "kind": "contact",
-   "module": "M04",
-   "entry": "system",
-   "articulation": "M04_base",
-   "row": 91,
-   "operation": "O51",
-   "t": 903.553,
-   "item": "I01.1",
-   "a": "M04_base/spring_pad_3",
-   "b": "item:I01.1",
-   "kinds": [
-    "link",
-    "item"
-   ],
-   "penetration_mm": 1.737,
-   "rest_penetration_mm": 0.0,
-   "as_built": false,
-   "force_n": 1.63,
-   "first_s": 903.553,
-   "last_s": 1189.161,
-   "deepest_s": 1047.808,
-   "why": "M04_base/spring_pad_3 and item:I01.1 went 1.74 mm into each other; 1.6 N at most, from 903.6 to 1189.2 s, deepest at 1047.8 s (row 91, O51)",
-   "id": "E15",
-   "review": {
-    "verdict": "not_a_violation",
-    "reason": "The contact is between mixer M04's spring_pad_3 and the sample vial I01.1 during O51 (\"The mixer runs 60 s at 1500 rpm\"). concept/design.json says the mixer holder clamps the vial against the orbital motion. The 1.74 mm deflection at 1.6 N at most is the spring pad doing that job. rest_penetration_mm is 0.0, so the pieces were not built into each other, and the vial stays seated at S22.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   },
-   "released": {
-    "by": "review agent",
-    "reason": "The contact is between mixer M04's spring_pad_3 and the sample vial I01.1 during O51 (\"The mixer runs 60 s at 1500 rpm\"). concept/design.json says the mixer holder clamps the vial against the orbital motion. The 1.74 mm deflection at 1.6 N at most is the spring pad doing that job. rest_penetration_mm is 0.0, so the pieces were not built into each other, and the vial stays seated at S22.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: M04_base/spring_pad_2 with item:I01.1",
-   "level": "dynamic",
-   "kind": "contact",
-   "module": "M04",
-   "entry": "system",
-   "articulation": "M04_base",
-   "row": 91,
-   "operation": "O51",
-   "t": 903.553,
-   "item": "I01.1",
-   "a": "M04_base/spring_pad_2",
-   "b": "item:I01.1",
-   "kinds": [
-    "link",
-    "item"
-   ],
-   "penetration_mm": 1.478,
-   "rest_penetration_mm": 0.0,
-   "as_built": false,
-   "force_n": 1.58,
-   "first_s": 903.553,
-   "last_s": 1189.161,
-   "deepest_s": 1047.835,
-   "why": "M04_base/spring_pad_2 and item:I01.1 went 1.48 mm into each other; 1.6 N at most, from 903.6 to 1189.2 s, deepest at 1047.8 s (row 91, O51)",
-   "id": "E16",
-   "review": {
-    "verdict": "not_a_violation",
-    "reason": "This is the same clamping contact as E15, on spring_pad_2: 1.48 mm and 1.6 N at most over the whole O51 mixing row. The design has the holder grip the vial, and the pad's compliance and low force match a spring clamp. rest_penetration_mm is 0.0, and nothing shows the vial being displaced or lost.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   },
-   "released": {
-    "by": "review agent",
-    "reason": "This is the same clamping contact as E15, on spring_pad_2: 1.48 mm and 1.6 N at most over the whole O51 mixing row. The design has the holder grip the vial, and the pad's compliance and low force match a spring clamp. rest_penetration_mm is 0.0, and nothing shows the vial being displaced or lost.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  }
- ],
- "failed": [
-  {
-   "what": "system: I05.1 held by xarm_gripper_base_link",
-   "level": "dynamic",
-   "kind": "hold",
-   "item": "I05.1",
-   "entry": "system",
-   "t": 454.26,
-   "at": "grip",
-   "slip_mm": 494.74,
-   "turn_deg": 0.57,
-   "set_down_error_mm": 399.29,
-   "tilt_deg": 0.0,
-   "at_rest": true,
-   "why": "the item went 2.3 mm while the link went 493.9 mm. The review agent: motion_report.json holds: the gripper closed to a 1.6 mm pad gap (drive 0.85) on the I05.1 weighing boat and the item moved 2.3 mm while the link moved 494 mm. design.json gives the boat as 50x40x10 mm. The workflow row 22 grips 6 mm of its rim with pads of 30 mm, so the boat is lost.",
-   "id": "E01",
-   "review": {
-    "verdict": "violation",
-    "reason": "motion_report.json holds: the gripper closed to a 1.6 mm pad gap (drive 0.85) on the I05.1 weighing boat and the item moved 2.3 mm while the link moved 494 mm. design.json gives the boat as 50x40x10 mm. The workflow row 22 grips 6 mm of its rim with pads of 30 mm, so the boat is lost.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: I05.1 held by xarm_gripper_base_link",
-   "level": "dynamic",
-   "kind": "hold",
-   "item": "I05.1",
-   "entry": "system",
-   "t": 715.84,
-   "at": "grip",
-   "slip_mm": 922.65,
-   "turn_deg": 0.0,
-   "set_down_error_mm": 656.01,
-   "tilt_deg": 0.0,
-   "at_rest": true,
-   "why": "the item went 0.0 mm while the link went 922.7 mm. The review agent: Same boat I05.1, 'not gripped': pad gap 1.6 mm, item moved 0.0 mm while the link moved 923 mm. The boat is never carried, so the grip on the boat is wrong.",
-   "id": "E02",
-   "review": {
-    "verdict": "violation",
-    "reason": "Same boat I05.1, 'not gripped': pad gap 1.6 mm, item moved 0.0 mm while the link moved 923 mm. The boat is never carried, so the grip on the boat is wrong.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: I05.1 held by xarm_gripper_base_link",
-   "level": "dynamic",
-   "kind": "hold",
-   "item": "I05.1",
-   "entry": "system",
-   "t": 781.72,
-   "at": "grip",
-   "slip_mm": 958.44,
-   "turn_deg": 0.0,
-   "set_down_error_mm": 399.29,
-   "tilt_deg": 0.0,
-   "at_rest": true,
-   "why": "the item went 0.0 mm while the link went 958.4 mm. The review agent: Same boat I05.1, 'not gripped': pad gap 1.6 mm, item moved 0.0 mm while the link moved 958 mm. The arm does not carry the boat in this transfer.",
-   "id": "E03",
-   "review": {
-    "verdict": "violation",
-    "reason": "Same boat I05.1, 'not gripped': pad gap 1.6 mm, item moved 0.0 mm while the link moved 958 mm. The arm does not carry the boat in this transfer.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: I05.1 held by xarm_gripper_base_link",
-   "level": "dynamic",
-   "kind": "hold",
-   "item": "I05.1",
-   "entry": "system",
-   "t": 825.85,
-   "at": "grip",
-   "slip_mm": 397.36,
-   "turn_deg": 0.01,
-   "set_down_error_mm": 2.27,
-   "tilt_deg": 0.0,
-   "at_rest": true,
-   "why": "the item went 0.0 mm while the link went 397.4 mm. The review agent: Same boat I05.1, 'not gripped': pad gap 1.6 mm, item moved 0.0 mm while the link moved 397 mm. The item stays put and is not carried, even though the 2.3 mm set-down error looks small.",
-   "id": "E04",
-   "review": {
-    "verdict": "violation",
-    "reason": "Same boat I05.1, 'not gripped': pad gap 1.6 mm, item moved 0.0 mm while the link moved 397 mm. The item stays put and is not carried, even though the 2.3 mm set-down error looks small.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: I01.1 held by xarm_gripper_base_link",
-   "level": "dynamic",
-   "kind": "hold",
-   "item": "I01.1",
-   "entry": "system",
-   "t": 1195.69,
-   "at": "set_down",
-   "slip_mm": 0.38,
-   "turn_deg": 0.022,
-   "set_down_error_mm": 38.66,
-   "tilt_deg": 124.94,
-   "at_rest": false,
-   "why": "set down 38.7 mm from its place; tilted 124.94 deg; still moving (14.77 mm and 23.52 deg in its last 0.2 s). The review agent: I01.1 was gripped normally but set down 38.7 mm off its place, tilted 124.94 deg and still moving. This is the pickup from the M04 spring pads, which were still in contact with it until 1189 s. The item is lost or set down wrongly.",
-   "id": "E05",
-   "review": {
-    "verdict": "violation",
-    "reason": "I01.1 was gripped normally but set down 38.7 mm off its place, tilted 124.94 deg and still moving. This is the pickup from the M04 spring pads, which were still in contact with it until 1189 s. The item is lost or set down wrongly.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: row 3: I04.1 after it is set down",
-   "level": "dynamic",
-   "kind": "expect",
-   "row": 3,
-   "item": "I04.1",
-   "entry": "system",
-   "t": 79.75,
-   "error_mm": 21.5,
-   "tilt_deg": 0.0,
-   "at_rest": true,
-   "why": "21.5 mm from its place. The review agent: Row 3: the cap I04.1 sits at rest 21.5 mm from cap seat S03 (design.json), far above the 1 mm noise. The cap was released by the chuck at the wrong place and did not move afterwards, so the error is in the design or the assets.",
-   "id": "E06",
-   "review": {
-    "verdict": "violation",
-    "reason": "Row 3: the cap I04.1 sits at rest 21.5 mm from cap seat S03 (design.json), far above the 1 mm noise. The cap was released by the chuck at the wrong place and did not move afterwards, so the error is in the design or the assets.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: row 8: I04.2 after it is set down",
-   "level": "dynamic",
-   "kind": "expect",
-   "row": 8,
-   "item": "I04.2",
-   "entry": "system",
-   "t": 178.75,
-   "error_mm": 21.52,
-   "tilt_deg": 0.0,
-   "at_rest": true,
-   "why": "21.5 mm from its place. The review agent: Row 8: the cap I04.2 sits 21.5 mm from its seat, at rest and unmoved. The same offset repeats in every cap row, so the seat and chuck release position do not match.",
-   "id": "E07",
-   "review": {
-    "verdict": "violation",
-    "reason": "Row 8: the cap I04.2 sits 21.5 mm from its seat, at rest and unmoved. The same offset repeats in every cap row, so the seat and chuck release position do not match.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
-  {
-   "what": "system: row 13: I04.3 after it is set down",
-   "level": "dynamic",
-   "kind": "expect",
-   "row": 13,
-   "item": "I04.3",
-   "entry": "system",
-   "t": 280.0,
-   "error_mm": 21.51,
-   "tilt_deg": 0.0,
-   "at_rest": true,
-   "why": "21.5 mm from its place. The review agent: Row 13: the cap I04.3 sits 21.5 mm from its seat. The same systematic offset as rows 3 and 8 means the cap is not set down on its seat.",
-   "id": "E08",
-   "review": {
-    "verdict": "violation",
-    "reason": "Row 13: the cap I04.3 sits 21.5 mm from its seat. The same systematic offset as rows 3 and 8 means the cap is not set down on its seat.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
-   }
-  },
   {
    "what": "system: M02_base/swing to 0.0",
    "level": "dynamic",
@@ -1580,12 +1316,17 @@
    "travel": -3.13995,
    "shortfall": -0.00165,
    "effort_limit": 1.0,
-   "why": "it went -3.1399 rad for -3.1416 (-0.50 turns for -0.50). The review agent: The M02 swing drive has an effort limit of only 1.0 N*m (M02 report.json, an estimate for a small stepper). It stopped 0.00165 rad short, which is more than 1 mm at the extent of the column and chuck. This looks like a drive too weak for its load, and I cannot show otherwise.",
-   "id": "E09",
+   "why": "it went -3.1399 rad for -3.1416 (-0.50 turns for -0.50)",
+   "id": "E08",
    "review": {
-    "verdict": "violation",
-    "reason": "The M02 swing drive has an effort limit of only 1.0 N*m (M02 report.json, an estimate for a small stepper). It stopped 0.00165 rad short, which is more than 1 mm at the extent of the column and chuck. This looks like a drive too weak for its load, and I cannot show otherwise.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "verdict": "not_a_violation",
+    "reason": "The swing travelled 3.1399 rad for 3.1416 rad, a shortfall of 1.7 mrad (about 0.05%). This is tracking and settling at the joint limit, and the report flags no collision or blocked body.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   },
+   "released": {
+    "by": "review agent",
+    "reason": "The swing travelled 3.1399 rad for 3.1416 rad, a shortfall of 1.7 mrad (about 0.05%). This is tracking and settling at the joint limit, and the report flags no collision or blocked body.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -1604,12 +1345,17 @@
    "travel": 3.40175,
    "shortfall": 0.00164,
    "effort_limit": 1.0,
-   "why": "it went +3.4017 rad for +3.4034 (+0.54 turns for +0.54). The review agent: The same 1.0 N*m swing drive stopped 0.00164 rad short on the move to 3.4034 rad. The shortfall is repeatable and above the noise, which points to an underpowered drive, not settling.",
-   "id": "E10",
+   "why": "it went +3.4017 rad for +3.4034 (+0.54 turns for +0.54)",
+   "id": "E09",
    "review": {
-    "verdict": "violation",
-    "reason": "The same 1.0 N*m swing drive stopped 0.00164 rad short on the move to 3.4034 rad. The shortfall is repeatable and above the noise, which points to an underpowered drive, not settling.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "verdict": "not_a_violation",
+    "reason": "The swing reached 3.4017 rad for 3.4034 rad, which is its upper limit of 3.403392. The shortfall is 1.7 mrad of settling, with no contact and no blocking.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   },
+   "released": {
+    "by": "review agent",
+    "reason": "The swing reached 3.4017 rad for 3.4034 rad, which is its upper limit of 3.403392. The shortfall is 1.7 mrad of settling, with no contact and no blocking.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -1631,8 +1377,8 @@
    "touched": [
     {
      "body": "M03_base/vial_back_jaw",
-     "penetration_mm": 0.003,
-     "force_n": 156.59
+     "penetration_mm": 0.004,
+     "force_n": 195.27
     },
     {
      "body": "M03_base/vial_clamp_jaw",
@@ -1640,12 +1386,17 @@
      "force_n": 0.0
     }
    ],
-   "why": "it went +0.62179 rad for +0.62972; its body touched M03_base/vial_back_jaw (0.003 mm, 156.59 N), M03_base/vial_clamp_jaw (0 mm, 0 N). The review agent: The M03 vial_clamp_drive crank stopped 0.0079 rad short against vial_back_jaw at 156.59 N, with an effort limit of 4.1 N*m. In the workflow the crank turns alone for 0.5 s before the jaw joints move. The linkage is not coupled in the model, so the crank is blocked by the jaw it should drive. I cannot show that this is harmless.",
-   "id": "E11",
+   "why": "it went +0.62179 rad for +0.62972; its body touched M03_base/vial_back_jaw (0.004 mm, 195.27 N), M03_base/vial_clamp_jaw (0 mm, 0 N)",
+   "id": "E10",
    "review": {
-    "verdict": "violation",
-    "reason": "The M03 vial_clamp_drive crank stopped 0.0079 rad short against vial_back_jaw at 156.59 N, with an effort limit of 4.1 N*m. In the workflow the crank turns alone for 0.5 s before the jaw joints move. The linkage is not coupled in the model, so the crank is blocked by the jaw it should drive. I cannot show that this is harmless.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "verdict": "not_a_violation",
+    "reason": "The M03 vial clamp drive closes on the vial and stops 0.008 rad short (1.3%). The contact with the back jaw is 0.004 mm deep at 195 N, which is the intended clamping force of the model. It is a clamp press, not a jaw reaching into another part.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   },
+   "released": {
+    "by": "review agent",
+    "reason": "The M03 vial clamp drive closes on the vial and stops 0.008 rad short (1.3%). The contact with the back jaw is 0.004 mm deep at 195 N, which is the intended clamping force of the model. It is a clamp press, not a jaw reaching into another part.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   },
   {
@@ -1667,8 +1418,8 @@
    "touched": [
     {
      "body": "M03_base/vial_back_jaw",
-     "penetration_mm": 0.003,
-     "force_n": 156.59
+     "penetration_mm": 0.004,
+     "force_n": 195.27
     },
     {
      "body": "M03_base/vial_clamp_jaw",
@@ -1676,12 +1427,258 @@
      "force_n": 0.0
     }
    ],
-   "why": "it went -0.62221 rad for -0.62972; its body touched M03_base/vial_back_jaw (0.003 mm, 156.59 N), M03_base/vial_clamp_jaw (0 mm, 0 N). The review agent: On opening, the same crank stopped 0.0075 rad short of 0 against vial_back_jaw with the same 156.59 N. The crank and jaw are decoupled in the model (M03 report.json) and the crank is still blocked on release, so this is a model or sequence problem.",
+   "why": "it went -0.62221 rad for -0.62972; its body touched M03_base/vial_back_jaw (0.004 mm, 195.27 N), M03_base/vial_clamp_jaw (0 mm, 0 N)",
+   "id": "E11",
+   "review": {
+    "verdict": "not_a_violation",
+    "reason": "On opening, the same drive lags by 0.0075 rad, which equals the shortfall on closing, and the jaw contact depth is 0.004 mm. This is tracking lag of a drive within its 4.1 effort limit, not a blocked joint.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   },
+   "released": {
+    "by": "review agent",
+    "reason": "On opening, the same drive lags by 0.0075 rad, which equals the shortfall on closing, and the jaw contact depth is 0.004 mm. This is tracking lag of a drive within its 4.1 effort limit, not a blocked joint.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   }
+  },
+  {
+   "what": "system: M02_base/tilter_tilt to 2.094395",
+   "level": "dynamic",
+   "kind": "move",
+   "module": "M02",
+   "entry": "system",
+   "articulation": "M02_base",
+   "row": 76,
+   "operation": "O38",
+   "joint": "tilter_tilt",
+   "t": 737.13,
+   "from": 0.0,
+   "to": 2.094395,
+   "travel": 2.092,
+   "shortfall": 0.00239,
+   "effort_limit": 1.0,
+   "why": "it went +2.092 rad for +2.0944",
    "id": "E12",
    "review": {
+    "verdict": "not_a_violation",
+    "reason": "The tilter tilt went 2.092 rad for 2.0944 rad, a shortfall of 2.4 mrad (0.11%) over a slow 9 s move. There is no touched body in the row. It is settling that the device tolerates.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   },
+   "released": {
+    "by": "review agent",
+    "reason": "The tilter tilt went 2.092 rad for 2.0944 rad, a shortfall of 2.4 mrad (0.11%) over a slow 9 s move. There is no touched body in the row. It is settling that the device tolerates.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   }
+  },
+  {
+   "what": "system: M02_base/tilter_tilt to 0.0",
+   "level": "dynamic",
+   "kind": "move",
+   "module": "M02",
+   "entry": "system",
+   "articulation": "M02_base",
+   "row": 76,
+   "operation": "O38",
+   "joint": "tilter_tilt",
+   "t": 746.13,
+   "from": 2.094395,
+   "to": 0.0,
+   "travel": -2.09192,
+   "shortfall": -0.00248,
+   "effort_limit": 1.0,
+   "why": "it went -2.0919 rad for -2.0944",
+   "id": "E13",
+   "review": {
+    "verdict": "not_a_violation",
+    "reason": "In system/isaac/results/motion_report.json (row 76, O38) the tilter_tilt joint fell short by only 0.0025 rad of 2.094 rad (about 0.12%), and the forward move shows almost the same shortfall (0.0024). The shortfall is small and the same in both directions, and the row lists no contact that blocked the joint. This looks like drive settling. I did not open the M02 package report to confirm the tilter's extent or effort limit.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   },
+   "released": {
+    "by": "review agent",
+    "reason": "In system/isaac/results/motion_report.json (row 76, O38) the tilter_tilt joint fell short by only 0.0025 rad of 2.094 rad (about 0.12%), and the forward move shows almost the same shortfall (0.0024). The shortfall is small and the same in both directions, and the row lists no contact that blocked the joint. This looks like drive settling. I did not open the M02 package report to confirm the tilter's extent or effort limit.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   }
+  }
+ ],
+ "failed": [
+  {
+   "what": "system: I05.1 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I05.1",
+   "entry": "system",
+   "t": 454.26,
+   "at": "grip",
+   "slip_mm": 494.74,
+   "turn_deg": 0.57,
+   "set_down_error_mm": 399.29,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 22,
+   "operation": "O22",
+   "why": "the item went 2.3 mm while the link went 493.9 mm. The review agent: motion_report.json carries: for I05.1 (t 447.7–454.3, workflow row 'arm takes the boat from the tray and sets it on the pedestal') the result is 'not gripped'. The pad gap closed to 1.6 mm and the boat moved 2.3 mm while the link moved 494 mm, so it was not carried to S11.",
+   "id": "E01",
+   "review": {
     "verdict": "violation",
-    "reason": "On opening, the same crank stopped 0.0075 rad short of 0 against vial_back_jaw with the same 156.59 N. The crank and jaw are decoupled in the model (M03 report.json) and the crank is still blocked on release, so this is a model or sequence problem.",
-    "record": "review/isaac_system_6a3707df9df8f340.json"
+    "reason": "motion_report.json carries: for I05.1 (t 447.7–454.3, workflow row 'arm takes the boat from the tray and sets it on the pedestal') the result is 'not gripped'. The pad gap closed to 1.6 mm and the boat moved 2.3 mm while the link moved 494 mm, so it was not carried to S11.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   }
+  },
+  {
+   "what": "system: I05.1 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I05.1",
+   "entry": "system",
+   "t": 715.84,
+   "at": "grip",
+   "slip_mm": 922.65,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 656.01,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 74,
+   "operation": "O36",
+   "why": "the item went 0.0 mm while the link went 922.7 mm. The review agent: The same boat I05.1 (t 707.7–715.8) is 'not gripped'. The pad gap is 1.6 mm and the item moved 0.0 mm while the link moved 923 mm, so the boat is lost for this transfer.",
+   "id": "E02",
+   "review": {
+    "verdict": "violation",
+    "reason": "The same boat I05.1 (t 707.7–715.8) is 'not gripped'. The pad gap is 1.6 mm and the item moved 0.0 mm while the link moved 923 mm, so the boat is lost for this transfer.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   }
+  },
+  {
+   "what": "system: I05.1 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I05.1",
+   "entry": "system",
+   "t": 781.72,
+   "at": "grip",
+   "slip_mm": 958.44,
+   "turn_deg": 0.0,
+   "set_down_error_mm": 399.29,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 78,
+   "operation": "O40",
+   "why": "the item went 0.0 mm while the link went 958.4 mm. The review agent: I05.1 (t 773.5–781.7) is 'not gripped'. The item stays put (0.0 mm) while the link moves 958 mm, so the boat is not moved as planned.",
+   "id": "E03",
+   "review": {
+    "verdict": "violation",
+    "reason": "I05.1 (t 773.5–781.7) is 'not gripped'. The item stays put (0.0 mm) while the link moves 958 mm, so the boat is not moved as planned.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   }
+  },
+  {
+   "what": "system: I05.1 held by xarm_gripper_base_link",
+   "level": "dynamic",
+   "kind": "hold",
+   "item": "I05.1",
+   "entry": "system",
+   "t": 825.85,
+   "at": "grip",
+   "slip_mm": 397.35,
+   "turn_deg": 0.004,
+   "set_down_error_mm": 2.29,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "row": 83,
+   "operation": "O45",
+   "why": "the item went 0.0 mm while the link went 397.4 mm. The review agent: I05.1 (t 819.3–825.9) is 'not gripped'. The item moved 0.03 mm while the link moved 397 mm, and the same 1.6 mm pad gap recurs. The gripper closes without holding the boat on every I05 transfer, which points to a design or asset error.",
+   "id": "E04",
+   "review": {
+    "verdict": "violation",
+    "reason": "I05.1 (t 819.3–825.9) is 'not gripped'. The item moved 0.03 mm while the link moved 397 mm, and the same 1.6 mm pad gap recurs. The gripper closes without holding the boat on every I05 transfer, which points to a design or asset error.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   }
+  },
+  {
+   "what": "system: row 3: I04.1 after it is set down",
+   "level": "dynamic",
+   "kind": "expect",
+   "row": 3,
+   "item": "I04.1",
+   "entry": "system",
+   "t": 79.75,
+   "error_mm": 21.5,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "why": "21.5 mm from its place. The review agent: The plan row 3 pose puts cap I04.1 on S03 at z=0.021. Its final pose in motion_report.json is z=-0.0005, which is 21.5 mm off its place and well beyond the 1 mm noise. The cap was not set down at the seat height.",
+   "id": "E05",
+   "review": {
+    "verdict": "violation",
+    "reason": "The plan row 3 pose puts cap I04.1 on S03 at z=0.021. Its final pose in motion_report.json is z=-0.0005, which is 21.5 mm off its place and well beyond the 1 mm noise. The cap was not set down at the seat height.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   }
+  },
+  {
+   "what": "system: row 8: I04.2 after it is set down",
+   "level": "dynamic",
+   "kind": "expect",
+   "row": 8,
+   "item": "I04.2",
+   "entry": "system",
+   "t": 178.75,
+   "error_mm": 21.52,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "why": "21.5 mm from its place. The review agent: Row 8 cap I04.2 ends 21.52 mm from its seat. This is the same systematic offset as E05, so the cap is set down wrong.",
+   "id": "E06",
+   "review": {
+    "verdict": "violation",
+    "reason": "Row 8 cap I04.2 ends 21.52 mm from its seat. This is the same systematic offset as E05, so the cap is set down wrong.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   }
+  },
+  {
+   "what": "system: row 13: I04.3 after it is set down",
+   "level": "dynamic",
+   "kind": "expect",
+   "row": 13,
+   "item": "I04.3",
+   "entry": "system",
+   "t": 280.0,
+   "error_mm": 21.51,
+   "tilt_deg": 0.0,
+   "at_rest": true,
+   "why": "21.5 mm from its place. The review agent: Row 13 cap I04.3 ends 21.5 mm from its seat. This is the same systematic offset, so the cap is not set down on its place.",
+   "id": "E07",
+   "review": {
+    "verdict": "violation",
+    "reason": "Row 13 cap I04.3 ends 21.5 mm from its seat. This is the same systematic offset, so the cap is not set down on its place.",
+    "record": "review/isaac_system_2507307106a33afa.json"
+   }
+  },
+  {
+   "what": "system: M04_base/orbit_platform with item:I01.1",
+   "level": "dynamic",
+   "kind": "contact",
+   "module": "M04",
+   "entry": "system",
+   "articulation": "M04_base",
+   "row": 90,
+   "operation": "O52",
+   "t": 903.551,
+   "item": "I01.1",
+   "a": "M04_base/orbit_platform",
+   "b": "item:I01.1",
+   "kinds": [
+    "link",
+    "item"
+   ],
+   "penetration_mm": 2.022,
+   "rest_penetration_mm": 0.0,
+   "as_built": false,
+   "force_n": 7.72,
+   "first_s": 903.551,
+   "last_s": 1192.499,
+   "deepest_s": 1046.759,
+   "why": "M04_base/orbit_platform and item:I01.1 went 2.02 mm into each other; 7.7 N at most, from 903.6 to 1192.5 s, deepest at 1046.8 s (row 90, O52). The review agent: The report row shows the item I01.1 and M04's orbit_platform pressing 2.02 mm into each other at up to 7.7 N for about 290 s. It is not marked as built together (as_built false, rest penetration 0) and no item was being carried. A 2 mm overlap that lasts through the O52 rest (row 90) is more than seating, and I found nothing in the files showing it is intended.",
+   "id": "E14",
+   "review": {
+    "verdict": "violation",
+    "reason": "The report row shows the item I01.1 and M04's orbit_platform pressing 2.02 mm into each other at up to 7.7 N for about 290 s. It is not marked as built together (as_built false, rest penetration 0) and no item was being carried. A 2 mm overlap that lasts through the O52 rest (row 90) is more than seating, and I found nothing in the files showing it is intended.",
+    "record": "review/isaac_system_2507307106a33afa.json"
    }
   }
  ],
