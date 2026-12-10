@@ -369,5 +369,26 @@ check("CAD check: in a module others hand items to, a motion that only steps wit
       "motion criterion open (not failed); once a step of an operation moves it, or when nobody hands an item to the module, it is not listed",
       never() == (["clamp"], "unknown") and never(bound)[0] == [] and never(k={**K8, "handovers": []})[0] == [], (never(), never(bound)))
 
+import video as VIDEO  # noqa: E402
+
+E9 = {"moves": [{"start_s": 10.0, "seconds": 2.0}, {"start_s": 3600.0, "seconds": 5.0}], "expect": [{"t": 1800.0}], "items": [{"id": "I01"}], "seconds": 3700.0}
+A9 = {"t": [0.0, 20.0, 21.0, 3000.0], "q": [[0.0, 0.0], [0.0, 0.0], [0.5, 0.0], [0.5, 0.0]]}
+q9 = IM.quiet_spans(E9, [A9], t_end=IM.REST + 3700.0 + IM.END_REST)
+R9, B9, F9 = IM.REST, IM.IDLE["before_s"], IM.IDLE["after_s"]
+want9 = [(21.0 + R9 + F9, 1800.0 + R9 - B9), (1800.0 + R9 + IM.SET_WAIT_S + F9, 3600.0 + R9 - B9)]
+check("idle skip: the stretches between moves, arm motions and expected places (a margin after each, a shorter one before the next) are quiet, "
+      "a pose the arm holds without change included; no quiet stretch holds a move, an arm motion or an expected place; a short gap is not quiet",
+      all(any(abs(a - x) < 1e-9 and abs(b - y) < 1e-9 for a, b in q9) for x, y in want9)
+      and not any(a < R9 + e < b for a, b in q9 for e in (10.0, 12.0, 20.0, 21.0, 1800.0, 3600.0, 3605.0))
+      and IM.quiet_spans({"moves": [{"start_s": 1.0, "seconds": 1.0}, {"start_s": 6.0, "seconds": 1.0}]}) == [], q9)
+I4 = np.eye(4).tolist()
+M4 = np.eye(4)
+M4[0, 3] = 0.01
+check("idle skip: a body that still moved between the last two frames keeps the physics stepping; bodies that did not move let it skip",
+      IM.at_rest({"a": [I4, I4], "b": [I4]}, 15) and not IM.at_rest({"a": [I4, M4.tolist()]}, 15))
+check("idle skip: a time of the run maps into its video without the skipped stretches (inside one, to where it began)",
+      VIDEO.shown_s(100.0, [[10.0, 40.0], [50.0, 60.0]]) == 60.0 and VIDEO.shown_s(30.0, [[10.0, 40.0]]) == 10.0 and VIDEO.shown_s(5.0, [[10.0, 40.0]]) == 5.0
+      and VIDEO.shown_s(5.0, None) == 5.0)
+
 print(f"\n{sum(ok)} of {len(ok)} checks passed")
 sys.exit(0 if all(ok) else 1)

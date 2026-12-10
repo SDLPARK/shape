@@ -953,8 +953,15 @@
     let rate = 1;
     const speed = h("div", { class: "seg", title: "Playback speed", style: "flex:none;flex-wrap:nowrap" }, [0.5, 1, 2, 4, 8, 16, 32].map((r) => h("button", { type: "button", class: r === rate ? "on" : "", text: r + "×",
       onclick: (e) => { rate = r; speed.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); } })));
+    let idle = [], full = false;
+    const idleAt = () => idle.find((s) => s[0] <= t && t < s[1] - 0.5);
+    const skip = h("button", { type: "button", style: "display:none", title: "Nothing moves here: jump to just before the next motion",
+      onclick: () => { const s = idleAt(); if (s) { pinned = null; t = s[1] - 0.3; last = 0; show(); } } });
+    const mode = h("div", { class: "seg", style: "flex:none;flex-wrap:nowrap" }, [["Default", false, "Play the motions and skip the stretches where nothing moves"],
+      ["Full replay", true, "Play every second, the still stretches too"]].map(([text, on, title]) => h("button", { type: "button", class: on === full ? "on" : "", text: text, title: title,
+      onclick: (e) => { full = on; mode.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); } })));
     const left = h("section", { class: "box" }, h("div", { class: "body", style: "display:flex;padding:8px" }, view),
-      h("div", { class: "player" }, play, slider, clock, speed, canReport() ? h("button", { text: "Report a problem", onclick: reportProblem }) : null));
+      h("div", { class: "player" }, play, slider, clock, speed, mode, skip, canReport() ? h("button", { text: "Report a problem", onclick: reportProblem }) : null));
     let replay = null, t = 0, playing = false, last = 0, at = -1, checks = [], tab = S.query.tab || "workflow", check = S.query.check || null;
     let wf = {}, pinned = null;
     let M = null;
@@ -1190,6 +1197,9 @@
       replay.apply(t);
       slider.value = String(t);
       clock.textContent = fmt(t) + " / " + fmt(replay.total);
+      const still = idleAt();
+      skip.style.display = still ? "" : "none";
+      if (still) skip.textContent = "Skip to " + fmt(still[1]);
       const i = pinned !== null ? pinned : replay.stepAt(t), step = replay.steps[i], lost = !!step && step.state === "missing";
       const held = replay.heldAt(t).filter((c) => !(c.by && c.by.set)).map((c) => c.item + " held by " + who(c.by)).join(", ");
       caption.textContent = step ? (step.label ? step.label + ": " : step.n + ". ") + step.text + (step.kind === "transfer" && step.from_seat && step.to_seat ? "  ·  " + step.from_seat + " → " + step.to_seat : "")
@@ -1214,6 +1224,8 @@
     stage3d.onFrame = (now) => {
       if (!playing) return false;
       if (last) t = Math.min(t + rate * (now - last) / 1000, replay.total);
+      const still = full ? null : idleAt();
+      if (still) t = still[1] - 0.3;
       last = now;
       show();
       if (t >= replay.total) setPlaying(false);
@@ -1267,6 +1279,7 @@
         stage3d.setLabels(true);
         if (workflow.arm && arms[workflow.arm.module]) workflow.arm = Object.assign({}, workflow.arm, { id: arms[workflow.arm.module] });
         replay = new U.Replay(stage3d, workflow);
+        idle = replay.quiet(3);
         slider.max = String(replay.total);
         slider.step = String(Math.max(replay.total / 1000, 0.01));
         const secs = (v) => (v >= 120 ? fmt(v) + " min" : Math.round(v * 10) / 10 + " s");

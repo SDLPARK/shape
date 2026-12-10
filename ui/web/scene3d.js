@@ -798,6 +798,22 @@
       Object.keys(this.stage.items).forEach((id) => this.stage.setItem(id, this.tracks[id] ? this.itemAt(id, t, 0) : null));
       if (this.arm) this.stage.setValues(this.arm.id, this.armAt(t));
     }
+    quiet(min) {
+      const busy = [], arms = this.arms ? Object.values(this.arms) : this.arm ? [this.arm] : [];
+      this.moves.forEach((m) => busy.push([m.t0, m.t0 + m.dt]));
+      arms.forEach((a) => a.frames.forEach((f, i) => {
+        const g = a.frames[i + 1];
+        if (g && f.some((v, k) => k > 0 && Math.abs(v - g[k]) > 1e-6)) busy.push([f[0], g[0]]);
+      }));
+      Object.values(this.tracks).forEach((rows) => rows.forEach((r) => busy.push([r.t, r.t])));
+      this.grips.forEach((c) => [c.t0, c.t1].forEach((x) => { if (typeof x === "number") busy.push([x, x]); }));
+      busy.sort((a, b) => a[0] - b[0]);
+      const out = [];
+      let end = 0;
+      busy.forEach((b) => { if (b[0] - end >= min) out.push([end, b[0]]); end = Math.max(end, b[1]); });
+      if (this.total - end >= min) out.push([end, this.total]);
+      return out;
+    }
     stepAt(t) {
       for (let i = 0; i < this.steps.length; i++) if (t < this.steps[i].t1) return i;
       for (let i = this.steps.length - 1; i >= 0; i--) if (this.steps[i].t1 > this.steps[i].t0) return i;
