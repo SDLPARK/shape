@@ -90,3 +90,7 @@ S. Park, H.-G. Lee, Y. Oh, J. Han and D.-H. Seo, SHAPE: An Agentic Framework for
 ## License
 
 MIT ([LICENSE](LICENSE)). Third-party files keep their own licences.
+
+<p align="center">
+  <img src="docs/images/simulation_notes.png" width="100%" alt="Simulation notes: SHAPE adapts both the design and the simulation executor to your SDL over its cycles; errors are expected in early cycles. Without Isaac Sim, kinematic replay may miss physical issues, such as weak support for a robot arm; human-in-the-loop feedback corrects them.">
+</p>
