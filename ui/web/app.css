@@ -129,8 +129,6 @@ button.hide.on{color:var(--blue);border-color:var(--blue)}
 .files .thumb a{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:1px;color:inherit;text-decoration:none;padding:2px}
 .files .thumb b{font-size:11px;color:var(--ink)}
 .files .thumb span{font-size:10px;line-height:1.15;max-height:2.3em;overflow:hidden}
-.files .thumb.unread{border-color:var(--orange)}
-.files .thumb em{position:absolute;left:0;right:0;bottom:0;background:var(--orange);color:#fff;font-size:10px;font-style:normal;line-height:14px}
 .attach{display:inline-flex;align-items:center;gap:8px;border-radius:99px;padding:4px 14px 4px 5px;color:var(--blue);border-color:var(--blue);font-weight:600}
 .attach i{width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-style:normal;font-size:18px;
   line-height:1;font-weight:500}

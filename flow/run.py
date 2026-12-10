@@ -1999,6 +1999,9 @@ def isaac(p: Path, a) -> int:
             RI.write_json(home / "state.json", {**state, "answer": "yes", "status": "unavailable", "note": note})
             print(f"Isaac Sim cannot be started from here: {note}")
             return 0
+        if (jf := home / "job" / "job.json").is_file():
+            RI.write_json(jf, {**RI.read_json(jf), "skip_idle": not a.full_replay})
+        state["physics"] = "full replay" if a.full_replay else "still stretches skipped"
         (home / "results").mkdir(exist_ok=True)
         RI.write_json(home / "state.json", {**state, "answer": "yes", "status": "running", "pid": os.getpid(), "note": "the job runs"})
         try:
@@ -2332,6 +2335,7 @@ def main() -> int:
                     "(X01=3: the condition of X01 is met in round 3; X01=never), written to system/scenarios beside the result")
     ap.add_argument("--yes", action="store_true", help="isaac: test the finished assets in Isaac Sim")
     ap.add_argument("--no", action="store_true", help="isaac: keep the assets without a test in Isaac Sim")
+    ap.add_argument("--full-replay", action="store_true", help="isaac --yes: step the physics through every second, the stretches where nothing moves too (by default they are skipped once every body rests)")
     ap.add_argument("--retry", action="store_true", help="run a failed step again")
     ap.add_argument("--restart", action="store_true", help="cad, sim: start the module over (the old folder moves to _old); a module whose CAD is given "
                                                            "starts over at its model")

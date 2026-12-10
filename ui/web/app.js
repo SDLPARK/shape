@@ -30,8 +30,6 @@
   const STAGES = [["input", "Input"], ["concept", "Concept"], ["cad", "CAD"], ["sim", "Simulation"], ["system", "System"]];
   const REQUIRED = ["workflow", "space", "budget", "power", "safety"];
   const STATE_WORD = { idle: "", running: "running", waiting: "needs you", done: "done", failed: "failed", made: "made, not verified" };
-  const READS = /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|step|stp)$/i;
-  const UNREAD = "The agent cannot read this format. Add a PDF, an image, a text file or a STEP file instead.";
   const MODELS = { opus: "Claude Opus 5.5", sonnet: "Claude Sonnet 5.5", gpt: "GPT Sol 6.1" };
   const KINDS = { power: "#e8590c", signal: "#7c3aed", air: "#0d9488", vacuum: "#64748b", liquid: "#0284c7", dust: "#a16207" };
   const BASIS = { source: "from a source", estimate: "estimated by the system", open: "not known yet",
@@ -679,11 +677,10 @@
         const mine = S.input.files.filter((n) => own[key] ? own[key].indexOf(n) >= 0 : taken.indexOf(n) < 0);
         node.textContent = "";
         mine.forEach((name) => {
-          const image = /\.(png|jpe?g|gif|webp)$/i.test(name), read = READS.test(name);
-          node.appendChild(h("div", { class: "thumb" + (read ? "" : " unread"), title: read ? name : name + ": " + UNREAD },
+          const image = /\.(png|jpe?g|gif|webp)$/i.test(name);
+          node.appendChild(h("div", { class: "thumb", title: name },
             h("a", { href: fileUrl("input/files/" + name), target: "_blank", rel: "noopener" },
               image ? h("img", { src: fileUrl("input/files/" + name), alt: name }) : [h("b", { text: (name.split(".").pop() || "").toUpperCase().slice(0, 5) }), h("span", { text: name })]),
-            read ? null : h("em", { text: "not read" }),
             open ? h("button", { text: "×", "aria-label": "Remove " + name, onclick: async () => {
               S.input = await api("DELETE", "/api/p/" + S.name + "/file?name=" + encodeURIComponent(name));
               if (own[key]) { own[key] = own[key].filter((n) => n !== name); await save(); }
@@ -703,15 +700,12 @@
     }
     function drawFiles() { draws.forEach((draw) => draw()); }
     async function upload(key, list) {
-      const bad = [];
       try {
         for (let i = 0; i < list.length; i++) {
           S.input = await api("POST", "/api/p/" + S.name + "/file?name=" + encodeURIComponent(list[i].name), list[i]);
           if (own[key] && own[key].indexOf(list[i].name) < 0) own[key].push(list[i].name);
-          if (!READS.test(list[i].name)) bad.push(list[i].name);
         }
       } catch (e) { notify(e.message); }
-      if (bad.length) notify(bad.join(", ") + ": " + UNREAD);
       if (own[key]) await save();
       drawFiles();
     }

@@ -29,7 +29,7 @@ STAGES = ("concept", "cad", "sim", "system", "motion", "isaac", "diagnose")
 MODELS = ("opus", "sonnet", "gpt")
 ENTRIES = {"workflow": None, "description": "--description", "cad": "--step", "photos": "--photos"}
 OPTIONS = ("--reply", "--proceed", "--note", "--retry", "--restart", "--yes", "--no", "--submit", "--select", "--problem", "--confirm", "--keep",
-           "--diagnosis", "--dismiss")
+           "--diagnosis", "--dismiss", "--full-replay")
 SECTIONS = (("workflow", "workflow", "## 1. Experimental workflow (required)"),
             ("space", "space", "## 2. Installation space (required)"), ("budget", "budget", "## 3. Budget (required)"),
             ("power", "power", "## 4. Power (required)"),
