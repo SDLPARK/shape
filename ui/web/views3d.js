@@ -991,7 +991,7 @@
           A.chip(s.accepted ? "accepted by " + A.who(s.accepted.by) : "not accepted by a person yet", s.accepted && s.accepted.by === "person" ? "" : "stale"),
           s.remaining ? A.chip(s.remaining + " left to confirm", "stale") : null) : null) : null;
       } });
-    let clearance = null;
+    let clearance = null, fullRun = false;
     const runs = st.scenarios || [], run = runs.filter((x) => x.tag === S.query.scenario)[0] || null;
     const LEVEL = { kinematic: ["motion only", "Paths, poses and shapes. No force, torque, friction or weight was looked at."],
       dynamic: ["with force and weight", "Run with contact, gravity, friction and the drives of the joints."] };
@@ -1030,7 +1030,6 @@
       }).catch(() => {});
       return slot;
     }
-    let fullRun = false;
     function assets() {
       const s = isaac.status || "idle", made = st.status === "done", wait = A.busy();
       const physics = h("div", { class: "seg", style: "flex:none;flex-wrap:nowrap" }, [["Default", false, "Skip the stretches where nothing moves once every body rests (faster)"],
