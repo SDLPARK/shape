@@ -40,6 +40,7 @@ TYPES = {".js": "text/javascript", ".json": "application/json", ".md": "text/mar
          ".html": "text/html", ".css": "text/css", ".urdf": "text/xml", ".mp4": "video/mp4", ".svg": "image/svg+xml",
          ".csv": "text/csv", ".log": "text/plain"}
 TEXT = ("text/", "application/json")
+LONG = 8000  # longer words of --reply go to the runner on stdin
 POPEN = {"stdin": subprocess.DEVNULL, "text": True, "encoding": "utf-8", "errors": "replace",
          "env": {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
          "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
@@ -103,9 +104,16 @@ class Job:
         with self.lock:
             if self.proc is not None and self.proc.poll() is None:
                 raise RuntimeError("another command is running")
+            words = None
+            if "--reply" in extra[:-1] and len(extra[extra.index("--reply") + 1]) > LONG:  # Windows refuses a command line over 32767 characters
+                i = extra.index("--reply")
+                words, extra = extra[i + 1], extra[:i] + ["--reply-stdin"] + extra[i + 2:]
             cmd = [CFG.python, str(CFG.runner), str(project), stage] + ([module] if module else []) + extra + (["--by", CFG.by] if CFG.by else []) + ["--lane", str(CFG.lane), "--json"]
             self.lines.clear()
-            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **POPEN)
+            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **(POPEN | {"stdin": subprocess.PIPE} if words is not None else POPEN))
+            if words is not None:
+                self.proc.stdin.write(words)
+                self.proc.stdin.close()
             self.info = {"project": project.name, "stage": stage, "module": module,
                          "since": datetime.now().astimezone().isoformat(timespec="seconds")}
             threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()

@@ -2318,6 +2318,7 @@ def main() -> int:
     ap.add_argument("--no-web", action="store_true", help="new: the agent sessions of this project do not search the web")
     ap.add_argument("--reply", help="the person's words: a change request, or the answers to the agent's questions; sim on a finished "
                                     "model: what the simulation showed and what to fix, in a correction round")
+    ap.add_argument("--reply-stdin", action="store_true", help="the words of --reply come on stdin (the viewer sends long words so)")
     ap.add_argument("--fix", help="cad: a JSON file of what to fix, {\"items\": [{\"caution\": \"K01\" | \"part\": name | \"check\": \"<list of cad_check.json>:<name>\", \"how\": \"...\"}]}")
     ap.add_argument("--proceed", action="store_true", help="accept what the stage made and go on")
     ap.add_argument("--submit", action="store_true", help="sim: submit the questionnaire as it stands (proposed answers, and what the person changed)")
@@ -2352,6 +2353,8 @@ def main() -> int:
     ap.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--json", action="store_true", help="the last line printed is a JSON result")
     a = ap.parse_args()
+    if a.reply_stdin:
+        a.reply = sys.stdin.buffer.read().decode("utf-8")
     if a.first == "new":
         a.project = Path(a.second)
         return new(a)
