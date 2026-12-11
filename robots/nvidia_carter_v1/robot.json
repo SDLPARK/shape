@@ -1,0 +1,42 @@
+{
+ "id": "nvidia_carter_v1",
+ "maker": "NVIDIA",
+ "model": "Carter (v1)",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": null,
+ "mass_kg": null,
+ "payload_kg": null,
+ "max_speed_mps": null,
+ "top": null,
+ "files": {
+  "urdf": null,
+  "meshes": null,
+  "cad": null,
+  "usd": "NVIDIA/Carter/carter_v1.usd"
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "specifications",
+   "url": "https://developer.nvidia.com/w/isaac/carterdocs/",
+   "fields": [
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://developer.nvidia.com/w/isaac/carterdocs/",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": null
+}

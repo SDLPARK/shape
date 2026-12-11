@@ -1,0 +1,256 @@
+{
+ "id": "robotiq_hand_e",
+ "maker": "Robotiq",
+ "model": "Hand-E",
+ "tool": {
+  "name": "Robotiq Hand-E",
+  "type": "parallel",
+  "urdf": "grippers/robotiq_description/urdf/robotiq_hand_e_gripper.urdf.xacro",
+  "xacro_args": null,
+  "root": null,
+  "mount": {
+   "xyz": [
+    0.0,
+    0.0,
+    0.011
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "basis": "the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); the coupling is not drawn here"
+  },
+  "meshes": "grippers/robotiq_description/meshes/collision/hand_e",
+  "cad": null,
+  "usd": "Robotiq/Hand-E/Robotiq_Hand_E_edit.usd",
+  "opening_mm": [
+   0,
+   50
+  ],
+  "stroke_mm": 50,
+  "mass_kg": 1.07,
+  "grip_force_n": 185,
+  "payload_kg": 7,
+  "flange": "Coupling GRP-CPL-062 for ISO 9409-1-50-4-M6 (couplings for ISO 9409-1-31.5-4-M5 and ISO 9409-1-40-4-M6 also offered)",
+  "grip_force_range_n": [
+   20,
+   185
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 67,
+    "across": 42,
+    "below_grasp": 1,
+    "above_grasp": 45
+   },
+   "body": {
+    "along": 78,
+    "along_per_opening": 0.0,
+    "across": 78,
+    "above_grasp": 157
+   },
+   "pads": {
+    "above_grasp": 21,
+    "across": 19
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 50.0 to -0.0 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (146.00 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (hande_left_finger; hande_right_finger): pad distance + 67 mm along the closing direction by 42 mm across, from 1 mm below the grasp line to 45 mm above it, where the rest of the gripper begins. Linkage and body above them: 78 mm + 0 x pad distance along the closing direction (77 mm at 25 mm, 77 mm at 50 mm; the measured widths lie on or under this line) by 78 mm across, up to 157 mm above the grasp line (the arm's flange 157.0 mm, the top of the meshes 152.1 mm). pads are the flat inner faces of the two finger tips on the visual meshes (395 mm2 on the smaller side) with the gripper closed: from the finger tip 21 mm up the fingers and 19 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "Robotiq Hand-E",
+  "mount": {
+   "child": "hand_e_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.011
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "hande_left_finger_joint",
+    "type": "prismatic",
+    "parent": "hand_e_base_link",
+    "child": "hande_left_finger",
+    "xyz": [
+     -0.025,
+     0.0,
+     0.099
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.025,
+    "velocity": 0.075,
+    "effort": 180.0
+   },
+   {
+    "name": "hande_right_finger_joint",
+    "type": "prismatic",
+    "parent": "hand_e_base_link",
+    "child": "hande_right_finger",
+    "xyz": [
+     0.025,
+     0.0,
+     0.099
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.025,
+    "velocity": 0.075,
+    "effort": 180.0,
+    "mimic": {
+     "joint": "hande_left_finger_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "tcp_link_joint",
+    "type": "fixed",
+    "parent": "hand_e_base_link",
+    "child": "tcp_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.1325
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5707963267948966
+    ]
+   }
+  ],
+  "meshes": {
+   "hand_e_base_link": {
+    "file": "grippers/robotiq_description/meshes/collision/hand_e/hand-e.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "hande_left_finger": {
+    "file": "grippers/robotiq_description/meshes/collision/hand_e/left_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "hande_right_finger": {
+    "file": "grippers/robotiq_description/meshes/collision/hand_e/right_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "hande_left_finger_joint",
+  "open": 0.0,
+  "closed": 0.025,
+  "tcp": {
+   "parent": "hand_e_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.146
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.570796327
+   ]
+  },
+  "opening_mm": {
+   "at_open": 50.0,
+   "at_closed": 0.0
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/robotiq/robotiq-ros",
+   "commit": "d30ee02fe9dca8dae2698f0b6ca84f9cb271d714",
+   "path": "grippers/robotiq_description/urdf, grippers/robotiq_description/meshes/visual/hand_e, grippers/robotiq_description/meshes/collision/hand_e, grippers/robotiq_description/package.xml",
+   "license": "BSD-3-Clause",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://robotiq.com/hubfs/support-files/Hand-E_Manual_Generic_PDF_20240402.pdf",
+   "fields": [
+    "tool.flange",
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm",
+    "tool.payload_kg"
+   ],
+   "version": "Stroke 50 mm (Table 5-1); Weight (with coupling) 1070 g; Grip force 20 N - 185 N; Nominal payload 7 kg; Coupling for ISO 9409-1-50-4-M6"
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots_manipulator.html",
+   "path": "Robotiq/Hand-E/Robotiq_Hand_E_edit.usd"
+  }
+ ],
+ "note": "Survey (2026-12-11): Two prismatic fingers with mimic. Payload is the manual's nominal payload (no separate friction-grip figure). Models cover the 50 mm stroke version only (a 100 mm version is also sold). Another NVIDIA variant: Robotiq_Hand_E_base.usd; Robotiq's own USD: grippers/Robotiq_Hand_E/Robotiq_Hand_E.usda.",
+ "notes": "Read from robotiq_hand_e.urdf, expanded by robots/add_robot.py tool from grippers/robotiq_description/urdf/robotiq_hand_e_gripper.urdf.xacro: the gripper is the tree under hand_e_base_link. Mount: the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); the coupling is not drawn here. Drive hande_left_finger_joint, open at 0 and closed at 0.025 (its two limits), where the pad faces are 50 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. tool.urdf and tool.meshes are relative to robots/_tools/robotiq_hand_e, like the mesh files under kinematics. Survey (2026-12-11): Two prismatic fingers with mimic. Payload is the manual's nominal payload (no separate friction-grip figure). Models cover the 50 mm stroke version only (a 100 mm version is also sold). Another NVIDIA variant: Robotiq_Hand_E_base.usd; Robotiq's own USD: grippers/Robotiq_Hand_E/Robotiq_Hand_E.usda."
+}

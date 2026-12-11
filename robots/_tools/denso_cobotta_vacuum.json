@@ -1,0 +1,133 @@
+{
+ "id": "denso_cobotta_vacuum",
+ "maker": "DENSO",
+ "model": "COBOTTA electric vacuum generator (suction)",
+ "tool": {
+  "name": "DENSO COBOTTA electric vacuum generator (suction)",
+  "type": "vacuum",
+  "urdf": "denso_cobotta_descriptions/cobotta_description/cobotta.urdf.xacro",
+  "xacro_args": "gripper_type:=vacuum",
+  "root": "vacuum_base",
+  "flange_link": "J6",
+  "meshes": "denso_cobotta_descriptions/cobotta_description",
+  "cad": null,
+  "usd": null,
+  "opening_mm": null,
+  "stroke_mm": null,
+  "mass_kg": null,
+  "grip_force_n": null,
+  "payload_kg": null,
+  "flange": null,
+  "room_mm": null
+ },
+ "kinematics": {
+  "name": "DENSO COBOTTA electric vacuum generator (suction)",
+  "mount": {
+   "child": "vacuum_base",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0875
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "joint_pad",
+    "type": "fixed",
+    "parent": "vacuum_base",
+    "child": "pad",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "vacuum_base": {
+    "file": "denso_cobotta_descriptions/cobotta_description/vacuum.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.0875
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "pad": {
+    "file": "denso_cobotta_descriptions/cobotta_description/pad.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "tcp": {
+   "parent": "vacuum_base",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0193
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "suction": {
+   "parent": "vacuum_base",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0193
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/DENSORobot/denso_cobotta_ros",
+   "commit": "f48927218ec76e8300cbdd21cfa81aeb8238fa14",
+   "path": "denso_cobotta_descriptions",
+   "license": "GPL-2.0",
+   "publisher": "maker"
+  }
+ ],
+ "note": "Survey (2026-12-11): Vacuum: fixed joints only, placeholder masses. ROS1 only.",
+ "notes": "Read from denso_cobotta_vacuum.urdf, expanded by robots/add_robot.py tool from denso_cobotta_descriptions/cobotta_description/cobotta.urdf.xacro with gripper_type:=vacuum: the gripper is the tree under vacuum_base. Mount: the joint joint_vacuum_base by which the maker's description puts the gripper on J6. A vacuum gripper has no drive: drive, open, closed and opening_mm are left out and room_mm (the room the fingers take) is null; the TCP and kinematics.suction lie on the face of the cup, the farthest point of the gripper along its axis. tool.urdf and tool.meshes are relative to robots/_tools/denso_cobotta_vacuum, like the mesh files under kinematics. Survey (2026-12-11): Vacuum: fixed joints only, placeholder masses. ROS1 only."
+}

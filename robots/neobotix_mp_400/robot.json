@@ -1,0 +1,384 @@
+{
+ "id": "neobotix_mp_400",
+ "maker": "Neobotix",
+ "model": "MP-400",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  590,
+  559,
+  411
+ ],
+ "mass_kg": 70,
+ "payload_kg": 100,
+ "max_speed_mps": 1.5,
+ "top": "Top plate at 381 mm and two mounting profiles at 411 mm (profile centre distance 280 mm; top plate and profiles 509 mm wide); payload rated on top plate (100 kg, high-payload version 150 kg).",
+ "files": {
+  "urdf": "urdf/robot_model/mp_400.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": "scanner_type:=sick_s300 (or sick_microscan3); use_imu, use_d435, use_uss, use_gz (default false)",
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/neobotix/neo_mp_400-2",
+   "commit": "7e53a0f69458aa94bdc167ac39c372497c9db9bc",
+   "path": null,
+   "license": "BSD (package.xml; no LICENSE file)"
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/en/products/mobile-robots/mobile-robot-mp-400/index.html",
+   "fields": [
+    "size_mm",
+    "payload_kg",
+    "max_speed_mps"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/media/images/downloads/Datenbl%C3%A4tter/Data-Sheet_MP-400.pdf",
+   "fields": [
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-docs.de/hardware/en/platforms/mp-400/mechanical.html",
+   "fields": [
+    "top",
+    "mass_kg",
+    "max_speed_mps"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://www.neobotix-robots.com/service/downloads",
+   "fields": [
+    "CAD"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://www.neobotix-robots.com/media/images/downloads/CAD_Dateien/MP-400_V1-2_2020-10-23.zip",
+   "login": false
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/neobotix/neo_mp_400-2",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_footprint",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "caster_wheel_front_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "caster_wheel_front_left_link",
+    "xyz": [
+     0.165,
+     0.155,
+     0.036
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.57
+    ]
+   },
+   {
+    "name": "caster_wheel_back_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "caster_wheel_back_left_link",
+    "xyz": [
+     -0.22,
+     0.155,
+     0.036
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.57
+    ]
+   },
+   {
+    "name": "caster_wheel_front_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "caster_wheel_front_right_link",
+    "xyz": [
+     0.165,
+     -0.155,
+     0.036
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.57
+    ]
+   },
+   {
+    "name": "caster_wheel_back_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "caster_wheel_back_right_link",
+    "xyz": [
+     -0.22,
+     -0.155,
+     0.036
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.57
+    ]
+   },
+   {
+    "name": "fixed_wheel_right_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fixed_wheel_right_link",
+    "xyz": [
+     0.0,
+     -0.2645,
+     0.074
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.57
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "fixed_wheel_left_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fixed_wheel_left_link",
+    "xyz": [
+     -0.0,
+     0.2645,
+     0.074
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.57
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "lidar_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "lidar_1_link",
+    "xyz": [
+     0.23,
+     0.0,
+     0.11
+    ],
+    "rpy": [
+     0.0,
+     3.14,
+     3.14
+    ]
+   }
+  ],
+  "meshes": {
+   "base_footprint": {
+    "file": "urdf/robot_model/meshes/MP-400-BODY.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.570796
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_wheel_front_left_link": {
+    "file": "urdf/robot_model/meshes/MP-400-CASTER-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_wheel_back_left_link": {
+    "file": "urdf/robot_model/meshes/MP-400-CASTER-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_wheel_front_right_link": {
+    "file": "urdf/robot_model/meshes/MP-400-CASTER-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_wheel_back_right_link": {
+    "file": "urdf/robot_model/meshes/MP-400-CASTER-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "fixed_wheel_right_link": {
+    "file": "urdf/robot_model/meshes/MP-400-FIXED-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "fixed_wheel_left_link": {
+    "file": "urdf/robot_model/meshes/MP-400-FIXED-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "lidar_1_link": {
+    "file": "urdf/robot_model/meshes/SICK-S300.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.11
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/neobotix_mp_400.urdf by robots/add_robot.py."
+ }
+}

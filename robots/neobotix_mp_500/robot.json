@@ -1,0 +1,280 @@
+{
+ "id": "neobotix_mp_500",
+ "maker": "Neobotix",
+ "model": "MP-500",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  814,
+  592,
+  361
+ ],
+ "mass_kg": 70,
+ "payload_kg": 80,
+ "max_speed_mps": 1.5,
+ "top": "Top plate 551 mm wide (from 183 mm to 493 mm off the reference ends per docs table); payload 80 kg 'on cargo space'.",
+ "files": {
+  "urdf": "urdf/robot_model/mp_500.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": "scanner_type:=sick_s300 (or sick_microscan3); use_imu, use_uss, use_gz (default false)",
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/neobotix/neo_mp_500-2",
+   "commit": "c9712c30da58effb500ea012f5f89da580bf53a1",
+   "path": null,
+   "license": "BSD (package.xml; no LICENSE file)"
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/en/products/mobile-robots/mobile-robot-mp-500/index.html",
+   "fields": [
+    "size_mm",
+    "payload_kg",
+    "max_speed_mps"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/media/images/downloads/Datenbl%C3%A4tter/Data-Sheet_MP-500.pdf",
+   "fields": [
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-docs.de/hardware/en/platforms/mp-500/mechanical.html",
+   "fields": [
+    "top",
+    "mass_kg"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://www.neobotix-robots.com/service/downloads",
+   "fields": [
+    "CAD"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://www.neobotix-robots.com/media/images/downloads/CAD_Dateien/MP-500_V2-4-1_2020-10-23.zip",
+   "login": false
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/neobotix/neo_mp_500-2",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_footprint",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "caster_wheel_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "caster_wheel_link",
+    "xyz": [
+     -0.43,
+     0.0,
+     0.176
+    ],
+    "rpy": [
+     -1.570796,
+     0.0,
+     1.570796
+    ]
+   },
+   {
+    "name": "wheel_right_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "wheel_right_link",
+    "xyz": [
+     0.0,
+     -0.2535,
+     0.13
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.570796
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_left_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "wheel_left_link",
+    "xyz": [
+     0.0,
+     0.2535,
+     0.13
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.570796
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "lidar_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "lidar_1_link",
+    "xyz": [
+     0.244,
+     0.0,
+     0.141
+    ],
+    "rpy": [
+     3.14,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "base_footprint": {
+    "file": "urdf/robot_model/meshes/MP-500-BODY.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.570796
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_wheel_link": {
+    "file": "urdf/robot_model/meshes/MP-500-CASTER-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_right_link": {
+    "file": "urdf/robot_model/meshes/MP-500-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_left_link": {
+    "file": "urdf/robot_model/meshes/MP-500-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "lidar_1_link": {
+    "file": "urdf/robot_model/meshes/SICK-S300.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.11
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/neobotix_mp_500.urdf by robots/add_robot.py."
+ }
+}

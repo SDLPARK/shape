@@ -1,0 +1,633 @@
+{
+ "id": "schunk_egu_50",
+ "maker": "SCHUNK",
+ "model": "EGU 50",
+ "tool": {
+  "name": "SCHUNK EGU 50",
+  "type": "parallel",
+  "urdf": "egu_description/urdf/egu_50.urdf.xacro",
+  "xacro_args": null,
+  "root": null,
+  "meshes": "egu_description/meshes",
+  "cad": null,
+  "usd": "Schunk/egu_50/schunk_egu_50.usd",
+  "opening_mm": [
+   0,
+   102
+  ],
+  "stroke_mm": 102,
+  "mass_kg": 1.49,
+  "grip_force_n": 600,
+  "payload_kg": null,
+  "flange": null,
+  "grip_force_range_n": [
+   150,
+   600
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 71,
+    "across": 38,
+    "below_grasp": 1,
+    "above_grasp": 79
+   },
+   "body": {
+    "along": 147,
+    "along_per_opening": 0.26,
+    "across": 75,
+    "above_grasp": 165
+   },
+   "pads": {
+    "above_grasp": 15,
+    "across": 13
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 102.2 to 0.2 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (163.00 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (egu_50_finger_down + egu_50_base_link_left + egu_50_screw_3 + egu_50_screw_4 + egu_50_symbol_2_right + egu_50_translational_left; egu_50_finger_up + egu_50_base_link_right + egu_50_screw_1 + egu_50_screw_2 + egu_50_symbol_2_left + egu_50_translational_right): pad distance + 71 mm along the closing direction by 38 mm across, from 1 mm below the grasp line to 79 mm above it, where the rest of the gripper begins. Linkage and body above them: 147 mm + 0.26 x pad distance along the closing direction (142 mm at 51 mm, 173 mm at 102 mm; the measured widths lie on or under this line) by 75 mm across, up to 165 mm above the grasp line (the arm's flange 163.0 mm, the top of the meshes 164.0 mm). pads are the flat inner faces of the two finger tips on the visual meshes (195 mm2 on the smaller side) with the gripper closed: from the finger tip 15 mm up the fingers and 13 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "SCHUNK EGU 50",
+  "mount": {
+   "child": "egu_50_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "egu_50_fixed_joint_symbol_1_left",
+    "type": "fixed",
+    "parent": "egu_50_base_link",
+    "child": "egu_50_symbol_1_left",
+    "xyz": [
+     0.0,
+     0.0353,
+     0.0701
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "egu_50_fixed_joint_symbol_1_right",
+    "type": "fixed",
+    "parent": "egu_50_base_link",
+    "child": "egu_50_symbo_1_right",
+    "xyz": [
+     0.0,
+     -0.0353,
+     0.0701
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "egu_50_prismatic_1",
+    "type": "prismatic",
+    "parent": "egu_50_base_link",
+    "child": "egu_50_translational_left",
+    "xyz": [
+     -0.01258,
+     0.01265,
+     0.083
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.012,
+    "upper": 0.039,
+    "velocity": 0.11,
+    "effort": 300.0
+   },
+   {
+    "name": "egu_50_prismatic_2",
+    "type": "prismatic",
+    "parent": "egu_50_base_link",
+    "child": "egu_50_translational_right",
+    "xyz": [
+     0.01258,
+     -0.01265,
+     0.083
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.039,
+    "upper": 0.012,
+    "velocity": 0.11,
+    "effort": 300.0,
+    "mimic": {
+     "joint": "egu_50_prismatic_1",
+     "multiplier": -1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "fixed_joint_gripper_base_link_left",
+    "type": "fixed",
+    "parent": "egu_50_translational_left",
+    "child": "egu_50_base_link_left",
+    "xyz": [
+     -0.018,
+     0.0,
+     0.01
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fixed_joint_gripper_base_link_right",
+    "type": "fixed",
+    "parent": "egu_50_translational_right",
+    "child": "egu_50_base_link_right",
+    "xyz": [
+     0.018,
+     0.0,
+     0.01
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fixed_joint_egu_50_screw_3",
+    "type": "fixed",
+    "parent": "egu_50_base_link_left",
+    "child": "egu_50_screw_3",
+    "xyz": [
+     -0.025,
+     -0.01258,
+     0.00800000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fixed_joint_egu_50_screw_4",
+    "type": "fixed",
+    "parent": "egu_50_base_link_left",
+    "child": "egu_50_screw_4",
+    "xyz": [
+     -0.038,
+     -0.01258,
+     0.00800000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fixed_joint_egu_50_screw_2",
+    "type": "fixed",
+    "parent": "egu_50_base_link_right",
+    "child": "egu_50_screw_2",
+    "xyz": [
+     0.025,
+     0.01258,
+     0.00800000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fixed_joint_egu_50_screw_1",
+    "type": "fixed",
+    "parent": "egu_50_base_link_right",
+    "child": "egu_50_screw_1",
+    "xyz": [
+     0.038,
+     0.01258,
+     0.00800000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fixed_joint_gripper_finger_down",
+    "type": "fixed",
+    "parent": "egu_50_screw_4",
+    "child": "egu_50_finger_down",
+    "xyz": [
+     0.013,
+     0.0,
+     -0.00800000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fixed_joint_finger_up",
+    "type": "fixed",
+    "parent": "egu_50_screw_2",
+    "child": "egu_50_finger_up",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.00800000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fixed_joint_symbol_2_right",
+    "type": "fixed",
+    "parent": "egu_50_finger_down",
+    "child": "egu_50_symbol_2_right",
+    "xyz": [
+     -0.0065,
+     -0.00575,
+     0.005
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fixed_joint_symbol_2_left",
+    "type": "fixed",
+    "parent": "egu_50_finger_up",
+    "child": "egu_50_symbol_2_left",
+    "xyz": [
+     0.0065,
+     0.00575,
+     0.005
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "egu_50_base_link": {
+    "file": "egu_description/meshes/base_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_symbol_1_left": {
+    "file": "egu_description/meshes/symbol_1_left.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_symbo_1_right": {
+    "file": "egu_description/meshes/symbol_1_right.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_translational_left": {
+    "file": "egu_description/meshes/translational_left.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_translational_right": {
+    "file": "egu_description/meshes/translational_right.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_base_link_left": {
+    "file": "egu_description/meshes/gripper_base_link_left.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_base_link_right": {
+    "file": "egu_description/meshes/gripper_base_link_right.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_screw_3": {
+    "file": "egu_description/meshes/screw_3.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_screw_4": {
+    "file": "egu_description/meshes/screw_4.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_screw_2": {
+    "file": "egu_description/meshes/screw_2.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_screw_1": {
+    "file": "egu_description/meshes/screw_1.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_finger_down": {
+    "file": "egu_description/meshes/gripper_finger_down.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_finger_up": {
+    "file": "egu_description/meshes/gripper_finger_up.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_symbol_2_right": {
+    "file": "egu_description/meshes/symbol_2_right.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "egu_50_symbol_2_left": {
+    "file": "egu_description/meshes/symbol_2_left.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "egu_50_prismatic_1",
+  "open": -0.012,
+  "closed": 0.039,
+  "tcp": {
+   "parent": "egu_50_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.163
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.570796327
+   ]
+  },
+  "opening_mm": {
+   "at_open": 102.16,
+   "at_closed": 0.16
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/SCHUNK-SE-Co-KG/schunk_description",
+   "commit": "f88f51309a1d3879a90fe2623bc153c0af835675",
+   "path": "egu_description",
+   "license": "GPL-3.0",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://schunk.com/no/en/gripping-systems/parallel-gripper/egu/egu-50-mb-m-b/p/000000000001491535",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm"
+   ],
+   "version": "Stroke per jaw [mm] 51.0 (x2); Weight [kg] 1.49; Min. gripping force [N] 150.0 / Max. gripping force [N] 600.0"
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots_manipulator.html",
+   "path": "Schunk/egu_50/schunk_egu_50.usd"
+  }
+ ],
+ "note": "Survey (2026-12-11): ROS1 xacro with 2 prismatic joints (mimic). stroke_mm = 2 x 51 mm per jaw. Specs for EGU 50-MB-M-B (the dustproof SD version differs). The maker GitHub also has a GPL-3.0 USD (schunk_mechatronic_gripper_assets, EGU/EGU 50).",
+ "notes": "Read from schunk_egu_50.urdf, expanded by robots/add_robot.py tool from egu_description/urdf/egu_50.urdf.xacro: the gripper is the tree under egu_50_base_link. Mount: the origin of the gripper's root link egu_50_base_link on the flange. Drive egu_50_prismatic_1, open at -0.012 and closed at 0.039 (its two limits), where the pad faces are 102.16 and 0.16 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. tool.urdf and tool.meshes are relative to robots/_tools/schunk_egu_50, like the mesh files under kinematics. Survey (2026-12-11): ROS1 xacro with 2 prismatic joints (mimic). stroke_mm = 2 x 51 mm per jaw. Specs for EGU 50-MB-M-B (the dustproof SD version differs). The maker GitHub also has a GPL-3.0 USD (schunk_mechatronic_gripper_assets, EGU/EGU 50)."
+}

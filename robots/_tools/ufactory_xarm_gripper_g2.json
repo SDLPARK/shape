@@ -1,0 +1,440 @@
+{
+ "id": "ufactory_xarm_gripper_g2",
+ "maker": "UFACTORY",
+ "model": "Gripper G2 (xArm Gripper G2, AG1200)",
+ "tool": {
+  "name": "UFACTORY Gripper G2 (xArm Gripper G2, AG1200)",
+  "type": "parallel",
+  "urdf": "xarm_description/urdf/xarm_device.urdf.xacro",
+  "xacro_args": "add_gripper:=true gripper_version:=G2",
+  "root": "xarm_gripper_base_link",
+  "meshes": "xarm_description/meshes/gripper/xarm",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   84
+  ],
+  "stroke_mm": 84,
+  "mass_kg": 0.82,
+  "grip_force_n": 50,
+  "payload_kg": 5,
+  "flange": null,
+  "grip_force_range_n": [
+   10,
+   50
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 33,
+    "across": 34,
+    "below_grasp": 2,
+    "above_grasp": 35
+   },
+   "body": {
+    "along": 123,
+    "along_per_opening": 0.65,
+    "across": 77,
+    "above_grasp": 181
+   },
+   "pads": {
+    "above_grasp": 39,
+    "across": 30
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 88.9 to 1.6 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (174.49 mm out along the axis from the root link's origin); the finger tips rise up to 12.4 mm above it over the stroke. Fingers (left_finger; right_finger): pad distance + 33 mm along the closing direction by 34 mm across, from 2 mm below the grasp line to 35 mm above it, where the rest of the gripper begins. Linkage and body above them: 123 mm + 0.65 x pad distance along the closing direction (154 mm at 48 mm, 175 mm at 89 mm; the measured widths lie on or under this line) by 77 mm across, up to 181 mm above the grasp line (the arm's flange 174.5 mm, the top of the meshes 180.5 mm). pads are the flat inner faces of the two finger tips on the visual meshes (1098 mm2 on the smaller side) with the gripper closed: from the finger tip 39 mm up the fingers and 30 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "UFACTORY Gripper G2 (xArm Gripper G2, AG1200)",
+  "mount": {
+   "child": "xarm_gripper_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "drive_joint",
+    "type": "revolute",
+    "parent": "xarm_gripper_base_link",
+    "child": "left_outer_knuckle",
+    "xyz": [
+     0.0,
+     0.035,
+     0.059098
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.85,
+    "velocity": 2.0,
+    "effort": 50.0
+   },
+   {
+    "name": "left_inner_knuckle_joint",
+    "type": "revolute",
+    "parent": "xarm_gripper_base_link",
+    "child": "left_inner_knuckle",
+    "xyz": [
+     0.0,
+     0.02,
+     0.074098
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.85,
+    "velocity": 2.0,
+    "effort": 50.0,
+    "mimic": {
+     "joint": "drive_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_outer_knuckle_joint",
+    "type": "revolute",
+    "parent": "xarm_gripper_base_link",
+    "child": "right_outer_knuckle",
+    "xyz": [
+     0.0,
+     -0.035,
+     0.059098
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.85,
+    "velocity": 2.0,
+    "effort": 50.0,
+    "mimic": {
+     "joint": "drive_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_inner_knuckle_joint",
+    "type": "revolute",
+    "parent": "xarm_gripper_base_link",
+    "child": "right_inner_knuckle",
+    "xyz": [
+     0.0,
+     -0.02,
+     0.074098
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.85,
+    "velocity": 2.0,
+    "effort": 50.0,
+    "mimic": {
+     "joint": "drive_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "joint_tcp",
+    "type": "fixed",
+    "parent": "xarm_gripper_base_link",
+    "child": "link_tcp",
+    "xyz": [
+     0.0,
+     0.0,
+     0.172
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_finger_joint",
+    "type": "revolute",
+    "parent": "left_outer_knuckle",
+    "child": "left_finger",
+    "xyz": [
+     0.0,
+     0.035465,
+     0.042039
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.85,
+    "velocity": 2.0,
+    "effort": 50.0,
+    "mimic": {
+     "joint": "drive_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_finger_joint",
+    "type": "revolute",
+    "parent": "right_outer_knuckle",
+    "child": "right_finger",
+    "xyz": [
+     0.0,
+     -0.035465,
+     0.042039
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.85,
+    "velocity": 2.0,
+    "effort": 50.0,
+    "mimic": {
+     "joint": "drive_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   }
+  ],
+  "meshes": {
+   "xarm_gripper_base_link": {
+    "file": "xarm_description/meshes/gripper/xarm/base_link_g2.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_outer_knuckle": {
+    "file": "xarm_description/meshes/gripper/xarm/left_outer_knuckle_g2.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_inner_knuckle": {
+    "file": "xarm_description/meshes/gripper/xarm/left_inner_knuckle_g2.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_outer_knuckle": {
+    "file": "xarm_description/meshes/gripper/xarm/right_outer_knuckle_g2.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_inner_knuckle": {
+    "file": "xarm_description/meshes/gripper/xarm/right_inner_knuckle_g2.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_finger": {
+    "file": "xarm_description/meshes/gripper/xarm/left_finger_g2.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_finger": {
+    "file": "xarm_description/meshes/gripper/xarm/right_finger_g2.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "drive_joint",
+  "open": 0.0,
+  "closed": 0.85,
+  "tcp": {
+   "parent": "xarm_gripper_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.17449
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "opening_mm": {
+   "at_open": 88.92,
+   "at_closed": 1.64
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/xArm-Developer/xarm_ros2",
+   "commit": "34f6b7667a47d8b2b934411701e85e76b6dab239",
+   "path": "xarm_description/urdf, xarm_description/config, xarm_description/package.xml, xarm_description/meshes/gripper/xarm",
+   "license": "BSD-3-Clause",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://docs.accessories.ufactory.cc/xArm_Gripper_G2/6.Technical_Specifications.html",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm",
+    "tool.payload_kg"
+   ],
+   "version": "Stroke / range: 84 ± 1 mm; Weight: 820 g; Gripping force: 10 to 50 N; Payload: ≤ 5 kg"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://www.shop.ufactory.cc/products/gripper-g2",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm",
+    "tool.payload_kg"
+   ],
+   "version": "Stroke / range: 84 ± 1 mm; Weight: 820 g; Gripping force: 10 to 50 N; Payload: ≤ 5 kg"
+  }
+ ],
+ "note": "Survey (2026-12-11): Same joint tree as G1 with only the meshes swapped. The standalone gripper.urdf.xacro does not pass gripper_version, so G2 needs xarm_device.urdf.xacro. The two CAD zips are with fingers and without fingers; the PDF is user manual v2.7.1.",
+ "notes": "Read from ufactory_xarm_gripper_g2.urdf, expanded by robots/add_robot.py tool from xarm_description/urdf/xarm_device.urdf.xacro with add_gripper:=true gripper_version:=G2: the gripper is the tree under xarm_gripper_base_link. Mount: the joint gripper_fix by which the maker's description puts the gripper on link_eef. Drive drive_joint, open at 0 and closed at 0.85 (its two limits), where the pad faces are 88.92 and 1.64 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. tool.urdf and tool.meshes are relative to robots/_tools/ufactory_xarm_gripper_g2, like the mesh files under kinematics. Survey (2026-12-11): Same joint tree as G1 with only the meshes swapped. The standalone gripper.urdf.xacro does not pass gripper_version, so G2 needs xarm_device.urdf.xacro. The two CAD zips are with fingers and without fingers; the PDF is user manual v2.7.1."
+}

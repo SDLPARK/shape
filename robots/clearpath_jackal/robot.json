@@ -1,0 +1,373 @@
+{
+ "id": "clearpath_jackal",
+ "maker": "Clearpath Robotics",
+ "model": "Jackal (J100)",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  508,
+  430,
+  250
+ ],
+ "mass_kg": 17,
+ "payload_kg": 20,
+ "max_speed_mps": 2.0,
+ "top": "Lid with an '80 mm mounting pattern' (user manual); product page calls it a 'simple mounting platform'. No deck size or bolt list given.",
+ "files": {
+  "urdf": "urdf/clearpath_platform_description/urdf/j100/j100.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": "Clearpath/Jackal/jackal.usd"
+ },
+ "xacro_args": null,
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/clearpathrobotics/clearpath_common",
+   "commit": "3ef850050f5b55a4b6672e94fee2fa372be74405",
+   "path": null,
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "specifications",
+   "url": "https://clearpathrobotics.com/jackal-small-unmanned-ground-vehicle/",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "drive",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://docs.clearpathrobotics.com/docs_robots/outdoor_robots/jackal/user_manual_jackal",
+   "fields": [
+    "size_mm",
+    "payload_kg",
+    "max_speed_mps",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "other",
+   "url": "https://clearpathrobotics.com/jackal-3d-model/",
+   "login": false
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/clearpathrobotics/clearpath_common",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. Description: clearpath_platform_description/urdf/j100/j100.urdf.xacro only defines the platform macro j100; clearpath_generator_common (description/generator.py and platform.py at the pinned commit) writes the robot as that file included and the macro called once with the drivetrain values of a robot.yaml, after it the attachments, links, mounts, sensors and arms the robot.yaml lists. add_robot.py calls the macro once with its own defaults (control diff_4wd, front_wheels outdoor, rear_wheels outdoor: the macro's params in j100.urdf.xacro); attachments, sensors and mounts are left out.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "base_link_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "chassis_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_left_wheel_joint",
+    "type": "revolute",
+    "parent": "chassis_link",
+    "child": "front_left_wheel_link",
+    "xyz": [
+     0.131,
+     0.187795,
+     0.0345
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "front_right_wheel_joint",
+    "type": "revolute",
+    "parent": "chassis_link",
+    "child": "front_right_wheel_link",
+    "xyz": [
+     0.131,
+     -0.187795,
+     0.0345
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rear_left_wheel_joint",
+    "type": "revolute",
+    "parent": "chassis_link",
+    "child": "rear_left_wheel_link",
+    "xyz": [
+     -0.131,
+     0.187795,
+     0.0345
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rear_right_wheel_joint",
+    "type": "revolute",
+    "parent": "chassis_link",
+    "child": "rear_right_wheel_link",
+    "xyz": [
+     -0.131,
+     -0.187795,
+     0.0345
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "imu_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "imu_0_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "navsat_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "gps_0_link",
+    "xyz": [
+     -0.18,
+     0.126,
+     0.1815
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "default_mount_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "default_mount",
+    "xyz": [
+     0.0,
+     0.0,
+     0.184
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_0_mount_joint",
+    "type": "fixed",
+    "parent": "default_mount",
+    "child": "rear_0_mount",
+    "xyz": [
+     -0.12,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_0_mount_joint",
+    "type": "fixed",
+    "parent": "default_mount",
+    "child": "front_0_mount",
+    "xyz": [
+     0.12,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "chassis_link": {
+    "file": "urdf/clearpath_platform_description/meshes/j100/j100_base.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.0655
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_left_wheel_link": {
+    "file": "urdf/clearpath_platform_description/meshes/j100/wheels/outdoor.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_right_wheel_link": {
+    "file": "urdf/clearpath_platform_description/meshes/j100/wheels/outdoor.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_left_wheel_link": {
+    "file": "urdf/clearpath_platform_description/meshes/j100/wheels/outdoor.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_right_wheel_link": {
+    "file": "urdf/clearpath_platform_description/meshes/j100/wheels/outdoor.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/clearpath_jackal.urdf by robots/add_robot.py (xacro urdf/clearpath_platform_description/urdf/j100/j100.urdf.xacro, its macro j100 called once)."
+ },
+ "macro": {
+  "name": "j100",
+  "args": {}
+ }
+}

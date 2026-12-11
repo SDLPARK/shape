@@ -1,0 +1,316 @@
+{
+ "id": "robotis_turtlebot3_waffle_pi",
+ "maker": "ROBOTIS",
+ "model": "TurtleBot3 Waffle Pi",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  281,
+  306,
+  141
+ ],
+ "mass_kg": 1.8,
+ "payload_kg": 30,
+ "max_speed_mps": 0.26,
+ "top": "Modular 'Waffle Plate' decks (24 on Waffle Pi per the parts list); no hole pitch given in the page text.",
+ "files": {
+  "urdf": "urdf/turtlebot3_description/urdf/turtlebot3_waffle_pi.urdf",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/ROBOTIS-GIT/turtlebot3",
+   "commit": "36f6ac0bd7a80e6715e42130d971feaee40de8a8",
+   "path": "turtlebot3_description",
+   "license": "Apache-2.0"
+  },
+  {
+   "what": "specifications",
+   "url": "https://emanual.robotis.com/docs/en/platform/turtlebot3/features/",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "top"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "http://www.robotis.com/service/download.php?no=678",
+   "login": false
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/ROBOTIS-GIT/turtlebot3",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "${namespace}base_footprint",
+  "joints": [
+   {
+    "name": "${namespace}base_joint",
+    "type": "fixed",
+    "parent": "${namespace}base_footprint",
+    "child": "${namespace}base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.01
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "${namespace}wheel_left_joint",
+    "type": "revolute",
+    "parent": "${namespace}base_link",
+    "child": "${namespace}wheel_left_link",
+    "xyz": [
+     0.0,
+     0.144,
+     0.023
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "${namespace}wheel_right_joint",
+    "type": "revolute",
+    "parent": "${namespace}base_link",
+    "child": "${namespace}wheel_right_link",
+    "xyz": [
+     0.0,
+     -0.144,
+     0.023
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "${namespace}caster_back_right_joint",
+    "type": "fixed",
+    "parent": "${namespace}base_link",
+    "child": "${namespace}caster_back_right_link",
+    "xyz": [
+     -0.177,
+     -0.064,
+     -0.004
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "${namespace}caster_back_left_joint",
+    "type": "fixed",
+    "parent": "${namespace}base_link",
+    "child": "${namespace}caster_back_left_link",
+    "xyz": [
+     -0.177,
+     0.064,
+     -0.004
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "${namespace}imu_joint",
+    "type": "fixed",
+    "parent": "${namespace}base_link",
+    "child": "${namespace}imu_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.068
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "${namespace}scan_joint",
+    "type": "fixed",
+    "parent": "${namespace}base_link",
+    "child": "${namespace}base_scan",
+    "xyz": [
+     -0.064,
+     0.0,
+     0.122
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "${namespace}camera_joint",
+    "type": "fixed",
+    "parent": "${namespace}base_link",
+    "child": "${namespace}camera_link",
+    "xyz": [
+     0.073,
+     -0.011,
+     0.084
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "${namespace}camera_rgb_joint",
+    "type": "fixed",
+    "parent": "${namespace}camera_link",
+    "child": "${namespace}camera_rgb_frame",
+    "xyz": [
+     0.003,
+     0.011,
+     0.009
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "${namespace}camera_rgb_optical_joint",
+    "type": "fixed",
+    "parent": "${namespace}camera_rgb_frame",
+    "child": "${namespace}camera_rgb_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     -1.57
+    ]
+   }
+  ],
+  "meshes": {
+   "${namespace}base_link": {
+    "file": "urdf/turtlebot3_description/meshes/bases/waffle_pi_base.stl",
+    "xyz": [
+     -0.064,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "${namespace}wheel_left_link": {
+    "file": "urdf/turtlebot3_description/meshes/wheels/left_tire.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.57,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "${namespace}wheel_right_link": {
+    "file": "urdf/turtlebot3_description/meshes/wheels/right_tire.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.57,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "${namespace}base_scan": {
+    "file": "urdf/turtlebot3_description/meshes/sensors/lds.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/turtlebot3_description/urdf/turtlebot3_waffle_pi.urdf by robots/add_robot.py."
+ }
+}

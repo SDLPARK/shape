@@ -1,0 +1,798 @@
+{
+ "id": "pal_robotics_tiago_base",
+ "maker": "PAL Robotics",
+ "model": "TIAGo Base (PMB-2)",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  540,
+  540,
+  300
+ ],
+ "mass_kg": 47,
+ "payload_kg": 70,
+ "max_speed_mps": 1.0,
+ "top": "No top bolt pattern published. Maker top modules: TIAGo Base Shelf (adjustable shelf, optional 2x depth cameras), TIAGo Base Actuated Conveyor (regulable height), TIAGo Base Delivery (lockable case with password/NFC); accessories RGB-D camera add-on, dock station. 2015 PMB-2 page: 'can carry anything on top'.",
+ "files": {
+  "urdf": "urdf/pmb2_description/robots/pmb2.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": null,
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/pmb2_robot",
+   "commit": "e6584136f15356b8f4944c25d70fb8689e3355af",
+   "path": null,
+   "license": "Apache-2.0"
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/pal_urdf_utils",
+   "commit": "171a1fe521e42eaf2b6cff71d5339551feaa0191",
+   "path": null,
+   "license": "Apache-2.0",
+   "note": "pal_urdf_utils, a package the description includes; the head of its humble-devel branch on 2026-09-23, the date of the pal-robotics/pmb2_robot commit."
+  },
+  {
+   "what": "specifications",
+   "url": "https://pal-robotics.com/robot/tiago-base",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://docs.pal-robotics.com/edge/hardware/tiago/hardware-overview",
+   "fields": [
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://pal-robotics.com/ros-simulation-for-pmb-2-tiagos-mobile-base",
+   "fields": [
+    "top"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/pal-robotics/pmb2_robot",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. xacro_args: none, so every argument takes the default pmb2_description/robots/pmb2.urdf.xacro gives it at the pinned commit (laser_model:=sick-571, has_sonars:=true, add_on_module:=no-add-on, camera_model:=no-camera). The earlier text form of these values carried commas into the values (sick-571, and so on), which the xacro refused as unknown models. The packages it includes from other PAL and Intel RealSense repositories are fetched from the further description-files sources, each at the head of the branch of the same ROS distribution (humble-devel; realsense-ros ros2-master) on the date of the robot's own commit, as the description's package.xml names them without a version.",
+ "kinematics": {
+  "base": "base_footprint",
+  "joints": [
+   {
+    "name": "base_imu_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_imu_link",
+    "xyz": [
+     0.10171,
+     0.0,
+     0.11282
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "base_laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_laser_link",
+    "xyz": [
+     0.202,
+     0.0,
+     -0.004
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_sonar_03_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_sonar_03_link",
+    "xyz": [
+     -0.183,
+     0.183,
+     0.173
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     2.356194490192345
+    ]
+   },
+   {
+    "name": "base_sonar_02_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_sonar_02_link",
+    "xyz": [
+     -0.259,
+     0.0,
+     0.173
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "name": "base_sonar_01_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_sonar_01_link",
+    "xyz": [
+     -0.183,
+     -0.183,
+     0.173
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.9269908169872414
+    ]
+   },
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0985
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "cover_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "base_cover_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.13
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_dock",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_dock_link",
+    "xyz": [
+     0.2675,
+     0.0,
+     0.061
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_antenna_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_antenna_left_link",
+    "xyz": [
+     -0.201,
+     0.1062,
+     0.195
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_antenna_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_antenna_right_link",
+    "xyz": [
+     -0.201,
+     -0.1062,
+     0.195
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "suspension_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "suspension_right_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "wheel_right_joint",
+    "type": "revolute",
+    "parent": "suspension_right_link",
+    "child": "wheel_right_link",
+    "xyz": [
+     0.0,
+     -0.2022,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   },
+   {
+    "name": "suspension_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "suspension_left_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "wheel_left_joint",
+    "type": "revolute",
+    "parent": "suspension_left_link",
+    "child": "wheel_left_link",
+    "xyz": [
+     0.0,
+     0.2022,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   },
+   {
+    "name": "caster_front_right_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "caster_front_right_1_link",
+    "xyz": [
+     0.1695,
+     -0.102,
+     -0.0335
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "caster_front_right_2_joint",
+    "type": "fixed",
+    "parent": "caster_front_right_1_link",
+    "child": "caster_front_right_2_link",
+    "xyz": [
+     -0.016,
+     0.0,
+     -0.04
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "caster_front_left_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "caster_front_left_1_link",
+    "xyz": [
+     0.1695,
+     0.102,
+     -0.0335
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "caster_front_left_2_joint",
+    "type": "fixed",
+    "parent": "caster_front_left_1_link",
+    "child": "caster_front_left_2_link",
+    "xyz": [
+     -0.016,
+     0.0,
+     -0.04
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "caster_back_right_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "caster_back_right_1_link",
+    "xyz": [
+     -0.17350000000000002,
+     -0.102,
+     -0.0335
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "caster_back_right_2_joint",
+    "type": "fixed",
+    "parent": "caster_back_right_1_link",
+    "child": "caster_back_right_2_link",
+    "xyz": [
+     -0.016,
+     0.0,
+     -0.04
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "caster_back_left_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "caster_back_left_1_link",
+    "xyz": [
+     -0.17350000000000002,
+     0.102,
+     -0.0335
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "caster_back_left_2_joint",
+    "type": "fixed",
+    "parent": "caster_back_left_1_link",
+    "child": "caster_back_left_2_link",
+    "xyz": [
+     -0.016,
+     0.0,
+     -0.04
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "base_laser_link": {
+    "file": "urdf/_deps/pal_urdf_utils/meshes/laser/sick_tim551.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_sonar_03_link": {
+    "file": "urdf/_deps/pal_urdf_utils/meshes/laser/srf05.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_sonar_02_link": {
+    "file": "urdf/_deps/pal_urdf_utils/meshes/laser/srf05.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_sonar_01_link": {
+    "file": "urdf/_deps/pal_urdf_utils/meshes/laser/srf05.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_link": {
+    "file": "urdf/pmb2_description/meshes/base/base.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_cover_link": {
+    "file": "urdf/pmb2_description/meshes/base/base_ring.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_dock_link": {
+    "file": "urdf/pmb2_description/meshes/base/base_dock_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_antenna_left_link": {
+    "file": "urdf/pmb2_description/meshes/objects/antenna.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_antenna_right_link": {
+    "file": "urdf/pmb2_description/meshes/objects/antenna.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_right_link": {
+    "file": "urdf/pmb2_description/meshes/wheels/wheel.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_left_link": {
+    "file": "urdf/pmb2_description/meshes/wheels/wheel.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -3.141592653589793,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_front_right_1_link": {
+    "file": "urdf/pmb2_description/meshes/wheels/caster_1.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_front_right_2_link": {
+    "file": "urdf/pmb2_description/meshes/wheels/caster_2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_front_left_1_link": {
+    "file": "urdf/pmb2_description/meshes/wheels/caster_1.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_front_left_2_link": {
+    "file": "urdf/pmb2_description/meshes/wheels/caster_2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_back_right_1_link": {
+    "file": "urdf/pmb2_description/meshes/wheels/caster_1.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_back_right_2_link": {
+    "file": "urdf/pmb2_description/meshes/wheels/caster_2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_back_left_1_link": {
+    "file": "urdf/pmb2_description/meshes/wheels/caster_1.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_back_left_2_link": {
+    "file": "urdf/pmb2_description/meshes/wheels/caster_2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/pal_robotics_tiago_base.urdf by robots/add_robot.py (xacro urdf/pmb2_description/robots/pmb2.urdf.xacro)."
+ }
+}

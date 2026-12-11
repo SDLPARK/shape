@@ -1,0 +1,2418 @@
+{
+ "id": "pal_robotics_tiago_pro",
+ "maker": "PAL Robotics",
+ "model": "TIAGo Pro",
+ "kind": "mobile",
+ "drive": "mecanum",
+ "size_mm": [
+  720,
+  500,
+  1550
+ ],
+ "mass_kg": 80,
+ "payload_kg": 3,
+ "max_speed_mps": 1.0,
+ "top": "Arm mounting flange ISO 9409-1 (docs); quick tool changer; detachable laptop tray; expansion ports 2x USB 3, 1x HDMI, 2x Ethernet, 1x power 5 A 36 V, 1x power 8 A 12 V.",
+ "carries": "2x 7-DoF TIAGo Pro arms (torque sensing at each joint), 3 kg payload each excluding end-effector, 92 cm horizontal reach, 236 cm vertical reach; default 2x parallel grippers; single-arm and no-arm configurations available; lifting torso 35 cm",
+ "files": {
+  "urdf": "urdf/tiago_pro_description/robots/tiago_pro.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": null,
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/tiago_pro_robot",
+   "commit": "9a1fb8e48e7da22fe932c2dc1f8fc2528571c094",
+   "path": null,
+   "license": "Apache-2.0"
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/pal_urdf_utils",
+   "commit": "f5871001173e140b48d7a41debf04cc76babf1d2",
+   "path": null,
+   "license": "Apache-2.0",
+   "note": "pal_urdf_utils, a package the description includes; the head of its humble-devel branch on 2026-12-10, the date of the pal-robotics/tiago_pro_robot commit."
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/omni_base_robot",
+   "commit": "70fa272c16daf2147b5827948fb90bc6e30f9478",
+   "path": "omni_base_description",
+   "license": "Apache-2.0",
+   "note": "omni_base_description, a package the description includes; the head of its humble-devel branch on 2026-12-10, the date of the pal-robotics/tiago_pro_robot commit."
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/pal_sea_arm",
+   "commit": "c33e71aef29c8c7dcec036f531d23dff89b97c7a",
+   "path": "pal_sea_arm_description",
+   "license": "Apache-2.0",
+   "note": "pal_sea_arm_description, a package the description includes; the head of its humble-devel branch on 2026-12-10, the date of the pal-robotics/tiago_pro_robot commit."
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/tiago_pro_head_robot",
+   "commit": "fe6c976eb7a5ece1b449ca2afb268f9bfcb48e11",
+   "path": "tiago_pro_head_description",
+   "license": "Apache-2.0",
+   "note": "tiago_pro_head_description, a package the description includes; the head of its humble-devel branch on 2026-12-10, the date of the pal-robotics/tiago_pro_robot commit."
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/pal_pro_gripper",
+   "commit": "5c27e306a582090e45238fe22e7a479b0daade77",
+   "path": "pal_pro_gripper_description",
+   "license": "Apache-2.0",
+   "note": "pal_pro_gripper_description, a package the description includes; the head of its humble-devel branch on 2026-12-10, the date of the pal-robotics/tiago_pro_robot commit."
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/IntelRealSense/realsense-ros",
+   "commit": "960306819f45006ca3f903aa046bed32c509679a",
+   "path": "realsense2_description",
+   "license": "Apache-2.0",
+   "note": "realsense2_description, a package the description includes; the head of its ros2-master branch on 2026-12-10, the date of the pal-robotics/tiago_pro_robot commit."
+  },
+  {
+   "what": "specifications",
+   "url": "https://pal-robotics.com/datasheet/tiago-pro",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "drive",
+    "arm",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://docs.pal-robotics.com/edge/hardware/tiagopro/hardware-overview",
+   "fields": [
+    "max_speed_mps",
+    "top"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/pal-robotics/tiago_pro_robot",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. xacro_args: none, so every argument takes the default tiago_pro_description/robots/tiago_pro.urdf.xacro gives it at the pinned commit (arm_type_left:=tiago-pro, arm_type_right:=tiago-pro, wrist_model_left/right:=spherical-wrist, end_effector_left/right:=pal-pro-gripper, camera_model:=realsense-d435i, laser_model:=sick-571). The earlier text form of these values carried commas into the values (sick-571, and so on), which the xacro refused as unknown models. The packages it includes from other PAL and Intel RealSense repositories are fetched from the further description-files sources, each at the head of the branch of the same ROS distribution (humble-devel; realsense-ros ros2-master) on the date of the robot's own commit, as the description's package.xml names them without a version.",
+ "kinematics": {
+  "base": "base_footprint",
+  "joints": [
+   {
+    "name": "sellion_joint",
+    "type": "fixed",
+    "parent": "head_2_link",
+    "child": "sellion_link",
+    "xyz": [
+     0.04,
+     -0.09205,
+     0.0
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "eye_right_joint",
+    "type": "fixed",
+    "parent": "sellion_link",
+    "child": "eye_right_link",
+    "xyz": [
+     0.0,
+     -0.1,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "eye_left_joint",
+    "type": "fixed",
+    "parent": "sellion_link",
+    "child": "eye_left_link",
+    "xyz": [
+     0.0,
+     0.1,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "color_eye_joint",
+    "type": "fixed",
+    "parent": "head_front_camera_link",
+    "child": "head_front_camera_color_eye_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.571,
+     0.0,
+     -1.571
+    ]
+   },
+   {
+    "name": "base_rear_laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_rear_laser_link",
+    "xyz": [
+     -0.27512,
+     0.18297,
+     0.13244
+    ],
+    "rpy": [
+     -3.141592653589793,
+     0.0,
+     2.356194490192345
+    ]
+   },
+   {
+    "name": "base_front_laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_front_laser_link",
+    "xyz": [
+     0.27512,
+     -0.18297,
+     0.13244
+    ],
+    "rpy": [
+     -3.141592653589793,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "name": "virtual_base_laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "virtual_base_laser_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.13244
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_imu_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_imu_link",
+    "xyz": [
+     -0.287,
+     0.0,
+     0.092163
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0762
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_dock",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_dock_link",
+    "xyz": [
+     0.3535,
+     0.0,
+     0.0596
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_antenna_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_antenna_right_link",
+    "xyz": [
+     -0.2015,
+     -0.13,
+     0.2165
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_antenna_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_antenna_left_link",
+    "xyz": [
+     -0.2015,
+     0.13,
+     0.2165
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "suspension_front_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "suspension_front_right_link",
+    "xyz": [
+     0.244,
+     -0.1725,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "wheel_front_right_joint",
+    "type": "revolute",
+    "parent": "suspension_front_right_link",
+    "child": "wheel_front_right_link",
+    "xyz": [
+     0.050675,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   },
+   {
+    "name": "suspension_front_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "suspension_front_left_link",
+    "xyz": [
+     0.244,
+     0.1725,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "wheel_front_left_joint",
+    "type": "revolute",
+    "parent": "suspension_front_left_link",
+    "child": "wheel_front_left_link",
+    "xyz": [
+     0.050675,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   },
+   {
+    "name": "suspension_rear_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "suspension_rear_right_link",
+    "xyz": [
+     -0.244,
+     -0.1725,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "wheel_rear_right_joint",
+    "type": "revolute",
+    "parent": "suspension_rear_right_link",
+    "child": "wheel_rear_right_link",
+    "xyz": [
+     0.050675,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   },
+   {
+    "name": "suspension_rear_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "suspension_rear_left_link",
+    "xyz": [
+     -0.244,
+     0.1725,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "wheel_rear_left_joint",
+    "type": "revolute",
+    "parent": "suspension_rear_left_link",
+    "child": "wheel_rear_left_link",
+    "xyz": [
+     0.050675,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   },
+   {
+    "name": "torso_fixed_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "torso_base_link",
+    "xyz": [
+     -0.0245,
+     0.0,
+     0.215
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "torso_fixed_column_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "torso_fixed_column_link",
+    "xyz": [
+     -0.028,
+     0.0,
+     0.205
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "torso_lift_joint",
+    "type": "prismatic",
+    "parent": "torso_base_link",
+    "child": "torso_lift_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.5545
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 0.35,
+    "velocity": 0.035,
+    "effort": 2000.0
+   },
+   {
+    "name": "torso_head_joint",
+    "type": "fixed",
+    "parent": "torso_lift_link",
+    "child": "torso_head_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0399999999999999
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "torso_arm_left_joint",
+    "type": "fixed",
+    "parent": "torso_lift_link",
+    "child": "torso_arm_left_link",
+    "xyz": [
+     0.0898413194899453,
+     0.159181203216899,
+     -0.0920547375491735
+    ],
+    "rpy": [
+     -2.06788770984932,
+     0.0,
+     -1.22173047639603
+    ]
+   },
+   {
+    "name": "torso_arm_right_joint",
+    "type": "fixed",
+    "parent": "torso_lift_link",
+    "child": "torso_arm_right_link",
+    "xyz": [
+     0.0898413194899453,
+     -0.1591812032169,
+     -0.0920547375491731
+    ],
+    "rpy": [
+     -2.06788770984932,
+     0.0,
+     -1.91986217719377
+    ]
+   },
+   {
+    "name": "head_1_joint",
+    "type": "revolute",
+    "parent": "torso_head_link",
+    "child": "head_1_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1.309,
+    "upper": 1.309,
+    "velocity": 3.0,
+    "effort": 5.197
+   },
+   {
+    "name": "head_2_joint",
+    "type": "revolute",
+    "parent": "head_1_link",
+    "child": "head_2_link",
+    "xyz": [
+     0.0425,
+     0.0,
+     0.10585
+    ],
+    "rpy": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": -1.0472,
+    "upper": 0.34907,
+    "velocity": 3.0,
+    "effort": 2.77
+   },
+   {
+    "name": "head_screen_joint",
+    "type": "fixed",
+    "parent": "head_2_link",
+    "child": "head_screen_link",
+    "xyz": [
+     0.05584,
+     -0.083935,
+     0.0
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "head_front_camera_joint",
+    "type": "fixed",
+    "parent": "head_2_link",
+    "child": "head_front_camera_bottom_screw_frame",
+    "xyz": [
+     0.0416,
+     -0.1555,
+     0.0
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "head_front_camera_link_joint",
+    "type": "fixed",
+    "parent": "head_front_camera_bottom_screw_frame",
+    "child": "head_front_camera_link",
+    "xyz": [
+     0.010600000000000002,
+     0.0175,
+     0.0125
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "arm_left_1_joint",
+    "type": "revolute",
+    "parent": "torso_lift_link",
+    "child": "arm_left_1_link",
+    "xyz": [
+     0.08976,
+     0.15918,
+     -0.092008
+    ],
+    "rpy": [
+     -2.0679,
+     0.0,
+     -1.2217
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.5235987755982988,
+    "upper": 4.71238898038469,
+    "velocity": 1.95,
+    "effort": 43.0
+   },
+   {
+    "name": "arm_left_2_joint",
+    "type": "revolute",
+    "parent": "arm_left_1_link",
+    "child": "arm_left_2_link",
+    "xyz": [
+     0.0371099999999995,
+     0.02,
+     0.18
+    ],
+    "rpy": [
+     -1.57079632679489,
+     0.0,
+     -1.5707963267949
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.443460952792061,
+    "upper": 1.1344640137963142,
+    "velocity": 1.95,
+    "effort": 43.0
+   },
+   {
+    "name": "arm_left_3_joint",
+    "type": "revolute",
+    "parent": "arm_left_2_link",
+    "child": "arm_left_3_link",
+    "xyz": [
+     0.019999999999999,
+     -0.17011,
+     -0.037110000000001
+    ],
+    "rpy": [
+     1.5707963267949,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.6179938779914944,
+    "upper": 2.6179938779914944,
+    "velocity": 3.95,
+    "effort": 26.0
+   },
+   {
+    "name": "arm_left_4_joint",
+    "type": "revolute",
+    "parent": "arm_left_3_link",
+    "child": "arm_left_4_link",
+    "xyz": [
+     0.0199999999999993,
+     -0.0371100000000008,
+     0.15989
+    ],
+    "rpy": [
+     1.57079632679489,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.443460952792061,
+    "upper": 1.1344640137963142,
+    "velocity": 3.95,
+    "effort": 26.0
+   },
+   {
+    "name": "arm_left_5_joint",
+    "type": "revolute",
+    "parent": "arm_left_4_link",
+    "child": "arm_left_5_link",
+    "xyz": [
+     -0.0199999999999971,
+     0.17011,
+     -0.037110000000002
+    ],
+    "rpy": [
+     -1.5707963267949,
+     3.14,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -3.6651914291880923,
+    "upper": 1.5707963267948966,
+    "velocity": 3.95,
+    "effort": 26.0
+   },
+   {
+    "name": "arm_left_6_joint",
+    "type": "revolute",
+    "parent": "arm_left_5_link",
+    "child": "arm_left_6_link",
+    "xyz": [
+     0.0,
+     -0.0422,
+     0.1654
+    ],
+    "rpy": [
+     -1.5708,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": -1.8849555921538759,
+    "upper": 3.001966313430247,
+    "velocity": 3.95,
+    "effort": 26.0
+   },
+   {
+    "name": "arm_left_7_joint",
+    "type": "revolute",
+    "parent": "arm_left_6_link",
+    "child": "arm_left_7_link",
+    "xyz": [
+     0.07,
+     -0.0534,
+     -0.0422
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.443460952792061,
+    "upper": 2.443460952792061,
+    "velocity": 3.95,
+    "effort": 26.0
+   },
+   {
+    "name": "arm_left_tool_joint",
+    "type": "fixed",
+    "parent": "arm_left_7_link",
+    "child": "arm_left_tool_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.017
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "gripper_left_base_joint",
+    "type": "fixed",
+    "parent": "arm_left_tool_link",
+    "child": "gripper_left_base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "gripper_left_grasping_frame_joint",
+    "type": "fixed",
+    "parent": "gripper_left_base_link",
+    "child": "gripper_left_grasping_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.157157
+    ],
+    "rpy": [
+     0.0,
+     -1.57,
+     0.0
+    ]
+   },
+   {
+    "name": "gripper_left_finger_joint",
+    "type": "prismatic",
+    "parent": "gripper_left_base_finger_left_link",
+    "child": "gripper_left_screw_left_link",
+    "xyz": [
+     -0.0178,
+     0.0088,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.07,
+    "velocity": 2.0,
+    "effort": 10.0
+   },
+   {
+    "name": "gripper_left_base_finger_left_joint",
+    "type": "fixed",
+    "parent": "gripper_left_base_link",
+    "child": "gripper_left_base_finger_left_link",
+    "xyz": [
+     0.0,
+     -0.0288,
+     0.07565
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     -1.5708
+    ]
+   },
+   {
+    "name": "gripper_left_inner_finger_left_joint",
+    "type": "revolute",
+    "parent": "gripper_left_base_finger_left_link",
+    "child": "gripper_left_inner_finger_left_link",
+    "xyz": [
+     -0.01482273272,
+     0.00453176142,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.7476990515543709,
+    "upper": 0.1396437934520663,
+    "velocity": 2.0,
+    "effort": 0.1
+   },
+   {
+    "name": "gripper_left_outer_finger_left_joint",
+    "type": "revolute",
+    "parent": "gripper_left_base_link",
+    "child": "gripper_left_outer_finger_left_link",
+    "xyz": [
+     0.0,
+     -0.0288,
+     0.07565
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     -1.5708
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.7476990515543709,
+    "upper": 0.1396437934520663,
+    "velocity": 2.0,
+    "effort": 0.1
+   },
+   {
+    "name": "gripper_left_fingertip_left_joint",
+    "type": "revolute",
+    "parent": "gripper_left_inner_finger_left_link",
+    "child": "gripper_left_fingertip_left_link",
+    "xyz": [
+     0.0,
+     0.05,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.1396437934520663,
+    "upper": 0.7476990515543709,
+    "velocity": 2.0,
+    "effort": 0.1
+   },
+   {
+    "name": "gripper_left_finger_right_joint",
+    "type": "prismatic",
+    "parent": "gripper_left_base_finger_right_link",
+    "child": "gripper_left_screw_right_link",
+    "xyz": [
+     -0.0178,
+     0.0088,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.07,
+    "velocity": 2.0,
+    "effort": 10.0
+   },
+   {
+    "name": "gripper_left_base_finger_right_joint",
+    "type": "fixed",
+    "parent": "gripper_left_base_link",
+    "child": "gripper_left_base_finger_right_link",
+    "xyz": [
+     0.0,
+     0.0288,
+     0.07565
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     1.5708
+    ]
+   },
+   {
+    "name": "gripper_left_inner_finger_right_joint",
+    "type": "revolute",
+    "parent": "gripper_left_base_finger_right_link",
+    "child": "gripper_left_inner_finger_right_link",
+    "xyz": [
+     -0.01482273272,
+     0.00453176142,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.7476990515543709,
+    "upper": 0.1396437934520663,
+    "velocity": 2.0,
+    "effort": 0.1
+   },
+   {
+    "name": "gripper_left_outer_finger_right_joint",
+    "type": "revolute",
+    "parent": "gripper_left_base_link",
+    "child": "gripper_left_outer_finger_right_link",
+    "xyz": [
+     0.0,
+     0.0288,
+     0.07565
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     1.5708
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.7476990515543709,
+    "upper": 0.1396437934520663,
+    "velocity": 2.0,
+    "effort": 0.1
+   },
+   {
+    "name": "gripper_left_fingertip_right_joint",
+    "type": "revolute",
+    "parent": "gripper_left_inner_finger_right_link",
+    "child": "gripper_left_fingertip_right_link",
+    "xyz": [
+     0.0,
+     0.05,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.1396437934520663,
+    "upper": 0.7476990515543709,
+    "velocity": 2.0,
+    "effort": 0.1
+   },
+   {
+    "name": "arm_right_1_joint",
+    "type": "revolute",
+    "parent": "torso_lift_link",
+    "child": "arm_right_1_link",
+    "xyz": [
+     0.08976,
+     -0.15918,
+     -0.092008
+    ],
+    "rpy": [
+     -2.0679,
+     -0.0,
+     -1.9198899999999999
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -4.71238898038469,
+    "upper": 0.5235987755982988,
+    "velocity": 1.95,
+    "effort": 43.0
+   },
+   {
+    "name": "arm_right_2_joint",
+    "type": "revolute",
+    "parent": "arm_right_1_link",
+    "child": "arm_right_2_link",
+    "xyz": [
+     0.0371099999999995,
+     0.02,
+     0.18
+    ],
+    "rpy": [
+     -1.57079632679489,
+     0.0,
+     -1.5707963267949
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.443460952792061,
+    "upper": 1.1344640137963142,
+    "velocity": 1.95,
+    "effort": 43.0
+   },
+   {
+    "name": "arm_right_3_joint",
+    "type": "revolute",
+    "parent": "arm_right_2_link",
+    "child": "arm_right_3_link",
+    "xyz": [
+     0.019999999999999,
+     -0.17011,
+     -0.037110000000001
+    ],
+    "rpy": [
+     1.5707963267949,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.6179938779914944,
+    "upper": 2.6179938779914944,
+    "velocity": 3.95,
+    "effort": 26.0
+   },
+   {
+    "name": "arm_right_4_joint",
+    "type": "revolute",
+    "parent": "arm_right_3_link",
+    "child": "arm_right_4_link",
+    "xyz": [
+     0.0199999999999993,
+     -0.0371100000000008,
+     0.15989
+    ],
+    "rpy": [
+     1.57079632679489,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.443460952792061,
+    "upper": 1.1344640137963142,
+    "velocity": 3.95,
+    "effort": 26.0
+   },
+   {
+    "name": "arm_right_5_joint",
+    "type": "revolute",
+    "parent": "arm_right_4_link",
+    "child": "arm_right_5_link",
+    "xyz": [
+     -0.0199999999999971,
+     0.17011,
+     -0.037110000000002
+    ],
+    "rpy": [
+     -1.5707963267949,
+     3.14,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1.5707963267948966,
+    "upper": 3.6651914291880923,
+    "velocity": 3.95,
+    "effort": 26.0
+   },
+   {
+    "name": "arm_right_6_joint",
+    "type": "revolute",
+    "parent": "arm_right_5_link",
+    "child": "arm_right_6_link",
+    "xyz": [
+     0.0,
+     -0.0422,
+     0.1654
+    ],
+    "rpy": [
+     -1.5708,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": -1.8849555921538759,
+    "upper": 3.001966313430247,
+    "velocity": 3.95,
+    "effort": 26.0
+   },
+   {
+    "name": "arm_right_7_joint",
+    "type": "revolute",
+    "parent": "arm_right_6_link",
+    "child": "arm_right_7_link",
+    "xyz": [
+     0.07,
+     -0.0534,
+     -0.0422
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.443460952792061,
+    "upper": 2.443460952792061,
+    "velocity": 3.95,
+    "effort": 26.0
+   },
+   {
+    "name": "arm_right_tool_joint",
+    "type": "fixed",
+    "parent": "arm_right_7_link",
+    "child": "arm_right_tool_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.017
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "gripper_right_base_joint",
+    "type": "fixed",
+    "parent": "arm_right_tool_link",
+    "child": "gripper_right_base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "gripper_right_grasping_frame_joint",
+    "type": "fixed",
+    "parent": "gripper_right_base_link",
+    "child": "gripper_right_grasping_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.157157
+    ],
+    "rpy": [
+     0.0,
+     -1.57,
+     0.0
+    ]
+   },
+   {
+    "name": "gripper_right_finger_joint",
+    "type": "prismatic",
+    "parent": "gripper_right_base_finger_left_link",
+    "child": "gripper_right_screw_left_link",
+    "xyz": [
+     -0.0178,
+     0.0088,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.07,
+    "velocity": 2.0,
+    "effort": 10.0
+   },
+   {
+    "name": "gripper_right_base_finger_left_joint",
+    "type": "fixed",
+    "parent": "gripper_right_base_link",
+    "child": "gripper_right_base_finger_left_link",
+    "xyz": [
+     0.0,
+     -0.0288,
+     0.07565
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     -1.5708
+    ]
+   },
+   {
+    "name": "gripper_right_inner_finger_left_joint",
+    "type": "revolute",
+    "parent": "gripper_right_base_finger_left_link",
+    "child": "gripper_right_inner_finger_left_link",
+    "xyz": [
+     -0.01482273272,
+     0.00453176142,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.7476990515543709,
+    "upper": 0.1396437934520663,
+    "velocity": 2.0,
+    "effort": 0.1
+   },
+   {
+    "name": "gripper_right_outer_finger_left_joint",
+    "type": "revolute",
+    "parent": "gripper_right_base_link",
+    "child": "gripper_right_outer_finger_left_link",
+    "xyz": [
+     0.0,
+     -0.0288,
+     0.07565
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     -1.5708
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.7476990515543709,
+    "upper": 0.1396437934520663,
+    "velocity": 2.0,
+    "effort": 0.1
+   },
+   {
+    "name": "gripper_right_fingertip_left_joint",
+    "type": "revolute",
+    "parent": "gripper_right_inner_finger_left_link",
+    "child": "gripper_right_fingertip_left_link",
+    "xyz": [
+     0.0,
+     0.05,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.1396437934520663,
+    "upper": 0.7476990515543709,
+    "velocity": 2.0,
+    "effort": 0.1
+   },
+   {
+    "name": "gripper_right_finger_right_joint",
+    "type": "prismatic",
+    "parent": "gripper_right_base_finger_right_link",
+    "child": "gripper_right_screw_right_link",
+    "xyz": [
+     -0.0178,
+     0.0088,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.07,
+    "velocity": 2.0,
+    "effort": 10.0
+   },
+   {
+    "name": "gripper_right_base_finger_right_joint",
+    "type": "fixed",
+    "parent": "gripper_right_base_link",
+    "child": "gripper_right_base_finger_right_link",
+    "xyz": [
+     0.0,
+     0.0288,
+     0.07565
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     1.5708
+    ]
+   },
+   {
+    "name": "gripper_right_inner_finger_right_joint",
+    "type": "revolute",
+    "parent": "gripper_right_base_finger_right_link",
+    "child": "gripper_right_inner_finger_right_link",
+    "xyz": [
+     -0.01482273272,
+     0.00453176142,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.7476990515543709,
+    "upper": 0.1396437934520663,
+    "velocity": 2.0,
+    "effort": 0.1
+   },
+   {
+    "name": "gripper_right_outer_finger_right_joint",
+    "type": "revolute",
+    "parent": "gripper_right_base_link",
+    "child": "gripper_right_outer_finger_right_link",
+    "xyz": [
+     0.0,
+     0.0288,
+     0.07565
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     1.5708
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.7476990515543709,
+    "upper": 0.1396437934520663,
+    "velocity": 2.0,
+    "effort": 0.1
+   },
+   {
+    "name": "gripper_right_fingertip_right_joint",
+    "type": "revolute",
+    "parent": "gripper_right_inner_finger_right_link",
+    "child": "gripper_right_fingertip_right_link",
+    "xyz": [
+     0.0,
+     0.05,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.1396437934520663,
+    "upper": 0.7476990515543709,
+    "velocity": 2.0,
+    "effort": 0.1
+   }
+  ],
+  "meshes": {
+   "base_rear_laser_link": {
+    "file": "urdf/_deps/pal_urdf_utils/meshes/laser/sick_tim551.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_front_laser_link": {
+    "file": "urdf/_deps/pal_urdf_utils/meshes/laser/sick_tim551.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/base/base_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_dock_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/base/base_dock_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_antenna_right_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/base/base_antenna_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_antenna_left_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/base/base_antenna_link_reflected.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "suspension_front_right_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/wheels/suspension_front_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_front_right_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/wheels/wheel_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "suspension_front_left_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/wheels/suspension_front_link_reflected.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_front_left_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/wheels/wheel_link_reflected.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "suspension_rear_right_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/wheels/suspension_rear_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_rear_right_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/wheels/wheel_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "suspension_rear_left_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/wheels/suspension_rear_link_reflected.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_rear_left_link": {
+    "file": "urdf/_deps/omni_base_robot/omni_base_description/meshes/wheels/wheel_link_reflected.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "torso_base_link": {
+    "file": "urdf/tiago_pro_description/meshes/torso/torso_fixed.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "torso_lift_link": {
+    "file": "urdf/tiago_pro_description/meshes/torso/torso_lift_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "head_1_link": {
+    "file": "urdf/_deps/tiago_pro_head_robot/tiago_pro_head_description/meshes/head_1_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "head_2_link": {
+    "file": "urdf/_deps/tiago_pro_head_robot/tiago_pro_head_description/meshes/head_2_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_1_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/arm_1_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_2_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/arm_2_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_3_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/arm_3_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_4_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/arm_4_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_5_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/spherical-wrist/arm_5_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_6_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/spherical-wrist/arm_6_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_7_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/spherical-wrist/arm_7_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_left_base_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/base_link_tc.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_left_inner_finger_left_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/inner_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_left_outer_finger_left_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/outer_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_left_fingertip_left_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/fingertip.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_left_inner_finger_right_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/inner_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_left_outer_finger_right_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/outer_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_left_fingertip_right_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/fingertip.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_right_1_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/arm_1_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_right_2_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/arm_2_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_right_3_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/arm_3_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_right_4_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/arm_4_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_right_5_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/spherical-wrist/arm_5_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_right_6_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/spherical-wrist/arm_6_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_right_7_link": {
+    "file": "urdf/_deps/pal_sea_arm/pal_sea_arm_description/meshes/arm_tiago_pro/spherical-wrist/arm_7_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_right_base_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/base_link_tc.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_right_inner_finger_left_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/inner_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_right_outer_finger_left_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/outer_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_right_fingertip_left_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/fingertip.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_right_inner_finger_right_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/inner_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_right_outer_finger_right_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/outer_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_right_fingertip_right_link": {
+    "file": "urdf/_deps/pal_pro_gripper/pal_pro_gripper_description/meshes/fingertip.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/pal_robotics_tiago_pro.urdf by robots/add_robot.py (xacro urdf/tiago_pro_description/robots/tiago_pro.urdf.xacro)."
+ }
+}

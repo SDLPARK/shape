@@ -1,0 +1,360 @@
+{
+ "id": "agilex_limo",
+ "maker": "AgileX Robotics",
+ "model": "LIMO",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  322,
+  220,
+  251
+ ],
+ "mass_kg": 4.8,
+ "payload_kg": 1,
+ "max_speed_mps": 1.0,
+ "top": "Eight M3 screw holes and two 3.2 mm wide notches are reserved on the roof.",
+ "files": {
+  "urdf": "urdf/limo_description/urdf/limo_four_diff.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": "AgilexRobotics/limo/limo.usd"
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/agilexrobotics/limo_ros",
+   "commit": "4c78efc674cfc154012fe851fbda89c50be5b983",
+   "path": null,
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "specifications",
+   "url": "https://github.com/agilexrobotics/limo-doc/blob/master/Limo%20user%20manual(EN).md",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "drive",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/agilexrobotics/limo_ros",
+   "login": false
+  },
+  {
+   "what": "other",
+   "url": "https://github.com/agilexrobotics/limo-doc",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_footprint",
+  "joints": [
+   {
+    "name": "base_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.15
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "inertial_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "inertial_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "laser_link",
+    "xyz": [
+     0.103,
+     0.0,
+     -0.034
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "depth_camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "depth_camera_link",
+    "xyz": [
+     0.084,
+     0.0,
+     0.03
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "depth_camera_to_camera_joint",
+    "type": "fixed",
+    "parent": "depth_camera_link",
+    "child": "depth_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.570795,
+     0.0,
+     -1.570795
+    ]
+   },
+   {
+    "name": "imu_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "imu_link",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.1
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_left_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "front_left_wheel_link",
+    "xyz": [
+     0.1,
+     0.065,
+     -0.1
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "front_right_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "front_right_wheel_link",
+    "xyz": [
+     0.1,
+     -0.065,
+     -0.1
+    ],
+    "rpy": [
+     3.14159,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rear_left_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "rear_left_wheel_link",
+    "xyz": [
+     -0.1,
+     0.065,
+     -0.1
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rear_right_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "rear_right_wheel_link",
+    "xyz": [
+     -0.1,
+     -0.065,
+     -0.1
+    ],
+    "rpy": [
+     3.14159,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/limo_description/meshes/limo_base.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.15
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.57
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_left_wheel_link": {
+    "file": "urdf/limo_description/meshes/limo_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_right_wheel_link": {
+    "file": "urdf/limo_description/meshes/limo_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_left_wheel_link": {
+    "file": "urdf/limo_description/meshes/limo_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_right_wheel_link": {
+    "file": "urdf/limo_description/meshes/limo_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/agilex_limo.urdf by robots/add_robot.py."
+ },
+ "xacro_unset": {
+  "robot_namespace": ""
+ }
+}

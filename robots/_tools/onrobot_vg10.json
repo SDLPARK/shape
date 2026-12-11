@@ -1,0 +1,150 @@
+{
+ "id": "onrobot_vg10",
+ "maker": "OnRobot",
+ "model": "VG10",
+ "tool": {
+  "name": "OnRobot VG10",
+  "type": "vacuum",
+  "urdf": "onrobot_vg_description/urdf/onrobot_vg10_model.xacro",
+  "xacro_args": null,
+  "root": null,
+  "meshes": "onrobot_vg_description/meshes/vg10/visual",
+  "cad": null,
+  "usd": null,
+  "opening_mm": null,
+  "stroke_mm": null,
+  "mass_kg": 1.62,
+  "grip_force_n": null,
+  "payload_kg": 10,
+  "flange": null,
+  "room_mm": null
+ },
+ "kinematics": {
+  "name": "OnRobot VG10",
+  "mount": {
+   "child": "onrobot_vg10_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "_suction_joint",
+    "type": "fixed",
+    "parent": "onrobot_vg10_base_link",
+    "child": "suction",
+    "xyz": [
+     0.0,
+     0.0,
+     0.089944
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "onrobot_vg10_base_link": {
+    "file": "onrobot_vg_description/meshes/vg10/visual/base_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "suction": {
+    "file": "onrobot_vg_description/meshes/vg10/visual/suction_cups.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "tcp": {
+   "parent": "onrobot_vg10_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.12303
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "suction": {
+   "parent": "onrobot_vg10_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.12303
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/UOsaka-Harada-Laboratory/onrobot",
+   "commit": "46fae3557dd3aff678adf6b3320ec1338493d84a",
+   "path": "onrobot_vg_description/urdf, onrobot_vg_description/meshes/vg10, onrobot_vg_description/package.xml",
+   "license": "MIT",
+   "publisher": "community"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://onrobot.com/storage/datasheets/vg10/datasheet_vg10_v2.6_en.pdf",
+   "fields": [
+    "tool.mass_kg",
+    "tool.payload_kg"
+   ],
+   "version": "Weight 1.62 [kg]; Payload Rated 10 [kg] Maximum 15"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://onrobot.com/en/products/vg10-electric-vacuum-gripper",
+   "fields": [
+    "tool.mass_kg",
+    "tool.payload_kg"
+   ],
+   "version": "Weight 1.62 [kg]; Payload Rated 10 [kg] Maximum 15"
+  }
+ ],
+ "note": "Survey (2026-12-11): Vacuum: fixed joints only. Community ROS1 model; not in OnRobot's official repos. Maximum payload is 15 kg.",
+ "notes": "Read from onrobot_vg10.urdf, expanded by robots/add_robot.py tool from onrobot_vg_description/urdf/onrobot_vg10_model.xacro: the gripper is the tree under onrobot_vg10_base_link. Mount: the origin of the gripper's root link onrobot_vg10_base_link on the flange. The gripper's axis is +z of onrobot_vg10_base_link, the way the gripper reaches farthest from its root's origin. A vacuum gripper has no drive: drive, open, closed and opening_mm are left out and room_mm (the room the fingers take) is null; the TCP and kinematics.suction lie on the face of the cup, the farthest point of the gripper along its axis. tool.urdf and tool.meshes are relative to robots/_tools/onrobot_vg10, like the mesh files under kinematics. Survey (2026-12-11): Vacuum: fixed joints only. Community ROS1 model; not in OnRobot's official repos. Maximum payload is 15 kg."
+}

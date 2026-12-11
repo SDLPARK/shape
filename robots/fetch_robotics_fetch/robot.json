@@ -1,0 +1,969 @@
+{
+ "id": "fetch_robotics_fetch",
+ "maker": "Fetch Robotics",
+ "model": "Fetch Mobile Manipulator (Research Edition)",
+ "kind": "mobile",
+ "drive": null,
+ "size_mm": null,
+ "mass_kg": 113.3,
+ "payload_kg": null,
+ "max_speed_mps": null,
+ "top": "Mount points on top of the base: M5 fasteners on a 50 mm square grid, max 3.6 Nm, max 6 mm thread engagement (4 mm on older robots); head mount points M4 on 25 mm grid; gripper M3 on 50 mm grid. Gripper interface based on an ISO mechanical standard with Ethernet and 24 V (spec on request).",
+ "carries": "Fetch 7-DoF arm (shoulder_pan, shoulder_lift, upperarm_roll, elbow_flex, forearm_roll, wrist_flex, wrist_roll) with 2-finger parallel gripper (50 mm travel per finger); 400 mm prismatic torso lift",
+ "files": {
+  "urdf": "urdf/fetch_description/robots/fetch.urdf",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/fetchrobotics/fetch_ros",
+   "commit": "d22b98f6c21577895f4d2e3a8bd54e329083732b",
+   "path": "fetch_description",
+   "license": "CC BY-NC-SA 4.0 (fetch_description/package.xml; repo has no top-level license)"
+  },
+  {
+   "what": "specifications",
+   "url": "https://raw.githubusercontent.com/fetchrobotics/docs/noetic-docs/source/mechanical_spec.rst",
+   "fields": [
+    "mass_kg",
+    "top",
+    "arm"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/fetchrobotics/fetch_ros",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "r_wheel_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "r_wheel_link",
+    "xyz": [
+     0.0012914,
+     -0.18738,
+     0.055325
+    ],
+    "rpy": [
+     -6.123e-17,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 17.4,
+    "effort": 8.85
+   },
+   {
+    "name": "l_wheel_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "l_wheel_link",
+    "xyz": [
+     0.0012914,
+     0.18738,
+     0.055325
+    ],
+    "rpy": [
+     -6.123e-17,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 17.4,
+    "effort": 8.85
+   },
+   {
+    "name": "torso_lift_joint",
+    "type": "prismatic",
+    "parent": "base_link",
+    "child": "torso_lift_link",
+    "xyz": [
+     -0.086875,
+     0.0,
+     0.37743
+    ],
+    "rpy": [
+     -6.123e-17,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 0.38615,
+    "velocity": 0.1,
+    "effort": 450.0
+   },
+   {
+    "name": "head_pan_joint",
+    "type": "revolute",
+    "parent": "torso_lift_link",
+    "child": "head_pan_link",
+    "xyz": [
+     0.053125,
+     0.0,
+     0.603001417713939
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1.57,
+    "upper": 1.57,
+    "velocity": 1.57,
+    "effort": 0.32
+   },
+   {
+    "name": "head_tilt_joint",
+    "type": "revolute",
+    "parent": "head_pan_link",
+    "child": "head_tilt_link",
+    "xyz": [
+     0.14253,
+     0.0,
+     0.057999
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -0.76,
+    "upper": 1.45,
+    "velocity": 1.57,
+    "effort": 0.68
+   },
+   {
+    "name": "shoulder_pan_joint",
+    "type": "revolute",
+    "parent": "torso_lift_link",
+    "child": "shoulder_pan_link",
+    "xyz": [
+     0.119525,
+     0.0,
+     0.34858
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1.6056,
+    "upper": 1.6056,
+    "velocity": 1.256,
+    "effort": 33.82
+   },
+   {
+    "name": "shoulder_lift_joint",
+    "type": "revolute",
+    "parent": "shoulder_pan_link",
+    "child": "shoulder_lift_link",
+    "xyz": [
+     0.117,
+     0.0,
+     0.0599999999999999
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -1.221,
+    "upper": 1.518,
+    "velocity": 1.454,
+    "effort": 131.76
+   },
+   {
+    "name": "upperarm_roll_joint",
+    "type": "revolute",
+    "parent": "shoulder_lift_link",
+    "child": "upperarm_roll_link",
+    "xyz": [
+     0.219,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 1.571,
+    "effort": 76.94
+   },
+   {
+    "name": "elbow_flex_joint",
+    "type": "revolute",
+    "parent": "upperarm_roll_link",
+    "child": "elbow_flex_link",
+    "xyz": [
+     0.133,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -2.251,
+    "upper": 2.251,
+    "velocity": 1.521,
+    "effort": 66.18
+   },
+   {
+    "name": "forearm_roll_joint",
+    "type": "revolute",
+    "parent": "elbow_flex_link",
+    "child": "forearm_roll_link",
+    "xyz": [
+     0.197,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 1.571,
+    "effort": 29.35
+   },
+   {
+    "name": "wrist_flex_joint",
+    "type": "revolute",
+    "parent": "forearm_roll_link",
+    "child": "wrist_flex_link",
+    "xyz": [
+     0.1245,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -2.16,
+    "upper": 2.16,
+    "velocity": 2.268,
+    "effort": 25.7
+   },
+   {
+    "name": "wrist_roll_joint",
+    "type": "revolute",
+    "parent": "wrist_flex_link",
+    "child": "wrist_roll_link",
+    "xyz": [
+     0.1385,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 2.268,
+    "effort": 7.36
+   },
+   {
+    "name": "gripper_axis",
+    "type": "fixed",
+    "parent": "wrist_roll_link",
+    "child": "gripper_link",
+    "xyz": [
+     0.16645,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "r_gripper_finger_joint",
+    "type": "prismatic",
+    "parent": "gripper_link",
+    "child": "r_gripper_finger_link",
+    "xyz": [
+     0.0,
+     0.015425,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.05,
+    "velocity": 0.05,
+    "effort": 60.0
+   },
+   {
+    "name": "l_gripper_finger_joint",
+    "type": "prismatic",
+    "parent": "gripper_link",
+    "child": "l_gripper_finger_link",
+    "xyz": [
+     0.0,
+     -0.015425,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.05,
+    "velocity": 0.05,
+    "effort": 60.0
+   },
+   {
+    "name": "bellows_joint",
+    "type": "prismatic",
+    "parent": "torso_lift_link",
+    "child": "bellows_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": 0.0,
+    "upper": 0.4,
+    "velocity": 0.1,
+    "effort": 5.0
+   },
+   {
+    "name": "bellows_joint2",
+    "type": "fixed",
+    "parent": "torso_lift_link",
+    "child": "bellows_link2",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "estop_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "estop_link",
+    "xyz": [
+     -0.12465,
+     0.23892,
+     0.31127
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "laser_link",
+    "xyz": [
+     0.235,
+     0.0,
+     0.2878
+    ],
+    "rpy": [
+     3.14159265359,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "torso_fixed_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "torso_fixed_link",
+    "xyz": [
+     -0.086875,
+     0.0,
+     0.377425
+    ],
+    "rpy": [
+     -6.12303176911189e-17,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "head_camera_joint",
+    "type": "fixed",
+    "parent": "head_tilt_link",
+    "child": "head_camera_link",
+    "xyz": [
+     0.055,
+     0.0,
+     0.0225
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "head_camera_rgb_joint",
+    "type": "fixed",
+    "parent": "head_camera_link",
+    "child": "head_camera_rgb_frame",
+    "xyz": [
+     0.0,
+     0.02,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "head_camera_rgb_optical_joint",
+    "type": "fixed",
+    "parent": "head_camera_rgb_frame",
+    "child": "head_camera_rgb_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.57079632679,
+     0.0,
+     -1.57079632679
+    ]
+   },
+   {
+    "name": "head_camera_depth_joint",
+    "type": "fixed",
+    "parent": "head_camera_link",
+    "child": "head_camera_depth_frame",
+    "xyz": [
+     0.0,
+     0.045,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "head_camera_depth_optical_joint",
+    "type": "fixed",
+    "parent": "head_camera_depth_frame",
+    "child": "head_camera_depth_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.57079632679,
+     0.0,
+     -1.57079632679
+    ]
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/fetch_description/meshes/base_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "r_wheel_link": {
+    "file": "urdf/fetch_description/meshes/r_wheel_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "l_wheel_link": {
+    "file": "urdf/fetch_description/meshes/l_wheel_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "torso_lift_link": {
+    "file": "urdf/fetch_description/meshes/torso_lift_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "head_pan_link": {
+    "file": "urdf/fetch_description/meshes/head_pan_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "head_tilt_link": {
+    "file": "urdf/fetch_description/meshes/head_tilt_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "shoulder_pan_link": {
+    "file": "urdf/fetch_description/meshes/shoulder_pan_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "shoulder_lift_link": {
+    "file": "urdf/fetch_description/meshes/shoulder_lift_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "upperarm_roll_link": {
+    "file": "urdf/fetch_description/meshes/upperarm_roll_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "elbow_flex_link": {
+    "file": "urdf/fetch_description/meshes/elbow_flex_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "forearm_roll_link": {
+    "file": "urdf/fetch_description/meshes/forearm_roll_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wrist_flex_link": {
+    "file": "urdf/fetch_description/meshes/wrist_flex_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wrist_roll_link": {
+    "file": "urdf/fetch_description/meshes/wrist_roll_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_link": {
+    "file": "urdf/fetch_description/meshes/gripper_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "r_gripper_finger_link": {
+    "file": "urdf/fetch_description/meshes/r_gripper_finger_link.STL",
+    "xyz": [
+     0.0,
+     0.101425,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "l_gripper_finger_link": {
+    "file": "urdf/fetch_description/meshes/l_gripper_finger_link.STL",
+    "xyz": [
+     0.0,
+     -0.101425,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "bellows_link": {
+    "file": "urdf/fetch_description/meshes/bellows_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "bellows_link2": {
+    "file": "urdf/fetch_description/meshes/bellows_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "estop_link": {
+    "file": "urdf/fetch_description/meshes/estop_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "laser_link": {
+    "file": "urdf/fetch_description/meshes/laser_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "torso_fixed_link": {
+    "file": "urdf/fetch_description/meshes/torso_fixed_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/fetch_description/robots/fetch.urdf by robots/add_robot.py."
+ }
+}

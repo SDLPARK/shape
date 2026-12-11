@@ -1,0 +1,196 @@
+{
+ "id": "robotiq_epick",
+ "maker": "Robotiq",
+ "model": "EPick",
+ "tool": {
+  "name": "Robotiq EPick",
+  "type": "vacuum",
+  "urdf": "epick_description/urdf/example.urdf.xacro",
+  "xacro_args": null,
+  "root": null,
+  "meshes": "epick_description/meshes/visual",
+  "cad": null,
+  "usd": null,
+  "opening_mm": null,
+  "stroke_mm": null,
+  "mass_kg": 0.71,
+  "grip_force_n": null,
+  "payload_kg": 4.5,
+  "flange": null,
+  "room_mm": null
+ },
+ "kinematics": {
+  "name": "Robotiq EPick",
+  "mount": {
+   "child": "epick_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "epick_base_link_to_epick_body",
+    "type": "fixed",
+    "parent": "epick_base_link",
+    "child": "epick_body",
+    "xyz": [
+     0.0,
+     0.0,
+     0.05115
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "epick_body_to_epick_suction_cup",
+    "type": "fixed",
+    "parent": "epick_body",
+    "child": "epick_suction_cup",
+    "xyz": [
+     0.0,
+     0.0,
+     0.05865
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "epick_suction_cup_to_epick_tip",
+    "type": "fixed",
+    "parent": "epick_suction_cup",
+    "child": "epick_tip",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0075
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "epick_tip_to_epick_tcp",
+    "type": "fixed",
+    "parent": "epick_tip",
+    "child": "epick_tcp",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "gripper",
+    "type": "revolute",
+    "parent": "epick_tcp",
+    "child": "epick_vacuum_state",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 1.0,
+    "velocity": 1.0,
+    "effort": 30.0
+   }
+  ],
+  "meshes": {
+   "epick_body": {
+    "file": "epick_description/meshes/visual/epick_body.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.05115
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   }
+  },
+  "tcp": {
+   "parent": "epick_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.1173
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "suction": {
+   "parent": "epick_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.1173
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/PickNikRobotics/ros2_epick_gripper",
+   "commit": "d07391307d2d16cacf88daa168ce02839589397e",
+   "path": "epick_description",
+   "license": "BSD-3-Clause",
+   "publisher": "community"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://robotiq.com/products/vacuum-grippers",
+   "fields": [
+    "tool.mass_kg",
+    "tool.payload_kg"
+   ],
+   "version": "Tooling weight 0.71 kg (1.6 lb); Payload 4.5 kg (9.9 lb) per cup - Max 16 kg (35 lb)"
+  }
+ ],
+ "note": "Survey (2026-12-11): Vacuum: body plus one suction cup, no finger joints (one placeholder revolute 'gripper' joint for the vacuum state). Payload is per cup; max 16 kg with several cups.",
+ "notes": "Read from robotiq_epick.urdf, expanded by robots/add_robot.py tool from epick_description/urdf/example.urdf.xacro: the gripper is the tree under epick_base_link. Mount: the origin of the gripper's root link epick_base_link on the flange. The gripper's axis is +z of epick_base_link, the way the gripper reaches farthest from its root's origin. A vacuum gripper has no drive: drive, open, closed and opening_mm are left out and room_mm (the room the fingers take) is null; the TCP and kinematics.suction lie on the face of the cup, the farthest point of the gripper along its axis. tool.urdf and tool.meshes are relative to robots/_tools/robotiq_epick, like the mesh files under kinematics. Survey (2026-12-11): Vacuum: body plus one suction cup, no finger joints (one placeholder revolute 'gripper' joint for the vacuum state). Payload is per cup; max 16 kg with several cups."
+}

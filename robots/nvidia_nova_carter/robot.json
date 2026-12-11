@@ -1,0 +1,988 @@
+{
+ "id": "nvidia_nova_carter",
+ "maker": "NVIDIA / Segway Robotics",
+ "model": "Nova Carter",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  722,
+  500,
+  556
+ ],
+ "mass_kg": 49.6,
+ "payload_kg": 50,
+ "max_speed_mps": 3.33,
+ "top": "Swappable top modules (3D Mapping Top Module, Basic Cargo Top Module) held by 8x M4 bolts with alignment pins; top IO panel gives 12 V DC 50 W power (XT60) and Ethernet; adapter-plate and cargo-module bolt patterns are drawn in the Product Manual pp. 20-21.",
+ "files": {
+  "urdf": "urdf/nova_carter_description/urdf/nova_carter.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": "NVIDIA/NovaCarter/nova_carter.usd"
+ },
+ "xacro_args": null,
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/NVIDIA-ISAAC-ROS/nova_carter",
+   "commit": "cb00eb3d7a8c5ff7f4d9d9d6e6c196683922252c",
+   "path": null,
+   "license": "Apache-2.0"
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/NVIDIA-ISAAC-ROS/isaac_ros_nova",
+   "commit": "5f5b87b733edfc1a5a6b5eff7ca8ebe96f1f8c07",
+   "path": "hawk_description,owl_description,pandar_xt32_description,rplidar_s2e_description",
+   "license": "Apache-2.0",
+   "note": "hawk_description,owl_description,pandar_xt32_description,rplidar_s2e_description, a package the description includes; the head of its release-3.2 branch on 2025-10-09, the date of the NVIDIA-ISAAC-ROS/nova_carter commit."
+  },
+  {
+   "what": "specifications",
+   "url": "https://robotics.segway.com/wp-content/uploads/2023/11/Nova-Carter-Product-Manual-v1.0.pdf",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://robotics.segway.com/nova-carter/",
+   "fields": [
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/NVIDIA-ISAAC-ROS/nova_carter",
+   "login": false
+  },
+  {
+   "what": "other",
+   "url": "https://robotics.segway.com/download/",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. Description: nova_carter_description includes hawk_description, owl_description, pandar_xt32_description and rplidar_s2e_description (its package.xml depends on them), all four in NVIDIA-ISAAC-ROS/isaac_ros_nova; that further description-files source is fetched (those four folders only) at the head of its release-3.2 branch, the version nova_carter.repos of the pinned commit names for isaac_ros_nova, on the date of the nova_carter commit. xacro_args: none, so robot_namespace takes its default '/'.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "joint_swing_left",
+    "type": "revolute",
+    "parent": "nova_carter_caster_frame_base",
+    "child": "caster_swivel_left",
+    "xyz": [
+     0.132296,
+     0.031188,
+     2e-06
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5707963267948966
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "joint_swing_right",
+    "type": "revolute",
+    "parent": "nova_carter_caster_frame_base",
+    "child": "caster_swivel_right",
+    "xyz": [
+     -0.1322037,
+     0.0311879,
+     1e-07
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5707963267948966
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "joint_wheel_left",
+    "type": "revolute",
+    "parent": "nova_carter",
+    "child": "wheel_left",
+    "xyz": [
+     0.0,
+     0.1726,
+     0.14
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "joint_wheel_right",
+    "type": "revolute",
+    "parent": "nova_carter",
+    "child": "wheel_right",
+    "xyz": [
+     0.0,
+     -0.1726,
+     0.14
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "joint_caster_base",
+    "type": "revolute",
+    "parent": "nova_carter",
+    "child": "nova_carter_caster_frame_base",
+    "xyz": [
+     -0.47195,
+     0.0,
+     0.22289
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.0349066,
+    "upper": 0.0349066,
+    "velocity": 0.0,
+    "effort": 100000000.0
+   },
+   {
+    "name": "joint_caster_left",
+    "type": "revolute",
+    "parent": "caster_swivel_left",
+    "child": "caster_wheel_left",
+    "xyz": [
+     -0.1153999,
+     -0.0230851,
+     0.0399971
+    ],
+    "rpy": [
+     1.5707963267948966,
+     -1.5707963267948966,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "joint_caster_right",
+    "type": "revolute",
+    "parent": "caster_swivel_right",
+    "child": "caster_wheel_right",
+    "xyz": [
+     -0.1154,
+     -0.022989,
+     0.039999
+    ],
+    "rpy": [
+     1.5707963267948966,
+     -1.5707963267948966,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "nova_carter_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "nova_carter",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_stereo_camera_mount_joint",
+    "type": "fixed",
+    "parent": "front_stereo_camera",
+    "child": "front_stereo_camera_mount",
+    "xyz": [
+     -0.001,
+     -0.075,
+     -0.0125
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_stereo_camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_stereo_camera",
+    "xyz": [
+     0.1003,
+     0.075,
+     0.3444
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_stereo_camera_mount_joint",
+    "type": "fixed",
+    "parent": "left_stereo_camera",
+    "child": "left_stereo_camera_mount",
+    "xyz": [
+     -0.001,
+     -0.075,
+     -0.0125
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_stereo_camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "left_stereo_camera",
+    "xyz": [
+     -0.4304,
+     0.15,
+     0.3444
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "right_stereo_camera_mount_joint",
+    "type": "fixed",
+    "parent": "right_stereo_camera",
+    "child": "right_stereo_camera_mount",
+    "xyz": [
+     -0.001,
+     -0.075,
+     -0.0125
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_stereo_camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "right_stereo_camera",
+    "xyz": [
+     -0.2804,
+     -0.15,
+     0.3444
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "back_stereo_camera_mount_joint",
+    "type": "fixed",
+    "parent": "back_stereo_camera",
+    "child": "back_stereo_camera_mount",
+    "xyz": [
+     -0.001,
+     -0.075,
+     -0.0125
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "back_stereo_camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "back_stereo_camera",
+    "xyz": [
+     -0.5637,
+     -0.075,
+     0.3444
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "name": "front_fisheye_camera_mount_joint",
+    "type": "fixed",
+    "parent": "front_fisheye_camera",
+    "child": "front_fisheye_camera_mount",
+    "xyz": [
+     -0.0115,
+     0.008,
+     0.01025
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_fisheye_camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_fisheye_camera",
+    "xyz": [
+     0.1073,
+     0.0,
+     0.3744
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_fisheye_camera_mount_joint",
+    "type": "fixed",
+    "parent": "left_fisheye_camera",
+    "child": "left_fisheye_camera_mount",
+    "xyz": [
+     -0.0115,
+     0.008,
+     0.01025
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_fisheye_camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "left_fisheye_camera",
+    "xyz": [
+     -0.2317,
+     0.1571,
+     0.3444
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "right_fisheye_camera_mount_joint",
+    "type": "fixed",
+    "parent": "right_fisheye_camera",
+    "child": "right_fisheye_camera_mount",
+    "xyz": [
+     -0.0115,
+     0.008,
+     0.01025
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_fisheye_camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "right_fisheye_camera",
+    "xyz": [
+     -0.2317,
+     -0.1571,
+     0.3444
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "back_fisheye_camera_mount_joint",
+    "type": "fixed",
+    "parent": "back_fisheye_camera",
+    "child": "back_fisheye_camera_mount",
+    "xyz": [
+     -0.0115,
+     0.008,
+     0.01025
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "back_fisheye_camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "back_fisheye_camera",
+    "xyz": [
+     -0.5707,
+     0.0,
+     0.3744
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "name": "front_3d_lidar_mount_joint",
+    "type": "fixed",
+    "parent": "front_3d_lidar",
+    "child": "front_3d_lidar_mount",
+    "xyz": [
+     0.033,
+     -0.033,
+     -0.0477
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "front_3d_lidar_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_3d_lidar",
+    "xyz": [
+     -0.2317,
+     0.0,
+     0.5263
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_2d_lidar_mount_joint",
+    "type": "fixed",
+    "parent": "front_2d_lidar",
+    "child": "front_2d_lidar_mount",
+    "xyz": [
+     -0.02085,
+     0.02085,
+     -0.02085
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "name": "front_2d_lidar_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_2d_lidar",
+    "xyz": [
+     0.026,
+     0.0,
+     0.418
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "name": "back_2d_lidar_mount_joint",
+    "type": "fixed",
+    "parent": "back_2d_lidar",
+    "child": "back_2d_lidar_mount",
+    "xyz": [
+     -0.02085,
+     0.02085,
+     -0.02085
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "name": "back_2d_lidar_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "back_2d_lidar",
+    "xyz": [
+     -0.4894,
+     0.0,
+     0.418
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "chassis_imu_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "chassis_imu",
+    "xyz": [
+     -0.21848,
+     0.02446,
+     0.15643
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "caster_swivel_left": {
+    "file": "urdf/nova_carter_description/meshes/caster_swivel.obj",
+    "xyz": [
+     -2e-06,
+     4e-06,
+     -2e-06
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_swivel_right": {
+    "file": "urdf/nova_carter_description/meshes/caster_swivel.obj",
+    "xyz": [
+     -2.1e-06,
+     0.0,
+     -1e-07
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_wheel_left": {
+    "file": "urdf/nova_carter_description/meshes/caster_wheel.obj",
+    "xyz": [
+     0.0,
+     -5e-06,
+     -0.023039
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_wheel_right": {
+    "file": "urdf/nova_carter_description/meshes/caster_wheel.obj",
+    "xyz": [
+     0.0,
+     -5e-06,
+     -0.0230391
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "nova_carter": {
+    "file": "urdf/nova_carter_description/meshes/chassis_link.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "nova_carter_caster_frame_base": {
+    "file": "urdf/nova_carter_description/meshes/caster_frame_base.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_left": {
+    "file": "urdf/nova_carter_description/meshes/nova_carter_wheel_left.obj",
+    "xyz": [
+     -0.0,
+     0.0,
+     0.034
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_right": {
+    "file": "urdf/nova_carter_description/meshes/nova_carter_wheel_left.obj",
+    "xyz": [
+     -0.0,
+     0.0,
+     -0.034
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_stereo_camera": {
+    "file": "urdf/_deps/isaac_ros_nova/hawk_description/meshes/hawk.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_stereo_camera": {
+    "file": "urdf/_deps/isaac_ros_nova/hawk_description/meshes/hawk.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_stereo_camera": {
+    "file": "urdf/_deps/isaac_ros_nova/hawk_description/meshes/hawk.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "back_stereo_camera": {
+    "file": "urdf/_deps/isaac_ros_nova/hawk_description/meshes/hawk.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_fisheye_camera": {
+    "file": "urdf/_deps/isaac_ros_nova/owl_description/meshes/owl.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_fisheye_camera": {
+    "file": "urdf/_deps/isaac_ros_nova/owl_description/meshes/owl.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_fisheye_camera": {
+    "file": "urdf/_deps/isaac_ros_nova/owl_description/meshes/owl.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "back_fisheye_camera": {
+    "file": "urdf/_deps/isaac_ros_nova/owl_description/meshes/owl.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_3d_lidar": {
+    "file": "urdf/_deps/isaac_ros_nova/pandar_xt32_description/meshes/pandar_xt32.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_2d_lidar": {
+    "file": "urdf/_deps/isaac_ros_nova/rplidar_s2e_description/meshes/rplidar_s2e.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "back_2d_lidar": {
+    "file": "urdf/_deps/isaac_ros_nova/rplidar_s2e_description/meshes/rplidar_s2e.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/nvidia_nova_carter.urdf by robots/add_robot.py (xacro urdf/nova_carter_description/urdf/nova_carter.urdf.xacro)."
+ }
+}

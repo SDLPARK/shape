@@ -15,6 +15,11 @@ robots/_tools/<id>), xacro_args, specs (opening_mm, mass_kg, grip_force_n, ...) 
 description of arm and gripper), macro {name, args} (a xacro that only defines the gripper), mount {xyz, rpy, basis} (a coupling the
 description leaves out), flange_link (the arm link the description puts it on)}. Values it cannot measure are null, and its notes say why.
 
+What a robot.json can add for its description: more "description files" sources after the first (packages the description includes
+from other repositories, each fetched into urdf/_deps/<repository>); xacro_args (a value may be $(find <package>)/<file>, as a launch
+file passes it); macro {name, args} (a file that only defines the robot's macro, called once); chain {base, flange, dof} (the one arm a
+robot of two arms is described by, and its joints). Its notes say where each value comes from.
+
 A xacro file needs the xacro package: uv pip install --python <the flow's python> xacro
 """
 from __future__ import annotations
@@ -55,7 +60,7 @@ def write(path: Path, doc: dict) -> None:
 def rmtree(p: Path) -> None:
     """Remove a folder, its read-only files (git's objects on Windows) too."""
     if p.exists():
-        shutil.rmtree(p, onerror=lambda f, path, _: (Path(path).chmod(0o700), f(path)))
+        shutil.rmtree(p, **{"onexc" if sys.version_info >= (3, 12) else "onerror": lambda f, path, _: (Path(path).chmod(0o700), f(path))})
 
 
 def descriptions(r: dict) -> list:
@@ -796,7 +801,8 @@ def grip_line(t: dict) -> str:
                        f"opening {g(o[0])} to {g(o[1])} mm" if isinstance(o, list) else "opening ?",
                        f"force {g(x['grip_force_n'])} N" if isinstance(x.get("grip_force_n"), (int, float)) else "force ?",
                        f"mass {g(x['mass_kg'])} kg" if x.get("mass_kg") is not None else "mass ?",
-                       f"files: urdf {'yes' if x.get('urdf') else 'no'}, usd {'yes' if x.get('usd') else 'no'}, motion {'yes' if t.get('kinematics') else 'no'}"])
+                       f"files: urdf {'yes' if x.get('urdf') else 'no'}, usd {'yes' if x.get('usd') else 'no'}, motion {'yes' if t.get('kinematics') else 'no'}",
+                       *(["replay only, not in Isaac Sim yet"] if t.get("replay_only") else [])])
 
 
 def main() -> None:

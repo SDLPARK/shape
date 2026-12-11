@@ -1,0 +1,246 @@
+{
+ "id": "franka_robotics_franka_hand",
+ "maker": "Franka Robotics",
+ "model": "Franka Hand",
+ "tool": {
+  "name": "Franka Robotics Franka Hand",
+  "type": "parallel",
+  "urdf": "end_effectors/franka_hand/franka_hand.urdf.xacro",
+  "xacro_args": "ee_color:=white",
+  "root": null,
+  "meshes": "meshes/robot_ee/franka_hand_white",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   80
+  ],
+  "stroke_mm": 80,
+  "mass_kg": 0.73,
+  "grip_force_n": 70,
+  "payload_kg": null,
+  "flange": "DIN ISO 9409-1-A50",
+  "grip_force_range_n": [
+   30,
+   70
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 55,
+    "across": 24,
+    "below_grasp": 2,
+    "above_grasp": 45
+   },
+   "body": {
+    "along": 207,
+    "along_per_opening": -0.0,
+    "across": 66,
+    "above_grasp": 140
+   },
+   "pads": {
+    "above_grasp": 18,
+    "across": 18
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 79.8 to -0.2 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (112.30 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (fr3_leftfinger; fr3_rightfinger): pad distance + 55 mm along the closing direction by 24 mm across, from 2 mm below the grasp line to 45 mm above it, where the rest of the gripper begins. Linkage and body above them: 207 mm + -0 x pad distance along the closing direction (207 mm at 40 mm, 207 mm at 80 mm; the measured widths lie on or under this line) by 66 mm across, up to 140 mm above the grasp line (the arm's flange 112.3 mm, the top of the meshes 139.2 mm). pads are the flat inner faces of the two finger tips on the collision meshes (324 mm2 on the smaller side) with the gripper closed: from the finger tip 18 mm up the fingers and 18 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "Franka Robotics Franka Hand",
+  "mount": {
+   "child": "fr3_hand",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "fr3_hand_tcp_joint",
+    "type": "fixed",
+    "parent": "fr3_hand",
+    "child": "fr3_hand_tcp",
+    "xyz": [
+     0.0,
+     0.0,
+     0.1034
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fr3_finger_joint1",
+    "type": "prismatic",
+    "parent": "fr3_hand",
+    "child": "fr3_leftfinger",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0584
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.04,
+    "velocity": 0.2,
+    "effort": 100.0
+   },
+   {
+    "name": "fr3_finger_joint2",
+    "type": "prismatic",
+    "parent": "fr3_hand",
+    "child": "fr3_rightfinger",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0584
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.04,
+    "velocity": 0.2,
+    "effort": 100.0,
+    "mimic": {
+     "joint": "fr3_finger_joint1",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   }
+  ],
+  "meshes": {
+   "fr3_hand": {
+    "file": "meshes/robot_ee/franka_hand_white/collision/hand.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fr3_leftfinger": {
+    "file": "meshes/robot_ee/franka_hand_white/visual/finger.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fr3_rightfinger": {
+    "file": "meshes/robot_ee/franka_hand_white/visual/finger.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "fr3_finger_joint1",
+  "open": 0.04,
+  "closed": 0.0,
+  "tcp": {
+   "parent": "fr3_hand",
+   "xyz": [
+    0.0,
+    0.0,
+    0.1123
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "opening_mm": {
+   "at_open": 79.83,
+   "at_closed": -0.17
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/frankarobotics/franka_description",
+   "commit": "7aeeddc449edf8d62b594f9e36a81da53e7796f9",
+   "path": "end_effectors, meshes/robot_ee/franka_hand_white",
+   "license": "Apache-2.0",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://franka.de/hubfs/Product%20Manual%20Franka%20Hand_R50010_1.2_EN.pdf",
+   "fields": [
+    "tool.flange",
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm"
+   ],
+   "version": "Travel Range 80 [mm] (5.1 Mechanical Data); Weight 730 [g]; Grasping (continuous) force adjustable 30-70 [N]; The interface/flange of Franka Hand is designed according to DIN ISO 9409-1-A50."
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://franka.de/franka-hand",
+   "fields": [
+    "tool.flange",
+    "tool.mass_kg"
+   ],
+   "version": "Weight 730 [g]; The interface/flange of Franka Hand is designed according to DIN ISO 9409-1-A50."
+  }
+ ],
+ "note": "Survey (2026-12-11): One record: one manual covers Panda/FER, FR3 and FP3 (same kinematics, white or black meshes). finger_joint1/2 prismatic with mimic. No hand-only Isaac USD: NVIDIA ships the hand inside FrankaRobotics/FrankaPanda/franka.usd and FrankaRobotics/FrankaFR3/fr3.usd. Maker CAD zips are SolidWorks ('movable'), not STEP. No payload stated.",
+ "notes": "Read from franka_robotics_franka_hand.urdf, expanded by robots/add_robot.py tool from end_effectors/franka_hand/franka_hand.urdf.xacro with ee_color:=white: the gripper is the tree under fr3_hand. Mount: the origin of the gripper's root link fr3_hand on the flange; its meshes reach 25.9 mm behind that face, over or into the arm's flange. Drive fr3_finger_joint1, open at 0.04 and closed at 0 (its two limits), where the pad faces are 79.83 and -0.17 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. tool.urdf and tool.meshes are relative to robots/_tools/franka_robotics_franka_hand, like the mesh files under kinematics. Survey (2026-12-11): One record: one manual covers Panda/FER, FR3 and FP3 (same kinematics, white or black meshes). finger_joint1/2 prismatic with mimic. No hand-only Isaac USD: NVIDIA ships the hand inside FrankaRobotics/FrankaPanda/franka.usd and FrankaRobotics/FrankaFR3/fr3.usd. Maker CAD zips are SolidWorks ('movable'), not STEP. No payload stated."
+}

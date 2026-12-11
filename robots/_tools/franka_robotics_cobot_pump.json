@@ -1,0 +1,123 @@
+{
+ "id": "franka_robotics_cobot_pump",
+ "maker": "Franka Robotics",
+ "model": "Cobot Pump",
+ "tool": {
+  "name": "Franka Robotics Cobot Pump",
+  "type": "vacuum",
+  "urdf": "end_effectors/cobot_pump/cobot_pump.urdf.xacro",
+  "xacro_args": null,
+  "root": null,
+  "meshes": "meshes/robot_ee/cobot_pump/collision",
+  "cad": null,
+  "usd": null,
+  "opening_mm": null,
+  "stroke_mm": null,
+  "mass_kg": 0.81,
+  "grip_force_n": null,
+  "payload_kg": null,
+  "flange": "DIN ISO 9409-1-A50",
+  "room_mm": null
+ },
+ "kinematics": {
+  "name": "Franka Robotics Cobot Pump",
+  "mount": {
+   "child": "fp3_cobot_pump",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "fp3_cobot_pump_tcp_joint",
+    "type": "fixed",
+    "parent": "fp3_cobot_pump",
+    "child": "fp3_cobot_pump_tcp",
+    "xyz": [
+     0.0,
+     0.0,
+     0.105
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "fp3_cobot_pump": {
+    "file": "meshes/robot_ee/cobot_pump/collision/cobot_pump.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "tcp": {
+   "parent": "fp3_cobot_pump",
+   "xyz": [
+    0.0,
+    0.0,
+    0.10901
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "suction": {
+   "parent": "fp3_cobot_pump",
+   "xyz": [
+    0.0,
+    0.0,
+    0.10901
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/frankarobotics/franka_description",
+   "commit": "7aeeddc449edf8d62b594f9e36a81da53e7796f9",
+   "path": "end_effectors, meshes/robot_ee/cobot_pump",
+   "license": "Apache-2.0",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://franka.de/cobot-pump",
+   "fields": [
+    "tool.flange",
+    "tool.mass_kg"
+   ],
+   "version": "Weight: 810 g; DIN ISO 9409-1-A50 (mechanical interface)"
+  }
+ ],
+ "note": "Survey (2026-12-11): Vacuum: fixed single-link URDF. Developed with Schmalz, sold by Franka. Max vacuum 750 mbar. No payload stated; zip contents not checked.",
+ "notes": "Read from franka_robotics_cobot_pump.urdf, expanded by robots/add_robot.py tool from end_effectors/cobot_pump/cobot_pump.urdf.xacro: the gripper is the tree under fp3_cobot_pump. Mount: the origin of the gripper's root link fp3_cobot_pump on the flange; its meshes reach 29.6 mm behind that face, over or into the arm's flange. The gripper's axis is +z of fp3_cobot_pump, the way the gripper reaches farthest from its root's origin. A vacuum gripper has no drive: drive, open, closed and opening_mm are left out and room_mm (the room the fingers take) is null; the TCP and kinematics.suction lie on the face of the cup, the farthest point of the gripper along its axis. tool.urdf and tool.meshes are relative to robots/_tools/franka_robotics_cobot_pump, like the mesh files under kinematics. Survey (2026-12-11): Vacuum: fixed single-link URDF. Developed with Schmalz, sold by Franka. Max vacuum 750 mbar. No payload stated; zip contents not checked."
+}

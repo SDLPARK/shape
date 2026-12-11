@@ -1,0 +1,289 @@
+{
+ "id": "weiss_robotics_wsg_50",
+ "maker": "Weiss Robotics",
+ "model": "WSG 50-110",
+ "tool": {
+  "name": "Weiss Robotics WSG 50-110",
+  "type": "parallel",
+  "urdf": "wsg_50_simulation/urdf/wsg_50.urdf",
+  "xacro_args": null,
+  "root": null,
+  "meshes": "wsg_50_simulation/meshes",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   110
+  ],
+  "stroke_mm": 110,
+  "mass_kg": 1.2,
+  "grip_force_n": 80,
+  "payload_kg": 0.8,
+  "flange": null,
+  "grip_force_range_n": [
+   5,
+   80
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 49,
+    "across": 33,
+    "below_grasp": 1,
+    "above_grasp": 80
+   },
+   "body": {
+    "along": 149,
+    "along_per_opening": 0.0,
+    "across": 53,
+    "above_grasp": 155
+   },
+   "pads": {
+    "above_grasp": 20,
+    "across": 19
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 104.0 to -0.6 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (153.50 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (finger_left + gripper_left; finger_right + gripper_right): pad distance + 49 mm along the closing direction by 33 mm across, from 1 mm below the grasp line to 80 mm above it, where the rest of the gripper begins. Linkage and body above them: 149 mm + 0 x pad distance along the closing direction (148 mm at 52 mm, 148 mm at 104 mm; the measured widths lie on or under this line) by 53 mm across, up to 155 mm above the grasp line (the arm's flange 153.5 mm, the top of the meshes 154.5 mm). pads are the flat inner faces of the two finger tips on the visual meshes (195 mm2 on the smaller side) with the gripper closed: from the finger tip 20 mm up the fingers and 19 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "Weiss Robotics WSG 50-110",
+  "mount": {
+   "child": "weiss_robotics_wsg_50_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "base_joint_gripper_left",
+    "type": "prismatic",
+    "parent": "weiss_robotics_wsg_50_base_link",
+    "child": "gripper_left",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.055,
+    "upper": -0.0027,
+    "velocity": 1.0,
+    "effort": 1.0
+   },
+   {
+    "name": "base_joint_gripper_right",
+    "type": "prismatic",
+    "parent": "weiss_robotics_wsg_50_base_link",
+    "child": "gripper_right",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14159
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0027,
+    "upper": 0.055,
+    "velocity": 1.0,
+    "effort": 1.0,
+    "mimic": {
+     "joint": "base_joint_gripper_left",
+     "multiplier": -1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "guide_joint_finger_left",
+    "type": "fixed",
+    "parent": "gripper_left",
+    "child": "finger_left",
+    "xyz": [
+     0.0,
+     0.0,
+     0.023
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "guide_joint_finger_right",
+    "type": "fixed",
+    "parent": "gripper_right",
+    "child": "finger_right",
+    "xyz": [
+     0.0,
+     0.0,
+     0.023
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "weiss_robotics_wsg_50_base_link": {
+    "file": "wsg_50_simulation/meshes/WSG50_110.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "gripper_left": {
+    "file": "wsg_50_simulation/meshes/GUIDE_WSG50_110.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "gripper_right": {
+    "file": "wsg_50_simulation/meshes/GUIDE_WSG50_110.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "finger_left": {
+    "file": "wsg_50_simulation/meshes/WSG-FMF.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "finger_right": {
+    "file": "wsg_50_simulation/meshes/WSG-FMF.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   }
+  },
+  "drive": "base_joint_gripper_left",
+  "open": -0.055,
+  "closed": -0.0027,
+  "tcp": {
+   "parent": "weiss_robotics_wsg_50_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.1535
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.570796327
+   ]
+  },
+  "opening_mm": {
+   "at_open": 104.0,
+   "at_closed": -0.6
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/weiss-robotics/wsg50-ros-pkg",
+   "commit": "3aad2bd3b04db10ed112b3a072e66cef7f628ae2",
+   "path": "wsg_50_simulation",
+   "license": "BSD (package.xml; no LICENSE file)",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://weiss-robotics.com/servo-electric/wsg-series/product/wsg/",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm",
+    "tool.payload_kg"
+   ],
+   "version": "Stroke 110 mm; Gripper weight 1.2 kg; Gripping force 5 - 80 N; Workpiece weight 3.0 kg | 0.8 kg (form fit | force fit)"
+  }
+ ],
+ "note": "Survey (2026-12-11): Two independent prismatic joints (no mimic). The weiss-robotics repo is a 2019 fork of the community package (ROS1). SCHUNK sold the same gripper as WSG 050-110 and lists it as discontinued; Weiss still offers it. payload_kg is force-fit (form-fit 3.0 kg).",
+ "notes": "Read from wsg_50_simulation/urdf/wsg_50.urdf: the gripper is the tree under base_link. Mount: the origin of the gripper's root link base_link on the flange. Drive base_joint_gripper_left, open at -0.055 and closed at -0.0027 (its two limits), where the pad faces are 104 and -0.6 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. The joint base_joint_gripper_right moves on its own in the description; here it follows base_joint_gripper_left (x -1) so that the two fingers close together. In kinematics base_link is named weiss_robotics_wsg_50_base_link, as arms of the list use the same name. tool.urdf and tool.meshes are relative to robots/_tools/weiss_robotics_wsg_50, like the mesh files under kinematics. Survey (2026-12-11): Two independent prismatic joints (no mimic). The weiss-robotics repo is a 2019 fork of the community package (ROS1). SCHUNK sold the same gripper as WSG 050-110 and lists it as discontinued; Weiss still offers it. payload_kg is force-fit (form-fit 3.0 kg)."
+}

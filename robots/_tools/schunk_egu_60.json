@@ -1,0 +1,304 @@
+{
+ "id": "schunk_egu_60",
+ "maker": "SCHUNK",
+ "model": "EGU 60",
+ "tool": {
+  "name": "SCHUNK EGU 60",
+  "type": "parallel",
+  "urdf": "EGU/EGU 60/urdf/schunk_egu_60.urdf",
+  "xacro_args": null,
+  "root": null,
+  "meshes": "EGU/EGU 60/meshes/visual",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   120
+  ],
+  "stroke_mm": 120,
+  "mass_kg": 2.9,
+  "grip_force_n": 1300,
+  "payload_kg": null,
+  "flange": null,
+  "grip_force_range_n": [
+   325,
+   1300
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 128,
+    "across": 52,
+    "below_grasp": 1,
+    "above_grasp": 14
+   },
+   "body": {
+    "along": 174,
+    "along_per_opening": 0.28,
+    "across": 95,
+    "above_grasp": 125
+   },
+   "pads": {
+    "above_grasp": 15,
+    "across": 11
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 61.0 to -0.0 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (123.50 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (left_zba + left_jaw; right_zba + right_jaw): pad distance + 128 mm along the closing direction by 52 mm across, from 1 mm below the grasp line to 14 mm above it, where the rest of the gripper begins. Linkage and body above them: 174 mm + 0.28 x pad distance along the closing direction (175 mm at 30 mm, 190 mm at 61 mm; the measured widths lie on or under this line) by 95 mm across, up to 125 mm above the grasp line (the arm's flange 123.5 mm, the top of the meshes 124.5 mm). pads are the flat inner faces of the two finger tips on the visual meshes (155 mm2 on the smaller side) with the gripper closed: from the finger tip 15 mm up the fingers and 11 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "SCHUNK EGU 60",
+  "mount": {
+   "child": "mounting_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "mounting_joint",
+    "type": "fixed",
+    "parent": "mounting_link",
+    "child": "gripper_base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_jaw_joint",
+    "type": "prismatic",
+    "parent": "gripper_base_link",
+    "child": "left_jaw",
+    "xyz": [
+     0.03,
+     0.016375,
+     0.1085
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.06,
+    "velocity": 0.055,
+    "effort": 650.0
+   },
+   {
+    "name": "right_jaw_joint",
+    "type": "prismatic",
+    "parent": "gripper_base_link",
+    "child": "right_jaw",
+    "xyz": [
+     -0.03,
+     -0.016375,
+     0.1085
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14159265359
+    ],
+    "axis": [
+     -1.0,
+     -1.22464679915e-16,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.06,
+    "velocity": 0.055,
+    "effort": 650.0,
+    "mimic": {
+     "joint": "left_jaw_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "left_zba_joint",
+    "type": "fixed",
+    "parent": "left_jaw",
+    "child": "left_zba",
+    "xyz": [
+     -0.0065,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_zba_joint",
+    "type": "fixed",
+    "parent": "right_jaw",
+    "child": "right_zba",
+    "xyz": [
+     -0.0065,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "gripper_base_link": {
+    "file": "EGU/EGU 60/meshes/visual/base_link_1.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_jaw": {
+    "file": "EGU/EGU 60/meshes/visual/left_jaw_0.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_jaw": {
+    "file": "EGU/EGU 60/meshes/visual/right_jaw_0.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_zba": {
+    "file": "EGU/EGU 60/meshes/visual/left_zba_0.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_zba": {
+    "file": "EGU/EGU 60/meshes/visual/left_zba_0.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "left_jaw_joint",
+  "open": 0.06,
+  "closed": 0.0295,
+  "tcp": {
+   "parent": "mounting_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.1235
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.570796327
+   ]
+  },
+  "opening_mm": {
+   "at_open": 61.0,
+   "at_closed": 0.0
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/SCHUNK-SE-Co-KG/schunk_mechatronic_gripper_assets",
+   "commit": "324752d97731040361edd1b392341d412bb87306",
+   "path": "EGU/EGU 60",
+   "license": "GPL-3.0",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://schunk.com/at/de/greiftechnik/parallelgreifer/egu/egu-60-mb-m-b/p/000000000001491555",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm"
+   ],
+   "version": "Hub pro Backe [mm] 60.0 (x2); Eigenmasse [kg] 2.9; Min. Greifkraft [N] 325.0 / Max. Greifkraft [N] 1300.0"
+  }
+ ],
+ "note": "Survey (2026-12-11): URDF with 2 prismatic jaw joints (0-0.06 m, mimic); the _base variant has no finger blanks. stroke_mm = 2 x 60 mm per jaw. Specs for EGU 60-MB-M-B (German product page).",
+ "notes": "Read from EGU/EGU 60/urdf/schunk_egu_60.urdf: the gripper is the tree under mounting_link. Mount: the origin of the gripper's root link mounting_link on the flange. Drive left_jaw_joint, open at 0.06 and closed at 0.0295 (open at its limit, closed where the pads meet), where the pad faces are 61 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. At the drive's limit 0 the pad faces of the description pass 59.0 mm through each other, so closed is where they meet, at 0.02950. The link gripper_base_link has 14 visual meshes; its boxes come from the largest, EGU/EGU 60/meshes/visual/base_link_1.stl, while room_mm was measured on all of them. tool.urdf and tool.meshes are relative to robots/_tools/schunk_egu_60, like the mesh files under kinematics. Survey (2026-12-11): URDF with 2 prismatic jaw joints (0-0.06 m, mimic); the _base variant has no finger blanks. stroke_mm = 2 x 60 mm per jaw. Specs for EGU 60-MB-M-B (German product page)."
+}

@@ -1,0 +1,351 @@
+{
+ "id": "onrobot_2fg14",
+ "maker": "OnRobot",
+ "model": "2FG14",
+ "tool": {
+  "name": "OnRobot 2FG14",
+  "type": "parallel",
+  "urdf": "onrobot_2fg14/urdf/realmesh_onrobot_2fg14.urdf.xacro",
+  "xacro_args": null,
+  "root": null,
+  "meshes": "onrobot_2fg14/meshes",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   50
+  ],
+  "stroke_mm": 50,
+  "mass_kg": 1.5,
+  "grip_force_n": 280,
+  "payload_kg": 14,
+  "flange": null,
+  "grip_force_range_n": [
+   40,
+   280
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 15,
+    "across": 48,
+    "below_grasp": 2,
+    "above_grasp": 51
+   },
+   "body": {
+    "along": 118,
+    "along_per_opening": 0.01,
+    "across": 77,
+    "above_grasp": 173
+   },
+   "pads": {
+    "above_grasp": 48,
+    "across": 42
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 105.0 to 55.0 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (169.00 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (left_fingertip_link + left_finger_base_link; right_fingertip_link + right_finger_base_link): pad distance + 15 mm along the closing direction by 48 mm across, from 2 mm below the grasp line to 51 mm above it, where the rest of the gripper begins. Linkage and body above them: 118 mm + 0.01 x pad distance along the closing direction (117 mm at 80 mm, 119 mm at 105 mm; the measured widths lie on or under this line) by 77 mm across, up to 173 mm above the grasp line (the arm's flange 169.0 mm, the top of the meshes 172.6 mm). pads are the flat inner faces of the two finger tips on the visual meshes (1691 mm2 on the smaller side) with the gripper closed: from the finger tip 48 mm up the fingers and 42 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "OnRobot 2FG14",
+  "mount": {
+   "child": "onrobot_2fg14_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "grip_stroke",
+    "type": "prismatic",
+    "parent": "onrobot_2fg14_base_link",
+    "child": "task_aperture_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.14,
+    "velocity": 0.45,
+    "effort": 280.0
+   },
+   {
+    "name": "finger_stroke",
+    "type": "prismatic",
+    "parent": "onrobot_2fg14_base_link",
+    "child": "right_finger_base_link",
+    "xyz": [
+     0.017995,
+     0.0,
+     0.117
+    ],
+    "rpy": [
+     3.1416,
+     -1.5708,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 0.025,
+    "velocity": 0.45,
+    "effort": 280.0
+   },
+   {
+    "name": "left_finger_base_joint",
+    "type": "prismatic",
+    "parent": "onrobot_2fg14_base_link",
+    "child": "left_finger_base_link",
+    "xyz": [
+     -0.017995,
+     0.0,
+     0.117
+    ],
+    "rpy": [
+     0.0,
+     -1.5708,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 0.025,
+    "velocity": 0.45,
+    "effort": 280.0,
+    "mimic": {
+     "joint": "finger_stroke",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_finger_mount_joint",
+    "type": "fixed",
+    "parent": "right_finger_base_link",
+    "child": "right_finger_mount",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_finger_mount_joint",
+    "type": "fixed",
+    "parent": "left_finger_base_link",
+    "child": "left_finger_mount",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_fingertip_joint",
+    "type": "fixed",
+    "parent": "right_finger_mount",
+    "child": "right_fingertip_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_fingertip_joint",
+    "type": "fixed",
+    "parent": "left_finger_mount",
+    "child": "left_fingertip_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "onrobot_2fg14_base_link": {
+    "file": "onrobot_2fg14/meshes/base_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_finger_base_link": {
+    "file": "onrobot_2fg14/meshes/finger_base_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_finger_base_link": {
+    "file": "onrobot_2fg14/meshes/finger_base_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_fingertip_link": {
+    "file": "onrobot_2fg14/meshes/fingertip_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_fingertip_link": {
+    "file": "onrobot_2fg14/meshes/fingertip_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "finger_stroke",
+  "open": 0.025,
+  "closed": 0.0,
+  "tcp": {
+   "parent": "onrobot_2fg14_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.169
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.570796327
+   ]
+  },
+  "opening_mm": {
+   "at_open": 104.99,
+   "at_closed": 54.99
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/OnRobot/onrobot-ros2",
+   "commit": "1b24536e4ae58b127025a4336fd1f06109c54801",
+   "path": "onrobot_2fg14",
+   "license": "BSD-3-Clause",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://onrobot.com/storage/datasheets/2fg14/datasheet_2fg14_v1.3_en.pdf",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm",
+    "tool.payload_kg"
+   ],
+   "version": "Total stroke - 50 - [mm]; Weight 1.5 [kg]; Gripping force * 40 - 280 [N]; Payload force fit 14 [kg]"
+  },
+  {
+   "what": "Isaac Sim asset",
+   "url": "https://github.com/OnRobot/onrobot-isaacsim/blob/main/assets/onrobot_2fg14/simready_usd/onrobot_2fg14.usda",
+   "note": "the maker's USD, not in the Isaac Sim asset library"
+  }
+ ],
+ "note": "Survey (2026-12-11): xacro only (3 prismatic joints; a simplemesh variant exists); official Isaac Sim 6.1 USD. Form-fit payload is 20 kg. The product page returned 404, so no STEP link.",
+ "notes": "Read from onrobot_2fg14.urdf, expanded by robots/add_robot.py tool from onrobot_2fg14/urdf/realmesh_onrobot_2fg14.urdf.xacro: the gripper is the tree under base_link. Mount: the origin of the gripper's root link base_link on the flange; its meshes reach 2.6 mm behind that face, over or into the arm's flange. Drive finger_stroke, open at 0.025 and closed at 0 (its two limits), where the pad faces are 104.99 and 54.99 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. In kinematics base_link is named onrobot_2fg14_base_link, as arms of the list use the same name. tool.urdf and tool.meshes are relative to robots/_tools/onrobot_2fg14, like the mesh files under kinematics. Survey (2026-12-11): xacro only (3 prismatic joints; a simplemesh variant exists); official Isaac Sim 6.1 USD. Form-fit payload is 20 kg. The product page returned 404, so no STEP link."
+}

@@ -1,0 +1,696 @@
+{
+ "id": "clearpath_ridgeback",
+ "maker": "Clearpath Robotics",
+ "model": "Ridgeback (R100)",
+ "kind": "mobile",
+ "drive": "mecanum",
+ "size_mm": [
+  960,
+  793,
+  311
+ ],
+ "mass_kg": 135,
+ "payload_kg": 100,
+ "max_speed_mps": 1.1,
+ "top": "Aluminium payload integration plate rated for payloads up to 100 kg; two 5/8\"-11 screw holes at the front end of the plate for mounting Baxter, UR5/UR10 arms or other payload structures (docs integration page). No deck size or full hole pattern given.",
+ "files": {
+  "urdf": "urdf/clearpath_platform_description/urdf/r100/r100.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": null,
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/clearpathrobotics/clearpath_common",
+   "commit": "3ef850050f5b55a4b6672e94fee2fa372be74405",
+   "path": null,
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "specifications",
+   "url": "https://clearpathrobotics.com/ridgeback-indoor-robot-platform/",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://docs.clearpathrobotics.com/docs_robots/indoor_robots/ridgeback/user_manual_ridgeback",
+   "fields": [
+    "size_mm",
+    "payload_kg",
+    "max_speed_mps"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://docs.clearpathrobotics.com/docs_robots/indoor_robots/ridgeback/integration_ridgeback",
+   "fields": [
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://docs.clearpathrobotics.com/docs_robots/indoor_robots/ridgeback/integration_ridgeback",
+   "fields": [
+    "maker_downloads"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://cpr-documentation-large-files.s3.us-east-2.amazonaws.com/035066-GEO_1.STEP",
+   "login": false
+  },
+  {
+   "what": "other",
+   "url": "https://clearpathrobotics.com/ridgeback-3d-model/",
+   "login": false
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/clearpathrobotics/clearpath_common",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. Description: clearpath_platform_description/urdf/r100/r100.urdf.xacro only defines the platform macro r100; clearpath_generator_common (description/generator.py and platform.py at the pinned commit) writes the robot as that file included and the macro called once with the drivetrain values of a robot.yaml, after it the attachments, links, mounts, sensors and arms the robot.yaml lists. add_robot.py calls the macro once with its own defaults (control omni_4wd, front_wheels mecanum, rear_wheels mecanum: the macro's params in r100.urdf.xacro); attachments, sensors and mounts are left out.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "base_link_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "chassis_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_side_cover_link_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "right_side_cover_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_side_cover_link_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "left_side_cover_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_cover_link_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "front_cover_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_cover_link_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "rear_cover_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_lights_link_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "front_lights_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_lights_link_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "rear_lights_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "axle_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "axle_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.05
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "riser_link_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "riser_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.22
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "top_link_joint",
+    "type": "fixed",
+    "parent": "riser_link",
+    "child": "top_link",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.20500000000000002
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_rocker",
+    "type": "fixed",
+    "parent": "axle_link",
+    "child": "front_rocker_link",
+    "xyz": [
+     0.319,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_left_wheel_joint",
+    "type": "revolute",
+    "parent": "front_rocker_link",
+    "child": "front_left_wheel_link",
+    "xyz": [
+     0.0,
+     0.27549999999999997,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "front_right_wheel_joint",
+    "type": "revolute",
+    "parent": "front_rocker_link",
+    "child": "front_right_wheel_link",
+    "xyz": [
+     0.0,
+     -0.27549999999999997,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rear_rocker",
+    "type": "fixed",
+    "parent": "axle_link",
+    "child": "rear_rocker_link",
+    "xyz": [
+     -0.319,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_left_wheel_joint",
+    "type": "revolute",
+    "parent": "rear_rocker_link",
+    "child": "rear_left_wheel_link",
+    "xyz": [
+     0.0,
+     0.27549999999999997,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rear_right_wheel_joint",
+    "type": "revolute",
+    "parent": "rear_rocker_link",
+    "child": "rear_right_wheel_link",
+    "xyz": [
+     0.0,
+     -0.27549999999999997,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "imu_0_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "imu_0_link",
+    "xyz": [
+     0.2085,
+     -0.2902,
+     0.1681
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "default_mount_joint",
+    "type": "fixed",
+    "parent": "riser_link",
+    "child": "default_mount",
+    "xyz": [
+     0.0,
+     0.0,
+     0.07500000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "chassis_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/body.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_side_cover_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/side-cover.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_side_cover_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/side-cover.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_cover_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/end-cover.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_cover_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/end-cover.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_lights_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/lights.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_lights_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/lights.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "axle_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/axle.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     1.5707963267948966,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "top_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/top.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_rocker_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/rocker.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_left_wheel_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/wheels/mecanum.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_right_wheel_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/wheels/mecanum.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_rocker_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/rocker.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_left_wheel_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/wheels/mecanum.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_right_wheel_link": {
+    "file": "urdf/clearpath_platform_description/meshes/r100/wheels/mecanum.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/clearpath_ridgeback.urdf by robots/add_robot.py (xacro urdf/clearpath_platform_description/urdf/r100/r100.urdf.xacro, its macro r100 called once)."
+ },
+ "macro": {
+  "name": "r100",
+  "args": {}
+ }
+}

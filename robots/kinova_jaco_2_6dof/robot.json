@@ -1,0 +1,908 @@
+{
+ "id": "kinova_jaco_2_6dof",
+ "maker": "Kinova",
+ "model": "Jaco 2 (6 DoF)",
+ "kind": "arm",
+ "dof": 6,
+ "reach_mm": 900,
+ "payload_kg": 2.6,
+ "mass_kg": 4.4,
+ "repeatability_mm": null,
+ "base": {
+  "shape": null,
+  "size_mm": null,
+  "bolts": "No dimensioned drawing. Mounting kit XK 0000 0014: arm sits on a mounting post, fixed with two M8 lever screws; mounting plate fixed with four M12 screws or two clamps"
+ },
+ "files": {
+  "urdf": "urdf/kinova_description/urdf/j2n6s300_standalone.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": "Kinova/Jaco2/J2N6S300/j2n6s300_instanceable.usd"
+ },
+ "gripper": "robotiq_2f85",
+ "tools": [
+  {
+   "name": "Robotiq 2F-85",
+   "urdf": "../_tools/robotiq_2f85/robotiq_description/urdf/robotiq_2f_85_gripper.urdf.xacro",
+   "meshes": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85",
+   "cad": null,
+   "usd": "Robotiq/2F-85/Robotiq_2F_85_edit.usd",
+   "opening_mm": [
+    0,
+    85
+   ],
+   "mass_kg": 0.925,
+   "grip_force_n": 235,
+   "room_mm": {
+    "approach_wider": 20,
+    "grasp_below_top": 15,
+    "fingers": {
+     "along_plus_opening": 51,
+     "across": 29,
+     "below_grasp": 2,
+     "above_grasp": 34
+    },
+    "body": {
+     "along": 141,
+     "along_per_opening": 0.16,
+     "across": 78,
+     "above_grasp": 174
+    },
+    "pads": {
+     "above_grasp": 38,
+     "across": 22
+    },
+    "basis": "Measured on the meshes of robotiq_description (PickNik ros2_robotiq_gripper, meshes/visual/2f_85 in DAE and meshes/collision/2f_85 in STL, the larger of the two) at 81 values of the drive from open to closed (pad distances 85 to 0.2 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics below, which lies on the gripper axis at the finger tips with the gripper closed (162.83 mm out from the gripper's mounting face; the maker gives 162.8 mm as the gripper's maximum height); the finger tips rise as the gripper opens, to 13.5 mm above the grasp line at 85 mm. Fingers: pad distance + 51 mm along the closing direction by 29 mm across, from 2 mm below the grasp line to 34 mm above it, where the linkage begins with the gripper closed (the fingertips alone are there). Linkage and body above them: 141 mm + 0.16 x pad distance along the closing direction (145 mm at 40 mm, 154 mm at 85 mm; the measured widths lie on or under this line) by 78 mm across, up to 174 mm above the grasp line, the arm's flange: the gripper's meshes end 167 mm above it and the coupling between them (11 mm, mount below) has no mesh. pads are the flat inner faces of the two fingertips on the same meshes (827 mm2 each): from the finger tip 38 mm up the fingers and 22 mm across, so their middle lies 19 mm behind the TCP with the gripper closed (and up to 13.5 mm higher with it open). approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+   }
+  }
+ ],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/Kinovarobotics/kinova-ros",
+   "commit": "924781d3dfe241b2b94b3c72a804b80d3658cf02",
+   "path": "kinova_description",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "specifications",
+   "url": "https://drive.google.com/file/d/13h_I4_Ms-8yqBgUfANfOFs3QYmkOFvCq/view?usp=sharing",
+   "fields": [
+    "dof",
+    "reach_mm",
+    "payload_kg",
+    "mass_kg",
+    "grippers"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://drive.google.com/file/d/1HvUappwP035ivHueCWrANHF12fu9dIHf/view?usp=sharing",
+   "fields": [
+    "base"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://drive.google.com/file/d/17ZLfHUhrjGZXEdUXDLKdpf9ZYuJDU_vX/view?usp=sharing",
+   "fields": [
+    "grippers"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://www.kinovarobotics.com/resources",
+   "fields": [],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://www.kinovarobotics.com/resources",
+   "login": false,
+   "note": "Kinova technical resources library (JS page; data from its public GraphQL). Lists Gen3 CAD model 6 DoF and 7 DoF, Gen3 lite CAD model, Link 6 CAD Models, KG-2/KG-3 gripper and KA-75+/KA-58 actuator CAD (Google Drive). No Jaco 2 (Gen2) arm CAD listed."
+  },
+  {
+   "what": "CAD/STEP",
+   "url": "https://artifactory.kinovaapps.com/artifactory/generic-documentation-public/Documentation/Gen3/CADS%20%26%20Drawings/",
+   "login": false,
+   "note": "Public artifactory folder: GEN3_6DOF_CAD_MODELS.zip, GEN3_7DOF_CAD_MODELS.zip, End_Effector_Reference_Design.zip (anonymous listing works)."
+  },
+  {
+   "what": "CAD/STEP",
+   "url": "https://artifactory.kinovaapps.com/artifactory/generic-documentation-public/Documentation/Gen3%20lite/CAD%20%26%20Drawings/",
+   "login": false,
+   "note": "Gen3_lite_R01.STEP.zip"
+  },
+  {
+   "what": "CAD/STEP",
+   "url": "https://artifactory.kinovaapps.com/artifactory/generic-public/Documentation/Link%206/CADS%20%26%20Drawings/",
+   "login": false,
+   "note": "Link6-CAD-Models_R01.zip"
+  },
+  {
+   "what": "CAD/STEP",
+   "url": "https://drive.google.com/file/d/1z8qWnMqO4YTUfiLOaXm8OUeEniTTqsyx/view?usp=sharing",
+   "login": false,
+   "note": "KG-3 gripper CAD model (Google Drive link from Kinova library; KG-2: https://drive.google.com/file/d/1zBzVib563uK8zSoCbJLUlfCalG1Gqr2-/view?usp=sharing). Not opened."
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/Kinovarobotics/ros2_kortex",
+   "login": false,
+   "note": "Gen3 6/7 DoF, Gen3 lite, gen3_lite_2f and Robotiq 2F-85/2F-140 macros (branch main)."
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/Kinovarobotics/kinova-ros",
+   "login": false,
+   "note": "Jaco 2 / MICO xacros incl. KG-2/KG-3 fingers (branch noetic-devel)."
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/Kinovarobotics/ros2_link6",
+   "login": false,
+   "note": "link6_description with Robotiq 2F-85/2F-140 macros (branch jazzy)."
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "world",
+  "flange": "j2n6s300_end_effector",
+  "joints": [
+   {
+    "name": "connect_root_and_world",
+    "type": "fixed",
+    "parent": "world",
+    "child": "root",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "j2n6s300_joint_base",
+    "type": "fixed",
+    "parent": "root",
+    "child": "j2n6s300_link_base",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "j2n6s300_joint_1",
+    "type": "revolute",
+    "parent": "j2n6s300_link_base",
+    "child": "j2n6s300_link_1",
+    "xyz": [
+     0.0,
+     0.0,
+     0.15675
+    ],
+    "rpy": [
+     0.0,
+     3.141592653589793,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 0.6283185307179586,
+    "effort": 40.0
+   },
+   {
+    "name": "j2n6s300_joint_2",
+    "type": "revolute",
+    "parent": "j2n6s300_link_1",
+    "child": "j2n6s300_link_2",
+    "xyz": [
+     0.0,
+     0.0016,
+     -0.11875
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     3.141592653589793
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.8203047484373349,
+    "upper": 5.462880558742252,
+    "velocity": 0.6283185307179586,
+    "effort": 80.0
+   },
+   {
+    "name": "j2n6s300_joint_3",
+    "type": "revolute",
+    "parent": "j2n6s300_link_2",
+    "child": "j2n6s300_link_3",
+    "xyz": [
+     0.0,
+     -0.41,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     3.141592653589793,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.33161255787892263,
+    "upper": 5.951572749300664,
+    "velocity": 0.6283185307179586,
+    "effort": 40.0
+   },
+   {
+    "name": "j2n6s300_joint_4",
+    "type": "revolute",
+    "parent": "j2n6s300_link_3",
+    "child": "j2n6s300_link_4",
+    "xyz": [
+     0.0,
+     0.2073,
+     -0.0114
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     3.141592653589793
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 0.8377580409572781,
+    "effort": 20.0
+   },
+   {
+    "name": "j2n6s300_joint_5",
+    "type": "revolute",
+    "parent": "j2n6s300_link_4",
+    "child": "j2n6s300_link_5",
+    "xyz": [
+     0.0,
+     -0.03703,
+     -0.06414
+    ],
+    "rpy": [
+     1.0471975511965976,
+     0.0,
+     3.141592653589793
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 0.8377580409572781,
+    "effort": 20.0
+   },
+   {
+    "name": "j2n6s300_joint_6",
+    "type": "revolute",
+    "parent": "j2n6s300_link_5",
+    "child": "j2n6s300_link_6",
+    "xyz": [
+     0.0,
+     -0.03703,
+     -0.06414
+    ],
+    "rpy": [
+     1.0471975511965976,
+     0.0,
+     3.141592653589793
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 0.8377580409572781,
+    "effort": 20.0
+   },
+   {
+    "name": "j2n6s300_joint_end_effector",
+    "type": "fixed",
+    "parent": "j2n6s300_link_6",
+    "child": "j2n6s300_end_effector",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.16
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     1.5707963267948966
+    ]
+   }
+  ],
+  "meshes": {
+   "j2n6s300_link_base": {
+    "file": "urdf/kinova_description/meshes/base.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "j2n6s300_link_1": {
+    "file": "urdf/kinova_description/meshes/shoulder.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "j2n6s300_link_2": {
+    "file": "urdf/kinova_description/meshes/arm.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "j2n6s300_link_3": {
+    "file": "urdf/kinova_description/meshes/forearm.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "j2n6s300_link_4": {
+    "file": "urdf/kinova_description/meshes/wrist.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "j2n6s300_link_5": {
+    "file": "urdf/kinova_description/meshes/wrist.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "j2n6s300_link_6": {
+    "file": "urdf/kinova_description/meshes/hand_3finger.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "home": [
+   0.0,
+   0.8203047484373349,
+   0.33161255787892263,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "source": "Read from urdf/kinova_jaco_2_6dof.urdf by robots/add_robot.py (xacro urdf/kinova_description/urdf/j2n6s300_standalone.xacro with None). Units m, rad; each joint origin is the child frame in the parent frame; the axis is in the child frame.",
+  "tool": {
+   "name": "Robotiq 2F-85",
+   "joints": [
+    {
+     "name": "robotiq_85_left_knuckle_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_base_link",
+     "child": "robotiq_85_left_knuckle_link",
+     "xyz": [
+      0.03060114,
+      0.0,
+      0.05490452
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": 0.0,
+     "upper": 0.8,
+     "velocity": 0.5,
+     "effort": 50.0
+    },
+    {
+     "name": "robotiq_85_right_knuckle_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_base_link",
+     "child": "robotiq_85_right_knuckle_link",
+     "xyz": [
+      -0.03060114,
+      0.0,
+      0.05490452
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": -0.8,
+     "upper": 0.0,
+     "velocity": 0.5,
+     "effort": 50.0,
+     "mimic": {
+      "joint": "robotiq_85_left_knuckle_joint",
+      "multiplier": -1.0,
+      "offset": 0.0
+     }
+    },
+    {
+     "name": "robotiq_85_left_finger_joint",
+     "type": "fixed",
+     "parent": "robotiq_85_left_knuckle_link",
+     "child": "robotiq_85_left_finger_link",
+     "xyz": [
+      0.03152616,
+      0.0,
+      -0.00376347
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "robotiq_85_right_finger_joint",
+     "type": "fixed",
+     "parent": "robotiq_85_right_knuckle_link",
+     "child": "robotiq_85_right_finger_link",
+     "xyz": [
+      -0.03152616,
+      0.0,
+      -0.00376347
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "robotiq_85_left_inner_knuckle_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_base_link",
+     "child": "robotiq_85_left_inner_knuckle_link",
+     "xyz": [
+      0.0127,
+      0.0,
+      0.06142
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": 0.0,
+     "upper": 0.8,
+     "velocity": 0.5,
+     "effort": 50.0,
+     "mimic": {
+      "joint": "robotiq_85_left_knuckle_joint",
+      "multiplier": 1.0,
+      "offset": 0.0
+     }
+    },
+    {
+     "name": "robotiq_85_right_inner_knuckle_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_base_link",
+     "child": "robotiq_85_right_inner_knuckle_link",
+     "xyz": [
+      -0.0127,
+      0.0,
+      0.06142
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": -0.8,
+     "upper": 0.0,
+     "velocity": 0.5,
+     "effort": 50.0,
+     "mimic": {
+      "joint": "robotiq_85_left_knuckle_joint",
+      "multiplier": -1.0,
+      "offset": 0.0
+     }
+    },
+    {
+     "name": "robotiq_85_left_finger_tip_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_left_finger_link",
+     "child": "robotiq_85_left_finger_tip_link",
+     "xyz": [
+      0.00563134,
+      0.0,
+      0.04718515
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": -0.8,
+     "upper": 0.0,
+     "velocity": 0.5,
+     "effort": 50.0,
+     "mimic": {
+      "joint": "robotiq_85_left_knuckle_joint",
+      "multiplier": -1.0,
+      "offset": 0.0
+     }
+    },
+    {
+     "name": "robotiq_85_right_finger_tip_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_right_finger_link",
+     "child": "robotiq_85_right_finger_tip_link",
+     "xyz": [
+      -0.00563134,
+      0.0,
+      0.04718515
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": 0.0,
+     "upper": 0.8,
+     "velocity": 0.5,
+     "effort": 50.0,
+     "mimic": {
+      "joint": "robotiq_85_left_knuckle_joint",
+      "multiplier": 1.0,
+      "offset": 0.0
+     }
+    }
+   ],
+   "drive": "robotiq_85_left_knuckle_joint",
+   "open": 0.0,
+   "closed": 0.8,
+   "tcp": {
+    "parent": "robotiq_85_base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.16283
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   "opening_mm": {
+    "at_open": 85.0,
+    "at_closed": 0.16
+   },
+   "mount": {
+    "parent": "j2n6s300_end_effector",
+    "child": "robotiq_85_base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.011
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "meshes": {
+    "robotiq_85_base_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/robotiq_base.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_left_knuckle_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/left_knuckle.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_right_knuckle_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/right_knuckle.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_left_finger_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/left_finger.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_right_finger_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/right_finger.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_left_inner_knuckle_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/left_inner_knuckle.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_right_inner_knuckle_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/right_inner_knuckle.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_left_finger_tip_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/left_finger_tip.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_right_finger_tip_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/right_finger_tip.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  }
+ }
+}

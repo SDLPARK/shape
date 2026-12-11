@@ -1,0 +1,1362 @@
+{
+ "id": "pal_robotics_ari",
+ "maker": "PAL Robotics",
+ "model": "ARI",
+ "kind": "mobile",
+ "drive": null,
+ "size_mm": [
+  750,
+  530,
+  1650
+ ],
+ "mass_kg": null,
+ "payload_kg": null,
+ "max_speed_mps": null,
+ "top": null,
+ "files": {
+  "urdf": "urdf/ari_description/robots/ari.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": null,
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/ari_robot",
+   "commit": "cfe4d0e1538020596725f1662a6910bb20730236",
+   "path": null,
+   "license": "Apache-2.0 (ari_description/package.xml; no repo-level license detected)"
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/pal_urdf_utils",
+   "commit": "5eaf86ea0f711e3dc78733c7f19b076c965c403f",
+   "path": null,
+   "license": "Apache-2.0",
+   "note": "pal_urdf_utils, a package the description includes; the head of its humble-devel branch on 2026-03-23, the date of the pal-robotics/ari_robot commit."
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/IntelRealSense/realsense-ros",
+   "commit": "2d0c89c223a30f9a979550c74a868fb68f8e8e8a",
+   "path": "realsense2_description",
+   "license": "Apache-2.0",
+   "note": "realsense2_description, a package the description includes; the head of its ros2-master branch on 2026-03-23, the date of the pal-robotics/ari_robot commit."
+  },
+  {
+   "what": "specifications",
+   "url": "https://pal-robotics.com/datasheet/ari",
+   "fields": [
+    "size_mm"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://pal-robotics.com/robot/ari",
+   "fields": [
+    "size_mm"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/pal-robotics/ari_robot",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. xacro_args: none, so every argument takes the default ari_description/robots/ari.urdf.xacro gives it at the pinned commit (robot_model:=v2, end_effector:=no-end-effector, laser_model:=ydlidar-tg15, head_camera_model:=realsense-d435i). The earlier text form of these values carried commas into the values (sick-571, and so on), which the xacro refused as unknown models. The packages it includes from other PAL and Intel RealSense repositories are fetched from the further description-files sources, each at the head of the branch of the same ROS distribution (humble-devel; realsense-ros ros2-master) on the date of the robot's own commit, as the description's package.xml names them without a version.",
+ "kinematics": {
+  "base": "base_footprint",
+  "joints": [
+   {
+    "name": "back_led_link",
+    "type": "fixed",
+    "parent": "head_1_link",
+    "child": "back_led_frame",
+    "xyz": [
+     -0.12,
+     0.0,
+     -0.08
+    ],
+    "rpy": [
+     0.0,
+     0.2,
+     1.57
+    ]
+   },
+   {
+    "name": "ear_led_left_link",
+    "type": "fixed",
+    "parent": "head_1_link",
+    "child": "ear_led_left_frame",
+    "xyz": [
+     0.021,
+     0.095,
+     0.192
+    ],
+    "rpy": [
+     -0.1,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "ear_led_right_link",
+    "type": "fixed",
+    "parent": "head_1_link",
+    "child": "ear_led_right_frame",
+    "xyz": [
+     0.021,
+     -0.095,
+     0.192
+    ],
+    "rpy": [
+     -0.1,
+     0.0,
+     3.14
+    ]
+   },
+   {
+    "name": "sellion_joint",
+    "type": "fixed",
+    "parent": "head_2_link",
+    "child": "sellion_link",
+    "xyz": [
+     0.04,
+     0.09205,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "eye_right_joint",
+    "type": "fixed",
+    "parent": "sellion_link",
+    "child": "eye_right_link",
+    "xyz": [
+     0.0,
+     0.0344,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "eye_left_joint",
+    "type": "fixed",
+    "parent": "sellion_link",
+    "child": "eye_left_link",
+    "xyz": [
+     0.0,
+     -0.0344,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.1
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "wheel_right_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "wheel_right_link",
+    "xyz": [
+     0.0,
+     -0.2334,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   },
+   {
+    "name": "wheel_left_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "wheel_left_link",
+    "xyz": [
+     0.0,
+     0.2334,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   },
+   {
+    "name": "caster_right_1_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "caster_right_1_link",
+    "xyz": [
+     -0.455,
+     -0.0875,
+     -0.0305
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "caster_right_2_joint",
+    "type": "revolute",
+    "parent": "caster_right_1_link",
+    "child": "caster_right_2_link",
+    "xyz": [
+     -0.02,
+     0.0,
+     -0.023
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "caster_left_1_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "caster_left_1_link",
+    "xyz": [
+     -0.455,
+     0.0875,
+     -0.0305
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "caster_left_2_joint",
+    "type": "revolute",
+    "parent": "caster_left_1_link",
+    "child": "caster_left_2_link",
+    "xyz": [
+     -0.02,
+     0.0,
+     -0.023
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "docking_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "docking_link",
+    "xyz": [
+     -0.60083,
+     0.0,
+     0.039
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "torso_front_rgbd_camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "torso_front_rgbd_camera_bottom_screw_frame",
+    "xyz": [
+     -0.13799,
+     -0.00034911,
+     1.0305
+    ],
+    "rpy": [
+     0.0,
+     0.7504915783575618,
+     0.0
+    ]
+   },
+   {
+    "name": "torso_front_rgbd_camera_link_joint",
+    "type": "fixed",
+    "parent": "torso_front_rgbd_camera_bottom_screw_frame",
+    "child": "torso_front_rgbd_camera_link",
+    "xyz": [
+     0.010600000000000002,
+     0.0175,
+     0.0125
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "torso_back_stereo_camera_pose_frame_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "torso_back_stereo_camera_pose_frame",
+    "xyz": [
+     -0.31955,
+     0.009,
+     1.0599
+    ],
+    "rpy": [
+     0.0,
+     0.2617993877991494,
+     3.141592653589793
+    ]
+   },
+   {
+    "name": "torso_back_stereo_camera_pose_joint",
+    "type": "fixed",
+    "parent": "torso_back_stereo_camera_pose_frame",
+    "child": "torso_back_stereo_camera_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "torso_back_stereo_camera_fisheye1_rgb_joint",
+    "type": "fixed",
+    "parent": "torso_back_stereo_camera_link",
+    "child": "torso_back_stereo_camera_fisheye1_rgb_frame",
+    "xyz": [
+     -0.0411,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     1.5707963267948966,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "torso_back_stereo_camera_fisheye2_rgb_joint",
+    "type": "fixed",
+    "parent": "torso_back_stereo_camera_link",
+    "child": "torso_back_stereo_camera_fisheye2_rgb_frame",
+    "xyz": [
+     0.0229,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     1.5707963267948966,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "torso_back_stereo_camera_fisheye1_optical_joint",
+    "type": "fixed",
+    "parent": "torso_back_stereo_camera_fisheye1_rgb_frame",
+    "child": "torso_back_stereo_camera_fisheye1_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "torso_back_stereo_camera_fisheye2_optical_joint",
+    "type": "fixed",
+    "parent": "torso_back_stereo_camera_fisheye2_rgb_frame",
+    "child": "torso_back_stereo_camera_fisheye2_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "torso_back_stereo_camera_gyro_optical_joint",
+    "type": "fixed",
+    "parent": "torso_back_stereo_camera_link",
+    "child": "torso_back_stereo_camera_gyro_optical_frame",
+    "xyz": [
+     -0.0311,
+     0.0,
+     0.00655
+    ],
+    "rpy": [
+     0.0,
+     3.141592653589793,
+     0.0
+    ]
+   },
+   {
+    "name": "torso_back_stereo_camera_accel_optical_joint",
+    "type": "fixed",
+    "parent": "torso_back_stereo_camera_gyro_optical_frame",
+    "child": "torso_back_stereo_camera_accel_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "torso_mic_front_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "torso_mic_front_link",
+    "xyz": [
+     -0.12173,
+     -3.5497e-05,
+     0.80332
+    ],
+    "rpy": [
+     1.3962634015954636,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "torso_laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "torso_laser_link",
+    "xyz": [
+     -0.39777,
+     0.0,
+     0.26848
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.490658503988659
+    ]
+   },
+   {
+    "name": "head_1_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "head_1_link",
+    "xyz": [
+     -0.22,
+     0.0,
+     1.207
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1.3089969389957472,
+    "upper": 1.3089969389957472,
+    "velocity": 3.0,
+    "effort": 3.4
+   },
+   {
+    "name": "head_2_joint",
+    "type": "revolute",
+    "parent": "head_1_link",
+    "child": "head_2_link",
+    "xyz": [
+     0.0425,
+     0.0,
+     0.1011
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": -0.4363323129985824,
+    "upper": 0.2617993877991494,
+    "velocity": 3.0,
+    "effort": 3.26
+   },
+   {
+    "name": "head_front_camera_joint",
+    "type": "fixed",
+    "parent": "head_2_link",
+    "child": "head_front_camera_bottom_screw_frame",
+    "xyz": [
+     0.05215,
+     0.1675,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "head_front_camera_link_joint",
+    "type": "fixed",
+    "parent": "head_front_camera_bottom_screw_frame",
+    "child": "head_front_camera_link",
+    "xyz": [
+     0.010600000000000002,
+     0.0175,
+     0.0125
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "arm_left_base_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "arm_left_base_link",
+    "xyz": [
+     -0.22,
+     0.08146,
+     1.153
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "arm_left_1_joint",
+    "type": "revolute",
+    "parent": "arm_left_base_link",
+    "child": "arm_left_1_link",
+    "xyz": [
+     0.0,
+     0.0047319,
+     -0.00041399
+    ],
+    "rpy": [
+     -1.6580627893946132,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": -2.0943951023931953,
+    "upper": 2.0943951023931953,
+    "velocity": 1.95,
+    "effort": 10.0
+   },
+   {
+    "name": "arm_left_2_joint",
+    "type": "revolute",
+    "parent": "arm_left_1_link",
+    "child": "arm_left_2_link",
+    "xyz": [
+     0.008,
+     0.0,
+     0.1022
+    ],
+    "rpy": [
+     0.0,
+     1.5708,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 1.7453292519943295,
+    "velocity": 1.95,
+    "effort": 10.0
+   },
+   {
+    "name": "arm_left_3_joint",
+    "type": "revolute",
+    "parent": "arm_left_2_link",
+    "child": "arm_left_3_link",
+    "xyz": [
+     -0.023833,
+     0.1003,
+     -0.008
+    ],
+    "rpy": [
+     1.4835298641951802,
+     1.5707963267948966,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.0943951023931953,
+    "upper": 2.0943951023931953,
+    "velocity": 2.35,
+    "effort": 5.0
+   },
+   {
+    "name": "arm_left_4_joint",
+    "type": "revolute",
+    "parent": "arm_left_3_link",
+    "child": "arm_left_4_link",
+    "xyz": [
+     0.0,
+     0.00049107,
+     -0.1001
+    ],
+    "rpy": [
+     1.5707963267948966,
+     -1.5707963267948966,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": 0.0,
+    "upper": 1.7453292519943295,
+    "velocity": 2.35,
+    "effort": 5.0
+   },
+   {
+    "name": "arm_left_5_joint",
+    "type": "revolute",
+    "parent": "arm_left_4_link",
+    "child": "arm_left_5_link",
+    "xyz": [
+     -0.106,
+     0.0,
+     0.0010076
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.0943951023931953,
+    "upper": 2.0943951023931953,
+    "velocity": 2.35,
+    "effort": 5.0
+   },
+   {
+    "name": "arm_left_hand_joint",
+    "type": "fixed",
+    "parent": "arm_left_5_link",
+    "child": "arm_left_hand_link",
+    "xyz": [
+     0.0,
+     0.01262,
+     -0.24674
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "arm_right_base_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "arm_right_base_link",
+    "xyz": [
+     -0.22,
+     -0.08146,
+     1.153
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "name": "arm_right_1_joint",
+    "type": "revolute",
+    "parent": "arm_right_base_link",
+    "child": "arm_right_1_link",
+    "xyz": [
+     0.0,
+     0.0047319,
+     -0.00041399
+    ],
+    "rpy": [
+     -1.6580627893946132,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.0943951023931953,
+    "upper": 2.0943951023931953,
+    "velocity": 1.95,
+    "effort": 10.0
+   },
+   {
+    "name": "arm_right_2_joint",
+    "type": "revolute",
+    "parent": "arm_right_1_link",
+    "child": "arm_right_2_link",
+    "xyz": [
+     -0.008,
+     0.0,
+     0.1022
+    ],
+    "rpy": [
+     0.0,
+     1.5708,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 1.7453292519943295,
+    "velocity": 1.95,
+    "effort": 10.0
+   },
+   {
+    "name": "arm_right_3_joint",
+    "type": "revolute",
+    "parent": "arm_right_2_link",
+    "child": "arm_right_3_link",
+    "xyz": [
+     -0.023833,
+     0.1003,
+     0.008
+    ],
+    "rpy": [
+     1.4835298641951802,
+     1.5707963267948966,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": -2.0943951023931953,
+    "upper": 2.0943951023931953,
+    "velocity": 2.35,
+    "effort": 5.0
+   },
+   {
+    "name": "arm_right_4_joint",
+    "type": "revolute",
+    "parent": "arm_right_3_link",
+    "child": "arm_right_4_link",
+    "xyz": [
+     0.0,
+     0.00049107,
+     -0.1001
+    ],
+    "rpy": [
+     1.5707963267948966,
+     -1.5707963267948966,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 1.7453292519943295,
+    "velocity": 2.35,
+    "effort": 5.0
+   },
+   {
+    "name": "arm_right_5_joint",
+    "type": "revolute",
+    "parent": "arm_right_4_link",
+    "child": "arm_right_5_link",
+    "xyz": [
+     -0.106,
+     0.0,
+     0.0010076
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": -2.0943951023931953,
+    "upper": 2.0943951023931953,
+    "velocity": 2.35,
+    "effort": 5.0
+   },
+   {
+    "name": "arm_right_hand_joint",
+    "type": "fixed",
+    "parent": "arm_right_5_link",
+    "child": "arm_right_hand_link",
+    "xyz": [
+     0.0,
+     0.01262,
+     -0.24674
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/ari_description/meshes/base/base_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_right_link": {
+    "file": "urdf/ari_description/meshes/wheels/wheel_right_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_left_link": {
+    "file": "urdf/ari_description/meshes/wheels/wheel_left_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_right_1_link": {
+    "file": "urdf/ari_description/meshes/wheels/caster_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "caster_left_1_link": {
+    "file": "urdf/ari_description/meshes/wheels/caster_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "torso_front_rgbd_camera_link": {
+    "file": "urdf/_deps/realsense-ros/realsense2_description/meshes/d435.dae",
+    "xyz": [
+     0.0043,
+     -0.0175,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "torso_back_stereo_camera_link": {
+    "file": "urdf/_deps/pal_urdf_utils/meshes/camera/t265.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "torso_laser_link": {
+    "file": "urdf/_deps/pal_urdf_utils/meshes/laser/ydlidar.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "head_1_link": {
+    "file": "urdf/ari_description/meshes/head/head_1_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "head_2_link": {
+    "file": "urdf/ari_description/meshes/head/head_2_collision.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "head_front_camera_link": {
+    "file": "urdf/_deps/realsense-ros/realsense2_description/meshes/d435.dae",
+    "xyz": [
+     0.0043,
+     -0.0175,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_base_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_base_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_1_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_1_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_2_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_2_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_3_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_3_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_4_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_4_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_left_5_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_5_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_right_base_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_base_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     -1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_right_1_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_1_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     -1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_right_2_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_2_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     -1.0
+    ]
+   },
+   "arm_right_3_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_3_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     -1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_right_4_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_4_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     -1.0,
+     1.0
+    ]
+   },
+   "arm_right_5_link": {
+    "file": "urdf/ari_description/meshes/arm/arm_5_v2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     -1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/pal_robotics_ari.urdf by robots/add_robot.py (xacro urdf/ari_description/robots/ari.urdf.xacro)."
+ }
+}

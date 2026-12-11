@@ -1,0 +1,334 @@
+{
+ "id": "agilex_tracer_2_0",
+ "maker": "AgileX Robotics",
+ "model": "TRACER 2.0",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  702,
+  610,
+  169
+ ],
+ "mass_kg": 56,
+ "payload_kg": 150,
+ "max_speed_mps": 2.0,
+ "top": "Maker lists LiDAR, cameras, onboard computers, robotic arms, lifting modules and conveyors as top payloads (modular design with open interfaces); no bolt pattern on the page.",
+ "files": {
+  "urdf": "urdf/tracer/tracer2_description/urdf/tracer2_description.urdf",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/agilexrobotics/ugv_gazebo_sim",
+   "commit": "49e93b4b936f33880f92102d9a1f0d8a8552efd5",
+   "path": "tracer/tracer2_description",
+   "license": "BSD (package.xml); repo has no LICENSE file"
+  },
+  {
+   "what": "specifications",
+   "url": "https://global.agilex.ai/products/tracer-2-0-150kg-payload-indoor-mobile-robot",
+   "fields": [
+    "drive",
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "top"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/agilexrobotics/ugv_gazebo_sim",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_footprint",
+  "joints": [
+   {
+    "name": "right_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "right_link",
+    "xyz": [
+     -0.018818,
+     -0.25735,
+     -0.0905
+    ],
+    "rpy": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "left_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "left_Link",
+    "xyz": [
+     -0.018818,
+     0.25735,
+     -0.0905
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "right_front_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "right_front_link",
+    "xyz": [
+     0.23918,
+     -0.1977,
+     -0.058
+    ],
+    "rpy": [
+     3.1416,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_rea_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "right_rear_link",
+    "xyz": [
+     -0.27082,
+     -0.183,
+     -0.058
+    ],
+    "rpy": [
+     3.1416,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_front_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "left_front_link",
+    "xyz": [
+     0.23918,
+     0.1977,
+     -0.058
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_rear_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "left_rear_link",
+    "xyz": [
+     -0.27077,
+     0.18305,
+     -0.058
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.153
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_rear_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "right_rear_link",
+    "xyz": [
+     -0.27082,
+     -0.183,
+     -0.058
+    ],
+    "rpy": [
+     3.1416,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/tracer/tracer2_description/meshes/base_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_link": {
+    "file": "urdf/tracer/tracer2_description/meshes/right_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_Link": {
+    "file": "urdf/tracer/tracer2_description/meshes/left_Link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_front_link": {
+    "file": "urdf/tracer/tracer2_description/meshes/right_front_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_rear_link": {
+    "file": "urdf/tracer/tracer2_description/meshes/right_rear_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_front_link": {
+    "file": "urdf/tracer/tracer2_description/meshes/left_front_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_rear_link": {
+    "file": "urdf/tracer/tracer2_description/meshes/left_rear_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/tracer/tracer2_description/urdf/tracer2_description.urdf by robots/add_robot.py."
+ }
+}

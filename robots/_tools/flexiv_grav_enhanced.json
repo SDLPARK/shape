@@ -1,0 +1,468 @@
+{
+ "id": "flexiv_grav_enhanced",
+ "maker": "Flexiv",
+ "model": "Grav Enhanced (EG)",
+ "tool": {
+  "name": "Flexiv Grav Enhanced (EG)",
+  "type": "adaptive",
+  "urdf": "urdf/common/grav_enhanced_macro.xacro",
+  "xacro_args": null,
+  "root": null,
+  "macro": {
+   "name": "EG",
+   "args": {
+    "prefix": "",
+    "mesh_prefix_path": "package://flexiv_description/",
+    "mode": "EG-P"
+   }
+  },
+  "meshes": "meshes/Grav-Enhanced/visual",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   100
+  ],
+  "stroke_mm": 100,
+  "mass_kg": 1.3,
+  "grip_force_n": 45,
+  "payload_kg": 5,
+  "flange": "ISO 9409-1-50-4-M6",
+  "grip_force_range_n": [
+   1,
+   45
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 86,
+    "across": 39,
+    "below_grasp": 5,
+    "above_grasp": 40
+   },
+   "body": {
+    "along": 106,
+    "along_per_opening": 0.89,
+    "across": 89,
+    "above_grasp": 238
+   },
+   "pads": {
+    "above_grasp": 47,
+    "across": 35
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 100.0 to -0.5 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (234.66 mm out along the axis from the root link's origin); the finger tips rise up to 30.6 mm above it over the stroke. Fingers (right_finger_mount; left_finger_mount): pad distance + 86 mm along the closing direction by 39 mm across, from 5 mm below the grasp line to 40 mm above it, where the rest of the gripper begins. Linkage and body above them: 106 mm + 0.89 x pad distance along the closing direction (144 mm at 54 mm, 190 mm at 100 mm; the measured widths lie on or under this line) by 89 mm across, up to 238 mm above the grasp line (the arm's flange 234.7 mm, the top of the meshes 237.7 mm). pads are the flat inner faces of the two finger tips on the visual meshes (2661 mm2 on the smaller side) with the gripper closed: from the finger tip 47 mm up the fingers and 35 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "Flexiv Grav Enhanced (EG)",
+  "mount": {
+   "child": "grav_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "base_to_tcp",
+    "type": "fixed",
+    "parent": "grav_base_link",
+    "child": "grav_tcp",
+    "xyz": [
+     0.0,
+     0.0,
+     0.17769
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_outer_knuckle_joint",
+    "type": "revolute",
+    "parent": "grav_base_link",
+    "child": "right_outer_bar",
+    "xyz": [
+     0.0,
+     0.024,
+     0.1035
+    ],
+    "rpy": [
+     1.5707963267948966,
+     -0.57685,
+     1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 2.9999999984209325e-07,
+    "upper": 0.89435,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": -8.943497,
+     "offset": 0.89435
+    }
+   },
+   {
+    "name": "right_inner_knuckle_joint",
+    "type": "revolute",
+    "parent": "grav_base_link",
+    "child": "right_inner_bar",
+    "xyz": [
+     0.0,
+     0.01,
+     0.1185
+    ],
+    "rpy": [
+     1.5707963267948966,
+     -0.57688,
+     1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 2.9999999984209325e-07,
+    "upper": 0.89435,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": -8.943497,
+     "offset": 0.89435
+    }
+   },
+   {
+    "name": "left_outer_knuckle_joint",
+    "type": "revolute",
+    "parent": "grav_base_link",
+    "child": "left_outer_bar",
+    "xyz": [
+     0.0,
+     -0.024,
+     0.1035
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     -0.57685,
+     -1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.89435,
+    "upper": -2.9999999984209325e-07,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": 8.943497,
+     "offset": -0.89435
+    }
+   },
+   {
+    "name": "left_inner_knuckle_joint",
+    "type": "revolute",
+    "parent": "grav_base_link",
+    "child": "left_inner_bar",
+    "xyz": [
+     0.0,
+     -0.01,
+     0.1185
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     -0.57688,
+     -1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.89435,
+    "upper": -2.9999999984209325e-07,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": 8.943497,
+     "offset": -0.89435
+    }
+   },
+   {
+    "name": "finger_width_joint",
+    "type": "revolute",
+    "parent": "grav_base_link",
+    "child": "unused_finger_width_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.1,
+    "velocity": 0.2,
+    "effort": 45.0
+   },
+   {
+    "name": "right_inner_finger_joint",
+    "type": "revolute",
+    "parent": "right_outer_bar",
+    "child": "right_finger_mount",
+    "xyz": [
+     0.068,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.7449
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.89435,
+    "upper": -2.9999999984209325e-07,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": 8.943497,
+     "offset": -0.89435
+    }
+   },
+   {
+    "name": "left_inner_finger_joint",
+    "type": "revolute",
+    "parent": "left_outer_bar",
+    "child": "left_finger_mount",
+    "xyz": [
+     0.068,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.7449
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 2.9999999984209325e-07,
+    "upper": 0.89435,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": -8.943497,
+     "offset": 0.89435
+    }
+   }
+  ],
+  "meshes": {
+   "grav_base_link": {
+    "file": "meshes/Grav-Enhanced/visual/base.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_outer_bar": {
+    "file": "meshes/Grav-Enhanced/visual/p_right_outer_bar.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_inner_bar": {
+    "file": "meshes/Grav-Enhanced/visual/right_inner_bar.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_outer_bar": {
+    "file": "meshes/Grav-Enhanced/visual/p_left_outer_bar.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_inner_bar": {
+    "file": "meshes/Grav-Enhanced/visual/left_inner_bar.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_finger_mount": {
+    "file": "meshes/Grav-Enhanced/visual/p_right_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_finger_mount": {
+    "file": "meshes/Grav-Enhanced/visual/p_left_finger.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "finger_width_joint",
+  "open": 0.1,
+  "closed": 0.0,
+  "tcp": {
+   "parent": "grav_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.23466
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "opening_mm": {
+   "at_open": 99.99,
+   "at_closed": -0.48
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/flexivrobotics/flexiv_description",
+   "commit": "4345ffdffafdd09444564be620d6a577abf906f8",
+   "path": "urdf, config, meshes/Grav-Enhanced",
+   "license": "Apache-2.0",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://www.flexiv.com/product/grav",
+   "fields": [
+    "tool.flange",
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm",
+    "tool.payload_kg"
+   ],
+   "version": "GRAV ENHANCED: P-mode: 0-100 mm V-mode: 120°-160°; GRAV ENHANCED 1.3 kg; 1 N to 45 N; the manipulation of any object up to 5 kg; ISO 9409-1-50-4-M6"
+  }
+ ],
+ "note": "Survey (2026-12-11): finger_width_joint (0 to 0.1 m) with mimic finger joints; the macro attaches only to a Flexiv arm. Stroke is for P-mode. Payload is from product text, not the spec table.",
+ "notes": "Read from flexiv_grav_enhanced.urdf, expanded by robots/add_robot.py tool from urdf/common/grav_enhanced_macro.xacro (its macro EG called once): the gripper is the tree under grav_base_link. Mount: the joint gripper_base_joint by which the maker's description puts the gripper on flange. Drive finger_width_joint, open at 0.1 and closed at 0 (its two limits), where the pad faces are 99.99 and -0.48 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. tool.urdf and tool.meshes are relative to robots/_tools/flexiv_grav_enhanced, like the mesh files under kinematics. Survey (2026-12-11): finger_width_joint (0 to 0.1 m) with mimic finger joints; the macro attaches only to a Flexiv arm. Stroke is for P-mode. Payload is from product text, not the spec table."
+}

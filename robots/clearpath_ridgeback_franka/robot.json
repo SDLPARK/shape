@@ -1,0 +1,57 @@
+{
+ "id": "clearpath_ridgeback_franka",
+ "maker": "Clearpath Robotics",
+ "model": "Ridgeback with Franka Emika Panda",
+ "kind": "mobile",
+ "drive": "mecanum",
+ "size_mm": null,
+ "mass_kg": null,
+ "payload_kg": null,
+ "max_speed_mps": null,
+ "top": "Arm mounts on the Ridgeback payload integration plate; the docs integration page names only Baxter and UR5/UR10 adapters, not Franka.",
+ "carries": "Franka Emika Panda (listed as a Ridgeback accessory 'Panda' on the product page; Isaac asset ridgeback_franka)",
+ "files": {
+  "urdf": "urdf/clearpath_platform_description/urdf/r100/r100.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": "Clearpath/RidgebackFranka/ridgeback_franka.usd"
+ },
+ "xacro_args": null,
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/clearpathrobotics/clearpath_common",
+   "commit": "3ef850050f5b55a4b6672e94fee2fa372be74405",
+   "path": null,
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "specifications",
+   "url": "https://clearpathrobotics.com/ridgeback-indoor-robot-platform/",
+   "fields": [
+    "arm",
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://cpr-documentation-large-files.s3.us-east-2.amazonaws.com/035066-GEO_1.STEP",
+   "login": false
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/clearpathrobotics/clearpath_common",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. Description: Generated from a robot.yaml (platform r100 plus a manipulators.arms entry); arm macro clearpath_manipulators_description/urdf/arm/franka.urdf.xacro (gripper franka_gripper.urdf.xacro), built by clearpath_generator_common generate_description. No kinematics yet: clearpath_generator_common places the arm (macro clearpath_manipulators_description/urdf/arm/franka.urdf.xacro, which includes franka_description and franka_hardware from other repositories) on the r100 platform at the parent link, xyz and rpy of a robot.yaml's manipulators.arms entry, and no robot.yaml with a Ridgeback arm is published (clearpath_config's sample/r100 files list none), so where the arm sits is not known. Building the platform alone would describe clearpath_ridgeback, not this robot.",
+ "kinematics": null
+}

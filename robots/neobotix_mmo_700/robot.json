@@ -1,0 +1,961 @@
+{
+ "id": "neobotix_mmo_700",
+ "maker": "Neobotix",
+ "model": "MMO-700",
+ "kind": "mobile",
+ "drive": "omni",
+ "size_mm": [
+  741,
+  521,
+  767
+ ],
+ "mass_kg": 215,
+ "payload_kg": 300,
+ "max_speed_mps": 0.8,
+ "top": "MPO-700 base with arm cabinet carrying the cobot arm.",
+ "carries": "Universal Robots and others (datasheet: 'especially suited for the arms UR5e and UR10e')",
+ "files": {
+  "urdf": "urdf/robot_model/mpo_700.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": "arm_type:=ur10",
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/neobotix/neo_mpo_700-2",
+   "commit": "0fd7fca5ebced2710f5a6e474bb573b59b1c5f29",
+   "path": null,
+   "license": "BSD (package.xml; no LICENSE file)"
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/UniversalRobots/Universal_Robots_ROS2_Description",
+   "commit": "77546778ebe4381e1ab02b3cde9273b675144905",
+   "path": null,
+   "license": "BSD-3-Clause",
+   "note": "Universal_Robots_ROS2_Description, a package the description includes; the head of its rolling branch on 2026-03-04, the date of the neobotix/neo_mpo_700-2 commit."
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/neobotix/mp_utils",
+   "commit": "fc4a1fb53e4a4cd7581bd225900bb630110f93ca",
+   "path": "mp_components,mp_bringup",
+   "license": "Apache-2.0 (mp_components/package.xml; no LICENSE file)",
+   "note": "mp_components,mp_bringup, a package the description includes; the head of its rolling branch on 2026-03-04, the date of the neobotix/neo_mpo_700-2 commit."
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver",
+   "commit": "79fbf743da82c7c76b106c0fb4514faa0db69fcc",
+   "path": "ur_robot_driver",
+   "license": "BSD-3-Clause",
+   "note": "ur_robot_driver, a package the description includes; the head of its main branch on 2026-03-04, the date of the neobotix/neo_mpo_700-2 commit."
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/en/products/mobile-manipulators/mobile-manipulator-mmo-700/index.html",
+   "fields": [
+    "size_mm",
+    "payload_kg",
+    "max_speed_mps",
+    "arm"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/media/images/downloads/Datenbl%C3%A4tter/Data-Sheet_MMO-700.pdf",
+   "fields": [
+    "mass_kg",
+    "arm",
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://www.neobotix-robots.com/service/downloads",
+   "fields": [
+    "CAD"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://www.neobotix-robots.com/media/images/downloads/CAD_Dateien/MMO-700_UR10_V2-4-5_2020-10-23.zip",
+   "login": false
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/neobotix/neo_mpo_700-2",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. Description: with an arm, robot_model/mpo_700.urdf.xacro includes mp_components (arm cabinet, UR arm), which in turn includes ur_description, ur_robot_driver and mp_bringup; the description's package.xml names them without a version. They are fetched from the further description-files sources neobotix/mp_utils (mp_components, mp_bringup), Universal_Robots_ROS2_Description and Universal_Robots_ROS2_Driver (ur_robot_driver), each at the head of its rolling (the branch the robot's own commit is on) or default branch on the date of the neo_mpo_700-2 commit. xacro_args: arm_type ur10, the arm of the maker's MMO-700 CAD download (MMO-700_UR10_V2-4-5_2020-10-23.zip under downloads; the datasheet also names the UR5e and UR10e, and the launch file's default '' builds no arm); the other arguments keep the defaults of the xacro and launch/bringup.launch.py (scanner_type sick_s300). The earlier text form of these values (ur5e | ur10e ...) was not a value.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_footprint",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "caster_front_left_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "caster_front_left_link",
+    "xyz": [
+     0.24,
+     0.18,
+     0.22
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "caster_front_right_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "caster_front_right_link",
+    "xyz": [
+     0.24,
+     -0.18,
+     0.22
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "caster_back_left_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "caster_back_left_link",
+    "xyz": [
+     -0.24,
+     0.18,
+     0.22
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "caster_back_right_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "caster_back_right_link",
+    "xyz": [
+     -0.24,
+     -0.18,
+     0.22
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_front_left_joint",
+    "type": "revolute",
+    "parent": "caster_front_left_link",
+    "child": "wheel_front_left_link",
+    "xyz": [
+     0.0,
+     -0.045,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_front_right_joint",
+    "type": "revolute",
+    "parent": "caster_front_right_link",
+    "child": "wheel_front_right_link",
+    "xyz": [
+     0.0,
+     -0.045,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_back_left_joint",
+    "type": "revolute",
+    "parent": "caster_back_left_link",
+    "child": "wheel_back_left_link",
+    "xyz": [
+     0.0,
+     -0.045,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_back_right_joint",
+    "type": "revolute",
+    "parent": "caster_back_right_link",
+    "child": "wheel_back_right_link",
+    "xyz": [
+     0.0,
+     -0.045,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "lidar_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "lidar_1_link",
+    "xyz": [
+     0.338,
+     0.288,
+     0.223
+    ],
+    "rpy": [
+     3.14,
+     0.0,
+     0.79
+    ]
+   },
+   {
+    "name": "lidar_2_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "lidar_2_link",
+    "xyz": [
+     -0.338,
+     -0.288,
+     0.223
+    ],
+    "rpy": [
+     3.14,
+     0.0,
+     3.93
+    ]
+   },
+   {
+    "name": "cabinet_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "cabinet_link",
+    "xyz": [
+     0.025,
+     0.0,
+     0.35
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "ur10base_joint",
+    "type": "fixed",
+    "parent": "cabinet_link",
+    "child": "ur10base_link",
+    "xyz": [
+     0.133,
+     0.0,
+     0.416
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5708
+    ]
+   },
+   {
+    "name": "ur10base_link-base_link_inertia",
+    "type": "fixed",
+    "parent": "ur10base_link",
+    "child": "ur10base_link_inertia",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "name": "ur10shoulder_pan_joint",
+    "type": "revolute",
+    "parent": "ur10base_link_inertia",
+    "child": "ur10shoulder_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.1273
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -6.283185307179586,
+    "upper": 6.283185307179586,
+    "velocity": 2.0943951023931953,
+    "effort": 330.0
+   },
+   {
+    "name": "ur10shoulder_lift_joint",
+    "type": "revolute",
+    "parent": "ur10shoulder_link",
+    "child": "ur10upper_arm_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.570796327,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -6.283185307179586,
+    "upper": 6.283185307179586,
+    "velocity": 2.0943951023931953,
+    "effort": 330.0
+   },
+   {
+    "name": "ur10elbow_joint",
+    "type": "revolute",
+    "parent": "ur10upper_arm_link",
+    "child": "ur10forearm_link",
+    "xyz": [
+     -0.612,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -3.141592653589793,
+    "upper": 3.141592653589793,
+    "velocity": 3.141592653589793,
+    "effort": 150.0
+   },
+   {
+    "name": "ur10wrist_1_joint",
+    "type": "revolute",
+    "parent": "ur10forearm_link",
+    "child": "ur10wrist_1_link",
+    "xyz": [
+     -0.5723,
+     0.0,
+     0.163941
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -6.283185307179586,
+    "upper": 6.283185307179586,
+    "velocity": 3.141592653589793,
+    "effort": 56.0
+   },
+   {
+    "name": "ur10wrist_2_joint",
+    "type": "revolute",
+    "parent": "ur10wrist_1_link",
+    "child": "ur10wrist_2_link",
+    "xyz": [
+     0.0,
+     -0.1157,
+     -2.373046667922381e-11
+    ],
+    "rpy": [
+     1.570796327,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -6.283185307179586,
+    "upper": 6.283185307179586,
+    "velocity": 3.141592653589793,
+    "effort": 56.0
+   },
+   {
+    "name": "ur10wrist_3_joint",
+    "type": "revolute",
+    "parent": "ur10wrist_2_link",
+    "child": "ur10wrist_3_link",
+    "xyz": [
+     0.0,
+     0.0922,
+     -1.891053610911353e-11
+    ],
+    "rpy": [
+     1.570796326589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -6.283185307179586,
+    "upper": 6.283185307179586,
+    "velocity": 3.141592653589793,
+    "effort": 56.0
+   },
+   {
+    "name": "ur10wrist_3_link-ft_frame",
+    "type": "fixed",
+    "parent": "ur10wrist_3_link",
+    "child": "ur10ft_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "ur10base_link-base_fixed_joint",
+    "type": "fixed",
+    "parent": "ur10base_link",
+    "child": "ur10base",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "name": "ur10wrist_3-flange",
+    "type": "fixed",
+    "parent": "ur10wrist_3_link",
+    "child": "ur10flange",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     -1.5707963267948966,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "ur10flange-tool0",
+    "type": "fixed",
+    "parent": "ur10flange",
+    "child": "ur10tool0",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ]
+   }
+  ],
+  "meshes": {
+   "base_footprint": {
+    "file": "urdf/robot_model/meshes/MPO-700-BODY.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.571
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_front_left_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-HEAD.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_front_right_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-HEAD.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_back_left_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-HEAD.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_back_right_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-HEAD.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_front_left_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_front_right_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_back_left_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_back_right_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "lidar_1_link": {
+    "file": "urdf/robot_model/meshes/SICK-S300.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.12
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "lidar_2_link": {
+    "file": "urdf/robot_model/meshes/SICK-S300.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.12
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "cabinet_link": {
+    "file": "urdf/_deps/mp_utils/mp_components/meshes/cabinet_ac.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5708
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "ur10base_link_inertia": {
+    "file": "urdf/_deps/Universal_Robots_ROS2_Description/meshes/ur10/collision/base.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "ur10shoulder_link": {
+    "file": "urdf/_deps/Universal_Robots_ROS2_Description/meshes/ur10/collision/shoulder.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "ur10upper_arm_link": {
+    "file": "urdf/_deps/Universal_Robots_ROS2_Description/meshes/ur10/collision/upperarm.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.220941
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "ur10forearm_link": {
+    "file": "urdf/_deps/Universal_Robots_ROS2_Description/meshes/ur10/collision/forearm.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.049042
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "ur10wrist_1_link": {
+    "file": "urdf/_deps/Universal_Robots_ROS2_Description/meshes/ur10/collision/wrist1.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.1149
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "ur10wrist_2_link": {
+    "file": "urdf/_deps/Universal_Robots_ROS2_Description/meshes/ur10/collision/wrist2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.1158
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "ur10wrist_3_link": {
+    "file": "urdf/_deps/Universal_Robots_ROS2_Description/meshes/ur10/collision/wrist3.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.0922
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/neobotix_mmo_700.urdf by robots/add_robot.py (xacro urdf/robot_model/mpo_700.urdf.xacro with arm_type:=ur10)."
+ }
+}

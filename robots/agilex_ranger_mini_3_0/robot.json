@@ -1,0 +1,452 @@
+{
+ "id": "agilex_ranger_mini_3_0",
+ "maker": "AgileX Robotics",
+ "model": "RANGER MINI 3.0",
+ "kind": "mobile",
+ "drive": "omni",
+ "size_mm": [
+  720,
+  500,
+  345
+ ],
+ "mass_kg": 73,
+ "payload_kg": 120,
+ "max_speed_mps": 2.0,
+ "top": null,
+ "files": {
+  "urdf": "urdf/ranger_mini/ranger_mini_v3/urdf/ranger_mini.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/agilexrobotics/ugv_gazebo_sim",
+   "commit": "49e93b4b936f33880f92102d9a1f0d8a8552efd5",
+   "path": "ranger_mini/ranger_mini_v3",
+   "license": "BSD (package.xml); repo has no LICENSE file"
+  },
+  {
+   "what": "specifications",
+   "url": "https://global.agilex.ai/products/ranger-mini-3-omnidirectional-field-robotics",
+   "fields": [
+    "drive",
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://cdn.shopify.com/s/files/1/0551/0630/6141/files/RANGER_MINI_3.0_USER_MANUAL_56669f58-ac26-4984-8aed-4ab40f7b6c74.pdf",
+   "fields": [
+    "payload_kg"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/agilexrobotics/ugv_gazebo_sim",
+   "login": false
+  },
+  {
+   "what": "other",
+   "url": "https://cdn.shopify.com/s/files/1/0551/0630/6141/files/RANGER_MINI_3.0_USER_MANUAL_56669f58-ac26-4984-8aed-4ab40f7b6c74.pdf",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_footprint",
+  "joints": [
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.32
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fr_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fr_steering_wheel_link",
+    "xyz": [
+     0.247,
+     -0.193,
+     -0.1
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.1,
+    "upper": 2.1,
+    "velocity": 6.28,
+    "effort": 5.0
+   },
+   {
+    "name": "fr_wheel",
+    "type": "revolute",
+    "parent": "fr_steering_wheel_link",
+    "child": "fr_wheel_link",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 10.0,
+    "effort": 100.0
+   },
+   {
+    "name": "fl_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fl_steering_wheel_link",
+    "xyz": [
+     0.247,
+     0.193,
+     -0.1
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.1,
+    "upper": 2.1,
+    "velocity": 6.28,
+    "effort": 5.0
+   },
+   {
+    "name": "fl_wheel",
+    "type": "revolute",
+    "parent": "fl_steering_wheel_link",
+    "child": "fl_wheel_link",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 10.0,
+    "effort": 100.0
+   },
+   {
+    "name": "rl_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "rl_steering_wheel_link",
+    "xyz": [
+     -0.247,
+     0.193,
+     -0.1
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.1,
+    "upper": 2.1,
+    "velocity": 6.28,
+    "effort": 5.0
+   },
+   {
+    "name": "rl_wheel",
+    "type": "revolute",
+    "parent": "rl_steering_wheel_link",
+    "child": "rl_wheel_link",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 10.0,
+    "effort": 100.0
+   },
+   {
+    "name": "rr_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "rr_steering_wheel_link",
+    "xyz": [
+     -0.247,
+     -0.193,
+     -0.1
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.1,
+    "upper": 2.1,
+    "velocity": 6.28,
+    "effort": 5.0
+   },
+   {
+    "name": "rr_wheel",
+    "type": "revolute",
+    "parent": "rr_steering_wheel_link",
+    "child": "rr_wheel_link",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 10.0,
+    "effort": 100.0
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/ranger_mini/ranger_mini_v3/meshes/ranger_base.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1000.0,
+     1000.0,
+     1000.0
+    ]
+   },
+   "fr_steering_wheel_link": {
+    "file": "urdf/ranger_mini/ranger_mini_v3/meshes/steering_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   "fr_wheel_link": {
+    "file": "urdf/ranger_mini/ranger_mini_v3/meshes/wheel_v3.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   "fl_steering_wheel_link": {
+    "file": "urdf/ranger_mini/ranger_mini_v3/meshes/steering_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "scale": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   "fl_wheel_link": {
+    "file": "urdf/ranger_mini/ranger_mini_v3/meshes/wheel_v3.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   "rl_steering_wheel_link": {
+    "file": "urdf/ranger_mini/ranger_mini_v3/meshes/steering_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "scale": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   "rl_wheel_link": {
+    "file": "urdf/ranger_mini/ranger_mini_v3/meshes/wheel_v3.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   "rr_steering_wheel_link": {
+    "file": "urdf/ranger_mini/ranger_mini_v3/meshes/steering_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   "rr_wheel_link": {
+    "file": "urdf/ranger_mini/ranger_mini_v3/meshes/wheel_v3.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/agilex_ranger_mini_3_0.urdf by robots/add_robot.py."
+ }
+}

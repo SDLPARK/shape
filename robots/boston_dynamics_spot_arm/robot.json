@@ -1,0 +1,990 @@
+{
+ "id": "boston_dynamics_spot_arm",
+ "maker": "Boston Dynamics",
+ "model": "Spot with Spot Arm",
+ "kind": "mobile",
+ "drive": "legged",
+ "size_mm": null,
+ "mass_kg": 39.7,
+ "payload_kg": null,
+ "max_speed_mps": null,
+ "top": null,
+ "carries": "Spot Arm: 6 DOF + gripper, 984 mm long at full extension, 8 kg incl. gripper, max lift up to 11 kg, continuous lift 5 kg at 0.5 m extension, max drag 25 kg, max reach height 1800 mm.",
+ "files": {
+  "urdf": "urdf/spot_description/urdf/spot.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": "BostonDynamics/spot/spot_with_arm.usd"
+ },
+ "xacro_args": "arm:=true",
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/rai-opensource/spot_description",
+   "commit": "156d1802bfb117f219dbfce7597d283d5fabc968",
+   "path": "spot_description",
+   "license": "MIT"
+  },
+  {
+   "what": "specifications",
+   "url": "https://bostondynamics.com/wp-content/uploads/2020/10/spot-arm.pdf",
+   "fields": [
+    "mass_kg",
+    "arm"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://bostondynamics.com/products/spot/arm/",
+   "fields": [
+    "arm"
+   ],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/boston-dynamics/spot-sdk/tree/master/files",
+   "login": false
+  },
+  {
+   "what": "CAD/STEP",
+   "url": "https://support.bostondynamics.com/s/article/Defeatured-Spot-CAD-Models",
+   "login": true
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "body",
+  "joints": [
+   {
+    "name": "base_link_joint",
+    "type": "fixed",
+    "parent": "body",
+    "child": "base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_rail_joint",
+    "type": "fixed",
+    "parent": "body",
+    "child": "front_rail",
+    "xyz": [
+     0.223,
+     0.0,
+     0.0805
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_rail_joint",
+    "type": "fixed",
+    "parent": "body",
+    "child": "rear_rail",
+    "xyz": [
+     -0.223,
+     0.0,
+     0.0805
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_left_hip_x",
+    "type": "revolute",
+    "parent": "body",
+    "child": "front_left_hip",
+    "xyz": [
+     0.29785,
+     0.055,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.7853981633974483,
+    "upper": 0.7853981633974483,
+    "velocity": 17.647,
+    "effort": 45.0
+   },
+   {
+    "name": "front_left_hip_y",
+    "type": "revolute",
+    "parent": "front_left_hip",
+    "child": "front_left_upper_leg",
+    "xyz": [
+     0.0,
+     0.110945,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -0.8988445647770796,
+    "upper": 2.2951079663725436,
+    "velocity": 17.647,
+    "effort": 45.0
+   },
+   {
+    "name": "front_left_knee",
+    "type": "revolute",
+    "parent": "front_left_upper_leg",
+    "child": "front_left_lower_leg",
+    "xyz": [
+     0.025,
+     0.0,
+     -0.3205
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -2.7929,
+    "upper": -0.254801,
+    "velocity": 12.0,
+    "effort": 115.0
+   },
+   {
+    "name": "front_right_hip_x",
+    "type": "revolute",
+    "parent": "body",
+    "child": "front_right_hip",
+    "xyz": [
+     0.29785,
+     -0.055,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.7853981633974483,
+    "upper": 0.7853981633974483,
+    "velocity": 17.647,
+    "effort": 45.0
+   },
+   {
+    "name": "front_right_hip_y",
+    "type": "revolute",
+    "parent": "front_right_hip",
+    "child": "front_right_upper_leg",
+    "xyz": [
+     0.0,
+     -0.110945,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -0.8988445647770796,
+    "upper": 2.2951079663725436,
+    "velocity": 17.647,
+    "effort": 45.0
+   },
+   {
+    "name": "front_right_knee",
+    "type": "revolute",
+    "parent": "front_right_upper_leg",
+    "child": "front_right_lower_leg",
+    "xyz": [
+     0.025,
+     0.0,
+     -0.3205
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -2.7929,
+    "upper": -0.247563,
+    "velocity": 12.0,
+    "effort": 115.0
+   },
+   {
+    "name": "rear_left_hip_x",
+    "type": "revolute",
+    "parent": "body",
+    "child": "rear_left_hip",
+    "xyz": [
+     -0.29785,
+     0.055,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.7853981633974483,
+    "upper": 0.7853981633974483,
+    "velocity": 17.647,
+    "effort": 45.0
+   },
+   {
+    "name": "rear_left_hip_y",
+    "type": "revolute",
+    "parent": "rear_left_hip",
+    "child": "rear_left_upper_leg",
+    "xyz": [
+     0.0,
+     0.110945,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -0.8988445647770796,
+    "upper": 2.2951079663725436,
+    "velocity": 17.647,
+    "effort": 45.0
+   },
+   {
+    "name": "rear_left_knee",
+    "type": "revolute",
+    "parent": "rear_left_upper_leg",
+    "child": "rear_left_lower_leg",
+    "xyz": [
+     0.025,
+     0.0,
+     -0.3205
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -2.7929,
+    "upper": -0.267153,
+    "velocity": 12.0,
+    "effort": 115.0
+   },
+   {
+    "name": "rear_right_hip_x",
+    "type": "revolute",
+    "parent": "body",
+    "child": "rear_right_hip",
+    "xyz": [
+     -0.29785,
+     -0.055,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.7853981633974483,
+    "upper": 0.7853981633974483,
+    "velocity": 17.647,
+    "effort": 45.0
+   },
+   {
+    "name": "rear_right_hip_y",
+    "type": "revolute",
+    "parent": "rear_right_hip",
+    "child": "rear_right_upper_leg",
+    "xyz": [
+     0.0,
+     -0.110945,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -0.8988445647770796,
+    "upper": 2.2951079663725436,
+    "velocity": 17.647,
+    "effort": 45.0
+   },
+   {
+    "name": "rear_right_knee",
+    "type": "revolute",
+    "parent": "rear_right_upper_leg",
+    "child": "rear_right_lower_leg",
+    "xyz": [
+     0.025,
+     0.0,
+     -0.3205
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -2.7929,
+    "upper": -0.257725,
+    "velocity": 12.0,
+    "effort": 115.0
+   },
+   {
+    "name": "arm_sh0",
+    "type": "revolute",
+    "parent": "body",
+    "child": "arm_link_sh0",
+    "xyz": [
+     0.292,
+     0.0,
+     0.188
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.6179938779914944,
+    "upper": 3.141592653589793,
+    "velocity": 10.0,
+    "effort": 90.9
+   },
+   {
+    "name": "arm_sh1",
+    "type": "revolute",
+    "parent": "arm_link_sh0",
+    "child": "arm_link_sh1",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -3.141592653589793,
+    "upper": 0.5235987755982988,
+    "velocity": 10.0,
+    "effort": 181.8
+   },
+   {
+    "name": "arm_hr0",
+    "type": "fixed",
+    "parent": "arm_link_sh1",
+    "child": "arm_link_hr0",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "arm_el0",
+    "type": "revolute",
+    "parent": "arm_link_hr0",
+    "child": "arm_link_el0",
+    "xyz": [
+     0.3385,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 3.141592653589793,
+    "velocity": 10.0,
+    "effort": 90.9
+   },
+   {
+    "name": "arm_el1",
+    "type": "revolute",
+    "parent": "arm_link_el0",
+    "child": "arm_link_el1",
+    "xyz": [
+     0.4033,
+     0.0,
+     0.075
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -2.792526803190927,
+    "upper": 2.792526803190927,
+    "velocity": 10.0,
+    "effort": 30.3
+   },
+   {
+    "name": "arm_wr0",
+    "type": "revolute",
+    "parent": "arm_link_el1",
+    "child": "arm_link_wr0",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -1.8325957145940461,
+    "upper": 1.8325957145940461,
+    "velocity": 10.0,
+    "effort": 30.3
+   },
+   {
+    "name": "arm_wr1",
+    "type": "revolute",
+    "parent": "arm_link_wr0",
+    "child": "arm_link_wr1",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -2.8797932657906435,
+    "upper": 2.8797932657906435,
+    "velocity": 10.0,
+    "effort": 30.3
+   },
+   {
+    "name": "arm_f1x",
+    "type": "revolute",
+    "parent": "arm_link_wr1",
+    "child": "arm_link_fngr",
+    "xyz": [
+     0.11745,
+     0.0,
+     0.01482
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -1.57,
+    "upper": 0.0,
+    "velocity": 10.0,
+    "effort": 15.32
+   }
+  ],
+  "meshes": {
+   "body": {
+    "file": "urdf/spot_description/meshes/base/visual/body.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_left_hip": {
+    "file": "urdf/spot_description/meshes/base/visual/front_left_hip.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_left_upper_leg": {
+    "file": "urdf/spot_description/meshes/base/visual/front_left_upper_leg.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_left_lower_leg": {
+    "file": "urdf/spot_description/meshes/base/visual/front_left_lower_leg.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_right_hip": {
+    "file": "urdf/spot_description/meshes/base/visual/front_right_hip.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_right_upper_leg": {
+    "file": "urdf/spot_description/meshes/base/visual/front_right_upper_leg.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_right_lower_leg": {
+    "file": "urdf/spot_description/meshes/base/visual/front_right_lower_leg.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_left_hip": {
+    "file": "urdf/spot_description/meshes/base/visual/rear_left_hip.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_left_upper_leg": {
+    "file": "urdf/spot_description/meshes/base/visual/rear_left_upper_leg.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_left_lower_leg": {
+    "file": "urdf/spot_description/meshes/base/visual/rear_left_lower_leg.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_right_hip": {
+    "file": "urdf/spot_description/meshes/base/visual/rear_right_hip.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_right_upper_leg": {
+    "file": "urdf/spot_description/meshes/base/visual/rear_right_upper_leg.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_right_lower_leg": {
+    "file": "urdf/spot_description/meshes/base/visual/rear_right_lower_leg.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_link_sh0": {
+    "file": "urdf/spot_description/meshes/arm/visual/arm_link_sh0.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_link_sh1": {
+    "file": "urdf/spot_description/meshes/arm/visual/arm_link_sh1.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_link_hr0": {
+    "file": "urdf/spot_description/meshes/arm/visual/arm_link_hr0.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_link_el0": {
+    "file": "urdf/spot_description/meshes/arm/visual/arm_link_el0.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_link_el1": {
+    "file": "urdf/spot_description/meshes/arm/visual/arm_link_el1.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_link_wr0": {
+    "file": "urdf/spot_description/meshes/arm/visual/arm_link_wr0.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_link_wr1": {
+    "file": "urdf/spot_description/meshes/arm/visual/arm_link_wr1.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "arm_link_fngr": {
+    "file": "urdf/spot_description/meshes/arm/visual/arm_link_fngr.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/boston_dynamics_spot_arm.urdf by robots/add_robot.py."
+ }
+}

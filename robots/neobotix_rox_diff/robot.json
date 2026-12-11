@@ -1,0 +1,114 @@
+{
+ "id": "neobotix_rox_diff",
+ "maker": "Neobotix",
+ "model": "ROX-Diff",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  811,
+  680,
+  360
+ ],
+ "mass_kg": 62,
+ "payload_kg": 300,
+ "max_speed_mps": 1.5,
+ "top": "Top plate at 330 mm with Misumi HFS6-3030 aluminium mounting profiles at 360 mm (profile width 634 mm; outer profile centre distance 165 mm, inner 300 mm); superstructures, load handling devices and arms can be added.",
+ "files": {
+  "urdf": "urdf/rox_description/urdf/rox.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": "rox_type:=diff; scanner_type:=nanoscan; arm_type:='' (or ur5/ur10/ur5e/ur10e/ec66)",
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/neobotix/rox",
+   "commit": "c78336ff625c419ac7035cad29d1d11ac2aeec56",
+   "path": "rox_description",
+   "license": "BSD (package.xml; no LICENSE file)"
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-docs.de/hardware/en/platforms/rox/mechanical.html",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/media/images/downloads/Datenbl%C3%A4tter/Data-Sheet_ROX.pdf",
+   "fields": [
+    "size_mm",
+    "payload_kg",
+    "max_speed_mps"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/en/products/mobile-robots/mobile-robot-rox/rox-diff/index.html",
+   "fields": [
+    "drive"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/neobotix/rox",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_footprint",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "base_footprint": {
+    "file": "urdf/rox_description/meshes/short_frame.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/neobotix_rox_diff.urdf by robots/add_robot.py."
+ }
+}

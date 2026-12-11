@@ -1,0 +1,123 @@
+{
+ "id": "ufactory_xarm_vacuum_gripper",
+ "maker": "UFACTORY",
+ "model": "Vacuum Gripper (xArm Vacuum Gripper, AS1200)",
+ "tool": {
+  "name": "UFACTORY Vacuum Gripper (xArm Vacuum Gripper, AS1200)",
+  "type": "vacuum",
+  "urdf": "xarm_description/urdf/xarm_device.urdf.xacro",
+  "xacro_args": "add_vacuum_gripper:=true",
+  "root": "xarm_vacuum_gripper_link",
+  "meshes": "xarm_description/meshes/vacuum_gripper/xarm/visual",
+  "cad": null,
+  "usd": null,
+  "opening_mm": null,
+  "stroke_mm": null,
+  "mass_kg": 0.62,
+  "grip_force_n": null,
+  "payload_kg": 5,
+  "flange": null,
+  "room_mm": null
+ },
+ "kinematics": {
+  "name": "UFACTORY Vacuum Gripper (xArm Vacuum Gripper, AS1200)",
+  "mount": {
+   "child": "xarm_vacuum_gripper_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "joint_tcp",
+    "type": "fixed",
+    "parent": "xarm_vacuum_gripper_link",
+    "child": "link_tcp",
+    "xyz": [
+     0.0,
+     0.0,
+     0.126
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "xarm_vacuum_gripper_link": {
+    "file": "xarm_description/meshes/vacuum_gripper/xarm/visual/vacuum_gripper.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "tcp": {
+   "parent": "xarm_vacuum_gripper_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.1265
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "suction": {
+   "parent": "xarm_vacuum_gripper_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.1265
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/xArm-Developer/xarm_ros2",
+   "commit": "34f6b7667a47d8b2b934411701e85e76b6dab239",
+   "path": "xarm_description/urdf, xarm_description/config, xarm_description/package.xml, xarm_description/meshes/vacuum_gripper/xarm",
+   "license": "BSD-3-Clause",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://docs.accessories.ufactory.cc/xArm_Vacuum_Gripper/4.Technical_Specifications.html",
+   "fields": [
+    "tool.mass_kg",
+    "tool.payload_kg"
+   ],
+   "version": "Weight (g): 620 g; Payload (kg): ≤5kg"
+  }
+ ],
+ "note": "Survey (2026-12-11): Vacuum: fixed joints only, no finger joints. The docs page says 620 g and the user manual v2.5.2 says 610 g.",
+ "notes": "Read from ufactory_xarm_vacuum_gripper.urdf, expanded by robots/add_robot.py tool from xarm_description/urdf/xarm_device.urdf.xacro with add_vacuum_gripper:=true: the gripper is the tree under xarm_vacuum_gripper_link. Mount: the joint vacuum_gripper_fix by which the maker's description puts the gripper on link_eef. A vacuum gripper has no drive: drive, open, closed and opening_mm are left out and room_mm (the room the fingers take) is null; the TCP and kinematics.suction lie on the face of the cup, the farthest point of the gripper along its axis. tool.urdf and tool.meshes are relative to robots/_tools/ufactory_xarm_vacuum_gripper, like the mesh files under kinematics. Survey (2026-12-11): Vacuum: fixed joints only, no finger joints. The docs page says 620 g and the user manual v2.5.2 says 610 g."
+}

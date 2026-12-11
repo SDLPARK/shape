@@ -1,0 +1,843 @@
+{
+ "id": "kuka_lbr_iisy_11_r1300",
+ "maker": "KUKA",
+ "model": "LBR iisy 11 R1300",
+ "kind": "arm",
+ "dof": 6,
+ "reach_mm": 1300,
+ "payload_kg": 11,
+ "mass_kg": 46.3,
+ "repeatability_mm": 0.05,
+ "base": null,
+ "files": {
+  "urdf": "urdf/kuka_lbr_iisy_support/urdf/lbr_iisy11_r1300.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "gripper": "robotiq_2f85",
+ "tools": [
+  {
+   "name": "Robotiq 2F-85",
+   "urdf": "../_tools/robotiq_2f85/robotiq_description/urdf/robotiq_2f_85_gripper.urdf.xacro",
+   "meshes": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85",
+   "cad": null,
+   "usd": "Robotiq/2F-85/Robotiq_2F_85_edit.usd",
+   "opening_mm": [
+    0,
+    85
+   ],
+   "mass_kg": 0.925,
+   "grip_force_n": 235,
+   "room_mm": {
+    "approach_wider": 20,
+    "grasp_below_top": 15,
+    "fingers": {
+     "along_plus_opening": 51,
+     "across": 29,
+     "below_grasp": 2,
+     "above_grasp": 34
+    },
+    "body": {
+     "along": 141,
+     "along_per_opening": 0.16,
+     "across": 78,
+     "above_grasp": 174
+    },
+    "pads": {
+     "above_grasp": 38,
+     "across": 22
+    },
+    "basis": "Measured on the meshes of robotiq_description (PickNik ros2_robotiq_gripper, meshes/visual/2f_85 in DAE and meshes/collision/2f_85 in STL, the larger of the two) at 81 values of the drive from open to closed (pad distances 85 to 0.2 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics below, which lies on the gripper axis at the finger tips with the gripper closed (162.83 mm out from the gripper's mounting face; the maker gives 162.8 mm as the gripper's maximum height); the finger tips rise as the gripper opens, to 13.5 mm above the grasp line at 85 mm. Fingers: pad distance + 51 mm along the closing direction by 29 mm across, from 2 mm below the grasp line to 34 mm above it, where the linkage begins with the gripper closed (the fingertips alone are there). Linkage and body above them: 141 mm + 0.16 x pad distance along the closing direction (145 mm at 40 mm, 154 mm at 85 mm; the measured widths lie on or under this line) by 78 mm across, up to 174 mm above the grasp line, the arm's flange: the gripper's meshes end 167 mm above it and the coupling between them (11 mm, mount below) has no mesh. pads are the flat inner faces of the two fingertips on the same meshes (827 mm2 each): from the finger tip 38 mm up the fingers and 22 mm across, so their middle lies 19 mm behind the TCP with the gripper closed (and up to 13.5 mm higher with it open). approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+   }
+  }
+ ],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/kuka-ros/kuka_robot_descriptions",
+   "commit": "d4e99096ea821e30ada2b8f2324cfdecc673e732",
+   "path": null,
+   "license": "Apache-2.0"
+  },
+  {
+   "what": "specifications",
+   "url": "https://assets.kuka.com/asset/f4c43d13-384e-4c8c-ae4e-e559f7527dea/LBR-iisy-Cobot-robot.pdf",
+   "fields": [
+    "dof",
+    "reach_mm",
+    "payload_kg",
+    "mass_kg",
+    "repeatability_mm"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://my.kuka.com/s/product/detail/01t1i0000025vO6AAI",
+   "fields": [
+    "dof",
+    "reach_mm",
+    "repeatability_mm"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.kuka.com/en-de/products/robot-systems/industrial-robots/lbr-iisy-cobot",
+   "fields": [
+    "reach_mm"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://my.kuka.com/s/product/detail/01t1i0000025vO6AAI",
+   "fields": [],
+   "login": true
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://my.kuka.com/s/product/detail/01t1i0000025vO6AAI",
+   "login": true
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "world",
+  "flange": "flange",
+  "joints": [
+   {
+    "name": "world-base_link",
+    "type": "fixed",
+    "parent": "world",
+    "child": "base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "joint_1",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "link_1",
+    "xyz": [
+     0.0,
+     0.0,
+     0.1845
+    ],
+    "rpy": [
+     3.141592653589793,
+     -0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -3.2288591125,
+    "upper": 3.2288591125,
+    "velocity": 3.49065850398866,
+    "effort": 405.84
+   },
+   {
+    "name": "joint_2",
+    "type": "revolute",
+    "parent": "link_1",
+    "child": "link_2",
+    "xyz": [
+     0.0,
+     0.1011,
+     -0.1155
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     -0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -4.014257279586958,
+    "upper": 0.8726646259971648,
+    "velocity": 3.490656,
+    "effort": 366.247685
+   },
+   {
+    "name": "joint_3",
+    "type": "revolute",
+    "parent": "link_2",
+    "child": "link_3",
+    "xyz": [
+     0.59,
+     0.0,
+     0.0237
+    ],
+    "rpy": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.617993875,
+    "upper": 2.617993875,
+    "velocity": 3.49065850398866,
+    "effort": 147.189439778934
+   },
+   {
+    "name": "joint_4",
+    "type": "revolute",
+    "parent": "link_3",
+    "child": "link_4",
+    "xyz": [
+     0.1139,
+     0.0,
+     0.0774
+    ],
+    "rpy": [
+     1.5707963267948966,
+     -0.0,
+     -1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -3.14159265,
+    "upper": 3.14159265,
+    "velocity": 4.01425727958696,
+    "effort": 65.4825468125571
+   },
+   {
+    "name": "joint_5",
+    "type": "revolute",
+    "parent": "link_4",
+    "child": "link_5",
+    "xyz": [
+     0.0,
+     0.0507,
+     -0.4181
+    ],
+    "rpy": [
+     0.0,
+     1.5707963267948966,
+     1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1.919862175,
+    "upper": 1.919862175,
+    "velocity": 4.53785605518526,
+    "effort": 64.6576468348751
+   },
+   {
+    "name": "joint_6",
+    "type": "revolute",
+    "parent": "link_5",
+    "child": "link_6",
+    "xyz": [
+     0.0837,
+     0.0,
+     -0.0507
+    ],
+    "rpy": [
+     1.5707963267948966,
+     -0.0,
+     -1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -3.83972435,
+    "upper": 3.83972435,
+    "velocity": 7.50491578357562,
+    "effort": 15.7202326869092
+   },
+   {
+    "name": "link6-flange",
+    "type": "fixed",
+    "parent": "link_6",
+    "child": "flange",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.0943
+    ],
+    "rpy": [
+     0.0,
+     1.5707963267948966,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/kuka_lbr_iisy_support/meshes/lbr_iisy11_r1300/visual/base_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "link_1": {
+    "file": "urdf/kuka_lbr_iisy_support/meshes/lbr_iisy11_r1300/visual/link_1.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "link_2": {
+    "file": "urdf/kuka_lbr_iisy_support/meshes/lbr_iisy11_r1300/visual/link_2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "link_3": {
+    "file": "urdf/kuka_lbr_iisy_support/meshes/lbr_iisy11_r1300/visual/link_3.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "link_4": {
+    "file": "urdf/kuka_lbr_iisy_support/meshes/lbr_iisy11_r1300/visual/link_4.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "link_5": {
+    "file": "urdf/kuka_lbr_iisy_support/meshes/lbr_iisy11_r1300/visual/link_5.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "link_6": {
+    "file": "urdf/kuka_lbr_iisy_support/meshes/lbr_iisy11_r1300/visual/link_6.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "home": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "source": "Read from urdf/kuka_lbr_iisy_11_r1300.urdf by robots/add_robot.py (xacro urdf/kuka_lbr_iisy_support/urdf/lbr_iisy11_r1300.urdf.xacro with None). Units m, rad; each joint origin is the child frame in the parent frame; the axis is in the child frame.",
+  "tool": {
+   "name": "Robotiq 2F-85",
+   "joints": [
+    {
+     "name": "robotiq_85_left_knuckle_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_base_link",
+     "child": "robotiq_85_left_knuckle_link",
+     "xyz": [
+      0.03060114,
+      0.0,
+      0.05490452
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": 0.0,
+     "upper": 0.8,
+     "velocity": 0.5,
+     "effort": 50.0
+    },
+    {
+     "name": "robotiq_85_right_knuckle_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_base_link",
+     "child": "robotiq_85_right_knuckle_link",
+     "xyz": [
+      -0.03060114,
+      0.0,
+      0.05490452
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": -0.8,
+     "upper": 0.0,
+     "velocity": 0.5,
+     "effort": 50.0,
+     "mimic": {
+      "joint": "robotiq_85_left_knuckle_joint",
+      "multiplier": -1.0,
+      "offset": 0.0
+     }
+    },
+    {
+     "name": "robotiq_85_left_finger_joint",
+     "type": "fixed",
+     "parent": "robotiq_85_left_knuckle_link",
+     "child": "robotiq_85_left_finger_link",
+     "xyz": [
+      0.03152616,
+      0.0,
+      -0.00376347
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "robotiq_85_right_finger_joint",
+     "type": "fixed",
+     "parent": "robotiq_85_right_knuckle_link",
+     "child": "robotiq_85_right_finger_link",
+     "xyz": [
+      -0.03152616,
+      0.0,
+      -0.00376347
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "robotiq_85_left_inner_knuckle_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_base_link",
+     "child": "robotiq_85_left_inner_knuckle_link",
+     "xyz": [
+      0.0127,
+      0.0,
+      0.06142
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": 0.0,
+     "upper": 0.8,
+     "velocity": 0.5,
+     "effort": 50.0,
+     "mimic": {
+      "joint": "robotiq_85_left_knuckle_joint",
+      "multiplier": 1.0,
+      "offset": 0.0
+     }
+    },
+    {
+     "name": "robotiq_85_right_inner_knuckle_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_base_link",
+     "child": "robotiq_85_right_inner_knuckle_link",
+     "xyz": [
+      -0.0127,
+      0.0,
+      0.06142
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": -0.8,
+     "upper": 0.0,
+     "velocity": 0.5,
+     "effort": 50.0,
+     "mimic": {
+      "joint": "robotiq_85_left_knuckle_joint",
+      "multiplier": -1.0,
+      "offset": 0.0
+     }
+    },
+    {
+     "name": "robotiq_85_left_finger_tip_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_left_finger_link",
+     "child": "robotiq_85_left_finger_tip_link",
+     "xyz": [
+      0.00563134,
+      0.0,
+      0.04718515
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": -0.8,
+     "upper": 0.0,
+     "velocity": 0.5,
+     "effort": 50.0,
+     "mimic": {
+      "joint": "robotiq_85_left_knuckle_joint",
+      "multiplier": -1.0,
+      "offset": 0.0
+     }
+    },
+    {
+     "name": "robotiq_85_right_finger_tip_joint",
+     "type": "revolute",
+     "parent": "robotiq_85_right_finger_link",
+     "child": "robotiq_85_right_finger_tip_link",
+     "xyz": [
+      -0.00563134,
+      0.0,
+      0.04718515
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "lower": 0.0,
+     "upper": 0.8,
+     "velocity": 0.5,
+     "effort": 50.0,
+     "mimic": {
+      "joint": "robotiq_85_left_knuckle_joint",
+      "multiplier": 1.0,
+      "offset": 0.0
+     }
+    }
+   ],
+   "drive": "robotiq_85_left_knuckle_joint",
+   "open": 0.0,
+   "closed": 0.8,
+   "tcp": {
+    "parent": "robotiq_85_base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.16283
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   "opening_mm": {
+    "at_open": 85.0,
+    "at_closed": 0.16
+   },
+   "mount": {
+    "parent": "flange",
+    "child": "robotiq_85_base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.011
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "meshes": {
+    "robotiq_85_base_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/robotiq_base.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_left_knuckle_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/left_knuckle.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_right_knuckle_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/right_knuckle.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_left_finger_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/left_finger.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_right_finger_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/right_finger.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_left_inner_knuckle_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/left_inner_knuckle.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_right_inner_knuckle_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/right_inner_knuckle.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_left_finger_tip_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/left_finger_tip.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "robotiq_85_right_finger_tip_link": {
+     "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/right_finger_tip.stl",
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  }
+ }
+}

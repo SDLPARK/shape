@@ -1,0 +1,100 @@
+{
+ "id": "omron_ld_250",
+ "maker": "Omron",
+ "model": "LD-250",
+ "kind": "mobile",
+ "drive": null,
+ "size_mm": [
+  969,
+  720,
+  380
+ ],
+ "mass_kg": 148,
+ "payload_kg": 250,
+ "max_speed_mps": 1.2,
+ "top": "Payload Mounting Surface (top plate) at 380 mm; datasheet drawing shows the top plate with slotted rails and holes, not dimensioned. Optional user-mounted side lasers and extra E-STOPs go on the payload structure.",
+ "files": {
+  "urdf": "urdf/src/amr_visualisation/urdf/LD250.urdf",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/OmronAPAC/Omron_AMR_ROS2",
+   "commit": "bdcb1c3fbc7c88b27afc5ad824b67eb0b454fd9d",
+   "path": "src/amr_visualisation",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "specifications",
+   "url": "https://robotics.omron.com/wp-content/uploads/2026/02/I828-E-17_Autonomous_Mobile_Robot_LD_Series_RevR.pdf",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "top"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://industrial.omron.eu/en/services-support/support/cad-library?product=LD-series&q=F710",
+   "login": true
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/OmronAPAC",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "main_body_to_base",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "main_body",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "main_body": {
+    "file": "urdf/src/amr_visualisation/meshes/LD250.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141582654
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/src/amr_visualisation/urdf/LD250.urdf by robots/add_robot.py."
+ }
+}

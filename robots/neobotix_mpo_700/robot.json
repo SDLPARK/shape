@@ -1,0 +1,540 @@
+{
+ "id": "neobotix_mpo_700",
+ "maker": "Neobotix",
+ "model": "MPO-700",
+ "kind": "mobile",
+ "drive": "omni",
+ "size_mm": [
+  741,
+  509,
+  348
+ ],
+ "mass_kg": 142,
+ "payload_kg": 400,
+ "max_speed_mps": 0.9,
+ "top": "Top plate 488 mm wide at 348 mm height; maker: manipulator arms, computers, sensors and actuators 'can be integrated easily'.",
+ "files": {
+  "urdf": "urdf/robot_model/mpo_700.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": null,
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/neobotix/neo_mpo_700-2",
+   "commit": "0fd7fca5ebced2710f5a6e474bb573b59b1c5f29",
+   "path": null,
+   "license": "BSD (package.xml; no LICENSE file)"
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/en/products/mobile-robots/mobile-robot-mpo-700/index.html",
+   "fields": [
+    "size_mm",
+    "payload_kg",
+    "max_speed_mps",
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/media/images/downloads/Datenbl%C3%A4tter/Data-Sheet_MPO-700.pdf",
+   "fields": [
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-docs.de/hardware/en/platforms/mpo-700/mechanical.html",
+   "fields": [
+    "top",
+    "size_mm",
+    "mass_kg"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://www.neobotix-robots.com/service/downloads",
+   "fields": [
+    "CAD"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://www.neobotix-robots.com/media/images/downloads/CAD_Dateien/MPO-700_V2-4-5_2023-05-04.zip",
+   "login": false
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/neobotix/neo_mpo_700-2",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. xacro_args: none, so every argument takes the default robot_model/mpo_700.urdf.xacro gives it at the pinned commit; these are also the defaults of launch/bringup.launch.py (scanner_type sick_s300, disable_scanners False, arm_type '' for no arm). The earlier text form of these values carried a semicolon into scanner_type, so no scanner macro was defined (xacro: unknown macro sick_laser_scanner).",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_footprint",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "caster_front_left_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "caster_front_left_link",
+    "xyz": [
+     0.24,
+     0.18,
+     0.22
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "caster_front_right_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "caster_front_right_link",
+    "xyz": [
+     0.24,
+     -0.18,
+     0.22
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "caster_back_left_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "caster_back_left_link",
+    "xyz": [
+     -0.24,
+     0.18,
+     0.22
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "caster_back_right_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "caster_back_right_link",
+    "xyz": [
+     -0.24,
+     -0.18,
+     0.22
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_front_left_joint",
+    "type": "revolute",
+    "parent": "caster_front_left_link",
+    "child": "wheel_front_left_link",
+    "xyz": [
+     0.0,
+     -0.045,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_front_right_joint",
+    "type": "revolute",
+    "parent": "caster_front_right_link",
+    "child": "wheel_front_right_link",
+    "xyz": [
+     0.0,
+     -0.045,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_back_left_joint",
+    "type": "revolute",
+    "parent": "caster_back_left_link",
+    "child": "wheel_back_left_link",
+    "xyz": [
+     0.0,
+     -0.045,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_back_right_joint",
+    "type": "revolute",
+    "parent": "caster_back_right_link",
+    "child": "wheel_back_right_link",
+    "xyz": [
+     0.0,
+     -0.045,
+     -0.12
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "lidar_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "lidar_1_link",
+    "xyz": [
+     0.338,
+     0.288,
+     0.223
+    ],
+    "rpy": [
+     3.14,
+     0.0,
+     0.79
+    ]
+   },
+   {
+    "name": "lidar_2_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "lidar_2_link",
+    "xyz": [
+     -0.338,
+     -0.288,
+     0.223
+    ],
+    "rpy": [
+     3.14,
+     0.0,
+     3.93
+    ]
+   }
+  ],
+  "meshes": {
+   "base_footprint": {
+    "file": "urdf/robot_model/meshes/MPO-700-BODY.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.571
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_front_left_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-HEAD.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_front_right_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-HEAD.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_back_left_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-HEAD.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "caster_back_right_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-HEAD.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_front_left_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_front_right_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_back_left_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_back_right_link": {
+    "file": "urdf/robot_model/meshes/MPO-700-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "lidar_1_link": {
+    "file": "urdf/robot_model/meshes/SICK-S300.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.12
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "lidar_2_link": {
+    "file": "urdf/robot_model/meshes/SICK-S300.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.12
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/neobotix_mpo_700.urdf by robots/add_robot.py (xacro urdf/robot_model/mpo_700.urdf.xacro)."
+ }
+}
