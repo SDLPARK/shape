@@ -56,7 +56,8 @@ that this was done before any module existed.
                "doi": "10...." | null, "read": "abstract" | "full text" | "page", "checked": "2026-11-15", "note": "<what you took from it>"}],
  "modules": [{"id": "M01", "name": "plate_sealer", "title": "Plate sealer",
               "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility",
-              "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0}},
+              "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0, "on": "M04"},
+                        "stops": [{"name": "at_sealer", "x": 1.40, "y": 0.60, "yaw_deg": 90}]},
               "requirements": ["R01", "R09"], "realizes": ["F01-A"],
               "purpose": "...", "principle": "...",
               "method": {"summary": "...",
@@ -203,6 +204,16 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    bolted to: its base turned about its own x axis before the yaw). A robot arm belongs to the design only when the request asks for one or says one is there: take the
    one it names, or, when it asks for an arm without naming one, choose from the list by reach, payload and price.
    Every hand-over place the arm serves must lie within its reach.
+   A mobile robot of the list is an `asset` the same way, when the request asks for one or has one: `robot` its id,
+   `at` where it waits (`x` and `y` of its middle, `yaw_deg` the way its front faces; it stands on the floor) and
+   `stops`, every place it drives to, as `{"name", "x", "y", "yaw_deg"}` of its middle. Where it waits and at every
+   stop its whole footprint (`size_mm` of the list, the length along its front) lies inside `space.outline_m` and off
+   the blocked areas. What it carries stands on seats of its own module: a rack or a tray built on its top is drawn
+   (`needs_cad` true; the description fields describe those parts, placed as the robot waits, their bottom on its top
+   face, and so are its seats), `place` is where it waits and `size_m` holds the robot with them. It drives with an `act` of its module
+   (field 10), and what stands on its seats goes with it. A robot arm may stand on it: the arm's `at` then has
+   `"on": "<the id of the mobile robot's module>"`, is given in the frame of the space with the mobile robot where it
+   waits, and goes with it; its reach is checked from where the mobile robot stands when it takes or sets an item.
    `gripper` (in `asset`, optional): the id of a gripper of the list's grippers that the arm carries in place of
    the one its line names. Choose one when the request names it, or when the items need an opening, a force or a
    payload the arm's own gripper does not give; without it the arm carries the gripper its line names.
@@ -359,7 +370,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    it on `to` (often the seat it came from): pouring one container into another, showing a sample to a camera.
    `act`: a module (`module`) works with the motions it names in `motions` while the item (`item`, on the seat
    `from`) stays where it is: clamping, sealing it, heating it, measuring it. `motions` is empty when
-   nothing of the module moves.
+   nothing of the module moves. A mobile robot drives with an `act` of its module whose `motions` is
+   `["to <stop name>"]`; it stays at that stop until it drives again.
    A seat is named by its key (`S01`, `S06.3`), by the id of a row, a grid or a seat on an item that exists several
    times (`S06`, `S15`: for the n-th sample the n-th one), or by a list of keys, one per sample.
    Times are numbers, never words alone. Whenever the request or your method states how long something takes or

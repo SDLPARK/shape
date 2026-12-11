@@ -171,6 +171,23 @@ def pose_ok(a) -> bool:
     return isinstance(a, dict) and all(num(a.get(k)) for k in "xyz")
 
 
+def stops_ok(stops) -> bool:
+    return isinstance(stops, list) and all(isinstance(s, dict) and str(s.get("name") or "").strip() and num(s.get("x")) and num(s.get("y"))
+                                           and (s.get("yaw_deg") is None or num(s["yaw_deg"])) for s in stops) and len({s["name"] for s in stops}) == len(stops)
+
+
+def stops_of(m: dict) -> list | None:
+    """The stops of a module whose asset is a mobile robot (None for any other module)."""
+    a = m.get("asset")
+    return a["stops"] if isinstance(a, dict) and isinstance(a.get("at"), dict) and stops_ok(a.get("stops")) else None
+
+
+def turned(home: tuple, now: tuple, p) -> tuple:
+    """A point given with a mobile robot at `home` (x, y, yaw_deg), where it is with the robot at `now`."""
+    a, dx, dy = math.radians(now[2] - home[2]), p[0] - home[0], p[1] - home[1]
+    return (now[0] + dx * math.cos(a) - dy * math.sin(a), now[1] + dx * math.sin(a) + dy * math.cos(a), *p[2:])
+
+
 def part_box(c: dict, at: dict) -> tuple[list, float, float]:
     """A placed component as its footprint (four corners, metres) and its bottom and top heights."""
     s, ax = [v / 1000 for v in c["size_mm"]], c.get("axis") or "z"
@@ -183,7 +200,7 @@ def cites(x: dict) -> str:
 
 
 def role(d: dict, m: dict) -> str:
-    return m.get("role") or ("carrier" if m.get("asset") or any(k.get("by") == m["id"] for k in d.get("links") or []) else "process")
+    return "carrier" if stops_of(m) is not None else m.get("role") or ("carrier" if m.get("asset") or any(k.get("by") == m["id"] for k in d.get("links") or []) else "process")
 
 
 def tool_room(tool: dict, x: dict) -> dict | None:
@@ -492,6 +509,11 @@ def format_errors(d: dict) -> list[str]:
             err.append(f"module {i}: asset needs robot (an id of reference/ROBOTS.md) and at with x and y in metres (z, yaw_deg and roll_deg are numbers)")
         elif a is not None and a.get("gripper") is not None and not (isinstance(a["gripper"], str) and a["gripper"].strip()):
             err.append(f"module {i}: asset gripper is the id of a gripper of reference/ROBOTS.md")
+        elif a is not None and a["at"].get("on") is not None and (a["at"]["on"] == i or a["at"]["on"] not in mid):
+            err.append(f"module {i}: at.on is the id of the module of the mobile robot the arm stands on")
+        elif a is not None and a.get("stops") is not None and not stops_ok(a["stops"]):
+            err.append(f"module {i}: stops is a list of {{name, x, y, yaw_deg}} with names that differ (where the mobile robot's middle stands and where it faces)")
+            a["stops"] = []
         for s in m.get("seats") or []:
             g = s.get("grid") if isinstance(s, dict) else None
             if not (isinstance(s, dict) and isinstance(s.get("id"), str) and s.get("item") in items and all(num(s.get(k)) for k in "xyz")
@@ -516,7 +538,8 @@ def format_errors(d: dict) -> list[str]:
     if len(set(oid)) != len(oid) or not all(isinstance(i, str) and i for i in oid):
         err.append("operation ids must be unique, non-empty strings")
     steps = {w.get("n") for w in d["workflow"]}
-    names = {m.get("id"): {mo.get("name") for mo in m.get("motions") or [] if isinstance(mo, dict)} for m in d["modules"]}
+    drives = {m.get("id"): [f"to {s['name']}" for s in m["asset"]["stops"]] for m in d["modules"] if stops_of(m) is not None}
+    names = {m.get("id"): {mo.get("name") for mo in m.get("motions") or [] if isinstance(mo, dict)} | set(drives.get(m.get("id")) or ()) for m in d["modules"]}
     for o in d.get("operations") or []:
         i, kind, at = o.get("id"), o.get("kind"), o.get("at")
 
@@ -544,7 +567,8 @@ def format_errors(d: dict) -> list[str]:
         who = o.get("module") if kind == "act" else o.get("by")
         for name in (o.get("motions") or []) if who in names else []:
             if name not in names[who]:
-                err.append(f"operation {i}: {who} has no motion named {name}")
+                err.append(f"operation {i}: {who} has no stop named {name[3:]} (its stops: {', '.join(n[3:] for n in drives[who]) or 'none'})"
+                           if who in drives and str(name).startswith("to ") else f"operation {i}: {who} has no motion named {name}")
     err += repeat_errors(d) + plan_errors(d)
     cl = d.get("clearances")
     if cl is not None and not (isinstance(cl, dict) and num(cl.get("passing_mm")) and cl["passing_mm"] >= 0 and cl.get("basis") in (*BASES, "default")):
@@ -1059,6 +1083,9 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
     elif sum(x["kind"] == b["item"] for x in start) != count:
         problems.append(f"a batch has {count} of {b['item']}, but {sum(x['kind'] == b['item'] for x in start)} stand on seats when it starts")
 
+    home = {mid: (m["asset"]["at"]["x"], m["asset"]["at"]["y"], m["asset"]["at"].get("yaw_deg") or 0) for mid, m in mods.items() if stops_of(m) is not None}
+    stand = dict(home)  # where each mobile robot stands now: its `at`, then the stop it last drove to
+
     def on(key):
         return next((i for i, k in at.items() if k == key), None)
 
@@ -1067,7 +1094,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
         if t is None or depth > 8:
             return None
         if t["on"] is None:
-            return (t["x"], t["y"], t["z"])
+            return turned(home[t["module"]], stand[t["module"]], (t["x"], t["y"], t["z"])) if t["module"] in stand else (t["x"], t["y"], t["z"])
         p = xyz(at.get(t["on"]), depth + 1)
         return None if p is None else tuple(p[i] + t["at_mm"][i] / 1000 for i in range(3))
 
@@ -1131,6 +1158,10 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
             elif inst is None or inst.split(".")[0] != what:
                 why.append(f"no {what} stands on {src} when the operation starts" + (f" ({inst} does)" if inst else ""))
         if kind == "act":
+            for name in r["motions"] if r["module"] in stand else []:
+                s = next((s for s in stops_of(mods[r["module"]]) if f"to {s['name']}" == name), None)
+                if s:
+                    stand[r["module"]], r["stop"] = (s["x"], s["y"], s.get("yaw_deg") or 0), s["name"]
             if src and not why and r["from_module"] != r["module"]:
                 why.append(f"{inst} stands in {r['from_module']}, not in {r['module']}, when {r['module']} works on it")
             r["to"], r["to_module"] = src, r["from_module"]
@@ -1147,7 +1178,11 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
             elif inst and (inst == spots[dst]["on"] or spots[dst]["on"] in riders(inst)):
                 why.append(f"seat {dst} is on the item that is moved")
             by = mods.get(o.get("by"))
-            if by is not None and not by.get("asset"):  # the module's own mechanism carries the item
+            if by is not None and stops_of(by) is not None:
+                why.append(f"{by['id']} is a mobile robot: what stands on its seats goes with it when it drives (an act of {by['id']} with "
+                           "\"to <stop>\"); an arm or a person moves an item between seats")
+                by = None
+            elif by is not None and not by.get("asset"):  # the module's own mechanism carries the item
                 if not r["motions"]:
                     why.append(f"{by['id']} is no robot arm: the operation must name the motions of {by['id']} that carry the item")
                 if not why and {r["from_module"], r["to_module"]} != {by["id"]}:
@@ -1163,7 +1198,12 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
                     x, p, q = items[what], xyz(src), xyz(dst)
                     own, high = item_box(x)[2], top(inst)
                     over = xyz(aim) if aim else None
+                    b0, ride = by["asset"]["at"], by["asset"]["at"].get("on")
+                    base = {**b0, **dict(zip("xyz", turned(home[ride], stand[ride], (b0["x"], b0["y"], b0.get("z") or 0)), strict=True)),
+                            "yaw_deg": (b0.get("yaw_deg") or 0) + stand[ride][2] - home[ride][2]} if ride in stand else None
+                    away = {k: [*home[k], *v] for k, v in stand.items() if v != home[k]}
                     geo.append({"n": r["n"], "by": by["id"], "item": inst, "kind": what, "shape": x["shape"],
+                                **({"base": base} if base else {}), **({"moved": away} if away else {}),
                                 "size_m": [*(v / 1000 for v in x["size_mm"][:-1]), high], "grip": o.get("grip") or "top",
                                 "grip_below_top": high - own + (x.get("grip_below_top_mm") or 15) / 1000,
                                 "from_seat": src, "to_seat": dst, "from": list(p), "to": list(q),
@@ -1266,6 +1306,27 @@ def provided(pb: dict, asset: dict | None, folder=None) -> tuple[bool, str]:
                   + (f", the arm's USD names {sum(k in named for k in meshes)} of its {len(meshes)} links" if pb["part"] == "tool" and named else "")
                   + (f", USD {usd} " + ("is there" if here and (here / (files.get("usd_local") or "usd") / "Isaac" / "Robots" / usd).is_file()
                                         else "is not in this folder") if usd else ", no USD file is named"))
+
+
+def mobile_check(d: dict, m: dict, rb: dict) -> tuple[str, str]:
+    """Where a mobile robot waits and every stop it drives to: its footprint inside the space and off the blocked areas."""
+    a, name, sp = m["asset"], rb.get("name") or m["asset"]["robot"], d.get("space") or {}
+    size, out = rb.get("size_mm"), sp.get("outline_m")
+    if rb.get("kind") != "mobile":
+        return "fail", f"{m['id']} gives stops, but {name} is no mobile robot of the list"
+    if not (isinstance(size, list) and len(size) >= 2 and all(num(v) and v > 0 for v in size[:2])):
+        return "unknown", f"the list gives no size for {name}: where it stands is not checked"
+    bad, poses = [], [("where it waits (at)", a["at"]), *((f"stop {s['name']}", s) for s in stops_of(m) or [])]
+    for words, s in poses:
+        fp = footprint({"size_m": [size[0] / 1000, size[1] / 1000], "place": {"x": s["x"], "y": s["y"], "yaw_deg": s.get("yaw_deg") or 0}})
+        if out and not within(fp, out):
+            bad.append(f"{words}: its footprint reaches out of the space")
+        bad += [f"{words}: it stands on a blocked area ({b.get('note') or 'blocked'})" for b in sp.get("blocked") or []
+                if isinstance(b, dict) and b.get("outline_m") and overlap(fp, [tuple(p) for p in b["outline_m"]])]
+    return ("fail" if bad else "unknown" if not out else "pass"), (
+        f"{name} ({size[0]:g} x {size[1]:g} mm) " + ("; ".join(bad) if bad else "is not checked: the space has no outline" if not out else
+                                                     f"stands inside the space and off the blocked areas where it waits and at its "
+                                                     f"{len(poses) - 1} stops ({', '.join(s['name'] for s in stops_of(m) or []) or 'none'})"))
 
 
 def unfreed(d: dict, ways: list) -> dict:
@@ -1428,7 +1489,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     ids = sorted(placed)
     for i, a in enumerate(ids) if not tw else []:
         for b in ids[i + 1:]:
-            if overlap(placed[a], placed[b]):
+            if overlap(placed[a], placed[b]) and not any(((mods[x].get("asset") or {}).get("at") or {}).get("on") == y for x, y in ((a, b), (b, a))):
                 results.append(("fail", f"the footprints of {a} and {b} overlap"))
     if not outline:
         results.append(("unknown", "the space has no outline_m"))
@@ -1531,6 +1592,12 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         if not rb or rb.get("kind") == "gripper":
             add("fail", f"the robot {a['robot']} is not in reference/ROBOTS.md", None, m["id"])
             continue
+        if rb.get("kind") == "mobile" or a.get("stops") is not None:
+            add(*mobile_check(d, m, rb), None, m["id"], kind="geometry")
+            continue
+        ride = (known.get(((mods.get(a["at"]["on"]) or {}).get("asset") or {}).get("robot")) or {}) if a["at"].get("on") else None
+        if ride is not None and ride.get("kind") != "mobile":
+            add("fail", f"{m['id']} stands on {a['at']['on']}, whose asset is no mobile robot of the list", None, m["id"], kind="geometry")
         if a.get("gripper") and (not g or g.get("kind") != "gripper"):
             add("fail", f"the gripper {a['gripper']} is not in reference/ROBOTS.md", None, m["id"])
             continue
@@ -1539,9 +1606,12 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         reach = (rb.get("reach_mm") or 0) / 1000
         name = rb.get("name") or a["robot"]
         mine = [g for g in geo if g["by"] == m["id"]]
-        tops = {key: (p[0], p[1], p[2] + g["size_m"][-1]) for g in mine for key, p in ((g["from_seat"], g["from"]), (g["to_seat"], g["to"]))}
-        if reach and tops:
-            dist = {key: math.dist((a["at"]["x"], a["at"]["y"], a["at"].get("z") or 0), pt) for key, pt in tops.items()}
+        dist = {}
+        for g in mine:
+            b = g.get("base") or a["at"]
+            for key, p in ((g["from_seat"], g["from"]), (g["to_seat"], g["to"])):
+                dist[key] = max(dist.get(key, 0.0), math.dist((b["x"], b["y"], b.get("z") or 0), (p[0], p[1], p[2] + g["size_m"][-1])))
+        if reach and dist:
             out_of = sorted(key for key, v in dist.items() if v > reach)
             add("fail" if out_of else "pass", f"{name} (reach {reach:g} m) from its base to the top of the item on each seat it "
                 f"serves: {', '.join(f'{key} {v:.2f}' for key, v in sorted(dist.items()))} (m, straight line)"
@@ -2077,11 +2147,18 @@ def description(d: dict, m: dict) -> str:
     sp, p, s = d["space"], m.get("place") or {}, m.get("size_m")
     a = m.get("asset")
     given = ["Provided by its maker (not drawn)",
+             f"{a['robot']}: a mobile robot; the maker's model is used as it is, and `reference/robots/{a['robot']}/` holds it. Its middle waits "
+             f"at x {a['at']['x'] * 1000:g} mm, y {a['at']['y'] * 1000:g} mm, facing {a['at'].get('yaw_deg') or 0:g} deg, and drives to its stops: "
+             + ("; ".join(f"{s['name']} at x {s['x'] * 1000:g} mm, y {s['y'] * 1000:g} mm, facing {s.get('yaw_deg') or 0:g} deg" for s in stops_of(m))
+                or "none") + ". What stands on it goes with it. Do not draw the robot and do not bring it into the CAD: draw only the new parts "
+             "built on its top (`reference/ROBOTS.md` gives its size and its top), placed as the robot waits, their bottom on its top face.",
+             ""] if a and stops_of(m) is not None else ["Provided by its maker (not drawn)",
              f"{a['robot']}: the maker's CAD and simulation model are used as they are; `reference/robots/{a['robot']}/` holds "
              f"them. Its base stands at x {a['at']['x'] * 1000:g} mm, y {a['at']['y'] * 1000:g} mm in the space, on a face "
              f"{(a['at'].get('z') or 0) * 1000:g} mm above the floor of the space, turned {a['at'].get('yaw_deg') or 0:g} deg"
              + (f", its base turned {a['at']['roll_deg']:g} deg about its x axis (it hangs from the face)" if a["at"].get("roll_deg") else "") + ". "
-             "Do not draw it and do not bring it into the CAD: draw only the new parts below, with the face and the holes "
+             + (f"It stands on the mobile robot of {a['at']['on']} and goes with it; this place is with that robot where it waits. " if a["at"].get("on") else "")
+             + "Do not draw it and do not bring it into the CAD: draw only the new parts below, with the face and the holes "
              "it mounts on."
              + "".join(f" {c.get('id') or c.get('name')} ({c.get('name')}) comes with it ("
                        + ("the arm itself" if c["provided_by"]["part"] == "arm" else f"its tool {c['provided_by'].get('tool')}")
@@ -2263,6 +2340,9 @@ def system(d: dict) -> str:
                      f"z {m['asset']['at'].get('z') or 0:g} m, turned {m['asset']['at'].get('yaw_deg') or 0:g} deg"
                      + (f", base turned {m['asset']['at']['roll_deg']:g} deg about its x axis" if m["asset"]["at"].get("roll_deg") else "")
                      + (f", gripper {m['asset']['gripper']}" if m["asset"].get("gripper") else "")
+                     + (f", on the mobile robot of {m['asset']['at']['on']}" if m["asset"]["at"].get("on") else "")
+                     + ("; stops: " + (", ".join(f"{s['name']} (x {s['x']:g}, y {s['y']:g}, {s.get('yaw_deg') or 0:g} deg)" for s in stops_of(m)) or "none")
+                        if stops_of(m) is not None else "")
                      + " (used as provided, not drawn)"
                      for m in mm if m.get("asset")]), ""] if any(m.get("asset") for m in mm) else []),
            *(["## Items and seats", "",

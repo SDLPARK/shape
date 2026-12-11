@@ -467,6 +467,79 @@ d_plain = design()
 check("a design without `plan` is checked as before: no plan check, the chart asked for, the descriptions for CAD asked for",
       not CT.twin(d_plain) and not any("a plan of an existing device" in c["reason"] for c in d_plain["checks"]), kinds(d_plain)[:4])
 
+MOBILE = {"schema": CT.SCHEMA, "requirements": [{"id": "R01", "text": "take the jar away on the mobile robot", "group": "workflow", "level": "must"}],
+          "modules": [
+              {"id": "M01", "name": "rack", "kind": "new", "needs_cad": True, "requirements": ["R01"], "size_m": [0.3, 0.3, 0.85],
+               "place": {"x": 1.2, "y": 0.2, "yaw_deg": 0}, "seats": [{"id": "S01", "name": "slot", "item": "I01", "x": 1.2, "y": 0.2, "z": 0.75, "filled": True}]},
+              {"id": "M02", "name": "mobile", "kind": "existing", "needs_cad": True, "requirements": ["R01"], "size_m": [0.8, 0.58, 0.4],
+               "place": {"x": 0.6, "y": 1.5, "yaw_deg": 0},
+               "asset": {"robot": "mob1", "at": {"x": 0.6, "y": 1.5, "yaw_deg": 0},
+                         "stops": [{"name": "A", "x": 0.6, "y": 0.6, "yaw_deg": 0}, {"name": "B", "x": 2.0, "y": 1.0, "yaw_deg": 90}]},
+               "seats": [{"id": "S02", "name": "tray on its top", "item": "I01", "x": 0.6, "y": 1.5, "z": 0.32}]},
+              {"id": "M03", "name": "arm", "kind": "existing", "needs_cad": False, "requirements": [], "size_m": [0.2, 0.2, 0.75],
+               "place": {"x": 0.6, "y": 0.15, "yaw_deg": 0}, "asset": {"robot": "arm1", "at": {"x": 0.6, "y": 0.15, "z": 0.75}}}],
+          "items": [{"id": "I01", "name": "jar", "shape": "cylinder", "size_mm": [30, 50]}],
+          "batch": {"item": "I01", "count": 1, "ends": [{"item": "I01", "seat": "S02"}]},
+          "links": [{"id": "L01", "from": "M01", "to": "M02", "item": "jar", "by": "M03"}],
+          "space": {"outline_m": [[0, 0], [2.5, 0], [2.5, 2.0], [0, 2.0]], "height_m": 2.0},
+          "workflow": [{"n": 1, "text": "take the jar away", "requirement": "R01", "module": "M02", "per": "sample"}],
+          "operations": [
+              {"id": "O01", "step": 1, "kind": "act", "module": "M02", "motions": ["to A"], "text": "the mobile robot drives to the arm"},
+              {"id": "O02", "step": 1, "kind": "transfer", "item": "I01", "from": "S01", "to": "S02", "by": "M03", "text": "the arm sets the jar on it"},
+              {"id": "O03", "step": 1, "kind": "act", "module": "M02", "motions": ["to B"], "item": "I01", "from": "S02", "text": "it drives the jar away"}]}
+KNOWN = {"arm1": {"name": "Arm 1", "reach_mm": 700}, "mob1": {"name": "Mob 1", "kind": "mobile", "size_mm": [800, 580, 300]}}
+
+
+def mobile(change=None):
+    d = json.loads(json.dumps(MOBILE))
+    if change:
+        change(d)
+    return CT.check(d, KNOWN)
+
+
+def about(d, mid):
+    return [(c["status"], c["reason"]) for c in d["checks"] if c["module"] == mid and c["kind"] == "geometry"]
+
+
+mb = mobile()
+rm = mb["process"]["rows"]
+check("a mobile robot is an asset with stops: it drives to a stop with an act \"to <stop>\", the seat on it goes along, the arm takes and sets "
+      "items there where it stands at that time, its footprint lies in the space where it waits and at every stop, and it counts as a carrier",
+      first(mb)[0] == "pass" and [(r["operation"], r["status"], r.get("stop")) for r in rm] == [("O01", "pass", "A"), ("O02", "pass", None), ("O03", "pass", "B")]
+      and about(mb, "M02") == [("pass", "Mob 1 (800 x 580 mm) stands inside the space and off the blocked areas where it waits and at its 2 stops (A, B)")]
+      and about(mb, "M03")[0][0] == "pass" and "S02 0.59" in about(mb, "M03")[0][1] and mb["modules"][1]["role"] == "carrier"
+      and [round(v, 6) for v in CT.walk(mb)["geo"][0]["to"]] == [0.6, 0.6, 0.32] and CT.walk(mb)["geo"][0]["moved"] == {"M02": [0.6, 1.5, 0, 0.6, 0.6, 0]}
+      and "drives to its stops: A at x 600 mm, y 600 mm, facing 0 deg; B at x 2000 mm" in CT.description(mb, mb["modules"][1])
+      and "stops: A (x 0.6, y 0.6, 0 deg), B (x 2, y 1, 90 deg)" in CT.system(mb), (first(mb), rm, about(mb, "M02"), about(mb, "M03")))
+mo = mobile(lambda d: d["modules"][1]["asset"]["stops"][1].update(x=2.4))
+mu = mobile(lambda d: d["operations"][2].update(motions=["to C"]))
+check("a mobile robot: a stop where its footprint reaches out of the space fails; a drive to a stop it does not have is a format error that names its stops",
+      about(mo, "M02")[0][0] == "fail" and "stop B: its footprint reaches out of the space" in about(mo, "M02")[0][1]
+      and first(mu)[0] == "fail" and "operation O03: M02 has no stop named C (its stops: A, B)" in first(mu)[1], (about(mo, "M02"), first(mu)))
+mn = mobile(lambda d: d["operations"].pop(0))
+mt = mobile(lambda d: d["operations"].insert(2, {"id": "O09", "step": 1, "kind": "transfer", "item": "I01", "from": "S02", "to": "S01", "by": "M02", "text": "x"}))
+check("an arm reaches a seat on a mobile robot only where the robot was driven to: without the drive to stop A the seat stays where the robot "
+      "waits and is out of reach; a transfer by the mobile robot itself is no way to move an item",
+      about(mn, "M03")[0][0] == "fail" and "out of reach: S02" in about(mn, "M03")[0][1] and "S02 1.40" in about(mn, "M03")[0][1]
+      and any("M02 is a mobile robot: what stands on its seats goes with it" in (r["reason"] or "") for r in mt["process"]["rows"]),
+      (about(mn, "M03"), [r["reason"] for r in mt["process"]["rows"]]))
+
+
+def riding(d):
+    d["modules"][2]["asset"]["at"] = {"x": 0.6, "y": 1.3, "z": 0.4, "on": "M02"}
+    d["modules"][2].update(place={"x": 0.6, "y": 1.3}, size_m=[0.2, 0.2, 0.3])
+    d["modules"][0].update(place={"x": 0.6, "y": 0.05}, size_m=[0.3, 0.1, 0.85])
+    d["modules"][0]["seats"][0].update(x=0.6, y=0.05)
+
+
+mr = mobile(riding)
+check("an arm that stands on a mobile robot goes with it: its base is where the robot stands when it works, and its reach is checked from there; "
+      "at.on must name another module",
+      first(mr)[0] == "pass" and not any("the footprints of" in c["reason"] for c in mr["checks"]) and [round(v, 6) for v in (lambda b: [b["x"], b["y"], b["z"]])(CT.walk(mr)["geo"][0]["base"])] == [0.6, 0.4, 0.4]
+      and about(mr, "M03")[0][0] == "pass"
+      and "at.on is the id of the module of the mobile robot" in first(mobile(lambda d: d["modules"][2]["asset"]["at"].update(on="M09")))[1],
+      (CT.walk(mr)["geo"], about(mr, "M03")))
+
 ask = {"schema": CT.SCHEMA, "status": "questions", "requirements": [], "modules": [], "links": [], "workflow": [],
        "questions": [{"id": "Q01", "text": "Maker Arm 9 is not in the robot list.", "why": "the request names it"}],
        "unlisted_robots": [{"name": "Maker Arm 9", "kind": "arm", "quote": "a Maker Arm 9 moves the plates"}]}

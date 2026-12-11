@@ -241,6 +241,20 @@ def in_the_way(obstacles: list, r: dict) -> tuple[list, list]:
     return parts, away
 
 
+def carried(obstacles: list, moved: dict) -> list:
+    """The placed components of a module that a mobile robot has driven from where it waits ([x0, y0, yaw0_deg, x1, y1, yaw1_deg]) to where it stands."""
+    out = []
+    for o in obstacles:
+        x0, y0, w0, x1, y1, w1 = moved.get(o["module"]) or (0, 0, 0, 0, 0, 0)
+        if (x0, y0, w0) == (x1, y1, w1):
+            out.append(o)
+            continue
+        t = math.radians(w1 - w0)
+        P = (o["points"] - [x0, y0, 0]) @ np.array([[math.cos(t), math.sin(t), 0], [-math.sin(t), math.cos(t), 0], [0, 0, 1]]) + [x1, y1, 0]
+        out.append({**o, "points": P, "lo": P.min(axis=0), "hi": P.max(axis=0)})
+    return out
+
+
 def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) -> dict:
     """The motions of the design's arms, planned through the placed components of the concept."""
     mods = {m["id"]: m for m in d.get("modules") or []}
@@ -263,19 +277,18 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
                 robot = ARM.robot_of(robots, a)
             except (OSError, ValueError):
                 robot = {}
-            w = math.radians(a["at"].get("yaw_deg") or 0)
-            arms[r["by"]] = (ARM.load(robot) if robot.get("kinematics") else None, link_boxes(Path(robots) / a["robot"], a.get("gripper")),
-                             ARM.base_pose(a["at"]) if a["at"].get("roll_deg") else
-                             [[math.cos(w), -math.sin(w), 0.0, a["at"]["x"]], [math.sin(w), math.cos(w), 0.0, a["at"]["y"]],
-                              [0.0, 0.0, 1.0, a["at"].get("z") or 0.0], [0, 0, 0, 1.0]])
-        model, boxes, base = arms[r["by"]]
+            arms[r["by"]] = (ARM.load(robot) if robot.get("kinematics") else None, link_boxes(Path(robots) / a["robot"], a.get("gripper")))
+        (model, boxes), at = arms[r["by"]], r.get("base") or a["at"]
+        w = math.radians(at.get("yaw_deg") or 0)
+        base = ARM.base_pose(at) if at.get("roll_deg") else [[math.cos(w), -math.sin(w), 0.0, at["x"]], [math.sin(w), math.cos(w), 0.0, at["y"]],
+                                                              [0.0, 0.0, 1.0, at.get("z") or 0.0], [0, 0, 0, 1.0]]
         if not model or not boxes:
             out.append({"n": r["n"], "status": "unknown", "reason": f"{a['robot']} has no kinematics or no link boxes here: the motion is not planned"})
             continue
-        parts, gone = in_the_way(obstacles, r)
+        parts, gone = in_the_way(carried(obstacles, r.get("moved") or {}), r)
         away.update(gone)
         move = {k: r[k] for k in ("item", "shape", "size_m", "from", "to", "grip", "grip_below_top", "at") if r.get(k) is not None}
-        key = hashlib.sha256(json.dumps([a, move, [(n, len(P), P.sum(axis=0).round(4).tolist()) for n, P in parts], model["depth"]],
+        key = hashlib.sha256(json.dumps([{**a, "at": at}, move, [(n, len(P), P.sum(axis=0).round(4).tolist()) for n, P in parts], model["depth"]],
                                         sort_keys=True, default=str).encode()).hexdigest()[:20]
         if key not in known:
             got = ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0, depth=model["depth"]))
