@@ -505,6 +505,15 @@ a.button{display:inline-block;border:1px solid var(--line);border-radius:7px;pad
 a.button:hover{background:var(--soft)}
 dialog.lib-thanks p{line-height:1.55}
 dialog.lib-thanks{width:min(560px,calc(100vw - 32px))}
+.lib-star{display:flex;align-items:center;gap:8px;margin:0}
+.lib-star-icon{flex:none;width:20px;height:20px;overflow:visible}
+.lib-star-icon polygon{stroke-linejoin:round;stroke-width:1.6}
+.lib-star-icon .o{fill:none;stroke:var(--sub)}
+.lib-star-icon .f{fill:#f5b400;stroke:#e0a100;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.7);
+  animation:lib-star-fill .5s cubic-bezier(.23,1,.32,1) .45s 1 forwards}
+@keyframes lib-star-fill{to{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.lib-star-icon .f{transform:none;animation:lib-star-fade .3s ease-out .3s 1 forwards}}
+@keyframes lib-star-fade{to{opacity:1}}
 .lib-mail{gap:8px;padding-top:10px;border-top:1px solid var(--line)}
 .lib-mail p{margin:0}
 .lib-mail textarea{width:100%;box-sizing:border-box;font:12.5px/1.45 ui-monospace,Consolas,monospace;resize:vertical}

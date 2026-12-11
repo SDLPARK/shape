@@ -12,6 +12,7 @@
     thanksText: "Please send feedback and validated modules to 13park@kaist.ac.kr (Seongmin PARK) to help improve SHAPE.",
     mail: "Email", folder: "Open folder", close: "Close", subject: "SHAPE module: {name}",
     nick: "Nickname", address: "Email address", share: "Share this module in the SHAPE community",
+    star: "If SHAPE is useful to you,", starLink: "star it on GitHub", repo: "https://github.com/SDLPARK/shape",
     mailHint: "Send this message from your mail and attach the STEP file from the folder.", copy: "Copy", copied: "Copied", mailApp: "Mail app",
     body: "Nickname: {by}\nEmail: {email}\nShare in the SHAPE community: {share}\nModule: {name} ({from}).\n\nPlease attach {file} from {folder}.\n",
     block: "Preferred CAD models: use them where they fit. Design other equipment to work with them.",
@@ -21,6 +22,7 @@
   const FILES = /(?:^|\n)[ \t]*Files:[ \t]*([^\n]*)\s*$/;
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
   let catalog = null, chain = Promise.resolve();
+  const STAR = "12,2.8 14.8,8.6 21.2,9.4 16.5,13.8 17.7,20.2 12,17.1 6.3,20.2 7.5,13.8 2.8,9.4 9.2,8.6";
   const COLS = "shape.library.cols", SIGN = "shape.library.sign";
   const stored = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
   const queue = (fn) => (chain = chain.then(fn, fn));
@@ -197,7 +199,10 @@
           h("a", { class: "button", href: "mailto:" + MAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body), text: T.mailApp })));
         letter.hidden = false;
       };
+      const star = h("svg", { class: "lib-star-icon", viewBox: "0 0 24 24", "aria-hidden": "true" },
+        h("polygon", { class: "o", points: STAR }), h("polygon", { class: "f", points: STAR }));
       dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: T.thanks }), h("p", { text: T.thanksText }),
+        h("p", { class: "lib-star" }, star, h("span", {}, T.star + " ", h("a", { href: T.repo, target: "_blank", rel: "noopener", text: T.starLink }), ".")),
         h("div", { class: "row" }, by, email), h("label", { class: "row" }, share, T.share), letter,
         h("div", { class: "row" }, h("span", { class: "grow" }),
           h("button", { text: T.folder, onclick: () => A.api("POST", "/api/library/" + encodeURIComponent(item.id)).catch((e) => A.notify(e.message)) }),
