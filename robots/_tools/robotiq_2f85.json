@@ -1,5 +1,7 @@
 {
  "id": "robotiq_2f85",
+ "maker": "Robotiq",
+ "model": "2F-85",
  "tool": {
   "name": "Robotiq 2F-85",
   "urdf": "robotiq_description/urdf/robotiq_2f_85_gripper.urdf.xacro",
