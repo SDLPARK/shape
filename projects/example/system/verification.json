@@ -1,9 +1,9 @@
 {
  "schema": "cadtwin.verification.v1",
- "time": "2026-12-08T03:12:22+09:00",
+ "time": "2026-12-11T13:46:17+09:00",
  "of": {
-  "system": "f1a20a8df4c1",
-  "tools": "9f67cc16a41b",
+  "system": "850235557373",
+  "tools": "fa0c18fce8cb",
   "concept": "0c81154c6bed",
   "cad": {
    "M01": "3e40683b4735",
@@ -234,7 +234,7 @@
     "sim": {
      "M02": "2fa7c2f43b73"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -491,10 +491,10 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "file": "system/workflow.json",
      "status": "unknown",
-     "reason": "12 rows of the batch carry it out: 12 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S82, S83, S84, S166, S167, S168, S250, S251"
+     "reason": "12 rows of the batch carry it out: 12 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S83, S84, S85, S167, S168, S169, S251, S252"
     }
    ],
    "problems": []
@@ -612,7 +612,7 @@
     "sim": {
      "M02": "2fa7c2f43b73"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -710,7 +710,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "file": "system/workflow.json",
      "status": "pass",
      "reason": "4 rows of the batch carry it out: 4 shown, 0 run into something, 0 not carried out by the assets"
@@ -876,7 +876,7 @@
     "sim": {
      "M03": "4715081aca50"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -1151,10 +1151,10 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "file": "system/workflow.json",
      "status": "unknown",
-     "reason": "212 rows of the batch carry it out: 212 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S92, S96, S97, S98, S99, S100, S101, S102"
+     "reason": "212 rows of the batch carry it out: 212 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S93, S97, S98, S99, S100, S101, S102, S103"
     }
    ],
    "problems": []
@@ -1268,7 +1268,7 @@
      "M02": "2fa7c2f43b73",
      "M03": "4715081aca50"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -1429,10 +1429,10 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "file": "system/workflow.json",
      "status": "unknown",
-     "reason": "52 rows of the batch carry it out: 52 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S147, S231, S315, S399"
+     "reason": "52 rows of the batch carry it out: 52 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S148, S232, S316, S400"
     }
    ],
    "problems": []
@@ -1590,7 +1590,7 @@
     "sim": {
      "M02": "2fa7c2f43b73"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -1901,10 +1901,10 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "file": "system/workflow.json",
      "status": "unknown",
-     "reason": "12 rows of the batch carry it out: 12 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S153, S154, S155, S237, S238, S239, S321, S322"
+     "reason": "12 rows of the batch carry it out: 12 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S154, S155, S156, S238, S239, S240, S322, S323"
     }
    ],
    "problems": []
@@ -2070,7 +2070,7 @@
     "sim": {
      "M04": "67a22a638603"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -2357,7 +2357,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "file": "system/workflow.json",
      "status": "pass",
      "reason": "16 rows of the batch carry it out: 16 shown, 0 run into something, 0 not carried out by the assets"
@@ -2486,7 +2486,7 @@
     "sim": {
      "M01": "879fa67e1ab2"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -2573,7 +2573,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "file": "system/workflow.json",
      "status": "pass",
      "reason": "4 rows of the batch carry it out: 4 shown, 0 run into something, 0 not carried out by the assets"
@@ -2707,7 +2707,7 @@
     "sim": {
      "M01": "879fa67e1ab2"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -2781,10 +2781,10 @@
     },
     {
      "stage": "system",
-     "check": "S442",
+     "check": "S443",
      "name": "end_state",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "18 items stand where the batch says when it ends",
      "file": "system/scene.json"
@@ -2998,7 +2998,7 @@
      "M02": "2fa7c2f43b73",
      "M03": "4715081aca50"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -3291,10 +3291,10 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "file": "system/workflow.json",
      "status": "unknown",
-     "reason": "30 rows of the batch carry it out: 30 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S58, S59, S60, S66, S67, S68, S74, S75"
+     "reason": "30 rows of the batch carry it out: 30 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S59, S60, S61, S67, S68, S69, S75, S76"
     }
    ],
    "problems": []
@@ -3464,7 +3464,7 @@
      "M03": "4715081aca50",
      "M04": "67a22a638603"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -3718,7 +3718,7 @@
      "check": "S01",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: the footprint (x 580 to 957 mm, y 240 to 742 mm) lies inside the space",
      "file": "system/scene.json"
@@ -3728,7 +3728,7 @@
      "check": "S02",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: top at 52 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -3738,7 +3738,7 @@
      "check": "S03",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: the footprint (x 40 to 480 mm, y 120 to 660 mm) lies inside the space",
      "file": "system/scene.json"
@@ -3748,7 +3748,7 @@
      "check": "S04",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: top at 416 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -3758,7 +3758,7 @@
      "check": "S05",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: the footprint (x 970 to 1490 mm, y 30 to 720 mm) lies inside the space",
      "file": "system/scene.json"
@@ -3768,7 +3768,7 @@
      "check": "S06",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: top at 470 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -3778,7 +3778,7 @@
      "check": "S07",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: the footprint (x 600 to 900 mm, y 15 to 235 mm) lies inside the space",
      "file": "system/scene.json"
@@ -3788,7 +3788,7 @@
      "check": "S08",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: top at 114 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -3798,7 +3798,7 @@
      "check": "S09",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: the footprint (x 1070 to 1470 mm, y 735 to 885 mm) lies inside the space",
      "file": "system/scene.json"
@@ -3808,7 +3808,7 @@
      "check": "S10",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: top at 367 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -3818,7 +3818,7 @@
      "check": "S11",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3828,7 +3828,7 @@
      "check": "S12",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3838,7 +3838,7 @@
      "check": "S13",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3848,7 +3848,7 @@
      "check": "S14",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3858,7 +3858,7 @@
      "check": "S15",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3868,7 +3868,7 @@
      "check": "S16",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3878,7 +3878,7 @@
      "check": "S17",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3888,7 +3888,7 @@
      "check": "S18",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3898,7 +3898,7 @@
      "check": "S19",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -3908,7 +3908,7 @@
      "check": "S20",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -6338,7 +6338,7 @@
     "sim": {
      "M02": "2fa7c2f43b73"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -6648,10 +6648,10 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "file": "system/workflow.json",
      "status": "unknown",
-     "reason": "12 rows of the batch carry it out (rows of step 5, which names R05, of which this derives): 12 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S153, S154, S155, S237, S238, S239, S321, S322"
+     "reason": "12 rows of the batch carry it out (rows of step 5, which names R05, of which this derives): 12 shown, 0 run into something, 0 not carried out by the assets; checks not passed: S154, S155, S156, S238, S239, S240, S322, S323"
     }
    ],
    "problems": []
@@ -6758,7 +6758,7 @@
     "sim": {
      "M04": "67a22a638603"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -6870,7 +6870,7 @@
      "check": "replay",
      "name": "replay",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "file": "system/workflow.json",
      "status": "pass",
      "reason": "16 rows of the batch carry it out (rows of step 6, which names R06, of which this derives): 16 shown, 0 run into something, 0 not carried out by the assets"
@@ -7357,7 +7357,7 @@
      "M03": "4715081aca50",
      "M04": "67a22a638603"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -8420,7 +8420,7 @@
      "check": "S01",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: the footprint (x 580 to 957 mm, y 240 to 742 mm) lies inside the space",
      "file": "system/scene.json"
@@ -8430,7 +8430,7 @@
      "check": "S02",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: top at 52 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -8440,7 +8440,7 @@
      "check": "S03",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: the footprint (x 40 to 480 mm, y 120 to 660 mm) lies inside the space",
      "file": "system/scene.json"
@@ -8450,7 +8450,7 @@
      "check": "S04",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: top at 416 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -8460,7 +8460,7 @@
      "check": "S05",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: the footprint (x 970 to 1490 mm, y 30 to 720 mm) lies inside the space",
      "file": "system/scene.json"
@@ -8470,7 +8470,7 @@
      "check": "S06",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: top at 470 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -8480,7 +8480,7 @@
      "check": "S07",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: the footprint (x 600 to 900 mm, y 15 to 235 mm) lies inside the space",
      "file": "system/scene.json"
@@ -8490,7 +8490,7 @@
      "check": "S08",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: top at 114 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -8500,7 +8500,7 @@
      "check": "S09",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: the footprint (x 1070 to 1470 mm, y 735 to 885 mm) lies inside the space",
      "file": "system/scene.json"
@@ -8510,7 +8510,7 @@
      "check": "S10",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "CAD box: top at 367 mm, limit 900 mm",
      "file": "system/scene.json"
@@ -8520,7 +8520,7 @@
      "check": "S11",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8530,7 +8530,7 @@
      "check": "S12",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8540,7 +8540,7 @@
      "check": "S13",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8550,7 +8550,7 @@
      "check": "S14",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8560,7 +8560,7 @@
      "check": "S15",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8570,7 +8570,7 @@
      "check": "S16",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8580,7 +8580,7 @@
      "check": "S17",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8590,7 +8590,7 @@
      "check": "S18",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8600,7 +8600,7 @@
      "check": "S19",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8610,7 +8610,7 @@
      "check": "S20",
      "name": "layout",
      "kind": "geometry",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "status": "pass",
      "reason": "the boxes do not overlap (CAD box, CAD box)",
      "file": "system/scene.json"
@@ -8932,7 +8932,7 @@
      "M03": "4715081aca50",
      "M04": "67a22a638603"
     },
-    "system": "f1a20a8df4c1",
+    "system": "850235557373",
     "isaac": null
    },
    "evidence": [
@@ -8959,7 +8959,7 @@
      "check": "time",
      "name": "time",
      "kind": "replay",
-     "version": "f1a20a8df4c1",
+     "version": "850235557373",
      "file": "system/workflow.json",
      "value": 4259.81,
      "status": "pass",
@@ -9251,19 +9251,19 @@
  "batch": [
   {
    "check": "end_state",
-   "id": "S442",
+   "id": "S443",
    "status": "pass",
    "reason": "18 items stand where the batch says when it ends"
   },
   {
    "check": "workflow_shown",
-   "id": "S443",
+   "id": "S444",
    "status": "pass",
    "reason": "342 of 342 rows of the batch are carried out by the joints, the arm and the items of the assets"
   },
   {
    "check": "workflow_complete",
-   "id": "S444",
+   "id": "S445",
    "status": "pass",
    "reason": "every repeat is played round by round, and the batch goes on only after a round whose result is taken as met. X01 (the balance reading is within +/-1 % or +/-2 mg (whichever is larger) of the target mass): taken as met after 20 of at most 8"
   }
