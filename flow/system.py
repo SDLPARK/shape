@@ -106,6 +106,18 @@ def asset_of(c: dict, known: dict) -> dict | None:
             "usd": files.get("usd"), "urdf": files.get("urdf"), "cad": files.get("cad")}
 
 
+def maker_files(rid: str) -> str:
+    """The maker's files a robot's kinematics draw from, fetched when they are not here (they are not kept in the repository)."""
+    robots = Path(__file__).resolve().parents[1] / "robots"
+    sys.path[:0] = [x for x in (str(robots),) if x not in sys.path]
+    try:
+        import add_robot
+        r = RI.read_json(robots / rid / "robot.json")
+        return "; ".join([add_robot.fetch(rid), *(add_robot.fetch(r["gripper"]) for _ in [0] if r.get("gripper"))])
+    except (ImportError, OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
+        return f"{rid}: the maker's files could not be fetched ({type(e).__name__}: {e}); run python robots/add_robot.py fetch {rid}"
+
+
 def spot(x: float, y: float, z: float) -> list:
     return [[1.0, 0.0, 0.0, x], [0.0, 1.0, 0.0, y], [0.0, 0.0, 1.0, z], [0.0, 0.0, 0.0, 1.0]]
 
@@ -2387,6 +2399,8 @@ def run(p: Path, a=None) -> int:
         file = FLOW.ROBOTS / r["asset"]["robot"] / "robot.json" if r["asset"] and not arms else None
         robot = RI.read_json(file) if file and file.is_file() else {}
         model = ARM.load(robot) if robot.get("kinematics") else None
+        if model and not all((file.parent / m["file"]).is_file() for m in (robot["kinematics"].get("meshes") or {}).values()):
+            print(maker_files(r["asset"]["robot"]))
         if model:
             page, boxes = arm_page(robot, model, FLOW.ROBOTS / r["asset"]["robot"])
             stated = REACH.link_boxes(FLOW.ROBOTS / r["asset"]["robot"])
