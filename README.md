@@ -4,13 +4,17 @@
 
 <p align="center"><strong>Agentic hardware design for self-driving laboratories, from a written request to CAD and simulation-tested assets.</strong></p>
 
+<p align="center"><a href="https://shape-docs.shape-docs.workers.dev/install"><strong>Install guide</strong></a> | <a href="https://shape-docs.shape-docs.workers.dev"><strong>Documentation</strong></a></p>
+
 <p align="center">
   <a href="docs/media/shape.mp4"><img src="docs/media/shape_preview.webp" width="49%" alt="SHAPE overview"></a>
   <a href="docs/media/shape_guide.mp4"><img src="docs/media/shape_guide_preview.webp" width="49%" alt="Viewer guide"></a>
-  <br><sub><a href="docs/media/shape.mp4">Overview (3 min 15 s)</a> | <a href="docs/media/shape_guide.mp4">Viewer guide (1 min 41 s)</a> | <a href="https://shape-docs.shape-docs.workers.dev">Documentation</a></sub>
+  <br><sub><a href="docs/media/shape.mp4">Overview (3 min 15 s)</a> | <a href="docs/media/shape_guide.mp4">Viewer guide (1 min 41 s)</a></sub>
 </p>
 
 ## Install
+
+Step by step: [install guide](https://shape-docs.shape-docs.workers.dev/install).
 
 ### Windows 11 (PowerShell)
 
