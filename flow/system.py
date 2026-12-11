@@ -867,6 +867,32 @@ def code_version(f: Path) -> str | None:
         return None
 
 
+def runner_of(p: Path) -> Path:
+    own = Path(p) / "runner" / "isaac_motion.py"
+    return own if own.is_file() else RUNNER
+
+
+def runner_update(p: Path, shared: Path = RUNNER) -> str | None:
+    """Bring the project's own runner up to changes of the shared runner made since it was copied (git merge-file)."""
+    own, base = Path(p) / "runner" / "isaac_motion.py", Path(p) / "runner" / "base.py"
+    if not own.is_file() or not base.is_file() or code_version(base) == code_version(shared):
+        return None
+    tmp = [own.with_name(f"{n}.tmp") for n in ("own", "base", "shared")]
+    for f, t in zip((own, base, Path(shared)), tmp):
+        t.write_bytes(f.read_bytes().replace(bytes([13, 10]), bytes([10])))
+    new = tmp[2].read_bytes()
+    try:
+        r = subprocess.run(["git", "merge-file", "-p", *map(str, tmp)], capture_output=True, stdin=subprocess.DEVNULL)
+    finally:
+        for t in tmp:
+            t.unlink(missing_ok=True)
+    if r.returncode:
+        return "the shared runner changed where this project's runner was changed too: the project's runner runs as it is"
+    own.write_bytes(r.stdout)
+    base.write_bytes(new)
+    return "the project's runner took in the changes of the shared runner"
+
+
 def tools_version(root: Path = ROOT, robots: Path | None = None) -> str:
     files = [Path(root) / f for f in TOOLS] + (sorted(Path(robots).glob("*/robot.json")) if robots else [])
     return hashlib.sha256("|".join(f"{f.name}:{code_version(f)}" for f in files).encode()).hexdigest()[:12]
@@ -911,7 +937,7 @@ def report(p: Path, version: str | None) -> dict | None:
     steps = [s for s in steps if isinstance(s.get("start_s"), (int, float)) and isinstance(s.get("seconds"), (int, float)) and s.get("n") is not None]
     of = (got.get("of") or {}).get("system") if isinstance(got.get("of"), dict) else None
     same = of is None or (got["of"].get("job") == (job.get("of") or {}).get("job"))
-    ran_by, runner = got.get("runner"), code_version(RUNNER)
+    ran_by, runner = got.get("runner"), code_version(runner_of(p))
     if of is not None and of == version:
         try:
             videos(p, RI.read_json(p / "system" / "scene.json").get("modules") or [])
@@ -1108,7 +1134,7 @@ MOVED = ("rest_s", "hz", "arms", "grasp", "fingers", "asset", "pad_offset_mm")
 def rejudge(p: Path) -> list[str]:
     """Judge a returned run again with the current runner when only the runner changed (no Isaac Sim)."""
     res_dir, job = p / "system" / "isaac" / "results", p / "system" / "isaac" / "job" / "job.json"
-    got, runner = RI.read_json(res_dir / "motion_report.json"), code_version(RUNNER)
+    got, runner = RI.read_json(res_dir / "motion_report.json"), code_version(runner_of(p))
     old = got.get("runner")
     if not old or old == runner or not job.is_file():
         return []
@@ -1120,7 +1146,7 @@ def rejudge(p: Path) -> list[str]:
         return []
     found = {}
     for name in entries:
-        r = subprocess.run([sys.executable, "-I", str(RUNNER), "--rejudge", str(res_dir / f"{name}_timeline.json"), str(job)], capture_output=True,
+        r = subprocess.run([sys.executable, "-I", str(runner_of(p)), "--rejudge", str(res_dir / f"{name}_timeline.json"), str(job)], capture_output=True,
                            text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
         try:
             found[name] = json.loads(r.stdout)
@@ -2264,12 +2290,13 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
         "apart": [{"urdf": bodies[(x["module"], x["body"])], "link": x["body"], "item": x["item"]}
                   for x in more.get("apart") or [] if (x["module"], x["body"]) in bodies],
         "seconds": more.get("seconds"), "left_out": list(left)})
-    job["of"] = {**(of or {}), "runner": code_version(RUNNER), "job": hashlib.sha256(json.dumps(job["entries"], sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]}
+    note = runner_update(p)
+    job["of"] = {**(of or {}), "runner": code_version(runner_of(p)), "job": hashlib.sha256(json.dumps(job["entries"], sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]}
     if fixed_view(p):
         job["view"] = fixed_view(p)
     RI.write_json(home / "job" / "job.json", job)
-    shutil.copy2(SIM / "simulator" / "isaac_motion.py", home / "job" / "isaac_motion.py")
-    return f"Isaac job: {home / 'job'} ({len(job['entries'])} entries)"
+    shutil.copy2(runner_of(p), home / "job" / "isaac_motion.py")
+    return f"Isaac job: {home / 'job'} ({len(job['entries'])} entries)" + (f"; {note}" if note else "")
 
 
 def scenario(words) -> dict:
