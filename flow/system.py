@@ -1052,7 +1052,7 @@ def report(p: Path, version: str | None) -> dict | None:
                 ran.append({"what": f"{name}: {len(r.get('moving') or [])} joints moved through their ranges", "level": level, "entry": name,
                             "result": "complete" + ("" if r.get("video") else ", no video")})
         skipped += [{"what": f"{name}: {x}", "why": "not part of the Isaac job"} for x in e.get("left_out") or []]
-    again = ": run the job again, or judge its recordings again with the runner as it is (isaac_motion.py --rejudge)"
+    again = ": run the job again, or read it again (isaac), which judges its recordings with the runner as it is"
     note = ("the result does not say which version of the system it ran" if of is None else
             f"the result was made from version {of} of the system; the system is now {version}: run the job again" if of != version else
             "the result is that of an earlier job of this system: the job has been written again since and asks or expects something else. "
@@ -1086,6 +1086,7 @@ def report(p: Path, version: str | None) -> dict | None:
     except (OSError, ValueError):
         cmp_ = None
     out = {"schema": "cadtwin.isaac.v1", "of": of, "runner": ran_by, "current": note is None, **({"note": note} if note else {}),
+           **({"rejudged": got["rejudged"]} if got.get("rejudged") else {}),
            **({"windows": cut} if cut else {}), "seconds": got.get("wall_s"), "noise_mm": noise, **({"compare": cmp_} if cmp_ else {}),
            "counts": {"ran": len(ran), "skipped": len(skipped), "events": len(events), "released": len(released), "failed": len(failed), "hard_failures": hard},
            "ran": ran, "skipped": skipped, "events": events, "released": released, "failed": failed,
@@ -1099,6 +1100,52 @@ def report(p: Path, version: str | None) -> dict | None:
 
 
 read_run = report
+
+JUDGED = ("drives", "pressed", "carries", "transfer", "collisions", "loose", "blowup", "errors")
+MOVED = ("rest_s", "hz", "arms", "grasp", "fingers", "asset", "pad_offset_mm")
+
+
+def rejudge(p: Path) -> list[str]:
+    """Judge a returned run again with the current runner when only the runner changed (no Isaac Sim)."""
+    res_dir, job = p / "system" / "isaac" / "results", p / "system" / "isaac" / "job" / "job.json"
+    got, runner = RI.read_json(res_dir / "motion_report.json"), code_version(RUNNER)
+    old = got.get("runner")
+    if not old or old == runner or not job.is_file():
+        return []
+    of, jof = got.get("of") or {}, RI.read_json(job).get("of") or {}
+    if not of.get("system") or (of.get("system"), of.get("job")) != (jof.get("system"), jof.get("job")):
+        return []
+    entries = {n: e for n, e in (got.get("entries") or {}).items() if isinstance(e, dict) and (res_dir / f"{n}_timeline.json").is_file()}
+    if not entries:
+        return []
+    found = {}
+    for name in entries:
+        r = subprocess.run([sys.executable, "-I", str(RUNNER), "--rejudge", str(res_dir / f"{name}_timeline.json"), str(job)], capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+        try:
+            found[name] = json.loads(r.stdout)
+        except ValueError:
+            raise RuntimeError(f"the runner could not judge {name} again: {(r.stderr.strip().splitlines() or ['no output'])[-1][:300]}") from None
+    shutil.copy2(res_dir / "motion_report.json", res_dir / f"motion_report_judged_by_{old}.json")
+    for name, f in found.items():
+        e = entries[name]
+        for part in JUDGED:
+            if part == "transfer":
+                e[part] = {**{k: v for k, v in (e.get(part) or {}).items() if k in MOVED}, **(f.get(part) or {})}
+                if not e[part]:
+                    e.pop(part)
+            elif part in f:
+                e[part] = f[part]
+            else:
+                e.pop(part, None)
+        e.update({k: f[k] for k in ("verdicts", "failed_rows", "events") if k in f})
+    es = got["entries"].values()
+    got.update(runner=runner, failed_entries=[n for n, e in got["entries"].items() if isinstance(e, dict) and (e.get("status") != "complete" or e.get("failed_rows"))],
+               failed_rows=sum(e.get("failed_rows") or 0 for e in es if isinstance(e, dict)), events=sum(e.get("events") or 0 for e in es if isinstance(e, dict)),
+               rejudged={"moved_by": old, "judged_by": runner, "time": RI.now(), "entries": sorted(found),
+                         "before": f"motion_report_judged_by_{old}.json"})
+    RI.write_json(res_dir / "motion_report.json", got)
+    return sorted(found)
 
 
 RESULTS = {"pass": "every check its plan names as the test of what counts as met (`checks`) ran on the versions judged here and passed, the "

@@ -1976,7 +1976,8 @@ def refresh(p: Path) -> None:
 def isaac(p: Path, a) -> int:
     import system as SY
     st, home = status(p)["stages"]["system"], p / "system" / "isaac"
-    if st["status"] == "done" and st["stale"]:
+    back = not (a.yes or a.no) and set(st.get("stale_why") or []) <= {"tools"} and (home / "results" / "motion_report.json").is_file()
+    if st["status"] == "done" and st["stale"] and not back:
         raise SystemExit(f"The system is out of date ({stale_words(st)}): its Isaac job, and a result of that job, are not of the assets "
                          "as they are now. Run: system, then the job it writes")
     if st["status"] != "done":
@@ -2019,6 +2020,11 @@ def isaac(p: Path, a) -> int:
             came = had = None
         if came and had and came != had and (gone := isaac_set_aside(p, keep_results=True)):
             print(f"The run of Isaac Sim before this one is kept in {rel(p, gone)}.")
+    try:
+        if again := SY.rejudge(p):
+            print(f"Isaac Sim: the runner changed since this run; its recordings were judged again with the runner as it is ({', '.join(again)}).")
+    except (OSError, ValueError, RuntimeError) as e:
+        print(f"Isaac Sim: the recordings could not be judged again with the runner as it is ({e}).")
     rep = SY.report(p, st["version"])
     if rep is None:
         if rc is None:
