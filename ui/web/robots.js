@@ -20,7 +20,7 @@
         h("td", { text: [r.maker, r.model].filter(Boolean).join(" ") || r.id }),
         h("td", { text: kind === "mobile" ? (r.size_mm || []).join(" x ") : kind === "gripper" ? (r.opening_mm || []).join(" to ") + " mm" : r.reach_mm ? r.reach_mm + " mm" : "" }),
         h("td", { text: kind === "gripper" ? (r.grip_force_n != null ? r.grip_force_n + " N" : "") : r.payload_kg != null ? r.payload_kg + " kg" : "" }),
-        h("td", { text: [r.motion ? "motion" : null, r.isaac ? "Isaac Sim" : null].filter(Boolean).join(", ") || "layout only" }))));
+        h("td", { text: [r.motion ? "motion" : null, r.isaac ? "Isaac Sim" : null].filter(Boolean).join(", ") || "Layout only" }))));
   }
 
   function show(app, asked, data) {
@@ -28,13 +28,13 @@
     dialog.textContent = "";
     dialog.className = "robots";
     dialog.appendChild(h("div", { class: "stack" },
-      h("h3", { text: "Robot not in the list" }),
+      h("h3", { text: "Robot not listed" }),
       h("p", { class: "warn", text: "The request names " + asked.map((x) => x.name + " (" + ({ mobile: "mobile robot", gripper: "gripper" }[x.kind] || "robot arm") + ")").join(", ") +
-        ". SHAPE has no simulation assets for " + (asked.length > 1 ? "them" : "it") + ", so the concept stops here." }),
-      h("p", { text: "Choose a robot from the list, or add the simulation assets of the one you want and run the concept again." }),
+        ", but SHAPE has no simulation assets for " + (asked.length > 1 ? "them" : "it") + ". Concept design has paused." }),
+      h("p", { text: "Choose a listed robot, or add simulation assets for your preferred robot and restart concept design." }),
       h("div", { class: "list" }, rows(app, list, "arm"), rows(app, list, "gripper"), rows(app, list, "mobile")),
-      h("p", {}, "To add a robot, put its maker's URDF (and USD for Isaac Sim) in ", h("code", { text: "robots/<id>/" }),
-        " and run ", h("code", { text: "robots/add_robot.py" }), ". Where each maker offers its files: ",
+      h("p", {}, "To add a robot, put the manufacturer's URDF (and USD for Isaac Sim) in ", h("code", { text: "robots/<id>/" }),
+        " and run ", h("code", { text: "robots/add_robot.py" }), ". Find manufacturer files in the ",
         h("a", { href: data.docs, target: "_blank", rel: "noopener", text: "Robots documentation" }), "."),
       h("div", { class: "row" }, h("span", { class: "grow" }),
         h("button", { text: "Close", onclick: () => dialog.close() }),
@@ -52,7 +52,7 @@
   function facts(r) {
     if (!r) return "";
     const n = (v, u) => (v != null && v !== "" ? v + u : null);
-    const sim = [r.motion ? "motion" : null, r.isaac ? "Isaac Sim" : null].filter(Boolean).join(", ") || "layout only";
+    const sim = [r.motion ? "motion" : null, r.isaac ? "Isaac Sim" : null].filter(Boolean).join(", ") || "Layout only";
     const bits = r.kind === "arm" ? [n(r.reach_mm, " mm reach"), n(r.payload_kg, " kg payload"), r.gripper ? "gripper " + r.gripper : null]
       : r.kind === "mobile" ? [(r.size_mm || []).length ? r.size_mm.join(" x ") + " mm" : null, n(r.payload_kg, " kg payload")]
       : [Array.isArray(r.opening_mm) ? "opens " + r.opening_mm.join(" to ") + " mm" : null, n(r.grip_force_n, " N")];
@@ -65,7 +65,7 @@
     const makers = {};
     list.filter((r) => r.kind === kind).forEach((r) => { (makers[r.maker || "Other"] = makers[r.maker || "Other"] || []).push(r); });
     Object.keys(makers).sort().forEach((m) => s.appendChild(h("optgroup", { label: m },
-      makers[m].map((r) => h("option", { value: r.id, text: label(r) + (r.motion ? "" : " (layout only)") })))));
+      makers[m].map((r) => h("option", { value: r.id, text: label(r) + (r.motion ? "" : " (Layout only)") })))));
     s.value = value && [].some.call(s.options, (o) => o.value === value) ? value : first[0][0];
     return s;
   }
@@ -75,26 +75,26 @@
     return (robots ? Promise.resolve(robots) : ui.api("GET", "/api/robots").then((d) => (robots = d))).then((data) => new Promise((done) => {
       const list = data.robots || [], was = (ui.S.input && ui.S.input.robots) || {}, own = was.own || {};
       const byId = {}; list.forEach((r) => { byId[r.id] = r; });
-      const arm = select(ui, list, "arm", [["auto", "Choose from the request"], ["none", "No robot arm"]], was.arm);
-      const mobile = select(ui, list, "mobile", [["none", "Not used"], ["auto", "Choose from the request"]], was.mobile);
-      const grip = select(ui, list, "gripper", [["default", "Default"], ["own", "My own gripper"]], was.gripper);
+      const arm = select(ui, list, "arm", [["auto", "Based on request"], ["none", "No robot arm"]], was.arm);
+      const mobile = select(ui, list, "mobile", [["none", "Not used"], ["auto", "Based on request"]], was.mobile);
+      const grip = select(ui, list, "gripper", [["default", "Default"], ["own", "Custom gripper"]], was.gripper);
       const armFacts = h("div", { class: "facts" }), mobileFacts = h("div", { class: "facts" }), gripFacts = h("div", { class: "facts" });
-      const name = h("input", { type: "text", value: own.name || "", placeholder: "e.g. two-finger gripper with silicone pads" });
+      const name = h("input", { type: "text", value: own.name || "", placeholder: "e.g., two-finger gripper with silicone pads" });
       const step = h("input", { type: "file", accept: ".step,.stp" }), urdf = h("input", { type: "file", accept: ".urdf,.xacro,.zip" });
-      const text = h("textarea", { rows: 3, value: own.text || "", placeholder: "How it is built and how it opens: fingers, stroke, size, mounting." });
-      const had = (k) => (own[k] ? h("small", { class: "sub", text: "Sent: " + own[k] + " (pick a file to replace it)" }) : null);
+      const text = h("textarea", { rows: 3, value: own.text || "", placeholder: "Describe how it is built and opens, including fingers, stroke, size, and mounting." });
+      const had = (k) => (own[k] ? h("small", { class: "sub", text: "Uploaded: " + own[k] + " (choose a file to replace it)" }) : null);
       const ownBox = h("div", { class: "stack own" },
         h("div", { class: "field" }, h("label", { text: "Name" }), name),
         h("div", { class: "field" }, h("label", { text: "STEP file" }), step, had("step")),
-        h("div", { class: "field" }, h("label", { text: "URDF (optional, a .zip with its meshes)" }), urdf, had("urdf")),
+        h("div", { class: "field" }, h("label", { text: "URDF (optional ZIP with mesh files)" }), urdf, had("urdf")),
         h("div", { class: "field" }, h("label", { text: "Or describe it" }), text),
-        h("small", { class: "sub", text: "Without a URDF the gripper is drawn (or taken from the STEP file) and given its moving fingers in the simulation stage." }));
+        h("small", { class: "sub", text: "Without a URDF, the CAD stage creates the gripper model or uses your STEP file. The simulation stage adds finger joints." }));
       const error = h("p", { class: "error" });
       function draw() {
         const a = byId[arm.value];
         armFacts.textContent = facts(a);
         mobileFacts.textContent = facts(byId[mobile.value]);
-        grip.options[0].text = "Default" + (a && a.gripper ? ": " + a.gripper : arm.value === "none" ? "" : ": the arm's own");
+        grip.options[0].text = "Default" + (a && a.gripper ? ": " + a.gripper : arm.value === "none" ? "" : ": the arm's gripper");
         gripFacts.textContent = grip.value === "own" || grip.value === "default" ? "" : facts(byId[grip.value]);
         ownBox.hidden = grip.value !== "own";
       }
@@ -122,12 +122,12 @@
       dialog.onclose = () => { dialog.onclose = null; done(false); };
       dialog.appendChild(h("div", { class: "stack" },
         h("h3", { text: "Robots for this design" }),
-        h("p", { class: "sub", text: "The concept uses the robots you choose here. Robots of the list come with their simulation models." }),
+        h("p", { class: "sub", text: "The concept uses your selections. Listed robots include simulation assets." }),
         h("div", { class: "field" }, h("label", { text: "Robot arm" }), arm, armFacts),
-        h("div", { class: "field" }, h("label", { text: "Mobile robot (if one is used)" }), mobile, mobileFacts),
+        h("div", { class: "field" }, h("label", { text: "Mobile robot (if used)" }), mobile, mobileFacts),
         h("div", { class: "field" }, h("label", { text: "Gripper" }), grip, gripFacts),
         ownBox, error,
-        h("p", { class: "sub" }, "Not in the list? Where each maker offers its files: ",
+        h("p", { class: "sub" }, "Not listed? Find manufacturer files in the ",
           h("a", { href: data.docs, target: "_blank", rel: "noopener", text: "Robots documentation" }), "."),
         h("div", { class: "row" }, h("span", { class: "grow" }),
           h("button", { text: "Cancel", onclick: () => dialog.close() }),

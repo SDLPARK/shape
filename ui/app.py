@@ -380,7 +380,7 @@ def write_robots(root: Path, data) -> None:
         if any(v and v not in have for v in files.values()):
             raise ValueError("send the gripper's files first")
         if not str(own.get("name") or "").strip() or not (files["step"] or files["urdf"] or str(own.get("text") or "").strip()):
-            raise ValueError("a gripper of your own needs a name and a STEP file, a URDF or a description")
+            raise ValueError("A custom gripper needs a name and a STEP file, a URDF, or a description.")
         out["own"] = {"name": str(own["name"]).strip(), **files, "text": str(own.get("text") or "").strip() or None}
     write_atomic(root / "input" / "robots.json", (json.dumps(out, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
 
