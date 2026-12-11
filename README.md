@@ -19,12 +19,10 @@ Step by step: [install guide](https://shape-docs.shape-docs.workers.dev/install)
 
 S. Park, H.-G. Lee, Y. Oh, J. Han and D.-H. Seo, SHAPE: An Agentic Framework for Intent-Guided Hardware Design with Simulation-Based Evaluation and Refinement for Self-Driving Laboratories, manuscript submitted.
 
-The code as submitted is tagged `paper-submission` in both repositories.
-
 ## License
 
 MIT ([LICENSE](LICENSE)). Third-party files keep their own licences. Robot makers' files and the STEP files of the CAD library are not included (`robots/ROBOTS.md`, `2_cad/library/LIBRARY.md`); the example carries the xArm 6 meshes under their BSD licence (`projects/example/NOTICE.md`).
 
 <p align="center">
-  <img src="docs/images/simulation_notes.png" width="100%" alt="Simulation notes: SHAPE adapts both the design and the simulation executor to your SDL over its cycles; errors are expected in early cycles. Without Isaac Sim, kinematic replay may miss physical issues, such as weak support for a robot arm; human-in-the-loop feedback corrects them.">
+  <img src="docs/images/simulation_notes.png" width="100%" alt="Simulation notes: SHAPE adapts both the design and the simulation executor to your SDL over its cycles; errors are expected in early cycles. Without Isaac Sim, kinematic replay may miss physical issues, such as weak support for a robot arm; human-in-the-loop feedback corrects them. Community and feedback: help improve SHAPE by sharing CAD models of modules you have tested with the SHAPE community (Documentation &gt; Share modules). For questions or feedback, email 13park@kaist.ac.kr.">
 </p>
