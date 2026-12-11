@@ -719,7 +719,7 @@
       "Describe your workflow step by step, with as much detail as possible.",
       "For each sample transfer between steps, specify your preferred automation system, for example, a robotic arm, Cartesian robot, or autonomous mobile robot (AMR). If you want automated transfers but have no preferred system, write “Automate sample transfers using any suitable system.”",
       "Sample transfers between modules are manual by default unless you request automation."], 12,
-      "Attach photos, sketches, data sheets or STEP files");
+      "Attach any reference file (photos, sketches, data sheets, STEP, HTML, etc.)");
     workflow.style.flex = "1";
     workflow.style.minHeight = "220px";
     workflow.style.gridTemplateRows = "auto 1fr auto";

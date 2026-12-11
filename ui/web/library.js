@@ -18,7 +18,7 @@
     mailHint: "Send this message from your mail and attach the STEP file from the folder.", copy: "Copy", copied: "Copied", mailApp: "Mail app",
     body: "Nickname: {by}\nEmail: {email}\nShare in the SHAPE community: {share}\nModule: {name} ({from}).\n\nPlease attach {file} from {folder}.\n",
     block: "Preferred CAD models: use them where they fit. Design other equipment to work with them.",
-    fromLibrary: "- {name} (library: {path})", attached: "- {name} (attached: {file})"
+    fromLibrary: "- {name} (library: {path})", attached: "- {name} (attached: {file})", usePh: "Optional: module and intended use"
   };
   const MAIL = "13park@kaist.ac.kr";
   const FILES = /(?:^|\n)[ \t]*Files:[ \t]*([^\n]*)\s*$/;
@@ -28,6 +28,9 @@
   const COLS = "shape.library.cols";
   const stored = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
   const queue = (fn) => (chain = chain.then(fn, fn));
+  const REF = /^(- .*?\((?:library|attached): [^)]*\))(?::\s*(.*))?$/;
+  const core = (line) => (REF.exec(line) || [line, line])[1];
+  const noteOf = (line) => ((REF.exec(line) || [])[2] || "").trim();
 
   function loadCatalog() {
     if (!catalog) catalog = fetch("/web/library/catalog.json").then((r) => (r.ok ? r.json() : [])).catch(() => []);
@@ -73,7 +76,7 @@
       return item.path ? fill(T.fromLibrary, { name: item.name, path: item.path }) : fill(T.attached, { name: item.name, file: item.file });
     }
     function picked(item) {
-      return !!(S.input && item.path && split(S.input.fields.optional).picks.indexOf(pickLine(item)) >= 0);
+      return !!(S.input && item.path && split(S.input.fields.optional).picks.some((l) => core(l) === pickLine(item)));
     }
     function addPick(item) { return queue(() => _addPick(item)); }
     async function _addPick(item) {
@@ -86,7 +89,7 @@
           item = { name: item.name, path: item.path, file: item.id + ".step" };
         }
         const line = pickLine(item);
-        if (p.picks.indexOf(line) < 0) p.picks.push(line);
+        if (!p.picks.some((l) => core(l) === line)) p.picks.push(line);
         if (item.file && p.files.indexOf(item.file) < 0) p.files.push(item.file);
         await saveOptional(p);
       } catch (e) { A.notify(e.message); }
@@ -106,7 +109,7 @@
     }
     function dropPick(line) { return queue(() => _dropPick(line)); }
     async function _dropPick(line) {
-      const p = split(S.input.fields.optional), m = /\((?:attached|library): (?:.*\/)?([^/)]+)\)$/.exec(line);
+      const p = split(S.input.fields.optional), m = /\((?:attached|library): (?:.*\/)?([^/)]+)\)$/.exec(core(line));
       p.picks = p.picks.filter((x) => x !== line);
       try {
         if (m && p.files.indexOf(m[1]) >= 0) {
@@ -117,6 +120,13 @@
       } catch (e) { A.notify(e.message); }
       drawRun();
       drawGrid();
+    }
+
+    function setNote(ref, text) { return queue(() => _setNote(ref, text)); }
+    async function _setNote(ref, text) {
+      const p = split(S.input.fields.optional), v = text.replace(/\s+/g, " ").trim();
+      p.picks = p.picks.map((l) => (core(l) === ref ? ref + (v ? ": " + v : "") : l));
+      try { await saveOptional(p); } catch (e) { A.notify(e.message); }
     }
 
     function card(item) {
@@ -158,9 +168,12 @@
       if (!S.P) return runBody.appendChild(h("p", { class: "sub", text: T.noProject }));
       if ((S.P.entry || "workflow") !== "workflow") return runBody.appendChild(h("p", { class: "sub", text: T.newOnly }));
       const p = split(((S.input && S.input.fields) || {}).optional), can = editable();
-      runBody.appendChild(h("ul", { class: "list" }, p.picks.map((line) => h("li", {}, h("div", { class: "head" },
-        h("span", { class: "title grow", text: line.replace(/^- /, "").replace(/ \((library|attached): .*\)$/, "") }),
-        can ? h("button", { class: "ghost", text: "×", "aria-label": T.remove, onclick: () => dropPick(line) }) : null)))));
+      runBody.appendChild(h("ul", { class: "list lib-picks" }, p.picks.map((line) => h("li", {}, h("div", { class: "head" },
+        h("span", { class: "title grow", text: core(line).replace(/^- /, "").replace(/ \((library|attached): .*\)$/, "") }),
+        can ? h("button", { class: "ghost", text: "×", "aria-label": T.remove, onclick: () => dropPick(line) }) : null),
+        can ? h("input", { type: "text", class: "lib-use", placeholder: T.usePh, "aria-label": T.usePh, value: noteOf(line),
+          onchange: (e) => setNote(core(line), e.target.value) })
+          : noteOf(line) ? h("p", { class: "sub", text: noteOf(line) }) : null))));
       if (can) {
         const pick = h("input", { type: "file", multiple: true, accept: ".step,.stp", hidden: true, onchange: () => addFiles(pick.files) });
         const drop = h("button", { class: "attach", type: "button", onclick: () => pick.click() }, h("i", { text: "+" }), T.addStep);

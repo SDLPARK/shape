@@ -488,6 +488,8 @@ dialog.lib-thanks .row input[type=text]{flex:1;min-width:0}
 .lib-miss p{margin:0}
 .lib-miss a{color:var(--blue)}
 .lib-note{font-size:12px}
+.lib-picks li{display:grid;gap:5px}
+.lib-use{width:100%;box-sizing:border-box;font-size:12.5px;padding:5px 8px}
 .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;align-content:start}
 .lib-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:2px;border:1px solid var(--line);border-radius:9px;padding:6px 6px 4px;background:var(--panel);min-width:0}
 .lib-card b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 2px 0}
