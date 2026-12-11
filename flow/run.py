@@ -55,7 +55,7 @@ def robots() -> dict:
         out[r.get("id") or f.parent.name] = {"name": f"{r.get('maker') or ''} {r.get('model') or ''}".strip() or f.parent.name,
                                              **({"kind": r["kind"]} if r.get("kind") not in (None, "arm") else {}),
                                              **{k: r.get(k) for k in ("dof", "reach_mm", "payload_kg", "mass_kg", "base", "files")},
-                                             **{k: r[k] for k in ("size_mm", "top", "max_speed_mps") if k in r},
+                                             **{k: r[k] for k in ("size_mm", "top", "max_speed_mps", "max_accel_mps2") if k in r},
                                              "tools": [{k: x.get(k) for k in ("name", "opening_mm", "mass_kg", "grip_force_n", "room_mm")} for x in r.get("tools") or []],
                                              "kinematics": bool(r.get("kinematics"))}
     for f in sorted(x for x in ROBOTS.glob("_tools/*.json") if not x.name.endswith(".boxes.json")) if ROBOTS.is_dir() else []:

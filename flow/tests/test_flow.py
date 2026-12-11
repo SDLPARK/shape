@@ -3407,7 +3407,8 @@ check("system: a mobile robot drives to a stop with its floor joints: it turns t
       and [(m["joint"], m["from"], m["to"]) for m in stm[0]["moves"]] == [
           ("floor_yaw", 0.0, round(w1, 6)), ("floor_x", 0.0, -0.95), ("floor_y", 0.0, -0.55), ("floor_yaw", round(w1, 6), round(math.pi, 6)),
           ("floor_x", -0.95, -1.25)]
-      and stm[0]["moves"][1]["seconds"] == stm[0]["moves"][2]["seconds"] == round(math.pi / 2 * math.hypot(0.95, 0.55), 3)
+      and stm[0]["moves"][1]["seconds"] == stm[0]["moves"][2]["seconds"] == round(max(math.pi / 2 * math.hypot(0.95, 0.55),
+                                                                                        math.pi * math.sqrt(math.hypot(0.95, 0.55) / (2 * SY.MOTION.FLOOR_ACCEL["floor_x"]))), 3)
       and [(m["joint"], m["to"]) for m in stm[2]["moves"]][-3:] == [("floor_y", -0.6), ("floor_yaw", 0.0), ("floor_x", 0.4)]
       and [round(row[3], 6) for row in wkm["holds"][0]["pose"][:3]] == [0.9, 0.45, 0.22] and wkm["arm"]["module"] == "M03"
       and wkm["tracks"]["I01.1"][-1]["on"] == {"module": "M02", "body": "tray"} and wkm["end_state"][0]["ok"]

@@ -105,7 +105,7 @@ def asset_of(c: dict, known: dict) -> dict | None:
             "pose": base, **({"gripper": a["gripper"]} if a.get("gripper") else {}),
             "reach_m": (rb.get("reach_mm") or 0) / 1000 or None, "tool": g.get("name") or ((rb.get("tools") or [{}])[0]).get("name"),
             "usd": files.get("usd"), "urdf": files.get("urdf"), "cad": files.get("cad"), "kind": rb.get("kind") or "arm",
-            **({"at": at, "stops": a.get("stops") or [], "max_speed_mps": rb.get("max_speed_mps")} if rb.get("kind") == "mobile" else {}),
+            **({"at": at, "stops": a.get("stops") or [], "max_speed_mps": rb.get("max_speed_mps"), "max_accel_mps2": rb.get("max_accel_mps2")} if rb.get("kind") == "mobile" else {}),
             **({"on": at["on"]} if at.get("on") else {})}
 
 
@@ -447,10 +447,12 @@ def floor_joints(space: dict, place: dict) -> dict:
     lo, hi = ([min(x[k] for x in pts) for k in (0, 1)], [max(x[k] for x in pts) for k in (0, 1)]) if pts else ([-10.0] * 2, [10.0] * 2)
     c = [float(place.get("x") or 0.0), float(place.get("y") or 0.0)]
     return {**{name: {"name": name, "type": "prismatic", "home": 0.0, "floor": True,
-                      "limits": {"lower": round(lo[k] - c[k], 6), "upper": round(hi[k] - c[k], 6), "velocity": MOTION.FLOOR_SPEED[name]}}
+                      "limits": {"lower": round(lo[k] - c[k], 6), "upper": round(hi[k] - c[k], 6), "velocity": MOTION.FLOOR_SPEED[name],
+                                 "acceleration": MOTION.FLOOR_ACCEL[name]}}
                for k, name in enumerate(MOTION.FLOOR[:2])},
             "floor_yaw": {"name": "floor_yaw", "type": "revolute", "home": 0.0, "floor": True,
-                          "limits": {"lower": round(-2 * math.pi, 6), "upper": round(2 * math.pi, 6), "velocity": MOTION.FLOOR_SPEED["floor_yaw"]}}}
+                          "limits": {"lower": round(-2 * math.pi, 6), "upper": round(2 * math.pi, 6), "velocity": MOTION.FLOOR_SPEED["floor_yaw"],
+                                     "acceleration": MOTION.FLOOR_ACCEL["floor_yaw"]}}}
 
 
 def drive(at: dict, stop: dict, now: dict, joints: dict, ins: float = 0.0, outs: float = 0.0) -> list[dict]:
@@ -2267,8 +2269,10 @@ def speed_limit(lim: dict) -> float | None:
     return v if v and v < NO_LIMIT_VELOCITY else None
 
 
-def move_time(far: float, speed: float | None, top: float | None, endless: bool) -> tuple[float, float]:
-    need = max(far / speed if speed else 0.0, math.pi / 2 * far / top if top else 0.0)
+def move_time(far: float, speed: float | None, top: float | None, endless: bool, accel: float | None = None) -> tuple[float, float]:
+    """The share of a move that is replayed and its time. The replay eases each move in and out (half a cosine): its peak speed is pi/2 times
+    the mean speed and stays within `top`; with `accel` (a mobile base's floor joints) its peak acceleration pi²/2 far/T² stays within that."""
+    need = max(far / speed if speed else 0.0, math.pi / 2 * far / top if top else 0.0, math.pi * math.sqrt(far / (2 * accel)) if accel else 0.0)
     if speed and endless and need > LONG_S:
         return LONG_S / need, LONG_S
     return 1.0, (max(0.5, need) if speed else MOVE_S)
@@ -3042,6 +3046,7 @@ def run(p: Path, a=None) -> int:
         lim = floor_joints(d.get("space") or {}, a["at"])
         for name in MOTION.FLOOR[:2]:
             lim[name]["limits"]["velocity"] = a.get("max_speed_mps") or lim[name]["limits"]["velocity"]
+            lim[name]["limits"]["acceleration"] = a.get("max_accel_mps2") or lim[name]["limits"]["acceleration"]
         joints.setdefault(mid, {}).update(lim)
         mods[mid]["floor"] = {"centre": [float(a["at"]["x"]), float(a["at"]["y"])]}
         for name in lim:
@@ -3448,7 +3453,9 @@ def run(p: Path, a=None) -> int:
                         top = speed_limit(lim)
                         speed = mv.get("speed") or top
                         far = max((abs(both.get(name, x1) - x0) for name, x0 in goes), default=0.0)
-                        share, sec = move_time(far, speed, top, len(goes) == 1 and (joints[who][j].get("type") or "") == "continuous")
+                        path = math.hypot(*(both.get(name, x1) - x0 for name, x0 in goes if name in MOTION.FLOOR[:2])) or far
+                        share, sec = move_time(far, speed, top, len(goes) == 1 and (joints[who][j].get("type") or "") == "continuous",
+                                               lim["acceleration"] * far / path if joints[who][j].get("floor") and lim.get("acceleration") else None)
                         whole = None
                         if share < 1.0:
                             whole, x0 = x1, goes[0][1]

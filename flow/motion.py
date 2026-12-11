@@ -18,6 +18,7 @@ SCRIPT, SCHEMA = "motion.py", "shape.motion.v1"
 CAP_USD, TURNS, TRIES, RUN_S = 3.0, 60, 2, 120
 FLOOR = ("floor_x", "floor_y", "floor_yaw")
 FLOOR_SPEED = {"floor_x": 0.5, "floor_y": 0.5, "floor_yaw": 0.5}
+FLOOR_ACCEL = {"floor_x": 0.5, "floor_y": 0.5, "floor_yaw": 1.0}  # m/s², rad/s²: an estimate for a mobile base whose maker gives none
 IMPORTS = {"__future__", "bisect", "collections", "copy", "dataclasses", "decimal", "enum", "fractions", "functools", "heapq", "itertools",
            "json", "math", "numbers", "numpy", "operator", "re", "statistics", "string", "sys", "textwrap", "typing"}
 FORMAT = {

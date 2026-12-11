@@ -11,6 +11,7 @@
  "payload_kg": 250,
  "mass_kg": 94,
  "max_speed_mps": 2.0,
+ "max_accel_mps2": 0.3,
  "drive": "differential drive",
  "top": "flat load surface 800 x 580 mm, equal to the footprint; top modules (a hook, a shelf carrier) or a rack of one's own are bolted on it",
  "files": {
@@ -43,6 +44,13 @@
     "mass_kg",
     "max_speed_mps",
     "top"
+   ]
+  },
+  {
+   "what": "specifications (PDF, 2023-06-28): \"Acceleration limits with maximum payload 0.3 m/s2\"",
+   "url": "https://www.hartfiel.com/wp-content/uploads/2024/04/MiR250-Specs.pdf",
+   "fields": [
+    "max_accel_mps2"
    ]
   }
  ],
