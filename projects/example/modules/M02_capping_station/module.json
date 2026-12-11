@@ -622,7 +622,7 @@
     "tilter slide"
    ],
    "at": null,
-   "text": "The carriage slides the boat over the vial mouth, the cradle tips 120 degrees with three taps, tips back, and the carriage slides out.",
+   "text": "The carriage slides the boat over the vial mouth, the whole boat staying at least 10 mm above the vial rim; the cradle tips 120 degrees with three taps without the boat touching the vial, tips back, and the carriage slides out.",
    "seconds": 30,
    "repeat": "X02"
   },
@@ -890,6 +890,10 @@
   {
    "id": "M02-N5",
    "text": "Room air at 20 to 25 C, no hood: the small ethanol volume (10 mL per vial), the open time (uncapping to capping only) and the closed reservoir and waste bottle are the vapour control; nothing in the station needs extraction or an inert atmosphere."
+  },
+  {
+   "id": "M02-N6",
+   "text": "The boat never touches the vial while it tips: keep at least 10 mm between the whole boat and the vial rim at every angle of the tip; the catch tray under the nest holds powder that misses the mouth."
   }
  ],
  "unknowns": [
@@ -926,7 +930,7 @@
   },
   {
    "id": "U07",
-   "what": "Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout must enter.",
+   "what": "Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout is held over.",
    "needed_for": "boat seats, finger relief, tilter geometry",
    "modules": [
     "M02",
@@ -984,9 +988,9 @@
    "function": "F04",
    "text": "Put all of the weighed powder into the vial that holds the solvent",
    "name": "Boat tilter at the vial nest",
-   "principle": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout enters the vial mouth, taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
+   "principle": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout points down over the vial mouth with the whole boat kept above the vial rim (it never touches the vial), taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
    "conditions": [
-    "boat with a spout narrower than the vial mouth (U07)"
+    "boat whose spout can be held over the 17.5 mm vial mouth with the whole boat above the vial rim (U07)"
    ]
   }
  ],

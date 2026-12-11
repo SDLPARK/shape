@@ -1,11 +1,11 @@
 {
  "round": "m1",
  "time": "2026-11-28T03:17:58+09:00",
- "table": "<project>\\modules\\M04_mixer_station\\sonnet\\logs\\set_20261128T031753.json",
+ "table": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M04_mixer_station\\sonnet\\logs\\set_20261128T031753.json",
  "table_sha256": "6763e1789ce66ab22251fe81128a03b2d9e71a633c60b2ec5d1ea1133a250fed",
  "source": "values the record of the CAD changed in f3, accepted by person",
- "code": "<repo>\\3_sim",
- "inventory": "<project>\\modules\\M04_mixer_station\\sonnet\\work\\inventory\\inventory.json",
+ "code": "<workspace>\\runs_261127\\shape_alb\\3_sim",
+ "inventory": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M04_mixer_station\\sonnet\\work\\inventory\\inventory.json",
  "result_before": "result_before_m1",
  "not_placed": [],
  "left_out": [

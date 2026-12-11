@@ -6,9 +6,9 @@
  "checks_passed": true,
  "checks_failed": [],
  "counts": {
-  "leaf_occurrences": 145,
-  "part_definitions": 145,
-  "leaves_used": 145,
+  "leaf_occurrences": 146,
+  "part_definitions": 146,
+  "leaves_used": 146,
   "excluded_leaves": 0,
   "leaves_without_faces": 0,
   "bodies": 11,
@@ -22,14 +22,14 @@
    "assumed": 1,
    "unknown": 0
   },
-  "visual_triangles": 235332,
-  "collision_pieces": 653,
-  "collision_triangles": 29288,
-  "hulls_capped": 168,
+  "visual_triangles": 234562,
+  "collision_pieces": 650,
+  "collision_triangles": 29388,
+  "hulls_capped": 169,
   "max_hull_vertices": 64,
   "hulls_over_64_triangles": 179,
   "degenerate_pieces_dropped": 0,
-  "total_mass_kg": 28.446229396774836,
+  "total_mass_kg": 28.446529396774835,
   "open_shell_leaves": 5,
   "parts_meshed_face_by_face": 0,
   "faces_skipped": 0
@@ -630,7 +630,7 @@
    }
   },
   "tilter_carriage": {
-   "leaves": 7,
+   "leaves": 8,
    "default": false,
    "detachable": false,
    "leaf_names": [
@@ -638,6 +638,7 @@
     "Guide block MGN9H (west)",
     "Lead-screw nut block",
     "Servo connector (tilt)",
+    "Servo riser block",
     "Shaft bearing post",
     "Tilt servo (Dynamixel XL430-W250)",
     "Tilter carriage plate"
@@ -659,42 +660,47 @@
      "kind": "interview",
      "ref": "bodies[tilter_carriage].mass_kg",
      "text": "the proposal, looked at and left: 0.3243"
+    },
+    {
+     "kind": "interview",
+     "ref": "roundc1",
+     "text": "the revised CAD added the servo riser block under the tilt servo; it slides with the carriage"
     }
    ],
    "frame_origin_world_m": [
-    0.35842857142857076,
-    0.5383892857142857,
-    0.07410714285714341
+    0.35274999999999945,
+    0.526840625,
+    0.0808281250000005
    ],
    "mass_kg": 0.3243,
    "com_world_m": [
-    0.35927169667384,
-    0.531253819761439,
-    0.07410393077172088
+    0.3554829060662413,
+    0.5213427921604007,
+    0.07868676004803138
    ],
    "inertia_kg_m2": [
     [
-     0.0005211747544785289,
-     -0.00013933461302702012,
-     6.441524970641021e-05
+     0.0006848004672995281,
+     -0.00018893768822490816,
+     8.961310631978457e-05
     ],
     [
-     -0.00013933461302702012,
-     0.000467592710243644,
-     9.084362231765285e-05
+     -0.00018893768822490816,
+     0.0005754785803951599,
+     0.00015044726022893826
     ],
     [
-     6.441524970641021e-05,
-     9.084362231765285e-05,
-     0.0008700794935931244
+     8.961310631978457e-05,
+     0.00015044726022893826,
+     0.0010282806171393625
     ]
    ],
    "density_kg_m3": 2700.0,
    "density_assumed": false,
-   "visual_triangles": 1948,
+   "visual_triangles": 1992,
    "collision_method": "convex_decomposition",
-   "collision_pieces": 85,
-   "collision_triangles": 1884,
+   "collision_pieces": 90,
+   "collision_triangles": 1966,
    "open_shell_leaves": 0,
    "mass_note": null,
    "rgba": [
@@ -741,38 +747,38 @@
    ],
    "frame_origin_world_m": [
     0.37,
-    0.49,
-    0.0975
+    0.48,
+    0.115
    ],
    "mass_kg": 0.0736,
    "com_world_m": [
-    0.3743885869565219,
-    0.4954028484275236,
-    0.10475046106341335
+    0.3770470085470087,
+    0.4954396528869249,
+    0.11449087977100411
    ],
    "inertia_kg_m2": [
     [
-     1.6719242281642855e-05,
-     1.7451200420941277e-06,
-     2.341898923482782e-06
+     2.176713307524929e-05,
+     8.007927727075095e-06,
+     -2.64060210941746e-07
     ],
     [
-     1.7451200420941277e-06,
-     5.970827976272142e-05,
-     -3.5716904895641466e-06
+     8.007927727075095e-06,
+     6.862742692795172e-05,
+     5.812605545432021e-07
     ],
     [
-     2.341898923482782e-06,
-     -3.5716904895641466e-06,
-     6.489339326490716e-05
+     -2.64060210941746e-07,
+     5.812605545432021e-07,
+     8.848668753273728e-05
     ]
    ],
    "density_kg_m3": 2700.0,
    "density_assumed": false,
-   "visual_triangles": 636,
+   "visual_triangles": 888,
    "collision_method": "convex_decomposition",
-   "collision_pieces": 36,
-   "collision_triangles": 728,
+   "collision_pieces": 29,
+   "collision_triangles": 786,
    "open_shell_leaves": 0,
    "mass_note": null,
    "rgba": [
@@ -898,35 +904,35 @@
     0.0,
     0.0
    ],
-   "mass_kg": 23.386121396774836,
+   "mass_kg": 23.386421396774836,
    "com_world_m": [
-    0.27904946076228093,
-    0.4708729540044264,
-    0.06256162774833354
+    0.27904978082671683,
+    0.4708733141166502,
+    0.0625617739098921
    ],
    "inertia_kg_m2": [
     [
-     0.6181695007328253,
-     -0.08197201349857738,
-     -0.036655825366527194
+     0.6181697095211949,
+     -0.08197222362274179,
+     -0.03665591065126157
     ],
     [
-     -0.08197201349857738,
-     0.4875567826554851,
-     -0.08800221983879052
+     -0.08197222362274179,
+     0.48755698386624613,
+     -0.08800233311447007
     ],
     [
-     -0.036655825366527194,
-     -0.08800221983879052,
-     0.8945405033636158
+     -0.03665591065126157,
+     -0.08800233311447007,
+     0.8945408972540789
     ]
    ],
    "density_kg_m3": 2700.0,
    "density_assumed": true,
-   "visual_triangles": 186070,
+   "visual_triangles": 185004,
    "collision_method": "convex_decomposition",
-   "collision_pieces": 359,
-   "collision_triangles": 17454,
+   "collision_pieces": 358,
+   "collision_triangles": 17414,
    "open_shell_leaves": 5,
    "mass_note": null,
    "rgba": [
@@ -937,7 +943,7 @@
    ],
    "values": {
     "mass_kg": {
-     "value": 23.386121396774836,
+     "value": 23.386421396774836,
      "status": "assumed",
      "source": "assumption",
      "basis": "13.9 kg: the mass the CAD record gives; 8.7 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part); 0.557 kg: volume x density of the material the CAD record names (7850 kg/m^3); and 3 more"
@@ -1847,8 +1853,8 @@
    ],
    "origin_m": [
     0.37,
-    0.49,
-    0.0975
+    0.48,
+    0.115
    ],
    "limits": {
     "lower": 0.0,
@@ -1910,6 +1916,11 @@
      "kind": "interview",
      "ref": "joints[tilter_tilt].acceleration",
      "text": "the proposal, looked at and left: 43980"
+    },
+    {
+     "kind": "interview",
+     "ref": "roundc1",
+     "text": "the tilt axis of the boat cradle now lies at the bottom face of the boat (y 480 mm, z 115 mm) but the model kept the old numbers of the tilter_tilt joint; the boat dips below the vial rim while it tips"
     }
    ],
    "urdf_type": "revolute",
@@ -2141,7 +2152,7 @@
     "from": "the mass the contract gives the body: the person's answer"
    },
    "base": {
-    "mass_kg": 23.386121396774836,
+    "mass_kg": 23.386421396774836,
     "basis": "assumed",
     "source": "assumption",
     "from": "13.9 kg: the mass the CAD record gives; 8.7 kg: volume at 2700 kg/m^3, a density nobody gave (a simplified solid of a bought part); 0.557 kg: volume x density of the material the CAD record names (7850 kg/m^3); and 3 more"
@@ -2392,7 +2403,7 @@
    "kind": "void",
    "body": "base",
    "probes": 125,
-   "pieces_checked": 359,
+   "pieces_checked": 358,
    "basis": "seats S01/S07: the vial with its cap (65 mm) and the room above it through which the arm sets and takes it (tools/seats.json)",
    "points_m": [
     [
@@ -3030,7 +3041,7 @@
    "kind": "void",
    "body": "base",
    "probes": 125,
-   "pieces_checked": 359,
+   "pieces_checked": 358,
    "basis": "seat S03: the 29 mm cap and the room above it for the chuck",
    "points_m": [
     [
@@ -3668,7 +3679,7 @@
    "kind": "void",
    "body": "base",
    "probes": 125,
-   "pieces_checked": 359,
+   "pieces_checked": 358,
    "basis": "seat S04: the 29 mm cap and the room above it for the chuck",
    "points_m": [
     [
@@ -4306,7 +4317,7 @@
    "kind": "void",
    "body": "base",
    "probes": 125,
-   "pieces_checked": 359,
+   "pieces_checked": 358,
    "basis": "seat S05: the 29 mm cap and the room above it for the chuck",
    "points_m": [
     [
@@ -5582,7 +5593,7 @@
    "kind": "void",
    "body": "boat_cradle",
    "probes": 125,
-   "pieces_checked": 36,
+   "pieces_checked": 29,
    "basis": "seat S06: the 50 x 40 x 10 mm boat in the cradle pocket",
    "points_m": [
     [
@@ -6409,12 +6420,21 @@
    ],
    "margin_m": 0.0001,
    "tolerance_m": 1e-05,
-   "carved": [],
+   "carved": [
+    {
+     "body": "boat_cradle",
+     "pieces": 2,
+     "pieces_left": 2,
+     "volume_m3": 1.559359e-09,
+     "depth_m": 7.642e-06,
+     "margin_m": 0.0024
+    }
+   ],
    "touching": [
     "boat_cradle"
    ],
    "body": "boat_cradle",
-   "depth_m": 5.37e-06,
+   "depth_m": 4.982e-06,
    "passed": true
   }
  ],
@@ -6422,7 +6442,7 @@
  "assumptions": [
   "density 2700.0 kg/m^3 (aluminium) for parts without a mass, a material or a density of their own (in base)",
   "contact and joint friction and restitution are simulator defaults (not asked)",
-  "seats S01, S03, S04, S05, S07: 17 collision pieces reached up to 0.01 mm into the place of an item that stands there (convex pieces bridge the drawn shape); they are cut back to 0.1 mm from the item, so the collision shape there is not the convex decomposition (seats in report.json)"
+  "seats S01, S03, S04, S05, S06, S07: 19 collision pieces reached up to 0.01 mm into the place of an item that stands there (convex pieces bridge the drawn shape); they are cut back to 0.1 mm from the item, so the collision shape there is not the convex decomposition (seats in report.json)"
  ],
  "issues": [
   "occ:0:1:1:1/0:1:1:1:128: no valid closed volume: mass cannot be computed from this part",
@@ -6474,7 +6494,7 @@
   "bodies": 11,
   "joints": 10,
   "spaces": 6,
-  "leaves_in_bodies": 145,
+  "leaves_in_bodies": 146,
   "default_body_leaves": 93,
   "excluded": 0,
   "unassigned": 0,
@@ -6485,7 +6505,7 @@
   },
   "evidence_counts": {
    "document": 38,
-   "interview": 70
+   "interview": 72
   },
   "up_axis": "+Z",
   "pending": [],
@@ -6530,13 +6550,13 @@
   },
   "timeout_s": 1800.0,
   "workers": 3,
-  "part_definitions": 145,
-  "solids": 145,
+  "part_definitions": 146,
+  "solids": 147,
   "fallbacks": 0,
   "seconds": 0.0,
   "cpu_seconds": 0,
   "wall_seconds": 0.0,
-  "cached": 145,
+  "cached": 147,
   "cache_dir": "<LOCALAPPDATA>\\cadtwin\\coacd",
   "per_solid": [
    {
@@ -7032,8 +7052,8 @@
    {
     "part_id": "part:0:1:1:144",
     "solid": 1,
-    "triangles": 11002,
-    "pieces": 9,
+    "triangles": 9936,
+    "pieces": 8,
     "seconds": 0.0,
     "cpu_seconds": null,
     "fallback": null,
@@ -7054,6 +7074,16 @@
     "solid": 1,
     "triangles": 2564,
     "pieces": 8,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
+    "part_id": "part:0:1:1:147",
+    "solid": 1,
+    "triangles": 12,
+    "pieces": 1,
     "seconds": 0.0,
     "cpu_seconds": null,
     "fallback": null,
@@ -7722,8 +7752,8 @@
    {
     "part_id": "part:0:1:1:75",
     "solid": 1,
-    "triangles": 44,
-    "pieces": 4,
+    "triangles": 76,
+    "pieces": 8,
     "seconds": 0.0,
     "cpu_seconds": null,
     "fallback": null,
@@ -7790,10 +7820,20 @@
     "cached": true
    },
    {
+    "part_id": "part:0:1:1:80",
+    "solid": 2,
+    "triangles": 140,
+    "pieces": 1,
+    "seconds": 0.0,
+    "cpu_seconds": null,
+    "fallback": null,
+    "cached": true
+   },
+   {
     "part_id": "part:0:1:1:81",
     "solid": 1,
-    "triangles": 496,
-    "pieces": 35,
+    "triangles": 608,
+    "pieces": 27,
     "seconds": 0.0,
     "cpu_seconds": null,
     "fallback": null,
@@ -7991,15 +8031,15 @@
    }
   ]
  },
- "build_seconds": 23.343,
+ "build_seconds": 14.703,
  "provenance": {
   "code": {
    "cadtwin": "0.1.0",
-   "git_commit": "a1b2a3d148757aca5935fa49f993076a097382aa",
-   "git_commit_date": "2026-11-27T16:08:30+09:00",
+   "git_commit": "5fe461741cfbe2476c6d953376a11ebaa0f8e23b",
+   "git_commit_date": "2026-11-29T23:46:05+09:00",
    "git_dirty": false
   },
-  "created_at": "2026-11-27T20:19:29+09:00",
+  "created_at": "2026-12-07T03:42:22+09:00",
   "python": "3.12.12",
   "platform": "Windows-11-10.0.26200-SP0",
   "packages": {
@@ -8015,11 +8055,11 @@
   "inputs": {
    "inventory": {
     "path": "<project>\\modules\\M02_capping_station\\sonnet\\work\\inventory\\inventory.json",
-    "sha256": "dd5d7e7dc1967d490e5c267b941b1490d3c7aa4bb115069c08a7b225010c5d5b"
+    "sha256": "0e1e086c435990fd624dbe2a88dee1572febe79cfa73312dd37a62e0cc1796d9"
    },
    "contract": {
-    "path": "<project>\\modules\\M02_capping_station\\sonnet\\work\\review_build_2\\contract_used.json",
-    "sha256": "e7925e65f0d647d1aaf5450c703c40432b29fabe05a96099736ef188d628d9a1"
+    "path": "<project>\\modules\\M02_capping_station\\sonnet\\work\\review_build_c1_1\\contract_used.json",
+    "sha256": "47898686a83d4cd7a22a81deb6572700bcd20996584de9d7aa4174da543b96bd"
    },
    "seats": {
     "path": "<project>\\modules\\M02_capping_station\\sonnet\\tools\\seats.json",

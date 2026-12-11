@@ -3,7 +3,7 @@
  "module": "M05_control_cabinet",
  "model": "claude-sonnet-5-5",
  "harness": "claude",
- "step": "<project>\\modules\\M05_control_cabinet\\cad\\M05_control_cabinet.step",
+ "step": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M05_control_cabinet\\cad\\M05_control_cabinet.step",
  "step_sha256": null,
  "created": "2026-11-27T00:59:57+09:00",
  "flow": "a-live-261031",

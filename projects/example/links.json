@@ -1,22 +1,22 @@
 {
  "schema": "cadtwin.links.v1",
  "of": {
-  "concept": "0c81154c6bed",
+  "concept": "a4267376182a",
   "cad": {
    "M01": "3e40683b4735",
-   "M02": "527f64b74f7f",
+   "M02": "68465b46d33a",
    "M03": "70e65f2a7029",
    "M04": "ac3f250c5176",
    "M05": "7be196fcb6fb"
   },
   "sim": {
    "M01": "879fa67e1ab2",
-   "M02": "2fa7c2f43b73",
+   "M02": "f7659686a1d3",
    "M03": "4715081aca50",
    "M04": "67a22a638603",
    "M05": "f3d53d12c0b9"
   },
-  "system": "f1a20a8df4c1"
+  "system": "cbc48b546775"
  },
  "note": "For every requirement: `function` (what must happen, and the candidate taken for it with its principle), `structure` (the modules that carry it, what each needs for it, the parts that provide that with what each part does, and the body of the model a part belongs to) and `behaviour` (the workflow steps, their operations, the motions with their joints and the rows of the replay). Each link has the ids on both ends and the sentence that says what the element does. A stage that has not run yet leaves its part empty.",
  "requirements": [
@@ -3237,7 +3237,7 @@
      "candidate": {
       "id": "F04-A",
       "name": "Boat tilter at the vial nest",
-      "how": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout enters the vial mouth, taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
+      "how": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout points down over the vial mouth with the whole boat kept above the vial rim (it never touches the vial), taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
       "stands": "kept"
      }
     }
@@ -3251,7 +3251,7 @@
      "needs": [
       {
        "id": "M02-R07",
-       "text": "The boat cradle holds a 50 x 40 x 10 mm boat in a pocket with finger relief slots at both short ends so that the gripper fingers reach 4 mm below the grasp line; its seat stands at z = 0.115 m at x = 0.37 m, y = 0.50 m; the spout of the tipped boat enters the 17.5 mm vial mouth.",
+       "text": "The boat cradle holds a 50 x 40 x 10 mm boat in a pocket with finger relief slots at both short ends so that the gripper fingers reach 4 mm below the grasp line; its seat stands at z = 0.115 m at x = 0.37 m, y = 0.50 m; the spout of the tipped boat stays over the 17.5 mm vial mouth and the whole boat, at every angle of the tip, stays at least 10 mm above the vial rim (z >= 0.096 m with the cap off): it never touches the vial.",
        "parts": [
         {
          "id": "P69",
@@ -3372,6 +3372,12 @@
          "name": "Chain fixed-end clip",
          "does": "Fixes the lower run of the tilter chain to the plate",
          "body": "base"
+        },
+        {
+         "id": "P146",
+         "name": "Servo riser block",
+         "does": "Lifts the tilt servo so that its horn stands on the tilt axis under the bottom face of the boat",
+         "body": "tilter_carriage"
         }
        ]
       }
@@ -3387,9 +3393,10 @@
         "P83",
         "P69",
         "P70",
-        "P06"
+        "P06",
+        "P146"
        ],
-       "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the spout is over the vial mouth, the servo turns the cradle 120 degrees, taps and turns it back."
+       "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the boat is over the vial mouth, the servo turns the cradle 120 degrees about the boat's bottom face (boat at least 10 mm clear of the vial), taps and turns it back."
       }
      ]
     },
@@ -3571,7 +3578,7 @@
       {
        "id": "O38",
        "kind": "act",
-       "text": "The carriage slides the boat over the vial mouth, the cradle tips 120 degrees with three taps, tips back, and the carriage slides out.",
+       "text": "The carriage slides the boat over the vial mouth, the whole boat staying at least 10 mm above the vial rim; the cradle tips 120 degrees with three taps without the boat touching the vial, tips back, and the carriage slides out.",
        "by": "M02",
        "item": "I05",
        "from": "S06",
@@ -3592,7 +3599,8 @@
           "P77",
           "P78",
           "P79",
-          "P80"
+          "P80",
+          "P146"
          ]
         },
         {
@@ -8720,7 +8728,7 @@
      "candidate": {
       "id": "F04-A",
       "name": "Boat tilter at the vial nest",
-      "how": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout enters the vial mouth, taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
+      "how": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout points down over the vial mouth with the whole boat kept above the vial rim (it never touches the vial), taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
       "stands": "kept"
      }
     }
@@ -8824,9 +8832,10 @@
         "P83",
         "P69",
         "P70",
-        "P06"
+        "P06",
+        "P146"
        ],
-       "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the spout is over the vial mouth, the servo turns the cradle 120 degrees, taps and turns it back."
+       "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the boat is over the vial mouth, the servo turns the cradle 120 degrees about the boat's bottom face (boat at least 10 mm clear of the vial), taps and turns it back."
       }
      ]
     },
@@ -8941,7 +8950,7 @@
      "candidate": {
       "id": "F04-A",
       "name": "Boat tilter at the vial nest",
-      "how": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout enters the vial mouth, taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
+      "how": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout points down over the vial mouth with the whole boat kept above the vial rim (it never touches the vial), taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
       "stands": "kept"
      }
     },
@@ -9171,9 +9180,10 @@
         "P83",
         "P69",
         "P70",
-        "P06"
+        "P06",
+        "P146"
        ],
-       "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the spout is over the vial mouth, the servo turns the cradle 120 degrees, taps and turns it back."
+       "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the boat is over the vial mouth, the servo turns the cradle 120 degrees about the boat's bottom face (boat at least 10 mm clear of the vial), taps and turns it back."
       }
      ]
     },
@@ -9460,7 +9470,7 @@
      "candidate": {
       "id": "F04-A",
       "name": "Boat tilter at the vial nest",
-      "how": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout enters the vial mouth, taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
+      "how": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout points down over the vial mouth with the whole boat kept above the vial rim (it never touches the vial), taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
       "stands": "kept"
      }
     },
@@ -9577,9 +9587,10 @@
         "P83",
         "P69",
         "P70",
-        "P06"
+        "P06",
+        "P146"
        ],
-       "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the spout is over the vial mouth, the servo turns the cradle 120 degrees, taps and turns it back."
+       "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the boat is over the vial mouth, the servo turns the cradle 120 degrees about the boat's bottom face (boat at least 10 mm clear of the vial), taps and turns it back."
       }
      ]
     },
@@ -10187,7 +10198,7 @@
      "candidate": {
       "id": "F04-A",
       "name": "Boat tilter at the vial nest",
-      "how": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout enters the vial mouth, taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
+      "how": "The arm sets the boat in a servo-driven tilting cradle next to the vial nest; the cradle turns the boat about 120 degrees so the spout points down over the vial mouth with the whole boat kept above the vial rim (it never touches the vial), taps it, and turns it back; the arm then takes the boat to the balance, which weighs the residue.",
       "stands": "kept"
      }
     },
@@ -10416,7 +10427,7 @@
       },
       {
        "id": "M02-R07",
-       "text": "The boat cradle holds a 50 x 40 x 10 mm boat in a pocket with finger relief slots at both short ends so that the gripper fingers reach 4 mm below the grasp line; its seat stands at z = 0.115 m at x = 0.37 m, y = 0.50 m; the spout of the tipped boat enters the 17.5 mm vial mouth.",
+       "text": "The boat cradle holds a 50 x 40 x 10 mm boat in a pocket with finger relief slots at both short ends so that the gripper fingers reach 4 mm below the grasp line; its seat stands at z = 0.115 m at x = 0.37 m, y = 0.50 m; the spout of the tipped boat stays over the 17.5 mm vial mouth and the whole boat, at every angle of the tip, stays at least 10 mm above the vial rim (z >= 0.096 m with the cap off): it never touches the vial.",
        "parts": [
         {
          "id": "P69",
@@ -10537,6 +10548,12 @@
          "name": "Chain fixed-end clip",
          "does": "Fixes the lower run of the tilter chain to the plate",
          "body": "base"
+        },
+        {
+         "id": "P146",
+         "name": "Servo riser block",
+         "does": "Lifts the tilt servo so that its horn stands on the tilt axis under the bottom face of the boat",
+         "body": "tilter_carriage"
         }
        ]
       }
@@ -10552,9 +10569,10 @@
         "P83",
         "P69",
         "P70",
-        "P06"
+        "P06",
+        "P146"
        ],
-       "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the spout is over the vial mouth, the servo turns the cradle 120 degrees, taps and turns it back."
+       "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the boat is over the vial mouth, the servo turns the cradle 120 degrees about the boat's bottom face (boat at least 10 mm clear of the vial), taps and turns it back."
       }
      ]
     },
@@ -14556,7 +14574,8 @@
      "P75",
      "P76",
      "P77",
-     "P78"
+     "P78",
+     "P146"
     ],
     "boat_cradle": [
      "P79",

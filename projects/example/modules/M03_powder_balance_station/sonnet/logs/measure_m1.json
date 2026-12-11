@@ -1,11 +1,11 @@
 {
  "round": "m1",
  "time": "2026-11-28T03:17:47+09:00",
- "table": "<project>\\modules\\M03_powder_balance_station\\sonnet\\logs\\set_20261128T031742.json",
+ "table": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M03_powder_balance_station\\sonnet\\logs\\set_20261128T031742.json",
  "table_sha256": "15325df2d4f79b957ef415fe7051b93d6a389180286d50bd1a5440d06d9c089b",
  "source": "values the record of the CAD changed in f4, accepted by person",
- "code": "<repo>\\3_sim",
- "inventory": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\inventory\\inventory.json",
+ "code": "<workspace>\\runs_261127\\shape_alb\\3_sim",
+ "inventory": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M03_powder_balance_station\\sonnet\\work\\inventory\\inventory.json",
  "result_before": "result_before_m1",
  "not_placed": [],
  "left_out": [

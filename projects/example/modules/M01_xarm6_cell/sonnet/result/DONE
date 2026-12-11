@@ -3,9 +3,9 @@
  "contract_sha256": "b9279bf97ec0d1a43a35037f54c3ead95417b89dca2d0957a7985b048cf9815c",
  "build": {
   "label": "final result",
-  "contract": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\contract_final.json",
+  "contract": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M01_xarm6_cell\\sonnet\\work\\contract_final.json",
   "contract_sha256": "b9279bf97ec0d1a43a35037f54c3ead95417b89dca2d0957a7985b048cf9815c",
-  "output_dir": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\final_build",
+  "output_dir": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M01_xarm6_cell\\sonnet\\work\\final_build",
   "wall_sec": 14.0,
   "returncode": 0,
   "ok": true,
@@ -15,7 +15,7 @@
   "stderr_tail": "",
   "coacd_workers": "3",
   "end": "2026-11-30T14:20:46+09:00",
-  "inventory": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\inventory\\inventory.json",
+  "inventory": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M01_xarm6_cell\\sonnet\\work\\inventory\\inventory.json",
   "inventory_note": null,
   "build_slot": 1
  },

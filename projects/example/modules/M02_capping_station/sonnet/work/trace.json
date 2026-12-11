@@ -2473,18 +2473,18 @@
     "M02-R07",
     "M02-R09"
    ],
-   "reason": "C20: strip 68 mm over the blocks, wings for the servo and the bearing post, necks leave room for the cradle to tip",
+   "reason": "C20: strip 68 mm over the blocks, wings (moved 10 mm to the north with the tilt axis) for the servo and the bearing post, necks leave room for the cradle to tip between them",
    "method": "machined aluminium plate, 10 mm",
    "reference": null,
    "component": "C20",
    "simplified": null,
-   "mass_g": 222.7,
+   "mass_g": 224.0,
    "material": "aluminium",
    "model": "designed",
    "box_m": [
     [
      0.296,
-     0.478,
+     0.468,
      0.064
     ],
     [
@@ -2533,7 +2533,7 @@
    "requirements": [
     "M02-R07"
    ],
-   "reason": "C22: sits on the west wing; its horn carries the tilt shaft",
+   "reason": "C22: sits on the servo riser block on the west wing; its horn carries the tilt shaft at the raised tilt axis",
    "method": null,
    "reference": null,
    "component": "C22",
@@ -2561,13 +2561,13 @@
    "box_m": [
     [
      0.296,
-     0.47575,
-     0.07425
+     0.46575,
+     0.09175
     ],
     [
      0.33,
-     0.50425,
-     0.12075
+     0.49425,
+     0.13825
     ]
    ]
   },
@@ -2591,13 +2591,13 @@
    "box_m": [
     [
      0.296,
-     0.50425,
-     0.08
+     0.49425,
+     0.098
     ],
     [
      0.304,
-     0.509,
-     0.088
+     0.499,
+     0.106
     ]
    ]
   },
@@ -2610,24 +2610,24 @@
    "requirements": [
     "M02-R07"
    ],
-   "reason": "C20: post with an 8.1 mm bore at the tilt axis",
+   "reason": "C20: post with an 8.1 mm bore at the raised tilt axis",
    "method": "machined aluminium block",
    "reference": null,
    "component": "C20",
    "simplified": null,
-   "mass_g": 12.4,
+   "mass_g": 20.6,
    "material": "aluminium",
    "model": "designed",
    "box_m": [
     [
      0.418,
-     0.482,
+     0.472,
      0.074
     ],
     [
      0.428,
-     0.498,
-     0.106
+     0.488,
+     0.125
     ]
    ]
   },
@@ -2640,24 +2640,24 @@
    "requirements": [
     "M02-R07"
    ],
-   "reason": "tilt axis 490 mm / z 97.5 mm chosen so that the spout dips 11 mm into the mouth at 120 degrees (rests on open value U07: an estimate)",
+   "reason": "tilt axis at y 480 mm / z 115 mm (the bottom face of the boat, under its north end) so that the tipped boat and cradle stay at least 10 mm from the vial rim at every angle (M02-N6); two stubs so that nothing crosses the boat pocket (rests on open value U07: an estimate)",
    "method": "turned steel shaft",
    "reference": null,
    "component": "C22",
    "simplified": null,
-   "mass_g": 38.0,
+   "mass_g": 15.3,
    "material": "steel",
    "model": "designed",
    "box_m": [
     [
      0.33,
-     0.486,
-     0.0935
+     0.476,
+     0.111
     ],
     [
      0.427,
-     0.494,
-     0.1015
+     0.484,
+     0.119
     ]
    ]
   },
@@ -2671,19 +2671,19 @@
     "M02-R07",
     "M02-R08"
    ],
-   "reason": "C22, M02-R07: finger slots 40 mm wide down to 4 mm below the grasp line, spout notch, central floor cut back so that only the spout goes into the mouth (rests on open value U07: an estimate)",
+   "reason": "C22, M02-R07, M02-N6: finger slots 40 mm wide down to 4 mm below the grasp line, spout notch, round bosses round the shaft stubs; tipped about the bottom face of the boat the cradle stays 18 mm and the boat 24 mm from the vial (rests on open value U07: an estimate)",
    "method": "printed PETG, 3 mm walls",
    "reference": null,
    "component": "C22",
    "simplified": null,
-   "mass_g": 35.6,
+   "mass_g": 30.6,
    "material": "PETG (printed)",
    "model": "designed",
    "box_m": [
     [
      0.336,
      0.472,
-     0.09
+     0.107
     ],
     [
      0.404,
@@ -2903,7 +2903,7 @@
    "reference": null,
    "component": "C20",
    "simplified": null,
-   "mass_g": 6.5,
+   "mass_g": 6.8,
    "material": "PP/PE",
    "model": "designed",
    "box_m": [
@@ -4738,7 +4738,7 @@
     [
      0.31075,
      0.65575,
-     0.08575
+     0.10375
     ]
    ]
   },
@@ -4799,6 +4799,36 @@
      0.4356,
      0.5726,
      0.1883
+    ]
+   ]
+  },
+  {
+   "id": "P146",
+   "name": "Servo riser block",
+   "source": "make",
+   "function": "Lifts the tilt servo so that its horn stands on the tilt axis under the bottom face of the boat",
+   "label": null,
+   "requirements": [
+    "M02-R07"
+   ],
+   "reason": "C22, M02-N6: the tilt axis now lies at the bottom face of the boat (z 115 mm) and the servo (46.5 mm high) is carried 17.5 mm above the carriage wing on this block (rests on open value U07: an estimate)",
+   "method": "machined aluminium block",
+   "reference": null,
+   "component": "C22",
+   "simplified": null,
+   "mass_g": 42.4,
+   "material": "aluminium",
+   "model": "designed",
+   "box_m": [
+    [
+     0.296,
+     0.468,
+     0.074
+    ],
+    [
+     0.33,
+     0.494,
+     0.09175
     ]
    ]
   }
@@ -5605,22 +5635,22 @@
    "path_mm": [
     [
      300.0,
-     509.0,
-     84.0
+     499.0,
+     102.0
     ],
     [
      300.0,
-     510.0,
-     84.0
+     500.0,
+     102.0
     ],
     [
      294.15,
-     510.0,
-     84.0
+     500.0,
+     102.0
     ],
     [
      294.15,
-     510.0,
+     500.0,
      72.0
     ],
     [
@@ -5732,22 +5762,22 @@
    "path_m": [
     [
      0.3,
-     0.509,
-     0.084
+     0.499,
+     0.102
     ],
     [
      0.3,
-     0.51,
-     0.084
+     0.5,
+     0.102
     ],
     [
      0.29415,
-     0.51,
-     0.084
+     0.5,
+     0.102
     ],
     [
      0.29415,
-     0.51,
+     0.5,
      0.072
     ],
     [
@@ -9322,11 +9352,12 @@
    },
    {
     "n": 47,
-    "text": "Carriage slides 95.5 mm: the spout is over the mouth",
+    "text": "Carriage slides 95.5 mm: the north end of the boat is over the mouth",
     "parts": [
      "P74",
      "P80",
-     "P83"
+     "P83",
+     "P146"
     ],
     "motion": "tilter slide",
     "to": 0.0955,
@@ -9336,7 +9367,7 @@
    },
    {
     "n": 48,
-    "text": "Cradle tips 120 degrees, three 0.3 s taps, hold 5 s",
+    "text": "Cradle tips 120 degrees over the vial (boat at least 10 mm clear of it), three 0.3 s taps, hold 5 s",
     "parts": [
      "P80",
      "P76",
@@ -10375,7 +10406,8 @@
      "P77",
      "P78",
      "P79",
-     "P80"
+     "P80",
+     "P146"
     ],
     "axis": [
      0.0,
@@ -10399,7 +10431,7 @@
     "evidence": [
      "M02-E10"
     ],
-    "note": "toward the nest (north); 95.5 mm puts the spout of the tipped boat over the mouth (the description says 100 mm, an estimate)",
+    "note": "toward the nest (north); 95.5 mm puts the tilt axis over the mouth so that the powder leaves the tipped boat above it (the description says 100 mm, an estimate)",
     "cad": {
      "axis": [
       0,
@@ -10444,7 +10476,7 @@
     "evidence": [
      "M02-E04"
     ],
-    "note": "about the x axis at y 490, z 97.5 (under the north end of the boat); positive raises the south end so that the spout points down",
+    "note": "about the x axis at y 480, z 115 (under the north end of the boat, at its bottom face); positive raises the south end so that the boat is tipped over the vial; at 120 degrees the boat stays 24 mm and the cradle 18 mm from the vial (at least 10 mm at every angle, M02-N6) and the powder falls about 24 mm into the mouth",
     "cad": {
      "axis": [
       1,
@@ -10453,8 +10485,8 @@
      ],
      "point_mm": [
       370,
-      490,
-      97.5
+      480,
+      115
      ],
      "range": [
       0,
@@ -10464,8 +10496,8 @@
     },
     "point_m": [
      0.37,
-     0.49,
-     0.0975
+     0.48,
+     0.115
     ]
    },
    {
@@ -10573,7 +10605,7 @@
   },
   {
    "id": "H03",
-   "what": "tip of the nozzle and the spout of the boat enter the 17.5 mm mouth from above",
+   "what": "tip of the nozzle and the powder from the tipped boat reach the 17.5 mm mouth from above",
    "part": "P02",
    "from_mm": [
     370,
@@ -11182,9 +11214,9 @@
   },
   {
    "requirement": "M02-R07",
-   "what": "spout of the tipped boat off the mouth axis (mouth radius 8.75 mm - 2 mm allowance = 6.75 mm)",
+   "what": "powder exit of the tipped boat off the mouth axis (mouth radius 8.75 mm - 2 mm allowance = 6.75 mm)",
    "needs": 6.75,
-   "has": 4.3,
+   "has": 4.5,
    "unit": "mm",
    "sense": "at_most",
    "basis": "estimate",
@@ -11193,9 +11225,9 @@
   },
   {
    "requirement": "M02-R07",
-   "what": "tipped cradle from the vial and the nest (clearance of the description)",
-   "needs": 5.0,
-   "has": 5.3,
+   "what": "tipped cradle from the vial rim at every tilt angle (M02-N6 / revised M02-R07: at least 10 mm)",
+   "needs": 10.0,
+   "has": 18.1,
    "unit": "mm",
    "sense": "at_least",
    "basis": "estimate",
@@ -11367,6 +11399,17 @@
    "basis": "estimate",
    "evidence": [],
    "part": "P42"
+  },
+  {
+   "requirement": "M02-R07",
+   "what": "tipped boat (50 x 40 x 10 box) from the vial rim at every tilt angle (M02-N6: at least 10 mm)",
+   "needs": 10.0,
+   "has": 24.0,
+   "unit": "mm",
+   "sense": "at_least",
+   "basis": "estimate",
+   "evidence": [],
+   "part": "P80"
   }
  ],
  "cautions": [
@@ -11450,15 +11493,16 @@
    "part": "P80",
    "kind": "safety",
    "condition": "boat tipped over the open vial",
-   "problem": "the cradle clears the vial by only 5.3 mm and the spout dips 11 mm into the mouth; a boat placed more than 2 mm off, or a boat with another spout, may touch the vial",
-   "action": "Check the spout of the real boat (U07) and the pour position with a boat on the first build",
+   "problem": "the boat tips over the open vial; with the tilt axis at the bottom face of the boat the boat stays 24 mm and the cradle 18 mm from the vial rim and the powder falls about 24 mm into the mouth, so a boat placed 2 mm off or with another spout still clears it",
+   "action": "Check with a real boat that the powder lands in the mouth from about 24 mm above it (U07)",
    "basis": "M02-R07, U07",
-   "status": "unreviewed",
+   "status": "resolved",
    "position_m": [
     0.37,
     0.5,
     0.1075
-   ]
+   ],
+   "resolution": "The tilt axis moved to the bottom face of the boat and the cradle lost its low lugs, so no part comes nearer than 18 mm to the vial at any tilt angle; the real boat's spout and the powder's fall into the mouth must still be tried (U07)."
   },
   {
    "id": "K08",
@@ -11543,6 +11587,17 @@
    ],
    "caution": null,
    "how": "Reservoir and waste bottle are closed, with vent filters; the vial is open only between uncapping and capping."
+  },
+  {
+   "note": "M02-N6",
+   "parts": [
+    "P80",
+    "P79",
+    "P146",
+    "P06"
+   ],
+   "caution": "K06",
+   "how": "The tilt axis lies at the bottom face of the boat, so the tipped boat stays 24 mm and the cradle 18 mm from the vial rim at every angle (at least 10 mm); the catch tray under the nest takes powder that misses the mouth."
   }
  ],
  "ways": [
@@ -11587,9 +11642,10 @@
     "P83",
     "P69",
     "P70",
-    "P06"
+    "P06",
+    "P146"
    ],
-   "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the spout is over the vial mouth, the servo turns the cradle 120 degrees, taps and turns it back."
+   "how": "The arm sets the boat in the cradle; the carriage slides it 95.5 mm so that the boat is over the vial mouth, the servo turns the cradle 120 degrees about the boat's bottom face (boat at least 10 mm clear of the vial), taps and turns it back."
   }
  ],
  "access": {

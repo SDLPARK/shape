@@ -699,7 +699,7 @@
   },
   {
    "id": "U07",
-   "what": "Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout must enter.",
+   "what": "Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout is held over.",
    "needed_for": "boat seats, finger relief, tilter geometry",
    "modules": [
     "M02",

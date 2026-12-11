@@ -1,6 +1,6 @@
 {
  "schema": "rigid_contract.v2",
- "step_sha256": "527f64b74f7f00b760767da8817fb02e3c023427d320395fd38db61964aa8a41",
+ "step_sha256": "68465b46d33afd94d2ee7ea6f6f9c3f8cdfe1deb0f70199c3616881914480eea",
  "up_axis": {
   "axis": "+Z",
   "status": "confirmed",
@@ -356,6 +356,9 @@
     },
     {
      "name": "Shaft bearing post"
+    },
+    {
+     "name": "Servo riser block"
     }
    ],
    "status": "confirmed",
@@ -376,6 +379,11 @@
      "kind": "interview",
      "ref": "bodies[tilter_carriage].mass_kg",
      "text": "the proposal, looked at and left: 0.3243"
+    },
+    {
+     "kind": "interview",
+     "ref": "roundc1",
+     "text": "the revised CAD added the servo riser block under the tilt servo; it slides with the carriage"
     }
    ],
    "mass_kg": 0.3243
@@ -1061,12 +1069,17 @@
      "kind": "interview",
      "ref": "joints[tilter_tilt].acceleration",
      "text": "the proposal, looked at and left: 43980"
+    },
+    {
+     "kind": "interview",
+     "ref": "roundc1",
+     "text": "the tilt axis of the boat cradle now lies at the bottom face of the boat (y 480 mm, z 115 mm) but the model kept the old numbers of the tilter_tilt joint; the boat dips below the vial rim while it tips"
     }
    ],
    "origin_m": [
     0.37,
-    0.49,
-    0.0975
+    0.48,
+    0.115
    ]
   },
   {

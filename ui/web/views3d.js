@@ -1265,6 +1265,10 @@
         }
         const kinds = {}, shapes = {};
         (scene.item_types || []).forEach((k) => { kinds[k.id] = k; });
+        if (!Object.values(kinds).some((k) => k.hollow)) {
+          const design = await A.readJson("concept/design.json").catch(() => ({}));
+          (design.items || []).forEach((x) => { if (x.hollow && kinds[x.id]) kinds[x.id] = Object.assign({}, kinds[x.id], { hollow: x.hollow }); });
+        }
         for (const it of scene.items || []) {
           const k = kinds[it.type];
           if (!k || !it.pose) continue;

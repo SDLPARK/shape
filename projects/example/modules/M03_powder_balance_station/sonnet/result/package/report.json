@@ -7428,15 +7428,15 @@
   },
   "inputs": {
    "inventory": {
-    "path": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\inventory\\inventory.json",
+    "path": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M03_powder_balance_station\\sonnet\\work\\inventory\\inventory.json",
     "sha256": "467213b8d42fc4728a4d01652f737e0ff931b6ec3b147ddc4ada69e96b5f6323"
    },
    "contract": {
-    "path": "<project>\\modules\\M03_powder_balance_station\\sonnet\\work\\review_build_c2_1\\contract_used.json",
+    "path": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M03_powder_balance_station\\sonnet\\work\\review_build_c2_1\\contract_used.json",
     "sha256": "b36933352339c48fe020648dd56005264de0d054fb544591e93546008388a5d5"
    },
    "seats": {
-    "path": "<project>\\modules\\M03_powder_balance_station\\sonnet\\tools\\seats.json",
+    "path": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M03_powder_balance_station\\sonnet\\tools\\seats.json",
     "sha256": "707c90c5247231726f8d8599027e91563f463f26efe4da88cbb1899d5b346f5b"
    }
   }
