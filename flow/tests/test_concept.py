@@ -552,6 +552,73 @@ check("a robot the request names that the list does not have: the concept stops 
       and u2["status"] == "conditional" and "stops with status \"questions\"" in u2["checks"][0]["reason"]
       and any(c["status"] == "fail" and "is in the list as r1" in c["reason"] for c in u3["checks"]), [u1["checks"][:2], u3["checks"][:2]])
 
+def chose(c, change=None):
+    f = Path(tempfile.mkdtemp(prefix="choice_", dir=TMP))
+    (f / "input").mkdir(parents=True, exist_ok=True)
+    if c is not None:
+        (f / "input" / "robots.json").write_text(json.dumps(c), encoding="utf-8")
+    d = json.loads(json.dumps(MOBILE))
+    if change:
+        change(d)
+    d = CT.check(d, KNOWN, f)
+    return d, next((x for x in d["checks"] if "input/robots.json" in x["reason"]), None)
+
+
+_, c1 = chose({"arm": "arm1", "mobile": "mob1", "gripper": "default"})
+_, c2 = chose({"arm": "arm2", "mobile": "none", "gripper": "g1"})
+c3, c4 = chose(None)
+check("input/robots.json: a design that uses the robot arm, the mobile robot and the gripper the person chose passes; one that uses others "
+      "fails and names each; without the file the checks are the same as before, word for word",
+      c1["status"] == "pass" and "arm arm1, mobile robot mob1, gripper default" in c1["reason"]
+      and c2["status"] == "fail" and "M03 is arm1, the person chose arm2" in c2["reason"] and "the person chose no mobile robot, the design has M02 mob1" in c2["reason"]
+      and "ask the person" in c2["reason"] and "M03 carries its own gripper, the person chose g1" in c2["reason"]
+      and c4 is None and c3["checks"] == mobile()["checks"], (c1, c2))
+
+
+def own_tool(urdf="g.urdf", step=None, needs_cad=False, **tool):
+    def change(d):
+        d["modules"][2]["asset"]["gripper"] = "M04"
+        d["modules"].append({"id": "M04", "name": "my_gripper", "kind": "new", "needs_cad": needs_cad, "role": "tool", "requirements": ["R01"],
+                             "purpose": "Holds the jar.", "principle": "Two fingers close on it.", "size_m": [0.08, 0.05, 0.1],
+                             "components": [{"id": "C01", "name": "finger", "source": "make"}], "sequence": ["it closes"],
+                             "requires": [{"id": "M04-R01", "text": "holds the jar", "from": ["R01"]}],
+                             "motions": [{"name": "fingers", "type": "prismatic", "range": "0 to 20 mm"}],
+                             "tool": {"opening_mm": [10, 50], "grasp_mm": 90, "closes": "fingers", "step": step, "urdf": urdf, **tool}})
+    return change
+
+
+g1, gc = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "urdf": "g.urdf"}}, own_tool())
+gt = next((x for x in g1["checks"] if x["module"] == "M04"), {})
+g2, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "urdf": "g.urdf"}}, own_tool(grasp_mm=None, opening_mm=None))
+g3, gc3 = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool())
+g4, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool(urdf=None, needs_cad=True))
+gd = CT.description(g4, g4["modules"][3])
+check("a gripper of the person's own is a module of role tool: it has no place, the arm names it as its gripper, the check gives its opening, its grasp "
+      "line and the motion that closes it; a value the person did not give stays open (unknown); a text-only gripper with a URDF named fails the choice, "
+      "and its description tells the CAD stage how to draw it",
+      gc["status"] == "pass" and first(g1)[0] == "pass" and gt.get("status") == "pass" and "rides on the flange of M03" in gt["reason"]
+      and "opens 10 to 50 mm, grasps 90 mm from its mounting face and closes with fingers" in gt["reason"] and g1["modules"][3]["role"] == "tool"
+      and any(x["module"] == "M04" and x["status"] == "unknown" and "open: its opening range, the distance from its mounting face to its grasp line" in x["reason"] for x in g2["checks"])
+      and any("the opening of my_gripper (M04, the person's own), the gripper of" in x["reason"] for x in g2["checks"])
+      and gc3["status"] == "fail" and "the CAD stage draws it" in gc3["reason"]
+      and "A gripper of the person's own" in gd and "on the plane z = 0" in gd and "closed by: fingers" in gd
+      and "a gripper of the person's own (role tool) rides on an arm" in first(chose(None, own_tool(urdf="g.urdf", needs_cad=True))[0])[1],
+      (gc, gt, [x for x in g1["checks"] if x["status"] != "pass"][:4], gc3))
+
+gs = TMP / "grip_step"
+(gs / "concept" / "input" / "robots").mkdir(parents=True)
+(gs / "concept" / "input" / "robots" / "grip.step").write_text("ISO-10303-21;", encoding="utf-8")
+gm = gs / "modules" / "M04_my_gripper"
+(gm / "text").mkdir(parents=True)
+(gm / "module.json").write_text(json.dumps({"create_from": "text", "module_id": "M04"}), encoding="utf-8")
+FLOW.tool_step(gs / "concept", gm, {"role": "tool", "tool": {"step": "grip.step"}})
+FLOW.tool_step(gs / "concept", gs / "modules" / "M05_x", {"role": "process", "tool": {"step": "grip.step"}})
+gj = json.loads((gm / "module.json").read_text(encoding="utf-8"))
+check("a gripper of the person's own given as a STEP goes the way of a given CAD: the file lands in the module's cad/ with its name and hash, "
+      "so stage 2 takes it as it is; another module is left alone",
+      (gm / "cad" / "grip.step").is_file() and FLOW.given_cad(gm) and "create_from" not in gj and gj["step_file"] == "grip.step"
+      and gj["module_id"] == "M04" and len(gj["step_sha256"]) == 64 and not (gs / "modules" / "M05_x").exists(), gj)
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 if all(ok):
     shutil.rmtree(TMP, ignore_errors=True)

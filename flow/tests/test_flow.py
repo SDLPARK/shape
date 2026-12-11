@@ -3434,6 +3434,66 @@ check("system: the Isaac job has the mobile robot as one URDF: the maker's model
           ("M02_mob", "floor_yaw", round(w1, 6)), ("M02_mob", "floor_x", -1.25), ("M02_mob", "floor_y", -0.55), ("M02_mob", "floor_yaw", round(math.pi, 6))]
       and em["arm"]["mount"] == {"urdf": "M02_mob", "link": "base_link"} and em["arm"]["pose_m"] == scm["modules"][2]["asset"]["pose"]
       and [a["name"] for a in em["assets"]] == [] and [b["name"] for b in em["boxes"]] == ["M01"], (um, {n: j.attrib for n, j in jm.items()}, em.get("arm", {}).get("mount")))
+pg = TMP / "project_grip"
+(pg / "concept" / "input" / "robots").mkdir(parents=True)
+(pg / "concept" / "input" / "robots" / "grip.urdf").write_text(
+    '<robot name="grip"><link name="palm"><visual><origin xyz="0 0 0.015"/><geometry><box size="0.08 0.03 0.03"/></geometry></visual></link>'
+    '<link name="left"><visual><origin xyz="0 0 0.035"/><geometry><box size="0.01 0.02 0.05"/></geometry></visual></link>'
+    '<link name="right"><visual><origin xyz="0 0 0.035"/><geometry><box size="0.01 0.02 0.05"/></geometry></visual></link>'
+    '<joint name="fingers" type="prismatic"><parent link="palm"/><child link="left"/><origin xyz="-0.005 0 0.03"/><axis xyz="-1 0 0"/>'
+    '<limit lower="0" upper="0.02" effort="20" velocity="0.1"/></joint><joint name="right_joint" type="prismatic"><parent link="palm"/>'
+    '<child link="right"/><origin xyz="0.005 0 0.03"/><axis xyz="1 0 0"/><limit lower="0" upper="0.02" effort="20" velocity="0.1"/>'
+    '<mimic joint="fingers" multiplier="1" offset="0"/></joint><transmission name="t"/></robot>', encoding="utf-8")
+shutil.copytree(pa / "pkg", pg / "pkg")
+
+
+def grip_run(**tool):
+    dg = json.loads(json.dumps(dj))
+    dg["modules"][1]["asset"]["gripper"] = "M04"
+    dg["modules"].append({"id": "M04", "name": "my_gripper", "title": "two-finger gripper", "kind": "new", "needs_cad": False, "role": "tool", "requirements": [],
+                          "motions": [{"name": "fingers", "type": "prismatic"}],
+                          "tool": {"opening_mm": [0, 40], "grasp_mm": 80, "closes": "fingers", "step": None, "urdf": "grip.urdf", **tool}})
+    keep = FLOW.status, FLOW.design
+    FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "doser", "kind": "new", "folder": None, "cad": None,
+                                                          "sim": {"package": "pkg", "review": "pkg/review/review.html"}},
+                                                         {"id": "M02", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None},
+                                                         {"id": "M04", "name": "my_gripper", "kind": "new", "folder": None, "cad": None, "sim": None}]}
+    FLOW.design = lambda p: dg
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            SY.run(pg)
+    finally:
+        FLOW.status, FLOW.design = keep
+    return RI.read_json(pg / "system" / "workflow.json"), {c["id"]: c for c in RI.read_json(pg / "system" / "scene.json")["checks"]}
+
+
+wg, cg = grip_run()
+eg = RI.read_json(pg / "system" / "isaac" / "job" / "job.json")["entries"][-1]
+kg, jg = eg.get("arm", {}).get("kinematics", {}).get("tool", {}), pg / "system" / "isaac" / "job"
+xg = ET.parse(jg / "tools" / "M04" / "M04.urdf").getroot() if (jg / "tools" / "M04" / "M04.urdf").is_file() else ET.Element("robot")
+check("system: a gripper of the person's own given as a URDF is mounted on the arm's flange: its links and joints named <module>_<name>, the drive "
+      "the joint of the motion that closes it, open where its fingers stand further apart, the TCP on its axis at the grasp line, its y axis "
+      "along the closing; the arm carries with it, and the Isaac job takes its URDF and meshes in the job folder",
+      [(s["operation"], s["state"]) for s in wg["steps"]][:4] == [("O01", "shown"), ("O02", "shown"), ("O03", "shown"), ("O04", "shown")]
+      and wg["arm"]["joints"][-1] == "M04_fingers" and {h["body"] for h in wg["holds"]} == {"M04_palm"}
+      and [m["id"] for m in RI.read_json(pg / "system" / "scene.json")["modules"]] == ["M01", "M02"]
+      and RI.read_json(pg / "system" / "scene.json")["modules"][1]["asset"]["tool"] == "two-finger gripper (M04)"
+      and eg["arm"]["tool"] == {"name": "two-finger gripper (M04)", "urdf": "tools/M04/M04.urdf",
+                                "mount": {"parent": "link_eef", "child": "M04_palm", "xyz": [0.0] * 3, "rpy": [0.0] * 3}}
+      and (kg.get("drive"), kg.get("open"), kg.get("closed"), kg.get("opening_mm")) == ("M04_fingers", 0.02, 0.0, {"at_open": 40.0, "at_closed": 0.0})
+      and kg["tcp"]["xyz"] == [0.0, 0.0, 0.08] and abs(abs(kg["tcp"]["rpy"][2]) - math.pi / 2) < 1e-9
+      and all((jg / x["file"]).is_file() for x in kg["meshes"].values()) and sorted(kg["meshes"]) == ["M04_left", "M04_palm", "M04_right"]
+      and sorted(j.get("name") for j in xg.findall("joint")) == ["M04_fingers", "M04_right_joint"] and xg.find("transmission") is None
+      and xg.find("joint[@name='M04_right_joint']/mimic").get("joint") == "M04_fingers"
+      and not (pg / "concept" / "robots" / "M04" / "urdf" / "grip.urdf").read_text(encoding="utf-8").startswith("M04"),
+      ([(s["operation"], s["state"], s["why"]) for s in wg["steps"]], eg.get("arm", {}).get("tool"), kg.get("tcp"), kg.get("drive")))
+wo, co = grip_run(grasp_mm=None)
+so = wo["steps"]
+check("system: when the person did not give a value the arm needs of their gripper (here the grasp line), the arm's carries are not planned: "
+      "their rows are open, each with an unknown check that names what is open",
+      [(s["operation"], s["state"]) for s in so][1:3] == [("O02", "open"), ("O03", "open")] and "arm" not in wo
+      and co[so[1]["check"]]["status"] == "unknown" and "the distance from its mounting face to its grasp line" in so[1]["why"]
+      and "two-finger gripper (M04), the person's own gripper" in so[1]["why"], [(s["operation"], s["state"], s["why"]) for s in so])
 new = {p.name for p in TOOL.iterdir()} - IN_TOOL - {"__pycache__"}
 check("the test wrote nothing into the tool folder", not new, new)
 

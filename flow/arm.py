@@ -72,11 +72,11 @@ def gripper(robots, gid: str | None) -> dict | None:
 
 
 def with_tool(robot: dict, tool: dict | None) -> dict:
-    """robot.json with a gripper of the list on its flange in place of its own; its files are read from robots/_tools/<id>/."""
+    """robot.json with a gripper of the list on its flange in place of its own; its files are read from robots/_tools/<id>/ (or the tool's `folder`)."""
     k = robot.get("kinematics")
     if not tool or not k:
         return robot
-    t, kt, here = tool["tool"], tool["kinematics"], f"../_tools/{tool['id']}/"
+    t, kt, here = tool["tool"], tool["kinematics"], tool["folder"] if "folder" in tool else f"../_tools/{tool['id']}/"
     kin = {**k, "tool": {"name": t["name"], **{x: v for x, v in kt.items() if x not in ("mount", "meshes")},
                          "mount": {"parent": k["flange"], **kt["mount"]},
                          "meshes": {n: {**m, "file": here + m["file"]} for n, m in (kt.get("meshes") or {}).items()}}}

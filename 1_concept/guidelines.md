@@ -55,7 +55,9 @@ that this was done before any module existed.
  "evidence": [{"id": "E01", "kind": "paper" | "manual" | "catalogue" | "standard" | "page", "title": "...", "url": "https://...",
                "doi": "10...." | null, "read": "abstract" | "full text" | "page", "checked": "2026-11-15", "note": "<what you took from it>"}],
  "modules": [{"id": "M01", "name": "plate_sealer", "title": "Plate sealer",
-              "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility",
+              "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility" | "tool",
+              "tool": {"opening_mm": [0, 40] | null, "grasp_mm": 120 | null, "closes": "<name in motions>" | null,
+                       "step": "<file in input/robots/>" | null, "urdf": "<file in input/robots/>" | null},
               "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0, "on": "M04"},
                         "stops": [{"name": "at_sealer", "x": 1.40, "y": 0.60, "yaw_deg": 90}]},
               "requirements": ["R01", "R09"], "realizes": ["F01-A"],
@@ -196,7 +198,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    for a module to be designed, `manual` for work the request allows a person to do. `name` is a short lower-case
    name with underscores; it becomes a folder name. `requirements` lists every requirement the module carries or
    must respect. `role`: `process` for a module that does a task of the workflow, `carrier` for one that moves
-   items between modules, `utility` for shared services (the control cabinet, dust collection).
+   items between modules, `utility` for shared services (the control cabinet, dust collection), `tool` for a gripper of
+   the person's own that an arm carries (below).
    `asset` (optional): a robot arm that `reference/ROBOTS.md` lists is used as its maker provides it, CAD and
    simulation model, and is never drawn. Give its id from that list in `robot` and where its base stands in `at`
    (the frame of `space.outline_m`; `z` is the height of the face it stands on, `yaw_deg` its turn about the
@@ -217,6 +220,25 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `gripper` (in `asset`, optional): the id of a gripper of the list's grippers that the arm carries in place of
    the one its line names. Choose one when the request names it, or when the items need an opening, a force or a
    payload the arm's own gripper does not give; without it the arm carries the gripper its line names.
+   `input/robots.json`, when it is there, holds the robots the person chose before the concept, and the design follows
+   it. `arm`: the id of a robot arm of the list, and every robot arm of the design is that robot; `"none"`: the design
+   has no robot arm; `"auto"`: choose as above. `mobile`: the same for a mobile robot; with `"none"` the design has no
+   mobile robot, and when the request asks for one, ask the person. `gripper`: the id of a gripper of the list, which
+   every arm carries as `asset.gripper`; `"default"`: every arm carries the gripper its line names (no
+   `asset.gripper`); `"own"`: a gripper of the person's own, as `own` describes it (`name`, and `step`, `urdf` or
+   `text`; the files are in `input/robots/`). The checker fails a design that differs from the choice.
+   A gripper of the person's own is a module of its own with `role` `"tool"`. It has no `place`, `asset` or `seats`,
+   because it rides on the arm, and every arm that carries it names the module's id in `asset.gripper`. Its `motions`
+   hold the motion that closes it (and the one that opens it, when that is another), its description fields describe
+   it (`input_state` and `output_state` may stay empty) and `size_m` is its envelope. `tool` gives what the system stage
+   needs to mount it on the arm: `opening_mm`, the smallest and the largest distance between its fingers; `grasp_mm`,
+   the distance from its mounting face to the line where it holds an item; `closes`, the name of the motion that
+   closes it. Take each from the person's text or files. A value they do not give is `null` and is named in the
+   module's `open`: never estimate it. With a URDF (`urdf`: its file name, a `.zip` with its meshes included;
+   `needs_cad` false) the model is that file, its motions are named as its joints, and the CAD and simulation stages
+   pass it by. With a STEP (`step`: its file name; `needs_cad` true) the CAD stage takes the file as it is. With a
+   text only (`needs_cad` true, no file) the CAD stage draws it from the description. Either way the simulation stage
+   then gives it the joints of its motions.
    A robot arm, gripper or mobile robot the request names, by maker or by model, that the list does not have is not
    replaced by a listed one and is not drawn: stop before the design with `status` `"questions"`, one entry in
    `unlisted_robots` for each such robot (`name` as the request writes it, `kind` `arm`, `gripper` or `mobile`,

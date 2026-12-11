@@ -40,6 +40,9 @@ REF_INDEX = (" The folder `reference/` holds `LIBRARY.md`, the index of a librar
 
 REF_ROBOTS = (" `reference/ROBOTS.md` lists robot arms, grippers and mobile robots whose simulation models are to be had; such a "
               "robot is used as it is and is not drawn (see `asset` in the guidelines).\n")
+REF_CHOICE = (" `input/robots.json` holds the robot arm, the mobile robot and the gripper the person chose for this design (their files in "
+              "`input/robots/`): the design follows it, as the guidelines say under `asset`, and a gripper of the person's own is a module of "
+              "role `tool`.\n")
 
 
 def robots() -> dict:
@@ -292,7 +295,8 @@ def concept_setup(p: Path, md: Path, model: str) -> str:
     shutil.copytree(src, md / "input", dirs_exist_ok=True)
     files = sorted(q.name for q in (md / "input" / "files").iterdir()) if (md / "input" / "files").is_dir() else []
     concept_files(md)
-    ref = (REF_INDEX if (md / "reference" / "LIBRARY.md").exists() else "") + (REF_ROBOTS if (md / "reference" / "ROBOTS.md").exists() else "")
+    ref = (REF_INDEX if (md / "reference" / "LIBRARY.md").exists() else "") + (REF_ROBOTS if (md / "reference" / "ROBOTS.md").exists() else "") \
+        + (REF_CHOICE if (md / "input" / "robots.json").is_file() else "")
     web = facts(p).get("web") is not False
     RI.write_json(md / "logs" / "session.json", {
         "session_id": None, "project": p.name, "model": RI.MODELS[model], "harness": RI.HARNESS[model], "created": RI.now(),
@@ -643,6 +647,17 @@ def plan_guard(p: Path, d: dict) -> None:
         raise SystemExit("The plan must keep the modules of the project as they are: " + "; ".join(bad) + ". Ask for the correction with --reply \"...\".")
 
 
+def tool_step(md: Path, mdir: Path, m: dict) -> None:
+    """A gripper of the person's own given as a STEP: the file goes into the module's cad/, so that stage 2 takes it as given."""
+    f = md / "input" / "robots" / str((m.get("tool") or {}).get("step") or "-")
+    if m.get("role") != "tool" or not f.is_file() or RI.module_facts(mdir).get("step_sha256") == RI.sha256(f):
+        return
+    (mdir / "cad").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(f, mdir / "cad" / f.name)
+    RI.write_json(RI.module_info(mdir), {**{k: v for k, v in RI.module_facts(mdir).items() if k != "create_from"},
+                                         "step_file": f.name, "step_sha256": RI.sha256(f), "question_cap": 0})
+
+
 def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
     md, model = p / "concept", facts(p)["model"]
     d = design(p)
@@ -660,6 +675,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
             RI.move_aside(mdir, p / "_old" / f"{mdir.name}_{AF.stamp()}")
     for name, m in need.items():
         mdir = p / "modules" / name
+        tool_step(md, mdir, m)
         own = mdir.is_dir() and given_cad(mdir)
         text, new = mdir / "text" / RI.TEXT_FILE, (md / "descriptions" / f"{name}.txt").read_bytes()
         if text.exists() and text.read_bytes() != new and (mdir / model).exists() and not own:
@@ -691,7 +707,8 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              "ways": C.chosen(d, m),
                                              "connections": [w.get("id") for w in d.get("connections") or []
                                                              if m["id"] in (w["from"]["module"], w["to"]["module"]) and w.get("id")],
-                                             "asset": {**m["asset"], "name": robots().get(m["asset"]["robot"], {}).get("name")} if m.get("asset") else None})
+                                             "asset": {**m["asset"], "name": robots().get(m["asset"]["robot"], {}).get("name")} if m.get("asset") else None,
+                                             **({"tool": m["tool"]} if m.get("role") == "tool" else {})})
         if mdir.name not in again and not own and (mdir.name in kept or (was is not None and was != RI.module_info(mdir).read_bytes())):
             AF.concept_again(mdir / model)
     reference(p)

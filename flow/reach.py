@@ -35,7 +35,7 @@ def box_points(size, at, grid: float = GRID) -> np.ndarray:
 
 def concept_obstacles(d: dict) -> tuple[list[dict], list[str]]:
     out, blind = [], []
-    for m in d.get("modules") or []:
+    for m in [m for m in d.get("modules") or [] if m.get("role") != "tool"]:  # a gripper of the person's own rides on its arm
         shown = [c for c in m.get("components") or [] if c.get("size_mm") and c.get("at") and c.get("shape") in ("box", "cylinder")]
         if not shown and m.get("kind") != "manual" and not m.get("asset"):
             blind.append(m["id"])
@@ -271,6 +271,10 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
     for r in moves:
         a = (mods.get(r["by"]) or {}).get("asset")
         if not a:
+            continue
+        if a.get("gripper") in mods:
+            out.append({"n": r["n"], "status": "unknown", "reason": f"the gripper of {r['by']} is the person's own ({a['gripper']}): its shape is known "
+                                                                     "only from its model, so this way is planned in the system stage"})
             continue
         if r["by"] not in arms:
             try:
