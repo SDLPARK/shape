@@ -67,7 +67,7 @@ def fetch(rid: str) -> str:
         git("sparse-checkout", "set", "--no-cone", "package.xml", *[f"/{p.strip('/')}/" if "." not in Path(p).name else f"/{p}" for p in paths])
     git("fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", s["commit"])
     git("checkout", "-q", "FETCH_HEAD")
-    shutil.rmtree(dst / ".git", ignore_errors=True)
+    shutil.rmtree(dst / ".git", onerror=lambda f, path, _: (Path(path).chmod(0o700), f(path)))
     mark.write_text(s["commit"] + "\n", encoding="utf-8")
     return f"{rid}: {s['url']} at {s['commit'][:8]} -> {dst.relative_to(ROBOTS.parent).as_posix()}"
 
@@ -196,9 +196,11 @@ def attach(r: dict, k: dict) -> None:
     if not name or not (TOOLS / f"{name}.json").is_file():
         return
     t = read(TOOLS / f"{name}.json")
-    k["tool"] = {**t["kinematics"], "mount": {"parent": k["flange"], **t["kinematics"]["mount"]}}
-    k["tool"]["meshes"] = {link: {**m, "file": f"../_tools/{name}/{m['file']}"} for link, m in (t["kinematics"].get("meshes") or {}).items()}
-    r["tools"] = [t["tool"], *[x for x in r.get("tools") or [] if x.get("name") != t["tool"]["name"]]]
+    here = f"../_tools/{name}/"
+    k["tool"] = {"name": t["tool"]["name"], **t["kinematics"], "mount": {"parent": k["flange"], **t["kinematics"]["mount"]}}
+    k["tool"]["meshes"] = {link: {**m, "file": here + m["file"]} for link, m in (t["kinematics"].get("meshes") or {}).items()}
+    own = {**t["tool"], **{f: here + t["tool"][f] for f in ("urdf", "meshes") if t["tool"].get(f)}}
+    r["tools"] = [own, *[x for x in r.get("tools") or [] if x.get("name") != own["name"]]]
 
 
 def build(rid: str) -> str:
