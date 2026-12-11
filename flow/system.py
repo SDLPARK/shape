@@ -98,9 +98,10 @@ def asset_of(c: dict, known: dict) -> dict | None:
     rb, at = known.get(a["robot"]) or {}, a["at"]
     w = math.radians(at.get("yaw_deg") or 0)
     files = rb.get("files") or {}
+    base = ARM.base_pose(at) if at.get("roll_deg") else [[math.cos(w), -math.sin(w), 0.0, at["x"]], [math.sin(w), math.cos(w), 0.0, at["y"]],
+                                                     [0.0, 0.0, 1.0, at.get("z") or 0.0], [0.0, 0.0, 0.0, 1.0]]
     return {"robot": a["robot"], "name": rb.get("name") or a["robot"],
-            "pose": [[math.cos(w), -math.sin(w), 0.0, at["x"]], [math.sin(w), math.cos(w), 0.0, at["y"]], [0.0, 0.0, 1.0, at.get("z") or 0.0],
-                     [0.0, 0.0, 0.0, 1.0]],
+            "pose": base,
             "reach_m": (rb.get("reach_mm") or 0) / 1000 or None, "tool": ((rb.get("tools") or [{}])[0]).get("name"),
             "usd": files.get("usd"), "urdf": files.get("urdf"), "cad": files.get("cad")}
 
@@ -618,6 +619,190 @@ def box_checks(space: dict, rows: list, C) -> list[dict]:
             add("clear_of_each_other", [a, b], not hit, (f"the boxes overlap by about {by[0]:.0f} x {by[1]:.0f} mm in plan" if hit else
                                                          "the boxes do not overlap") + f" ({boxes[a][3]}, {boxes[b][3]})")
     return out
+
+
+def in_outline(P, poly):
+    """Which of the points P (n x 2 or more) lie inside the polygon `poly` [[x, y], ..], seen from above."""
+    import numpy as np
+    P, Q = np.asarray(P, float), np.asarray(poly, float)
+    x, y, inside = P[:, 0], P[:, 1], np.zeros(len(P), bool)
+    for (x0, y0), (x1, y1) in zip(Q, np.roll(Q, -1, axis=0), strict=True):
+        cross = (y0 > y) != (y1 > y)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            inside ^= cross & (x < x0 + (y - y0) * (x1 - x0) / (y1 - y0))
+    return inside
+
+
+def prism(outline: list, z0: float, z1: float) -> tuple:
+    """A solid of the room as a closed mesh: its outline from z0 up to z1 (vertices, triangles); the caps cut into ears."""
+    n = len(outline)
+    pts = [tuple(map(float, p)) for p in outline]
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1], strict=True)) < 0:
+        pts = pts[::-1]
+    left, ears = list(range(n)), []
+    while len(left) > 3:
+        for k in range(len(left)):
+            i, j, m = left[k - 1], left[k], left[(k + 1) % len(left)]
+            (ax, ay), (bx, by), (cx, cy) = pts[i], pts[j], pts[m]
+            if (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) <= 1e-12:
+                continue
+            if any(in_outline([pts[o]], [pts[i], pts[j], pts[m]])[0] for o in left if o not in (i, j, m)):
+                continue
+            ears.append((i, j, m))
+            left.pop(k)
+            break
+        else:
+            break
+    ears.append(tuple(left[:3]))
+    V = [[x, y, z0] for x, y in pts] + [[x, y, z1] for x, y in pts]
+    F = [[c, b, a] for a, b, c in ears] + [[a + n, b + n, c + n] for a, b, c in ears]
+    for a in range(n):
+        b = (a + 1) % n
+        F += [[a, b, b + n], [a, b + n, a + n]]
+    return V, F
+
+
+def room_solids(space: dict, C) -> list[dict]:
+    """The fixed things of the room the concept gives (`space.solids`, concept.space_solids), each with its mesh {vertices,
+    faces} and points on its faces about reach.GRID apart, for the checks and the planner of the arms."""
+    import numpy as np
+    import reach as REACH
+    import trimesh
+    out = []
+    for s in C.space_solids(space):
+        V, F = prism(s["outline_m"], *s["z_m"])
+        mesh = trimesh.Trimesh(np.asarray(V, float), np.asarray(F, np.int64), process=False)
+        P = trimesh.sample.sample_surface_even(mesh, int(min(400000, max(200, mesh.area / REACH.GRID ** 2))), seed=0)[0]
+        out.append({**s, "mesh": {"vertices": np.round(V, 6).tolist(), "faces": F}, "points": np.vstack([np.asarray(V, float), P])})
+    return out
+
+
+def in_solid(P, s: dict, deep: float = 0.0):
+    """Which points lie inside the solid `s` of the room by more than `deep` (up and down; the outline as it is)."""
+    import numpy as np
+    P = np.asarray(P, float)
+    return (P[:, 2] > s["z_m"][0] + deep) & (P[:, 2] < s["z_m"][1] - deep) & in_outline(P, s["outline_m"])
+
+
+def fixed_bodies(mod: dict) -> list:
+    """The bodies of a module that no joint moves: every joint between them and the module's root is fixed."""
+    def still(name, depth=0):
+        j, up = mod["joints"].get(name), (mod["bodies"].get(name) or {}).get("support")
+        if j:
+            return j.get("type") not in ("revolute", "continuous", "prismatic") and depth < 64 and still(j["parent"], depth + 1)
+        return still(up, depth + 1) if up in mod["bodies"] and depth < 64 else True
+    return [name for name in mod["bodies"] if still(name)]
+
+
+def solids_clear(mods: dict, solids: list) -> list[dict]:
+    """Of every module, the deepest a body at home reaches into a solid of the room: [{module, body, solid, depth_mm, at_m}]."""
+    import numpy as np
+    out = []
+    for mid, mod in mods.items():
+        worst = None
+        for name, M in frames(mod, mod["home"]).items():
+            P = mod["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]
+            for s in solids:
+                k = np.flatnonzero(in_solid(P, s, SEAT_M))
+                if k.size:
+                    d = np.minimum(P[k, 2] - s["z_m"][0], s["z_m"][1] - P[k, 2])
+                    if worst is None or d.max() > worst[0]:
+                        worst = (float(d.max()), name, s, P[k[int(d.argmax())]])
+        if worst:
+            out.append({"module": mid, "body": worst[1], "solid": f"{worst[2]['id']} ({worst[2]['name']})", "depth_mm": round(worst[0] * 1000, 1),
+                        "at_m": worst[3].round(4).tolist()})
+    return out
+
+
+def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None = None) -> tuple[list, int]:
+    """What holds up each body of a module that no joint moves (`fixed_bodies`, at home) and each arm's base. A body is
+    held when it rests on the floor (its bottom within `tol` of z 0), on the top of a solid of the room or hangs from its
+    underside (points within `tol` of that face, inside its outline), or touches (within `tol`) a body that is held.
+    `bases`: {module: the 4x4 pose of its arm's base}, held when the middle of its mounting face lies within `tol` of a
+    body of its own module that no joint moves, of the floor, or of the face of a solid it stands on or hangs from. Returns (the ones that are not held:
+    [{module, body | arm, gap_mm, on, below}], how many were looked at); `on` names the nearest thing it should rest on
+    and `gap_mm` how far it is from it, `below` whether that thing is under it. `arms`: {name: points} of the arms at rest,
+    which hold what their tools carry (their bases are looked at by themselves)."""
+    import numpy as np
+    from scipy.spatial import cKDTree
+    P, box = {}, {}
+    for mid, mod in mods.items():
+        F = frames(mod, mod["home"])
+        for name in fixed_bodies(mod):
+            X = mod["bodies"][name]["points"] @ F[name][:3, :3].T + F[name][:3, 3]
+            P[mid, name], box[mid, name] = X, (X.min(0) - tol, X.max(0) + tol)
+    for name, X in (arms or {}).items():
+        P["", name], box["", name] = np.asarray(X, float), (np.min(X, 0) - tol, np.max(X, 0) + tol)
+    trees = {}
+
+    def tree(k):
+        if k not in trees:
+            trees[k] = cKDTree(P[k])
+        return trees[k]
+
+    def face(X, s, z):  # the points of X within tol of the face of s at height z, inside its outline
+        return (np.abs(X[:, 2] - z) <= tol) & in_outline(X, s["outline_m"])
+
+    held = {k for k, X in P.items() if not k[0] or X[:, 2].min() <= tol or any(face(X, s, z).any() for s in solids for z in s["z_m"] if z > tol)}
+    grew = True
+    while grew:
+        grew = False
+        for k in [k for k in P if k not in held]:
+            lo, hi = box[k]
+            for g in list(held):
+                glo, ghi = box[g]
+                if (lo > ghi).any() or (glo > hi).any():
+                    continue
+                X = P[k][np.all((P[k] >= glo) & (P[k] <= ghi), axis=1)]
+                if len(X) and np.isfinite(tree(g).query(X, distance_upper_bound=tol)[0]).any():
+                    held.add(k)
+                    grew = True
+                    break
+
+    def nearest(X, below):  # the nearest thing under (over) the points X: (gap in m, its name)
+        z = X[:, 2].min() if below else X[:, 2].max()
+        foot = X[np.abs(X[:, 2] - z) <= 0.005]
+        got = [(z, "the floor")] if below else []
+        for s in solids:
+            for h in s["z_m"]:
+                if in_outline(foot, s["outline_m"]).any() and (h <= z + tol if below else h >= z - tol) and h > tol:
+                    got.append((abs(z - h), f"the {'top' if h == s['z_m'][1] else 'underside'} of {s['id']} ({s['name']}) at {h * 1000:.0f} mm"))
+        for g in held:
+            if (box[g][0][:2] > foot[:, :2].max(0) + 0.01).any() or (box[g][1][:2] < foot[:, :2].min(0) - 0.01).any():
+                continue
+            Y = P[g]
+            Y = Y[(Y[:, 2] <= z + tol) if below else (Y[:, 2] >= z - tol)]
+            if len(Y):
+                d, _ = cKDTree(Y[:, :2]).query(foot[:, :2], distance_upper_bound=0.01)
+                if np.isfinite(d).any():
+                    h = Y[:, 2].max() if below else Y[:, 2].min()
+                    got.append((abs(z - h), f"{g[1]} of {g[0]}" if g[0] else g[1]))
+        return min(got) if got else None
+
+    out = []
+    for k in P:
+        if k not in held:
+            near = [(*x, b) for b in (True, False) for x in [nearest(P[k], b)] if x]
+            gap, on, below = min(near) if near else (None, None, True)
+            out.append({"module": k[0], "body": k[1], "gap_mm": None if gap is None else round(float(gap) * 1000, 1), "on": on, "below": below})
+    for mid, B in bases.items():
+        B = np.asarray(B, float)
+        o, up = B[:3, 3], B[:3, 2]
+        got = []
+        for k in P:
+            if k[0] == mid:
+                d, _ = tree(k).query(o)
+                got.append((float(d), f"{k[1]} of {mid}"))
+        for s in solids:
+            for h in s["z_m"]:
+                if in_outline([o], s["outline_m"])[0] and h > tol and (h <= o[2] + tol if up[2] > 0 else h >= o[2] - tol):
+                    got.append((abs(o[2] - h), f"the {'top' if h == s['z_m'][1] else 'underside'} of {s['id']} ({s['name']}) at {h * 1000:.0f} mm"))
+        if up[2] > 0:
+            got.append((float(o[2]), "the floor"))
+        gap, on = min(got) if got else (None, None)
+        if gap is None or gap > tol:
+            out.append({"module": mid, "arm": True, "gap_mm": None if gap is None else round(float(gap) * 1000, 1), "on": on, "below": up[2] > 0})
+    return out, sum(1 for k in P if k[0]) + len(bases)
 
 
 def hull(pkg: Path, f: str, cache: dict):
@@ -1536,6 +1721,21 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
             add("system", kind, "fail", why, ("cad", ms[0]) if ms else None, "the motions and the parts they meet are drawn and explained in the CAD of "
                 "this module", "Change the parts or the range of the motion so that the moving parts stay inside the envelope and meet no other part.",
                 check=c["id"], module=ms[0] if ms else None)
+        elif kind in ("rests_on", "clear_of_solids"):
+            who, back = sel.get("module"), "cad" if kind == "rests_on" and c.get("back") == "cad" else "concept"
+            add("system", kind, "fail", why, (back, who if back == "cad" else None),
+                (f"the bodies of {who} that stand on each other are drawn in its CAD" if back == "cad" else
+                 "where a module and its arm stand, how high, and the fixed tables and beams of the room (`space.solids`) are laid out in the concept")
+                if kind == "rests_on" else "the places of the modules and the fixed solids of the room (`space.solids`) are laid out in the concept",
+                (f"Draw {sel.get('body')} so that it rests on {c.get('rest_on') or 'what it stands on'} ({c.get('gap_mm')} mm away now), or draw what "
+                 "carries it." if back == "cad" else
+                 f"Set the module or its arm on what carries it: {c.get('rest_on') or 'nothing is near'}"
+                 + (f" lies {c.get('gap_mm')} mm away" if c.get("gap_mm") is not None else "")
+                 + " (its place and height, `asset.at`), or give the table or beam it stands on or hangs from as a solid of the space.")
+                if kind == "rests_on" else "Move the module, or correct the solid of the room, so that no part of the module stands inside it.",
+                check=c["id"], module=who, body=sel.get("body"), cause=kind,
+                also=[("cad", who, f"`cad {who} --reply \"...\"`", "when the CAD of the module draws it at the wrong height or leaves out what carries it")]
+                if back == "concept" and who else [("concept", None, "`concept --reply \"...\"`", "when the module stands at the wrong height")])
         elif kind == "seat_room":
             add("system", kind, "fail", why, ("sim", sel.get("module")), "the collision pieces are made when the model of stage 3 is built: the drawn "
                 "shape may be free while the pieces narrow the seat. The build keeps the place of every item free at its seat, so the package is "
@@ -2012,6 +2212,7 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
         "boxes": [{"name": r["id"], "size_m": r["size_m"],
                    "pose_m": pose(r["place"], [[-s / 2 for s in r["size_m"]], [s / 2 for s in r["size_m"]]])}
                   for r in rows if not r["package"] and r["size_m"] and not (r.get("asset") or {}).get("usd")],
+        **({"solids": more["solids"]} if (more or {}).get("solids") else {}),
         "moves": [{"urdf": owner[(m["module"], m["joint"])], "joint": m["joint"], "from": m["from"], "to": m["to"],
                    "start_s": round(s["start_s"] + m["start_s"], 2), "seconds": m["seconds"], "module": m["module"], "row": s["n"],
                    **({"operation": s["operation"]} if s.get("operation") else {}),
@@ -2131,6 +2332,41 @@ def run(p: Path, a=None) -> int:
                 (out / "arm").mkdir(exist_ok=True)
                 (out / "arm" / f"{r['id']}_review_data.js").write_text(f"window.CADTWIN_REVIEW = {json.dumps(page)};\n", encoding="utf-8")
                 r["asset"]["review_data"] = FLOW.rel(p, out / "arm" / f"{r['id']}_review_data.js")
+    room = room_solids(d.get("space") or {}, C)
+    fixed_room = [(f"{s['id']} ({s['name']}), a solid of the room", s["points"]) for s in room]
+    for x in solids_clear(mods, room):
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "clear_of_solids", "status": "fail", "modules": [x["module"]], "level": "kinematic",
+                       "reason": f"{x['body']} of {x['module']} reaches {x['depth_mm']:g} mm into {x['solid']}, a fixed solid of the room the concept "
+                                 "gives (`space.solids`), the joints at home: the module stands where the room already has something",
+                       "scope": "static", "checked": len(room), "select": {"module": x["module"], "body": x["body"]}, "at_m": x["at_m"]})
+    if room and mods and not any(c["check"] == "clear_of_solids" for c in checks):
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "clear_of_solids", "status": "pass", "modules": [], "level": "kinematic",
+                       "reason": f"no body of the {len(mods)} modules reaches more than {SEAT_M * 1000:g} mm into the {len(room)} solids of the room "
+                                 f"({', '.join(x['id'] for x in room)}), the joints at home", "scope": "static", "checked": len(mods) * len(room),
+                       "select": None, "at_m": None})
+    tol = float((d.get("clearances") or {}).get("passing_mm") or 2.0) / 1000 + GRID
+    loose, looked = held_up(mods, room, {mid: a["pose"] for mid, a in arms.items()}, tol,
+                            {f"the arm of {mid} ({ln})": X for mid, a in arms.items() if a["boxes"]
+                             for ln, X in REACH.arm_points(a["model"], a["pose"], a["boxes"]).items()})
+    for x in loose:
+        mid, gap = x["module"], (f"{x['gap_mm']:g} mm {'over' if x['below'] else 'under'} {x['on']}, the nearest thing {'under' if x['below'] else 'over'} it"
+                                 if x["on"] else "nothing under or over it")
+        whole = mid not in mods or sum(1 for y in loose if y["module"] == mid and not y.get("arm")) == len(fixed_bodies(mods[mid]))  # all of it floats
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "rests_on", "status": "fail", "modules": [mid], "level": "kinematic",
+                       "back": "concept" if x.get("arm") or whole else "cad",
+                       "reason": (f"the base of the arm of {mid} sits on nothing: the middle of its mounting face is {gap}; it must sit on a drawn part "
+                                  f"of {mid} or on a table or beam the concept gives as a solid of the space (`space.solids`), within {tol * 1000:g} mm"
+                                  if x.get("arm") else
+                                  f"{x['body']} of {mid} rests on nothing: no joint moves it, and it neither stands on the floor, on a solid of the room "
+                                  f"(`space.solids`) or on another body, nor hangs from one, within {tol * 1000:g} mm; its "
+                                  f"{'bottom' if x['below'] else 'top'} is {gap}")
+                                 + ". Isaac Sim fixes every module to the world, so it would not fall there: what it stands on must be drawn",
+                       "scope": "static", "checked": 1, "select": {"module": mid, **({} if x.get("arm") else {"body": x["body"]})}, "at_m": None,
+                       "rest_on": x["on"], "gap_mm": x["gap_mm"]})
+    if looked and not loose:
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "rests_on", "status": "pass", "modules": [], "level": "kinematic",
+                       "reason": f"{looked} bodies that no joint moves and bases of arms: each rests on the floor, on a solid of the room or on another "
+                                 f"body (or hangs from one) within {tol * 1000:g} mm", "scope": "static", "checked": looked, "select": None, "at_m": None})
     on = seat_bodies(mods, spots, kinds)
     tight, looked = seat_room(p, rows, mods, reports, spots, kinds, on)
     for x in tight:
@@ -2151,7 +2387,8 @@ def run(p: Path, a=None) -> int:
     need = float((d.get("clearances") or {}).get("passing_mm") or 2.0)
     scene_doc = {"schema": "cadtwin.scene.v3", "time": RI.now(), "units": "metres, up = +Z",
                  "draft": draft, "version": version, "from": made, "clearance_mm": need,
-                 "space": d.get("space") or {}, "modules": rows, "routes": routes_of(p, doc, rows),
+                 "space": {**(d.get("space") or {}), **({"solids": [{k: x[k] for k in ("id", "name", "outline_m", "z_m")} for x in room]} if room else {})},
+                 "modules": rows, "routes": routes_of(p, doc, rows),
                  "item_types": [{**{key: x.get(key) for key in ("id", "name", "title", "shape", "size_mm", "mass_g")},
                                  **({"review_data": drawn[x["id"]]} if x["id"] in drawn else {})} for x in kinds.values()],
                  "items": items, "seats": on, "checks": checks}
@@ -2393,7 +2630,7 @@ def run(p: Path, a=None) -> int:
             more, away = REACH.in_the_way(boxed, {**move, "others": [
                 [f"{i} on seat {at[i]}", kinds[i.split(".")[0]]["shape"], size(i), item_pose(i)[:3, 3], item_pose(i)[:3, :3]]
                 for i in at if i != inst and i not in riders(inst)]})
-            parts += more
+            parts += more + fixed_room
             got = ARM.plan(arm["model"], arm["pose"], [move], hits=REACH.tester(parts, arm["boxes"], floor=0.0, depth=arm["model"]["depth"]) if arm["boxes"] else None)
             if got["problems"]:
                 row["seconds"] = span(CARRY_S)
@@ -2812,7 +3049,8 @@ def run(p: Path, a=None) -> int:
                        "row": s["n"], **({"operation": s["operation"]} if s.get("operation") else {})}
                       for s in steps for m in s["moves"] if m.get("wave") and m.get("joint")],
             "attach": attach, "sets": [{"item": c["item"], "t": c["t0"], "pose": c["pose"]} for c in carries if c["by"].get("set")],
-            "expect": set_downs(carries, steps), "apart": no_contact(checks), "seconds": round(t, 2)}
+            "expect": set_downs(carries, steps), "apart": no_contact(checks), "seconds": round(t, 2),
+            **({"solids": [{"name": x["id"], "title": x["name"], **x["mesh"]} for x in room]} if room else {})}
     job_items = [{**i, "shape": kinds[i["type"]]["shape"], "size_m": [v / 1000 for v in kinds[i["type"]]["size_mm"]],
                   "mass_kg": (kinds[i["type"]].get("mass_g") or 0) / 1000,
                   **({"hollow": kinds[i["type"]]["hollow"]} if kinds[i["type"]].get("hollow") else {})} for i in items]

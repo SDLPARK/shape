@@ -268,6 +268,79 @@ check("system: moved apart the same two CADs are clear; a module without a CAD o
       far["solids_clear"]["status"] == "pass" and far["solids_clear"]["select"] is None
       and [m["id"] for m in RI.read_json(tp / "system" / "integration_spec.json")["modules"]] == ["M01", "M02"], far)
 
+import numpy as np  # noqa: E402
+
+C = FLOW.concept_tool()
+ROOM = {"outline_m": [[0, 0], [3, 0], [3, 2], [0, 2]], "height_m": 2.3, "solids": [
+    {"id": "T1", "name": "table", "outline_m": [[0, 0], [1, 0], [1, 1], [0.5, 1.5], [0, 1]], "top_m": 0.9, "depth_m": 0.04},
+    {"id": "B1", "name": "beam", "size_m": [2.0, 0.07], "at": {"x": 1.5, "y": 1.0}, "top_m": 2.27, "depth_m": 0.07},
+    {"id": "T2", "name": "block", "outline_m": [[2, 0], [3, 0], [3, 0.5]], "top_m": 0.5}]}
+sol = SY.room_solids(ROOM, C)
+V, F = (np.asarray(sol[0]["mesh"][k]) for k in ("vertices", "faces"))
+edges = {}
+for tri in F.tolist():
+    for a_, b_ in zip(tri, tri[1:] + tri[:1], strict=True):
+        edges[tuple(sorted((a_, b_)))] = edges.get(tuple(sorted((a_, b_))), 0) + 1
+check("system: the fixed things of the room the concept gives (`space.solids`: an outline or a size about a place, a top and a depth, to the "
+      "floor when none) become solids with a closed mesh (a cap of a concave outline cut into ears) and points on their faces; a point is "
+      "inside one only within its outline and its heights; a solid without its top or with a line for an outline is refused",
+      [(x["id"], x["z_m"]) for x in sol] == [("T1", [0.86, 0.9]), ("B1", [2.2, 2.27]), ("T2", [0.0, 0.5])]
+      and np.allclose(sol[1]["outline_m"], [[0.5, 0.965], [2.5, 0.965], [2.5, 1.035], [0.5, 1.035]])
+      and len(F) == 2 * 3 + 2 * 5 and set(edges.values()) == {2}
+      and SY.in_solid([[0.5, 1.2, 0.88], [0.9, 1.3, 0.88], [0.5, 0.5, 0.95], [0.5, 0.5, 0.80]], sol[0]).tolist() == [True, False, False, False]
+      and len(sol[0]["points"]) > 10000 and C.solid_errors({"id": "X", "outline_m": [[0, 0], [1, 0]], "top_m": 1}) != []
+      and C.solid_errors({"id": "X", "size_m": [1, 1], "at": {"x": 0, "y": 0}, "depth_m": 0.1}) != [] and C.solid_errors(ROOM["solids"][1]) == [],
+      [(x["id"], x["z_m"], x["outline_m"]) for x in sol])
+
+
+def slab(lo, hi, n=0.003):  # points on the faces of a box, as solid() samples a body
+    import reach as REACH
+    return REACH.box_points(np.subtract(hi, lo), {"x": (lo[0] + hi[0]) / 2, "y": (lo[1] + hi[1]) / 2, "z": lo[2]}, n)
+
+
+def module(bodies, moving=()):
+    return {"pose": np.eye(4), "bodies": {k: {"points": v, "support": None} for k, v in bodies.items()}, "home": {}, "zero": {},
+            "joints": {k: {"name": f"j_{k}", "type": "prismatic", "parent": "base", "child": k, "axis": [0, 0, 1], "origin": [0, 0, 0]} for k in moving}}
+
+
+hang = np.diag([1.0, -1.0, -1.0, 1.0])
+hang[:3, 3] = [1.5, 1.0, 2.18]
+mods = {"M01": module({"base": slab([0.1, 0.1, 0.9], [0.4, 0.4, 1.2]), "shelf": slab([0.1, 0.1, 1.2], [0.4, 0.4, 1.25]),
+                       "lamp": slab([0.1, 0.1, 1.40], [0.2, 0.2, 1.45]), "slide": slab([0.5, 0.5, 1.5], [0.6, 0.6, 1.6])}, moving=["slide"]),
+        "M02": module({"base": slab([1.2, 0.2, 0.0], [1.4, 0.4, 0.3])}),
+        "M03": module({"plate": slab([1.4, 0.9, 2.18], [1.6, 1.1, 2.2])})}
+up = np.eye(4)
+up[:3, 3] = [1.3, 0.3, 0.33]
+loose, looked = SY.held_up(mods, sol, {"M03": hang, "M02": up}, 0.005)
+fixed = SY.fixed_bodies(mods["M01"])
+check("system: what holds up each body that no joint moves: a body on the top of a given table, one on a body that stands there, one on the "
+      "floor and a plate under the beam are held; a lamp drawn in the air fails with the nearest thing under it and the gap; an arm's base hung "
+      "under the plate is held, one 30 mm over its pedestal fails with that gap; a body that a joint moves is not looked at",
+      fixed == ["base", "shelf", "lamp"] and looked == 7
+      and [(x["module"], x.get("body"), x.get("arm", False), x["gap_mm"], x["on"], x["below"]) for x in loose] == [
+          ("M01", "lamp", False, 150.0, "shelf of M01", True), ("M02", None, True, 30.0, "base of M02", True)], loose)
+loose2, _ = SY.held_up(mods, [], {"M03": hang}, 0.005)
+loose3, _ = SY.held_up({"M04": module({"tool": slab([2.0, 1.0, 1.0], [2.1, 1.1, 1.1])})}, [], {}, 0.005,
+                       {"the arm of M04 (link6)": slab([2.0, 1.0, 1.1], [2.1, 1.1, 1.3])})
+check("system: without the given table and beam the same module floats (its base 900 mm over the floor) and the plate under the beam has "
+      "nothing over it; a tool drawn at the flange of an arm rests on the arm",
+      {(x["module"], x.get("body"), x["gap_mm"], x["on"]) for x in loose2} >= {("M01", "base", 900.0, "the floor"), ("M03", "plate", 2180.0, "the floor")}
+      and loose3 == [], (loose2, loose3))
+deep = SY.solids_clear({**mods, "M05": module({"top": slab([0.2, 0.2, 0.85], [0.6, 0.6, 0.9])})}, sol)
+check("system: a module that draws a part where the room already has a solid (its own table top inside the given one) is named with the solid "
+      "and how deep it goes; one that stands on it is not",
+      [(x["module"], x["body"], x["solid"]) for x in deep] == [("M05", "top", "T1 (table)")] and 18 < deep[0]["depth_mm"] <= 20, deep)
+
+
+import arm as ARM  # noqa: E402
+
+up_, hung_ = np.asarray(ARM.base_pose({"x": 1.0, "y": 2.0, "z": 0.5, "yaw_deg": 90})), np.asarray(ARM.base_pose({"x": 1.0, "y": 2.0, "z": 2.2, "yaw_deg": 90, "roll_deg": 180}))
+asset_ = SY.asset_of({"asset": {"robot": "x", "at": {"x": 1.0, "y": 2.0, "z": 2.2, "yaw_deg": 0, "roll_deg": 180}}}, {})
+check("an arm's base from `at`: turned about the vertical by yaw_deg; with roll_deg 180 it hangs from the face at z (its z axis down); "
+      "the asset of a module carries that pose",
+      np.allclose(up_[:3, :3], [[0, -1, 0], [1, 0, 0], [0, 0, 1]]) and np.allclose(hung_[:3, 2], [0, 0, -1]) and np.allclose(hung_[:3, 3], [1, 2, 2.2])
+      and np.allclose(np.asarray(asset_["pose"])[:3, 2], [0, 0, -1]), (up_.tolist(), hung_.tolist(), asset_["pose"]))
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 if all(ok):
     shutil.rmtree(TMP, ignore_errors=True)

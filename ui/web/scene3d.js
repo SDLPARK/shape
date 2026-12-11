@@ -2,6 +2,7 @@
   "use strict";
   const THREE = window.THREE;
   const BODY = 0xc6ccd5, BLUE = 0x2563eb, SAMPLE = 0x0891b2, FLOOR = 0xeef0f4, BLOCKED = 0xd5d9e0, EDGE = 0x8b9099, JOINT = 0xea580c;
+  const SOLID = 0xb8ad99;
   const TONES = [0xc6ccd5, 0x8fb3e8, 0xe8c27a, 0x9fd3a8, 0xd4a5d9, 0xe8a79a, 0x8fd1d1, 0xcfcf80];
   const AXES = [["X", [1, 0, 0], "#E0202A"], ["Y", [0, 1, 0], "#16a34a"], ["Z", [0, 0, 1], "#2563eb"]];
   const VIEW_DIR = [1.1, -1.4, 0.9];
@@ -199,6 +200,19 @@
       };
       plate(space.outline_m, FLOOR, -0.002);
       (space.blocked || []).forEach((b) => plate(b.outline_m, BLOCKED, -0.001));
+      (space.solids || []).forEach((s) => {  // the fixed things of the room (a table, a beam), from z_m[0] up to z_m[1]
+        const z = s.z_m || (typeof s.top_m === "number" ? [s.depth_m ? s.top_m - s.depth_m : 0, s.top_m] : null);
+        if (!s.outline_m || !z) return;
+        const shape = new THREE.Shape(s.outline_m.map((p) => new THREE.Vector2(p[0], p[1])));
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: z[1] - z[0], bevelEnabled: false });
+        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: SOLID, roughness: 0.9, metalness: 0.0, transparent: true, opacity: 0.55 }));
+        mesh.position.z = z[0];
+        mesh.userData = { solid: s.id, name: s.name };
+        this.floor.add(mesh);
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: EDGE }));
+        edges.position.z = z[0];
+        this.floor.add(edges);
+      });
       this.dirty = true;
     }
 

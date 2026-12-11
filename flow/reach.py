@@ -96,6 +96,19 @@ def measure_boxes(folder: Path) -> dict:
     return doc
 
 
+def arm_points(model: dict, base, boxes: dict, q=None, grip=None) -> dict:
+    """An arm as something that stands in the way: of every link that has boxes, points about GRID apart on their faces,
+    in the space, the arm at joint values q (its home when not given) and its gripper at `grip` (open when not given)."""
+    P, B = ARM.fk(model, model["home"] if q is None else q, grip), np.asarray(base, float)
+    out = {}
+    for link, slabs in boxes.items():
+        if link in P and slabs:
+            T = B @ np.asarray(P[link], float)
+            X = np.vstack([box_points(hi - lo, {"x": (lo[0] + hi[0]) / 2, "y": (lo[1] + hi[1]) / 2, "z": lo[2]}) for lo, hi in slabs])
+            out[link] = X @ T[:3, :3].T + T[:3, 3]
+    return out
+
+
 def _boxes_meet(Ta, la, ha, Tb, lb, hb) -> bool:
     """Whether two boxes (lo, hi in the frames Ta, Tb) reach into each other: no axis separates them."""
     A, R = Ta[:3, :3], Ta[:3, :3].T @ Tb[:3, :3]
@@ -269,6 +282,7 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
                 robot = {}
             w = math.radians(a["at"].get("yaw_deg") or 0)
             arms[r["by"]] = (ARM.load(robot) if robot.get("kinematics") else None, link_boxes(Path(robots) / a["robot"]),
+                             ARM.base_pose(a["at"]) if a["at"].get("roll_deg") else
                              [[math.cos(w), -math.sin(w), 0.0, a["at"]["x"]], [math.sin(w), math.cos(w), 0.0, a["at"]["y"]],
                               [0.0, 0.0, 1.0, a["at"].get("z") or 0.0], [0, 0, 0, 1.0]])
         model, boxes, base = arms[r["by"]]

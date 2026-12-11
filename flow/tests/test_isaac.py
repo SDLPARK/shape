@@ -635,5 +635,14 @@ check("pressed: the spring of a passive joint is its drive in USD units (per deg
 check("pressed: the rows of a press count among the verdicts of an entry",
       IM.tally({"pressed": {"rows": _rows + _stuck}})["verdicts"].get("pressed") == {"passed": 1, "failed": 0, "events": 1})
 
+_box = {"name": "B1", "vertices": [[0, 0, 2.2], [1, 0, 2.2], [1, 0.07, 2.2], [0, 0.07, 2.2], [0, 0, 2.27], [1, 0, 2.27], [1, 0.07, 2.27], [0, 0.07, 2.27]],
+        "faces": [[2, 1, 0], [3, 2, 0], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]]}
+_pt = IM.plantest({"name": "system", "solids": [_box, {**_box, "name": "T9", "faces": _box["faces"][:-1]}]})
+check("solids of the room: the job carries each fixed thing of the room (a table, a beam) as a closed mesh of triangles, made a static collider "
+      "of its own; one that is not closed is refused before the run; a contact with it is of the kind `space`, like the floor's",
+      _pt["solids"] == 2 and _pt["problems"] == ["solid T9: not a closed mesh of triangles"]
+      and IM.body_kind("space:B1") == "space" and IM.body_kind("floor") == "floor" and IM.solid_path(_box) == "/World/Space_B1",
+      _pt)
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)

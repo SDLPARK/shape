@@ -500,8 +500,9 @@ def format_errors(d: dict) -> list[str]:
             err.append(f"module {i}: outside says in words where a module stands that is not in the space; such a module has no place and is not drawn")
         a = m.get("asset")
         if a is not None and not (isinstance(a, dict) and isinstance(a.get("robot"), str) and isinstance(a.get("at"), dict)
-                                  and num(a["at"].get("x")) and num(a["at"].get("y"))):
-            err.append(f"module {i}: asset needs robot (an id of reference/ROBOTS.md) and at with x and y in metres")
+                                  and num(a["at"].get("x")) and num(a["at"].get("y"))
+                                  and all(a["at"].get(k) is None or num(a["at"][k]) for k in ("z", "yaw_deg", "roll_deg"))):
+            err.append(f"module {i}: asset needs robot (an id of reference/ROBOTS.md) and at with x and y in metres (z, yaw_deg and roll_deg are numbers)")
         for s in m.get("seats") or []:
             g = s.get("grid") if isinstance(s, dict) else None
             if not (isinstance(s, dict) and isinstance(s.get("id"), str) and s.get("item") in items and all(num(s.get(k)) for k in "xyz")
@@ -591,6 +592,11 @@ def format_errors(d: dict) -> list[str]:
     if out is not None and not (isinstance(out, list) and len(out) >= 3
                                 and all(isinstance(p, list) and len(p) == 2 and all(num(v) for v in p) for p in out)):
         err.append("space.outline_m must be a list of at least three [x, y] points in metres")
+    if not isinstance(d["space"].get("solids") or [], list):
+        err.append("space.solids must be a list")
+        d["space"]["solids"] = []
+    for s in d["space"].get("solids") or []:
+        err += solid_errors(s)
     return err
 
 
@@ -991,6 +997,35 @@ def footprint(m: dict) -> list[tuple[float, float]] | None:
     a, hx, hy = math.radians(p.get("yaw_deg") or 0), s[0] / 2, s[1] / 2
     c, n = math.cos(a), math.sin(a)
     return [(p["x"] + x * c - y * n, p["y"] + x * n + y * c) for x, y in ((-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy))]
+
+
+def solid_errors(s) -> list[str]:
+    """What is wrong with one fixed thing of the room (`space.solids`)."""
+    if not isinstance(s, dict):
+        return ["space.solids: each is an object"]
+    out, size, at = s.get("outline_m"), s.get("size_m"), s.get("at")
+    shaped = (isinstance(out, list) and len(out) >= 3 and all(isinstance(p, list) and len(p) == 2 and all(num(v) for v in p) for p in out)) or (
+        out is None and isinstance(size, list) and len(size) == 2 and all(num(v) and v > 0 for v in size) and isinstance(at, dict)
+        and num(at.get("x")) and num(at.get("y")) and (at.get("yaw_deg") is None or num(at["yaw_deg"])))
+    if not (isinstance(s.get("id"), str) and s["id"] and shaped and num(s.get("top_m"))
+            and (s.get("depth_m") is None or (num(s["depth_m"]) and 0 < s["depth_m"] <= s["top_m"]))):
+        return [f"space.solids {s.get('id')}: needs id, outline_m [[x, y], ..] (or size_m [w, d] and at {{x, y, yaw_deg}}), top_m (the height "
+                "of its top above the floor) and, when it does not reach down to the floor, depth_m (how far down from the top, above 0)"]
+    return []
+
+
+def space_solids(space: dict) -> list[dict]:
+    """The fixed things of the room that the concept gives as solids of the space (`space.solids`: a table top, a beam),
+    each as {id, name, outline_m, z_m: [bottom, top]}: down from `top_m` by `depth_m`, to the floor when it states none."""
+    out = []
+    for s in (space or {}).get("solids") or []:
+        if solid_errors(s):
+            continue
+        pts = s.get("outline_m") or footprint({"size_m": s["size_m"], "place": s["at"]})
+        top = float(s["top_m"])
+        out.append({"id": s["id"], "name": s.get("name") or s["id"], "outline_m": [[float(x), float(y)] for x, y in pts],
+                    "z_m": [round(top - float(s.get("depth_m") or top), 6), top]})
+    return out
 
 
 def inside(pt, poly, eps=1e-9) -> bool:
@@ -2100,7 +2135,8 @@ def description(d: dict, m: dict) -> str:
     given = ["Provided by its maker (not drawn)",
              f"{a['robot']}: the maker's CAD and simulation model are used as they are; `reference/robots/{a['robot']}/` holds "
              f"them. Its base stands at x {a['at']['x'] * 1000:g} mm, y {a['at']['y'] * 1000:g} mm in the space, on a face "
-             f"{(a['at'].get('z') or 0) * 1000:g} mm above the floor of the space, turned {a['at'].get('yaw_deg') or 0:g} deg. "
+             f"{(a['at'].get('z') or 0) * 1000:g} mm above the floor of the space, turned {a['at'].get('yaw_deg') or 0:g} deg"
+             + (f", its base turned {a['at']['roll_deg']:g} deg about its x axis (it hangs from the face)" if a["at"].get("roll_deg") else "") + ". "
              "Do not draw it and do not bring it into the CAD: draw only the new parts below, with the face and the holes "
              "it mounts on."
              + "".join(f" {c.get('id') or c.get('name')} ({c.get('name')}) comes with it ("
@@ -2186,7 +2222,10 @@ def description(d: dict, m: dict) -> str:
              + (f" Centre of the footprint at x {p['x'] * 1000:g} mm, y {p['y'] * 1000:g} mm in the space, turned "
                 f"{p.get('yaw_deg') or 0:g} deg." if p else "")
              + (f" Height limit of the space {sp['height_m'] * 1000:g} mm." if num(sp.get("height_m")) else "")
-             + (f" Surface: {sp['surface']}." if sp.get("surface") else ""), "",
+             + (f" Surface: {sp['surface']}." if sp.get("surface") else "")
+             + "".join(f" Solid of the room {x['id']} ({x['name']}): outline {', '.join(f'({p[0]:g}, {p[1]:g})' for p in x['outline_m'])} m, "
+                       f"from {x['z_m'][0] * 1000:g} to {x['z_m'][1] * 1000:g} mm above the floor; not drawn by a module, it is in the scene." for x in space_solids(sp)), "",
+
              "Power and cost",
              (f"{m['power_w']:g} W." if num(m.get("power_w")) else "Power not decided.")
              + ((" Cost " + (f"{amt(m['cost']['low'])} to {amt(m['cost']['high'])}" if num(m["cost"].get("low")) else "not estimated")
@@ -2277,7 +2316,9 @@ def system(d: dict) -> str:
                    ", ".join(m.get("requirements") or [])] for m in mm]), "",
            *(["## Models provided by their makers", "",
               lines([f"{m['id']}: {m['asset']['robot']}, base at x {m['asset']['at']['x']:g}, y {m['asset']['at']['y']:g}, "
-                     f"z {m['asset']['at'].get('z') or 0:g} m, turned {m['asset']['at'].get('yaw_deg') or 0:g} deg (used as provided, not drawn)"
+                     f"z {m['asset']['at'].get('z') or 0:g} m, turned {m['asset']['at'].get('yaw_deg') or 0:g} deg"
+                     + (f", base turned {m['asset']['at']['roll_deg']:g} deg about its x axis" if m["asset"]["at"].get("roll_deg") else "")
+                     + " (used as provided, not drawn)"
                      for m in mm if m.get("asset")]), ""] if any(m.get("asset") for m in mm) else []),
            *(["## Items and seats", "",
               lines([item_text(x) for x in d.get("items") or []]), "",

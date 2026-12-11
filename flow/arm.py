@@ -38,6 +38,17 @@ def _pose(xyz, rpy) -> np.ndarray:
     return T
 
 
+def base_pose(at: dict) -> list:
+    """The pose of an arm's base in the space from `at` of its asset (metres, degrees): x, y, z; the base turned about
+    its own x axis by `roll_deg` (180: it hangs from above), then about the vertical by `yaw_deg`."""
+    w, r = math.radians(at.get("yaw_deg") or 0), math.radians(at.get("roll_deg") or 0)
+    T = np.eye(4)
+    T[:3, :3] = np.array([[math.cos(w), -math.sin(w), 0], [math.sin(w), math.cos(w), 0], [0, 0, 1]]) \
+        @ np.array([[1, 0, 0], [0, math.cos(r), -math.sin(r)], [0, math.sin(r), math.cos(r)]])
+    T[:3, 3] = at["x"], at["y"], at.get("z") or 0.0
+    return (T.round(12) + 0.0).tolist()
+
+
 def _motion(axis: np.ndarray, kind: str, value: float) -> np.ndarray:
     """The 4x4 motion of a joint at a value."""
     T = np.eye(4)
