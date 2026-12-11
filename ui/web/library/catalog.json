@@ -520,5 +520,212 @@
   "path": "devices/pumps_and_dispensers/optimized_fda_blood_pump.step",
   "source": "https://zenodo.org/records/15076514",
   "licence": "CC BY 4.0"
+ },
+ {
+  "id": "opendrop_v4",
+  "name": "OpenDrop digital microfluidics",
+  "use": "Moves droplets on an electrode array for bioassays",
+  "group": "instruments",
+  "path": "collected/devices/instruments_and_test_rigs/opendrop_v4.step",
+  "source": "https://github.com/GaudiLabs/OpenDrop",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "diybio_orbital_shaker",
+  "name": "DIYbio orbital shaker",
+  "use": "Shakes microplates and flasks on an orbital platform",
+  "group": "process",
+  "path": "collected/devices/process_equipment/diybio_orbital_shaker.step",
+  "source": "https://github.com/pierrebaillargeon/Scripps-DIYbio-orbital-shaker",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "opentrickler_powder_doser",
+  "name": "OpenTrickler powder doser",
+  "use": "Trickles powder onto a balance to reach a set mass",
+  "group": "liquids",
+  "path": "collected/devices/pumps_and_dispensers/opentrickler_powder_doser.step",
+  "source": "https://github.com/eamars/OpenTrickler",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "acoustifly_levitator",
+  "name": "AcoustiFly acoustic levitator",
+  "use": "Levitates small samples in an ultrasonic standing wave",
+  "group": "instruments",
+  "path": "collected/devices/instruments_and_test_rigs/acoustifly_levitator.step",
+  "source": "https://github.com/TUDA-MUST/AcoustiFly",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "ampere2_well_cartridge",
+  "name": "AMPERE-2 electrodeposition cartridge",
+  "use": "Holds heated electrodeposition wells on an OT-2 deck",
+  "group": "instruments",
+  "path": "collected/devices/instruments_and_test_rigs/ampere2_well_cartridge.step",
+  "source": "https://github.com/AccelerationConsortium/SDL1_OpenTron_electrodeposition",
+  "licence": "MIT"
+ },
+ {
+  "id": "ninjapcr_thermocycler",
+  "name": "NinjaPCR thermocycler",
+  "use": "Cycles 16 PCR tubes through set temperatures",
+  "group": "instruments",
+  "path": "collected/devices/instruments_and_test_rigs/ninjapcr_thermocycler.step",
+  "source": "https://github.com/hisashin/NinjaPCR",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "jubilee_syringe_tool",
+  "name": "Jubilee syringe tool",
+  "use": "Extrudes gels and pastes from a 10 cc syringe",
+  "group": "liquids",
+  "path": "collected/devices/pumps_and_dispensers/jubilee_syringe_tool.step",
+  "source": "https://github.com/machineagency/jubilee_syringe_tool",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "shearview_rheometer",
+  "name": "ShearView linear rheometer",
+  "use": "Shears thin samples under a microscope",
+  "group": "instruments",
+  "path": "collected/devices/instruments_and_test_rigs/shearview_rheometer.step",
+  "source": "https://github.com/somexlab/shearview",
+  "licence": "MIT"
+ },
+ {
+  "id": "openasap_probe",
+  "name": "OpenASAP ionisation probe",
+  "use": "Feeds solid samples into a mass spectrometer source",
+  "group": "instruments",
+  "path": "collected/devices/instruments_and_test_rigs/openasap_probe.step",
+  "source": "https://github.com/robertsamples/OpenASAP",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "printed_tensile_tester",
+  "name": "Printed tensile tester",
+  "use": "Pulls plastic specimens and records force",
+  "group": "instruments",
+  "path": "collected/devices/instruments_and_test_rigs/printed_tensile_tester.step",
+  "source": "https://github.com/CrazyBlackStone/Universal-Tensile-Testing-Machine",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "cubed_microscope",
+  "name": "CubEd fluorescence microscope",
+  "use": "Images fluorescent samples with a motorised stage",
+  "group": "instruments",
+  "path": "collected/devices/instruments_and_test_rigs/cubed_microscope.step",
+  "source": "https://github.com/grunwald-lab-umass/CubEd",
+  "licence": "CERN-OHL-P (stated in the journal paper)"
+ },
+ {
+  "id": "saci_microcentrifuge",
+  "name": "SACI microcentrifuge",
+  "use": "Spins six 1.5-2 mL tubes in a printed fixed-angle rotor",
+  "group": "liquids",
+  "path": "collected/devices/centrifuges/saci_microcentrifuge.step",
+  "source": "https://zenodo.org/records/23575035",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "hvgene_hv_supply",
+  "name": "HVGene high-voltage supply",
+  "use": "Drives a cold atmospheric plasma reactor with high voltage",
+  "group": "instruments",
+  "path": "collected/devices/instruments_and_test_rigs/hvgene_hv_supply.step",
+  "source": "https://github.com/Teille98/HVGene-OpenHardware",
+  "licence": "CERN-OHL-P-2.0 (hardware); CC BY 4.0 (Zenodo)"
+ },
+ {
+  "id": "urology_test_bench",
+  "name": "Urodynamic device test bench",
+  "use": "Cycles artificial urine through devices for long-term tests",
+  "group": "instruments",
+  "path": "collected/devices/instruments_and_test_rigs/urology_test_bench.step",
+  "source": "https://zenodo.org/records/21381929",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "umutcvc_syringe_pump",
+  "name": "Profile-frame syringe pump",
+  "use": "Drives a 60 mL syringe in both directions with a lead screw",
+  "group": "liquids",
+  "path": "collected/devices/pumps_and_dispensers/umutcvc_syringe_pump.step",
+  "source": "https://github.com/umutcvc/Open-Source-Syringe-Pump",
+  "licence": "MIT"
+ },
+ {
+  "id": "openarm_2_arm",
+  "name": "OpenArm 2.0 arm",
+  "use": "Reaches and handles objects with 7 axes for research",
+  "group": "motion",
+  "path": "collected/devices/other_devices/openarm_2_arm.step",
+  "source": "https://github.com/enactic/openarm_hardware",
+  "licence": "CERN-OHL-S-2.0"
+ },
+ {
+  "id": "openarm_ker_leader",
+  "name": "OpenArm KER leader",
+  "use": "Teleoperates OpenArm 2.0 as a motorless leader arm",
+  "group": "motion",
+  "path": "collected/devices/other_devices/openarm_ker_leader.step",
+  "source": "https://github.com/enactic/openarm_hardware",
+  "licence": "CERN-OHL-S-2.0"
+ },
+ {
+  "id": "mycobot_280_arm",
+  "name": "myCobot 280 arm",
+  "use": "Moves light items as a 6-axis desktop arm",
+  "group": "motion",
+  "path": "collected/devices/other_devices/mycobot_280_arm.step",
+  "source": "https://github.com/elephantrobotics/mycobot_ros",
+  "licence": "BSD-3-Clause"
+ },
+ {
+  "id": "gello_lite6_leader",
+  "name": "GELLO Lite6 leader",
+  "use": "Teleoperates a UFactory Lite6 arm by hand",
+  "group": "motion",
+  "path": "collected/devices/other_devices/gello_lite6_leader.step",
+  "source": "https://github.com/wuphilipp/gello_mechanical",
+  "licence": "MIT"
+ },
+ {
+  "id": "clank_fxy_gantry",
+  "name": "Clank FXY gantry",
+  "use": "Moves tools over a bed on a tall flying-XY CNC gantry",
+  "group": "motion",
+  "path": "collected/devices/gantries/clank_fxy_gantry.step",
+  "source": "https://github.com/jakeread/clank-fxy",
+  "licence": "Clank project licence (attribution)"
+ },
+ {
+  "id": "clank_stretch_gantry",
+  "name": "Clank Stretch gantry",
+  "use": "Moves swappable tools across a wide CNC bed",
+  "group": "motion",
+  "path": "collected/devices/gantries/clank_stretch_gantry.step",
+  "source": "https://github.com/jakeread/clank-stretch",
+  "licence": "Clank project licence (attribution)"
+ },
+ {
+  "id": "pixieplacer_pnp_machine",
+  "name": "PixiePlacer pick-and-place",
+  "use": "Places small parts across a 655 x 520 mm bed",
+  "group": "motion",
+  "path": "collected/devices/gantries/pixieplacer_pnp_machine.step",
+  "source": "https://github.com/PixiePlacer/PixiePlacer",
+  "licence": "CC0-1.0"
+ },
+ {
+  "id": "tapster3_delta_robot",
+  "name": "Tapster 3 delta robot",
+  "use": "Taps and swipes touchscreens with a 3-arm delta stylus",
+  "group": "motion",
+  "path": "collected/devices/other_devices/tapster3_delta_robot.step",
+  "source": "https://github.com/tapsterbot/tapster-3",
+  "licence": "MIT"
  }
 ]

@@ -1,0 +1,17 @@
+{
+ "name": "Thermal station",
+ "use": "Spin coating: Annealing hot stage and cooling seat",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "Spin coating",
+  "project": "spincoat_l",
+  "module": "M03",
+  "module_name": "thermal_station",
+  "step": "modules/M03_thermal_station/sonnet/M03_thermal_station_revised.step"
+ },
+ "saved": "2026-12-11T19:14:42+09:00",
+ "up": "Z"
+}

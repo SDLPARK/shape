@@ -1,0 +1,17 @@
+{
+ "name": "Vortex mixer station",
+ "use": "SolPrep: Mixes and checks dissolution with two beams",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "SolPrep",
+  "project": "example",
+  "module": "M04",
+  "module_name": "mixer_station",
+  "step": "modules/M04_mixer_station/sonnet/M04_mixer_station_revised.step"
+ },
+ "saved": "2026-12-11T19:14:22+09:00",
+ "up": "Z"
+}

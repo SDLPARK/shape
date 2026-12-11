@@ -1,0 +1,17 @@
+{
+ "name": "EIS jig",
+ "use": "ALBATROSS: Two positions for impedance measurement",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "ALBATROSS",
+  "project": "albatross",
+  "module": "M13",
+  "module_name": "eisjig",
+  "step": "modules/M13_eisjig/opus/A13_eisjig_revised.step"
+ },
+ "saved": "2026-12-11T19:17:28+09:00",
+ "up": "Y"
+}

@@ -1,0 +1,17 @@
+{
+ "name": "Part feeder",
+ "use": "ALBATROSS: Feeds coin-cell parts to the arm",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "ALBATROSS",
+  "project": "albatross",
+  "module": "M07",
+  "module_name": "feeder",
+  "step": "modules/M07_feeder/opus/A07_actuator_revised.step"
+ },
+ "saved": "2026-12-11T19:16:20+09:00",
+ "up": "Y"
+}

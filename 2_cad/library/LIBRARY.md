@@ -1,60 +1,211 @@
 # Reference CAD library
 
-6802 STEP files of real products, published devices and laboratory equipment: 72 in `devices/` (complete machines) and 6730 in `components/` (parts, sub-assemblies, labware).
+7178 STEP files of real products, published devices and laboratory equipment: 72 in `devices/` (complete machines), 6730 in `components/` (parts, sub-assemblies, labware), 350 in `collected/` (more devices and parts, added 2026-12) and 26 in `community/` (modules made with SHAPE and shared).
 
 How to use it
-1. Do not read this file whole. Search it by keyword (for example `Select-String -Path LIBRARY.md -Pattern "ball screw|linear axis"`), or read only the block of one folder, using the line numbers in the table below.
-2. One line per file: `path | what it is | box size in mm (x y z as stored in the file) | source key`.
-3. Open only the STEP files you picked. `components/` models may be brought into your CAD and changed to fit your design; `devices/` models are only to look at (layout, proportions, how others solved it).
+1. Read the catalog below first: one line per complete device or module, `name | what it does | path | box size in mm | source key`. Then search the rest of this file by keyword for parts (for example `Select-String -Path LIBRARY.md -Pattern "ball screw|linear axis"`), or read only the block of one folder, using the line numbers in the table below. Do not read this file whole.
+2. One line per file in the folder blocks: `path | what it is | box size in mm (x y z as stored in the file) | source key`.
+3. Open only the STEP files you picked. `components/`, `collected/components/` and `community/` models may be brought into your CAD and changed to fit your design; `devices/` and `collected/devices/` models are only to look at (layout, proportions, how others solved it).
 4. Source keys (who made it, licence, proof that it works, link) are listed at the end of this file.
+
+## Catalog (121)
+ALBATROSS assembly post | Seat where the arm stacks the coin cell and the liquid handler adds electrolyte | devices/albatross_platform/albatross_assembly_post.step | 86.2 x 94.4 x 128.2 | S087
+ALBATROSS cycling jig | Frame with 48 spring clips that hold coin cells for the battery cycler | devices/albatross_platform/albatross_cycling_jig.step | 600 x 478.5 x 360 | S087
+ALBATROSS crimper | Electric coin-cell crimper as placed on the platform, one merged solid | devices/albatross_platform/albatross_crimper.step | 220 x 450 x 143.5 | S087
+ALBATROSS EIS jig | Two-channel impedance jig: contact pins close on a coin cell with two 27 mm stroke linear actuators | devices/albatross_platform/albatross_eis_jig.step | 189 x 149.5 x 78.5 | S087
+ALBATROSS finished-cell rack | Plate with 12 holes for crimped coin cells on a stand with one push rod (27 mm stroke linear actuator) | devices/albatross_platform/albatross_finished_cell_rack.step | 140.1 x 115.6 x 191.4 | S087
+ALBATROSS gantry 1 (two-axis Cartesian robot) | Two-axis Cartesian robot built from two screw-driven linear axes of 400 mm travel on a profile frame, with cable chains | devices/albatross_platform/albatross_gantry_1.step | 560 x 560.9 x 157.5 | S087
+ALBATROSS gantry 2 (two-axis Cartesian robot with chuck) | Two-axis Cartesian robot (two linear axes of 400 mm travel) carrying a coin-cell chuck on a 27 mm stroke actuator | devices/albatross_platform/albatross_gantry_2.step | 597.7 x 568.8 x 179.6 | S087
+ALBATROSS liquid handler (Opentrons OT-2 as installed) | Opentrons OT-2 pipetting robot as placed on the platform, one merged solid: gantry pipette above a deck of numbered slots | devices/albatross_platform/albatross_liquid_handler_ot2.step | 565.2 x 662 x 624.3 | S087
+ALBATROSS part feeder | Holds one part container | devices/albatross_platform/albatross_part_feeder.step | 177.7 x 160.2 x 117.8 | S087
+ALBATROSS plate stacker (two towers) | Two towers that store stacked sample plates and part containers | devices/albatross_platform/albatross_plate_stacker.step | 353.4 x 316 x 140 | S087
+ALBATROSS platform, whole assembly in the glovebox | Whole coin-cell assembly and testing platform: glovebox, floor plate, liquid handler, robot arm, rotary tables, stacker, part feeder, crimper, two gantries, cycling and EIS jigs | devices/albatross_platform/albatross_platform_full.step | 2091.6 x 981.6 x 836.6 | S087
+ALBATROSS rotary indexing tables (two) | Two motor-driven rotary tables, each carrying a round sample plate with 12 pockets and turning 30 degrees per step so the arm always picks at one point | devices/albatross_platform/albatross_rotary_tables.step | 310 x 107 x 140 | S087
+Smart centrifuge | Spins samples for a liquid-handling robot | devices/centrifuges/pub_smart_centrifuge.step | 173.2 x 173.2 x 123.5 | S122
+Plant-pot gantry | Moves a probe over rows of pots | devices/gantries/soil_moisture_robotic_gantry.step | 1938.9 x 947 x 979.6 | S074
+Incubator imaging gantry | Images agar plates over time | devices/gantries/pub_clearzone_gantry.step | 344.5 x 381.4 x 198.5 | S110
+3-axis field mapper | Moves a sensor through a 3D volume | devices/gantries/magnetic_field_mapper_3axis.step | 910 x 321 x 1026 | S058
+Liquid-handling gantry | Pipettes on 3 axes with a camera | devices/gantries/pub_plccnc_gantry.step | 942.5 x 568.5 x 535 | S104
+Active cooling unit | Controls temperature in space and time | devices/instruments_and_test_rigs/active_cooling_manifold_unit.step | 762 x 12.7 x 762 | S063
+Benchtop wind tunnel | Tests subsonic airflow at small scale | devices/instruments_and_test_rigs/open_loop_wind_tunnel.step | 1513.3 x 1721.7 x 6228 | S032
+Trifilar pendulum | Measures moment of inertia | devices/instruments_and_test_rigs/trifilar_pendulum_moi_setup.step | 1658.8 x 636 x 1604.7 | S073
+Fuel-cell test cell | Tests PEM fuel cell durability | devices/instruments_and_test_rigs/zero_gradient_fuel_cell_hardware.step | 88 x 122 x 207 | S015
+Light-sheet microscope | Images large cleared samples | devices/instruments_and_test_rigs/pub_mesospim_benchtop.step | 450 x 600 x 382 | S125
+Tensile tester | Stretches samples and measures force | devices/instruments_and_test_rigs/electromechanical_tensile_tester.step | 400 x 500 x 593 | S082
+Powder adhesion tester | Measures how powders stick | devices/instruments_and_test_rigs/pub_kat_adhesion.step | 210 x 225 x 588.1 | S101
+Benchtop flume | Studies flow in an open water channel | devices/instruments_and_test_rigs/openflume_benchtop_flume.step | 1546.6 x 621.6 x 1000.9 | S043
+Behaviour arena | Films small animals | devices/instruments_and_test_rigs/optopi_behaviour_platform.step | 336.3 x 381.3 x 336.3 | S011
+Desktop microscope | Camera microscope on a Raspberry Pi | devices/instruments_and_test_rigs/openmicroview_desktop_microscope.step | 186 x 136.3 x 210.3 | S070
+OD600 meter | Measures optical density | devices/instruments_and_test_rigs/secat_od_meter.step | 121.6 x 44 x 62.1 | S056
+Ultrasonic test bench | Tests ultrasonic tools on a linear stage | devices/instruments_and_test_rigs/pub_ultrasonic_test_bench.step | 620.2 x 741.4 x 224.7 | S098
+Crystal explorer robot | Dispenses and screens crystals | devices/liquid_handlers/polymorph_crystal_explorer_robot.step | 415.6 x 641.3 x 457 | S042
+Opentrons OT-2 liquid handling robot | OT-2 Reference Model Basic: Whole assembly or sub-assembly "OT-2 Reference Model Basic" of the Opentrons OT-2 liquid handling robot, a gantry pipetting robot with an 11-slot deck | devices/liquid_handlers/ot2_ot_2_reference_model_basic.step | 624.3 x 662 x 567.5 | S143
+Opentrons OT-2 liquid handling robot | OT-2 Reference Model Detailed: Whole assembly or sub-assembly "OT-2 Reference Model Detailed" of the Opentrons OT-2 liquid handling robot, a gantry pipetting robot with an 11-slot deck | devices/liquid_handlers/ot2_ot_2_reference_model_detailed.step | 624.3 x 662 x 567.5 | S143
+Biaxial stretcher | Stretches samples under a microscope | devices/other_devices/pub_biaxial_tensile.step | 283.5 x 424.8 x 221.1 | S095
+6-DOF machining centre | Spark-assisted chemical engraving | devices/other_devices/sace_machining_center_6dof.step | 322 x 332.4 x 277.2 | S084
+Flow synthesis device | Makes nanoparticles in flow | devices/other_devices/millifluidic_flow_synthesis_device.step | 282.8 x 250 x 95.2 | S039
+Microfluidic aligner | Aligns layers of microfluidic chips | devices/other_devices/microfluidic_device_aligner.step | 189.8 x 157.6 x 110.1 | S026
+Fraction collector | Collects liquid fractions in tubes | devices/other_devices/smart_fraction_collector.step | 320.5 x 302.1 x 203 | S054
+Pneumatic pulse generator | Drives cell-stretch chips with air | devices/other_devices/pneumatic_pulse_generator_cell_stretch.step | 250.8 x 300.8 x 114.3 | S064
+Tunable filter cavity | Tunes a microwave filter with a motor | devices/other_devices/pub_tunable_filter_cavity.step | 103.4 x 143.8 x 461 | S107
+Operando flow cell | Holds a sample in an X-ray beam | devices/other_devices/operando_pec_flow_cell.step | 72.4 x 60 x 36.8 | S035
+Pressure myograph | Holds and images small vessels | devices/other_devices/hemolens_pressure_myograph.step | 46.6 x 119 x 64.7 | S066
+Camera slider | Moves and turns a camera on 3 axes | devices/other_devices/pub_camera_slider_pantilt.step | 2e+100 x 2e+100 x 2e+100 | S124
+Jubilee motion platform | Moves and swaps tools on 3 axes | devices/other_devices/pub_jubilee_frame.step | 483.2 x 564.4 x 612.7 | S100
+Wave energy converter | Wave tank device for lab tests | devices/other_devices/pub_lupa_a1000.step | 2e+100 x 2e+100 x 2e+100 | S093
+NAAT cartridge | Nucleic acid test for single use | devices/other_devices/pub_naat_cartridge.step | 95.6 x 114.7 x 186.7 | S111
+Fibre polishing jig | Polishes fibre ends by hand | devices/other_devices/pub_polishing_kit.step | 101.2 x 83.1 x 79.1 | S116
+Robotic fish lure | Moves a lure for fish studies | devices/other_devices/pub_ribot_v2.step | 70.1 x 42 x 16 | S097
+Krill-like swimming robot | Paddles in water | devices/other_devices/pub_robokrill.step | 52.7 x 235 x 117.7 | S109
+Rotational 3D printer | Prints LCE filaments on a turning axis | devices/other_devices/pub_lce_rotational.step | 532.2 x 608.3 x 193.7 | S123
+Miniscope v4 | Fluorescence imaging with a head mount | devices/other_devices/pub_miniscope_v4.step | 16.1 x 17.4 x 22.3 | S090
+Modular glovebox | Encloses machining of hazardous material | devices/process_equipment/modular_glovebox_machining.step | 2324 x 2353.2 x 2210 | S061
+Ball mill | Grinds powder in a rotating drum | devices/process_equipment/open_source_ball_mill.step | 120.5 x 86 x 153.5 | S057
+HTC reactor | Carbonises samples in water at lab scale | devices/process_equipment/bench_scale_htc_reactor.step | 235 x 283 x 588.5 | S013
+Ender-3 3D printer | Desktop filament printer | devices/process_equipment/pub_ender3.step | 440 x 610.9 x 415.1 | S094
+Ender-3 3D printer (V-slot) | Desktop filament printer | devices/process_equipment/ender3_ender3.step | 439.4 x 610.5 x 410 | S135
+Pyrolysis unit | Heats samples for gas analysis | devices/process_equipment/curie_point_pyrolysis_unit.step | 396.5 x 440.4 x 328.5 | S046
+Turbulence chamber | Creates uniform turbulence in air | devices/process_equipment/turbulence_chamber.step | 110.1 x 152.8 x 101 | S018
+TLC spotter | Spots samples on TLC plates | devices/process_equipment/tlc_spotting_device.step | 40.3 x 100.3 x 13 | S034
+Gas-driven spin coater | Spins a substrate with gas flow | devices/process_equipment/pub_spin_coater.step | 108.3 x 150.6 x 117.7 | S091
+Perfusion bioreactor | Feeds medium through tissue scaffolds | devices/process_equipment/janus_perfusion_bioreactor.step | 10 x 2.8 x 10 | S055
+Tubular UV reactor | Runs continuous photocatalysis with LEDs | devices/process_equipment/tubular_led_uv_reactor.step | 210.8 x 61 x 1.6 | S028
+Micron 3D printer | CoreXY printer in a compact frame | devices/process_equipment/micron_micron_r1_g2z.step | 310.1 x 310 x 90.5 | S146
+Bone-chip perfusion system | Demineralises bone chips | devices/process_equipment/dbm_perfusion_system.step | 44 x 92.4 x 5 | S033
+Water sampler (PAWS) | Takes timed water samples underwater | devices/process_equipment/paws_water_sampler.step | 250.1 x 54.6 x 50.8 | S062
+Rosette water sampler | Collects seawater at set depths | devices/process_equipment/rosette_water_sampler.step | 350 x 404.6 x 350 | S067
+Voron 0.2 3D printer | CoreXY printer in a compact frame | devices/process_equipment/pub_voron_v02.step | 332.8 x 350.6 x 386.1 | S118
+Voron 2.4 3D printer | CoreXY printer, full assembly | devices/process_equipment/pub_voron_24r2.step | 430.1 x 534.5 x 522.1 | S117
+Voron Trident 3D printer | CoreXY printer, full assembly | devices/process_equipment/pub_voron_trident.step | 515.4 x 494.3 x 611.4 | S120
+Microinjector | Drives a syringe in small steps | devices/pumps_and_dispensers/intracerebral_microinjector.step | 354.8 x 47.3 x 249.9 | S007
+Four-channel peristaltic pump | Pumps liquid through four channels | devices/pumps_and_dispensers/pub_hiperistaltic_pump.step | 126 x 264.6 x 169.4 | S105
+Tissue processor | Exchanges solvents step by step | devices/pumps_and_dispensers/diy_tissue_processor.step | 19.6 x 19.6 x 50.8 | S085
+Centrifugal blood pump | Pumps blood by centrifugal force | devices/pumps_and_dispensers/optimized_fda_blood_pump.step | 104.2 x 72 x 63.7 | S083
+OpenDrop digital microfluidics | Moves droplets on an electrode array for bioassays | collected/devices/instruments_and_test_rigs/opendrop_v4.step | 100 x 116.2 x 35.8 | S920
+DIYbio orbital shaker | Shakes microplates and flasks on an orbital platform | collected/devices/process_equipment/diybio_orbital_shaker.step | 120 x 118 x 86.2 | S921
+OpenTrickler powder doser | Trickles powder onto a balance to reach a set mass | collected/devices/pumps_and_dispensers/opentrickler_powder_doser.step | 160 x 96.1 x 201.7 | S922
+AcoustiFly acoustic levitator | Levitates small samples in an ultrasonic standing wave | collected/devices/instruments_and_test_rigs/acoustifly_levitator.step | 51 x 73 x 62.7 | S923
+AMPERE-2 electrodeposition cartridge | Holds heated electrodeposition wells on an OT-2 deck | collected/devices/instruments_and_test_rigs/ampere2_well_cartridge.step | 85 x 130.6 x 106 | S924
+NinjaPCR thermocycler | Cycles 16 PCR tubes through set temperatures | collected/devices/instruments_and_test_rigs/ninjapcr_thermocycler.step | 138 x 180.8 x 172.5 | S925
+Jubilee syringe tool | Extrudes gels and pastes from a 10 cc syringe | collected/devices/pumps_and_dispensers/jubilee_syringe_tool.step | 68.3 x 278.9 x 76 | S926
+ShearView linear rheometer | Shears thin samples under a microscope | collected/devices/instruments_and_test_rigs/shearview_rheometer.step | 300 x 305 x 114.2 | S927
+OpenASAP ionisation probe | Feeds solid samples into a mass spectrometer source | collected/devices/instruments_and_test_rigs/openasap_probe.step | 154.6 x 181.3 x 69.2 | S928
+Printed tensile tester | Pulls plastic specimens and records force | collected/devices/instruments_and_test_rigs/printed_tensile_tester.step | 582.3 x 167.5 x 135.2 | S929
+CubEd fluorescence microscope | Images fluorescent samples with a motorised stage | collected/devices/instruments_and_test_rigs/cubed_microscope.step | 250 x 232.9 x 459.8 | S930
+SACI microcentrifuge | Spins six 1.5-2 mL tubes in a printed fixed-angle rotor | collected/devices/centrifuges/saci_microcentrifuge.step | 255 x 102 x 294.5 | S931
+HVGene high-voltage supply | Drives a cold atmospheric plasma reactor with high voltage | collected/devices/instruments_and_test_rigs/hvgene_hv_supply.step | 243.9 x 197.5 x 190 | S932
+Urodynamic device test bench | Cycles artificial urine through devices for long-term tests | collected/devices/instruments_and_test_rigs/urology_test_bench.step | 201.1 x 201.1 x 140 | S933
+Profile-frame syringe pump | Drives a 60 mL syringe in both directions with a lead screw | collected/devices/pumps_and_dispensers/umutcvc_syringe_pump.step | 50.9 x 106.8 x 459.1 | S934
+OpenArm 2.0 arm | Reaches and handles objects with 7 axes for research | collected/devices/other_devices/openarm_2_arm.step | 412.7 x 773.2 x 250.2 | S973
+OpenArm KER leader | Teleoperates OpenArm 2.0 as a motorless leader arm | collected/devices/other_devices/openarm_ker_leader.step | 262.7 x 526 x 294 | S973
+myCobot 280 arm | Moves light items as a 6-axis desktop arm | collected/devices/other_devices/mycobot_280_arm.step | 137.6 x 139.5 x 476.2 | S977
+GELLO Lite6 leader | Teleoperates a UFactory Lite6 arm by hand | collected/devices/other_devices/gello_lite6_leader.step | 130 x 172.5 x 457.7 | S980
+Clank FXY gantry | Moves tools over a bed on a tall flying-XY CNC gantry | collected/devices/gantries/clank_fxy_gantry.step | 448.3 x 519 x 581.5 | S985
+Clank Stretch gantry | Moves swappable tools across a wide CNC bed | collected/devices/gantries/clank_stretch_gantry.step | 887 x 781 x 333.2 | S986
+PixiePlacer pick-and-place | Places small parts across a 655 x 520 mm bed | collected/devices/gantries/pixieplacer_pnp_machine.step | 1027.5 x 937.1 x 542.2 | S993
+Tapster 3 delta robot | Taps and swipes touchscreens with a 3-arm delta stylus | collected/devices/other_devices/tapster3_delta_robot.step | 232.7 x 177.8 x 210.9 | S996
+Assembly post (ALBATROSS) | Post for stacking coin-cell parts | community/albatross_m03_post/albatross_m03_post.step | 84.2 x 126.2 x 110.4 | S911
+Rotary tables (ALBATROSS) | Turn trays between stations | community/albatross_m05_rotary/albatross_m05_rotary.step | 310 x 122 x 140 | S911
+Plate stackers (ALBATROSS) | Tray and container lifts | community/albatross_m06_stacker/albatross_m06_stacker.step | 353.4 x 316 x 140 | S911
+Part feeder (ALBATROSS) | Feeds coin-cell parts to the arm | community/albatross_m07_feeder/albatross_m07_feeder.step | 177.7 x 155.7 x 117.8 | S911
+Finished-cell rack (ALBATROSS) | Holds finished cells | community/albatross_m08_rack/albatross_m08_rack.step | 140.1 x 115.6 x 191.4 | S911
+Gantry 1 (ALBATROSS) | Opens the cycling jig clips | community/albatross_m10_gantry1/albatross_m10_gantry1.step | 560 x 560.9 x 165.5 | S911
+Gantry 2 (ALBATROSS) | Carries cells with a chuck | community/albatross_m11_gantry2/albatross_m11_gantry2.step | 597.7 x 568.8 x 174 | S911
+Cycling jig (ALBATROSS) | Holds 48 cells with spring clips | community/albatross_m12_cycjig/albatross_m12_cycjig.step | 600 x 467.8 x 360 | S911
+EIS jig (ALBATROSS) | Two positions for impedance measurement | community/albatross_m13_eisjig/albatross_m13_eisjig.step | 189 x 149.5 x 78.5 | S911
+Arm cell (Photocatalysis) | xArm 6 with input and output racks | community/photocat_m01_arm_cell/photocat_m01_arm_cell.step | 860 x 697.5 x 101 | S910
+Liquid station (Photocatalysis) | Opens lids, dispenses, samples and measures absorbance | community/photocat_m02_liquid_station/photocat_m02_liquid_station.step | 420 x 690 x 304.7 | S910
+Irradiation station (Photocatalysis) | Mixes in the dark and irradiates at 450 nm | community/photocat_m03_irradiation_station/photocat_m03_irradiation_station.step | 460 x 220 x 315 | S910
+Control cabinet (Photocatalysis) | Holds shared electrics and controllers | community/photocat_m04_control_cabinet/photocat_m04_control_cabinet.step | 400 x 150 x 367 | S910
+xArm 6 cell (SolPrep) | Arm, base plate and vial racks | community/solprep_m01_xarm6_cell/solprep_m01_xarm6_cell.step | 377 x 502.5 x 52 | S910
+Capping station (SolPrep) | Caps vials, adds solvent and pours into boats | community/solprep_m02_capping_station/solprep_m02_capping_station.step | 440 x 540 x 415.5 | S910
+Powder dosing station (SolPrep) | Doses and weighs powder | community/solprep_m03_powder_balance_station/solprep_m03_powder_balance_station.step | 520 x 690 x 470 | S910
+Vortex mixer station (SolPrep) | Mixes and checks dissolution with two beams | community/solprep_m04_mixer_station/solprep_m04_mixer_station.step | 300 x 220 x 113.6 | S910
+Control cabinet (SolPrep) | Holds shared electrics and controllers | community/solprep_m05_control_cabinet/solprep_m05_control_cabinet.step | 400 x 150 x 367 | S910
+xArm 6 deck (Spin coating) | Arm, two racks and a regrip post | community/spincoat_m01_arm_deck/spincoat_m01_arm_deck.step | 560 x 520 x 100 | S910
+Coating station (Spin coating) | Spin processor with lid, nozzle and syringe pump | community/spincoat_m02_coating_station/spincoat_m02_coating_station.step | 460 x 578 x 451.7 | S910
+Thermal station (Spin coating) | Annealing hot stage and cooling seat | community/spincoat_m03_thermal_station/spincoat_m03_thermal_station.step | 368 x 440 x 80 | S910
+Transmission station (Spin coating) | Measures film transmission with a spectrometer | community/spincoat_m04_transmission_station/spincoat_m04_transmission_station.step | 425 x 201 x 80.4 | S910
+Control cabinet (Spin coating) | Holds shared electrics and controllers | community/spincoat_m05_control_cabinet/spincoat_m05_control_cabinet.step | 180 x 400 x 450 | S910
+Loading station (Vial shuttle) | xArm 6 on a table with input and output racks | community/vialshuttle_m01_loading_station/vialshuttle_m01_loading_station.step | 600 x 1050 x 470 | S910
+Heating shuttle station (Vial shuttle) | Heating station with an AMR that moves the rack | community/vialshuttle_m02_heating_shuttle_station/vialshuttle_m02_heating_shuttle_station.step | 2880 x 1450 x 866 | S910
+Control cabinet (Vial shuttle) | Holds shared electrics and controllers | community/vialshuttle_m03_control_cabinet/vialshuttle_m03_control_cabinet.step | 400 x 150 x 367 | S910
 
 | folder | files | lines |
 |---|---|---|
-| devices/albatross_platform/ | 12 | 60-71 |
-| devices/centrifuges/ | 1 | 74-74 |
-| devices/gantries/ | 4 | 77-80 |
-| devices/instruments_and_test_rigs/ | 12 | 83-94 |
-| devices/liquid_handlers/ | 3 | 97-99 |
-| devices/other_devices/ | 18 | 102-119 |
-| devices/process_equipment/ | 18 | 122-139 |
-| devices/pumps_and_dispensers/ | 4 | 142-145 |
-| components/aluminium_profiles/ | 8 | 148-155 |
-| components/bearings/ | 8 | 158-165 |
-| components/brackets_and_mounts/ | 9 | 168-176 |
-| components/cameras_and_optics/ | 75 | 179-253 |
-| components/coin_cell_parts/ | 13 | 256-268 |
-| components/connectors/ | 215 | 271-485 |
-| components/couplings/ | 1 | 488-488 |
-| components/displays_and_indicators/ | 252 | 491-742 |
-| components/drive_screws/ | 1 | 745-745 |
-| components/electronics_boards/ | 489 | 748-1236 |
-| components/electronics_modules/ | 32 | 1239-1270 |
-| components/fasteners/ | 851 | 1273-2123 |
-| components/gantries/ | 4 | 2126-2129 |
-| components/grippers/ | 46 | 2132-2177 |
-| components/lab_automation_parts/ | 51 | 2180-2230 |
-| components/lab_device_parts/ | 35 | 2233-2267 |
-| components/labware/ | 39 | 2270-2308 |
-| components/linear_actuators/ | 6 | 2311-2316 |
-| components/linear_guides/ | 19 | 2319-2337 |
-| components/motors_other/ | 37 | 2340-2376 |
-| components/other_parts/ | 36 | 2379-2414 |
-| components/parts_of_published_devices/ | 869 | 2417-3285 |
-| components/power_and_thermal/ | 284 | 3288-3571 |
-| components/printer_parts/ | 682 | 3574-4255 |
-| components/pulleys_and_belts/ | 5 | 4258-4262 |
-| components/pumps_and_dispensers/ | 27 | 4265-4291 |
-| components/robot_parts/ | 74 | 4294-4367 |
-| components/rotary_tables/ | 3 | 4370-4372 |
-| components/sensors/ | 87 | 4375-4461 |
-| components/servo_motors/ | 31 | 4464-4494 |
-| components/sprockets_and_chains/ | 430 | 4497-4926 |
-| components/stages/ | 21 | 4929-4949 |
-| components/steel_sections/ | 909 | 4952-5860 |
-| components/stepper_motors/ | 45 | 5863-5907 |
-| components/switches_and_controls/ | 296 | 5910-6205 |
-| components/terminal_blocks/ | 740 | 6208-6947 |
-| (sources) | 303 | 7124-7426 |
+| devices/albatross_platform/ | 12 | 211-222 |
+| devices/centrifuges/ | 1 | 225-225 |
+| devices/gantries/ | 4 | 228-231 |
+| devices/instruments_and_test_rigs/ | 12 | 234-245 |
+| devices/liquid_handlers/ | 3 | 248-250 |
+| devices/other_devices/ | 18 | 253-270 |
+| devices/process_equipment/ | 18 | 273-290 |
+| devices/pumps_and_dispensers/ | 4 | 293-296 |
+| components/aluminium_profiles/ | 8 | 299-306 |
+| components/bearings/ | 8 | 309-316 |
+| components/brackets_and_mounts/ | 9 | 319-327 |
+| components/cameras_and_optics/ | 75 | 330-404 |
+| components/coin_cell_parts/ | 13 | 407-419 |
+| components/connectors/ | 215 | 422-636 |
+| components/couplings/ | 1 | 639-639 |
+| components/displays_and_indicators/ | 252 | 642-893 |
+| components/drive_screws/ | 1 | 896-896 |
+| components/electronics_boards/ | 489 | 899-1387 |
+| components/electronics_modules/ | 32 | 1390-1421 |
+| components/fasteners/ | 851 | 1424-2274 |
+| components/gantries/ | 4 | 2277-2280 |
+| components/grippers/ | 46 | 2283-2328 |
+| components/lab_automation_parts/ | 51 | 2331-2381 |
+| components/lab_device_parts/ | 35 | 2384-2418 |
+| components/labware/ | 39 | 2421-2459 |
+| components/linear_actuators/ | 6 | 2462-2467 |
+| components/linear_guides/ | 19 | 2470-2488 |
+| components/motors_other/ | 37 | 2491-2527 |
+| components/other_parts/ | 36 | 2530-2565 |
+| components/parts_of_published_devices/ | 869 | 2568-3436 |
+| components/power_and_thermal/ | 284 | 3439-3722 |
+| components/printer_parts/ | 682 | 3725-4406 |
+| components/pulleys_and_belts/ | 5 | 4409-4413 |
+| components/pumps_and_dispensers/ | 27 | 4416-4442 |
+| components/robot_parts/ | 74 | 4445-4518 |
+| components/rotary_tables/ | 3 | 4521-4523 |
+| components/sensors/ | 87 | 4526-4612 |
+| components/servo_motors/ | 31 | 4615-4645 |
+| components/sprockets_and_chains/ | 430 | 4648-5077 |
+| components/stages/ | 21 | 5080-5100 |
+| components/steel_sections/ | 909 | 5103-6011 |
+| components/stepper_motors/ | 45 | 6014-6058 |
+| components/switches_and_controls/ | 296 | 6061-6356 |
+| components/terminal_blocks/ | 740 | 6359-7098 |
+| community/ | 26 | 7101-7126 |
+| collected/components/bearings/ | 1 | 7129-7129 |
+| collected/components/brackets_and_mounts/ | 21 | 7132-7152 |
+| collected/components/cameras_and_optics/ | 16 | 7155-7170 |
+| collected/components/couplings/ | 3 | 7173-7175 |
+| collected/components/drive_screws/ | 3 | 7178-7180 |
+| collected/components/electronics_modules/ | 1 | 7183-7183 |
+| collected/components/gantries/ | 20 | 7186-7205 |
+| collected/components/grippers/ | 16 | 7208-7223 |
+| collected/components/lab_automation_parts/ | 30 | 7226-7255 |
+| collected/components/lab_device_parts/ | 49 | 7258-7306 |
+| collected/components/labware/ | 80 | 7309-7388 |
+| collected/components/linear_actuators/ | 1 | 7391-7391 |
+| collected/components/linear_guides/ | 1 | 7394-7394 |
+| collected/components/motors_other/ | 3 | 7397-7399 |
+| collected/components/other_parts/ | 4 | 7402-7405 |
+| collected/components/parts_of_published_devices/ | 15 | 7408-7422 |
+| collected/components/pulleys_and_belts/ | 2 | 7425-7426 |
+| collected/components/pumps_and_dispensers/ | 31 | 7429-7459 |
+| collected/components/robot_parts/ | 17 | 7462-7478 |
+| collected/components/rotary_tables/ | 3 | 7481-7483 |
+| collected/components/sensors/ | 10 | 7486-7495 |
+| collected/devices/centrifuges/ | 1 | 7498-7498 |
+| collected/devices/gantries/ | 3 | 7501-7503 |
+| collected/devices/instruments_and_test_rigs/ | 10 | 7506-7515 |
+| collected/devices/other_devices/ | 5 | 7518-7522 |
+| collected/devices/process_equipment/ | 1 | 7525-7525 |
+| collected/devices/pumps_and_dispensers/ | 3 | 7528-7530 |
+| (sources) | 384 | 7534-7917 |
 
 ## devices/albatross_platform (12)
 devices/albatross_platform/albatross_assembly_post.step | ALBATROSS assembly post: Seat where the arm stacks the coin cell and the liquid handler adds electrolyte; a plunger driven by a 27 mm stroke linear actuator lifts the stack for pickup | 86.2 x 94.4 x 128.2 | S087
@@ -6946,7 +7097,439 @@ components/terminal_blocks/tb_wuerth_redcube_thr_wp_thrsh_74651175_thr.step | Wu
 components/terminal_blocks/tb_wuerth_redcube_thr_wp_thrsh_74651194_thr.step | Wuerth REDCUBE-THR WP-THRSH 74651194 THR | 10 x 10 x 11.7 | S086
 components/terminal_blocks/tb_wuerth_redcube_thr_wp_thrsh_74651195_thr.step | Wuerth REDCUBE-THR WP-THRSH 74651195 THR | 10 x 10 x 13.8 | S086
 
-## Sources (303)
+## community (26)
+community/albatross_m03_post/albatross_m03_post.step | ALBATROSS example module, Assembly post: Post for stacking coin-cell parts; drawn with SHAPE (albatross M03) and checked in the case's simulation | 84.2 x 126.2 x 110.4 | S911
+community/albatross_m05_rotary/albatross_m05_rotary.step | ALBATROSS example module, Rotary tables: Turn trays between stations; drawn with SHAPE (albatross M05) and checked in the case's simulation; stored with Y up | 310 x 122 x 140 | S911
+community/albatross_m06_stacker/albatross_m06_stacker.step | ALBATROSS example module, Plate stackers: Tray and container lifts; drawn with SHAPE (albatross M06) and checked in the case's simulation; stored with Y up | 353.4 x 316 x 140 | S911
+community/albatross_m07_feeder/albatross_m07_feeder.step | ALBATROSS example module, Part feeder: Feeds coin-cell parts to the arm; drawn with SHAPE (albatross M07) and checked in the case's simulation; stored with Y up | 177.7 x 155.7 x 117.8 | S911
+community/albatross_m08_rack/albatross_m08_rack.step | ALBATROSS example module, Finished-cell rack: Holds finished cells; drawn with SHAPE (albatross M08) and checked in the case's simulation; stored with Y up | 140.1 x 115.6 x 191.4 | S911
+community/albatross_m10_gantry1/albatross_m10_gantry1.step | ALBATROSS example module, Gantry 1: Opens the cycling jig clips; drawn with SHAPE (albatross M10) and checked in the case's simulation; stored with Y up | 560 x 560.9 x 165.5 | S911
+community/albatross_m11_gantry2/albatross_m11_gantry2.step | ALBATROSS example module, Gantry 2: Carries cells with a chuck; drawn with SHAPE (albatross M11) and checked in the case's simulation; stored with Y up | 597.7 x 568.8 x 174 | S911
+community/albatross_m12_cycjig/albatross_m12_cycjig.step | ALBATROSS example module, Cycling jig: Holds 48 cells with spring clips; drawn with SHAPE (albatross M12) and checked in the case's simulation; stored with Y up | 600 x 467.8 x 360 | S911
+community/albatross_m13_eisjig/albatross_m13_eisjig.step | ALBATROSS example module, EIS jig: Two positions for impedance measurement; drawn with SHAPE (albatross M13) and checked in the case's simulation; stored with Y up | 189 x 149.5 x 78.5 | S911
+community/photocat_m01_arm_cell/photocat_m01_arm_cell.step | Photocatalysis example module, Arm cell: xArm 6 with input and output racks; drawn with SHAPE (photocat_l M01) and checked in the case's simulation | 860 x 697.5 x 101 | S910
+community/photocat_m02_liquid_station/photocat_m02_liquid_station.step | Photocatalysis example module, Liquid station: Opens lids, dispenses, samples and measures absorbance; drawn with SHAPE (photocat_l M02) and checked in the case's simulation | 420 x 690 x 304.7 | S910
+community/photocat_m03_irradiation_station/photocat_m03_irradiation_station.step | Photocatalysis example module, Irradiation station: Mixes in the dark and irradiates at 450 nm; drawn with SHAPE (photocat_l M03) and checked in the case's simulation | 460 x 220 x 315 | S910
+community/photocat_m04_control_cabinet/photocat_m04_control_cabinet.step | Photocatalysis example module, Control cabinet: Holds shared electrics and controllers; drawn with SHAPE (photocat_l M04) and checked in the case's simulation | 400 x 150 x 367 | S910
+community/solprep_m01_xarm6_cell/solprep_m01_xarm6_cell.step | SolPrep example module, xArm 6 cell: Arm, base plate and vial racks; drawn with SHAPE (example M01) and checked in the case's simulation | 377 x 502.5 x 52 | S910
+community/solprep_m02_capping_station/solprep_m02_capping_station.step | SolPrep example module, Capping station: Caps vials, adds solvent and pours into boats; drawn with SHAPE (example M02) and checked in the case's simulation | 440 x 540 x 415.5 | S910
+community/solprep_m03_powder_balance_station/solprep_m03_powder_balance_station.step | SolPrep example module, Powder dosing station: Doses and weighs powder; drawn with SHAPE (example M03) and checked in the case's simulation | 520 x 690 x 470 | S910
+community/solprep_m04_mixer_station/solprep_m04_mixer_station.step | SolPrep example module, Vortex mixer station: Mixes and checks dissolution with two beams; drawn with SHAPE (example M04) and checked in the case's simulation | 300 x 220 x 113.6 | S910
+community/solprep_m05_control_cabinet/solprep_m05_control_cabinet.step | SolPrep example module, Control cabinet: Holds shared electrics and controllers; drawn with SHAPE (example M05) and checked in the case's simulation | 400 x 150 x 367 | S910
+community/spincoat_m01_arm_deck/spincoat_m01_arm_deck.step | Spin coating example module, xArm 6 deck: Arm, two racks and a regrip post; drawn with SHAPE (spincoat_l M01) and checked in the case's simulation | 560 x 520 x 100 | S910
+community/spincoat_m02_coating_station/spincoat_m02_coating_station.step | Spin coating example module, Coating station: Spin processor with lid, nozzle and syringe pump; drawn with SHAPE (spincoat_l M02) and checked in the case's simulation | 460 x 578 x 451.7 | S910
+community/spincoat_m03_thermal_station/spincoat_m03_thermal_station.step | Spin coating example module, Thermal station: Annealing hot stage and cooling seat; drawn with SHAPE (spincoat_l M03) and checked in the case's simulation | 368 x 440 x 80 | S910
+community/spincoat_m04_transmission_station/spincoat_m04_transmission_station.step | Spin coating example module, Transmission station: Measures film transmission with a spectrometer; drawn with SHAPE (spincoat_l M04) and checked in the case's simulation | 425 x 201 x 80.4 | S910
+community/spincoat_m05_control_cabinet/spincoat_m05_control_cabinet.step | Spin coating example module, Control cabinet: Holds shared electrics and controllers; drawn with SHAPE (spincoat_l M05) and checked in the case's simulation | 180 x 400 x 450 | S910
+community/vialshuttle_m01_loading_station/vialshuttle_m01_loading_station.step | Vial shuttle example module, Loading station: xArm 6 on a table with input and output racks; drawn with SHAPE (mobile_l M01) and checked in the case's simulation | 600 x 1050 x 470 | S910
+community/vialshuttle_m02_heating_shuttle_station/vialshuttle_m02_heating_shuttle_station.step | Vial shuttle example module, Heating shuttle station: Heating station with an AMR that moves the rack; drawn with SHAPE (mobile_l M02) and checked in the case's simulation | 2880 x 1450 x 866 | S910
+community/vialshuttle_m03_control_cabinet/vialshuttle_m03_control_cabinet.step | Vial shuttle example module, Control cabinet: Holds shared electrics and controllers; drawn with SHAPE (mobile_l M03) and checked in the case's simulation | 400 x 150 x 367 | S910
+
+## collected/components/bearings (1)
+collected/components/bearings/moma_kfl000_flange_bearing.step | KFL000 flange bearing: Supports the end of a 10 mm shaft or lead screw | 39 x 15.5 x 60 | S992
+
+## collected/components/brackets_and_mounts (21)
+collected/components/brackets_and_mounts/complx_flow_sensor_holder.step | Flow sensor holder: Holds an inline flow sensor | 104 x 98 x 35 | S957
+collected/components/brackets_and_mounts/complx_solenoid_valve_holder.step | Solenoid valve holder: Mounts a solenoid valve on the platform | 90 x 46 x 70 | S957
+collected/components/brackets_and_mounts/e3d_toolchanger_dock_brace.step | E3D tool dock brace: Stiffens a tool dock mounted on the frame | 53.4 x 28 x 24.3 | S976
+collected/components/brackets_and_mounts/e3d_toolchanger_dock_pin.step | E3D toolchanger dock pin: Locates a parked tool in its dock | 4 x 4 x 33.5 | S976
+collected/components/brackets_and_mounts/e3d_toolchanger_motor_bracket.step | E3D toolchanger motor bracket: Holds the lock motor on the tool changer carriage | 40 x 2 x 11.2 | S976
+collected/components/brackets_and_mounts/flypi_manipulator_base.step | Manipulator base: Carries the sample micromanipulator | 89.9 x 70.9 x 21.8 | S949
+collected/components/brackets_and_mounts/fomsy_pressure_gauge_holder.step | Pressure gauge holder: Mounts an analog pressure gauge | 24 x 38 x 16.1 | S962
+collected/components/brackets_and_mounts/iorodeo_fluor_sensor_cover_plate.step | Sensor cover plate: Covers the light sensor board on the tube holder | 28 x 20.5 x 1.5 | S937
+collected/components/brackets_and_mounts/loy_collector_stand.step | Collector stand block: Raises the collector axis above the deck | 70 x 58 x 12 | S972
+collected/components/brackets_and_mounts/mesospim_dynamixel_adapter.step | Dynamixel servo adapter: Couples a Dynamixel servo to the filter wheel | 22 x 22 x 12 | S963
+collected/components/brackets_and_mounts/olu_custom_bracket.step | Optics bracket: Joins optics parts at a right angle | 60.8 x 66 x 54 | S965
+collected/components/brackets_and_mounts/olu_sample_chamber_holder.step | Sample chamber holder: Mounts the sample chamber on the stage | 60 x 250 x 12 | S965
+collected/components/brackets_and_mounts/parol6_base_plate_large.step | PAROL6 large base plate: Bolts a PAROL6 desktop arm to a bench | 480 x 420 x 10 | S984
+collected/components/brackets_and_mounts/parol6_base_plate_small.step | PAROL6 small base plate: Mounts a PAROL6 arm base on a small plate | 255 x 255 x 10 | S984
+collected/components/brackets_and_mounts/rep4_mini2_adapter_plate.step | Printer adapter plate: Adapts the extruder to the printer carriage | 53 x 49 x 52 | S950
+collected/components/brackets_and_mounts/rep4_mini2_mount_bracket.step | Printer mount bracket: Mounts the extruder on a LulzBot Mini 2 printer | 80.4 x 70 x 56.5 | S950
+collected/components/brackets_and_mounts/rr_suction_cup_base.step | Suction cup base: Fixes a stand or probe to a smooth bench | 130.1 x 79.6 x 108.1 | S952
+collected/components/brackets_and_mounts/rr_switchable_magnetic_base.step | Switchable magnetic base: Clamps a stand or probe to steel with an on/off magnet | 261.3 x 209.2 x 34.6 | S952
+collected/components/brackets_and_mounts/so101_toolchanger_dock_frame.step | SO-101 tool dock frame: Fixes the tool dock to the bench | 120 x 160 x 9 | S988
+collected/components/brackets_and_mounts/so101_toolchanger_dock_post.step | SO-101 tool dock post: Holds a parked tool at a fixed pose for pickup | 90 x 124 x 141 | S988
+collected/components/brackets_and_mounts/stealthchanger_switch_endstop.step | StealthChanger switch endstop: Senses the shuttle position at the end of travel | 79.6 x 78.8 x 48.1 | S974
+
+## collected/components/cameras_and_optics (16)
+collected/components/cameras_and_optics/flypi_camera_cap.step | Pi camera cap: Closes the camera housing | 36.3 x 43 x 11.3 | S949
+collected/components/cameras_and_optics/flypi_camera_housing.step | Pi camera housing: Holds a Raspberry Pi camera with M12 lens | 44.3 x 79.4 x 18.8 | S949
+collected/components/cameras_and_optics/flypi_led_heatsink_mount.step | LED heatsink mount: Holds a high-power LED with heatsink | 18.2 x 41.6 x 12.9 | S949
+collected/components/cameras_and_optics/flypi_light_filter_arm.step | Light filter arm: Swings an optical filter into the light path | 56.7 x 13.4 x 77.3 | S949
+collected/components/cameras_and_optics/flypi_light_funnel.step | LED light funnel: Guides LED light onto the sample | 73.8 x 78.6 x 71.6 | S949
+collected/components/cameras_and_optics/mesospim_galvo_mount_left.step | Galvo mirror mount: Holds a 22 mm galvo scanner on the cage | 80 x 60 x 60 | S963
+collected/components/cameras_and_optics/olu_fiber_holder.step | Optical fiber holder: Holds an optical fiber end near the sample | 25 x 32 x 10 | S965
+collected/components/cameras_and_optics/olu_optics_cube.step | Optics cube: Holds mirrors and lenses in the beam path | 51 x 40 x 66 | S965
+collected/components/cameras_and_optics/panda_lens_mount.step | Tool camera lens mount: Holds a telecentric lens on the pipette tool | 110 x 95.3 x 103.5 | S943
+collected/components/cameras_and_optics/panda_light_ring_holder.step | Light ring holder: Holds an LED ring light around the camera lens | 80 x 94.5 x 6 | S943
+collected/components/cameras_and_optics/rr_goniometric_stage.step | Printed goniometric stage: Tilts a sample or optic for angle correction | 80 x 76.2 x 65 | S952
+collected/components/cameras_and_optics/sols_baseplate_left.step | O2-O3 baseplate, left: Carries the two remote objectives, left hand | 168.7 x 25 x 107.2 | S967
+collected/components/cameras_and_optics/sols_baseplate_right.step | O2-O3 baseplate, right: Carries the two remote objectives, right hand | 168.7 x 25 x 107.2 | S967
+collected/components/cameras_and_optics/sols_objective_mount.step | Tilted objective mount: Holds a microscope objective at a set tilt | 35 x 53.1 x 12.5 | S967
+collected/components/cameras_and_optics/uc2_cube_insert_mirror_holder.step | UC2 mirror holder insert: Holds a 45-degree mirror inside a UC2 cube | 45.9 x 45.9 x 30 | S968
+collected/components/cameras_and_optics/uc2_cube_insert_sample_holder.step | UC2 sample holder insert: Holds a slide sample inside a UC2 cube | 49.8 x 49.8 x 12 | S968
+
+## collected/components/couplings (3)
+collected/components/couplings/cm6_gripper_coupler.step | CM6 gripper coupler: Connects an SSG-48 gripper to the CM6 arm flange | 81.2 x 81.2 x 19.1 | S982
+collected/components/couplings/moma_flexible_coupling.step | Flexible aluminium coupling: Joins a motor shaft to a screw despite misalignment | 19.9 x 19.9 x 25 | S992
+collected/components/couplings/moma_hex_coupling_5_12.step | Hex coupling 5-12 mm: Joins a 5 mm motor shaft to a 12 mm hex hub | 13.9 x 13.9 x 18.1 | S992
+
+## collected/components/drive_screws (3)
+collected/components/drive_screws/moma_t10_lead_screw_500.step | T10 lead screw 500mm: Converts motor turns into linear travel up to 500 mm | 10 x 11.5 x 501.3 | S992
+collected/components/drive_screws/moma_t10_nut_2mm_lead.step | T10 nut 2mm lead: Rides a T10 lead screw to move a carriage | 34.6 x 34.6 x 19 | S992
+collected/components/drive_screws/moma_t10_nut_4mm_lead.step | T10 nut 4mm lead: Rides a T10 lead screw for faster travel | 34.6 x 34.6 x 19 | S992
+
+## collected/components/electronics_modules (1)
+collected/components/electronics_modules/iorodeo_rodeostat_pcb.step | Rodeostat potentiostat board: Runs cyclic voltammetry on a 3-electrode cell | 144.8 x 88.9 x 3.4 | S939
+
+## collected/components/gantries (20)
+collected/components/gantries/e3d_toolchanger_back.step | E3D toolchanger back plate: Holds the lock mechanism on the tool changer carriage | 40 x 18 x 51.5 | S976
+collected/components/gantries/e3d_toolchanger_docking_station.step | E3D tool docking station: Parks a tool where the carriage can pick it up | 65.6 x 48 x 15 | S976
+collected/components/gantries/e3d_toolchanger_face.step | E3D toolchanger lock face: Locks a tool plate to the carriage of a tool changer | 75.4 x 12 x 66.3 | S976
+collected/components/gantries/e3d_toolchanger_lock_shaft.step | E3D toolchanger lock shaft: Turns to lock or release the tool plate | 5.4 x 5.4 x 85.3 | S976
+collected/components/gantries/e3d_toolchanger_ramp.step | E3D toolchanger lock ramp: Pulls the tool plate tight as the lock shaft turns | 21 x 20.5 x 3.4 | S976
+collected/components/gantries/e3d_toolchanger_tool_plate.step | E3D toolchanger tool plate: Fixes a tool so the carriage can lock onto it | 68 x 6 x 63 | S976
+collected/components/gantries/hotplate_toolchanger.step | Hotplate toolchanger: Swaps printable tools on a CNC gantry automatically | 108.5 x 68 x 186.6 | S987
+collected/components/gantries/madmax_toolchanger_core_mgn12.step | MadMax toolchanger core MGN12: Couples swappable tool heads to a CoreXY carriage on MGN12 | 60 x 67.4 x 22.7 | S995
+collected/components/gantries/madmax_toolchanger_core_mgn9.step | MadMax toolchanger core MGN9: Couples swappable tool heads to a CoreXY carriage on MGN9 | 57.9 x 67.4 x 22.7 | S995
+collected/components/gantries/pixieplacer_nozzle_changer.step | PixiePlacer nozzle changer: Stores spare nozzles for automatic tool swaps | 47 x 169.1 x 158.8 | S993
+collected/components/gantries/pixieplacer_x_axis.step | PixiePlacer X axis: Moves the placement head along the gantry beam | 104.5 x 952.5 x 135.3 | S993
+collected/components/gantries/pixieplacer_z_axis_head.step | PixiePlacer Z head: Lowers and turns vacuum nozzles to pick parts | 159 x 229.9 x 255.6 | S993
+collected/components/gantries/prsh_clip_on_rack.step | Clip-on gear rack: Gives the gantry pinion a rack to roll against | 41.5 x 37 x 10 | S991
+collected/components/gantries/prsh_pipette_adapter.step | Gantry pipette adapter: Mounts the rotating tool on a gantry pipette head | 30 x 27.9 x 27.5 | S991
+collected/components/gantries/prsh_pipette_pinion_holder.step | Pipette pinion holder: Holds the pinion assembly on a pipetting gantry | 127 x 85 x 86 | S991
+collected/components/gantries/prsh_rack_standalone.step | Standalone gear rack: Lets a gantry pinion rotate parts at any bench spot | 85 x 34 x 127 | S991
+collected/components/gantries/stealthchanger_backplate_stealthburner.step | StealthChanger tool backplate: Mounts a tool head so the shuttle can pick it up | 54.7 x 30.7 x 74.9 | S974
+collected/components/gantries/stealthchanger_shuttle.step | StealthChanger shuttle: Picks up and locks tool heads on a printer-style XY gantry | 120 x 55.9 x 79.6 | S974
+collected/components/gantries/tapchanger_liftbar_dock.step | TapChanger liftbar dock: Lifts a bar of parked tools on rails for pickup | 370 x 50 x 22.7 | S975
+collected/components/gantries/tapchanger_toolchanger.step | TapChanger tool changer: Swaps tool heads on a gantry using a docking shuttle | 360.1 x 368 x 263.8 | S975
+
+## collected/components/grippers (16)
+collected/components/grippers/gripette_distal_finger.step | Gripette distal finger: Carries the fingertip of a robot-mounted gripper | 36.6 x 42.7 x 51.6 | S990
+collected/components/grippers/gripette_gripper_base.step | Gripette gripper base: Holds the motor and fingers of a robot-mounted gripper | 117.5 x 83.8 x 67.7 | S990
+collected/components/grippers/gripette_proximal_bottom.step | Gripette proximal link bottom: Forms the lower half of a gripper finger link | 58.1 x 64.3 x 10.9 | S990
+collected/components/grippers/gripette_proximal_top.step | Gripette proximal link top: Forms the upper half of a gripper finger link | 58.1 x 64.3 x 14.1 | S990
+collected/components/grippers/gripette_soft_tip.step | Gripette soft fingertip: Gives a soft contact pad to a gripper finger | 74.8 x 65.7 x 47 | S990
+collected/components/grippers/opg_claw_50mm.step | Parallel gripper claw 50mm: Forms a 50 mm finger of a rack-driven parallel gripper | 17 x 55 x 13 | S994
+collected/components/grippers/opg_claw_base.step | Parallel gripper claw base: Joins a gripper finger to its sliding rail block | 33.4 x 4 x 27.6 | S994
+collected/components/grippers/opg_scs3045m_base.step | Parallel gripper servo base: Holds the servo, rail and rack of a parallel gripper | 82 x 54 x 18.5 | S994
+collected/components/grippers/opg_xl330_base.step | XL330 parallel gripper base: Holds a Dynamixel XL330 that drives a parallel gripper | 100 x 38 x 15 | S994
+collected/components/grippers/orca_hand_v1.step | ORCA robot hand: Grasps objects with five tendon-driven fingers | 171.9 x 150.1 x 339.8 | S978
+collected/components/grippers/so101_toolchanger_finray_tool.step | SO-101 fin-ray gripper tool: Grips soft or odd items as a swappable arm tool | 79.2 x 68 x 126.8 | S988
+collected/components/grippers/so101_toolchanger_master_cage.step | SO-101 changer master cage: Houses the twist-lock parts on the arm wrist | 75.8 x 68 x 40.4 | S988
+collected/components/grippers/so101_toolchanger_master_carrier.step | SO-101 changer master carrier: Carries the master ring on the SO-101 wrist | 23.2 x 23.2 x 12.3 | S988
+collected/components/grippers/so101_toolchanger_master_hub.step | SO-101 changer master hub: Connects the twist-lock master to the wrist servo | 29.2 x 43 x 14.5 | S988
+collected/components/grippers/so101_toolchanger_master_ring.step | SO-101 changer master ring: Locks a tool coupler to the arm wrist with a twist | 71 x 71 x 16.6 | S988
+collected/components/grippers/so_arm_parallel_gripper.step | SO-ARM parallel gripper: Grips objects up to 84 mm wide on an SO-ARM arm | 128 x 109.8 x 130.5 | S981
+
+## collected/components/lab_automation_parts (30)
+collected/components/lab_automation_parts/ampere2_3well_test_cell.step | 3-well test cell cartridge: Holds three electrodes for electrochemical tests on an OT-2 | 85 x 127 x 30.7 | S942
+collected/components/lab_automation_parts/ampere2_cartridge_bottom.step | Well cartridge bottom: Supports the electrode well cartridge on the deck | 85 x 127 x 3 | S942
+collected/components/lab_automation_parts/ampere2_cartridge_top.step | Well cartridge top: Clamps the electrode well cartridge from above | 85 x 127 x 3 | S942
+collected/components/lab_automation_parts/ampere2_cleaning_bath.step | Electrode cleaning bath: Rinses pipette-mounted electrodes between runs | 95 x 127 x 38 | S942
+collected/components/lab_automation_parts/ampere2_cleaning_bracket.step | Cleaning cartridge bracket: Fixes the cleaning bath inside its deck cartridge | 17 x 35 x 23 | S942
+collected/components/lab_automation_parts/ampere2_cleaning_cartridge.step | Cleaning cartridge assembly: Seats the ultrasonic cleaning bath in an OT-2 slot | 95 x 130.6 x 110 | S942
+collected/components/lab_automation_parts/ampere2_flush_tool.step | Well flush tool: Pumps rinse liquid into and out of test wells | 25.9 x 48 x 70 | S942
+collected/components/lab_automation_parts/ampere2_ni_electrode_tool.step | Nickel electrode tool: Carries a Ni electrode for electrodeposition | 48 x 23.5 x 42 | S942
+collected/components/lab_automation_parts/ampere2_pt_agcl_electrode_tool.step | Pt/AgCl electrode tool: Carries Pt counter and Ag/AgCl reference on a pipette | 48 x 30.7 x 92.3 | S942
+collected/components/lab_automation_parts/ampere2_pt_electrode_tool.step | Platinum electrode tool: Carries a Pt electrode on the OT-2 pipette mount | 48 x 30.5 x 77 | S942
+collected/components/lab_automation_parts/ampere2_tool_cartridge.step | Electrode tool cartridge: Parks electrode tools in an OT-2 deck slot | 127.8 x 85.5 x 109.5 | S942
+collected/components/lab_automation_parts/ampere2_ultrasound_mount.step | Ultrasound cartridge mount: Mounts an ultrasonic transducer under one well | 85 x 127 x 3 | S942
+collected/components/lab_automation_parts/ampere2_well_cartridge_pe.step | Machined PE well block: Forms the PE well array over the working electrode | 85 x 127 x 31 | S942
+collected/components/lab_automation_parts/ampere2_working_electrode_plate.step | Working electrode plate: Forms the waterjet-cut working electrode sheet | 85 x 127 x 3 | S942
+collected/components/lab_automation_parts/byuvcl_deck_key.step | Stirrer deck key: Keys the stirrer into a robot deck position | 9.8 x 24.8 x 12 | S944
+collected/components/lab_automation_parts/loy_tubing_clamp_carriage.step | Outlet tubing clamp: Clamps the outlet tubing on the carriage | 42 x 58 x 8 | S972
+collected/components/lab_automation_parts/lumi_plate_clamp_body.step | Plate clamp body: Clamps a plate in place on the deck | 188 x 88 x 60 | S958
+collected/components/lab_automation_parts/lumi_plate_feeder.step | Plate feeder assembly: Feeds plates to the robot one by one | 554.4 x 181.4 x 1011 | S958
+collected/components/lab_automation_parts/panda_deck.step | PANDA deck plate: Locates vial holders and slides on the deck | 480 x 490 x 10 | S943
+collected/components/lab_automation_parts/panda_electrode_clip.step | Electrode clip: Clips an electrode into the tool holder | 26.3 x 13.8 x 5.2 | S943
+collected/components/lab_automation_parts/panda_electrode_front.step | Electrode holder front: Closes the electrode holder on the tool | 14.1 x 7 x 25 | S943
+collected/components/lab_automation_parts/panda_electrode_holder_base.step | Electrode holder base: Holds the counter/reference electrode on the tool | 13 x 19.5 x 38 | S943
+collected/components/lab_automation_parts/panda_electromagnet_mount.step | Electromagnet mount: Holds an electromagnet for picking vial caps | 49.9 x 31.3 x 43 | S943
+collected/components/lab_automation_parts/panda_holddown_pin.step | Hold-down retaining pin: Retains labware hold-down pills on the deck | 17.3 x 16.1 x 15 | S943
+collected/components/lab_automation_parts/panda_holddown_slider.step | Hold-down pill slider: Slides to clamp labware onto the deck | 14.2 x 20.3 x 17.4 | S943
+collected/components/lab_automation_parts/panda_ot2_tool_mount.step | Tool mount for OT-2: Mounts the PANDA tool head on the OT-2 gantry | 251.6 x 17.7 x 180.1 | S943
+collected/components/lab_automation_parts/saigen_picus2_holder_3_middle.step | Picus2 holder middle piece: Joins the parts of the three-part Picus 2 pipette holder | 127.9 x 67.2 x 135 | S956
+collected/components/lab_automation_parts/saigen_picus2_holder_middle.step | Picus2 pipette holder middle: Holds a Sartorius Picus 2 pipette (middle section) | 35.7 x 67.2 x 135 | S956
+collected/components/lab_automation_parts/saigen_picus2_holder_short.step | Picus2 pipette holder short: Holds a Sartorius Picus 2 pipette for a robot (short) | 35.7 x 67.2 x 85.2 | S956
+collected/components/lab_automation_parts/saigen_picus2_holder_tall.step | Picus2 pipette holder tall: Holds a Sartorius Picus 2 pipette for a robot (tall) | 35.7 x 67.2 x 185 | S956
+
+## collected/components/lab_device_parts (49)
+collected/components/lab_device_parts/aggrc_shuttle_cassette.step | Strand shuttle cassette: Carries strand sections into straws | 108.4 x 15 x 30.5 | S961
+collected/components/lab_device_parts/aggrc_strand_centi_sizer.step | Strand centi-sizer: Cuts egg strands into 1 cm sections | 100 x 7 x 50 | S961
+collected/components/lab_device_parts/byuvcl_magnet_carrier.step | Stirrer magnet carrier: Spins magnets under vials to turn stir bars | 19 x 19 x 3.2 | S944
+collected/components/lab_device_parts/byuvcl_stirrer_base.step | Vial stirrer base: Houses the motor and magnet carrier of the stirrer | 56 x 56 x 20 | S944
+collected/components/lab_device_parts/byuvcl_vial_stirrer_assembly.step | Multi-vial magnetic stirrer: Stirs several vials with rotating magnets | 56 x 56 x 92 | S944
+collected/components/lab_device_parts/complx_input_nozzle.step | Dispensing nozzle: Directs the mixed stream into the wells | 17.5 x 10.8 x 23.5 | S957
+collected/components/lab_device_parts/complx_pinch_valve_single.step | Single pinch valve: Pinches soft tubing shut to stop flow | 32.1 x 28.9 x 35.3 | S957
+collected/components/lab_device_parts/complx_pinch_valve_six.step | Six-channel pinch valve: Pinches six tubing lines to switch flows | 79.1 x 95.9 x 38.3 | S957
+collected/components/lab_device_parts/czb_fishsorter_pipette_holder.step | Pipette holder: Holds a pipettor on the sorter arm | 22.5 x 23 x 22.5 | S947
+collected/components/lab_device_parts/czb_fishsorter_pipette_stabilizer.step | Pipette stabilizer: Steadies the pipette tip during picking | 5.4 x 12 x 14 | S947
+collected/components/lab_device_parts/czb_fishsorter_plate_chiller_arm.step | Plate chiller arm: Holds a plate chiller over the stage | 190 x 35 x 273.9 | S947
+collected/components/lab_device_parts/czb_fishsorter_rotation_clamp.step | Pipettor rotation clamp: Clamps the pipettor at a set angle | 55.3 x 30 x 62.7 | S947
+collected/components/lab_device_parts/dipcoater_beaker_disk.step | Dip coater beaker disk: Holds a beaker under the dipping arm | 108.2 x 108.2 x 40.5 | S948
+collected/components/lab_device_parts/dipcoater_disk_base.step | Carousel disk base: Carries the rotating beaker or tube disk | 40 x 40 x 23 | S948
+collected/components/lab_device_parts/dipcoater_holder_connector.step | Substrate holder connector: Joins the substrate holder to the lift arm | 38 x 30 x 58.5 | S948
+collected/components/lab_device_parts/dipcoater_substrate_holder.step | Substrate holder: Grips a substrate for dipping | 92.4 x 16.4 x 99.5 | S948
+collected/components/lab_device_parts/dipcoater_three_tube_disk.step | Three-tube carousel disk: Holds three tubes for sequential dip coating | 108.2 x 108.2 x 58.5 | S948
+collected/components/lab_device_parts/fomsy_bpr_main_body.step | Back-pressure regulator body: Holds back pressure in the flow line | 36.4 x 41 x 8 | S962
+collected/components/lab_device_parts/fomsy_bpr_top.step | Back-pressure regulator top: Sets the spring load of the regulator | 25 x 25 x 46.4 | S962
+collected/components/lab_device_parts/fomsy_guide_rail_1_inlet.step | Tubing guide rail, 1-inlet: Guides one inlet tubing to the chip | 22.7 x 21.3 x 10 | S962
+collected/components/lab_device_parts/fomsy_guide_rail_3_inlets.step | Tubing guide rail, 3-inlet: Guides three inlet tubings to the chip | 22.7 x 21.3 x 42 | S962
+collected/components/lab_device_parts/iorodeo_spe_adapter_10mm_bottom.step | SPE adapter base 10.2mm: Holds the contact board under a 10.2 mm SPE | 34.6 x 18.1 x 18.3 | S940
+collected/components/lab_device_parts/iorodeo_spe_adapter_10mm_top.step | SPE adapter top 10.2mm: Clamps a 10.2 mm screen-printed electrode (top) | 34.6 x 18.1 x 18.3 | S940
+collected/components/lab_device_parts/iorodeo_spe_adapter_5mm.step | SPE adapter 5.55mm: Clamps a 5.55 mm screen-printed electrode | 34.6 x 18.1 x 18.9 | S940
+collected/components/lab_device_parts/iorodeo_spe_adapter_5mm_bottom.step | SPE adapter base 5.55mm: Holds the contact board under a 5.55 mm SPE | 34.6 x 17.7 x 10 | S940
+collected/components/lab_device_parts/iorodeo_spe_adapter_7mm_bottom.step | SPE adapter base 7.35mm: Holds the contact board under a 7.35 mm SPE | 34.6 x 17.7 x 10 | S940
+collected/components/lab_device_parts/iorodeo_spe_adapter_7mm_cap.step | SPE adapter cap 7.35mm: Clamps a 7.35 mm screen-printed electrode (cap) | 34.6 x 18.1 x 18.7 | S940
+collected/components/lab_device_parts/lumi_incubator_frame.step | Plate incubator frame: Holds plates inside the deck incubator | 476.3 x 208.7 x 148 | S958
+collected/components/lab_device_parts/lumi_sampler_frame.step | Sampler frame: Carries the plate sampler mechanism | 480 x 360 x 5 | S958
+collected/components/lab_device_parts/microlab_cold_unit_lid.step | Cooling unit lid: Covers the cold-water unit of the reactor | 86.6 x 86.6 x 14 | S946
+collected/components/lab_device_parts/microlab_hot_unit_lid.step | Heating unit lid: Covers the hot-water unit of the reactor | 80 x 80 x 15 | S946
+collected/components/lab_device_parts/microlab_jar_flange.step | Reactor jar flange: Holds the glass jar in the reactor stand | 139.7 x 2.5 x 123.3 | S946
+collected/components/lab_device_parts/microlab_reactor_stand_a.step | Reactor stand part A: Supports the jar reactor above the stirrer | 188 x 18 x 160 | S946
+collected/components/lab_device_parts/microlab_reactor_stand_c.step | Reactor stand part C: Supports the jar reactor above the stirrer | 191.2 x 132.6 x 18 | S946
+collected/components/lab_device_parts/microlab_reactor_stand_h.step | Reactor stand part H: Supports the jar reactor above the stirrer | 21.9 x 188 x 160 | S946
+collected/components/lab_device_parts/microlab_reactor_stand_k.step | Reactor stand part K: Supports the jar reactor above the stirrer | 21.9 x 188 x 160 | S946
+collected/components/lab_device_parts/microlab_stir_shaft_coupler.step | Stir shaft coupler: Joins the stir motor to the stirring shaft | 9 x 9 x 16 | S946
+collected/components/lab_device_parts/microlab_stirring_mount.step | Overhead stirring mount: Holds a stir motor above the reactor jar | 33.6 x 32.9 x 75 | S946
+collected/components/lab_device_parts/nh_bioreactor_debubbler_bottom.step | Bubble trap body: Removes air bubbles from the perfusion line | 40 x 32 x 30 | S971
+collected/components/lab_device_parts/nh_bioreactor_debubbler_lid.step | Bubble trap lid: Closes the bubble trap with a vent | 40 x 7 x 30 | S971
+collected/components/lab_device_parts/sussex_olfactometer_manifold.step | Olfactometer manifold body: Merges odour valve outputs into one air stream | 48.5 x 35 x 46.8 | S953
+collected/components/lab_device_parts/sussex_olfactometer_nozzle_big.step | Olfactometer nozzle, large: Delivers the odour stream to the subject | 13 x 13 x 5 | S953
+collected/components/lab_device_parts/sussex_olfactometer_nozzle_small.step | Olfactometer nozzle, small: Delivers the odour stream (small bore) | 8 x 8 x 6 | S953
+collected/components/lab_device_parts/sussex_olfactometer_valve_block.step | Olfactometer valve block: Carries the odour valves on the manifold | 41.8 x 12.7 x 11.9 | S953
+collected/components/lab_device_parts/udroplet_electrowetting_platform.step | Electrowetting droplet platform: Moves droplets on an 8x8 electrode array | 86.4 x 96.5 x 20.7 | S955
+collected/components/lab_device_parts/vasotracker_cannula_arm_a.step | Cannula arm A: Holds one glass cannula over the bath | 60 x 6 x 5 | S970
+collected/components/lab_device_parts/vasotracker_cannula_arm_b.step | Cannula arm B: Holds the opposite glass cannula over the bath | 60 x 6 x 6 | S970
+collected/components/lab_device_parts/vasotracker_cannula_clamp_a.step | Cannula clamp A: Clamps a cannula in its arm | 12 x 25 x 9 | S970
+collected/components/lab_device_parts/vasotracker_cannula_clamp_b.step | Cannula clamp B: Clamps the opposite cannula in its arm | 6 x 15 x 3 | S970
+
+## collected/components/labware (80)
+collected/components/labware/aggrc_strand_base.step | Egg strand base: Holds egg strands flat for cutting | 65 x 29 x 7 | S961
+collected/components/labware/aggrc_straw_holder.step | Cryo straw holder: Holds cryopreservation straws during loading | 153.1 x 54 x 10.8 | S961
+collected/components/labware/ampere2_vial_rack.step | Electrolyte vial rack: Holds electrolyte vials in an OT-2 deck slot | 127.8 x 85.5 x 18 | S942
+collected/components/labware/bio454_myfuge_reservoir_adapter.step | Mini-centrifuge reservoir adapter: Fits a sequencing reservoir into a MyFuge centrifuge | 105 x 105 x 20 | S945
+collected/components/labware/bio454_reservoir_block_machined.step | Reservoir holding block, machined: Holds reagent reservoirs upright (machined version) | 94.4 x 25 x 97.2 | S945
+collected/components/labware/bio454_reservoir_block_printed.step | Reservoir holding block, printed: Holds reagent reservoirs upright on the bench | 94.4 x 30.1 x 97.2 | S945
+collected/components/labware/bio454_reservoir_heater_insert.step | Reservoir heater block insert: Holds three reagent reservoirs in a heater block | 78.8 x 28 x 48.8 | S945
+collected/components/labware/bio454_slide_cassette.step | Slide processing cassette: Holds a glass slide during processing steps | 125 x 34 x 24.8 | S945
+collected/components/labware/bio454_slide_cassette_wash.step | Slide cassette washing station: Washes a slide processing cassette | 177.8 x 82.2 x 46.1 | S945
+collected/components/labware/bio454_slide_drying_fixture.step | Slide drying fixture: Holds slides vertically while they dry | 60 x 121 x 85 | S945
+collected/components/labware/bio454_slide_washing_fixture.step | Slide washing fixture: Holds slides vertically in a wash bath | 95.3 x 145.7 x 121.6 | S945
+collected/components/labware/bio454_vertical_reaction_chamber.step | Vertical reaction chamber: Holds a slide upright in a PTFE reaction chamber | 64 x 40 x 21 | S945
+collected/components/labware/bio454_vertical_slide_holder.step | Vertical slide holder: Holds glass slides upright for staining | 60 x 50 x 65 | S945
+collected/components/labware/byuvcl_stirrer_vial_holder.step | Stirrer vial holder: Holds vials above the stirrer magnets | 56 x 56 x 22.1 | S944
+collected/components/labware/byuvcl_vial_holder_compact.step | Compact stirrer vial holder: Holds vials on the compact stirrer version | 49 x 44 x 22.1 | S944
+collected/components/labware/complx_input_plate.step | Input vial plate 5x3: Holds 15 input vials for selection | 120 x 74 x 20 | S957
+collected/components/labware/complx_reservoir_stand.step | Reservoir stand: Holds lipid stock reservoirs upright | 140 x 170 x 85 | S957
+collected/components/labware/complx_stopper.step | Reservoir stopper: Closes an input reservoir around tubing | 14.3 x 14.1 x 19.5 | S957
+collected/components/labware/complx_wellplate_holder.step | Well plate holder: Holds a 96-well plate under the dispensing nozzle | 166.9 x 125.6 x 30 | S957
+collected/components/labware/copick_petri_adaptor_ring.step | Petri dish adaptor ring: Centres a Petri dish on the transilluminator | 99 x 99 x 3 | S969
+collected/components/labware/flypi_petri_dish_holder_36mm.step | Petri dish holder 36mm: Holds a 35 mm Petri dish under the camera | 41.8 x 15.1 x 74.9 | S949
+collected/components/labware/flypi_petri_dish_holder_56mm.step | Petri dish holder 56mm: Holds a 55 mm Petri dish under the camera | 60.9 x 15.1 x 87.1 | S949
+collected/components/labware/iorodeo_cuvette_holder_cover.step | Cuvette holder cover: Covers the colorimeter cuvette holder against stray light | 42.9 x 41.9 x 63.1 | S936
+collected/components/labware/iorodeo_cuvette_holder_led5mm_filter.step | Cuvette holder 5mm LED: Holds a 10 mm cuvette, 5 mm LED and optical filter | 54.3 x 34.7 x 43.5 | S935
+collected/components/labware/iorodeo_cuvette_holder_rev5.step | Colorimeter cuvette holder: Holds a 10 mm cuvette between LED and light sensor | 54.3 x 32.3 x 43.5 | S935
+collected/components/labware/iorodeo_cuvette_holder_rev5_filter.step | Cuvette holder with filter: Holds a 10 mm cuvette with an optical filter slot | 54.3 x 32.3 x 43.5 | S935
+collected/components/labware/iorodeo_fluor_cover_cuvette.step | Snap-fit cuvette cover: Covers the fluorometer cuvette holder (snap fit) | 71.8 x 40.3 x 64.5 | S937
+collected/components/labware/iorodeo_fluor_cover_pcr.step | Snap-fit PCR tube cover: Covers the fluorometer PCR tube holder (snap fit) | 71.8 x 40.3 x 56.5 | S937
+collected/components/labware/iorodeo_fluor_holder_cuvette_12mm.step | Fluorometer cuvette holder: Holds a 12 mm cuvette for side-on fluorescence reading | 62 x 32.3 x 48.5 | S937
+collected/components/labware/iorodeo_fluor_holder_eppendorf_1p5ml.step | Fluorometer microtube holder: Holds a 1.5 mL microtube for fluorescence reading | 72.5 x 32.3 x 48.5 | S937
+collected/components/labware/iorodeo_fluor_holder_pcr_0p2ml.step | Fluorometer PCR tube holder: Holds a 0.2 mL PCR tube with a 5 mm LED | 62 x 32.3 x 41 | S937
+collected/components/labware/iorodeo_fluor_holder_pcr_0p2ml_filter.step | PCR tube filter holder: Holds a 0.2 mL PCR tube, 5 mm LED and 7.5 mm filter | 62 x 32.3 x 41 | S937
+collected/components/labware/loy_fraction_collector_rack.step | Fraction collector rack: Holds collection vials under the outlet | 417.9 x 300 x 99 | S972
+collected/components/labware/loy_well_plate_model.step | Well plate model: Represents the collection well plate | 85 x 128 x 15 | S972
+collected/components/labware/lumi_96well_plate_cap.step | 96-well plate cap: Covers a flat-bottom 96-well plate | 127.8 x 85.5 x 10 | S958
+collected/components/labware/lumi_reagent_cooler.step | Reagent cooler block: Keeps reagent tubes cool on the deck | 341.3 x 239 x 87.5 | S958
+collected/components/labware/lumi_tube_organizer.step | Tube organizer: Holds sample tubes in order for the sampler | 78.7 x 34 x 7 | S958
+collected/components/labware/mesospim_cuvette_top_10x20.step | Cuvette top 10x20mm: Caps a 10 x 20 mm cuvette and holds the sample | 30 x 19.5 x 28 | S963
+collected/components/labware/mesospim_idisco_sample_holder.step | iDISCO sample holder: Holds a cleared tissue sample in the cuvette | 30.3 x 10.3 x 62 | S963
+collected/components/labware/mesospim_large_cuvette_mount_25mm.step | Cuvette mount 25mm: Holds a 25 mm cuvette in the light sheet | 40 x 40 x 20 | S963
+collected/components/labware/mesospim_large_cuvette_mount_30mm.step | Cuvette mount 30mm: Holds a 30 mm cuvette in the light sheet | 45 x 45 x 20 | S963
+collected/components/labware/mesospim_large_cuvette_mount_40mm.step | Cuvette mount 40mm: Holds a 40 mm cuvette in the light sheet | 55 x 55 x 20 | S963
+collected/components/labware/mesospim_large_cuvette_mount_50mm.step | Cuvette mount 50mm: Holds a 50 mm cuvette in the light sheet | 65 x 65 x 20 | S963
+collected/components/labware/microlab_gl45_reactor_manifold.step | GL45 reactor lid manifold: Caps a GL45 bottle with ports for pumps and probe | 81 x 81 x 73 | S946
+collected/components/labware/nh_bioreactor_culture_well.step | Perfusion culture well: Holds a tissue sample under perfusion | 70.5 x 23 x 70 | S971
+collected/components/labware/nh_bioreactor_septum.step | Culture well septum: Seals a port while letting a needle pass | 9 x 3.3 x 9 | S971
+collected/components/labware/nh_bioreactor_steel_lid.step | Culture well lid: Closes the culture well | 70 x 2 x 70 | S971
+collected/components/labware/nh_bioreactor_tube_holder_back.step | Tube holder, back: Holds media tubes on the tray, back side | 40 x 10 x 24.5 | S971
+collected/components/labware/nh_bioreactor_tube_holder_front.step | Tube holder, front: Holds media tubes on the tray, front side | 40 x 22.2 x 24.5 | S971
+collected/components/labware/nh_bioreactor_well_insert.step | Culture well insert: Holds the tissue scaffold inside the well | 35.4 x 12 x 33.8 | S971
+collected/components/labware/olu_sample_chamber.step | Light-sheet sample chamber: Holds a larva in water under the objective | 50 x 30 x 14.5 | S965
+collected/components/labware/panda_9vial_holder_20ml.step | Nine-vial 20mL holder: Holds nine 20 mL vials tightly on the deck | 36.2 x 300.2 x 35.1 | S943
+collected/components/labware/panda_pdms_mold_40well.step | PDMS 40-well mold: Casts a 40-well PDMS gasket with 10 mm wells | 128 x 92 x 10 | S943
+collected/components/labware/panda_slide_holder_base.step | Slide holder base: Holds glass slides for coating on the deck | 100 x 155 x 10 | S943
+collected/components/labware/panda_slide_holder_base_insert.step | Slide holder base insert: Locates slides in the slide holder base | 30.6 x 7.3 x 6.8 | S943
+collected/components/labware/panda_slide_holder_cover.step | Slide holder cover: Covers glass slides in the deck slide holder | 100 x 139.8 x 12.8 | S943
+collected/components/labware/panda_slide_holder_top.step | Slide holder top: Clamps slides and forms wells over them | 100 x 155 x 14.8 | S943
+collected/components/labware/panda_slide_holder_top_insert.step | Slide holder top insert: Seals the wells formed over glass slides | 56.6 x 7.3 x 6.8 | S943
+collected/components/labware/panda_vial_cap_16mm.step | 16mm magnetic vial cap: Caps a vial and lets a magnet lift the cap | 28 x 28 x 18.5 | S943
+collected/components/labware/panda_vial_holder_pill.step | Vial holder locking pill: Locks the 20 mL vial holder to the deck | 10.6 x 25.6 x 12 | S943
+collected/components/labware/pozzo_20ml_vial_12_plate.step | 20mL vial plate: Holds 12 scintillation vials of 20 mL in SBS format | 129.8 x 86.5 x 18 | S941
+collected/components/labware/pozzo_20ml_vial_retainer_lid.step | 20mL vial retainer lid: Keeps 20 mL vials seated in the 12-vial plate | 127.8 x 85.5 x 5 | S941
+collected/components/labware/pozzo_2ml_vial_48_plate.step | 2mL vial plate: Holds 2 mL dram vials in SBS format | 129.8 x 86.5 x 18 | S941
+collected/components/labware/pozzo_2ml_vial_retainer_lid.step | 2mL vial retainer lid: Keeps 2 mL vials seated in the 48-vial plate | 127.8 x 85.5 x 5 | S941
+collected/components/labware/pozzo_usaxs_48well_center.step | USAXS liquid sample cartridge: Holds 48 liquid samples for X-ray scattering | 127.6 x 85.5 x 10 | S941
+collected/components/labware/pozzo_usaxs_48well_cover_detector.step | USAXS cartridge detector cover: Closes the detector side of the 48-well cartridge | 127 x 85.5 x 6.2 | S941
+collected/components/labware/pozzo_usaxs_48well_cover_source.step | USAXS cartridge source cover: Closes the source side of the 48-well cartridge | 127.6 x 85.5 x 5 | S941
+collected/components/labware/pozzo_usaxs_calibrant_holder.step | USAXS calibrant holder: Holds calibration standards for X-ray scattering | 127.5 x 85.5 x 22 | S941
+collected/components/labware/pozzo_usaxs_flow_cell_holder.step | USAXS flow cell holder: Mounts an Anton Paar flow cell in the X-ray beam | 127.5 x 85.5 x 22 | S941
+collected/components/labware/uwo_bioreactor_lid_bottom.step | Bioreactor lid, bottom: Seals the autoclavable culture vessel (lower lid) | 124.5 x 124.5 x 40 | S954
+collected/components/labware/uwo_bioreactor_lid_top.step | Bioreactor lid, top: Carries probes and ports on the culture vessel | 124.5 x 124.5 x 10 | S954
+collected/components/labware/vasotracker_chamber_base.step | Vessel chamber base: Carries the bath and cannulas under the microscope | 210 x 115 x 77 | S970
+collected/components/labware/vasotracker_chamber_insert_25ml.step | Vessel chamber insert: Forms the 25 mL bath around the vessel | 120 x 60 x 11.8 | S970
+collected/components/labware/vasotracker_pump_tubing_holder.step | Perfusion line holder: Holds perfusion lines at the chamber edge | 10 x 10 x 20 | S970
+collected/components/labware/vasotracker_tubing_anchor.step | Tubing anchor: Fixes perfusion tubing to the chamber | 24 x 20 x 15 | S970
+collected/components/labware/vpd_round_cuvette_holder.step | Round cuvette holder: Holds a round PTFE cuvette for wafer scanning | 32 x 32 x 35 | S959
+collected/components/labware/vpd_wafer_cuvette_base.step | Wafer and cuvette base: Locates a wafer and the cuvette on the bed | 229.9 x 225 x 17 | S959
+collected/components/labware/vpd_wafer_holder_2in.step | 2-inch wafer holder: Holds a 2-inch wafer for droplet scanning | 160 x 157.5 x 13 | S959
+collected/components/labware/vpd_wafer_holder_4in.step | 4-inch wafer holder: Holds a 4-inch wafer for droplet scanning | 160 x 157.5 x 13 | S959
+collected/components/labware/vpd_wafer_holder_6in.step | 6-inch wafer holder: Holds a 6-inch wafer for droplet scanning | 160 x 157.5 x 13 | S959
+
+## collected/components/linear_actuators (1)
+collected/components/linear_actuators/pixieplacer_y_axis_left.step | PixiePlacer Y axis: Carries one end of the gantry beam along Y | 183.2 x 833.6 x 75.4 | S993
+
+## collected/components/linear_guides (1)
+collected/components/linear_guides/moma_scs6uu_bearing.step | SCS6UU linear bearing block: Slides a carriage along a 6 mm round rod | 30 x 18 x 25 | S992
+
+## collected/components/motors_other (3)
+collected/components/motors_other/ironless_qdd_actuator.step | Ironless QDD actuator: Drives a robot joint with a printed cycloidal gearbox | 124.4 x 60.8 x 125.7 | S979
+collected/components/motors_other/koshiro_internal_cycloidal_actuator.step | Internal cycloidal actuator: Drives a robot joint with a motor-inside cycloidal gear | 131.1 x 131.1 x 56.3 | S998
+collected/components/motors_other/tapchanger_liftbar_gearbox.step | TapChanger liftbar gearbox: Drives the tool dock liftbar up and down | 395.3 x 42.9 x 430 | S975
+
+## collected/components/other_parts (4)
+collected/components/other_parts/bio454_reservoir_assembly_station.step | Reservoir assembly station: Aligns reservoir parts during assembly | 171.5 x 104.5 x 62.7 | S945
+collected/components/other_parts/bio454_reservoir_press_fixture.step | Reservoir press fixture: Presses reservoir parts together evenly | 255 x 205 x 178.5 | S945
+collected/components/other_parts/panda_gasket_tool_curved.step | Gasket pry tool, curved: Pries silicone well gaskets off slides | 8.4 x 5 x 55.2 | S943
+collected/components/other_parts/panda_gasket_well_releaser.step | Gasket well releaser: Releases cast PDMS gaskets from the mold | 15 x 15 x 38 | S943
+
+## collected/components/parts_of_published_devices (15)
+collected/components/parts_of_published_devices/iorodeo_colorimeter_battery_mount.step | Colorimeter battery mount: Holds the battery inside the colorimeter enclosure | 22 x 12.7 x 21.4 | S938
+collected/components/parts_of_published_devices/iorodeo_colorimeter_enclosure.step | Open Colorimeter enclosure: Houses the Open Colorimeter optics and electronics | 99.6 x 105.5 x 22.5 | S938
+collected/components/parts_of_published_devices/iorodeo_colorimeter_pybadge_cover.step | Colorimeter display cover: Covers the PyBadge display board of the colorimeter | 93.1 x 61.4 x 5.4 | S938
+collected/components/parts_of_published_devices/iorodeo_rodeostat_enclosure_bottom.step | Rodeostat enclosure bottom: Houses the Rodeostat potentiostat board (bottom shell) | 95.7 x 133.8 x 10.3 | S939
+collected/components/parts_of_published_devices/iorodeo_rodeostat_enclosure_top.step | Rodeostat enclosure top: Covers the Rodeostat potentiostat board (top shell) | 95.7 x 133.8 x 22 | S939
+collected/components/parts_of_published_devices/te_bell_jar_gasket.step | Bell jar gasket: Seals the bell jar to the base plate | 250 x 1.6 x 250 | S960
+collected/components/parts_of_published_devices/te_ground_plate.step | Sputter ground plate: Grounds the sample side of the chamber | 304.8 x 25.4 x 304.8 | S960
+collected/components/parts_of_published_devices/te_high_current_feedthrough.step | High-current feedthrough: Passes power through the chamber wall | 25.4 x 71.1 x 25.4 | S960
+collected/components/parts_of_published_devices/te_magnetic_core.step | Magnetron magnetic core: Shapes the magnetic field of the magnetron | 34.9 x 12.5 x 34.9 | S960
+collected/components/parts_of_published_devices/te_magnetron_body.step | Magnetron body: Holds the magnets behind the sputter target | 49.5 x 30.5 x 49.5 | S960
+collected/components/parts_of_published_devices/te_rotary_feedthrough_plug.step | Rotary feedthrough plug: Passes a rotating shaft through the chamber wall | 36.8 x 47 x 31.8 | S960
+collected/components/parts_of_published_devices/te_sputter_target.step | Sputter target disc: Supplies the coating metal to the plasma | 50.8 x 3.2 x 50.8 | S960
+collected/components/parts_of_published_devices/te_sputtering_gun.step | Magnetron sputtering gun: Sputters a metal target inside the vacuum chamber | 90.9 x 158.5 x 80.3 | S960
+collected/components/parts_of_published_devices/te_vacuum_chamber.step | Sputter vacuum chamber: Encloses the plasma and sample under vacuum | 304.8 x 452.4 x 304.8 | S960
+collected/components/parts_of_published_devices/te_vacuum_manifold.step | Vacuum gas manifold: Joins pump, gauge and gas lines to the chamber | 49.5 x 23.9 x 49.5 | S960
+
+## collected/components/pulleys_and_belts (2)
+collected/components/pulleys_and_belts/cm6_j3_pulley_28t.step | CM6 28-tooth pulley: Carries the elbow joint belt of a printed arm | 46 x 46 x 11.8 | S982
+collected/components/pulleys_and_belts/cm6_j3_pulley_32t.step | CM6 32-tooth pulley: Drives the elbow joint belt of a printed arm | 56 x 56 x 58.2 | S982
+
+## collected/components/pumps_and_dispensers (31)
+collected/components/pumps_and_dispensers/fomsy_syringe_clamp.step | Syringe clamp: Clamps the syringe barrel in the pump | 15.1 x 35 x 29 | S962
+collected/components/pumps_and_dispensers/fomsy_syringe_holder_block.step | Syringe holder block: Seats the syringe barrel on the pump body | 110 x 45 x 50.7 | S962
+collected/components/pumps_and_dispensers/fomsy_syringe_retainer_back.step | Syringe retainer, back: Holds the plunger end of the syringe | 54.1 x 30.8 x 8 | S962
+collected/components/pumps_and_dispensers/fomsy_syringe_retainer_front.step | Syringe retainer, front: Holds the syringe flange at the front | 110 x 28.2 x 6 | S962
+collected/components/pumps_and_dispensers/microlab_pumps_box.step | Pumps box: Houses the reagent pumps of the reactor | 188 x 188 x 60 | S946
+collected/components/pumps_and_dispensers/microlab_pumps_box_lid.step | Pumps box lid: Closes the reagent pumps box | 188 x 188 x 6 | S946
+collected/components/pumps_and_dispensers/microlab_syringe_actuator.step | Syringe pump actuator: Pushes the syringe plunger in the pump | 12.8 x 179.9 x 66 | S946
+collected/components/pumps_and_dispensers/microlab_syringe_back_plate.step | Syringe pump back plate: Carries the motor and syringe of the pump | 58 x 123 x 26.5 | S946
+collected/components/pumps_and_dispensers/microlab_syringe_bracket_16mm.step | Syringe bracket 16mm: Holds a 16 mm diameter syringe barrel | 37.5 x 29 x 51 | S946
+collected/components/pumps_and_dispensers/microlab_syringe_bracket_22mm.step | Syringe bracket 22mm: Holds a 22 mm diameter syringe barrel | 43.5 x 29 x 60 | S946
+collected/components/pumps_and_dispensers/microlab_syringe_bracket_30mm.step | Syringe bracket 30mm: Holds a 30 mm diameter syringe barrel | 51.5 x 29 x 75.8 | S946
+collected/components/pumps_and_dispensers/microlab_syringe_bracket_36mm.step | Syringe bracket 36mm: Holds a 36 mm diameter syringe barrel | 57.5 x 29 x 85.5 | S946
+collected/components/pumps_and_dispensers/nh_bioreactor_syringe_piston.step | Syringe pump piston: Pushes the syringe plunger of the perfusion pump | 13 x 56.5 x 19 | S971
+collected/components/pumps_and_dispensers/rep4_bd_10ml_bottom.step | BD 10mL clamp bottom: Clamps a 10 mL BD plastic syringe (bottom) | 57.8 x 5.9 x 33.8 | S950
+collected/components/pumps_and_dispensers/rep4_bd_10ml_top.step | BD 10mL clamp top: Clamps a 10 mL BD plastic syringe (top) | 57.5 x 3.9 x 33.6 | S950
+collected/components/pumps_and_dispensers/rep4_core.step | Replistruder 4 core: Carries motor, lead screw and syringe of the extruder | 108.6 x 153.6 x 42 | S950
+collected/components/pumps_and_dispensers/rep4_core_support.step | Replistruder 4 core support: Stiffens the extruder core frame | 7.9 x 113.5 x 7.9 | S950
+collected/components/pumps_and_dispensers/rep4_e_carriage_1.step | Replistruder 4 carriage 1: Pushes the syringe plunger (carriage part 1) | 12 x 30.1 x 68 | S950
+collected/components/pumps_and_dispensers/rep4_e_carriage_2.step | Replistruder 4 carriage 2: Pushes the syringe plunger (carriage part 2) | 12 x 29.4 x 68 | S950
+collected/components/pumps_and_dispensers/rep4_hamilton_2p5ml_bottom.step | Hamilton 2.5mL clamp bottom: Clamps a 2.5 mL Hamilton gastight syringe (bottom) | 57.8 x 5.9 x 33.8 | S950
+collected/components/pumps_and_dispensers/rep4_hamilton_2p5ml_top.step | Hamilton 2.5mL clamp top: Clamps a 2.5 mL Hamilton gastight syringe (top) | 57.5 x 3.9 x 33.6 | S950
+collected/components/pumps_and_dispensers/rep4_hamilton_5ml_bottom.step | Hamilton 5mL clamp bottom: Clamps a 5 mL Hamilton gastight syringe (bottom) | 57.8 x 5.9 x 33.8 | S950
+collected/components/pumps_and_dispensers/rep4_hamilton_5ml_top.step | Hamilton 5mL clamp top: Clamps a 5 mL Hamilton gastight syringe (top) | 57.5 x 3.9 x 33.6 | S950
+collected/components/pumps_and_dispensers/rep5_carriage.step | Replistruder 5 carriage: Pushes the syringe plunger on the linear stage | 88 x 92 x 26.5 | S951
+collected/components/pumps_and_dispensers/rep5_core.step | Replistruder 5 core: Carries motor and linear stage of the syringe pump | 115 x 245 x 31 | S951
+collected/components/pumps_and_dispensers/rep5_core_cover.step | Replistruder 5 core cover: Covers the syringe pump drive | 115 x 206 x 3.4 | S951
+collected/components/pumps_and_dispensers/rep5_flexure_mount_2p5ml.step | Syringe flexure mount 2.5mL: Holds a 2.5 mL gastight syringe in a flexure clamp | 113.3 x 31 x 75 | S951
+collected/components/pumps_and_dispensers/rep5_flexure_mount_blank.step | Blank syringe flexure mount: Serves as a blank flexure clamp to cut for other syringes | 113.3 x 31 x 75 | S951
+collected/components/pumps_and_dispensers/vpd_syringe_head_1ml_glass.step | 1mL glass syringe head: Drives a 1 mL glass syringe on a printer head | 64.1 x 223.3 x 115.6 | S959
+collected/components/pumps_and_dispensers/vpd_syringe_head_1ml_plastic.step | 1mL plastic syringe head: Drives a 1 mL plastic syringe on a printer head | 64.1 x 157.1 x 55.3 | S959
+collected/components/pumps_and_dispensers/vpd_syringe_head_3ml_plastic.step | 3mL plastic syringe head: Drives a 3 mL plastic syringe on a printer head | 64.1 x 144.1 x 57.4 | S959
+
+## collected/components/robot_parts (17)
+collected/components/robot_parts/cm6_j1_output_shaft.step | CM6 J1 output shaft: Delivers base joint gearbox output to the arm | 76 x 76 x 31.5 | S982
+collected/components/robot_parts/cm6_j1_planet_gears.step | CM6 J1 planet gears: Carries load between sun and ring in the base gearbox | 4.3 x 37.9 x 37.9 | S982
+collected/components/robot_parts/cm6_j1_ring_gear.step | CM6 J1 ring gear: Forms the fixed ring of the base joint planetary gearbox | 44.7 x 100 x 100 | S982
+collected/components/robot_parts/cm6_j1_sun_gear.step | CM6 J1 sun gear: Takes motor input in the base joint planetary gearbox | 13.2 x 39.5 x 39.5 | S982
+collected/components/robot_parts/cm6_j2_ring_gear.step | CM6 J2 ring gear: Forms the fixed ring of the shoulder joint gearbox | 57.8 x 125.5 x 125.5 | S982
+collected/components/robot_parts/cm6_j4_planet_gear.step | CM6 J4 planet gear: Reduces wrist motor speed in a 6.5:1 planetary stage | 4.3 x 28.9 x 28.9 | S982
+collected/components/robot_parts/e3d_toolchanger_gear_40t.step | Module 0.5 40T gear: Drives the tool changer lock shaft from the motor | 21 x 21 x 11 | S976
+collected/components/robot_parts/e3d_toolchanger_servo_gear_20t.step | Module 0.5 20T gear: Transfers motor torque to the 40-tooth lock gear | 11 x 11 x 6 | S976
+collected/components/robot_parts/faze4_cyclo_disc_11to1.step | Cycloidal disc 11:1: Reduces joint speed 11:1 in a cycloidal drive | 59.1 x 58.4 x 7 | S983
+collected/components/robot_parts/faze4_cyclo_disc_15to1.step | Cycloidal disc 15:1: Reduces joint speed 15:1 in a cycloidal drive | 69.3 x 68.9 x 9 | S983
+collected/components/robot_parts/faze4_cyclo_disc_27to1.step | Cycloidal disc 27:1: Reduces joint speed 27:1 in a cycloidal drive | 79.7 x 79.5 x 9 | S983
+collected/components/robot_parts/hd20_harmonic_circular_spline_base.step | HD20 fixed circular spline: Holds the fixed ring teeth of a NEMA 17 harmonic drive | 54 x 55.8 x 18.9 | S989
+collected/components/robot_parts/hd20_harmonic_circular_spline_output.step | HD20 output circular spline: Turns the output of a 20:1 harmonic drive | 38.8 x 38.8 x 20 | S989
+collected/components/robot_parts/hd20_harmonic_flexspline.step | HD20 printed flexspline: Flexes to mesh with the ring in a 20:1 harmonic drive | 33.2 x 33.2 x 6 | S989
+collected/components/robot_parts/hd20_harmonic_output_preloader.step | HD20 output preloader: Preloads the output bearing of a printed harmonic drive | 54 x 57.2 x 9 | S989
+collected/components/robot_parts/hd20_harmonic_wave_generator.step | HD20 wave generator: Deforms the flexspline from the NEMA 17 motor shaft | 22.5 x 19.3 x 12.2 | S989
+collected/components/robot_parts/xrobots_cycloidal_drive_v3.step | Printed cycloidal drive V3: Reduces motor speed with low backlash in a robot leg | 135.3 x 135.3 x 80.5 | S997
+
+## collected/components/rotary_tables (3)
+collected/components/rotary_tables/prsh_pinion.step | Gantry tool pinion: Turns a held part as the gantry rolls it along a rack | 24 x 23 x 14 | S991
+collected/components/rotary_tables/prsh_substrate_holder.step | General substrate holder: Holds a flat sample on the passive rotation stage | 17 x 7 x 24 | S991
+collected/components/rotary_tables/prsh_substrate_stage.step | Rotating substrate stage: Rotates a sample without a motor on a 3-axis gantry | 128 x 103.4 x 86 | S991
+
+## collected/components/sensors (10)
+collected/components/sensors/fomsy_pressure_sensor_body.step | Inline pressure sensor body: Houses a pressure sensor in the flow line | 45.9 x 38 x 8 | S962
+collected/components/sensors/fomsy_pressure_sensor_lid.step | Pressure sensor lid: Closes the inline pressure sensor body | 20 x 37.9 x 4.2 | S962
+collected/components/sensors/iorodeo_tsl2591_pcb_mockup.step | TSL2591 light sensor board: Senses light through the cuvette holder (board mock-up) | 25.4 x 17.8 x 4.7 | S935
+collected/components/sensors/k_thermocouple_grounded.step | Grounded K thermocouple: Measures reaction temperature in a sheath | 39.3 x 1440.2 x 7.6 | S964
+collected/components/sensors/k_thermocouple_open.step | Open K thermocouple: Measures temperature with a bare junction | 39.3 x 1424.4 x 7.6 | S964
+collected/components/sensors/k_thermocouple_ungrounded.step | Ungrounded K thermocouple: Measures temperature with an isolated junction | 39.3 x 1426 x 7.6 | S964
+collected/components/sensors/pixie_custom_window.step | Fluorometer sensing window: Seals the sensing face of the fluorometer | 46.5 x 46.5 x 6.5 | S966
+collected/components/sensors/pixie_optical_cap.step | Fluorometer optical cap: Closes the optical end of the fluorometer | 49 x 49 x 6.7 | S966
+collected/components/sensors/pixie_optical_stack.step | Fluorometer optical stack: Holds LEDs, filters and detectors in line | 53.5 x 53.5 x 28.1 | S966
+collected/components/sensors/pixie_retaining_cap.step | Fluorometer retaining cap: Retains the optical stack in the housing | 58 x 58 x 9.3 | S966
+
+## collected/devices/centrifuges (1)
+collected/devices/centrifuges/saci_microcentrifuge.step | SACI microcentrifuge: Spins six 1.5-2 mL tubes in a printed fixed-angle rotor; stored with Y up | 255 x 102 x 294.5 | S931
+
+## collected/devices/gantries (3)
+collected/devices/gantries/clank_fxy_gantry.step | Clank FXY gantry: Moves tools over a bed on a tall flying-XY CNC gantry | 448.3 x 519 x 581.5 | S985
+collected/devices/gantries/clank_stretch_gantry.step | Clank Stretch gantry: Moves swappable tools across a wide CNC bed | 887 x 781 x 333.2 | S986
+collected/devices/gantries/pixieplacer_pnp_machine.step | PixiePlacer pick-and-place: Places small parts across a 655 x 520 mm bed | 1027.5 x 937.1 x 542.2 | S993
+
+## collected/devices/instruments_and_test_rigs (10)
+collected/devices/instruments_and_test_rigs/acoustifly_levitator.step | AcoustiFly acoustic levitator: Levitates small samples in an ultrasonic standing wave; stored with Y up | 51 x 73 x 62.7 | S923
+collected/devices/instruments_and_test_rigs/ampere2_well_cartridge.step | AMPERE-2 electrodeposition cartridge: Holds heated electrodeposition wells on an OT-2 deck | 85 x 130.6 x 106 | S924
+collected/devices/instruments_and_test_rigs/cubed_microscope.step | CubEd fluorescence microscope: Images fluorescent samples with a motorised stage; stored with Y up | 250 x 232.9 x 459.8 | S930
+collected/devices/instruments_and_test_rigs/hvgene_hv_supply.step | HVGene high-voltage supply: Drives a cold atmospheric plasma reactor with high voltage | 243.9 x 197.5 x 190 | S932
+collected/devices/instruments_and_test_rigs/ninjapcr_thermocycler.step | NinjaPCR thermocycler: Cycles 16 PCR tubes through set temperatures | 138 x 180.8 x 172.5 | S925
+collected/devices/instruments_and_test_rigs/openasap_probe.step | OpenASAP ionisation probe: Feeds solid samples into a mass spectrometer source | 154.6 x 181.3 x 69.2 | S928
+collected/devices/instruments_and_test_rigs/opendrop_v4.step | OpenDrop digital microfluidics: Moves droplets on an electrode array for bioassays | 100 x 116.2 x 35.8 | S920
+collected/devices/instruments_and_test_rigs/printed_tensile_tester.step | Printed tensile tester: Pulls plastic specimens and records force | 582.3 x 167.5 x 135.2 | S929
+collected/devices/instruments_and_test_rigs/shearview_rheometer.step | ShearView linear rheometer: Shears thin samples under a microscope | 300 x 305 x 114.2 | S927
+collected/devices/instruments_and_test_rigs/urology_test_bench.step | Urodynamic device test bench: Cycles artificial urine through devices for long-term tests | 201.1 x 201.1 x 140 | S933
+
+## collected/devices/other_devices (5)
+collected/devices/other_devices/gello_lite6_leader.step | GELLO Lite6 leader: Teleoperates a UFactory Lite6 arm by hand | 130 x 172.5 x 457.7 | S980
+collected/devices/other_devices/mycobot_280_arm.step | myCobot 280 arm: Moves light items as a 6-axis desktop arm | 137.6 x 139.5 x 476.2 | S977
+collected/devices/other_devices/openarm_2_arm.step | OpenArm 2.0 arm: Reaches and handles objects with 7 axes for research; stored with Y up | 412.7 x 773.2 x 250.2 | S973
+collected/devices/other_devices/openarm_ker_leader.step | OpenArm KER leader: Teleoperates OpenArm 2.0 as a motorless leader arm; stored with Y up | 262.7 x 526 x 294 | S973
+collected/devices/other_devices/tapster3_delta_robot.step | Tapster 3 delta robot: Taps and swipes touchscreens with a 3-arm delta stylus; stored with Y up | 232.7 x 177.8 x 210.9 | S996
+
+## collected/devices/process_equipment (1)
+collected/devices/process_equipment/diybio_orbital_shaker.step | DIYbio orbital shaker: Shakes microplates and flasks on an orbital platform | 120 x 118 x 86.2 | S921
+
+## collected/devices/pumps_and_dispensers (3)
+collected/devices/pumps_and_dispensers/jubilee_syringe_tool.step | Jubilee syringe tool: Extrudes gels and pastes from a 10 cc syringe; stored with Y up | 68.3 x 278.9 x 76 | S926
+collected/devices/pumps_and_dispensers/opentrickler_powder_doser.step | OpenTrickler powder doser: Trickles powder onto a balance to reach a set mass | 160 x 96.1 x 201.7 | S922
+collected/devices/pumps_and_dispensers/umutcvc_syringe_pump.step | Profile-frame syringe pump: Drives a 60 mL syringe in both directions with a lead screw; stored with Y up | 50.9 x 106.8 x 459.1 | S934
+
+## Sources (384)
 key | owner | licence | redistribution | proof | link
 S001 | BYUN, Noh, Rhim et al | CC BY 4.0 | redistribution: yes with attribution; the article's ... | published with a journal article: https://doi.org/10.1016/j.ohx.2026.e00813 | https://zenodo.org/records/21126914
 S002 | Baas, Saggiomo | MIT | redistribution: yes with license notice | published with a journal article: https://doi.org/10.1016/j.ohx.2021.e00219 | https://github.com/Vsaggiomo/Ender3-syringe-pumps
@@ -7251,3 +7834,84 @@ S300 | Tinkerforge GmbH | CERN OHL v1.1 | redistribution: yes under the same lic
 S301 | Tinkerforge GmbH | CERN OHL v1.1 | redistribution: yes under the same licence (CERN ... | maker's own CAD: https://github.com/Tinkerforge/voltage-current-bricklet | https://github.com/Tinkerforge/voltage-current-bricklet
 S302 | Tinkerforge GmbH | CERN OHL v1.1 | redistribution: yes under the same licence (CERN ... | maker's own CAD: https://github.com/Tinkerforge/voltage-current-v2-bricklet | https://github.com/Tinkerforge/voltage-current-v2-bricklet
 S303 | Tinkerforge GmbH | CERN OHL v1.1 | redistribution: yes under the same licence (CERN ... | maker's own CAD: https://github.com/Tinkerforge/xmc1400-breakout-bricklet | https://github.com/Tinkerforge/xmc1400-breakout-bricklet
+S910 | SHAPE examples (SDLPARK) | CC BY 4.0 | redistribution: yes with attribution | modules of the four example cases of the SHAPE paper, each passed its case's simulation | https://github.com/SDLPARK/shape
+S911 | SHAPE twin of the ALBATROSS platform (SDLPARK, KAIST) | made from the lab's own CAD of ALBATROSS (S087) | redistribution: as S087 | ALBATROSS, Digital Discovery 2026, https://doi.org/10.1039/D5DD00580A | https://github.com/SDLPARK/shape
+S920 | GaudiLabs (Urs Gaudenz) | GPL-3.0 | redistribution: yes under the same licence | https://doi.org/10.3390/bioengineering4020045 | https://github.com/GaudiLabs/OpenDrop
+S921 | Pierre Baillargeon et al. (Scripps Research); base design ProgressTH | GPL-3.0 | redistribution: yes under the same licence | https://doi.org/10.1016/j.slast.2022.01.003 | https://github.com/pierrebaillargeon/Scripps-DIYbio-orbital-shaker
+S922 | Ran Bao (eamars) and contributors | GPL-3.0 | redistribution: yes under the same licence | https://www.youtube.com/watch?v=DNZ34U0TyB8 | https://github.com/eamars/OpenTrickler
+S923 | MUST group, TU Darmstadt | GPL-3.0 | redistribution: yes under the same licence | https://doi.org/10.1109/EDUCON62633.2025.11016546 | https://github.com/TUDA-MUST/AcoustiFly
+S924 | Nis Fisker-B첩dker et al. (DTU, Acceleration Consortium) | MIT | redistribution: yes with the licence notice | https://doi.org/10.1039/D5DD00180C | https://github.com/AccelerationConsortium/SDL1_OpenTron_electrodeposition
+S925 | Shingo Hisakawa, Mariko Hisakawa | GPL-3.0 | redistribution: yes under the same licence | https://www.hackster.io/shingo-hisakawa/open-source-covid-19-detectors-usd300-real-time-pcr-9c0a2d | https://github.com/hisashin/NinjaPCR
+S926 | Joshua Vasquez, Machine Agency (University of Washington) | CC BY 4.0 | redistribution: yes with attribution | https://jubilee3d.com/index.php?title=10cc_Syringe_Tool | https://github.com/machineagency/jubilee_syringe_tool
+S927 | Nikolaos Kalafatakis, Roberto Cerbino (University of Vienna) | MIT | redistribution: yes with the licence notice | https://doi.org/10.1122/8.0001101 | https://github.com/somexlab/shearview
+S928 | Robert Samples et al. | GPL-3.0 | redistribution: yes under the same licence | https://doi.org/10.1016/j.ohx.2023.e00490 | https://github.com/robertsamples/OpenASAP
+S929 | CrazyBlackStone (GitHub handle) | GPL-3.0 | redistribution: yes under the same licence | https://hackaday.com/2020/08/13/tensile-testing-machine-takes-3d-printed-parts-to-the-breaking-point/ | https://github.com/CrazyBlackStone/Universal-Tensile-Testing-Machine
+S930 | Hammer, Tourtellotte, Hormann, Flemming, Tran, Rong, Grunwald (UMass) | CERN-OHL-P (hardware, stated in the journal paper) | redistribution: yes with the licence notice | https://doi.org/10.5206/joh.v9i1.22245 | https://github.com/grunwald-lab-umass/CubEd
+S931 | Tanaka Kiura, da Silva Santos, de Padua Alves et al. (JUST Lab, University of Sao Paulo) | CC BY 4.0 | redistribution: yes with attribution | https://zenodo.org/records/23575035/files/20261029-%20video%20project%20saci.mp4?download=1 | https://zenodo.org/records/23575035
+S932 | Teille98 (HVGene authors); archived at Zenodo 10.5281/zenodo.21889909 | CERN-OHL-P-2.0 (hardware folder); Zenodo record CC BY 4.0 | redistribution: yes with the licence notice | https://github.com/Teille98/HVGene-OpenHardware/tree/main/docs/Figures/Article_Figures (Fig18 validation bench, Fig23 waveforms, Fig24 plasma ignition); HardwareX article in press | https://github.com/Teille98/HVGene-OpenHardware
+S933 | Preis, Vahidi, Lee, Walter, Franke, Fuerst (FAU Erlangen-Nuernberg) | CC BY 4.0 | redistribution: yes with attribution | https://zenodo.org/records/21382318 (maker's software and run data; validated over a continuous three-month period) | https://zenodo.org/records/21381929
+S934 | Umut Civici | MIT | redistribution: yes with the licence notice | https://www.youtube.com/watch?v=hFTlotSQoKg (maker's video: Syringe Pump for Food and Bioprinter, Microfluidic Applications and Soft Robotics) | https://github.com/umutcvc/Open-Source-Syringe-Pump
+S935 | IO Rodeo Inc. | CC-BY-4.0 | redistribution: yes with attribution | maker's own CAD (IO Rodeo sells the Open Colorimeter; OSHWA certified US002138): https://certification.oshwa.org/us002138.html | https://github.com/iorodeo/cuvette_holder
+S936 | IO Rodeo Inc. | CC-BY-4.0 | redistribution: yes with attribution | maker's own CAD (IO Rodeo sells the Open Colorimeter; OSHWA certified US002138): https://certification.oshwa.org/us002138.html | https://github.com/iorodeo/cuvette_holder_cover
+S937 | IO Rodeo Inc. | CC-BY-4.0 | redistribution: yes with attribution | maker's own CAD (IO Rodeo, maker of the Open Colorimeter and its fluorometer variant): https://github.com/iorodeo/fluorometer_tube_holder | https://github.com/iorodeo/fluorometer_tube_holder
+S938 | IO Rodeo Inc. | CC-BY-4.0 | redistribution: yes with attribution | maker's own CAD (IO Rodeo sells the Open Colorimeter; OSHWA certified US002138): https://certification.oshwa.org/us002138.html | https://github.com/iorodeo/open_colorimeter_enclosure
+S939 | IO Rodeo Inc. | CC-BY-4.0 | redistribution: yes with attribution | maker's own CAD (IO Rodeo sells the Rodeostat potentiostat): http://potentiostat.iorodeo.com | https://github.com/iorodeo/potentiostat
+S940 | IO Rodeo Inc. | CC-BY-4.0 | redistribution: yes with attribution | maker's own CAD (IO Rodeo sells screen-printed-electrode adapters for the Rodeostat): https://github.com/iorodeo/spe-adapter-housing | https://github.com/iorodeo/spe-adapter-housing
+S941 | Pozzo Research Group (University of Washington) | GPL-3.0 | redistribution: yes under the same licence | maker's documents: README with Opentrons labware JSON and drawing, archived https://doi.org/10.5281/zenodo.5899658 | https://github.com/pozzo-research-group/Automation-Hardware
+S942 | Acceleration Consortium / DTU (Fisker-Bodker, Bai et al.) | MIT | redistribution: yes with the licence notice | journal article: https://doi.org/10.1039/d5dd00180c (AMPERE-2, Digital Discovery 2025) | https://github.com/AccelerationConsortium/SDL1_OpenTron_electrodeposition
+S943 | KABlab, Boston University (PANDA-BEAR) | GPL-2.0 | redistribution: yes under the same licence | journal article: https://doi.org/10.1039/D4MH00797B (PANDA, Materials Horizons) | https://github.com/BU-KABlab/PANDA-BEAR
+S944 | Vertical Cloud Lab, Brigham Young University | MIT | redistribution: yes with the licence notice | maker's document: build guide with BOM and photos, https://github.com/vertical-cloud-lab/byu-vcl/blob/main/hardware/vial-stirrer-cubxl/BUILD.md | https://github.com/vertical-cloud-lab/byu-vcl
+S945 | 454 Bio | CERN-OHL-S-2.0 | redistribution: yes under the same licence | maker's own CAD (454 Bio publishes its sequencer and lab-support fixtures): https://github.com/454bio/hardware | https://github.com/454bio/hardware
+S946 | Four Thieves Vinegar Collective | GPL-3.0 | redistribution: yes under the same licence | maker's document: assembly instructions and photos, https://github.com/FourThievesVinegar/solderless-microlab | https://github.com/FourThievesVinegar/microlab-parts
+S947 | Chan Zuckerberg Biohub San Francisco | CERN-OHL-W-2.0 | redistribution: yes under the same licence for the design files | maker's document: README of the Fish Sorter v2 instrument (CZ Biohub SF), https://github.com/czbiohub-sf/python-fish-sorter | https://github.com/czbiohub-sf/python-fish-sorter
+S948 | Richard663168 (Dip-Coater project) | BSD-3-Clause | redistribution: yes with the licence notice | video: https://youtu.be/RGj2P8bEvw4 (assembly video) and build guide in README | https://github.com/Richard663168/Dip-Coater
+S949 | Maia Chagas, Prieto-Godino, Arrenberg, Baden (FlyPi) | GPL-2.0 | redistribution: yes under the same licence | journal article: https://doi.org/10.1371/journal.pbio.2002702 (FlyPi, PLoS Biology 2017) | https://github.com/amchagas/Flypi
+S950 | Tashman, Shiwarski, Feinberg (Carnegie Mellon University) | CC-BY-4.0 | redistribution: yes with attribution | journal article (HardwareX): https://shiwarskilab.com/publications/a-high-performance-open-source-syringe-extruder-optimized-for-extrusion-and-retraction-during-fresh-3d-bioprinting/ | https://zenodo.org/records/4119127
+S951 | Tashman, Shiwarski, Feinberg (Carnegie Mellon University) | CC-BY-4.0 | redistribution: yes with attribution | journal article (Science Advances 2025, CHIPS): https://shiwarskilab.com/publications/3d-bioprinting-of-collagen-based-high-resolution-internally-perfusable-scaffolds-for-engineering-fully-biologic-tissue-systems/ | https://zenodo.org/records/7135874
+S952 | Remi Rafael (GOSH 2026, Open Research Hardware toolkit) | CC-BY-SA-4.0 | redistribution: yes with attribution, under the same licence | maker's documents: Instructables build guides with photos and GOSH 2026 abstract/video in the record, https://zenodo.org/records/22892324 | https://zenodo.org/records/22892324
+S953 | Sussex Neuroscience (after Raiser et al.) | GPL-3.0 | redistribution: yes under the same licence | journal article on the original design: https://www.pnas.org/content/111/47/16925 ; build video https://www.youtube.com/watch?v=yRw2mC_6A00 | https://github.com/Sussex-Neuroscience/odour-stimulator
+S954 | FAST lab, Western University (uwo-fast) | CERN-OHL-S-2.0 | redistribution: yes under the same licence | maker's document and archive: docs and https://doi.org/10.5281/zenodo.24148456 | https://github.com/uwo-fast/lab-grade-bioreactor
+S955 | Charles Grassin (uDroplet) | MIT | redistribution: yes with the licence notice | maker's document: project article https://charleslabs.fr/en/project-Microfluidics+Electrowetting+platform | https://github.com/CGrassin/microdroplet_electrowetting
+S956 | Tomai Lab, Tohoku University (SAIGEN platform) | MIT | redistribution: yes with the licence notice | journal article accepted in STAM Methods and operation video, per https://github.com/tohoku-tomailab/saigen | https://github.com/tohoku-tomailab/saigen
+S957 | Diggines and co-workers (COMPLX lipid library platform) | MIT | redistribution: yes with the licence notice | maker's document: README and BOM of the COMPLX platform (associated paper: Diggines, Elani, Stevens et al., https://www.dpag.ox.ac.uk/publication/2448448) | https://github.com/bdigg/COMPLX
+S958 | Bowen Li lab, University of Toronto (LUMI-lab) | GPL-3.0 | redistribution: yes under the same licence | preprint https://doi.org/10.1101/2025.02.14.638383 and demo video https://youtu.be/POOgIiKRSiE | https://github.com/bowenli-lab/LUMI-lab
+S959 | Trevor Jehl, Uriel Valencia (Stanford Nanofabrication Facility) | GPL-3.0 | redistribution: yes under the same licence | maker's document: README of the VPD tool built at the Stanford Nanofabrication Facility, https://github.com/trevorjehl/VPD | https://github.com/trevorjehl/VPD
+S960 | The Thought Emporium | CC0-1.0 | redistribution: yes, public domain | video: https://www.youtube.com/watch?v=XHQxghdj2ks (build of the sputtering system) | https://github.com/thethoughtemporium/sputteringsystem
+S961 | Koch, Oune, Bodenstein, Tiersch (LSU AGGRC) | CC-BY-4.0 | redistribution: yes with attribution | paper: HardwareX 16 (2023) e00476, https://doi.org/10.1016/j.ohx.2023.e00476 | https://zenodo.org/records/8033755
+S962 | Menzel, Neumaier and co-workers (FOMSy) | CC-BY-4.0 | redistribution: yes with attribution | paper: J. Flow Chem. 2023, https://doi.org/10.1007/s41981-023-00267-z | https://github.com/jochenneumaier/FOMSy
+S963 | mesoSPIM project (Voigt and co-authors, University of Zurich) | GPL-3.0 | redistribution: yes under the same licence | paper: Nat. Methods 2019, https://doi.org/10.1038/s41592-019-0554-0 | https://github.com/mesoSPIM/mesoSPIM-hardware-documentation
+S964 | E. A. Rodriguez M. (thermo-register) | GPL-3.0 | redistribution: yes under the same licence | paper: Int. J. Self-Propag. High-Temp. Synth., https://doi.org/10.3103/S1061386223030068; video https://www.youtube.com/watch?v=a7ru0bvuPaU | https://github.com/EARodriguezM/thermo-register
+S965 | Laboratoire Jean Perrin zebrafish team (OLU light-sheet) | BSD-3-Clause | redistribution: yes with the licence notice | preprint: https://doi.org/10.1101/2023.07.10.548107 | https://github.com/LJPZebra/OLU
+S966 | Kyle Park, Dalhousie University (PIXIE fluorometer) | CC-BY-4.0 | redistribution: yes with attribution | paper: Oceanography 2025, https://doi.org/10.5670/oceanog.2025.309 | https://github.com/KylePark0/PIXIE
+S967 | Alfred Millett-Sikking (SOLS optomechanics) | GPL-3.0 | redistribution: yes under the same licence | maker's document and archive: https://doi.org/10.5281/zenodo.20413763; https://github.com/amsikking/high_na_single_objective_lightsheet | https://github.com/amsikking/SOLS_O2-O3_optomechanics
+S968 | openUC2 (Diederich, Heintzmann and co-workers) | CERN-OHL-1.2 | redistribution: yes under the same licence, with the notices kept | paper: Nat. Commun. 2020, https://doi.org/10.1038/s41467-020-19447-9 | https://github.com/openUC2/UC2-GIT
+S969 | Systems Biology Program, CNB-CSIC (COPICK) | MIT | redistribution: yes with the licence notice | preprint: https://doi.org/10.1101/2023.02.28.530165 | https://github.com/sysbio-cnb/COPICK
+S970 | VasoTracker project (Lawton, Wilson, McCarron and co-workers) | BSD-3-Clause | redistribution: yes with the licence notice | paper: Front. Physiol. 2019, https://doi.org/10.3389/fphys.2019.00099 | https://github.com/VasoTracker/VasoTracker-1
+S971 | IRNAS for New Harvest (modular bioreactor v2) | CERN-OHL-1.2 | redistribution: yes under the same licence, with the notices kept | maker's document: specifications and operation instructions, https://github.com/IRNAS/newharvest-modular-bioreactor-v2 | https://github.com/IRNAS/newharvest-modular-bioreactor-v2
+S972 | Loy, Kryszton, Laechelt, Raedler, Wagner (LMU Munich) | CC-BY-4.0 | redistribution: yes with attribution | paper: Processes 2021, 9, 129, https://doi.org/10.3390/pr9010129 | https://github.com/Dominikmloy/fraction-collector
+S973 | Enactic, Inc. | CERN-OHL-S-2.0 | redistribution: yes under the same licence | maker's documentation and sold product: https://docs.openarm.dev/hardware/openarm-2.0/general ; https://www.cnx-software.com/2026/09/30/openarm-2-0-an-open-source-7-dof-robot-arm-with-qdd-joints-bilateral-force-feedback-in-hand-camera/ | https://github.com/enactic/openarm_hardware
+S974 | DraftShift (StealthChanger community) | GPL-3.0 | redistribution: yes under the same licence | maker's video and docs: https://www.youtube.com/watch?v=iQx_yx1GapI ; https://stealthchanger.com | https://github.com/DraftShift/StealthChanger
+S975 | viesturz (Viesturs Zarins) | GPL-3.0 | redistribution: yes under the same licence | maker's video playlist: https://www.youtube.com/playlist?list=PLqU7kX5nUJDRDw5z0NLwJ22OkV6fbjnSW | https://github.com/viesturz/tapchanger
+S976 | E3D-Online Ltd | GPL-3.0-or-later | redistribution: yes under the same licence | maker's own CAD (E3D ToolChanger product): https://github.com/e3donline/ToolChanger | https://github.com/e3donline/ToolChanger
+S977 | Elephant Robotics | BSD-3-Clause | redistribution: yes with the licence notice | maker's own CAD of a sold product: https://www.elephantrobotics.com/en/mycobot-en/ | https://github.com/elephantrobotics/mycobot_ros
+S978 | ORCA Dexterity, Inc. (ETH Zurich Soft Robotics Lab origin) | CC-BY-4.0 | redistribution: yes with attribution | paper: https://arxiv.org/abs/2504.04259 | https://github.com/orcahand/orcahand_hardware
+S979 | Caden Kraft | MIT | redistribution: yes with the licence notice | maker's write-up with test results: https://cadenkraft.com/ironless-cycloidal-planetary-actuator ; https://www.hackster.io/news/caden-kraft-s-3d-printable-quasi-direct-drive-actuators-cost-as-little-as-40-each-b1f5fa7376d7 | https://github.com/CKraft11/Ironless-QDD-Actuator
+S980 | Philipp Wu et al. (UC Berkeley) | MIT | redistribution: yes with the licence notice | paper and videos: https://arxiv.org/abs/2309.13037 ; https://wuphilipp.github.io/gello_site/ | https://github.com/wuphilipp/gello_mechanical
+S981 | Robonine | CERN-OHL-P-2.0 | redistribution: yes with the licence notice | maker's video: https://youtube.com/shorts/bSyXjgNGXZk | https://github.com/roboninecom/SO-ARM100-101-102-Parallel-Gripper
+S982 | Source Robotics (Petar Crnjak) | MIT | redistribution: yes with the licence notice | maker's project log and videos: https://hackaday.io/project/180588-cm6-compliant-3d-printed-robotic-arm | https://github.com/Source-Robotics/CM6_COBOT_ROBOT
+S983 | Source Robotics (Petar Crnjak) | CERN-OHL-S-2.0 | redistribution: yes under the same licence | maker's documentation: https://faze4-robotic-arm-docs.readthedocs.io/en/latest/ | https://github.com/Source-Robotics/Faze4-Robotic-arm
+S984 | Source Robotics (Petar Crnjak) | CERN-OHL-S-2.0 | redistribution: yes under the same licence | maker's docs and build log: https://docs.source-robotics.com/PAROL-docs/ ; https://hackaday.io/project/191860-parol6-desktop-robotic-arm | https://github.com/Source-Robotics/PAROL6-Desktop-robot-arm
+S985 | Jake Read (MIT Center for Bits and Atoms, Clank project) | Clank project licence (attribution) | redistribution: yes with attribution (the project's own licence) | maker's build log and docs: https://github.com/jakeread/clank-fxy/blob/main/log/clank-fxy-log.md ; https://clank.tools | https://github.com/jakeread/clank-fxy
+S986 | Jake Read (MIT Center for Bits and Atoms, Clank project) | Clank project licence (attribution) | redistribution: yes with attribution (the project's own licence) | maker's demo video: https://github.com/jakeread/clank-stretch/blob/main/log/videos/2021-12-08_clank-pencil-demo.mp4 | https://github.com/jakeread/clank-stretch
+S987 | Jake Read (MIT Center for Bits and Atoms) | Hotplate project licence (attribution) | redistribution: yes with attribution (the project's own licence) | maker's demo video and docs: https://github.com/jakeread/hotplate-toolchanger/blob/main/log/video/2021-12-08_clank-pencil-demo.mp4 ; https://clank.tools/tools | https://github.com/jakeread/hotplate-toolchanger
+S988 | Chase Bonfiglio / Logic Frame Co | CERN-OHL-W-2.0 | redistribution: yes under the same licence for the design files | maker's 100-cycle test log and video: https://github.com/chaseab/so101-toolchanger/blob/main/docs/media/auto_dock_cycle_6x.gif ; https://github.com/chaseab/so101-toolchanger/releases/download/media-2026-10-30/manual_swap_teleop_multicam.mp4 | https://github.com/chaseab/so101-toolchanger
+S989 | Robrotics | CC-BY-SA-4.0 | redistribution: yes with attribution, under the same licence | maker's load-cell test report and build page: https://github.com/robrotics/hd20 ; https://robrotics.web.app/archive/hd20 | https://github.com/robrotics/hd20
+S990 | Pollen Robotics | Apache-2.0 | redistribution: yes with the licence and notices | maker's demo video in README: https://github.com/pollen-robotics/grabette (video https://github.com/user-attachments/assets/6db9dd7b-1762-4004-8a76-ce76323499ba) | https://github.com/pollen-robotics/grabette
+S991 | Choksi, Ng, Nazeri, Gu (University of Toronto) | CC-BY-4.0 | redistribution: yes with attribution | published with a journal article: https://doi.org/10.1016/j.ohx.2026.e00857 | https://doi.org/10.17632/wmtb4hzh4w.4
+S992 | Go, Ong, Rafanan, Tan, Chu (MoMa, HardwareX) | CC-BY-4.0 | redistribution: yes with attribution | published with a journal article: https://doi.org/10.1016/j.ohx.2024.e00599 | https://doi.org/10.17632/k7yfn6wdv7.2
+S993 | PixiePlacer project (Messias Henrique) | CC0-1.0 | redistribution: yes, public domain | press coverage and maker's channel: https://www.hackster.io/news/this-open-source-pick-and-place-machine-is-low-cost-yet-highly-capable-8a9e39e8edbe ; https://www.youtube.com/@pixieplacer | https://github.com/PixiePlacer/PixiePlacer
+S994 | hygradme | MIT | redistribution: yes with the licence notice | maker's video: https://www.youtube.com/shorts/wrYzYbHsh44 | https://github.com/hygradme/OpenParallelGripper
+S995 | zruncho3d (MadMax project) | GPL-3.0 | redistribution: yes under the same licence | maker's videos and 12+ documented builds: https://www.youtube.com/watch?v=dB9FqNF6or0 ; https://www.youtube.com/watch?v=UsWV_GbRdjc | https://github.com/zruncho3d/madmax
+S996 | Tapster Robotics (Jason Huggins) | MIT | redistribution: yes with the licence notice | maker's photo in repo and sold product: https://github.com/tapsterbot/tapster-3/blob/main/img/tapster-3.jpg ; https://techcrunch.com/2018/03/31/tapsters-robots-are-built-to-poke-touchscreens/ | https://github.com/tapsterbot/tapster-3
+S997 | James Bruton (XRobots) | MIT | redistribution: yes with the licence notice | maker's build-and-test videos: https://www.youtube.com/watch?v=IVpYtyS5Q-k ; https://hackaday.com/2021/12/18/opendog-version-3-is-ready-to-go-walkies | https://github.com/XRobots/CycloidalDrive
+S998 | Koshiro Robot Creator | MIT | redistribution: yes with the licence notice | maker's build and test page: https://koshirorobot.github.io/KoshiroRobot/Projects/Internal_Cycloidal_Drive/internal_cycloidal_drive.html | https://github.com/KoshiroRobot/Internal-Cycloidal-Robotic-Actuator

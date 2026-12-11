@@ -1,0 +1,17 @@
+{
+ "name": "Assembly post",
+ "use": "ALBATROSS: Post for stacking coin-cell parts",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "ALBATROSS",
+  "project": "albatross",
+  "module": "M03",
+  "module_name": "post",
+  "step": "modules/M03_post/opus/A03_post_revised.step"
+ },
+ "saved": "2026-12-11T19:15:54+09:00",
+ "up": "Z"
+}

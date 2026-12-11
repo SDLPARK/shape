@@ -1,0 +1,17 @@
+{
+ "name": "Control cabinet",
+ "use": "Vial shuttle: Holds shared electrics and controllers",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "Vial shuttle",
+  "project": "mobile_l",
+  "module": "M03",
+  "module_name": "control_cabinet",
+  "step": "modules/M03_control_cabinet/sonnet/M03_control_cabinet_revised.step"
+ },
+ "saved": "2026-12-11T19:15:35+09:00",
+ "up": "Z"
+}

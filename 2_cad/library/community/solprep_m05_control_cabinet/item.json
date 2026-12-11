@@ -1,0 +1,17 @@
+{
+ "name": "Control cabinet",
+ "use": "SolPrep: Holds shared electrics and controllers",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "SolPrep",
+  "project": "example",
+  "module": "M05",
+  "module_name": "control_cabinet",
+  "step": "modules/M05_control_cabinet/sonnet/M05_control_cabinet_revised.step"
+ },
+ "saved": "2026-12-11T19:14:27+09:00",
+ "up": "Z"
+}

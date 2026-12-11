@@ -1,0 +1,17 @@
+{
+ "name": "Liquid station",
+ "use": "Photocatalysis: Opens lids, dispenses, samples and measures absorbance",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "Photocatalysis",
+  "project": "photocat_l",
+  "module": "M02",
+  "module_name": "liquid_station",
+  "step": "modules/M02_liquid_station/sonnet/M02_liquid_station_revised.step"
+ },
+ "saved": "2026-12-11T19:15:04+09:00",
+ "up": "Z"
+}

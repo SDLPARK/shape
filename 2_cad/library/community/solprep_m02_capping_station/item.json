@@ -1,0 +1,17 @@
+{
+ "name": "Capping station",
+ "use": "SolPrep: Caps vials, adds solvent and pours into boats",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "SolPrep",
+  "project": "example",
+  "module": "M02",
+  "module_name": "capping_station",
+  "step": "modules/M02_capping_station/sonnet/M02_capping_station_revised.step"
+ },
+ "saved": "2026-12-11T19:13:59+09:00",
+ "up": "Z"
+}
