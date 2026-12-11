@@ -285,6 +285,37 @@ def shapes(link: ET.Element) -> list:
     return []
 
 
+def initial(folder: Path, urdf: Path, names: list) -> dict | None:
+    """The positions the maker's description starts the arm's joints in for a simulation, {q, basis}, for every one of its moving joints or
+    None: ros2_control's initial_value of each joint in the expanded URDF, or else the initial_positions a xacro file (a dict) or a yaml
+    file of the description sets."""
+    def fit(got):
+        q = [got[n] if n in got else next((v for k, v in got.items() if n.endswith(k)), None) for n in names]
+        return q if names and None not in q else None
+    got = {}
+    for rc in ET.parse(urdf).getroot().iter("ros2_control"):
+        for j in rc.findall("joint"):
+            x = next((p.text for s in j.findall("state_interface") if s.get("name") == "position" for p in s.findall("param")
+                      if p.get("name") == "initial_value"), None)
+            try:
+                got[j.get("name")] = float(x)
+            except (TypeError, ValueError):
+                pass
+    if q := fit(got):
+        return {"q": q, "basis": f"{urdf.relative_to(folder).as_posix()}: initial_value of ros2_control"}
+    num = r"(-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)"
+    for f in sorted(x for x in (folder / "urdf").rglob("*") if x.suffix.lower() in (".xacro", ".urdf", ".yaml", ".yml") and x.is_file()):
+        text = f.read_text(encoding="utf-8", errors="replace")
+        if f.suffix.lower() in (".xacro", ".urdf"):
+            rows = [dict((k, float(v)) for k, v in re.findall(rf"(\w+)\s*=\s*{num}", m)) for m in re.findall(r"initial_positions\s*:=\s*\$\{\s*dict\(([^)]*)\)", text)]
+        else:
+            rows = [{k: float(v) for k, v in re.findall(rf"^\s*(\w+)\s*:\s*{num}\s*$", text, re.M)}] if "initial_position" in f.name else []
+        for got in rows:
+            if q := fit(got):
+                return {"q": q, "basis": f"{f.relative_to(folder).as_posix()}: initial_positions"}
+    return None
+
+
 def attach(r: dict, k: dict) -> None:
     import arm as ARM
     got = ARM.with_tool({**r, "kinematics": k}, ARM.gripper(ROBOTS, r.get("gripper")))
@@ -320,7 +351,8 @@ def build(rid: str) -> str:
                 "give chain.base and chain.flange")
     home = r.get("home") or [min(max(0.0, j["lower"] if j["lower"] is not None else -math.inf), j["upper"] if j["upper"] is not None else math.inf)
                              for j in moving]
-    k = {"base": base, "flange": flange, "joints": rows, "meshes": meshes, "home": home,
+    start = initial(folder, urdf, [j["name"] for j in moving])
+    k = {"base": base, "flange": flange, "joints": rows, "meshes": meshes, "home": home, **({"initial": start} if start else {}),
          "source": f"Read from {urdf.relative_to(folder).as_posix()} by robots/add_robot.py"
                    + (f" (xacro {r['files']['urdf']}" + (f", its macro {r['macro']['name']} called once" if r.get("macro") else "")
                       + f" with {r.get('xacro_args')})" if r["files"]["urdf"].endswith(".xacro") else "")

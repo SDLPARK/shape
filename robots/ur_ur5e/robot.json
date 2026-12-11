@@ -455,6 +455,17 @@
    0.0,
    0.0
   ],
+  "initial": {
+   "q": [
+    0.0,
+    -1.57,
+    0.0,
+    -1.57,
+    0.0,
+    0.0
+   ],
+   "basis": "urdf/urdf/inc/ur_joint_control.xacro: initial_positions"
+  },
   "source": "Read from urdf/ur_ur5e.urdf by robots/add_robot.py (xacro urdf/urdf/ur.urdf.xacro with {'ur_type': 'ur5e', 'name': 'ur'}). Units m, rad; each joint origin is the child frame in the parent frame; the axis is in the child frame.",
   "tool": {
    "name": "Robotiq 2F-85",
