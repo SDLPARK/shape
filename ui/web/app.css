@@ -483,6 +483,11 @@ dialog.picture img.full{max-width:100%;max-height:calc(100vh - 140px);object-fit
 .lib-by:hover{text-decoration:underline}
 dialog.lib-thanks .row input[type=text]{flex:1;min-width:0}
 .v-library .box>header input{width:180px}
+.lib-3d{white-space:nowrap;text-decoration:none}
+.lib-miss{grid-column:1/-1;padding:28px 4px;color:var(--sub)}
+.lib-miss p{margin:0}
+.lib-miss a{color:var(--blue)}
+.lib-note{font-size:12px}
 .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;align-content:start}
 .lib-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:2px;border:1px solid var(--line);border-radius:9px;padding:6px 6px 4px;background:var(--panel);min-width:0}
 .lib-card b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 2px 0}

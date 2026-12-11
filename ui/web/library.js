@@ -2,7 +2,9 @@
   "use strict";
   const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S;
   const T = {
-    title: "CAD library", search: "Search", use: "Use in this run", source: "Source",
+    title: "CAD library", search: "Search",
+    find3d: "3Dfindit", find3dTitle: "Search 3Dfindit.com in a new tab", find3dMiss: 'No library models match "{q}".',
+    find3dLink: 'Search 3Dfindit for "{q}"', find3dNote: 'Add 3Dfindit files with "Add STEP" for your own designs. Do not share these files, including in the SHAPE community.', use: "Use in this run", source: "Source",
     groups: [["all", "All"], ["motion", "Motion"], ["instruments", "Instruments"], ["process", "Process"], ["liquids", "Liquids"], ["other", "Other"], ["community", "Community"]],
     run: "This run", addStep: "Add STEP", runHint: "Preferred models in the request. Other equipment is designed to fit them.",
     fixed: "Concept design has started. Selections are fixed.", newOnly: "For new SDLs only", noProject: "Open a project first",
@@ -23,7 +25,7 @@
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
   let catalog = null, chain = Promise.resolve();
   const STAR = "12,2.8 14.8,8.6 21.2,9.4 16.5,13.8 17.7,20.2 12,17.1 6.3,20.2 7.5,13.8 2.8,9.4 9.2,8.6";
-  const COLS = "shape.library.cols", SIGN = "shape.library.sign";
+  const COLS = "shape.library.cols";
   const stored = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
   const queue = (fn) => (chain = chain.then(fn, fn));
 
@@ -61,7 +63,9 @@
     host.className = "cols v-library";
     let group = "all", query = "", mine = [], community = [], open = null, busy = false;
     const grid = h("div", { class: "lib-grid" }), chips = h("div", { class: "row wrap" });
-    const find = h("input", { type: "text", placeholder: T.search, oninput: () => { query = find.value.trim().toLowerCase(); drawGrid(); } });
+    const web3d = (q) => "https://www.3dfindit.com/en/" + (q ? "search?q=" + encodeURIComponent(q) : "");
+    const find3d = h("a", { class: "button lib-3d", href: web3d(""), target: "_blank", rel: "noopener noreferrer", title: T.find3dTitle }, T.find3d, " \u2197");
+    const find = h("input", { type: "text", placeholder: T.search, oninput: () => { query = find.value.trim().toLowerCase(); find3d.href = web3d(find.value.trim()); drawGrid(); } });
     const runBody = h("div", { class: "body stack" }), fromBody = h("div", { class: "body" });
     let design = null;
 
@@ -139,8 +143,14 @@
       chips.textContent = "";
       T.groups.forEach(([k, name]) => chips.appendChild(h("button", { class: "chip" + (group === k ? " on" : ""), text: name, onclick: () => { group = k; drawGrid(); } })));
       grid.textContent = "";
-      all.filter((x) => (group === "all" || (group === "community" ? x.mine || x.community : x.group === group)) &&
-        (!query || (x.name + " " + (x.use || "")).toLowerCase().indexOf(query) >= 0)).forEach((x) => grid.appendChild(card(x)));
+      const shown = all.filter((x) => (group === "all" || (group === "community" ? x.mine || x.community : x.group === group)) &&
+        (!query || (x.name + " " + (x.use || "")).toLowerCase().indexOf(query) >= 0));
+      shown.forEach((x) => grid.appendChild(card(x)));
+      if (!shown.length && query) {
+        const q = find.value.trim();
+        grid.appendChild(h("div", { class: "lib-miss stack" }, h("p", { text: fill(T.find3dMiss, { q: q }) }),
+          h("a", { href: web3d(q), target: "_blank", rel: "noopener noreferrer", text: fill(T.find3dLink, { q: q }) + " \u2197" })));
+      }
     }
 
     function drawRun() {
@@ -160,26 +170,25 @@
         runBody.appendChild(h("div", { class: "files" }, drop, pick));
       }
       runBody.appendChild(h("p", { class: "sub", text: can ? T.runHint : T.fixed }));
+      if (can) runBody.appendChild(h("p", { class: "sub lib-note", text: T.find3dNote }));
     }
 
     function thanks(item) {
       const dialog = document.getElementById("dialog");
       dialog.textContent = "";
       dialog.className = "lib-thanks";
-      const last = stored(SIGN) || {};
-      const by = h("input", { type: "text", autocomplete: "nickname", placeholder: T.nick, value: item.by || last.by || "" });
-      const email = h("input", { type: "text", inputmode: "email", autocomplete: "email", placeholder: T.address, value: item.email || last.email || "" });
+      const by = h("input", { type: "text", autocomplete: "off", placeholder: T.nick });
+      const email = h("input", { type: "text", inputmode: "email", autocomplete: "off", placeholder: T.address });
       const share = h("input", { type: "checkbox", checked: item.share !== false });
       const sign = async () => {
         const v = { by: by.value.trim(), email: email.value.trim(), share: share.checked };
-        localStorage.setItem(SIGN, JSON.stringify({ by: v.by, email: v.email }));
         try { mine = (await A.api("PUT", "/api/library/" + encodeURIComponent(item.id), v)).mine.map((x) => Object.assign(x, { mine: true })); drawGrid(); }
         catch (e) { A.notify(e.message); }
         return v;
       };
       const letter = h("div", { class: "stack lib-mail", hidden: true });
-      const send = async () => {
-        const v = await sign(), f = item.from || {}, subject = fill(T.subject, { name: item.name });
+      const draw = () => {
+        const v = { by: by.value.trim(), email: email.value.trim(), share: share.checked }, f = item.from || {}, subject = fill(T.subject, { name: item.name });
         const body = fill(T.body, { by: v.by, email: v.email, share: v.share ? "yes" : "no", name: item.name,
           from: [f.project, f.module].filter(Boolean).join(" "), file: item.id + ".step", folder: folderOf(item) });
         const q = (to, su, bo) => "?" + to + "=" + encodeURIComponent(MAIL) + "&" + su + "=" + encodeURIComponent(subject) + "&" + bo + "=" + encodeURIComponent(body);
@@ -199,6 +208,8 @@
           h("a", { class: "button", href: "mailto:" + MAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body), text: T.mailApp })));
         letter.hidden = false;
       };
+      const send = async () => { await sign(); draw(); };
+      [by, email, share].forEach((x) => x.addEventListener("input", () => { if (!letter.hidden) draw(); }));
       const star = h("svg", { class: "lib-star-icon", viewBox: "0 0 24 24", "aria-hidden": "true" },
         h("polygon", { class: "o", points: STAR }), h("polygon", { class: "f", points: STAR }));
       dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: T.thanks }), h("p", { text: T.thanksText }),
@@ -281,7 +292,7 @@
       return bar;
     }
     setCols();
-    host.appendChild(h("section", { class: "box lib-main" }, h("header", {}, h("h2", { text: T.title }), h("span", { class: "grow" }), find),
+    host.appendChild(h("section", { class: "box lib-main" }, h("header", {}, h("h2", { text: T.title }), h("span", { class: "grow" }), find, find3d),
       h("div", { class: "body stack" }, chips, grid)));
     host.appendChild(splitter(0));
     host.appendChild(h("section", { class: "box lib-run" }, h("header", {}, h("h2", { text: T.run })), runBody));
