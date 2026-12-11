@@ -191,6 +191,22 @@ def visual(link: ET.Element, folder: Path, urdf: Path, pk: dict) -> dict | None:
     return best
 
 
+def shapes(link: ET.Element) -> list:
+    """The boxes, cylinders and spheres a link is drawn with (its collision shapes when it has no drawing)."""
+    for tag in ("visual", "collision"):
+        out = []
+        for v in link.findall(tag):
+            o, g = v.find("origin"), v.find("geometry")
+            for kind in ("box", "cylinder", "sphere"):
+                x = g.find(kind) if g is not None else None
+                if x is not None:
+                    out.append({"type": kind, "size": nums(x.get("size")) if kind == "box" else [float(x.get(k) or 0) for k in ("radius", "length")][:1 + (kind == "cylinder")],
+                                "xyz": nums(o.get("xyz") if o is not None else None), "rpy": nums(o.get("rpy") if o is not None else None)})
+        if out:
+            return out
+    return []
+
+
 def attach(r: dict, k: dict) -> None:
     import arm as ARM
     got = ARM.with_tool({**r, "kinematics": k}, ARM.gripper(ROBOTS, r.get("gripper")))
@@ -213,7 +229,7 @@ def build(rid: str) -> str:
     if r.get("kind") == "mobile":
         every = {n: m for n, x in links.items() if (m := visual(x, folder, urdf, pk))}
         tree = [joint_row(j) for j in root.findall("joint")]
-        r["kinematics"] = {"base": base, "joints": tree, "meshes": every, "top": hint.get("top"),
+        r["kinematics"] = {"base": base, "joints": tree, "meshes": every, "shapes": {n: v for n, x in links.items() if (v := shapes(x))}, "top": hint.get("top"),
                            "source": f"Read from {urdf.relative_to(folder).as_posix()} by robots/add_robot.py."}
         write(folder / "robot.json", r)
         return f"{rid}: mobile robot, {len(every)} link meshes, base {base}"

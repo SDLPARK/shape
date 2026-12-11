@@ -1,0 +1,679 @@
+{
+ "id": "mir_mir250",
+ "maker": "Mobile Industrial Robots",
+ "model": "MiR250",
+ "kind": "mobile",
+ "size_mm": [
+  800,
+  580,
+  300
+ ],
+ "payload_kg": 250,
+ "mass_kg": 94,
+ "max_speed_mps": 2.0,
+ "drive": "differential drive",
+ "top": "flat load surface 800 x 580 mm, equal to the footprint; top modules (a hook, a shelf carrier) or a rack of one's own are bolted on it",
+ "files": {
+  "urdf": "urdf/mir_description/urdf/mir.urdf.xacro",
+  "meshes": "urdf/mir_description/meshes",
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": {
+  "mir_type": "mir_250"
+ },
+ "chain": {
+  "top": "base_link"
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/DFKI-NI/mir_robot",
+   "commit": "0f32785392019e19dc8919e573f63ab3c85b5c0c",
+   "path": "mir_description",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "specifications",
+   "url": "https://mobile-industrial-robots.com/products/robots/mir250/specifications",
+   "fields": [
+    "size_mm",
+    "payload_kg",
+    "mass_kg",
+    "max_speed_mps",
+    "top"
+   ]
+  }
+ ],
+ "notes": "The files are xacro: expand urdf/mir_description/urdf/mir.urdf.xacro with mir_type:=mir_250 while this urdf folder is visible as the ROS package mir_description. The drive (two driven wheels and four casters) is read from the description files; the maker's page does not name it. The description's frame `surface` stands 352 mm up, the height of the MiR100, not the 300 mm of the MiR250: what stands on top is placed on base_link. The ground clearance on the maker's page is 25 to 28 mm. No USD of Isaac Sim is named.",
+ "kinematics": {
+  "base": "base_footprint",
+  "joints": [
+   {
+    "name": "base_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_link_to_imu_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "imu_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.25
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "imu_link_to_imu_frame_joint",
+    "type": "fixed",
+    "parent": "imu_link",
+    "child": "imu_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_link_to_front_laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_laser_link",
+    "xyz": [
+     0.310515,
+     0.205,
+     0.1914
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "name": "base_link_to_back_laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "back_laser_link",
+    "xyz": [
+     -0.319485,
+     -0.205,
+     0.1914
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -2.356194490192345
+    ]
+   },
+   {
+    "name": "us_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "us_1_frame",
+    "xyz": [
+     0.45,
+     -0.12,
+     0.16
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "us_2_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "us_2_frame",
+    "xyz": [
+     0.45,
+     0.12,
+     0.16
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_wheel_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "left_wheel_link",
+    "xyz": [
+     0.0,
+     0.2015,
+     0.1
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 20.0,
+    "effort": 100.0
+   },
+   {
+    "name": "right_wheel_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "right_wheel_link",
+    "xyz": [
+     0.0,
+     -0.2015,
+     0.1
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 20.0,
+    "effort": 100.0
+   },
+   {
+    "name": "fl_caster_rotation_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fl_caster_rotation_link",
+    "xyz": [
+     0.299215,
+     0.188,
+     0.1565
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "fl_caster_wheel_joint",
+    "type": "revolute",
+    "parent": "fl_caster_rotation_link",
+    "child": "fl_caster_wheel_link",
+    "xyz": [
+     -0.0382,
+     0.0,
+     -0.094
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "fr_caster_rotation_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fr_caster_rotation_link",
+    "xyz": [
+     0.299215,
+     -0.188,
+     0.1565
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "fr_caster_wheel_joint",
+    "type": "revolute",
+    "parent": "fr_caster_rotation_link",
+    "child": "fr_caster_wheel_link",
+    "xyz": [
+     -0.0382,
+     0.0,
+     -0.094
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "bl_caster_rotation_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "bl_caster_rotation_link",
+    "xyz": [
+     -0.300485,
+     0.188,
+     0.1565
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "bl_caster_wheel_joint",
+    "type": "revolute",
+    "parent": "bl_caster_rotation_link",
+    "child": "bl_caster_wheel_link",
+    "xyz": [
+     -0.0382,
+     0.0,
+     -0.094
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "br_caster_rotation_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "br_caster_rotation_link",
+    "xyz": [
+     -0.300485,
+     -0.188,
+     0.1565
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "br_caster_wheel_joint",
+    "type": "revolute",
+    "parent": "br_caster_rotation_link",
+    "child": "br_caster_wheel_link",
+    "xyz": [
+     -0.0382,
+     0.0,
+     -0.094
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "base_link_surface_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "surface",
+    "xyz": [
+     -0.004485,
+     0.0,
+     0.352
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/mir_description/meshes/visual/mir_250_base.stl",
+    "xyz": [
+     -0.004485,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_laser_link": {
+    "file": "urdf/mir_description/meshes/visual/sick_lms-100.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "back_laser_link": {
+    "file": "urdf/mir_description/meshes/visual/sick_lms-100.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fl_caster_rotation_link": {
+    "file": "urdf/mir_description/meshes/visual/caster_wheel_base.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fr_caster_rotation_link": {
+    "file": "urdf/mir_description/meshes/visual/caster_wheel_base.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "bl_caster_rotation_link": {
+    "file": "urdf/mir_description/meshes/visual/caster_wheel_base.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "br_caster_rotation_link": {
+    "file": "urdf/mir_description/meshes/visual/caster_wheel_base.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "shapes": {
+   "left_wheel_link": [
+    {
+     "type": "cylinder",
+     "size": [
+      0.1,
+      0.038
+     ],
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      1.5707963267948966,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "right_wheel_link": [
+    {
+     "type": "cylinder",
+     "size": [
+      0.1,
+      0.038
+     ],
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      1.5707963267948966,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "fl_caster_wheel_link": [
+    {
+     "type": "cylinder",
+     "size": [
+      0.0625,
+      0.032
+     ],
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      1.5707963267948966,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "fr_caster_wheel_link": [
+    {
+     "type": "cylinder",
+     "size": [
+      0.0625,
+      0.032
+     ],
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      1.5707963267948966,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "bl_caster_wheel_link": [
+    {
+     "type": "cylinder",
+     "size": [
+      0.0625,
+      0.032
+     ],
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      1.5707963267948966,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "br_caster_wheel_link": [
+    {
+     "type": "cylinder",
+     "size": [
+      0.0625,
+      0.032
+     ],
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      1.5707963267948966,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  "top": "base_link",
+  "source": "Read from urdf/mir_mir250.urdf by robots/add_robot.py."
+ }
+}
