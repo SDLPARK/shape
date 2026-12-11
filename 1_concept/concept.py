@@ -298,6 +298,13 @@ def format_errors(d: dict) -> list[str]:
     if not isinstance(d.get("items") or [], list):
         err.append("items must be a list")
         d["items"] = []
+    ur = d.get("unlisted_robots") or []
+    if not (isinstance(ur, list) and all(isinstance(x, dict) and str(x.get("name") or "").strip() and x.get("kind") in ("arm", "mobile")
+                                         for x in ur)):
+        err.append("unlisted_robots: each needs name and kind (\"arm\" or \"mobile\")")
+        d["unlisted_robots"] = []
+    elif ur and not (d.get("status") == "questions" and d.get("questions")):
+        err.append("unlisted_robots: a request that names a robot the list does not have stops with status \"questions\" and a question")
     items = {x.get("id"): x for x in d.get("items") or [] if isinstance(x, dict)}
     if len(items) != len(d.get("items") or []):
         err.append("item ids must be unique")
@@ -1294,6 +1301,12 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     d["rooms"] = rooms = {}
     d["process"] = None
     add("fail" if errs else "pass", "; ".join(errs) if errs else "the file has the fields and ids it needs")
+    if d.get("unlisted_robots"):
+        names = {" ".join(str(r.get("name") or k).lower().split()): k for k, r in (known or {}).items()}
+        listed = [f"{x['name']} is in the list as {names[w]}" for x in d["unlisted_robots"] if (w := " ".join(x["name"].lower().split())) in names]
+        add("fail" if listed else "unknown",
+            "the request names robots the robot list does not have: " + ", ".join(f"{x['name']} ({x['kind']})" for x in d["unlisted_robots"])
+            + ("; but " + "; ".join(listed) if listed else ": add their simulation assets to robots/ or name robots of the list"))
     if errs:
         d["checks"], d["totals"] = out, {}
         d["status"] = "questions" if d.get("status") == "questions" and d.get("questions") else "conditional"

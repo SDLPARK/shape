@@ -108,6 +108,8 @@ that this was done before any module existed.
            "solids": [{"id": "T1", "name": "<a table top, a beam>", "outline_m": [[...]] | "size_m": [w, d], "at": {"x": 0, "y": 0, "yaw_deg": 0},
                        "top_m": 0.9, "depth_m": 0.04, "note": "..."}]},
  "power_plan": {"peak_w": 0, "basis": "..."},
+ "unlisted_robots": [{"name": "<a robot the request names that reference/ROBOTS.md does not list>", "kind": "arm" | "mobile",
+                      "quote": "<the words of the request>"}],
  "questions": [{"id": "Q01", "text": "...", "why": "..."}]}
 ```
 
@@ -201,6 +203,11 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    bolted to: its base turned about its own x axis before the yaw). A robot arm belongs to the design only when the request asks for one or says one is there: take the
    one it names, or, when it asks for an arm without naming one, choose from the list by reach, payload and price.
    Every hand-over place the arm serves must lie within its reach.
+   A robot arm or mobile robot the request names, by maker or by model, that the list does not have is not replaced
+   by a listed one and is not drawn: stop before the design with `status` `"questions"`, one entry in
+   `unlisted_robots` for each such robot (`name` as the request writes it, `kind` `arm` or `mobile`, `quote` the
+   words of the request) and one question that asks the person to add its simulation assets or to name a robot of
+   the list.
    `needs_cad`: true for a new module. For an existing one it is true only for what is built around the device
    (a base plate, an adapter, a guard); the description fields then describe those new parts, and `components`
    names the device itself with source `existing`. Without such parts, and with a model of the device to be had,

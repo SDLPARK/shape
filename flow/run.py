@@ -38,8 +38,8 @@ REF_INDEX = (" The folder `reference/` holds `LIBRARY.md`, the index of a librar
              "instead of reading it whole.\n")
 
 
-REF_ROBOTS = (" `reference/ROBOTS.md` lists robot arms whose makers provide their CAD and simulation models; such an "
-              "arm is used as it is and is not drawn (see `asset` in the guidelines).\n")
+REF_ROBOTS = (" `reference/ROBOTS.md` lists robot arms and mobile robots whose simulation models are to be had; such a "
+              "robot is used as it is and is not drawn (see `asset` in the guidelines).\n")
 
 
 def robots() -> dict:
@@ -50,7 +50,9 @@ def robots() -> dict:
         except (OSError, ValueError):
             continue
         out[r.get("id") or f.parent.name] = {"name": f"{r.get('maker') or ''} {r.get('model') or ''}".strip() or f.parent.name,
+                                             **({"kind": r["kind"]} if r.get("kind") not in (None, "arm") else {}),
                                              **{k: r.get(k) for k in ("dof", "reach_mm", "payload_kg", "mass_kg", "base", "files")},
+                                             **{k: r[k] for k in ("size_mm", "top", "max_speed_mps") if k in r},
                                              "tools": [{k: x.get(k) for k in ("name", "opening_mm", "mass_kg", "grip_force_n", "room_mm")} for x in r.get("tools") or []],
                                              "kinematics": bool(r.get("kinematics"))}
     return out
@@ -1662,6 +1664,8 @@ def status(p: Path) -> dict:
     if c["status"] == "waiting":
         asks, none = bool(d and d.get("status") == "questions"), bool(d and d.get("status") == "infeasible")
         c["infeasible"] = d.get("infeasible") if none else None
+        if asks and d.get("unlisted_robots"):
+            c["unlisted_robots"] = d["unlisted_robots"]
         auto = plan_auto(md) if plans(f) and not (asks or none) else None
         todos.append({"kind": "reply" if asks or none else "proceed", "stage": "concept", "module": None,
                       "text": "; ".join(f"{q.get('id')}: {q.get('text')}" for q in d["questions"]) if asks else

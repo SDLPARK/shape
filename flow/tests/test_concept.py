@@ -467,6 +467,18 @@ d_plain = design()
 check("a design without `plan` is checked as before: no plan check, the chart asked for, the descriptions for CAD asked for",
       not CT.twin(d_plain) and not any("a plan of an existing device" in c["reason"] for c in d_plain["checks"]), kinds(d_plain)[:4])
 
+ask = {"schema": CT.SCHEMA, "status": "questions", "requirements": [], "modules": [], "links": [], "workflow": [],
+       "questions": [{"id": "Q01", "text": "Maker Arm 9 is not in the robot list.", "why": "the request names it"}],
+       "unlisted_robots": [{"name": "Maker Arm 9", "kind": "arm", "quote": "a Maker Arm 9 moves the plates"}]}
+u1 = CT.check(json.loads(json.dumps(ask)), {"r1": {"name": "Maker Arm 1"}})
+u2 = CT.check({**json.loads(json.dumps(ask)), "status": "complete", "questions": []}, {"r1": {"name": "Maker Arm 1"}})
+u3 = CT.check({**json.loads(json.dumps(ask)), "unlisted_robots": [{"name": "maker  arm 1", "kind": "arm"}]}, {"r1": {"name": "Maker Arm 1"}})
+check("a robot the request names that the list does not have: the concept stops with its question and the checker names the robot; a design "
+      "that goes on without asking, or that calls a listed robot unlisted, fails",
+      u1["status"] == "questions" and any(c["status"] == "unknown" and "Maker Arm 9 (arm)" in c["reason"] for c in u1["checks"])
+      and u2["status"] == "conditional" and "stops with status \"questions\"" in u2["checks"][0]["reason"]
+      and any(c["status"] == "fail" and "is in the list as r1" in c["reason"] for c in u3["checks"]), [u1["checks"][:2], u3["checks"][:2]])
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 if all(ok):
     shutil.rmtree(TMP, ignore_errors=True)

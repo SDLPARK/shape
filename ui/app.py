@@ -43,6 +43,7 @@ TYPES = {".js": "text/javascript", ".json": "application/json", ".md": "text/mar
          ".html": "text/html", ".css": "text/css", ".urdf": "text/xml", ".mp4": "video/mp4", ".svg": "image/svg+xml",
          ".csv": "text/csv", ".log": "text/plain"}
 TEXT = ("text/", "application/json")
+DOCS_ROBOTS = "https://shape-docs.shape-docs.workers.dev/robots.html"
 LONG = 8000  # longer words of --reply go to the runner on stdin
 POPEN = {"stdin": subprocess.DEVNULL, "text": True, "encoding": "utf-8", "errors": "replace",
          "env": {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
@@ -188,6 +189,17 @@ def list_projects() -> list[dict]:
         except (OSError, ValueError, AttributeError):
             pass
         out.append(row)
+    return out
+
+
+def list_robots() -> list[dict]:
+    out = []
+    for f in sorted((CFG.runner.parent.parent / "robots").glob("*/robot.json")):
+        r = read_json(f) or {}
+        files = r.get("files") or {}
+        out.append({"id": r.get("id") or f.parent.name, "maker": r.get("maker"), "model": r.get("model"), "kind": r.get("kind") or "arm",
+                    **{k: r.get(k) for k in ("dof", "reach_mm", "payload_kg", "size_mm")},
+                    "motion": bool(r.get("kinematics")), "isaac": bool(files.get("usd"))})
     return out
 
 
@@ -482,6 +494,8 @@ class Handler(BaseHTTPRequestHandler):
                               "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by)})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
+        if parts == ["api", "robots"]:
+            return self.json({"robots": list_robots(), "docs": DOCS_ROBOTS})
         if len(parts) == 3 and parts[:2] == ["api", "p"]:
             root = project_dir(parts[2])
             index = root / "project.json"
