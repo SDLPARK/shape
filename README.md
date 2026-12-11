@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://shape-docs.shape-docs.workers.dev/shape/"><img src="docs/images/banner_clickme.png" width="100%" alt="SHAPE: click to open the SHAPE page"></a>
+  <a href="https://shape-docs.shape-docs.workers.dev/shape/"><img src="docs/images/banner_explore.png" width="100%" alt="SHAPE: click to explore"></a>
 </p>
 
 <p align="center"><strong>Agentic hardware design for self-driving laboratories, from a written request to CAD and simulation-tested assets.</strong></p>
