@@ -1,0 +1,524 @@
+[
+ {
+  "id": "pub_smart_centrifuge",
+  "name": "Smart centrifuge",
+  "use": "Spins samples for a liquid-handling robot",
+  "group": "liquids",
+  "path": "devices/centrifuges/pub_smart_centrifuge.step",
+  "source": "https://zenodo.org/records/13941029",
+  "licence": "CERN-OHL-S-2.0 for the hardware (licence text file in ..."
+ },
+ {
+  "id": "soil_moisture_robotic_gantry",
+  "name": "Plant-pot gantry",
+  "use": "Moves a probe over rows of pots",
+  "group": "motion",
+  "path": "devices/gantries/soil_moisture_robotic_gantry.step",
+  "source": "https://data.mendeley.com/datasets/zp9p6sr2fk/2",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_clearzone_gantry",
+  "name": "Incubator imaging gantry",
+  "use": "Images agar plates over time",
+  "group": "motion",
+  "path": "devices/gantries/pub_clearzone_gantry.step",
+  "source": "https://zenodo.org/records/8216536",
+  "licence": "MIT (Zenodo record metadata only; no licence file in ..."
+ },
+ {
+  "id": "magnetic_field_mapper_3axis",
+  "name": "3-axis field mapper",
+  "use": "Moves a sensor through a 3D volume",
+  "group": "motion",
+  "path": "devices/gantries/magnetic_field_mapper_3axis.step",
+  "source": "https://data.mendeley.com/datasets/7jzgfwhznn/3",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_plccnc_gantry",
+  "name": "Liquid-handling gantry",
+  "use": "Pipettes on 3 axes with a camera",
+  "group": "motion",
+  "path": "devices/gantries/pub_plccnc_gantry.step",
+  "source": "https://zenodo.org/records/19085323",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "active_cooling_manifold_unit",
+  "name": "Active cooling unit",
+  "use": "Controls temperature in space and time",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/active_cooling_manifold_unit.step",
+  "source": "https://zenodo.org/records/15644038",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "open_loop_wind_tunnel",
+  "name": "Benchtop wind tunnel",
+  "use": "Tests subsonic airflow at small scale",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/open_loop_wind_tunnel.step",
+  "source": "https://data.mendeley.com/datasets/hdb93dwt2x/3",
+  "licence": "CERN OHL (version not stated)"
+ },
+ {
+  "id": "trifilar_pendulum_moi_setup",
+  "name": "Trifilar pendulum",
+  "use": "Measures moment of inertia",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/trifilar_pendulum_moi_setup.step",
+  "source": "https://data.mendeley.com/datasets/zww548rfbn/6",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "zero_gradient_fuel_cell_hardware",
+  "name": "Fuel-cell test cell",
+  "use": "Tests PEM fuel cell durability",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/zero_gradient_fuel_cell_hardware.step",
+  "source": "https://data.mendeley.com/datasets/ddzsbh34bg/1",
+  "licence": "CERN OHL (version not stated)"
+ },
+ {
+  "id": "pub_mesospim_benchtop",
+  "name": "Light-sheet microscope",
+  "use": "Images large cleared samples",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/pub_mesospim_benchtop.step",
+  "source": "https://github.com/mesoSPIM/benchtop-hardware",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "electromechanical_tensile_tester",
+  "name": "Tensile tester",
+  "use": "Stretches samples and measures force",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/electromechanical_tensile_tester.step",
+  "source": "https://data.mendeley.com/datasets/s2mm5btmy5/1",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_kat_adhesion",
+  "name": "Powder adhesion tester",
+  "use": "Measures how powders stick",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/pub_kat_adhesion.step",
+  "source": "https://zenodo.org/records/7961912",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "openflume_benchtop_flume",
+  "name": "Benchtop flume",
+  "use": "Studies flow in an open water channel",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/openflume_benchtop_flume.step",
+  "source": "https://zenodo.org/records/13312832",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "optopi_behaviour_platform",
+  "name": "Behaviour arena",
+  "use": "Films small animals",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/optopi_behaviour_platform.step",
+  "source": "https://github.com/PrietoGodinoLab/OptoPi",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "openmicroview_desktop_microscope",
+  "name": "Desktop microscope",
+  "use": "Camera microscope on a Raspberry Pi",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/openmicroview_desktop_microscope.step",
+  "source": "https://data.mendeley.com/datasets/p4v2kfp3js/1",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "secat_od_meter",
+  "name": "OD600 meter",
+  "use": "Measures optical density",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/secat_od_meter.step",
+  "source": "https://osf.io/e46qy/",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_ultrasonic_test_bench",
+  "name": "Ultrasonic test bench",
+  "use": "Tests ultrasonic tools on a linear stage",
+  "group": "instruments",
+  "path": "devices/instruments_and_test_rigs/pub_ultrasonic_test_bench.step",
+  "source": "https://zenodo.org/records/10929088",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "polymorph_crystal_explorer_robot",
+  "name": "Crystal explorer robot",
+  "use": "Dispenses and screens crystals",
+  "group": "liquids",
+  "path": "devices/liquid_handlers/polymorph_crystal_explorer_robot.step",
+  "source": "https://zenodo.org/records/15531902",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_biaxial_tensile",
+  "name": "Biaxial stretcher",
+  "use": "Stretches samples under a microscope",
+  "group": "other",
+  "path": "devices/other_devices/pub_biaxial_tensile.step",
+  "source": "https://zenodo.org/records/3483849",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "sace_machining_center_6dof",
+  "name": "6-DOF machining centre",
+  "use": "Spark-assisted chemical engraving",
+  "group": "other",
+  "path": "devices/other_devices/sace_machining_center_6dof.step",
+  "source": "https://zenodo.org/records/19053838",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "millifluidic_flow_synthesis_device",
+  "name": "Flow synthesis device",
+  "use": "Makes nanoparticles in flow",
+  "group": "other",
+  "path": "devices/other_devices/millifluidic_flow_synthesis_device.step",
+  "source": "https://data.mendeley.com/datasets/bptpfpgf5h/2",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "microfluidic_device_aligner",
+  "name": "Microfluidic aligner",
+  "use": "Aligns layers of microfluidic chips",
+  "group": "other",
+  "path": "devices/other_devices/microfluidic_device_aligner.step",
+  "source": "https://data.mendeley.com/datasets/jpxw5dph27/1",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "smart_fraction_collector",
+  "name": "Fraction collector",
+  "use": "Collects liquid fractions in tubes",
+  "group": "other",
+  "path": "devices/other_devices/smart_fraction_collector.step",
+  "source": "https://osf.io/kx3a2/",
+  "licence": "BSD"
+ },
+ {
+  "id": "pneumatic_pulse_generator_cell_stretch",
+  "name": "Pneumatic pulse generator",
+  "use": "Drives cell-stretch chips with air",
+  "group": "other",
+  "path": "devices/other_devices/pneumatic_pulse_generator_cell_stretch.step",
+  "source": "https://data.mendeley.com/datasets/f8jzn29f4c/2",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_tunable_filter_cavity",
+  "name": "Tunable filter cavity",
+  "use": "Tunes a microwave filter with a motor",
+  "group": "other",
+  "path": "devices/other_devices/pub_tunable_filter_cavity.step",
+  "source": "https://zenodo.org/records/4470044",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "operando_pec_flow_cell",
+  "name": "Operando flow cell",
+  "use": "Holds a sample in an X-ray beam",
+  "group": "other",
+  "path": "devices/other_devices/operando_pec_flow_cell.step",
+  "source": "https://zenodo.org/records/6560384",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "hemolens_pressure_myograph",
+  "name": "Pressure myograph",
+  "use": "Holds and images small vessels",
+  "group": "other",
+  "path": "devices/other_devices/hemolens_pressure_myograph.step",
+  "source": "https://zenodo.org/records/17280307",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_camera_slider_pantilt",
+  "name": "Camera slider",
+  "use": "Moves and turns a camera on 3 axes",
+  "group": "other",
+  "path": "devices/other_devices/pub_camera_slider_pantilt.step",
+  "source": "https://github.com/isaac879/Pan-Tilt-Mount",
+  "licence": "MIT"
+ },
+ {
+  "id": "pub_jubilee_frame",
+  "name": "Jubilee motion platform",
+  "use": "Moves and swaps tools on 3 axes",
+  "group": "other",
+  "path": "devices/other_devices/pub_jubilee_frame.step",
+  "source": "https://github.com/machineagency/jubilee",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_lupa_a1000",
+  "name": "Wave energy converter",
+  "use": "Wave tank device for lab tests",
+  "group": "other",
+  "path": "devices/other_devices/pub_lupa_a1000.step",
+  "source": "https://zenodo.org/records/8156350",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_naat_cartridge",
+  "name": "NAAT cartridge",
+  "use": "Nucleic acid test for single use",
+  "group": "other",
+  "path": "devices/other_devices/pub_naat_cartridge.step",
+  "source": "https://zenodo.org/records/7820098",
+  "licence": "CC0 1.0"
+ },
+ {
+  "id": "pub_polishing_kit",
+  "name": "Fibre polishing jig",
+  "use": "Polishes fibre ends by hand",
+  "group": "other",
+  "path": "devices/other_devices/pub_polishing_kit.step",
+  "source": "https://zenodo.org/records/22148340",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_ribot_v2",
+  "name": "Robotic fish lure",
+  "use": "Moves a lure for fish studies",
+  "group": "other",
+  "path": "devices/other_devices/pub_ribot_v2.step",
+  "source": "https://zenodo.org/records/835815",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_robokrill",
+  "name": "Krill-like swimming robot",
+  "use": "Paddles in water",
+  "group": "other",
+  "path": "devices/other_devices/pub_robokrill.step",
+  "source": "https://zenodo.org/records/5944187",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_lce_rotational",
+  "name": "Rotational 3D printer",
+  "use": "Prints LCE filaments on a turning axis",
+  "group": "other",
+  "path": "devices/other_devices/pub_lce_rotational.step",
+  "source": "https://zenodo.org/records/19396817",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_miniscope_v4",
+  "name": "Miniscope v4",
+  "use": "Fluorescence imaging with a head mount",
+  "group": "other",
+  "path": "devices/other_devices/pub_miniscope_v4.step",
+  "source": "https://github.com/Aharoni-Lab/Miniscope-v4",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "modular_glovebox_machining",
+  "name": "Modular glovebox",
+  "use": "Encloses machining of hazardous material",
+  "group": "process",
+  "path": "devices/process_equipment/modular_glovebox_machining.step",
+  "source": "https://data.mendeley.com/datasets/mr7tvp4d5t/1",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "open_source_ball_mill",
+  "name": "Ball mill",
+  "use": "Grinds powder in a rotating drum",
+  "group": "process",
+  "path": "devices/process_equipment/open_source_ball_mill.step",
+  "source": "https://osf.io/xa4ws/",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "bench_scale_htc_reactor",
+  "name": "HTC reactor",
+  "use": "Carbonises samples in water at lab scale",
+  "group": "process",
+  "path": "devices/process_equipment/bench_scale_htc_reactor.step",
+  "source": "https://zenodo.org/records/5094908",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_ender3",
+  "name": "Ender-3 3D printer",
+  "use": "Desktop filament printer",
+  "group": "process",
+  "path": "devices/process_equipment/pub_ender3.step",
+  "source": "https://github.com/Creality3DPrinting/Ender-3",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "ender3_ender3",
+  "name": "Ender-3 3D printer (V-slot)",
+  "use": "Desktop filament printer",
+  "group": "process",
+  "path": "devices/process_equipment/ender3_ender3.step",
+  "source": "https://github.com/Creality3DPrinting/Ender-3",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "curie_point_pyrolysis_unit",
+  "name": "Pyrolysis unit",
+  "use": "Heats samples for gas analysis",
+  "group": "process",
+  "path": "devices/process_equipment/curie_point_pyrolysis_unit.step",
+  "source": "https://data.mendeley.com/datasets/btgp48659m/1",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "turbulence_chamber",
+  "name": "Turbulence chamber",
+  "use": "Creates uniform turbulence in air",
+  "group": "process",
+  "path": "devices/process_equipment/turbulence_chamber.step",
+  "source": "https://zenodo.org/records/17288660",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "tlc_spotting_device",
+  "name": "TLC spotter",
+  "use": "Spots samples on TLC plates",
+  "group": "process",
+  "path": "devices/process_equipment/tlc_spotting_device.step",
+  "source": "https://zenodo.org/records/12517787",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_spin_coater",
+  "name": "Gas-driven spin coater",
+  "use": "Spins a substrate with gas flow",
+  "group": "process",
+  "path": "devices/process_equipment/pub_spin_coater.step",
+  "source": "https://zenodo.org/records/10521930",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "janus_perfusion_bioreactor",
+  "name": "Perfusion bioreactor",
+  "use": "Feeds medium through tissue scaffolds",
+  "group": "process",
+  "path": "devices/process_equipment/janus_perfusion_bioreactor.step",
+  "source": "https://zenodo.org/records/7695700",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "tubular_led_uv_reactor",
+  "name": "Tubular UV reactor",
+  "use": "Runs continuous photocatalysis with LEDs",
+  "group": "process",
+  "path": "devices/process_equipment/tubular_led_uv_reactor.step",
+  "source": "https://osf.io/trwze/",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "micron_micron_r1_g2z",
+  "name": "Micron 3D printer",
+  "use": "CoreXY printer in a compact frame",
+  "group": "process",
+  "path": "devices/process_equipment/micron_micron_r1_g2z.step",
+  "source": "https://github.com/PrintersForAnts/Micron",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "dbm_perfusion_system",
+  "name": "Bone-chip perfusion system",
+  "use": "Demineralises bone chips",
+  "group": "process",
+  "path": "devices/process_equipment/dbm_perfusion_system.step",
+  "source": "https://zenodo.org/records/6795588",
+  "licence": "BSD"
+ },
+ {
+  "id": "paws_water_sampler",
+  "name": "Water sampler (PAWS)",
+  "use": "Takes timed water samples underwater",
+  "group": "process",
+  "path": "devices/process_equipment/paws_water_sampler.step",
+  "source": "https://data.mendeley.com/datasets/htkn8ky6zz/1",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "rosette_water_sampler",
+  "name": "Rosette water sampler",
+  "use": "Collects seawater at set depths",
+  "group": "process",
+  "path": "devices/process_equipment/rosette_water_sampler.step",
+  "source": "https://data.mendeley.com/datasets/b3jms757m9/2",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_voron_v02",
+  "name": "Voron 0.2 3D printer",
+  "use": "CoreXY printer in a compact frame",
+  "group": "process",
+  "path": "devices/process_equipment/pub_voron_v02.step",
+  "source": "https://github.com/VoronDesign/Voron-0",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "pub_voron_24r2",
+  "name": "Voron 2.4 3D printer",
+  "use": "CoreXY printer, full assembly",
+  "group": "process",
+  "path": "devices/process_equipment/pub_voron_24r2.step",
+  "source": "https://github.com/VoronDesign/Voron-2",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "pub_voron_trident",
+  "name": "Voron Trident 3D printer",
+  "use": "CoreXY printer, full assembly",
+  "group": "process",
+  "path": "devices/process_equipment/pub_voron_trident.step",
+  "source": "https://github.com/VoronDesign/Voron-Trident",
+  "licence": "GPL-3.0"
+ },
+ {
+  "id": "intracerebral_microinjector",
+  "name": "Microinjector",
+  "use": "Drives a syringe in small steps",
+  "group": "liquids",
+  "path": "devices/pumps_and_dispensers/intracerebral_microinjector.step",
+  "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10344678/",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "pub_hiperistaltic_pump",
+  "name": "Four-channel peristaltic pump",
+  "use": "Pumps liquid through four channels",
+  "group": "liquids",
+  "path": "devices/pumps_and_dispensers/pub_hiperistaltic_pump.step",
+  "source": "https://zenodo.org/records/16118678",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "diy_tissue_processor",
+  "name": "Tissue processor",
+  "use": "Exchanges solvents step by step",
+  "group": "liquids",
+  "path": "devices/pumps_and_dispensers/diy_tissue_processor.step",
+  "source": "https://zenodo.org/records/17050743",
+  "licence": "MIT"
+ },
+ {
+  "id": "optimized_fda_blood_pump",
+  "name": "Centrifugal blood pump",
+  "use": "Pumps blood by centrifugal force",
+  "group": "liquids",
+  "path": "devices/pumps_and_dispensers/optimized_fda_blood_pump.step",
+  "source": "https://zenodo.org/records/15076514",
+  "licence": "CC BY 4.0"
+ }
+]

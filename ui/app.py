@@ -9,6 +9,7 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,6 +24,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 UI = Path(__file__).resolve().parent
 WEB = UI / "web"
+LIBRARY = UI.parent / "2_cad" / "library"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")
 FILE_NAME = re.compile(r"[^\\/:*?\"<>|\x00-\x1f]{1,120}")
 STAGES = ("concept", "cad", "sim", "system", "motion", "isaac", "diagnose")
@@ -48,6 +50,7 @@ POPEN = {"stdin": subprocess.DEVNULL, "text": True, "encoding": "utf-8", "errors
 
 class Config:
     projects: Path
+    library: Path
     runner: Path
     python: str
     assets: Path
@@ -232,6 +235,66 @@ def new_project(data: dict) -> dict:
     return {"name": root.name}
 
 
+def list_library() -> list[dict]:
+    out = []
+    for d in sorted(CFG.library.iterdir()) if CFG.library.is_dir() else []:
+        try:
+            item = read_json(d / "item.json") if NAME.fullmatch(d.name) else None
+        except (OSError, ValueError):
+            item = None
+        if isinstance(item, dict) and (d / f"{d.name}.step").is_file():
+            out.append({**item, "id": d.name, "picture": (d / "picture.png").is_file(), "path": library_path(d)})
+    return sorted(out, key=lambda x: str(x.get("saved") or ""), reverse=True)
+
+
+def library_path(folder: Path) -> str | None:
+    step = folder / f"{folder.name}.step"
+    return step.relative_to(LIBRARY.resolve()).as_posix() if step.resolve().is_relative_to(LIBRARY.resolve()) else None
+
+
+def new_item(name: str, fallback: str) -> Path:
+    base = re.sub(r"[^A-Za-z0-9_\-]+", "_", name).strip("_-")[:48] or fallback
+    return CFG.library / next(b for b in (base if i == 0 else f"{base}_{i + 1}" for i in range(999)) if not (CFG.library / b).exists())
+
+
+def make_item(folder: Path, step: Path, opts: list[str], meta: dict) -> dict:
+    done = subprocess.run([CFG.python, str(UI / "library_part.py"), str(step), str(folder), *opts], capture_output=True, timeout=900, **POPEN)
+    if done.returncode or not (folder / f"{folder.name}.step").is_file():
+        shutil.rmtree(folder, ignore_errors=True)
+        raise ValueError((done.stdout + done.stderr).strip()[-600:] or "the parts were not saved")
+    meta["saved"] = datetime.now().astimezone().isoformat(timespec="seconds")
+    write_atomic(folder / "item.json", json.dumps(meta, ensure_ascii=False, indent=1).encode("utf-8"))
+    return {**meta, "id": folder.name, "picture": (folder / "picture.png").is_file(), "path": library_path(folder)}
+
+
+def upload_item(name: str, data: bytes) -> dict:
+    if not name.lower().endswith((".step", ".stp")) or not data:
+        raise ValueError("a STEP file is needed")
+    write_atomic(CFG.incoming / name, data)
+    label = " ".join(re.sub(r"\.(step|stp)$", "", name, flags=re.I).replace("_", " ").split())[:80]
+    return make_item(new_item(label, "part"), CFG.incoming / name, ["--as-is"], {"name": label, "use": "", "parts": None, "from": {"file": name}})
+
+
+def save_part(root: Path, data: dict) -> dict:
+    mid, parts, name = str(data.get("module") or ""), data.get("parts") or [], " ".join(str(data.get("name") or "").split())[:80]
+    m = next((x for x in read_json(root / "project.json").get("modules") or [] if x.get("id") == mid), None)
+    if not m or (m.get("sim") or {}).get("status") != "done" or not (m.get("cad") or {}).get("step"):
+        raise ValueError("pick a module whose simulation is done")
+    if not name or not isinstance(parts, list) or not all(isinstance(x, str) and x.strip() for x in parts):
+        raise ValueError("give a name and the parts")
+    meta = {"name": name, "use": " ".join(str(data.get("use") or "").split())[:160], "parts": parts or None,
+            "from": {"project": root.name, "module": mid, "module_name": m.get("name"), "step": m["cad"]["step"]}}
+    return make_item(new_item(name, mid), inside(root, m["cad"]["step"]), ["--only", *parts] if parts else [], meta)
+
+
+def open_folder(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        os.startfile(path)  # type: ignore[attr-defined]
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def fresh_status(root: Path) -> None:
     if CFG.runner.is_file():
         try:
@@ -392,6 +455,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(inside(WEB, "/".join(parts[1:])))
         if parts[0] == "vendor" and len(parts) == 2:
             return self.file(inside(CFG.assets, parts[1]))
+        if parts[0] == "library" and len(parts) == 3 and NAME.fullmatch(parts[1]):
+            return self.file(inside(CFG.library / parts[1], parts[2]))
+        if parts == ["api", "library"]:
+            return self.json({"mine": list_library(), "folder": str(CFG.library)})
         if parts[0] == "f" and len(parts) > 2:
             path = inside(project_dir(parts[1]), "/".join(parts[2:]))
             if "tail" in query and path.is_file():
@@ -429,6 +496,18 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and parts == ["api", "stop"]:
             JOB.stop()
             return self.json(JOB.state())
+        if method == "POST" and parts == ["api", "library", "upload"]:
+            return self.json(upload_item(picked_name(query), self.body(MAX_UPLOAD)))
+        if method == "POST" and parts[:2] == ["api", "library"] and len(parts) <= 3:
+            item = CFG.library / parts[2] if len(parts) == 3 and NAME.fullmatch(parts[2]) else CFG.library
+            open_folder(item if item.is_dir() else CFG.library)
+            return self.json({"folder": str(item)})
+        if method == "DELETE" and len(parts) == 3 and parts[:2] == ["api", "library"] and NAME.fullmatch(parts[2]):
+            if (CFG.library / parts[2]).is_dir():
+                dest = CFG.library / "_removed" / f"{parts[2]}_{datetime.now():%Y%m%d_%H%M%S}"
+                dest.parent.mkdir(exist_ok=True)
+                os.rename(CFG.library / parts[2], dest)
+            return self.json({"mine": list_library()})
         if method == "DELETE" and len(parts) == 3 and parts[:2] == ["api", "p"]:
             root, job = project_dir(parts[2]), JOB.state()
             if CFG.by:
@@ -463,6 +542,8 @@ class Handler(BaseHTTPRequestHandler):
             if target.is_file():
                 target.unlink()
             return self.json(read_input(root))
+        if method == "POST" and what == "library":
+            return self.json(save_part(root, json.loads(self.body() or b"{}")))
         if method == "PUT" and what == "answers":
             return self.json({"written": write_answers(root, json.loads(self.body()).get("files") or {})})
         if method == "POST" and what == "run":
@@ -517,12 +598,15 @@ def main() -> None:
     ap.add_argument("--python", default=sys.executable, help="interpreter that runs the flow")
     ap.add_argument("--assets", type=Path, default=UI.parent / "3_sim" / "src" / "cadtwin" / "rigid" / "review_assets",
                     help="folder with three.min.js and OrbitControls.js")
+    ap.add_argument("--library", type=Path, default=LIBRARY / "mine",
+                    help="folder of the person's CAD library; under 2_cad/library the CAD sessions can open its files")
     ap.add_argument("--lane", type=int, choices=range(1, 17), metavar="1-16", default=1, help="the lane of the flow that the commands run in")
     ap.add_argument("--read-only", action="store_true", help="show the projects; run nothing and write nothing")
     ap.add_argument("--by", help="the page is used by someone in the person's place (a run without a person): every command is recorded with this name")
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args()
     CFG.projects, CFG.runner, CFG.python, CFG.assets = a.projects.resolve(), a.runner.resolve(), a.python, a.assets.resolve()
+    CFG.library = a.library.resolve()
     fault = "" if a.read_only else tool_server_fault()
     if fault:
         sys.exit(f"Not started: the flow's tool server does not start, so every stage would fail at once.\n  {fault}\n"

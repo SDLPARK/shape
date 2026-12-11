@@ -446,7 +446,7 @@
     const host = $("view");
     host.textContent = "";
     host.className = "";
-    if (!S.P) {
+    if (!S.P && S.view !== "library") {
       host.appendChild(h("div", { class: "empty" }, h("div", { class: "stack", style: "align-items:center;gap:16px" },
         h("p", { text: S.list.length ? "Pick a project above, or start a new one." : "What would you like to do?" }), startCards(newProject))));
       return;
@@ -1154,6 +1154,7 @@
     $("project").addEventListener("change", (e) => open(e.target.value));
     $("new").addEventListener("click", newProject);
     $("delete").addEventListener("click", removeProject);
+    $("library").addEventListener("click", () => go(S.view === "library" ? suggest() : "library", null));
     $("job").addEventListener("click", () => { logFile = null; $("log").hidden = !$("log").hidden; renderLog(); });
     $("log-close").addEventListener("click", () => { $("log").hidden = true; logFile = null; });
     $("stop").addEventListener("click", () => api("POST", "/api/stop").then(refresh));

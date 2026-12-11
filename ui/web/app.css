@@ -470,3 +470,29 @@ dialog.sendplan textarea,.adder textarea{width:100%;box-sizing:border-box}
 .sendall.diag ul.plain{margin:0;padding-left:16px}
 dialog.picture{width:min(1500px,calc(100vw - 32px))}
 dialog.picture img.full{max-width:100%;max-height:calc(100vh - 140px);object-fit:contain;justify-self:center}
+
+
+.v-library{grid-template-columns:minmax(0,2.1fr) minmax(220px,.8fr) minmax(260px,1fr)}
+.v-library .box>header input{width:180px}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;align-content:start}
+.lib-card{display:grid;grid-template-rows:auto auto 1fr auto;gap:2px;border:1px solid var(--line);border-radius:9px;padding:6px 6px 4px;background:var(--panel);min-width:0}
+.lib-card b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 2px 0}
+.lib-card>.sub{font-size:12px;line-height:1.35;padding:0 2px}
+.lib-pic{aspect-ratio:4/3;border-radius:6px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.lib-pic img{width:100%;height:100%;object-fit:contain}
+.lib-pic i{font-style:normal;font-size:12px;font-weight:600;color:var(--sub)}
+.lib-foot{display:flex;align-items:center;gap:6px;min-height:28px}
+.lib-foot a{font-size:12px;color:var(--sub)}
+.lib-foot button.ghost{padding:2px 6px;font-size:12px;color:var(--sub)}
+.lib-plus{width:26px;height:26px;padding:0;border-radius:50%;border-color:var(--blue);color:var(--blue);font-size:17px;line-height:1;font-weight:600}
+.lib-plus:hover{background:var(--blue-soft)}
+.lib-plus.on{background:var(--blue);color:#fff;font-size:13px}
+.lib-pick{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);gap:8px}
+.lib-pick input[type=text]{flex:1}
+.lib-parts{max-height:300px;overflow:hidden auto;display:grid;gap:1px}
+.lib-parts label{padding:3px 4px;border-radius:5px;font-size:12.5px;min-width:0}
+.lib-parts label:hover{background:var(--soft)}
+a.button{display:inline-block;border:1px solid var(--line);border-radius:7px;padding:5px 12px;color:inherit;text-decoration:none;background:var(--panel)}
+a.button:hover{background:var(--soft)}
+dialog.lib-thanks{width:min(480px,calc(100vw - 32px))}
+dialog.lib-thanks p{line-height:1.55}
