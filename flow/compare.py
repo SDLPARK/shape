@@ -137,6 +137,10 @@ def run(p: Path, version: str | None, model: str, log=print) -> dict:
     if not sim:
         return done("no video of the simulation (system/isaac/results/system.mp4): the runner renders one only when asked")
     lead = lead_s(home)
+    try:
+        skipped = RI.read_json(home / "results" / "system_timeline.json").get("skipped") or [] if sim.name == "system.mp4" else []
+    except (OSError, ValueError, AttributeError):
+        skipped = []
     doc |= {"sim_video": sim.relative_to(p).as_posix(), "sim_lead_s": lead}
     if not VIDEO.ffmpeg():
         return done(VIDEO.NO_FFMPEG)
@@ -147,7 +151,7 @@ def run(p: Path, version: str | None, model: str, log=print) -> dict:
     rows = []
     for o in ops:
         st, rt = times_of_sim(steps, o["id"]), times_of_real(o) if real else []
-        sims = [(f, f"sim {t:g} s") for k, t in enumerate(st) for f in [folder / f"{o['id']}_sim_{k}.jpg"] if VIDEO.frame_at(sim, t + lead, f)]
+        sims = [(f, f"sim {t:g} s") for k, t in enumerate(st) for f in [folder / f"{o['id']}_sim_{k}.jpg"] if VIDEO.frame_at(sim, VIDEO.shown_s(t, skipped) + lead, f)]
         reals = [(f, f"real {t:g} s") for k, t in enumerate(rt) for f in [folder / f"{o['id']}_real_{k}.jpg"] if VIDEO.frame_at(real, t, f)]
         sheet = folder / f"{o['id']}.jpg"
         made = VIDEO.sheet([x for x in (sims, reals) if x], sheet) if sims else False

@@ -1,12 +1,12 @@
 {
- "time": "2026-11-27T20:29:44+09:00",
- "contract_sha256": "e7925e65f0d647d1aaf5450c703c40432b29fabe05a96099736ef188d628d9a1",
+ "time": "2026-12-07T03:46:27+09:00",
+ "contract_sha256": "47898686a83d4cd7a22a81deb6572700bcd20996584de9d7aa4174da543b96bd",
  "build": {
   "label": "final result",
   "contract": "<project>\\modules\\M02_capping_station\\sonnet\\work\\contract_final.json",
-  "contract_sha256": "e7925e65f0d647d1aaf5450c703c40432b29fabe05a96099736ef188d628d9a1",
+  "contract_sha256": "47898686a83d4cd7a22a81deb6572700bcd20996584de9d7aa4174da543b96bd",
   "output_dir": "<project>\\modules\\M02_capping_station\\sonnet\\work\\final_build",
-  "wall_sec": 10.5,
+  "wall_sec": 5.9,
   "returncode": 0,
   "ok": true,
   "package_written": true,
@@ -14,23 +14,32 @@
   "result": "{\"ok\": true}",
   "stderr_tail": "",
   "coacd_workers": "3",
-  "end": "2026-11-27T20:29:44+09:00",
+  "end": "2026-12-07T03:46:27+09:00",
   "inventory": "<project>\\modules\\M02_capping_station\\sonnet\\work\\inventory\\inventory.json",
   "inventory_note": null,
   "reused_review_build": {
-   "record": "build_review_2.json",
-   "label": "review page 2",
-   "output_dir": "<project>\\modules\\M02_capping_station\\sonnet\\work\\review_build_2\\package",
-   "end": "2026-11-27T20:19:33+09:00",
-   "wall_sec": 29.7
+   "record": "build_review_c1_1.json",
+   "label": "review page c1_1",
+   "output_dir": "<project>\\modules\\M02_capping_station\\sonnet\\work\\review_build_c1_1\\package",
+   "end": "2026-12-07T03:42:25+09:00",
+   "wall_sec": 19.3
   }
  },
  "cad": {
   "base": "M02_capping_station_revised.step",
-  "base_sha256": "527f64b74f7f00b760767da8817fb02e3c023427d320395fd38db61964aa8a41",
+  "base_sha256": "68465b46d33afd94d2ee7ea6f6f9c3f8cdfe1deb0f70199c3616881914480eea",
   "revised": true,
   "revised_log": true,
-  "inventory_sha256": "527f64b74f7f00b760767da8817fb02e3c023427d320395fd38db61964aa8a41",
+  "inventory_sha256": "68465b46d33afd94d2ee7ea6f6f9c3f8cdfe1deb0f70199c3616881914480eea",
   "inventory_matches_base": true
- }
+ },
+ "corrections": [
+  {
+   "round": "c1",
+   "time": "2026-12-07T03:41:09+09:00",
+   "text": "The CAD of M02 was revised: the tilt axis of the boat cradle now lies at the bottom face of the boat (y 480 mm, z 115 mm, see work/cad_revisions.json), but the model kept the old numbers of the tilter_tilt joint. In the kinematic replay of sample vial 1 the boat still dips up to 10.9 mm below the vial rim between 743 s and 750 s. Please update the tilter_tilt joint (and the boat cradle space if needed) to the revised CAD so that the boat stays above the vial rim while it tips.",
+   "result_before": "result_before_c1",
+   "done": true
+  }
+ ]
 }

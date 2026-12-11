@@ -304,6 +304,35 @@ p = project("other_runner", {"of": {"system": "v1", "job": "j1"}, "entries": [{"
 rep = SY.report(p, "v1")
 check("report: a result another runner moved and judged is not a result of the tools as they are, although the system and the job are the same",
       rep["current"] is False and rep["runner"] == "000000000000" and "the runner is now " + RUN in rep["note"], rep.get("note"))
+p = project("rejudged", {"of": {"system": "v1", "job": "j1"}, "drive_hold_gains": {}, "entries": [{"name": "system"}]},
+            {"of": {"system": "v1", "job": "j1"}, "runner": "000000000000", "status": "failed", "failed_rows": 1,
+             "entries": {"system": {"status": "complete", "hz": 960, "transfer": {"hz": 960, "holds": [{"ok": False}]}, "blowup": [{"ok": False}], "failed_rows": 1}}})
+RI.write_json(p / "system" / "isaac" / "results" / "system_timeline.json", {"entry": "system", "t": [1.0, 1.1, 1.2], "rest": 1.0, "poses": {}})
+again, got = SY.rejudge(p), RI.read_json(p / "system" / "isaac" / "results" / "motion_report.json")
+rep = SY.report(p, "v1")
+check("rejudge: a run another runner moved is judged again with the runner as it is (the recordings, no Isaac Sim); it then counts, says which "
+      "runner moved it, and the report as it came back is kept",
+      again == ["system"] and rep["current"] and rep["rejudged"]["moved_by"] == "000000000000" and got["runner"] == RUN
+      and "blowup" not in got["entries"]["system"] and got["entries"]["system"]["transfer"] == {"hz": 960} and got["failed_rows"] == 0
+      and (p / "system" / "isaac" / "results" / "motion_report_judged_by_000000000000.json").is_file(), (again, rep.get("note"), got))
+RI.write_json(p / "system" / "isaac" / "results" / "motion_report.json", {**got, "runner": "000000000000", "of": {"system": "v0", "job": "j1"}})
+check("rejudge: a run of another job or system is not judged again (it is run again)", SY.rejudge(p) == [])
+
+
+def read_back(why, **flags):
+    keep_ = FLOW.status, SY.rejudge, SY.report
+    FLOW.status = lambda q: {"stages": {"system": {"status": "done", "stale": True, "stale_why": why, "version": "v1"}}}
+    SY.rejudge, SY.report = (lambda q: []), (lambda q, v: None)
+    try:
+        return FLOW.isaac(p, types.SimpleNamespace(**{"yes": False, "no": False, "full_replay": False, **flags}))
+    except SystemExit as e:
+        return str(e)
+    finally:
+        FLOW.status, SY.rejudge, SY.report = keep_
+
+
+check("isaac: a run that came back after only the tools changed is still read; a new run, or one after the assets changed, waits for the system",
+      read_back(["tools"]) == 0 and "out of date" in str(read_back(["tools", "cad"])) and "out of date" in str(read_back(["tools"], yes=True)))
 judged([turn(of=None)], {}, write=True)
 fresh = SY.requirement_states(p7, D7, DOC7)["rows"][0]
 V7 = RI.read_json(p7 / "system" / "verification.json")

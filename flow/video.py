@@ -43,6 +43,17 @@ def duration(video: Path) -> float | None:
     return round(int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)), 3) if m else None
 
 
+def shown_s(t_s: float, skipped) -> float:
+    """Where the time `t_s` of a run lies in its video when the stretches `skipped` ([from, to] in the same time) were not recorded."""
+    out = t_s
+    for a, b in skipped or ():
+        if b <= t_s:
+            out -= b - a
+        elif a < t_s:
+            out -= t_s - a
+    return out
+
+
 def frame_at(video: Path, t_s: float, out: Path, width: int = WIDTH) -> bool:
     if not ffmpeg():
         return False

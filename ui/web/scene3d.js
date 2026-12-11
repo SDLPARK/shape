@@ -2,6 +2,7 @@
   "use strict";
   const THREE = window.THREE;
   const BODY = 0xc6ccd5, BLUE = 0x2563eb, SAMPLE = 0x0891b2, FLOOR = 0xeef0f4, BLOCKED = 0xd5d9e0, EDGE = 0x8b9099, JOINT = 0xea580c;
+  const SOLID = 0xb8ad99;
   const TONES = [0xc6ccd5, 0x8fb3e8, 0xe8c27a, 0x9fd3a8, 0xd4a5d9, 0xe8a79a, 0x8fd1d1, 0xcfcf80];
   const AXES = [["X", [1, 0, 0], "#E0202A"], ["Y", [0, 1, 0], "#16a34a"], ["Z", [0, 0, 1], "#2563eb"]];
   const VIEW_DIR = [1.1, -1.4, 0.9];
@@ -199,6 +200,19 @@
       };
       plate(space.outline_m, FLOOR, -0.002);
       (space.blocked || []).forEach((b) => plate(b.outline_m, BLOCKED, -0.001));
+      (space.solids || []).forEach((s) => {  // the fixed things of the room (a table, a beam), from z_m[0] up to z_m[1]
+        const z = s.z_m || (typeof s.top_m === "number" ? [s.depth_m ? s.top_m - s.depth_m : 0, s.top_m] : null);
+        if (!s.outline_m || !z) return;
+        const shape = new THREE.Shape(s.outline_m.map((p) => new THREE.Vector2(p[0], p[1])));
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: z[1] - z[0], bevelEnabled: false });
+        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: SOLID, roughness: 0.9, metalness: 0.0, transparent: true, opacity: 0.55 }));
+        mesh.position.z = z[0];
+        mesh.userData = { solid: s.id, name: s.name };
+        this.floor.add(mesh);
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: EDGE }));
+        edges.position.z = z[0];
+        this.floor.add(edges);
+      });
       this.dirty = true;
     }
 
@@ -255,9 +269,14 @@
     addItem(id, type, pose, opts) {
       const s = (type.size_mm || []).map((v) => v / 1000);
       let g = type.visual ? geometry(type.visual) : null;
+      if (!g && type.shape === "cylinder" && type.hollow) {
+        const R = s[0] / 2, H = s[1], r = Math.max(R - type.hollow.wall_mm / 1000, 0.0005), f = type.hollow.floor_mm / 1000;
+        g = new THREE.LatheGeometry([[0, 0], [R, 0], [R, H], [r, H], [r, f], [0, f]].map((p) => new THREE.Vector2(p[0], p[1])), 32);
+        g.rotateX(Math.PI / 2);
+      }
       if (!g && type.shape === "cylinder") { g = new THREE.CylinderGeometry(s[0] / 2, s[0] / 2, s[1], 24); g.rotateX(Math.PI / 2); g.translate(0, 0, s[1] / 2); }
       if (!g) { g = new THREE.BoxGeometry(s[0] || 0.02, s[1] || 0.02, s[2] || 0.02); g.translate(0, 0, (s[2] || 0.02) / 2); }
-      const material = new THREE.MeshStandardMaterial({ color: SAMPLE, roughness: 0.7, metalness: 0.05 });
+      const material = new THREE.MeshStandardMaterial({ color: SAMPLE, roughness: 0.7, metalness: 0.05, side: type.hollow ? THREE.DoubleSide : THREE.FrontSide });
       const mesh = new THREE.Mesh(g, material);
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(fromRows(pose));
@@ -797,6 +816,22 @@
     place(t) {
       Object.keys(this.stage.items).forEach((id) => this.stage.setItem(id, this.tracks[id] ? this.itemAt(id, t, 0) : null));
       if (this.arm) this.stage.setValues(this.arm.id, this.armAt(t));
+    }
+    quiet(min) {
+      const busy = [], arms = this.arms ? Object.values(this.arms) : this.arm ? [this.arm] : [];
+      this.moves.forEach((m) => busy.push([m.t0, m.t0 + m.dt]));
+      arms.forEach((a) => a.frames.forEach((f, i) => {
+        const g = a.frames[i + 1];
+        if (g && f.some((v, k) => k > 0 && Math.abs(v - g[k]) > 1e-6)) busy.push([f[0], g[0]]);
+      }));
+      Object.values(this.tracks).forEach((rows) => rows.forEach((r) => busy.push([r.t, r.t])));
+      this.grips.forEach((c) => [c.t0, c.t1].forEach((x) => { if (typeof x === "number") busy.push([x, x]); }));
+      busy.sort((a, b) => a[0] - b[0]);
+      const out = [];
+      let end = 0;
+      busy.forEach((b) => { if (b[0] - end >= min) out.push([end, b[0]]); end = Math.max(end, b[1]); });
+      if (this.total - end >= min) out.push([end, this.total]);
+      return out;
     }
     stepAt(t) {
       for (let i = 0; i < this.steps.length; i++) if (t < this.steps[i].t1) return i;

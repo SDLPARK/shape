@@ -65,10 +65,10 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
             r = subprocess.run(cmd, input=prompt.encode("utf-8"), capture_output=True, env=RI.clean_env("codex"), cwd=str(project))
             return (last.read_text(encoding="utf-8") if last.is_file() else None), None, None if r.returncode == 0 else f"codex exit {r.returncode}"
         RI.check_usage()
-        cmd = [str(RI.CLAUDE_BIN), "-p", prompt, "--model", model_id, "--setting-sources", "", "--strict-mcp-config",
+        cmd = [str(RI.CLAUDE_BIN), "-p", "--model", model_id, "--setting-sources", "", "--strict-mcp-config",
                "--tools", ",".join(TOOLS), "--allowedTools", " ".join(TOOLS), "--permission-prompts", "none", "--disable-slash-commands",
                "--max-turns", str(turns), "--max-budget-usd", str(cap), "--session-id", str(uuid.uuid4()), "--output-format", "json"]
-        r = subprocess.run(cmd, capture_output=True, env=RI.clean_env(), cwd=str(project), stdin=subprocess.DEVNULL)
+        r = subprocess.run(cmd, input=prompt.encode("utf-8"), capture_output=True, env=RI.clean_env(), cwd=str(project))
         doc = json.loads(r.stdout.decode("utf-8", "replace") or "{}")
         return doc.get("result"), doc.get("total_cost_usd"), None if r.returncode == 0 else f"claude exit {r.returncode}"
     except (OSError, ValueError) as e:

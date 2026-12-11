@@ -6,7 +6,7 @@
  "created": "2026-11-26T20:57:08+09:00",
  "goal": "build",
  "web": true,
- "updated": "2026-12-08T03:12:24+09:00",
+ "updated": "2026-12-07T04:14:11+09:00",
  "code": {
   "commit": "7ddec49941003da48e47609cb67318a51b714595",
   "tool_sha256": "e15fd55be1718952af0f6d5e7fcea093af0753cbe65d64d587eb6ecb7fd6761e"
@@ -24,9 +24,9 @@
    "system": "concept/system.md",
    "log": "concept/logs/run.log",
    "fetched": "concept/work/vendor/fetched.json",
-   "seconds": 6121.7,
-   "cost_usd": 24.2407,
-   "version": "0c81154c6bed",
+   "seconds": 6209.1,
+   "cost_usd": 28.1921,
+   "version": "a4267376182a",
    "from": {
     "input": "9c38d481b167"
    },
@@ -53,7 +53,7 @@
      "C24 (record, unknown): rests on the open value U05 (Whether the operator may load disposable weighing boats (a consumable) and the closed boat tray before a batch like the powder; the request lists vials, powder and solvent",
      "C25 (record, unknown): rests on the open value U06 (Whether the draft shield of the chosen analytical balance can have a top aperture of at least 115 x 45 mm (for the gripper fingers) and a side opening for the doser, and w",
      "C26 (record, unknown): rests on the open value U06 (Whether the draft shield of the chosen analytical balance can have a top aperture of at least 115 x 45 mm (for the gripper fingers) and a side opening for the doser, and w",
-     "C27 (record, unknown): rests on the open value U07 (Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout must enter.), needed for boat seats, finger relief",
+     "C27 (record, unknown): rests on the open value U07 (Size and mass of the weighing boat (disposable, with a pouring spout) and the inner diameter of the vial mouth the spout is held over.), needed for boat seats, finger reli",
      "C28 (record, unknown): rests on the open value U08 (Flow and quality of the bench air line (0.6 MPa dry air).), needed for size of the pneumatic clamp, jaws and lid cylinders: taken as at least 30 L/min free air; all pneuma",
      "C29 (record, unknown): rests on the open value U09 (Geometry of the storage rack (one place per vial): pitch and place of its 4 places.), needed for rack seats and the room for the gripper fingers: taken as a row of 4 place",
      "C30 (record, unknown): rests on the open value U09 (Geometry of the storage rack (one place per vial): pitch and place of its 4 places.), needed for rack seats and the room for the gripper fingers: taken as a row of 4 place",
@@ -92,14 +92,14 @@
     "asked": null,
     "accepted": {
      "by": "person",
-     "time": "2026-11-30T14:11:45+09:00"
+     "time": "2026-12-07T03:14:18+09:00"
     }
    }
   },
   "cad": {
    "status": "done",
-   "seconds": 14535.1,
-   "cost_usd": 57.2403,
+   "seconds": 14971.0,
+   "cost_usd": 59.6719,
    "verdict": {
     "made": true,
     "verified": false,
@@ -111,7 +111,7 @@
     "open": [
      "M01: 8 cautions not looked at",
      "M01: 1 cautions that only the real device can settle",
-     "M02: 7 cautions not looked at",
+     "M02: 6 cautions not looked at",
      "M02: 1 cautions that only the real device can settle",
      "M03: 9 cautions not looked at",
      "M03: 1 cautions that only the real device can settle",
@@ -124,8 +124,8 @@
   },
   "sim": {
    "status": "done",
-   "seconds": 749.2,
-   "cost_usd": 11.121,
+   "seconds": 822.5,
+   "cost_usd": 13.0164,
    "verdict": {
     "made": true,
     "verified": false,
@@ -138,6 +138,7 @@
      "M01: 3 values no person confirmed (1 assumed, 1 kept, 1 never asked)",
      "M01: not run in Isaac Sim",
      "M02: 2 values no person confirmed (1 assumed, 1 never asked)",
+     "M02: the CAD was fixed after this model was made (9 parts changed): 5 joints and 5 spaces sit on them and keep the numbers they had",
      "M02: not run in Isaac Sim",
      "M03: 83 values no person confirmed (16 kept, 10 never asked, 4 unknown, 53 unseen proposal)",
      "M03: the CAD was fixed after this model was made (4 parts changed): 5 joints and 1 spaces sit on them and keep the numbers they had",
@@ -158,26 +159,26 @@
    "video": null,
    "assets": "system/assets.zip",
    "verification": "system/verification.json",
-   "version": "f1a20a8df4c1",
+   "version": "cbc48b546775",
    "from": {
-    "concept": "0c81154c6bed",
-    "cad": "4d9f9391341d",
-    "sim": "dff09d110354",
-    "tools": "9f67cc16a41b"
+    "concept": "a4267376182a",
+    "cad": "cf0708e2ff53",
+    "sim": "ffa193201976",
+    "tools": "c0b5d1df38d6"
    },
    "stale": false,
    "scenarios": [],
    "isaac": {
-    "status": "failed",
+    "status": "idle",
     "video": null,
-    "report": "system/isaac/report.json",
-    "note": "51 ran, 46 skipped, 14 events, 8 failed after review",
-    "version": "b534c55d37c6",
+    "report": null,
+    "note": null,
+    "version": null,
     "from": {
-     "system": "4c31bae9195a"
+     "system": null
     },
     "diagnosis": null,
-    "stale": true,
+    "stale": false,
     "earlier": []
    },
    "verdict": {
@@ -457,7 +458,7 @@
    "static": false,
    "folder": "modules/M01_xarm6_cell",
    "description": "modules/M01_xarm6_cell/text/description.txt",
-   "description_version": "b6e3899b1500",
+   "description_version": "e397ab339bf1",
    "state": "done",
    "cad": {
     "status": "done",
@@ -503,7 +504,7 @@
     "version": "3e40683b4735",
     "from": {
      "concept": "fdd7333ce7e3",
-     "checked_for": "b6e3899b1500"
+     "checked_for": "e397ab339bf1"
     },
     "stale": false,
     "gate": null,
@@ -566,7 +567,7 @@
    "static": false,
    "folder": "modules/M02_capping_station",
    "description": "modules/M02_capping_station/text/description.txt",
-   "description_version": "86ea326e5439",
+   "description_version": "f5dff20c8208",
    "state": "done",
    "cad": {
     "status": "done",
@@ -578,11 +579,11 @@
     "fetched": "modules/M02_capping_station/sonnet/work/vendor/fetched.json",
     "review": "modules/M02_capping_station/sonnet/round0/review/review.html",
     "log": "modules/M02_capping_station/sonnet/logs/run.log",
-    "seconds": 4871.1,
-    "cost_usd": 17.3347,
+    "seconds": 5307.0,
+    "cost_usd": 19.7663,
     "cautions": {
-     "unreviewed": 7,
-     "resolved": 0,
+     "unreviewed": 6,
+     "resolved": 1,
      "needs_check": 1
     },
     "criteria": {
@@ -604,15 +605,15 @@
       "unknown": 0
      },
      "open": [
-      "7 cautions not looked at",
+      "6 cautions not looked at",
       "1 cautions that only the real device can settle"
      ]
     },
     "fix_log": null,
-    "version": "527f64b74f7f",
+    "version": "68465b46d33a",
     "from": {
      "concept": "3c3a5a2bdbe3",
-     "checked_for": "86ea326e5439"
+     "checked_for": "f5dff20c8208"
     },
     "stale": false,
     "gate": null,
@@ -620,7 +621,7 @@
     "stopped": null,
     "accepted": {
      "by": "person",
-     "time": "2026-11-27T19:40:48+09:00",
+     "time": "2026-12-07T03:28:03+09:00",
      "current": true
     }
    },
@@ -635,17 +636,17 @@
     "video": null,
     "record": "modules/M02_capping_station/sonnet/result/review_record.json",
     "log": "modules/M02_capping_station/sonnet/logs/run.log",
-    "seconds": 123.2,
-    "cost_usd": 1.8687,
-    "version": "2fa7c2f43b73",
+    "seconds": 196.5,
+    "cost_usd": 3.7641,
+    "version": "f7659686a1d3",
     "from": {
-     "cad": "527f64b74f7f"
+     "cad": "68465b46d33a"
     },
     "stale": false,
     "open": "modules/M02_capping_station/sonnet/result/open_values.json",
     "never_asked": null,
     "deferred": null,
-    "carried_over": null,
+    "carried_over": "modules/M02_capping_station/sonnet/work/carried_over.json",
     "verdict": {
      "made": true,
      "verified": false,
@@ -656,12 +657,13 @@
      },
      "open": [
       "2 values no person confirmed (1 assumed, 1 never asked)",
+      "the CAD was fixed after this model was made (9 parts changed): 5 joints and 5 spaces sit on them and keep the numbers they had",
       "not run in Isaac Sim"
      ]
     },
     "accepted": {
      "by": "person",
-     "time": "2026-11-27T20:29:44+09:00",
+     "time": "2026-12-07T03:50:09+09:00",
      "current": true
     }
    }
@@ -675,7 +677,7 @@
    "static": false,
    "folder": "modules/M03_powder_balance_station",
    "description": "modules/M03_powder_balance_station/text/description.txt",
-   "description_version": "899872c5bbf4",
+   "description_version": "2d09a61e2c2f",
    "state": "done",
    "cad": {
     "status": "done",
@@ -721,7 +723,7 @@
     "version": "70e65f2a7029",
     "from": {
      "concept": "0d7c76067437",
-     "checked_for": "899872c5bbf4"
+     "checked_for": "2d09a61e2c2f"
     },
     "stale": false,
     "gate": null,
@@ -785,7 +787,7 @@
    "static": false,
    "folder": "modules/M04_mixer_station",
    "description": "modules/M04_mixer_station/text/description.txt",
-   "description_version": "2a90d10b4204",
+   "description_version": "6d786c4048d6",
    "state": "done",
    "cad": {
     "status": "done",
@@ -831,7 +833,7 @@
     "version": "ac3f250c5176",
     "from": {
      "concept": "4fb89ceaf0df",
-     "checked_for": "2a90d10b4204"
+     "checked_for": "6d786c4048d6"
     },
     "stale": false,
     "gate": null,
@@ -1027,7 +1029,7 @@
    "kind": "isaac",
    "stage": "system",
    "module": null,
-   "text": "The result of Isaac Sim was made from another version of the assets and does not count for them. Test them in Isaac Sim (isaac --yes), or keep the assets only (isaac --no).",
+   "text": "The assets are made. Test them in Isaac Sim (isaac --yes), or keep the assets only (isaac --no).",
    "files": {
     "assets": "system/assets.zip",
     "scene": "system/scene.json"
@@ -1037,7 +1039,7 @@
  "running": null,
  "decisions": {
   "log": "decisions.jsonl",
-  "by_person": 111,
+  "by_person": 123,
   "on_behalf": 2
  },
  "requirements": {

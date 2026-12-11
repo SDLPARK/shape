@@ -5180,15 +5180,15 @@
   },
   "inputs": {
    "inventory": {
-    "path": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\inventory\\inventory.json",
+    "path": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M01_xarm6_cell\\sonnet\\work\\inventory\\inventory.json",
     "sha256": "4b131796993ef0fe4032711e2bae1743600dc6689ca4bc58a81c0e880088e3b8"
    },
    "contract": {
-    "path": "<project>\\modules\\M01_xarm6_cell\\sonnet\\work\\contract_final.json",
+    "path": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M01_xarm6_cell\\sonnet\\work\\contract_final.json",
     "sha256": "b9279bf97ec0d1a43a35037f54c3ead95417b89dca2d0957a7985b048cf9815c"
    },
    "seats": {
-    "path": "<project>\\modules\\M01_xarm6_cell\\sonnet\\tools\\seats.json",
+    "path": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M01_xarm6_cell\\sonnet\\tools\\seats.json",
     "sha256": "41bcb6a0d4809dc9aecb15023396b539971b4d20c79ba4581d471e683d382b63"
    }
   }

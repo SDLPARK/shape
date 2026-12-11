@@ -104,7 +104,9 @@ that this was done before any module existed.
                   "from": {"module": "M06", "port": "24 V DC out"}, "to": {"module": "M02", "port": "motor driver"}, "note": "..."}],
  "workflow": [{"n": 1, "text": "<the step in the person's words>", "requirement": "R01", "module": "M01", "per": "sample" | "batch"}],
  "space": {"outline_m": [[0, 0], [2.0, 0], [2.0, 1.0], [0, 1.0]], "height_m": 1.2,
-           "blocked": [{"outline_m": [[...]], "note": "..."}], "surface": "..."},
+           "blocked": [{"outline_m": [[...]], "note": "..."}], "surface": "...",
+           "solids": [{"id": "T1", "name": "<a table top, a beam>", "outline_m": [[...]] | "size_m": [w, d], "at": {"x": 0, "y": 0, "yaw_deg": 0},
+                       "top_m": 0.9, "depth_m": 0.04, "note": "..."}]},
  "power_plan": {"peak_w": 0, "basis": "..."},
  "questions": [{"id": "Q01", "text": "...", "why": "..."}]}
 ```
@@ -195,7 +197,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `asset` (optional): a robot arm that `reference/ROBOTS.md` lists is used as its maker provides it, CAD and
    simulation model, and is never drawn. Give its id from that list in `robot` and where its base stands in `at`
    (the frame of `space.outline_m`; `z` is the height of the face it stands on, `yaw_deg` its turn about the
-   vertical). A robot arm belongs to the design only when the request asks for one or says one is there: take the
+   vertical; `roll_deg` 180 for an arm that hangs upside down from a beam or a ceiling, `z` then the underside it is
+   bolted to: its base turned about its own x axis before the yaw). A robot arm belongs to the design only when the request asks for one or says one is there: take the
    one it names, or, when it asks for an arm without naming one, choose from the list by reach, payload and price.
    Every hand-over place the arm serves must lie within its reach.
    `needs_cad`: true for a new module. For an existing one it is true only for what is built around the device
@@ -284,6 +287,11 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    which must reach into other modules: its envelope holds its fixed parts and its rest pose, and the places it
    reaches are named in the `links`. Where two modules meet (a cover over the gap between them, a hand-over
    place), say in the `requires` of both on which side of the border each part ends, with the sizes both need.
+   The fixed things of the room that the modules stand on or hang from, and that are not drawn by a module (a given
+   table, the beam of an overhead frame), are `space.solids`: an outline (or `size_m` [w, d] about `at`), `top_m` and
+   `depth_m` (to the floor when not given). The system draws them, puts them into Isaac Sim as fixed colliders and
+   checks the modules and the arms against them; every body of a module that no joint moves must rest on the floor,
+   on such a solid or on another body, and every arm's base on a drawn part of its module or on such a solid.
    Leave room for whoever carries items to reach the hand-over place, and no more empty room than that.
 8. `power_w`: the most the module draws while it works. `cost`: a range in the currency of the budget with its
    basis (a quoted part, a price class, an estimate). An item the budget does not cover is

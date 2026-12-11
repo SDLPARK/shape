@@ -48,7 +48,7 @@ py=3_sim/.venv/bin/python
 $py ui/app.py --projects projects       # http://127.0.0.1:8765/
 ```
 
-On both systems, the viewer opens with the paper's example, SolPrep at cycle 5 (after four rounds of simulation-guided revision), with its simulation assets. Press **New** for a project of your own. Codex CLI 0.164.0 also works (`--model gpt`, `codex login`).
+On both systems, the viewer opens with the SolPrep example shown in the paper's Movie S1, with its simulation assets. Press **New** for a project of your own. Codex CLI 0.164.0 also works (`--model gpt`, `codex login`).
 
 ## Command line
 
@@ -87,6 +87,12 @@ Robot makers' files and the STEP files of the CAD library are not included (`rob
 
 S. Park, H.-G. Lee, Y. Oh, J. Han and D.-H. Seo, SHAPE: An Agentic Framework for Intent-Guided Hardware Design with Simulation-Based Evaluation and Refinement for Self-Driving Laboratories, manuscript submitted.
 
+The code as submitted is tagged `paper-submission` in both repositories.
+
 ## License
 
 MIT ([LICENSE](LICENSE)). Third-party files keep their own licences.
+
+<p align="center">
+  <img src="docs/images/simulation_notes.png" width="100%" alt="Simulation notes: SHAPE adapts both the design and the simulation executor to your SDL over its cycles; errors are expected in early cycles. Without Isaac Sim, kinematic replay may miss physical issues, such as weak support for a robot arm; human-in-the-loop feedback corrects them.">
+</p>

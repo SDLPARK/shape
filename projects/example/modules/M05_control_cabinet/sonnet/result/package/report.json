@@ -354,11 +354,11 @@
   },
   "inputs": {
    "inventory": {
-    "path": "<project>\\modules\\M05_control_cabinet\\sonnet\\work\\inventory\\inventory.json",
+    "path": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M05_control_cabinet\\sonnet\\work\\inventory\\inventory.json",
     "sha256": "efd899bacc009a4d94bc7e5247c3920b4c352d234ab5bf945ad50cb243184d48"
    },
    "contract": {
-    "path": "<project>\\modules\\M05_control_cabinet\\sonnet\\work\\contract_final.json",
+    "path": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M05_control_cabinet\\sonnet\\work\\contract_final.json",
     "sha256": "8fa2be71f2ffed4a607359ab9423c941d6dc46a496cd4ecb2bcf7ffd9a1706c6"
    }
   }

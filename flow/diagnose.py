@@ -367,10 +367,10 @@ def lead_s(home_i: Path, T: dict | None) -> float:
     return 0.0
 
 
-def shots(p: Path, home: Path, sub: dict, sim: Path | None, real: Path | None, rows: dict, cuts, order: list, lead: float = 0.0) -> dict:
+def shots(p: Path, home: Path, sub: dict, sim: Path | None, real: Path | None, rows: dict, cuts, order: list, lead: float = 0.0, skipped=()) -> dict:
     name, fd = re.sub(r"[^A-Za-z0-9]+", "_", sub["id"]), home / "frames"
     sims = [(f, t, label) for k, (t, label) in enumerate(moments(sub, rows, cuts) if sim else []) for f in [fd / f"{name}_sim_{k}.jpg"]
-            if VIDEO.frame_at(sim, t + lead, f, WIDTH)]
+            if VIDEO.frame_at(sim, VIDEO.shown_s(t, skipped) + lead, f, WIDTH)]
     ts = real_times(sub["operations"], order) if real else []
     reals = [(f, t, f"real {t:g} s") for k, t in enumerate(ts) for f in [fd / f"{name}_real_{k}.jpg"] if VIDEO.frame_at(real, t, f, WIDTH)]
     tiles = [[(f, label) for f, _, label in part[k:k + PER_ROW]] for part in (sims, reals) for k in range(0, len(part), PER_ROW)]
@@ -431,6 +431,7 @@ def evidence(p: Path) -> dict:
     record = home_i / "results" / "system_timeline.json"
     T = read(record) if record.is_file() else None
     lead = lead_s(home_i, T)
+    skipped = (T or {}).get("skipped") or [] if sim and sim.name == "system.mp4" else []
     if T:
         T["t"] = [t - lead for t in T["t"]]
     ways = read(p / "system" / "workflow.json").get("tracks") or {}
@@ -438,7 +439,7 @@ def evidence(p: Path) -> dict:
         named = names(s, owners, seats)
         s["model"] = model_of(p, mods, *named[:2])
         s["motion"] = motion(T, s, owners, *named, [t for t, _ in moments(s, rows, cuts)], ways, cuts)
-        s["frames"] = shots(p, home, s, sim, real if real and real.is_file() else None, rows, cuts, d.get("operations") or [], lead)
+        s["frames"] = shots(p, home, s, sim, real if real and real.is_file() else None, rows, cuts, d.get("operations") or [], lead, skipped)
     T = None
     earlier = sorted(f.relative_to(p).as_posix() for f in (p / "system" / "diagnosis").glob(f"*/{FILE}") if f.parent != home)
     out |= {"noise_mm": rep.get("noise_mm"), "counts": rep.get("counts"),

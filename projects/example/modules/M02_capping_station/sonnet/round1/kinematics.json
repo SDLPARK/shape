@@ -2,7 +2,7 @@
  "schema": "rigid_interview.v1",
  "part": "kinematics",
  "round": 0,
- "contract_path": "<project>\\modules\\M02_capping_station\\sonnet\\work\\contract.json",
+ "contract_path": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M02_capping_station\\sonnet\\work\\contract.json",
  "contract_sha256": "3b4bda5a7f02115afbea00cf6d4eef2da2bdee01124754c3f3e863c6833db0a7",
  "note": "For each question write the value in `answer`; `text` is your own words, optional but recommended (kept as evidence). choice: one of `options`; confirm: \"yes\" or \"no\"; number: one number in `unit`; numbers: a list in the order of `fields` (effort_velocity: null for a value you do not know); text: free text (`text` alone is enough); steps: a list of {joint, to, start_s or after, wait_s, speed}. \"unknown\" leaves the value unknown and it is not asked again. Leave `answer` and `text` empty to skip. answered_by: user, or measurement / document when the value comes from one (say which in `text`). Return kinematics.json and dynamics.json together.",
  "questions": [

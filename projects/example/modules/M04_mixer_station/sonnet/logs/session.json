@@ -3,7 +3,7 @@
  "module": "M04_mixer_station",
  "model": "claude-sonnet-5-5",
  "harness": "claude",
- "step": "<project>\\modules\\M04_mixer_station\\cad\\M04_mixer_station.step",
+ "step": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M04_mixer_station\\cad\\M04_mixer_station.step",
  "step_sha256": null,
  "created": "2026-11-27T00:59:57+09:00",
  "flow": "a-live-261031",

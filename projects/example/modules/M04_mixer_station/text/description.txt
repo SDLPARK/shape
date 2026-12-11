@@ -75,7 +75,7 @@ While another module or the operator takes an item from a seat of this module, s
 - repeat X03: O51, O52 are done again, in this order, until "the two-beam ratio lower/upper is at least 0.97 (powder dissolved)" (O52 decides), at most 8 rounds in all. The control carries the repeat out: explain the steps of each of these operations once, with the times given, and do not write a further round as extra steps.
 
 Items and their seats
-- 20 mL glass sample vial (empty at the start) (I01): cylinder, diameter 28 mm, height 61 mm, 14 g; it carries seat S30 (cap on the sample vial) for one I02, whose bottom centre is 0, 0, 51 mm from the centre of its own bottom, there when a batch starts
+- 20 mL glass sample vial (empty at the start) (hollow glass vial, open at the top, wall about 1.5 mm, floor about 2 mm) (I01): cylinder, diameter 28 mm, height 61 mm, 14 g; it carries seat S30 (cap on the sample vial) for one I02, whose bottom centre is 0, 0, 51 mm from the centre of its own bottom, there when a batch starts
 - seat S22 (mixer holder): one I01 stands upright with the centre of its bottom at x 750 mm, y 125 mm, z 83 mm in the space; at some moment of the batch I02 stands on it: together they are 65 mm high, and that whole height is the item's room
 The items are not drawn: the system stage sets them on these seats. The CAD carries each item at its seat and leaves its volume, and the room the requirements name above and around it, free.
 Clearance: a moving part that passes an item it does not hold, or what stands on that item, stays at least 5 mm from it. Set the travel heights and the shapes of the moving bodies accordingly, and count an item with what stands on it.

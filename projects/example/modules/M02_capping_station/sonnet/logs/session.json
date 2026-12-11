@@ -3,7 +3,7 @@
  "module": "M02_capping_station",
  "model": "claude-sonnet-5-5",
  "harness": "claude",
- "step": "<project>\\modules\\M02_capping_station\\cad\\M02_capping_station.step",
+ "step": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M02_capping_station\\cad\\M02_capping_station.step",
  "step_sha256": null,
  "created": "2026-11-27T00:59:57+09:00",
  "flow": "a-live-261031",
@@ -83,7 +83,7 @@
    }
   ]
  },
- "last_tag": "apply_round1",
+ "last_tag": "chatc1_2",
  "cut_from": {
   "session_id": "29f4af10-1753-4724-a561-bcd83919657b",
   "before": "the cycle-4 Isaac run (later turns: cycle 7 in solprep_c7)",

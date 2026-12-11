@@ -1,21 +1,4 @@
-"""The CAD of one module as Python code.
-
-A module is a set of named parts; each part is one solid (or a few) in millimetres, in the module's own frame.
-The file a session writes builds the parts and saves them; the STEP of the module is what `Module.save` writes,
-so it can be made again from the code at any time and by several modules at once (nothing is shared between two
-runs: no CAD program, no server, no document that stays open).
-
-    from cadkit import Module, box, cylinder, cut, moved
-    m = Module("M01_storage_rack")
-    plate = cut(box(300, 200, 10), moved(cylinder(31, 12), 50, 50, -1))
-    m.add("Base plate", plate, color=(0.75, 0.75, 0.78))
-    m.load("reference/library/…/post.step", prefix="Post 1: ", at=(20, 20, 10))     # a bought or library part
-    m.save("M01_storage_rack_revised.step")
-
-The geometry kernel is OpenCascade (the `OCP` package), the same one the checks read the STEP with. A part may be
-given as an OCP shape, or as a CadQuery object when CadQuery is installed (Workplane, Shape, Assembly are taken
-as they are). The helpers below cover the common solids; anything else can be built with OCP or CadQuery directly.
-"""
+"""The CAD of one module as Python code."""
 from __future__ import annotations
 
 import hashlib
@@ -169,8 +152,6 @@ def revolved(points, deg=360.0, axis="z"):
 
 
 def tube(points, d, bend_r=None, inner_d=None):
-    """A round bar (or a pipe with `inner_d`) of diameter d along the points [(x, y, z), …]; corners are rounded
-    with `bend_r` where the legs are long enough for it. For cables, hoses and tubes."""
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeWire
     from OCP.BRepOffsetAPI import BRepOffsetAPI_MakePipe
     from OCP.GC import GC_MakeArcOfCircle
@@ -333,15 +314,11 @@ def _count(shape, kind) -> int:
 
 
 def problems_of(parts: list) -> list:
-    """What would make a STEP unusable, from the measures of its parts ({name, solids, volume_mm3, valid}, as `measure` and a
-    list of parts give them): a part without a solid, or one the kernel calls invalid."""
     return [f"{p['name']}: no solid" if p["solids"] < 1 or p["volume_mm3"] <= 0 else f"{p['name']}: the solid is not valid"
             for p in parts if p["solids"] < 1 or p["volume_mm3"] <= 0 or not p["valid"]]
 
 
 def measure(shape) -> dict:
-    """What tells one part from another: volume, area, box, centre, counts, and two hashes: `shape` (the same wherever
-    the part stands and however it is turned) and `placed` (the same only when it also stands where it stood)."""
     from OCP.BRepCheck import BRepCheck_Analyzer
     from OCP.BRepGProp import BRepGProp
     from OCP.GProp import GProp_GProps
@@ -356,7 +333,7 @@ def measure(shape) -> dict:
     moments = sorted(pm.Moments())
     counts = {"solids": _count(s, TopAbs_SOLID), "faces": _count(s, TopAbs_FACE), "edges": _count(s, TopAbs_EDGE)}
 
-    def sig(x, digits=4):  # numbers rounded to a few significant figures, so that noise of the kernel does not change a hash
+    def sig(x, digits=4):
         return float(f"{x:.{digits}g}") if x else 0.0
 
     own = [sig(gv.Mass()), sig(ga.Mass()), *[sig(v) for v in moments], counts["solids"], counts["faces"], counts["edges"]]
@@ -385,7 +362,7 @@ def read_step(path) -> list:
         attr = TDataStd_Name()
         return attr.Get().ToExtString() if label.FindAttribute(TDataStd_Name.GetID_s(), attr) else ""
 
-    own = os.environ.get("CADKIT_OWN_STEP")  # the tool makes the CAD again from its code: the code may not read what it writes
+    own = os.environ.get("CADKIT_OWN_STEP")
     if own and Path(path).resolve() == Path(own).resolve():
         raise ValueError(f"{Path(path).name} is the STEP this code writes: a CAD is made from its code (and from work/cad/base.step when it "
                          "came as a file), never from the STEP of an earlier run")
@@ -467,15 +444,11 @@ class Module:
         return name
 
     def add(self, name: str, shape, color=None, source: str | None = None):
-        """A new part. `color` (r, g, b from 0 to 1) is how it is shown; `source` says where a part that was not
-        built here comes from (a file)."""
+        """A new part."""
         self.parts[self._free(name)] = {"shape": _shape(shape), "color": tuple(color) if color else None, "source": source}
         return self
 
     def load(self, path, prefix: str = "", at=None, only=None, rename=None) -> list:
-        """The parts of a STEP file (an existing CAD, a bought part, a library component) as parts of this module, with
-        the names they have in the file (after `prefix`). `at` = (x, y, z) or (x, y, z, rx, ry, rz) puts all of them
-        somewhere else; `only` keeps the named ones; `rename` {name in the file: name here}. Returns the names added."""
         got, added = read_step(path), []
         for i, (name, shape, color) in enumerate(got):
             name = name or f"part {i + 1}"
@@ -524,10 +497,6 @@ class Module:
         return problems_of([{"name": n, **measure(p["shape"])} for n, p in self.parts.items()])
 
     def save(self, path, manifest=None, strict: bool = True) -> dict:
-        """Writes the STEP (millimetres, one named part per solid group, flat under the module) and the list of parts with
-        their measures (`work/cad_parts.json` beside the STEP when that folder is there, else `<stem>.parts.json`, or
-        `manifest`). `seconds` in it: making the parts (from the module's first line to the save), writing the STEP and
-        measuring the parts. Stops when a part has no valid solid, unless the file it was loaded from had it so."""
         from OCP.IFSelect import IFSelect_RetDone
         from OCP.Interface import Interface_Static
         from OCP.Quantity import Quantity_Color, Quantity_TOC_RGB
@@ -547,7 +516,7 @@ class Module:
             if made := [x for x in bad if x not in came]:
                 raise ValueError("not saved: " + "; ".join(made))
         path, t_save = Path(path), time.time()
-        if os.environ.get("CADKIT_DIR"):  # the tool runs the code again into a folder of its own and compares
+        if os.environ.get("CADKIT_DIR"):
             path = Path(os.environ["CADKIT_DIR"]) / path.name
             manifest = path.parent / "cad_parts.json"
         doc = TDocStd_Document(TCollection_ExtendedString("BinXCAF"))
@@ -580,12 +549,10 @@ class Module:
 
 
 # ---- which part is which after the CAD was made again ----
-TOL, TOL_MM = 1e-6, 1e-4  # how far two solids may be apart and still be the same: of a volume, an area or a length; of a place
+TOL, TOL_MM = 1e-6, 1e-4
 
 
 def _marks(shape) -> dict:
-    """What the boundary of a shape is made of and where each piece lies: {("face", kind of surface) | ("edge", 0):
-    [(area or length, x, y, z of its centre), …] sorted}."""
     from OCP.BRepAdaptor import BRepAdaptor_Surface
     from OCP.BRepGProp import BRepGProp
     from OCP.GProp import GProp_GProps
@@ -608,11 +575,7 @@ def _marks(shape) -> dict:
 
 
 def differ(a, b) -> bool | None:
-    """Whether two shapes are different solids as they stand. This compares the solids themselves, piece by piece of
-    their boundaries: the volume, then every face (kind of surface, area, where its centre lies) and every edge (length,
-    centre) of the one must be a face or an edge of the other. The hashes of `measure` only say where to look. Solids
-    that fill the same space with their faces split in another way count as different. None when the kernel cannot
-    tell (a shape without volume, an error of the kernel)."""
+    """Whether two shapes are different solids as they stand."""
     import bisect
 
     try:
@@ -629,7 +592,7 @@ def differ(a, b) -> bool | None:
         return True
     for k, rows in A.items():
         left = list(B[k])
-        for m, *p in rows:  # sorted by size on both sides: the match of a piece lies among those of its size
+        for m, *p in rows:
             lo = bisect.bisect_left(left, (m - TOL * abs(m) - 1e-9,))
             hit = next((j for j in range(lo, len(left)) if left[j][0] <= m + TOL * abs(m) + 1e-9
                         and all(abs(u - v) <= TOL_MM for u, v in zip(p, left[j][1:], strict=True))), None)
@@ -640,8 +603,6 @@ def differ(a, b) -> bool | None:
 
 
 def _frames(shape) -> tuple:
-    """The centre of a solid and the four ways its principal axes can point; none when two of its moments are equal
-    (a round or square solid: its axes are not told apart, so a turn of it is not followed)."""
     from OCP.BRepGProp import BRepGProp
     from OCP.gp import gp_Ax3, gp_Dir
     from OCP.GProp import GProp_GProps
@@ -657,8 +618,6 @@ def _frames(shape) -> tuple:
 
 
 def carried(a, b) -> bool | None:
-    """Whether `a`, moved as a rigid body, is the solid `b`: a shift of the centre is tried first, then the principal
-    axes laid onto each other. None when these moves do not settle it, or the kernel cannot tell. Nothing is fitted."""
     from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
     from OCP.gp import gp_Trsf, gp_Vec
 
@@ -679,16 +638,6 @@ def carried(a, b) -> bool | None:
 
 
 def identity(old: dict | None, new: dict, shapes: tuple | None = None) -> dict:
-    """How the parts of a CAD that was made again answer to those before (two lists of parts as `Module.save` writes
-    them): `same` (name and solid as before), `moved` (same name and solid, another place), `changed` (same name,
-    another solid), `renamed` [{from, to}] (another name, the same solid at the same place, or the only one of that
-    solid), `added`, `removed`. The hashes of the lists only find the candidates: `shapes` = ({name: shape} before,
-    {name: shape} now) are the solids themselves, and a part is `same`, `moved` or `renamed` only when they say so
-    (`differ`, `carried`). What they could not say is `unsure` [{name | from, to, like, why}]: such a part counts as
-    changed, such a pair is not followed. `ambiguous` [{from, to, why}] are equal solids that left and came under other
-    names: which is which is not guessed. Names are what the record, the model and the approvals hold on to, so a part
-    that keeps its name keeps what was said about it; `changed`, `renamed`, `removed`, `unsure` and `ambiguous` are what
-    must be looked at again. `compared` says what was compared: "solids", or "hashes" (no shapes were given)."""
     a = {p["name"]: p for p in (old or {}).get("parts") or []}
     b = {p["name"]: p for p in new.get("parts") or []}
     A, B = shapes or ({}, {})
@@ -713,7 +662,7 @@ def identity(old: dict | None, new: dict, shapes: tuple | None = None) -> dict:
             else:
                 out["same" if got and placed else "moved" if got else "changed"].append(n)
     gone, new_ = [n for n in a if n not in b], [n for n in b if n not in a]
-    for kind in ("placed", "shape"):  # first the ones that stand where they stood, then those that are the only one of their solid
+    for kind in ("placed", "shape"):
         for n in list(gone):
             hit = [m for m in new_ if b[m][kind] == a[n][kind]]
             if len(hit) == 1 and sum(1 for g in gone if a[g][kind] == a[n][kind]) == 1:
@@ -733,16 +682,13 @@ def identity(old: dict | None, new: dict, shapes: tuple | None = None) -> dict:
 
 
 def same_parts(a: dict | None, b: dict | None) -> bool:
-    """Two lists of parts name the same hashes at the same places, in the same order: a first look only; the solids
-    themselves are compared by `same_cad`."""
     def key(m):
         return [(p["name"], p["placed"]) for p in (m or {}).get("parts") or []]
     return bool(a and b) and key(a) == key(b)
 
 
 def shapes_of(step) -> dict:
-    """{name: shape} of the leaves of a STEP file. A name the file uses more than once gets a number, as `Module.load`
-    does it."""
+    """{name: shape} of the leaves of a STEP file."""
     out = {}
     for i, (name, shape, _) in enumerate(read_step(step)):
         out[_numbered(name or f"part {i + 1}", out)] = shape
@@ -750,8 +696,6 @@ def shapes_of(step) -> dict:
 
 
 def same_cad(a, b) -> dict:
-    """Whether two STEP files hold the same named solids at the same places, in the same order, as the solids themselves
-    say: {"same": True | False | None, "differ": [names], "unsure": [names]}. None: a pair could not be compared."""
     A, B = shapes_of(a), shapes_of(b)
     if list(A) != list(B):
         return {"same": False, "differ": [n for n in [*A, *B] if n not in A or n not in B] or ["the order of the parts"], "unsure": []}
@@ -761,8 +705,7 @@ def same_cad(a, b) -> dict:
 
 
 def parts_of(step, module: str | None = None) -> dict:
-    """The list of parts of a STEP file as it stands (a CAD that came as a file, or one made earlier). A name the file
-    uses more than once gets a number, as `Module.load` does it."""
+    """The list of parts of a STEP file as it stands (a CAD that came as a file, or one made earlier)."""
     m = Module(module or Path(step).stem)
     for i, (name, shape, color) in enumerate(read_step(step)):
         m.parts[_numbered(name or f"part {i + 1}", m.parts)] = {"shape": shape, "color": color, "source": None}

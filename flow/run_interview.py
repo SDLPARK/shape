@@ -498,7 +498,7 @@ def session_cmd(md: Path, model: str, prompt: str, sid: str, resume: bool, tag: 
     write_json(cfg, {"mcpServers": servers})
     tools = BASE_TOOLS + (WEB_TOOLS if web_on(md, tag) else [])
     draws = "_fix" if str(tag or "").startswith("chat0fix") else "_cad" if cad_edit(md, tag) and str(tag or "").startswith(("round0", "chat0")) else         "_concept" if str(tag or "").startswith(("concept", "reply_")) else ""
-    return [str(CLAUDE_BIN), "-p", prompt, "--model", MODELS[model], "--effort", EFFORT,
+    return [str(CLAUDE_BIN), "-p", "--model", MODELS[model], "--effort", EFFORT,
             "--setting-sources", "", "--restricted",
             "--strict-mcp-config", "--mcp-config", str(cfg), "--tools", ",".join(tools),
             "--allowedTools", " ".join([*tools, "mcp__cadtwin-rigid"]),
@@ -538,7 +538,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     else:
         prompt = claude_prompt(prompt)
         cmd = session_cmd(md, model, prompt, sid, resume, tg)
-        shown_cmd = cmd[:2] + ["<prompt>"] + cmd[3:]
+        shown_cmd = cmd
     (L / f"{tg}_prompt.txt").write_bytes(prompt.encode("utf-8"))
     model_id = MODELS[model]
     meta = {"module": mid, "model": model, "model_id": model_id, "harness": harness, "round": rnd, "tag": tg, "session_id": sid,
@@ -562,12 +562,11 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     t0, idle, pauses, interrupted = time.time(), 0.0, 0, False
     with open(raw, "w", encoding="utf-8") as out, open(L / f"{tg}_stderr.txt", "w", encoding="utf-8") as err:
         def start(c: list, words: str) -> subprocess.Popen:
-            if harness == "codex":
-                q = subprocess.Popen(c, cwd=md, env=clean_env("codex"), stdin=subprocess.PIPE, stdout=out, stderr=err, text=True, encoding="utf-8")
-                q.stdin.write(words)
-                q.stdin.close()
-                return q
-            return subprocess.Popen(c, cwd=md, env=clean_env(), stdout=out, stderr=err, text=True, encoding="utf-8")
+            q = subprocess.Popen(c, cwd=md, env=clean_env("codex") if harness == "codex" else clean_env(), stdin=subprocess.PIPE, stdout=out,
+                                 stderr=err, text=True, encoding="utf-8")
+            q.stdin.write(words)
+            q.stdin.close()
+            return q
 
         def go_on() -> tuple[list, str]:
             out.flush()
@@ -576,10 +575,10 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
                 thread = sid if resume else CX.summarize(seen)["thread_id"]
                 return (codex_cmd(md, model, thread, True, tg), CX.codex_prompt(GO_ON)) if thread else (cmd, prompt)
             if any(e.get("type") == "assistant" for e in seen):
-                return session_cmd(md, model, claude_prompt(GO_ON), meta["session_id"], True, tg), ""
+                return session_cmd(md, model, claude_prompt(GO_ON), meta["session_id"], True, tg), claude_prompt(GO_ON)
             if not resume:
                 meta["session_id"] = str(uuid.uuid4())
-            return session_cmd(md, model, prompt, meta["session_id"], resume, tg), ""
+            return session_cmd(md, model, prompt, meta["session_id"], resume, tg), prompt
 
         p = start(cmd, prompt)
         meta["claude_pid" if harness == "claude" else "codex_pid"] = p.pid

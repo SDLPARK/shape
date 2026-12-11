@@ -953,8 +953,12 @@
     let rate = 1;
     const speed = h("div", { class: "seg", title: "Playback speed", style: "flex:none;flex-wrap:nowrap" }, [0.5, 1, 2, 4, 8, 16, 32].map((r) => h("button", { type: "button", class: r === rate ? "on" : "", text: r + "×",
       onclick: (e) => { rate = r; speed.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); } })));
+    let idle = [];
+    const idleAt = () => idle.find((s) => s[0] <= t && t < s[1] - 0.5);
+    const skip = h("button", { type: "button", style: "display:none", text: ">>",
+      onclick: () => { const s = idleAt(); if (s) { pinned = null; t = s[1] - 0.3; last = 0; show(); } } });
     const left = h("section", { class: "box" }, h("div", { class: "body", style: "display:flex;padding:8px" }, view),
-      h("div", { class: "player" }, play, slider, clock, speed, canReport() ? h("button", { text: "Report a problem", onclick: reportProblem }) : null));
+      h("div", { class: "player" }, play, slider, clock, speed, skip, canReport() ? h("button", { text: "Report a problem", onclick: reportProblem }) : null));
     let replay = null, t = 0, playing = false, last = 0, at = -1, checks = [], tab = S.query.tab || "workflow", check = S.query.check || null;
     let wf = {}, pinned = null;
     let M = null;
@@ -987,7 +991,7 @@
           A.chip(s.accepted ? "accepted by " + A.who(s.accepted.by) : "not accepted by a person yet", s.accepted && s.accepted.by === "person" ? "" : "stale"),
           s.remaining ? A.chip(s.remaining + " left to confirm", "stale") : null) : null) : null;
       } });
-    let clearance = null;
+    let clearance = null, fullRun = false;
     const runs = st.scenarios || [], run = runs.filter((x) => x.tag === S.query.scenario)[0] || null;
     const LEVEL = { kinematic: ["motion only", "Paths, poses and shapes. No force, torque, friction or weight was looked at."],
       dynamic: ["with force and weight", "Run with contact, gravity, friction and the drives of the joints."] };
@@ -1028,7 +1032,10 @@
     }
     function assets() {
       const s = isaac.status || "idle", made = st.status === "done", wait = A.busy();
-      const yes = (text, cls) => h("button", { class: cls || "", text: text, disabled: wait, onclick: () => A.run("isaac", null, ["--yes"]) });
+      const physics = h("div", { class: "seg", style: "flex:none;flex-wrap:nowrap" }, [["Default", false, "Skip the stretches where nothing moves once every body rests (faster)"],
+        ["Full replay", true, "Step the physics through every second, the waits too"]].map(([text, on, title]) => h("button", { type: "button", class: on === fullRun ? "on" : "", text: text, title: title,
+        disabled: wait, onclick: (e) => { fullRun = on; physics.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); } })));
+      const yes = (text, cls) => [physics, h("button", { class: cls || "", text: text, disabled: wait, onclick: () => A.run("isaac", null, fullRun ? ["--yes", "--full-replay"] : ["--yes"]) })];
       const film = isaac.video ? [h("button", { class: "primary", text: "Play the recording", onclick: () => showVideo(isaac.video, isaac.note, true) }),
         h("a", { href: A.fileUrl(isaac.video), download: "", text: "Download the video" })] : null;
       const rows = s === "running" ? [h("div", { class: "row" }, h("span", { class: "spin" }), h("b", { text: "Isaac Sim is running the assets." }))]
@@ -1190,6 +1197,9 @@
       replay.apply(t);
       slider.value = String(t);
       clock.textContent = fmt(t) + " / " + fmt(replay.total);
+      const still = idleAt();
+      skip.style.display = still ? "" : "none";
+      if (still) skip.title = "Nothing moves here: skip the wait to " + fmt(still[1]);
       const i = pinned !== null ? pinned : replay.stepAt(t), step = replay.steps[i], lost = !!step && step.state === "missing";
       const held = replay.heldAt(t).filter((c) => !(c.by && c.by.set)).map((c) => c.item + " held by " + who(c.by)).join(", ");
       caption.textContent = step ? (step.label ? step.label + ": " : step.n + ". ") + step.text + (step.kind === "transfer" && step.from_seat && step.to_seat ? "  ·  " + step.from_seat + " → " + step.to_seat : "")
@@ -1255,6 +1265,10 @@
         }
         const kinds = {}, shapes = {};
         (scene.item_types || []).forEach((k) => { kinds[k.id] = k; });
+        if (!Object.values(kinds).some((k) => k.hollow)) {
+          const design = await A.readJson("concept/design.json").catch(() => ({}));
+          (design.items || []).forEach((x) => { if (x.hollow && kinds[x.id]) kinds[x.id] = Object.assign({}, kinds[x.id], { hollow: x.hollow }); });
+        }
         for (const it of scene.items || []) {
           const k = kinds[it.type];
           if (!k || !it.pose) continue;
@@ -1267,6 +1281,7 @@
         stage3d.setLabels(true);
         if (workflow.arm && arms[workflow.arm.module]) workflow.arm = Object.assign({}, workflow.arm, { id: arms[workflow.arm.module] });
         replay = new U.Replay(stage3d, workflow);
+        idle = replay.quiet(3);
         slider.max = String(replay.total);
         slider.step = String(Math.max(replay.total / 1000, 0.01));
         const secs = (v) => (v >= 120 ? fmt(v) + " min" : Math.round(v * 10) / 10 + " s");

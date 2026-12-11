@@ -3,7 +3,7 @@
  "module": "M01_xarm6_cell",
  "model": "claude-sonnet-5-5",
  "harness": "claude",
- "step": "<project>\\modules\\M01_xarm6_cell\\cad\\M01_xarm6_cell.step",
+ "step": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M01_xarm6_cell\\cad\\M01_xarm6_cell.step",
  "step_sha256": null,
  "created": "2026-11-26T22:38:09+09:00",
  "flow": "a-live-261031",

@@ -3,9 +3,9 @@
  "contract_sha256": "8fa2be71f2ffed4a607359ab9423c941d6dc46a496cd4ecb2bcf7ffd9a1706c6",
  "build": {
   "label": "final result",
-  "contract": "<project>\\modules\\M05_control_cabinet\\sonnet\\work\\contract_final.json",
+  "contract": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M05_control_cabinet\\sonnet\\work\\contract_final.json",
   "contract_sha256": "8fa2be71f2ffed4a607359ab9423c941d6dc46a496cd4ecb2bcf7ffd9a1706c6",
-  "output_dir": "<project>\\modules\\M05_control_cabinet\\sonnet\\work\\final_build",
+  "output_dir": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M05_control_cabinet\\sonnet\\work\\final_build",
   "wall_sec": 11.1,
   "returncode": 0,
   "ok": true,
@@ -15,7 +15,7 @@
   "stderr_tail": "",
   "coacd_workers": "3",
   "end": "2026-11-27T19:43:35+09:00",
-  "inventory": "<project>\\modules\\M05_control_cabinet\\sonnet\\work\\inventory\\inventory.json",
+  "inventory": "<workspace>\\runs_261127\\projects\\solprep\\modules\\M05_control_cabinet\\sonnet\\work\\inventory\\inventory.json",
   "inventory_note": null,
   "build_slot": 1
  },

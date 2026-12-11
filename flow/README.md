@@ -42,6 +42,7 @@ python flow/run.py <project> motion --reply "..."   the design's own motion scri
 python flow/run.py <project> isaac --yes|--no   the person's choice: test the finished assets in Isaac Sim, or not
 python flow/run.py <project> diagnose           the diagnosis of the Isaac Sim run, made again (it follows a run that left failures by itself)
 python flow/run.py <project> diagnose --reply '{"D01.Q1": "..."}' | --dismiss D03 [--note "..."]   the person answers its questions, or sets an entry aside
+python flow/run.py <project> toolfix [--problem KEY --note "..."]   with SHAPE_TOOLFIX=on: an agent fixes the causes the diagnosis places in the tools; runner changes stay in <project>/runner
 python flow/run.py <project> pause | resume     hold what runs in the project (an agent session, a package build), and let it go on
 ```
 
@@ -56,7 +57,7 @@ A call runs what it can and stops where the person is needed; `status` shows the
 - `--json`: the last line printed is `{"ok", "message", "todo", "stages"}`.
 - `--no-web` turns off web search. PDFs are saved by the agent with `tools/fetch.py <address>` (needs `pypdf` in the agent environment).
 - `--video FILE` is sampled with ffmpeg into `input/video/`.
-- `SHAPE_MOTION=on` turns on the experimental motion scripts (`system/motion/`); `SHAPE_REVIEW=off` turns off the review sessions.
+- `SHAPE_MOTION=on` turns on the experimental motion scripts (`system/motion/`); `SHAPE_REVIEW=off` turns off the review sessions. `SHAPE_TOOLFIX=on` lets an agent fit the Isaac Sim runner to a design before its first run and fix it after a diagnosis (`.claude/skills/shape-runner/SKILL.md`).
 - To stop a command, end its process tree (`taskkill /PID <pid> /T /F`, `running.pid` in project.json), then `--retry`.
 
 ## Project folder

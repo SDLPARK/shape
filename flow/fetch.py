@@ -1,19 +1,4 @@
-"""Save a PDF from the web into the session's folder, so that the agent can read it as a file.
-
-    python tools/fetch.py <url> [name]
-
-The web tools of an agent session cannot read a PDF (a data sheet, a manual, a paper). This tool saves it as
-`work/vendor/<name>.pdf` under the current folder and writes its text beside it as `<name>.txt`, one block per page
-(`=== page 3 ===`), when the Python environment has pypdf; a page that is a picture gives no text. It prints one JSON
-line with the paths, the size and the sha256; `work/vendor/fetched.json` lists every file saved with the address it
-came from. It only saves:
-
-- from http or https on the usual port, at a public address (a private, local or link-local address is refused, also
-  after a redirect);
-- a file that is a PDF (it starts with `%PDF-`), at most 40 MB.
-
-Nothing that is saved is run. The runner puts this file into `tools/` only for a session that may use the web.
-"""
+"""Save a PDF from the web into the session's folder, so that the agent can read it as a file."""
 from __future__ import annotations
 
 import hashlib

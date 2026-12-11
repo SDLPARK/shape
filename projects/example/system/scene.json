@@ -1,14 +1,14 @@
 {
  "schema": "cadtwin.scene.v3",
- "time": "2026-12-08T03:09:50+09:00",
+ "time": "2026-12-07T03:50:58+09:00",
  "units": "metres, up = +Z",
  "draft": false,
- "version": "f1a20a8df4c1",
+ "version": "cbc48b546775",
  "from": {
-  "concept": "0c81154c6bed",
-  "cad": "4d9f9391341d",
-  "sim": "dff09d110354",
-  "tools": "9f67cc16a41b"
+  "concept": "a4267376182a",
+  "cad": "cf0708e2ff53",
+  "sim": "ffa193201976",
+  "tools": "c0b5d1df38d6"
  },
  "clearance_mm": 5.0,
  "space": {
@@ -925,22 +925,22 @@
    "path_m": [
     [
      0.3,
-     0.509,
-     0.084
+     0.499,
+     0.102
     ],
     [
      0.3,
-     0.51,
-     0.084
+     0.5,
+     0.102
     ],
     [
      0.29415,
-     0.51,
-     0.084
+     0.5,
+     0.102
     ],
     [
      0.29415,
-     0.51,
+     0.5,
      0.072
     ],
     [
@@ -4261,7 +4261,7 @@
   {
    "id": "I01",
    "name": "sample_vial",
-   "title": "20 mL glass sample vial (empty at the start)",
+   "title": "20 mL glass sample vial (empty at the start) (hollow glass vial, open at the top, wall about 1.5 mm, floor about 2 mm)",
    "shape": "cylinder",
    "size_mm": [
     28,
@@ -4283,7 +4283,7 @@
   {
    "id": "I03",
    "name": "powder_vial",
-   "title": "20 mL powder stock vial (citric acid, benzoic acid or methylparaben)",
+   "title": "20 mL powder stock vial (citric acid, benzoic acid or methylparaben) (hollow glass vial, open at the top, wall about 1.5 mm, floor about 2 mm)",
    "shape": "cylinder",
    "size_mm": [
     28,
@@ -7637,7 +7637,7 @@
    "modules": [
     "M02"
    ],
-   "reason": "row 76 (O38): 4 moves of M02 (tilter_slide, tilter_tilt); none of its bodies reaches into an item standing in M02, at 124 places of the moves (the nearest: boat_cradle comes within 5.4 mm of I01.1, 16.5 s in)",
+   "reason": "row 76 (O38): 4 moves of M02 (tilter_slide, tilter_tilt); none of its bodies reaches into an item standing in M02, at 124 places of the moves",
    "scope": "poses",
    "checked": 124,
    "select": {
@@ -9347,7 +9347,7 @@
    "modules": [
     "M02"
    ],
-   "reason": "row 154 (O38): 4 moves of M02 (tilter_slide, tilter_tilt); none of its bodies reaches into an item standing in M02, at 124 places of the moves (the nearest: boat_cradle comes within 5.4 mm of I01.2, 16.5 s in)",
+   "reason": "row 154 (O38): 4 moves of M02 (tilter_slide, tilter_tilt); none of its bodies reaches into an item standing in M02, at 124 places of the moves",
    "scope": "poses",
    "checked": 124,
    "select": {
@@ -11057,7 +11057,7 @@
    "modules": [
     "M02"
    ],
-   "reason": "row 232 (O38): 4 moves of M02 (tilter_slide, tilter_tilt); none of its bodies reaches into an item standing in M02, at 124 places of the moves (the nearest: boat_cradle comes within 5.4 mm of I01.3, 16.5 s in)",
+   "reason": "row 232 (O38): 4 moves of M02 (tilter_slide, tilter_tilt); none of its bodies reaches into an item standing in M02, at 124 places of the moves",
    "scope": "poses",
    "checked": 124,
    "select": {
@@ -12767,7 +12767,7 @@
    "modules": [
     "M02"
    ],
-   "reason": "row 310 (O38): 4 moves of M02 (tilter_slide, tilter_tilt); none of its bodies reaches into an item standing in M02, at 124 places of the moves (the nearest: boat_cradle comes within 5.4 mm of I01.4, 16.5 s in)",
+   "reason": "row 310 (O38): 4 moves of M02 (tilter_slide, tilter_tilt); none of its bodies reaches into an item standing in M02, at 124 places of the moves",
    "scope": "poses",
    "checked": 124,
    "select": {

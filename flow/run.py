@@ -22,6 +22,7 @@ import change_requests as REQ  # noqa: E402
 import diagnose as DG  # noqa: E402
 import paths as PATHS  # noqa: E402
 import run_interview as RI  # noqa: E402
+import toolfix as TF  # noqa: E402
 import video as VIDEO  # noqa: E402
 
 REPO = TOOL.parent
@@ -1916,7 +1917,8 @@ def isaac_state(p: Path, version: str | None) -> dict:
     return {"status": st, "video": rel(p, home / "workflow.mp4"), "report": rel(p, home / "report.json"), "note": note,
             "version": ver(home / "report.json"), "from": {"system": made}, "diagnosis": DG.state(p),
             "stale": bool(version and ((made and made != version) or (ran and not made))),
-            "earlier": [rel(p, x) for x in sorted(old.iterdir(), key=lambda x: x.stat().st_mtime)] if old.is_dir() else []}
+            "earlier": [rel(p, x) for x in sorted(old.iterdir(), key=lambda x: x.stat().st_mtime)] if old.is_dir() else [],
+            **({"toolfix": TF.state(p)} if TF.enabled() or (p / TF.HOME).is_dir() else {})}
 
 
 ISAAC_OLD = Path("system") / "_isaac_old"
@@ -1976,7 +1978,8 @@ def refresh(p: Path) -> None:
 def isaac(p: Path, a) -> int:
     import system as SY
     st, home = status(p)["stages"]["system"], p / "system" / "isaac"
-    if st["status"] == "done" and st["stale"]:
+    back = not (a.yes or a.no) and set(st.get("stale_why") or []) <= {"tools"} and (home / "results" / "motion_report.json").is_file()
+    if st["status"] == "done" and st["stale"] and not back:
         raise SystemExit(f"The system is out of date ({stale_words(st)}): its Isaac job, and a result of that job, are not of the assets "
                          "as they are now. Run: system, then the job it writes")
     if st["status"] != "done":
@@ -1990,8 +1993,16 @@ def isaac(p: Path, a) -> int:
         return 0
     rc = None
     if a.yes:
+        if TF.enabled() and DG.REV.enabled() and not (p / ISAAC_OLD).is_dir() and not (home / "results" / "motion_report.json").is_file():
+            toolfix_run(p, facts(p)["model"], first=True)
         if gone := isaac_set_aside(p):
             print(f"The run of Isaac Sim before this one is kept in {rel(p, gone)}.")
+        if note := SY.runner_update(p):
+            print(f"Isaac Sim: {note}.")
+        if (jf := home / "job" / "job.json").is_file():
+            job = RI.read_json(jf)
+            shutil.copyfile(SY.runner_of(p), home / "job" / "isaac_motion.py")
+            RI.write_json(jf, {**job, "skip_idle": not a.full_replay, "of": {**(job.get("of") or {}), "runner": SY.code_version(SY.runner_of(p))}})
         runner = PATHS.CFG.get("isaac_runner")
         if not runner:
             note = ("no Isaac Sim runner is set up on this machine (isaac_runner in paths.json); the job is ready in "
@@ -1999,6 +2010,7 @@ def isaac(p: Path, a) -> int:
             RI.write_json(home / "state.json", {**state, "answer": "yes", "status": "unavailable", "note": note})
             print(f"Isaac Sim cannot be started from here: {note}")
             return 0
+        state["physics"] = "full replay" if a.full_replay else "still stretches skipped"
         (home / "results").mkdir(exist_ok=True)
         RI.write_json(home / "state.json", {**state, "answer": "yes", "status": "running", "pid": os.getpid(), "note": "the job runs"})
         try:
@@ -2016,6 +2028,11 @@ def isaac(p: Path, a) -> int:
             came = had = None
         if came and had and came != had and (gone := isaac_set_aside(p, keep_results=True)):
             print(f"The run of Isaac Sim before this one is kept in {rel(p, gone)}.")
+    try:
+        if again := SY.rejudge(p):
+            print(f"Isaac Sim: the runner changed since this run; its recordings were judged again with the runner as it is ({', '.join(again)}).")
+    except (OSError, ValueError, RuntimeError) as e:
+        print(f"Isaac Sim: the recordings could not be judged again with the runner as it is ({e}).")
     rep = SY.report(p, st["version"])
     if rep is None:
         if rc is None:
@@ -2053,10 +2070,50 @@ def diagnosis_run(p: Path, model: str, again: bool = False) -> dict | None:
     try:
         if not again and (not DG.REV.enabled() or (DG.state(p) or {}).get("current")):
             return None
-        return DG.run(p, model, print)
+        doc = DG.run(p, model, print)
     except Exception as e:  # noqa: BLE001
         print(f"Note: the run was not diagnosed ({type(e).__name__}: {e}).")
         return None
+    if doc and TF.enabled() and DG.REV.enabled() and TF.tool_entries(doc, set()):
+        toolfix_run(p, model)
+    return doc
+
+
+def dismissed(p: Path) -> set:
+    of = DG.ran(p)
+    return {i for r in decision_rows(p) if r.get("action") == "diagnosis_dismiss" and (r.get("diagnosis") or {}).get("of") == of
+            for i in (r.get("diagnosis") or {}).get("entries") or []}
+
+
+def toolfix_run(p: Path, model: str, problems: list | None = None, note: str | None = None, first: bool = False) -> dict | None:
+    try:
+        return TF.run(p, model, dismissed(p), print, problems=problems, note=note, first=first)
+    except Exception as e:  # noqa: BLE001
+        print(f"Note: the tools were not fixed ({type(e).__name__}: {e}).")
+        return None
+
+
+def toolfix(p: Path, a) -> int:
+    if not TF.enabled():
+        raise SystemExit("The tool fix add-on is off: set SHAPE_TOOLFIX=on, in a copy of the code made for it.")
+    keys = [k for k in str(getattr(a, "problem", None) or "").split("+") if k]
+    if keys:  # problems of the system check that the person places in the tools
+        if not (a.note or "").strip():
+            raise SystemExit("toolfix --problem KEY takes the reason the cause lies in the tools: --note \"...\"")
+        known = {q.get("key") for q in DG.read(p / "system" / "verification.json").get("problems") or []}
+        if bad := [k for k in keys if k not in known]:
+            raise SystemExit(f"--problem: the checks of the system have no problem {', '.join(bad)}.")
+        r = toolfix_run(p, facts(p)["model"], keys, a.note.strip())
+        decide(p, "system", None, "toolfix", a, {"system": status(p)["stages"]["system"].get("version")},
+               result="applied" if r and r.get("result") == "merged" else "no_change" if r and r.get("result") == "no_change" else "failed",
+               more={"problems": keys, "note": a.note.strip(), "toolfix": r and r.get("result")})
+        return 0 if r and r.get("result") in ("merged", "no_change") else 1
+    if not (DG.state(p) or {}).get("current"):
+        raise SystemExit("The tool fix reads the diagnosis of the run that lies in the project, and there is none: run diagnose first.")
+    r = toolfix_run(p, facts(p)["model"])
+    if r is None:
+        print("Tool fix: the diagnosis names no cause in the tools that is not set aside.")
+    return 0 if r and r.get("result") in ("merged", "no_change") or r is None else 1
 
 
 def motion(p: Path, a) -> int:
@@ -2318,6 +2375,7 @@ def main() -> int:
     ap.add_argument("--no-web", action="store_true", help="new: the agent sessions of this project do not search the web")
     ap.add_argument("--reply", help="the person's words: a change request, or the answers to the agent's questions; sim on a finished "
                                     "model: what the simulation showed and what to fix, in a correction round")
+    ap.add_argument("--reply-stdin", action="store_true", help="the words of --reply come on stdin (the viewer sends long words so)")
     ap.add_argument("--fix", help="cad: a JSON file of what to fix, {\"items\": [{\"caution\": \"K01\" | \"part\": name | \"check\": \"<list of cad_check.json>:<name>\", \"how\": \"...\"}]}")
     ap.add_argument("--proceed", action="store_true", help="accept what the stage made and go on")
     ap.add_argument("--submit", action="store_true", help="sim: submit the questionnaire as it stands (proposed answers, and what the person changed)")
@@ -2331,6 +2389,7 @@ def main() -> int:
                     "(X01=3: the condition of X01 is met in round 3; X01=never), written to system/scenarios beside the result")
     ap.add_argument("--yes", action="store_true", help="isaac: test the finished assets in Isaac Sim")
     ap.add_argument("--no", action="store_true", help="isaac: keep the assets without a test in Isaac Sim")
+    ap.add_argument("--full-replay", action="store_true", help="isaac --yes: step the physics through every second, the stretches where nothing moves too (by default they are skipped once every body rests)")
     ap.add_argument("--retry", action="store_true", help="run a failed step again")
     ap.add_argument("--restart", action="store_true", help="cad, sim: start the module over (the old folder moves to _old); a module whose CAD is given "
                                                            "starts over at its model")
@@ -2352,12 +2411,14 @@ def main() -> int:
     ap.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--json", action="store_true", help="the last line printed is a JSON result")
     a = ap.parse_args()
+    if a.reply_stdin:
+        a.reply = sys.stdin.buffer.read().decode("utf-8")
     if a.first == "new":
         a.project = Path(a.second)
         return new(a)
     p, cmd = Path(a.first).resolve(), a.second
-    if cmd not in ("status", "concept", "cad", "sim", "system", "motion", "isaac", "diagnose", "input", "pause", "resume"):
-        raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, motion, isaac, diagnose, input, pause or resume.")
+    if cmd not in ("status", "concept", "cad", "sim", "system", "motion", "isaac", "diagnose", "toolfix", "input", "pause", "resume"):
+        raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, motion, isaac, diagnose, toolfix, input, pause or resume.")
     f = facts(p)
     rc, message = 0, ""
     try:
@@ -2395,6 +2456,8 @@ def main() -> int:
             rc = motion(p, a)
         elif cmd == "diagnose":
             rc = diagnose(p, a)
+        elif cmd == "toolfix":
+            rc = toolfix(p, a)
         if rc == 0 and cmd == "concept" and a.retry and not a.child and plan_again(p, a):
             rc = 1
         if (rc == 0 or (cmd in ("cad", "sim") and not a.module)) and not a.child and (cmd in ("cad", "sim") or (cmd == "concept" and a.proceed)):

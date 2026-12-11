@@ -1647,6 +1647,7 @@ FLOW.PATHS.CFG["isaac_runner"] = [sys.executable, "-c", RUNNER, "{job}", "{resul
 b4 = flow(proj, "isaac", "--yes")[2]["stages"]["system"]["isaac"]
 FLOW.PATHS.CFG["isaac_runner"][-1] = "good"
 rc, last, doc = flow(proj, "isaac", "--yes")
+skip4 = RI.read_json(proj / "system" / "isaac" / "job" / "job.json").get("skip_idle")
 FLOW.PATHS.CFG["isaac_runner"] = keep_runner
 r4, i4 = RI.read_json(proj / "system" / "isaac" / "report.json"), doc["stages"]["system"]["isaac"]
 check("isaac --yes with a runner: the job runs, the report says per entry what ran and what failed, and names the version it tested",
@@ -1656,6 +1657,8 @@ check("isaac --yes with a runner: the job runs, the report says per entry what r
       and [(x["result"], x["level"]) for x in r4["ran"]] == [("complete", "kinematic"), ("carried, slip 0.3 mm", "dynamic")] and r4["failed"] == []
       and r4["skipped"] == [] and [x["item"] for x in RI.read_json(proj / "system" / "isaac" / "job" / "job.json")["entries"][-1]["sets"]] == ["I01.1"],
       (b4, i4, r4))
+check("isaac --yes: the job skips the stretches where nothing moves unless the person asks for a full replay (--full-replay)",
+      skip4 is True and b4.get("from") is not None, skip4)
 v4, iso4 = doc["stages"]["system"]["version"], proj / "system" / "_isaac_old"
 old4i = sorted(iso4.iterdir(), key=lambda x: x.stat().st_mtime)
 check("a new run of Isaac Sim never overwrites the one before: what it left (state, log, report, comparison, results, video) moves to "
