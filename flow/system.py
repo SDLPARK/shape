@@ -663,8 +663,6 @@ def prism(outline: list, z0: float, z1: float) -> tuple:
 
 
 def room_solids(space: dict, C) -> list[dict]:
-    """The fixed things of the room the concept gives (`space.solids`, concept.space_solids), each with its mesh {vertices,
-    faces} and points on its faces about reach.GRID apart, for the checks and the planner of the arms."""
     import numpy as np
     import reach as REACH
     import trimesh
@@ -715,14 +713,6 @@ def solids_clear(mods: dict, solids: list) -> list[dict]:
 
 
 def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None = None) -> tuple[list, int]:
-    """What holds up each body of a module that no joint moves (`fixed_bodies`, at home) and each arm's base. A body is
-    held when it rests on the floor (its bottom within `tol` of z 0), on the top of a solid of the room or hangs from its
-    underside (points within `tol` of that face, inside its outline), or touches (within `tol`) a body that is held.
-    `bases`: {module: the 4x4 pose of its arm's base}, held when the middle of its mounting face lies within `tol` of a
-    body of its own module that no joint moves, of the floor, or of the face of a solid it stands on or hangs from. Returns (the ones that are not held:
-    [{module, body | arm, gap_mm, on, below}], how many were looked at); `on` names the nearest thing it should rest on
-    and `gap_mm` how far it is from it, `below` whether that thing is under it. `arms`: {name: points} of the arms at rest,
-    which hold what their tools carry (their bases are looked at by themselves)."""
     import numpy as np
     from scipy.spatial import cKDTree
     P, box = {}, {}
@@ -740,7 +730,7 @@ def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None
             trees[k] = cKDTree(P[k])
         return trees[k]
 
-    def face(X, s, z):  # the points of X within tol of the face of s at height z, inside its outline
+    def face(X, s, z):
         return (np.abs(X[:, 2] - z) <= tol) & in_outline(X, s["outline_m"])
 
     held = {k for k, X in P.items() if not k[0] or X[:, 2].min() <= tol or any(face(X, s, z).any() for s in solids for z in s["z_m"] if z > tol)}
@@ -759,7 +749,7 @@ def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None
                     grew = True
                     break
 
-    def nearest(X, below):  # the nearest thing under (over) the points X: (gap in m, its name)
+    def nearest(X, below):
         z = X[:, 2].min() if below else X[:, 2].max()
         foot = X[np.abs(X[:, 2] - z) <= 0.005]
         got = [(z, "the floor")] if below else []

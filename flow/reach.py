@@ -1,11 +1,4 @@
-"""Does a planned motion of a robot arm run into something? numpy, scipy and arm.py only.
-
-Stage 1 uses it on the concept, before any CAD: the placed components of every module are boxes, and the arm of the
-design is planned through them (`plan_concept`; `tools/concept.py` calls it when this file lies next to it). The
-system level uses the same test on the models of the modules (`tester`).
-
-    python reach.py boxes <robot folder>     writes boxes.json: the links of the arm as boxes, from the maker's meshes
-"""
+"""Does a planned motion of a robot arm run into something?"""
 from __future__ import annotations
 
 import hashlib
@@ -19,7 +12,7 @@ import numpy as np
 sys.path[:0] = [x for x in (str(Path(__file__).resolve().parent),) if x not in sys.path]
 import arm as ARM  # noqa: E402
 
-GRID, SLABS, POCKET = 0.006, 8, 0.004  # points on a concept box; slices of a link; room around an item in what holds it
+GRID, SLABS, POCKET = 0.006, 8, 0.004
 
 
 def box_points(size, at, grid: float = GRID) -> np.ndarray:
@@ -41,8 +34,6 @@ def box_points(size, at, grid: float = GRID) -> np.ndarray:
 
 
 def concept_obstacles(d: dict) -> tuple[list[dict], list[str]]:
-    """Every placed component of the design as the box around it: [{name, module, moving, lo, hi, points}], and the
-    modules that place none (nothing of them stands in the way here). A component that moves stands where it is drawn."""
     out, blind = [], []
     for m in d.get("modules") or []:
         shown = [c for c in m.get("components") or [] if c.get("size_mm") and c.get("at") and c.get("shape") in ("box", "cylinder")]
@@ -59,8 +50,6 @@ def concept_obstacles(d: dict) -> tuple[list[dict], list[str]]:
 
 
 def link_boxes(folder: Path) -> dict:
-    """The links of an arm and its tool as boxes in each link's own frame, {link: [(lo, hi), ...]}: from boxes.json in
-    the robot's folder (written by `boxes`, below)."""
     try:
         return {k: [(np.asarray(lo, float), np.asarray(hi, float)) for lo, hi in v]
                 for k, v in json.loads((Path(folder) / "boxes.json").read_text(encoding="utf-8"))["links"].items()}
@@ -69,9 +58,6 @@ def link_boxes(folder: Path) -> dict:
 
 
 def measure_boxes(folder: Path) -> dict:
-    """boxes.json of a robot folder, from the maker's meshes: every link of the tool and of the arm from its second
-    moving link on (the base and the first link stand on their module), its mesh cut into SLABS slices along its
-    longest side, each slice's box 1 mm larger all round."""
     import trimesh
     robot = json.loads((folder / "robot.json").read_text(encoding="utf-8"))
     arm, k = ARM.load(robot), robot["kinematics"]
@@ -97,8 +83,6 @@ def measure_boxes(folder: Path) -> dict:
 
 
 def arm_points(model: dict, base, boxes: dict, q=None, grip=None) -> dict:
-    """An arm as something that stands in the way: of every link that has boxes, points about GRID apart on their faces,
-    in the space, the arm at joint values q (its home when not given) and its gripper at `grip` (open when not given)."""
     P, B = ARM.fk(model, model["home"] if q is None else q, grip), np.asarray(base, float)
     out = {}
     for link, slabs in boxes.items():
@@ -126,21 +110,12 @@ def _boxes_meet(Ta, la, ha, Tb, lb, hb) -> bool:
 
 
 def inner_height(h: float, top: float = 0.001, bottom: float = 0.002) -> tuple[float, float]:
-    """From where to where along its axis a point counts as inside an item of height h: from `bottom` above its bottom face
-    to `top` below its top face (what only touches it is not inside). The two are scaled down together where they would
-    take more than half of the height, so that a thin disc keeps an inside."""
     k = min(1.0, h / (2 * (top + bottom))) if h > 0 else 0.0
     return bottom * k, h - top * k
 
 
 def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | None = None):
-    """The test arm.plan asks along a move. `parts`: (name, points) of everything that stands in the way. Returns
-    hits(poses, item, move): the name of the first part that has a point inside a box of a link of the arm or its tool
-    (`boxes`), or inside the item in the gripper (`item`: the 4x4 pose of the centre of its bottom face, its axis along
-    z; 1 mm slimmer at its side and its top, from 2 mm above its bottom, `inner_height`; None when the gripper is empty), or "the bench" when a link reaches
-    below `floor`; None when nothing is met. With `depth` (arm.load: of every link, the arm's joints before it) the arm
-    is tested against itself as well: "the arm's own <link>" when a link three joints or more further out, or the item
-    in the gripper (the box round it), has got into a box of that link. Nearer links stand at each other by their build."""
+    """The test arm.plan asks along a move."""
     from scipy.spatial import cKDTree
     parts = [(n, P) for n, P in parts if len(P)]
     names = [n for n, _ in parts]
@@ -151,7 +126,7 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
     depth = {k: v for k, v in (depth or {}).items() if boxes.get(k)}
     pairs = [(a, b) for a in depth for b in depth if depth[a] - depth[b] >= 3]
     held = [b for b in depth if max(depth.values()) - depth[b] >= 3]
-    ball = {}  # of each link: the middle of its boxes and how far they reach from it
+    ball = {}
     for k in depth:
         c = np.mean([(lo + hi) / 2 for lo, hi in boxes[k]], axis=0)
         ball[k] = (c, max(float(np.linalg.norm(np.maximum(np.abs(lo - c), np.abs(hi - c)))) for lo, hi in boxes[k]))
@@ -225,12 +200,6 @@ def without_pockets(P: np.ndarray, seats: list, radius: float) -> np.ndarray:
 
 
 def in_the_way(obstacles: list, r: dict) -> tuple[list, list]:
-    """What stands in the way of one move, as [(name, points)], and the names of what is taken to have moved away.
-    `obstacles`: boxes as `concept_obstacles` gives them. `r`: the move ({size_m, from, to, at, others}; `others`:
-    [name, shape, size_m, [x, y, z]] of every other item, with a fifth entry, its 3x3 turn, when it does not stand
-    upright). The column of the item over the two seats of the move is cut out of every box and every other item (the
-    pocket it stands in, the item it stands on); a box that moves and reaches into the room over a seat of the move or
-    over the place the item is shown at is taken to have moved away."""
     seats, parts, away = [r["from"], r["to"]], [], []
     radius = max(r["size_m"][:-1]) / 2 + POCKET
     for o in obstacles:
@@ -247,19 +216,7 @@ def in_the_way(obstacles: list, r: dict) -> tuple[list, list]:
 
 
 def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) -> dict:
-    """The motions of the design's arms, planned through the placed components of the concept.
-
-    `moves`: [{n, by, item, shape, size_m, grip, grip_below_top, from, to, at, others}] as tools/concept.py writes them
-    for the rows of one batch that an arm carries out (places in metres; `others`: [name, shape, size_m, [x, y, z]] of
-    every other item standing somewhere). Returns {"rows": [{n, status, reason, meets, turn_deg, away}], "away": [...],
-    "blind": [...]}. `away` of a row: the components taken to have moved out of the way for it, [{name, module,
-    component, motion, carries}]; `carries`: a seat of the move lies in the component and the component does not rise
-    over the item's top (it holds the item there and need not give way; a hood or a cover does).
-
-    Every placed component stands in the way as the box around it, and every other item where it stands, with the
-    two exceptions of `in_the_way` (the pocket of the item is cut out; a component that moves and reaches over a seat
-    of the move is taken to have moved away: `away`). A module that places no component is not looked at (`blind`).
-    `cache` keeps the results by the hash of everything they depend on."""
+    """The motions of the design's arms, planned through the placed components of the concept."""
     mods = {m["id"]: m for m in d.get("modules") or []}
     (obstacles, blind), out, away, arms = concept_obstacles(d), [], set(), {}
     named = {o["name"]: o for o in obstacles}
