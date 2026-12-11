@@ -196,6 +196,8 @@ def list_robots() -> list[dict]:
     out = []
     for f in sorted((CFG.runner.parent.parent / "robots").glob("*/robot.json")):
         r = read_json(f) or {}
+        if r.get("listed") is False:
+            continue
         files = r.get("files") or {}
         out.append({"id": r.get("id") or f.parent.name, "maker": r.get("maker"), "model": r.get("model"), "kind": r.get("kind") or "arm",
                     **{k: r.get(k) for k in ("dof", "reach_mm", "payload_kg", "size_mm")},
