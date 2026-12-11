@@ -245,6 +245,7 @@
       notify("The motion steps of the plan are not in every model yet: see the " + (todos().some((t) => t.plan && t.kind !== "again") ? "note at stage 1." : "to-do of the module."));
       return;
     }
+    if (stageKey === "concept" && !plans() && ["", "--retry"].indexOf((args || []).join(" ")) >= 0 && window.SHAPE_UI.robots && !(await window.SHAPE_UI.robots.choose())) return;
     try {
       S.job = await api("POST", "/api/p/" + S.name + "/run", Object.assign({ stage: stageKey, module: moduleId || null, args: args || [] }, more || {}));
       S.stamp = "";
@@ -713,7 +714,7 @@
       const st = stage("concept").status || "idle";
       if (st !== "idle" && st !== "failed") return go("concept");
       await save();
-      if (check()) { run("concept", null, st === "failed" ? ["--retry"] : []); go("concept"); }
+      if (check() && await run("concept", null, st === "failed" ? ["--retry"] : [])) go("concept");
     });
     const workflow = field("workflow", "Workflow", ["What experiment would you like to perform?",
       "Describe your workflow step by step, with as much detail as possible.",

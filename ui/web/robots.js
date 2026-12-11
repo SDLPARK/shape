@@ -5,18 +5,21 @@
     "dialog.robots table{width:100%;border-collapse:collapse;font-size:12.5px}" +
     "dialog.robots th,dialog.robots td{text-align:left;padding:3px 6px;border-bottom:1px solid var(--line)}" +
     "dialog.robots .list{max-height:42vh;overflow:auto}" +
-    "dialog.robots code{font-size:12px}";
+    "dialog.robots code{font-size:12px}" +
+    "dialog.pick{width:min(640px,calc(100vw - 32px))}dialog.pick select,dialog.pick input[type=text],dialog.pick textarea{width:100%}" +
+    "dialog.pick .own{border-left:2px solid var(--line);padding-left:12px}dialog.pick .facts{font-size:12px;color:var(--sub,#666);min-height:1.2em}";
   let seen = "", robots = null;
 
   function rows(app, list, kind) {
     const h = app.h, mine = list.filter((r) => r.kind === kind);
     if (!mine.length) return null;
-    const head = kind === "mobile" ? ["Mobile robot", "Size (mm)", "Payload", "Simulation"] : ["Robot arm", "Reach", "Payload", "Simulation"];
+    const head = kind === "mobile" ? ["Mobile robot", "Size (mm)", "Payload", "Simulation"] : kind === "gripper" ? ["Gripper", "Opening", "Force", "Simulation"]
+      : ["Robot arm", "Reach", "Payload", "Simulation"];
     return h("table", {}, h("tr", {}, head.map((t) => h("th", { text: t }))),
       mine.map((r) => h("tr", {},
         h("td", { text: [r.maker, r.model].filter(Boolean).join(" ") || r.id }),
-        h("td", { text: kind === "mobile" ? (r.size_mm || []).join(" x ") : r.reach_mm ? r.reach_mm + " mm" : "" }),
-        h("td", { text: r.payload_kg != null ? r.payload_kg + " kg" : "" }),
+        h("td", { text: kind === "mobile" ? (r.size_mm || []).join(" x ") : kind === "gripper" ? (r.opening_mm || []).join(" to ") + " mm" : r.reach_mm ? r.reach_mm + " mm" : "" }),
+        h("td", { text: kind === "gripper" ? (r.grip_force_n != null ? r.grip_force_n + " N" : "") : r.payload_kg != null ? r.payload_kg + " kg" : "" }),
         h("td", { text: [r.motion ? "motion" : null, r.isaac ? "Isaac Sim" : null].filter(Boolean).join(", ") || "layout only" }))));
   }
 
@@ -26,10 +29,10 @@
     dialog.className = "robots";
     dialog.appendChild(h("div", { class: "stack" },
       h("h3", { text: "Robot not in the list" }),
-      h("p", { class: "warn", text: "The request names " + asked.map((x) => x.name + " (" + (x.kind === "mobile" ? "mobile robot" : "robot arm") + ")").join(", ") +
+      h("p", { class: "warn", text: "The request names " + asked.map((x) => x.name + " (" + ({ mobile: "mobile robot", gripper: "gripper" }[x.kind] || "robot arm") + ")").join(", ") +
         ". SHAPE has no simulation assets for " + (asked.length > 1 ? "them" : "it") + ", so the concept stops here." }),
       h("p", { text: "Choose a robot from the list, or add the simulation assets of the one you want and run the concept again." }),
-      h("div", { class: "list" }, rows(app, list, "arm"), rows(app, list, "mobile")),
+      h("div", { class: "list" }, rows(app, list, "arm"), rows(app, list, "gripper"), rows(app, list, "mobile")),
       h("p", {}, "To add a robot, put its maker's URDF (and USD for Isaac Sim) in ", h("code", { text: "robots/<id>/" }),
         " and run ", h("code", { text: "robots/add_robot.py" }), ". Where each maker offers its files: ",
         h("a", { href: data.docs, target: "_blank", rel: "noopener", text: "Robots documentation" }), "."),
@@ -38,6 +41,100 @@
         h("button", { class: "primary", text: "Use a listed robot", onclick: () => { dialog.close();
           app.changeConcept("Use <robot of the list> instead of " + asked.map((x) => x.name).join(", ") + ".", "Name a robot of the list"); } }))));
     if (!dialog.open) dialog.showModal();
+  }
+
+  function label(r) {
+    const name = [r.maker, r.model].filter(Boolean).join(" ") || r.id;
+    if (r.kind === "gripper") return r.model || r.id;
+    return r.model || name;
+  }
+
+  function facts(r) {
+    if (!r) return "";
+    const n = (v, u) => (v != null && v !== "" ? v + u : null);
+    const sim = [r.motion ? "motion" : null, r.isaac ? "Isaac Sim" : null].filter(Boolean).join(", ") || "layout only";
+    const bits = r.kind === "arm" ? [n(r.reach_mm, " mm reach"), n(r.payload_kg, " kg payload"), r.gripper ? "gripper " + r.gripper : null]
+      : r.kind === "mobile" ? [(r.size_mm || []).length ? r.size_mm.join(" x ") + " mm" : null, n(r.payload_kg, " kg payload")]
+      : [Array.isArray(r.opening_mm) ? "opens " + r.opening_mm.join(" to ") + " mm" : null, n(r.grip_force_n, " N")];
+    return [r.maker].concat(bits, [sim]).filter(Boolean).join(", ");
+  }
+
+  function select(app, list, kind, first, value) {
+    const h = app.h, s = h("select", {});
+    first.forEach(([v, t]) => s.appendChild(h("option", { value: v, text: t })));
+    const makers = {};
+    list.filter((r) => r.kind === kind).forEach((r) => { (makers[r.maker || "Other"] = makers[r.maker || "Other"] || []).push(r); });
+    Object.keys(makers).sort().forEach((m) => s.appendChild(h("optgroup", { label: m },
+      makers[m].map((r) => h("option", { value: r.id, text: label(r) + (r.motion ? "" : " (layout only)") })))));
+    s.value = value && [].some.call(s.options, (o) => o.value === value) ? value : first[0][0];
+    return s;
+  }
+
+  function choose() {
+    const ui = window.SHAPE_UI.app, h = ui.h, dialog = document.getElementById("dialog");
+    return (robots ? Promise.resolve(robots) : ui.api("GET", "/api/robots").then((d) => (robots = d))).then((data) => new Promise((done) => {
+      const list = data.robots || [], was = (ui.S.input && ui.S.input.robots) || {}, own = was.own || {};
+      const byId = {}; list.forEach((r) => { byId[r.id] = r; });
+      const arm = select(ui, list, "arm", [["auto", "Choose from the request"], ["none", "No robot arm"]], was.arm);
+      const mobile = select(ui, list, "mobile", [["none", "Not used"], ["auto", "Choose from the request"]], was.mobile);
+      const grip = select(ui, list, "gripper", [["default", "Default"], ["own", "My own gripper"]], was.gripper);
+      const armFacts = h("div", { class: "facts" }), mobileFacts = h("div", { class: "facts" }), gripFacts = h("div", { class: "facts" });
+      const name = h("input", { type: "text", value: own.name || "", placeholder: "e.g. two-finger gripper with silicone pads" });
+      const step = h("input", { type: "file", accept: ".step,.stp" }), urdf = h("input", { type: "file", accept: ".urdf,.xacro,.zip" });
+      const text = h("textarea", { rows: 3, value: own.text || "", placeholder: "How it is built and how it opens: fingers, stroke, size, mounting." });
+      const had = (k) => (own[k] ? h("small", { class: "sub", text: "Sent: " + own[k] + " (pick a file to replace it)" }) : null);
+      const ownBox = h("div", { class: "stack own" },
+        h("div", { class: "field" }, h("label", { text: "Name" }), name),
+        h("div", { class: "field" }, h("label", { text: "STEP file" }), step, had("step")),
+        h("div", { class: "field" }, h("label", { text: "URDF (optional, a .zip with its meshes)" }), urdf, had("urdf")),
+        h("div", { class: "field" }, h("label", { text: "Or describe it" }), text),
+        h("small", { class: "sub", text: "Without a URDF the gripper is drawn (or taken from the STEP file) and given its moving fingers in the simulation stage." }));
+      const error = h("p", { class: "error" });
+      function draw() {
+        const a = byId[arm.value];
+        armFacts.textContent = facts(a);
+        mobileFacts.textContent = facts(byId[mobile.value]);
+        grip.options[0].text = "Default" + (a && a.gripper ? ": " + a.gripper : arm.value === "none" ? "" : ": the arm's own");
+        gripFacts.textContent = grip.value === "own" || grip.value === "default" ? "" : facts(byId[grip.value]);
+        ownBox.hidden = grip.value !== "own";
+      }
+      [arm, mobile, grip].forEach((s) => s.addEventListener("change", draw));
+      async function go() {
+        error.textContent = "";
+        try {
+          const body = { arm: arm.value, mobile: mobile.value, gripper: grip.value };
+          if (grip.value === "own") {
+            body.own = { name: name.value.trim(), text: text.value.trim(), step: own.step || null, urdf: own.urdf || null };
+            for (const [k, input] of [["step", step], ["urdf", urdf]]) {
+              const f = input.files[0];
+              if (!f) continue;
+              ui.S.input = await ui.api("POST", "/api/p/" + ui.S.name + "/robotfile?name=" + encodeURIComponent(f.name), f);
+              body.own[k] = f.name;
+            }
+          }
+          ui.S.input = await ui.api("PUT", "/api/p/" + ui.S.name + "/robots", body);
+          dialog.close();
+          done(true);
+        } catch (e) { error.textContent = e.message; }
+      }
+      dialog.textContent = "";
+      dialog.className = "robots pick";
+      dialog.onclose = () => { dialog.onclose = null; done(false); };
+      dialog.appendChild(h("div", { class: "stack" },
+        h("h3", { text: "Robots for this design" }),
+        h("p", { class: "sub", text: "The concept uses the robots you choose here. Robots of the list come with their simulation models." }),
+        h("div", { class: "field" }, h("label", { text: "Robot arm" }), arm, armFacts),
+        h("div", { class: "field" }, h("label", { text: "Mobile robot (if one is used)" }), mobile, mobileFacts),
+        h("div", { class: "field" }, h("label", { text: "Gripper" }), grip, gripFacts),
+        ownBox, error,
+        h("p", { class: "sub" }, "Not in the list? Where each maker offers its files: ",
+          h("a", { href: data.docs, target: "_blank", rel: "noopener", text: "Robots documentation" }), "."),
+        h("div", { class: "row" }, h("span", { class: "grow" }),
+          h("button", { text: "Cancel", onclick: () => dialog.close() }),
+          h("button", { class: "primary", text: "Design the concept", onclick: go }))));
+      draw();
+      if (!dialog.open) dialog.showModal();
+    }));
   }
 
   async function tick() {
@@ -59,7 +156,7 @@
     document.head.appendChild(Object.assign(document.createElement("style"), { textContent: STYLE }));
     setInterval(tick, 1500);
   });
-  window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { robots: { show: (asked) => {
+  window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { robots: { choose: choose, show: (asked) => {
     const ui = window.SHAPE_UI.app;
     return ui.api("GET", "/api/robots").then((data) => show(ui, asked, data));
   } } });
