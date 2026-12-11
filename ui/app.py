@@ -210,7 +210,7 @@ def list_robots() -> list[dict]:
             continue
         out.append({"id": t.get("id") or f.stem, "maker": t.get("maker"), "model": x.get("name"), "kind": "gripper",
                     **{k: x.get(k) for k in ("type", "opening_mm", "grip_force_n", "payload_kg")},
-                    "motion": bool(t.get("kinematics")), "isaac": bool(x.get("usd"))})
+                    "motion": bool(t.get("kinematics")), "isaac": not t.get("replay_only"), "replay_only": t.get("replay_only")})
     return out
 
 

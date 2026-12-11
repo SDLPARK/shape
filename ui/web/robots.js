@@ -10,6 +10,11 @@
     "dialog.pick .own{border-left:2px solid var(--line);padding-left:12px}dialog.pick .facts{font-size:12px;color:var(--sub,#666);min-height:1.2em}";
   let seen = "", robots = null;
 
+  function sim(r) {
+    if (r.replay_only) return "Replay only (not yet in Isaac Sim)";
+    return [r.motion ? "motion" : null, r.isaac ? "Isaac Sim" : null].filter(Boolean).join(", ") || "Layout only";
+  }
+
   function rows(app, list, kind) {
     const h = app.h, mine = list.filter((r) => r.kind === kind);
     if (!mine.length) return null;
@@ -20,7 +25,7 @@
         h("td", { text: [r.maker, r.model].filter(Boolean).join(" ") || r.id }),
         h("td", { text: kind === "mobile" ? (r.size_mm || []).join(" x ") : kind === "gripper" ? (r.opening_mm || []).join(" to ") + " mm" : r.reach_mm ? r.reach_mm + " mm" : "" }),
         h("td", { text: kind === "gripper" ? (r.grip_force_n != null ? r.grip_force_n + " N" : "") : r.payload_kg != null ? r.payload_kg + " kg" : "" }),
-        h("td", { text: [r.motion ? "motion" : null, r.isaac ? "Isaac Sim" : null].filter(Boolean).join(", ") || "Layout only" }))));
+        h("td", { text: sim(r) }))));
   }
 
   function show(app, asked, data) {
@@ -52,11 +57,10 @@
   function facts(r) {
     if (!r) return "";
     const n = (v, u) => (v != null && v !== "" ? v + u : null);
-    const sim = [r.motion ? "motion" : null, r.isaac ? "Isaac Sim" : null].filter(Boolean).join(", ") || "Layout only";
     const bits = r.kind === "arm" ? [n(r.reach_mm, " mm reach"), n(r.payload_kg, " kg payload"), r.gripper ? "gripper " + r.gripper : null]
       : r.kind === "mobile" ? [(r.size_mm || []).length ? r.size_mm.join(" x ") + " mm" : null, n(r.payload_kg, " kg payload")]
       : [Array.isArray(r.opening_mm) ? "opens " + r.opening_mm.join(" to ") + " mm" : null, n(r.grip_force_n, " N")];
-    return [r.maker].concat(bits, [sim]).filter(Boolean).join(", ");
+    return [r.maker].concat(bits, [sim(r)]).filter(Boolean).join(", ");
   }
 
   function select(app, list, kind, first, value) {
@@ -65,7 +69,7 @@
     const makers = {};
     list.filter((r) => r.kind === kind).forEach((r) => { (makers[r.maker || "Other"] = makers[r.maker || "Other"] || []).push(r); });
     Object.keys(makers).sort().forEach((m) => s.appendChild(h("optgroup", { label: m },
-      makers[m].map((r) => h("option", { value: r.id, text: label(r) + (r.motion ? "" : " (Layout only)") })))));
+      makers[m].map((r) => h("option", { value: r.id, text: label(r) + (!r.motion ? " (Layout only)" : r.replay_only ? " (Replay only)" : "") })))));
     s.value = value && [].some.call(s.options, (o) => o.value === value) ? value : first[0][0];
     return s;
   }

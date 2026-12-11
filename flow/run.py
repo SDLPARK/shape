@@ -2036,6 +2036,9 @@ def isaac(p: Path, a) -> int:
             job = RI.read_json(jf)
             shutil.copyfile(SY.runner_of(p), home / "job" / "isaac_motion.py")
             RI.write_json(jf, {**job, "skip_idle": not a.full_replay, "of": {**(job.get("of") or {}), "runner": SY.code_version(SY.runner_of(p))}})
+        if not (home / "job" / "job.json").is_file():
+            raise SystemExit("There is no Isaac job to run: the system stage wrote none and its last lines say why (a gripper the replay "
+                             "shows but Isaac Sim does not take yet, or no module with a package). Run: system")
         runner = PATHS.CFG.get("isaac_runner")
         if not runner:
             note = ("no Isaac Sim runner is set up on this machine (isaac_runner in paths.json); the job is ready in "

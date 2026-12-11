@@ -2546,6 +2546,12 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
     videos(p, rows)
     if not mine:
         return "no Isaac job: no module has a package yet"
+    import run as FLOW
+    slow = [f"{r['id']} carries {g}: {t['replay_only']}" for r in rows if (g := (r.get("asset") or {}).get("gripper"))
+            and (t := RI.read_json(FLOW.ROBOTS / "_tools" / f"{g}.json") if (FLOW.ROBOTS / "_tools" / f"{g}.json").is_file() else {}).get("replay_only")]
+    if slow:
+        shutil.rmtree(home / "job", ignore_errors=True)
+        return "no Isaac job: " + "; ".join(slow)
     sys.path[:0] = [x for x in (str(SIM / "eval"), str(SIM / "src")) if x not in sys.path]
     try:
         from cadtwin_eval.isaac_job import bench_job
