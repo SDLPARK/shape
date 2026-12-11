@@ -90,13 +90,19 @@ NOTE = (f"as boxes in each link's own frame (metres), measured on the maker's me
         "side, each slice's box 1 mm larger all round")
 
 
+def unboxed(arm: dict) -> set:
+    """The links an arm's boxes leave out: its base, what is fixed to it (no moving joint between them: they reach below its mounting face and
+    would meet whatever the arm stands on) and the first link."""
+    def still(link):
+        j = arm["by_child"].get(link)
+        return j is None or (j.get("type") or "fixed") == "fixed" and still(j["parent"])
+    return {arm["base"], *(c for c, j in arm["by_child"].items() if j["name"] == arm["names"][0] or still(c))}
+
+
 def measure_boxes(folder: Path) -> dict:
     robot = json.loads((folder / "robot.json").read_text(encoding="utf-8"))
     arm, k = ARM.load(robot), robot["kinematics"]
-    def still(link):  # fixed to the base: no moving joint between them
-        j = arm["by_child"].get(link)
-        return j is None or (j.get("type") or "fixed") == "fixed" and still(j["parent"])
-    fixed = {arm["base"], *(c for c, j in arm["by_child"].items() if j["name"] == arm["names"][0] or still(c))}
+    fixed = unboxed(arm)
     doc = {"robot": robot.get("id"), "note": f"the links of the arm and its tool {NOTE}; the base, what is fixed to it and the first link are left out",
            "links": slabs(folder, {**(k.get("meshes") or {}), **((k.get("tool") or {}).get("meshes") or {})}, fixed)}
     (folder / "boxes.json").write_text(json.dumps(doc, indent=1), encoding="utf-8", newline="\n")

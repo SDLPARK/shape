@@ -133,8 +133,9 @@ def arm_page(robot: dict, arm: dict, folder: Path) -> tuple:
         from cadtwin.rigid.review import _decimate, _mesh
     except ImportError:
         return None, {}
+    import reach as REACH
     k, zero, boxes = robot["kinematics"], {arm["base"]: np.eye(4)}, {}
-    tool, fixed = (k.get("tool") or {}).get("meshes") or {}, {arm["base"], *(c for c, j in arm["by_child"].items() if j["name"] == arm["names"][0])}
+    tool, fixed = (k.get("tool") or {}).get("meshes") or {}, REACH.unboxed(arm)
 
     def at(link):
         if link not in zero:
