@@ -1,0 +1,17 @@
+{
+ "name": "Gantry 1",
+ "use": "ALBATROSS: Opens the cycling jig clips",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "ALBATROSS",
+  "project": "albatross",
+  "module": "M10",
+  "module_name": "gantry1",
+  "step": "modules/M10_gantry1/opus/A10_gantry1_revised.step"
+ },
+ "saved": "2026-12-11T19:16:44+09:00",
+ "up": "Y"
+}

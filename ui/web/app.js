@@ -446,7 +446,7 @@
     const host = $("view");
     host.textContent = "";
     host.className = "";
-    if (!S.P) {
+    if (!S.P && S.view !== "library") {
       host.appendChild(h("div", { class: "empty" }, h("div", { class: "stack", style: "align-items:center;gap:16px" },
         h("p", { text: S.list.length ? "Pick a project above, or start a new one." : "What would you like to do?" }), startCards(newProject))));
       return;
@@ -719,7 +719,7 @@
       "Describe your workflow step by step, with as much detail as possible.",
       "For each sample transfer between steps, specify your preferred automation system, for example, a robotic arm, Cartesian robot, or autonomous mobile robot (AMR). If you want automated transfers but have no preferred system, write “Automate sample transfers using any suitable system.”",
       "Sample transfers between modules are manual by default unless you request automation."], 12,
-      "Attach photos, sketches, data sheets or STEP files");
+      "Attach any reference file (photos, sketches, data sheets, STEP, HTML, etc.)");
     workflow.style.flex = "1";
     workflow.style.minHeight = "220px";
     workflow.style.gridTemplateRows = "auto 1fr auto";
@@ -1154,6 +1154,7 @@
     $("project").addEventListener("change", (e) => open(e.target.value));
     $("new").addEventListener("click", newProject);
     $("delete").addEventListener("click", removeProject);
+    $("library").addEventListener("click", () => go(S.view === "library" ? suggest() : "library", null));
     $("job").addEventListener("click", () => { logFile = null; $("log").hidden = !$("log").hidden; renderLog(); });
     $("log-close").addEventListener("click", () => { $("log").hidden = true; logFile = null; });
     $("stop").addEventListener("click", () => api("POST", "/api/stop").then(refresh));

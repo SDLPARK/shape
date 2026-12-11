@@ -1,0 +1,17 @@
+{
+ "name": "Gantry 2",
+ "use": "ALBATROSS: Carries cells with a chuck",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "ALBATROSS",
+  "project": "albatross",
+  "module": "M11",
+  "module_name": "gantry2",
+  "step": "modules/M11_gantry2/opus/A11_gantry2_revised.step"
+ },
+ "saved": "2026-12-11T19:17:05+09:00",
+ "up": "Y"
+}

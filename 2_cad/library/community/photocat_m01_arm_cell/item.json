@@ -1,0 +1,17 @@
+{
+ "name": "Arm cell",
+ "use": "Photocatalysis: xArm 6 with input and output racks",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "Photocatalysis",
+  "project": "photocat_l",
+  "module": "M01",
+  "module_name": "arm_cell",
+  "step": "modules/M01_arm_cell/sonnet/M01_arm_cell_revised.step"
+ },
+ "saved": "2026-12-11T19:14:56+09:00",
+ "up": "Z"
+}

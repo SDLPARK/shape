@@ -1,0 +1,17 @@
+{
+ "name": "Finished-cell rack",
+ "use": "ALBATROSS: Holds finished cells",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "ALBATROSS",
+  "project": "albatross",
+  "module": "M08",
+  "module_name": "rack",
+  "step": "modules/M08_rack/opus/A08_rod_revised.step"
+ },
+ "saved": "2026-12-11T19:16:28+09:00",
+ "up": "Y"
+}

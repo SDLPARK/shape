@@ -1,0 +1,17 @@
+{
+ "name": "Heating shuttle station",
+ "use": "Vial shuttle: Heating station with an AMR that moves the rack",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "Vial shuttle",
+  "project": "mobile_l",
+  "module": "M02",
+  "module_name": "heating_shuttle_station",
+  "step": "modules/M02_heating_shuttle_station/sonnet/M02_heating_shuttle_station_revised.step"
+ },
+ "saved": "2026-12-11T19:15:29+09:00",
+ "up": "Z"
+}

@@ -1,0 +1,17 @@
+{
+ "name": "xArm 6 cell",
+ "use": "SolPrep: Arm, base plate and vial racks",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "SolPrep",
+  "project": "example",
+  "module": "M01",
+  "module_name": "xarm6_cell",
+  "step": "modules/M01_xarm6_cell/sonnet/M01_xarm6_cell_revised.step"
+ },
+ "saved": "2026-12-11T19:14:13+09:00",
+ "up": "Z"
+}

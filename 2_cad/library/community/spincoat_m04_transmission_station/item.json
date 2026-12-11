@@ -1,0 +1,17 @@
+{
+ "name": "Transmission station",
+ "use": "Spin coating: Measures film transmission with a spectrometer",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "Spin coating",
+  "project": "spincoat_l",
+  "module": "M04",
+  "module_name": "transmission_station",
+  "step": "modules/M04_transmission_station/sonnet/M04_transmission_station_revised.step"
+ },
+ "saved": "2026-12-11T19:14:46+09:00",
+ "up": "Z"
+}

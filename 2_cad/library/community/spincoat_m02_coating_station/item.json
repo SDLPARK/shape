@@ -1,0 +1,17 @@
+{
+ "name": "Coating station",
+ "use": "Spin coating: Spin processor with lid, nozzle and syringe pump",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "Spin coating",
+  "project": "spincoat_l",
+  "module": "M02",
+  "module_name": "coating_station",
+  "step": "modules/M02_coating_station/sonnet/M02_coating_station_revised.step"
+ },
+ "saved": "2026-12-11T19:14:35+09:00",
+ "up": "Z"
+}

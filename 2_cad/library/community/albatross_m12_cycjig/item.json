@@ -1,0 +1,17 @@
+{
+ "name": "Cycling jig",
+ "use": "ALBATROSS: Holds 48 cells with spring clips",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "ALBATROSS",
+  "project": "albatross",
+  "module": "M12",
+  "module_name": "cycjig",
+  "step": "modules/M12_cycjig/opus/A12_cycjig_source_revised.step"
+ },
+ "saved": "2026-12-11T19:17:19+09:00",
+ "up": "Y"
+}

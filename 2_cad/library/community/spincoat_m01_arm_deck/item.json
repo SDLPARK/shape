@@ -1,0 +1,17 @@
+{
+ "name": "xArm 6 deck",
+ "use": "Spin coating: Arm, two racks and a regrip post",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "Spin coating",
+  "project": "spincoat_l",
+  "module": "M01",
+  "module_name": "arm_deck",
+  "step": "modules/M01_arm_deck/sonnet/M01_arm_deck_revised.step"
+ },
+ "saved": "2026-12-11T19:14:31+09:00",
+ "up": "Z"
+}

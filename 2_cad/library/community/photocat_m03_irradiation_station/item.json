@@ -1,0 +1,17 @@
+{
+ "name": "Irradiation station",
+ "use": "Photocatalysis: Mixes in the dark and irradiates at 450 nm",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "Photocatalysis",
+  "project": "photocat_l",
+  "module": "M03",
+  "module_name": "irradiation_station",
+  "step": "modules/M03_irradiation_station/sonnet/M03_irradiation_station_revised.step"
+ },
+ "saved": "2026-12-11T19:15:09+09:00",
+ "up": "Z"
+}

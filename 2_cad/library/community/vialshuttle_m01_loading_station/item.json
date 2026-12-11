@@ -1,0 +1,17 @@
+{
+ "name": "Loading station",
+ "use": "Vial shuttle: xArm 6 on a table with input and output racks",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "Vial shuttle",
+  "project": "mobile_l",
+  "module": "M01",
+  "module_name": "loading_station",
+  "step": "modules/M01_loading_station/sonnet/M01_loading_station_revised.step"
+ },
+ "saved": "2026-12-11T19:15:21+09:00",
+ "up": "Z"
+}

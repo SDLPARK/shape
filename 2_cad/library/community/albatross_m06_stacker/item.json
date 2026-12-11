@@ -1,0 +1,17 @@
+{
+ "name": "Plate stackers",
+ "use": "ALBATROSS: Tray and container lifts",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "ALBATROSS",
+  "project": "albatross",
+  "module": "M06",
+  "module_name": "stacker",
+  "step": "modules/M06_stacker/opus/A06_stacker_revised.step"
+ },
+ "saved": "2026-12-11T19:16:09+09:00",
+ "up": "Y"
+}

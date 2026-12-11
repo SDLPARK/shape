@@ -1,0 +1,17 @@
+{
+ "name": "Rotary tables",
+ "use": "ALBATROSS: Turn trays between stations",
+ "parts": null,
+ "by": "seongmin",
+ "email": "13park@kaist.ac.kr",
+ "share": true,
+ "from": {
+  "case": "ALBATROSS",
+  "project": "albatross",
+  "module": "M05",
+  "module_name": "rotary",
+  "step": "modules/M05_rotary/opus/A05_rotary_revised.step"
+ },
+ "saved": "2026-12-11T19:16:01+09:00",
+ "up": "Y"
+}
