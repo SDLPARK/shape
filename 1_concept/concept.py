@@ -301,7 +301,7 @@ def format_errors(d: dict) -> list[str]:
     ur = d.get("unlisted_robots") or []
     if not (isinstance(ur, list) and all(isinstance(x, dict) and str(x.get("name") or "").strip() and x.get("kind") in ("arm", "mobile")
                                          for x in ur)):
-        err.append("unlisted_robots: each needs name and kind (\"arm\" or \"mobile\")")
+        err.append("unlisted_robots: each needs name and kind (\"arm\", \"mobile\" or \"gripper\")")
         d["unlisted_robots"] = []
     elif ur and not (d.get("status") == "questions" and d.get("questions")):
         err.append("unlisted_robots: a request that names a robot the list does not have stops with status \"questions\" and a question")
@@ -490,6 +490,8 @@ def format_errors(d: dict) -> list[str]:
                                   and num(a["at"].get("x")) and num(a["at"].get("y"))
                                   and all(a["at"].get(k) is None or num(a["at"][k]) for k in ("z", "yaw_deg", "roll_deg"))):
             err.append(f"module {i}: asset needs robot (an id of reference/ROBOTS.md) and at with x and y in metres (z, yaw_deg and roll_deg are numbers)")
+        elif a is not None and a.get("gripper") is not None and not (isinstance(a["gripper"], str) and a["gripper"].strip()):
+            err.append(f"module {i}: asset gripper is the id of a gripper of reference/ROBOTS.md")
         for s in m.get("seats") or []:
             g = s.get("grid") if isinstance(s, dict) else None
             if not (isinstance(s, dict) and isinstance(s.get("id"), str) and s.get("item") in items and all(num(s.get(k)) for k in "xyz")
@@ -1231,6 +1233,13 @@ def provided(pb: dict, asset: dict | None, folder=None) -> tuple[bool, str]:
     if not homes:
         return False, f"robots/{rid}/robot.json is not here"
     rb = read(homes[0] / "robot.json")
+    gf = homes[0].parent / "_tools" / f"{asset.get('gripper')}.json"
+    if asset.get("gripper") and asset["gripper"] != rb.get("gripper"):
+        if not gf.is_file():
+            return False, f"the gripper {asset['gripper']} is not here (robots/_tools/{asset['gripper']}.json)"
+        t = read(gf)
+        tk = {**t["kinematics"], "meshes": {n: {**m, "file": f"../_tools/{asset['gripper']}/{m['file']}"} for n, m in (t["kinematics"].get("meshes") or {}).items()}}
+        rb = {**rb, "tools": [t["tool"]], "kinematics": {**(rb.get("kinematics") or {}), "tool": {"name": t["tool"]["name"], **tk}}}
     kin, files = rb.get("kinematics") or {}, rb.get("files") or {}
     if pb["part"] == "arm":
         part, usd, what = kin, files.get("usd"), "the arm"
@@ -1518,10 +1527,15 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         a = m.get("asset")
         if not a or known is None:
             continue
-        rb = known.get(a["robot"])
-        if not rb:
+        rb, g = known.get(a["robot"]), known.get(a.get("gripper")) if a.get("gripper") else None
+        if not rb or rb.get("kind") == "gripper":
             add("fail", f"the robot {a['robot']} is not in reference/ROBOTS.md", None, m["id"])
             continue
+        if a.get("gripper") and (not g or g.get("kind") != "gripper"):
+            add("fail", f"the gripper {a['gripper']} is not in reference/ROBOTS.md", None, m["id"])
+            continue
+        if g:
+            rb = {**rb, "tools": [{"name": g.get("name"), **{k: g.get(k) for k in ("opening_mm", "mass_kg", "grip_force_n", "room_mm")}}]}
         reach = (rb.get("reach_mm") or 0) / 1000
         name = rb.get("name") or a["robot"]
         mine = [g for g in geo if g["by"] == m["id"]]
@@ -2248,6 +2262,7 @@ def system(d: dict) -> str:
               lines([f"{m['id']}: {m['asset']['robot']}, base at x {m['asset']['at']['x']:g}, y {m['asset']['at']['y']:g}, "
                      f"z {m['asset']['at'].get('z') or 0:g} m, turned {m['asset']['at'].get('yaw_deg') or 0:g} deg"
                      + (f", base turned {m['asset']['at']['roll_deg']:g} deg about its x axis" if m["asset"]["at"].get("roll_deg") else "")
+                     + (f", gripper {m['asset']['gripper']}" if m["asset"].get("gripper") else "")
                      + " (used as provided, not drawn)"
                      for m in mm if m.get("asset")]), ""] if any(m.get("asset") for m in mm) else []),
            *(["## Items and seats", "",

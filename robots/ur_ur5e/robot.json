@@ -458,20 +458,6 @@
   "source": "Read from urdf/ur_ur5e.urdf by robots/add_robot.py (xacro urdf/urdf/ur.urdf.xacro with {'ur_type': 'ur5e', 'name': 'ur'}). Units m, rad; each joint origin is the child frame in the parent frame; the axis is in the child frame.",
   "tool": {
    "name": "Robotiq 2F-85",
-   "mount": {
-    "parent": "tool0",
-    "child": "robotiq_85_base_link",
-    "xyz": [
-     0.0,
-     0.0,
-     0.011
-    ],
-    "rpy": [
-     0.0,
-     0.0,
-     0.0
-    ]
-   },
    "joints": [
     {
      "name": "robotiq_85_left_knuckle_joint",
@@ -681,6 +667,40 @@
      }
     }
    ],
+   "drive": "robotiq_85_left_knuckle_joint",
+   "open": 0.0,
+   "closed": 0.8,
+   "tcp": {
+    "parent": "robotiq_85_base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.16283
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   "opening_mm": {
+    "at_open": 85.0,
+    "at_closed": 0.16
+   },
+   "mount": {
+    "parent": "tool0",
+    "child": "robotiq_85_base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.011
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
    "meshes": {
     "robotiq_85_base_link": {
      "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/robotiq_base.stl",
@@ -844,26 +864,6 @@
       1.0
      ]
     }
-   },
-   "drive": "robotiq_85_left_knuckle_joint",
-   "open": 0.0,
-   "closed": 0.8,
-   "tcp": {
-    "parent": "robotiq_85_base_link",
-    "xyz": [
-     0.0,
-     0.0,
-     0.16283
-    ],
-    "rpy": [
-     0.0,
-     0.0,
-     1.5707963267948966
-    ]
-   },
-   "opening_mm": {
-    "at_open": 85.0,
-    "at_closed": 0.16
    }
   }
  }

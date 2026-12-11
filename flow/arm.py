@@ -1,7 +1,9 @@
 """A robot arm its maker provides, moved from the `kinematics` of its robot.json."""
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -61,6 +63,33 @@ def _room(robot: dict) -> dict:
     """`room_mm` of the tool in `tools` that the kinematics name; {} when there is none."""
     name = ((robot.get("kinematics") or {}).get("tool") or {}).get("name")
     return next((t.get("room_mm") or {} for t in robot.get("tools") or [] if isinstance(t, dict) and name and t.get("name") == name), {})
+
+
+def gripper(robots, gid: str | None) -> dict | None:
+    """A gripper of the list: robots/_tools/<id>.json."""
+    f = Path(robots) / "_tools" / f"{gid}.json"
+    return json.loads(f.read_text(encoding="utf-8")) if gid and f.is_file() else None
+
+
+def with_tool(robot: dict, tool: dict | None) -> dict:
+    """robot.json with a gripper of the list on its flange in place of its own; its files are read from robots/_tools/<id>/."""
+    k = robot.get("kinematics")
+    if not tool or not k:
+        return robot
+    t, kt, here = tool["tool"], tool["kinematics"], f"../_tools/{tool['id']}/"
+    kin = {**k, "tool": {"name": t["name"], **{x: v for x, v in kt.items() if x not in ("mount", "meshes")},
+                         "mount": {"parent": k["flange"], **kt["mount"]},
+                         "meshes": {n: {**m, "file": here + m["file"]} for n, m in (kt.get("meshes") or {}).items()}}}
+    own = {**t, **{f: here + t[f] for f in ("urdf", "meshes") if t.get(f)}}
+    return {**robot, "kinematics": kin, "tools": [own], "gripper": tool["id"]}
+
+
+def robot_of(robots, asset: dict | None) -> dict:
+    """The robot.json of a module's asset, with the gripper the asset names in place of the arm's own."""
+    f = Path(robots) / str((asset or {}).get("robot")) / "robot.json"
+    robot = json.loads(f.read_text(encoding="utf-8")) if asset and f.is_file() else {}
+    gid = (asset or {}).get("gripper")
+    return with_tool(robot, gripper(robots, gid)) if robot and gid and gid != robot.get("gripper") else robot
 
 
 def load(robot: dict, point: str | None = None) -> dict | None:

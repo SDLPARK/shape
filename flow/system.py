@@ -100,20 +100,21 @@ def asset_of(c: dict, known: dict) -> dict | None:
     files = rb.get("files") or {}
     base = ARM.base_pose(at) if at.get("roll_deg") else [[math.cos(w), -math.sin(w), 0.0, at["x"]], [math.sin(w), math.cos(w), 0.0, at["y"]],
                                                      [0.0, 0.0, 1.0, at.get("z") or 0.0], [0.0, 0.0, 0.0, 1.0]]
+    g = known.get(a.get("gripper")) or {}
     return {"robot": a["robot"], "name": rb.get("name") or a["robot"],
-            "pose": base,
-            "reach_m": (rb.get("reach_mm") or 0) / 1000 or None, "tool": ((rb.get("tools") or [{}])[0]).get("name"),
+            "pose": base, **({"gripper": a["gripper"]} if a.get("gripper") else {}),
+            "reach_m": (rb.get("reach_mm") or 0) / 1000 or None, "tool": g.get("name") or ((rb.get("tools") or [{}])[0]).get("name"),
             "usd": files.get("usd"), "urdf": files.get("urdf"), "cad": files.get("cad")}
 
 
-def maker_files(rid: str) -> str:
+def maker_files(rid: str, gripper: str | None = None) -> str:
     """The maker's files a robot's kinematics draw from, fetched when they are not here (they are not kept in the repository)."""
     robots = Path(__file__).resolve().parents[1] / "robots"
     sys.path[:0] = [x for x in (str(robots),) if x not in sys.path]
     try:
         import add_robot
         r = RI.read_json(robots / rid / "robot.json")
-        return "; ".join([add_robot.fetch(rid), *(add_robot.fetch(r["gripper"]) for _ in [0] if r.get("gripper"))])
+        return "; ".join([add_robot.fetch(rid), *(add_robot.fetch(g) for g in {gripper or r.get("gripper")} if g)])
     except (ImportError, OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
         return f"{rid}: the maker's files could not be fetched ({type(e).__name__}: {e}); run python robots/add_robot.py fetch {rid}"
 
@@ -906,7 +907,7 @@ def runner_update(p: Path, shared: Path = RUNNER) -> str | None:
 
 
 def tools_version(root: Path = ROOT, robots: Path | None = None) -> str:
-    files = [Path(root) / f for f in TOOLS] + (sorted(Path(robots).glob("*/robot.json")) if robots else [])
+    files = [Path(root) / f for f in TOOLS] + (sorted([*Path(robots).glob("*/robot.json"), *Path(robots).glob("_tools/*.json")]) if robots else [])
     return hashlib.sha256("|".join(f"{f.name}:{code_version(f)}" for f in files).encode()).hexdigest()[:12]
 
 
@@ -2279,7 +2280,7 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
                    for r in rows if r.get("asset") and r["asset"].get("usd") and not (arm and arm["module"] == r["id"])],
         **({"arm": {"name": f"{arm['module']}_{arm['robot']}", "usd": f"Isaac/Robots/{arm['usd']}", "pose_m": arm["pose"],
                     "joints": arm["joints"], "frames": arm["frames"], "kinematics": arm["kinematics"],
-                    **({"tool_boxes": arm["tool_boxes"]} if arm.get("tool_boxes") else {})},
+                    **({"tool_boxes": arm["tool_boxes"]} if arm.get("tool_boxes") else {}), **({"tool": arm["tool"]} if arm.get("tool") else {})},
             "holds": [{"item": h["item"], "link": h["body"], "t0": h["t0"], "t1": h["t1"], "pose": h["pose"]} for h in carried["holds"] if not h.get("suction")]}
            if arm else {}),
         "items": [{"id": i["id"], "shape": i["shape"], "size_m": i["size_m"], "mass_kg": i["mass_kg"], **({"hollow": i["hollow"]} if i.get("hollow") else {}),
@@ -2397,13 +2398,14 @@ def run(p: Path, a=None) -> int:
     version = FLOW.word(*[f"{k}:{v}" for k, v in made.items()])
     for r in rows:
         file = FLOW.ROBOTS / r["asset"]["robot"] / "robot.json" if r["asset"] and not arms else None
-        robot = RI.read_json(file) if file and file.is_file() else {}
+        robot = ARM.robot_of(FLOW.ROBOTS, r["asset"]) if file and file.is_file() else {}
         model = ARM.load(robot) if robot.get("kinematics") else None
-        if model and not all((file.parent / m["file"]).is_file() for m in (robot["kinematics"].get("meshes") or {}).values()):
-            print(maker_files(r["asset"]["robot"]))
+        k = robot.get("kinematics") or {}
+        if model and not all((file.parent / m["file"]).is_file() for x in (k, k.get("tool") or {}) for m in (x.get("meshes") or {}).values()):
+            print(maker_files(r["asset"]["robot"], r["asset"].get("gripper")))
         if model:
             page, boxes = arm_page(robot, model, FLOW.ROBOTS / r["asset"]["robot"])
-            stated = REACH.link_boxes(FLOW.ROBOTS / r["asset"]["robot"])
+            stated = REACH.link_boxes(FLOW.ROBOTS / r["asset"]["robot"], r["asset"].get("gripper"))
             arms[r["id"]] = {"model": model, "pose": r["asset"]["pose"], "robot": robot,
                              "boxes": {**stated, **{k: v for k, v in boxes.items() if stated.get(k, v)}} if boxes else stated}
             if page:
@@ -3137,7 +3139,11 @@ def run(p: Path, a=None) -> int:
         if arm_["model"].get("pads"):
             kin = {**kin, "tool": {**(kin.get("tool") or {}), "pads_mm": arm_["model"]["pads"]}}
         extra = tool_boxes(arm_["robot"], arm_["boxes"])
+        own = (kin.get("usd") or {}).get("links") or {}
+        tusd = next((t.get("usd") for t in arm_["robot"].get("tools") or [] if t.get("name") == (kin.get("tool") or {}).get("name")), None)
         carried = {"arm": {**carried["arm"], "robot": arm_["robot"]["id"], "pose": arm_["pose"], "usd": files.get("usd"),
+                           **({"tool": {"name": kin["tool"]["name"], "usd": f"Isaac/Robots/{tusd}" if tusd else None, "mount": kin["tool"]["mount"]}}
+                              if kin.get("tool") and not any(own.get(m) for m in kin["tool"].get("meshes") or {}) else {}),
                            "files": FLOW.ROBOTS / arm_["robot"]["id"] / (files.get("usd_local") or "usd"), "kinematics": kin,
                            **({"tool_boxes": extra} if extra else {})},
                    "holds": holds}

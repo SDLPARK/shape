@@ -192,15 +192,10 @@ def visual(link: ET.Element, folder: Path, urdf: Path, pk: dict) -> dict | None:
 
 
 def attach(r: dict, k: dict) -> None:
-    name = r.get("gripper")
-    if not name or not (TOOLS / f"{name}.json").is_file():
-        return
-    t = read(TOOLS / f"{name}.json")
-    here = f"../_tools/{name}/"
-    k["tool"] = {"name": t["tool"]["name"], **t["kinematics"], "mount": {"parent": k["flange"], **t["kinematics"]["mount"]}}
-    k["tool"]["meshes"] = {link: {**m, "file": here + m["file"]} for link, m in (t["kinematics"].get("meshes") or {}).items()}
-    own = {**t["tool"], **{f: here + t["tool"][f] for f in ("urdf", "meshes") if t["tool"].get(f)}}
-    r["tools"] = [own, *[x for x in r.get("tools") or [] if x.get("name") != own["name"]]]
+    import arm as ARM
+    got = ARM.with_tool({**r, "kinematics": k}, ARM.gripper(ROBOTS, r.get("gripper")))
+    k.update(got["kinematics"])
+    r["tools"] = got["tools"]
 
 
 def build(rid: str) -> str:
@@ -289,11 +284,24 @@ def index() -> str:
     every = [r for f in sorted(ROBOTS.glob("*/robot.json")) if (r := read(f)).get("listed", True)]
     head = (ROBOTS / "ROBOTS.md").read_text(encoding="utf-8").split("\n## Robot arms", 1)[0].rstrip() if (ROBOTS / "ROBOTS.md").is_file() else "# Robots"
     body = [head, "", "## Robot arms", ""] + [line(r) for r in every if r.get("kind", "arm") == "arm"]
+    grip = [grip_line(t) for f in sorted(TOOLS.glob("*.json")) if not f.name.endswith(".boxes.json")
+            and isinstance((t := read(f)).get("tool"), dict) and t.get("listed", True)]
+    if grip:
+        body += ["", "## Grippers", "", "An arm carries the gripper its line names; `asset.gripper` puts one of these on it instead.", ""] + grip
     mob = [line(r) for r in every if r.get("kind") == "mobile"]
     if mob:
         body += ["", "## Mobile robots", ""] + mob
     (ROBOTS / "ROBOTS.md").write_text("\n".join(body) + "\n", encoding="utf-8", newline="\n")
-    return f"ROBOTS.md: {len(every)} robots"
+    return f"ROBOTS.md: {len(every)} robots, {len(grip)} grippers"
+
+
+def grip_line(t: dict) -> str:
+    x, o = t["tool"], t["tool"].get("opening_mm")
+    return " | ".join([t["id"], x.get("name") or t["id"], x.get("type") or "parallel",
+                       f"opening {o[0]:g} to {o[1]:g} mm" if isinstance(o, list) else "opening ?",
+                       f"force {x['grip_force_n']:g} N" if isinstance(x.get("grip_force_n"), (int, float)) else "force ?",
+                       f"mass {x['mass_kg']:g} kg" if x.get("mass_kg") is not None else "mass ?",
+                       f"files: urdf {'yes' if x.get('urdf') else 'no'}, usd {'yes' if x.get('usd') else 'no'}, motion {'yes' if t.get('kinematics') else 'no'}"])
 
 
 def main() -> None:

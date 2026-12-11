@@ -56,7 +56,7 @@ that this was done before any module existed.
                "doi": "10...." | null, "read": "abstract" | "full text" | "page", "checked": "2026-11-15", "note": "<what you took from it>"}],
  "modules": [{"id": "M01", "name": "plate_sealer", "title": "Plate sealer",
               "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility",
-              "asset": {"robot": "<its id in ROBOTS.md>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0}},
+              "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0}},
               "requirements": ["R01", "R09"], "realizes": ["F01-A"],
               "purpose": "...", "principle": "...",
               "method": {"summary": "...",
@@ -203,18 +203,21 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    bolted to: its base turned about its own x axis before the yaw). A robot arm belongs to the design only when the request asks for one or says one is there: take the
    one it names, or, when it asks for an arm without naming one, choose from the list by reach, payload and price.
    Every hand-over place the arm serves must lie within its reach.
-   A robot arm or mobile robot the request names, by maker or by model, that the list does not have is not replaced
-   by a listed one and is not drawn: stop before the design with `status` `"questions"`, one entry in
-   `unlisted_robots` for each such robot (`name` as the request writes it, `kind` `arm` or `mobile`, `quote` the
-   words of the request) and one question that asks the person to add its simulation assets or to name a robot of
-   the list.
+   `gripper` (in `asset`, optional): the id of a gripper of the list's grippers that the arm carries in place of
+   the one its line names. Choose one when the request names it, or when the items need an opening, a force or a
+   payload the arm's own gripper does not give; without it the arm carries the gripper its line names.
+   A robot arm, gripper or mobile robot the request names, by maker or by model, that the list does not have is not
+   replaced by a listed one and is not drawn: stop before the design with `status` `"questions"`, one entry in
+   `unlisted_robots` for each such robot (`name` as the request writes it, `kind` `arm`, `gripper` or `mobile`,
+   `quote` the words of the request) and one question that asks the person to add its simulation assets or to name
+   one of the list.
    `needs_cad`: true for a new module. For an existing one it is true only for what is built around the device
    (a base plate, an adapter, a guard); the description fields then describe those new parts, and `components`
    names the device itself with source `existing`. Without such parts, and with a model of the device to be had,
    it is false.
    `provided_by` (a component): every component that the robot of the module's `asset` already contains says so:
-   the arm itself (`part` `arm`) and a tool `reference/ROBOTS.md` lists for that robot (`part` `tool` with its name
-   there in `tool`). The checker looks it up in the robot's files; such a component is not drawn and the CAD stage
+   the arm itself (`part` `arm`) and the gripper it carries (`part` `tool` with the gripper's name from
+   `reference/ROBOTS.md` in `tool`). The checker looks it up in the robot's files; such a component is not drawn and the CAD stage
    does not miss it. A gripper or tool the list does not have for that robot is a component of its own, to be
    bought or made and drawn.
 4. `method` (a process module): how the task is done as an experiment. `summary`: the method in two or three

@@ -38,7 +38,7 @@ REF_INDEX = (" The folder `reference/` holds `LIBRARY.md`, the index of a librar
              "instead of reading it whole.\n")
 
 
-REF_ROBOTS = (" `reference/ROBOTS.md` lists robot arms and mobile robots whose simulation models are to be had; such a "
+REF_ROBOTS = (" `reference/ROBOTS.md` lists robot arms, grippers and mobile robots whose simulation models are to be had; such a "
               "robot is used as it is and is not drawn (see `asset` in the guidelines).\n")
 
 
@@ -55,6 +55,15 @@ def robots() -> dict:
                                              **{k: r[k] for k in ("size_mm", "top", "max_speed_mps") if k in r},
                                              "tools": [{k: x.get(k) for k in ("name", "opening_mm", "mass_kg", "grip_force_n", "room_mm")} for x in r.get("tools") or []],
                                              "kinematics": bool(r.get("kinematics"))}
+    for f in sorted(x for x in ROBOTS.glob("_tools/*.json") if not x.name.endswith(".boxes.json")) if ROBOTS.is_dir() else []:
+        try:
+            t = RI.read_json(f)
+        except (OSError, ValueError):
+            continue
+        if isinstance(t.get("tool"), dict) and t.get("listed") is not False:
+            out[t.get("id") or f.stem] = {"name": t["tool"].get("name"), "kind": "gripper", "maker": t.get("maker"),
+                                          **{k: t["tool"].get(k) for k in ("type", "opening_mm", "mass_kg", "grip_force_n", "payload_kg", "room_mm", "usd")},
+                                          "kinematics": bool(t.get("kinematics"))}
     return out
 
 
@@ -268,6 +277,9 @@ def concept_files(md: Path) -> bool:
             for src in (r, r.parent / "boxes.json"):
                 if src.exists():
                     shutil.copy2(src, md / "reference" / "robots" / r.parent.name / src.name)
+        for t in sorted(ROBOTS.glob("_tools/*.json")):
+            (md / "reference" / "robots" / "_tools").mkdir(parents=True, exist_ok=True)
+            shutil.copy2(t, md / "reference" / "robots" / "_tools" / t.name)
     return old not in (None, RI.sha256(g))
 
 
