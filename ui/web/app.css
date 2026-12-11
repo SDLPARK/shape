@@ -472,16 +472,25 @@ dialog.picture{width:min(1500px,calc(100vw - 32px))}
 dialog.picture img.full{max-width:100%;max-height:calc(100vh - 140px);object-fit:contain;justify-self:center}
 
 
-.v-library{grid-template-columns:minmax(0,2.1fr) minmax(220px,.8fr) minmax(260px,1fr)}
+.v-library{grid-template-columns:minmax(360px,1fr) 8px var(--lib-run,260px) 8px var(--lib-from,320px);column-gap:4px}
+.lib-split{cursor:col-resize;border-radius:4px;touch-action:none;position:relative}
+.lib-split::after{content:"";position:absolute;inset:0 3px;border-radius:2px;background:transparent;transition:background .12s}
+.lib-split:hover::after,.lib-split.on::after{background:var(--line)}
+.lib-split.on::after{background:var(--blue)}
+@media (max-width:1100px){.v-library{grid-template-columns:1fr}.lib-split{display:none}}
+.lib-by{display:grid;font-size:11.5px;line-height:1.3;color:var(--sub);text-decoration:none;min-width:0;flex:1 1 auto}
+.lib-by b{font-weight:600;color:var(--ink)}
+.lib-by:hover{text-decoration:underline}
+dialog.lib-thanks .row input[type=text]{flex:1;min-width:0}
 .v-library .box>header input{width:180px}
 .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;align-content:start}
-.lib-card{display:grid;grid-template-rows:auto auto 1fr auto;gap:2px;border:1px solid var(--line);border-radius:9px;padding:6px 6px 4px;background:var(--panel);min-width:0}
+.lib-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:2px;border:1px solid var(--line);border-radius:9px;padding:6px 6px 4px;background:var(--panel);min-width:0}
 .lib-card b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 2px 0}
 .lib-card>.sub{font-size:12px;line-height:1.35;padding:0 2px}
 .lib-pic{aspect-ratio:4/3;border-radius:6px;background:#fff;display:grid;place-items:center;overflow:hidden}
 .lib-pic img{width:100%;height:100%;object-fit:contain}
 .lib-pic i{font-style:normal;font-size:12px;font-weight:600;color:var(--sub)}
-.lib-foot{display:flex;align-items:center;gap:6px;min-height:28px}
+.lib-foot{display:flex;align-items:center;gap:6px;min-height:28px;min-width:0}
 .lib-foot a{font-size:12px;color:var(--sub)}
 .lib-foot button.ghost{padding:2px 6px;font-size:12px;color:var(--sub)}
 .lib-plus{width:26px;height:26px;padding:0;border-radius:50%;border-color:var(--blue);color:var(--blue);font-size:17px;line-height:1;font-weight:600}
@@ -494,5 +503,8 @@ dialog.picture img.full{max-width:100%;max-height:calc(100vh - 140px);object-fit
 .lib-parts label:hover{background:var(--soft)}
 a.button{display:inline-block;border:1px solid var(--line);border-radius:7px;padding:5px 12px;color:inherit;text-decoration:none;background:var(--panel)}
 a.button:hover{background:var(--soft)}
-dialog.lib-thanks{width:min(480px,calc(100vw - 32px))}
 dialog.lib-thanks p{line-height:1.55}
+dialog.lib-thanks{width:min(560px,calc(100vw - 32px))}
+.lib-mail{gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.lib-mail p{margin:0}
+.lib-mail textarea{width:100%;box-sizing:border-box;font:12.5px/1.45 ui-monospace,Consolas,monospace;resize:vertical}

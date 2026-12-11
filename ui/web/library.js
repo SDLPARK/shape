@@ -3,7 +3,7 @@
   const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S;
   const T = {
     title: "CAD library", search: "Search", use: "Use in this run", source: "Source",
-    groups: [["all", "All"], ["motion", "Motion"], ["instruments", "Instruments"], ["process", "Process"], ["liquids", "Liquids"], ["other", "Other"], ["mine", "Mine"]],
+    groups: [["all", "All"], ["motion", "Motion"], ["instruments", "Instruments"], ["process", "Process"], ["liquids", "Liquids"], ["other", "Other"], ["community", "Community"]],
     run: "This run", addStep: "Add STEP", runHint: "Preferred models in the request. Other equipment is designed to fit them.",
     fixed: "Concept design has started. Selections are fixed.", newOnly: "For new SDLs only", noProject: "Open a project first",
     from: "Project modules", afterSim: "Modules appear after simulation", notSim: "Not simulated", parts: "Parts", whole: "Whole module",
@@ -11,6 +11,9 @@
     thanks: "Thank you for using SHAPE",
     thanksText: "Please send feedback and validated modules to 13park@kaist.ac.kr (Seongmin PARK) to help improve SHAPE.",
     mail: "Email", folder: "Open folder", close: "Close", subject: "SHAPE module: {name}",
+    nick: "Nickname", address: "Email address", share: "Share this module in the SHAPE community",
+    mailHint: "Send this message from your mail and attach the STEP file from the folder.", copy: "Copy", copied: "Copied", mailApp: "Mail app",
+    body: "Nickname: {by}\nEmail: {email}\nShare in the SHAPE community: {share}\nModule: {name} ({from}).\n\nPlease attach {file} from {folder}.\n",
     block: "Preferred CAD models: use them where they fit. Design other equipment to work with them.",
     fromLibrary: "- {name} (library: {path})", attached: "- {name} (attached: {file})"
   };
@@ -18,6 +21,8 @@
   const FILES = /(?:^|\n)[ \t]*Files:[ \t]*([^\n]*)\s*$/;
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
   let catalog = null, chain = Promise.resolve();
+  const COLS = "shape.library.cols", SIGN = "shape.library.sign";
+  const stored = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
   const queue = (fn) => (chain = chain.then(fn, fn));
 
   function loadCatalog() {
@@ -52,7 +57,7 @@
 
   A.views.library = function (host) {
     host.className = "cols v-library";
-    let group = "all", query = "", mine = [], open = null, busy = false;
+    let group = "all", query = "", mine = [], community = [], open = null, busy = false;
     const grid = h("div", { class: "lib-grid" }), chips = h("div", { class: "row wrap" });
     const find = h("input", { type: "text", placeholder: T.search, oninput: () => { query = find.value.trim().toLowerCase(); drawGrid(); } });
     const runBody = h("div", { class: "body stack" }), fromBody = h("div", { class: "body" });
@@ -109,13 +114,16 @@
     }
 
     function card(item) {
-      const pic = item.mine ? (item.picture ? "/library/" + encodeURIComponent(item.id) + "/picture.png" : null) : "/web/library/" + item.id + ".jpg";
+      const own = item.mine || item.community, sign = [item.by, item.email].filter(Boolean).join(" \u00b7 ");
+      const pic = own ? (item.picture ? (item.mine ? "/library/" : "/community/") + encodeURIComponent(item.id) + "/picture.png" : null) : "/web/library/" + item.id + ".jpg";
       return h("div", { class: "lib-card", title: item.name },
         h("div", { class: "lib-pic" }, pic ? h("img", { src: pic, alt: "", loading: "lazy", onerror: (e) => e.target.replaceWith(h("i", { text: "STEP" })) }) : h("i", { text: "STEP" })),
         h("b", { text: item.name }),
         h("span", { class: "sub", text: item.use || "" }),
         h("div", { class: "lib-foot" },
           item.source ? h("a", { href: item.source, target: "_blank", rel: "noopener", text: T.source }) : null,
+          own && sign ? h("a", { class: "lib-by", href: item.email ? "mailto:" + item.email : null, title: sign },
+            item.by ? h("b", { class: "one", text: item.by }) : null, item.email ? h("span", { class: "one", text: item.email }) : null) : null,
           item.mine ? h("button", { class: "ghost", text: T.remove, onclick: () => A.confirmThen(item.name + "?", T.remove, async () => {
             mine = (await A.api("DELETE", "/api/library/" + encodeURIComponent(item.id))).mine.map((x) => Object.assign(x, { mine: true }));
             drawGrid();
@@ -125,11 +133,11 @@
             : h("button", { class: "lib-plus", title: T.use, "aria-label": T.use + ": " + item.name, disabled: !editable(), onclick: () => addPick(item) }, "+")));
     }
     async function drawGrid() {
-      const all = (await loadCatalog()).concat(mine);
+      const all = (await loadCatalog()).concat(mine, community);
       chips.textContent = "";
       T.groups.forEach(([k, name]) => chips.appendChild(h("button", { class: "chip" + (group === k ? " on" : ""), text: name, onclick: () => { group = k; drawGrid(); } })));
       grid.textContent = "";
-      all.filter((x) => (group === "all" || (group === "mine" ? x.mine : x.group === group)) &&
+      all.filter((x) => (group === "all" || (group === "community" ? x.mine || x.community : x.group === group)) &&
         (!query || (x.name + " " + (x.use || "")).toLowerCase().indexOf(query) >= 0)).forEach((x) => grid.appendChild(card(x)));
     }
 
@@ -156,13 +164,49 @@
       const dialog = document.getElementById("dialog");
       dialog.textContent = "";
       dialog.className = "lib-thanks";
+      const last = stored(SIGN) || {};
+      const by = h("input", { type: "text", autocomplete: "nickname", placeholder: T.nick, value: item.by || last.by || "" });
+      const email = h("input", { type: "text", inputmode: "email", autocomplete: "email", placeholder: T.address, value: item.email || last.email || "" });
+      const share = h("input", { type: "checkbox", checked: item.share !== false });
+      const sign = async () => {
+        const v = { by: by.value.trim(), email: email.value.trim(), share: share.checked };
+        localStorage.setItem(SIGN, JSON.stringify({ by: v.by, email: v.email }));
+        try { mine = (await A.api("PUT", "/api/library/" + encodeURIComponent(item.id), v)).mine.map((x) => Object.assign(x, { mine: true })); drawGrid(); }
+        catch (e) { A.notify(e.message); }
+        return v;
+      };
+      const letter = h("div", { class: "stack lib-mail", hidden: true });
+      const send = async () => {
+        const v = await sign(), f = item.from || {}, subject = fill(T.subject, { name: item.name });
+        const body = fill(T.body, { by: v.by, email: v.email, share: v.share ? "yes" : "no", name: item.name,
+          from: [f.project, f.module].filter(Boolean).join(" "), file: item.id + ".step", folder: folderOf(item) });
+        const q = (to, su, bo) => "?" + to + "=" + encodeURIComponent(MAIL) + "&" + su + "=" + encodeURIComponent(subject) + "&" + bo + "=" + encodeURIComponent(body);
+        const text = h("textarea", { readonly: true, rows: 7, value: "To: " + MAIL + "\nSubject: " + subject + "\n\n" + body });
+        const copy = h("button", { text: T.copy, onclick: () => {
+          text.select();
+          (navigator.clipboard ? navigator.clipboard.writeText(text.value) : Promise.reject()).catch(() => document.execCommand("copy"))
+            .finally(() => { copy.textContent = T.copied; });
+        } });
+        const web = (href, label) => h("a", { class: "button", href: href, target: "_blank", rel: "noopener", text: label });
+        letter.textContent = "";
+        letter.appendChild(h("p", { class: "sub", text: T.mailHint }));
+        letter.appendChild(text);
+        letter.appendChild(h("div", { class: "row wrap" }, copy, h("span", { class: "grow" }),
+          web("https://mail.google.com/mail/?view=cm&fs=1&" + q("to", "su", "body").slice(1), "Gmail"),
+          web("https://outlook.office.com/mail/deeplink/compose" + q("to", "subject", "body"), "Outlook"),
+          h("a", { class: "button", href: "mailto:" + MAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body), text: T.mailApp })));
+        letter.hidden = false;
+      };
       dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: T.thanks }), h("p", { text: T.thanksText }),
+        h("div", { class: "row" }, by, email), h("label", { class: "row" }, share, T.share), letter,
         h("div", { class: "row" }, h("span", { class: "grow" }),
           h("button", { text: T.folder, onclick: () => A.api("POST", "/api/library/" + encodeURIComponent(item.id)).catch((e) => A.notify(e.message)) }),
-          h("a", { class: "button", href: "mailto:" + MAIL + "?subject=" + encodeURIComponent(fill(T.subject, { name: item.name })), text: T.mail }),
-          h("button", { class: "primary", text: T.close, onclick: () => dialog.close() }))));
+          h("button", { text: T.mail, onclick: send }),
+          h("button", { class: "primary", text: T.close, onclick: async () => { await sign(); dialog.close(); } }))));
       dialog.showModal();
     }
+    let folder = "";
+    function folderOf(item) { return folder ? folder.replace(/[\\/]+$/, "") + (folder.indexOf("\\") >= 0 ? "\\" : "/") + item.id : item.id; }
     function titleOf(m) {
       const d = design && (design.modules || []).filter((x) => x.id === m.id)[0];
       return (d && d.title) || String(m.name || "").replace(/_/g, " ");
@@ -175,7 +219,7 @@
       fromBody.appendChild(h("ul", { class: "list" }, mods.map((m) => {
         const ok = (m.sim || {}).status === "done", here = open && open.id === m.id;
         return h("li", { class: (ok ? "pick" : "") + (here ? " on" : ""), onclick: ok ? () => { open = here ? null : { id: m.id }; drawFrom(); } : null },
-          h("div", { class: "head" }, A.chip(m.id, "id"), h("span", { class: "title grow", text: titleOf(m) }),
+          h("div", { class: "head" }, A.chip(m.id, "id"), h("span", { class: "title grow one", text: titleOf(m), title: titleOf(m) }),
             ok ? null : h("span", { class: "sub", text: T.notSim })));
       })));
       if (!open) return;
@@ -201,7 +245,7 @@
           const item = await A.api("POST", "/api/p/" + S.name + "/library", { module: m.id, name: name.value.trim(),
             parts: whole.checked ? [] : boxes.filter((b) => b.checked).map((b) => b.value), use: m.id + " " + titleOf(m) });
           mine = [Object.assign(item, { mine: true })].concat(mine);
-          group = "mine";
+          group = "community";
           drawGrid();
           thanks(item);
         } catch (e) { A.notify(e.message); }
@@ -209,13 +253,43 @@
       });
     }
 
+    const cols = stored(COLS) || [260, 320];
+    const setCols = () => { host.style.setProperty("--lib-run", cols[0] + "px"); host.style.setProperty("--lib-from", cols[1] + "px"); };
+    function splitter(which) {
+      const bar = h("div", { class: "lib-split", role: "separator", "aria-orientation": "vertical" });
+      bar.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        try { bar.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+        bar.classList.add("on");
+        const x0 = e.clientX, start = cols.slice(), room = host.clientWidth - 360 - 40;
+        const move = (ev) => {
+          const dx = ev.clientX - x0;
+          if (which === 0) cols[0] = Math.max(200, Math.min(room - start[1], start[0] - dx));
+          else { const run = Math.max(200, Math.min(start[0] + start[1] - 240, start[0] + dx)); cols[1] = start[1] - (run - start[0]); cols[0] = run; }
+          setCols();
+        };
+        const up = () => { bar.classList.remove("on"); bar.removeEventListener("pointermove", move); localStorage.setItem(COLS, JSON.stringify(cols)); };
+        bar.addEventListener("pointermove", move);
+        bar.addEventListener("pointerup", up, { once: true });
+        bar.addEventListener("pointercancel", up, { once: true });
+      });
+      return bar;
+    }
+    setCols();
     host.appendChild(h("section", { class: "box lib-main" }, h("header", {}, h("h2", { text: T.title }), h("span", { class: "grow" }), find),
       h("div", { class: "body stack" }, chips, grid)));
+    host.appendChild(splitter(0));
     host.appendChild(h("section", { class: "box lib-run" }, h("header", {}, h("h2", { text: T.run })), runBody));
+    host.appendChild(splitter(1));
     host.appendChild(h("section", { class: "box lib-from" }, h("header", {}, h("h2", { text: T.from })), fromBody));
     const cs = S.P ? A.stage("concept") : {};
     if (cs && cs.design) A.readJson(cs.design).then((d) => { design = d; drawFrom(); }).catch(() => null);
-    A.api("GET", "/api/library").then((r) => { mine = (r.mine || []).map((x) => Object.assign(x, { mine: true })); drawGrid(); }).catch(() => drawGrid());
+    A.api("GET", "/api/library").then((r) => {
+      mine = (r.mine || []).map((x) => Object.assign(x, { mine: true }));
+      community = (r.community || []).map((x) => Object.assign(x, { community: true }));
+      folder = r.folder || "";
+      drawGrid();
+    }).catch(() => drawGrid());
     drawRun();
     drawFrom();
     A.ready();

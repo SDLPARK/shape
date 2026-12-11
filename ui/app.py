@@ -25,6 +25,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 UI = Path(__file__).resolve().parent
 WEB = UI / "web"
 LIBRARY = UI.parent / "2_cad" / "library"
+COMMUNITY = LIBRARY / "community"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")
 FILE_NAME = re.compile(r"[^\\/:*?\"<>|\x00-\x1f]{1,120}")
 STAGES = ("concept", "cad", "sim", "system", "motion", "isaac", "diagnose")
@@ -235,9 +236,9 @@ def new_project(data: dict) -> dict:
     return {"name": root.name}
 
 
-def list_library() -> list[dict]:
-    out = []
-    for d in sorted(CFG.library.iterdir()) if CFG.library.is_dir() else []:
+def list_library(root: Path | None = None) -> list[dict]:
+    out, root = [], root or CFG.library
+    for d in sorted(root.iterdir()) if root.is_dir() else []:
         try:
             item = read_json(d / "item.json") if NAME.fullmatch(d.name) else None
         except (OSError, ValueError):
@@ -245,6 +246,15 @@ def list_library() -> list[dict]:
         if isinstance(item, dict) and (d / f"{d.name}.step").is_file():
             out.append({**item, "id": d.name, "picture": (d / "picture.png").is_file(), "path": library_path(d)})
     return sorted(out, key=lambda x: str(x.get("saved") or ""), reverse=True)
+
+
+def sign_item(name: str, data: dict) -> dict:
+    path = CFG.library / name / "item.json"
+    item = read_json(path)
+    item.update({"by": " ".join(str(data.get("by") or "").split())[:40], "email": str(data.get("email") or "").strip()[:120],
+                 "share": bool(data.get("share"))})
+    write_atomic(path, json.dumps(item, ensure_ascii=False, indent=1).encode("utf-8"))
+    return {"mine": list_library()}
 
 
 def library_path(folder: Path) -> str | None:
@@ -455,10 +465,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(inside(WEB, "/".join(parts[1:])))
         if parts[0] == "vendor" and len(parts) == 2:
             return self.file(inside(CFG.assets, parts[1]))
-        if parts[0] == "library" and len(parts) == 3 and NAME.fullmatch(parts[1]):
-            return self.file(inside(CFG.library / parts[1], parts[2]))
+        if parts[0] in ("library", "community") and len(parts) == 3 and NAME.fullmatch(parts[1]):
+            return self.file(inside((CFG.library if parts[0] == "library" else COMMUNITY) / parts[1], parts[2]))
         if parts == ["api", "library"]:
-            return self.json({"mine": list_library(), "folder": str(CFG.library)})
+            return self.json({"mine": list_library(), "community": list_library(COMMUNITY), "folder": str(CFG.library)})
         if parts[0] == "f" and len(parts) > 2:
             path = inside(project_dir(parts[1]), "/".join(parts[2:]))
             if "tail" in query and path.is_file():
@@ -502,6 +512,8 @@ class Handler(BaseHTTPRequestHandler):
             item = CFG.library / parts[2] if len(parts) == 3 and NAME.fullmatch(parts[2]) else CFG.library
             open_folder(item if item.is_dir() else CFG.library)
             return self.json({"folder": str(item)})
+        if method == "PUT" and len(parts) == 3 and parts[:2] == ["api", "library"] and NAME.fullmatch(parts[2]):
+            return self.json(sign_item(parts[2], json.loads(self.body() or b"{}")))
         if method == "DELETE" and len(parts) == 3 and parts[:2] == ["api", "library"] and NAME.fullmatch(parts[2]):
             if (CFG.library / parts[2]).is_dir():
                 dest = CFG.library / "_removed" / f"{parts[2]}_{datetime.now():%Y%m%d_%H%M%S}"
