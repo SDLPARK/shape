@@ -1,0 +1,109 @@
+{
+ "id": "omron_ld_90",
+ "maker": "Omron",
+ "model": "LD-90",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  698,
+  500,
+  383
+ ],
+ "mass_kg": 62,
+ "payload_kg": 90,
+ "max_speed_mps": 1.35,
+ "top": "Payload Mounting Surface (top plate) at 379 mm; top of covers 383 mm (same body as LD-60). Hole layout drawn but not dimensioned in the datasheet.",
+ "files": {
+  "urdf": "urdf/src/amr_visualisation/urdf/LD90.urdf",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/OmronAPAC/Omron_AMR_ROS2",
+   "commit": "bdcb1c3fbc7c88b27afc5ad824b67eb0b454fd9d",
+   "path": "src/amr_visualisation",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "specifications",
+   "url": "https://robotics.omron.com/wp-content/uploads/2026/02/I828-E-17_Autonomous_Mobile_Robot_LD_Series_RevR.pdf",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://robotics.omron.com/products/mobile-robots/ld-series/ld-60-90/",
+   "fields": [
+    "payload_kg",
+    "max_speed_mps"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://industrial.omron.eu/en/services-support/support/cad-library?product=LD-series&q=F710",
+   "login": true
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/OmronAPAC",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "main_body_to_base",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "main_body",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "main_body": {
+    "file": "urdf/src/amr_visualisation/meshes/LD90.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.244
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267949
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/src/amr_visualisation/urdf/LD90.urdf by robots/add_robot.py."
+ }
+}

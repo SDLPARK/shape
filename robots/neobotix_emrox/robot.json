@@ -1,0 +1,206 @@
+{
+ "id": "neobotix_emrox",
+ "maker": "Neobotix",
+ "model": "EMROX",
+ "kind": "mobile",
+ "drive": null,
+ "size_mm": [
+  750,
+  680,
+  607
+ ],
+ "mass_kg": null,
+ "payload_kg": 200,
+ "max_speed_mps": 2.0,
+ "top": "Arm housing on a ROX base: housing top plate 654 x 594 mm; housing height 790 mm (AC arm) or 606 mm (DC arm); arm offset 218 mm from platform centre.",
+ "carries": "Universal Robots and other cobot arms (up to 25 kg arm payload)",
+ "files": {
+  "urdf": "urdf/rox_description/urdf/rox.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": "rox_type:=argo|diff|trike; arm_type:=ur5e|ur10e (also ur5, ur10, ec66); gripper_type",
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/neobotix/rox",
+   "commit": "c78336ff625c419ac7035cad29d1d11ac2aeec56",
+   "path": "rox_description",
+   "license": "BSD (package.xml; no LICENSE file)"
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/en/products/mobile-manipulators/mobile-manipulator-emrox/index.html",
+   "fields": [
+    "size_mm",
+    "payload_kg",
+    "max_speed_mps",
+    "arm"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-docs.de/hardware/en/manipulators/emrox/mechanical.html",
+   "fields": [
+    "top"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/neobotix/rox",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_footprint",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "lidar_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "lidar_1_link",
+    "xyz": [
+     0.2995,
+     0.269,
+     0.189
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "name": "lidar_2_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "lidar_2_link",
+    "xyz": [
+     -0.2995,
+     -0.269,
+     0.189
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     -2.356194490192345
+    ]
+   },
+   {
+    "name": "cabinet_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "cabinet_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.33
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "base_footprint": {
+    "file": "urdf/rox_description/meshes/short_frame.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   },
+   "lidar_1_link": {
+    "file": "urdf/rox_description/meshes/nanoscan_3.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.02
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   },
+   "lidar_2_link": {
+    "file": "urdf/rox_description/meshes/nanoscan_3.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.02
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   },
+   "cabinet_link": {
+    "file": "urdf/rox_description/meshes/cabinet_ac.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/neobotix_emrox.urdf by robots/add_robot.py."
+ }
+}

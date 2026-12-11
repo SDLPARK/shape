@@ -1,0 +1,240 @@
+{
+ "id": "ufactory_bio_gripper_g2",
+ "maker": "UFACTORY",
+ "model": "BIO Gripper G2 (AB1200)",
+ "tool": {
+  "name": "UFACTORY BIO Gripper G2 (AB1200)",
+  "type": "parallel",
+  "urdf": "xarm_description/urdf/xarm_device.urdf.xacro",
+  "xacro_args": "add_bio_gripper:=true gripper_version:=G2",
+  "root": "bio_gripper_base_link",
+  "meshes": "xarm_description/meshes/gripper/bio",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   71,
+   150
+  ],
+  "stroke_mm": 80,
+  "mass_kg": 0.79,
+  "grip_force_n": 20,
+  "payload_kg": 5,
+  "flange": null,
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 30,
+    "across": 46,
+    "below_grasp": 1,
+    "above_grasp": 110
+   },
+   "body": {
+    "along": 167,
+    "along_per_opening": -0.0,
+    "across": 53,
+    "above_grasp": 209
+   },
+   "pads": {
+    "above_grasp": 43,
+    "across": 17
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 150.0 to 70.0 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (170.50 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (bio_gripper_left_finger; bio_gripper_right_finger): pad distance + 30 mm along the closing direction by 46 mm across, from 1 mm below the grasp line to 110 mm above it, where the rest of the gripper begins. Linkage and body above them: 167 mm + -0 x pad distance along the closing direction (167 mm at 110 mm, 167 mm at 150 mm; the measured widths lie on or under this line) by 53 mm across, up to 209 mm above the grasp line (the arm's flange 170.5 mm, the top of the meshes 208.9 mm). pads are the flat inner faces of the two finger tips on the visual meshes (699 mm2 on the smaller side) with the gripper closed: from the finger tip 43 mm up the fingers and 17 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "UFACTORY BIO Gripper G2 (AB1200)",
+  "mount": {
+   "child": "bio_gripper_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "left_finger_joint",
+    "type": "prismatic",
+    "parent": "bio_gripper_base_link",
+    "child": "bio_gripper_left_finger",
+    "xyz": [
+     0.059,
+     0.0,
+     0.027
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -0.04,
+    "upper": 0.0,
+    "velocity": 0.1,
+    "effort": 2.0,
+    "mimic": {
+     "joint": "right_finger_joint",
+     "multiplier": -1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_finger_joint",
+    "type": "prismatic",
+    "parent": "bio_gripper_base_link",
+    "child": "bio_gripper_right_finger",
+    "xyz": [
+     0.059,
+     0.0,
+     0.027
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.04,
+    "velocity": 0.1,
+    "effort": 2.0
+   },
+   {
+    "name": "joint_tcp",
+    "type": "fixed",
+    "parent": "bio_gripper_base_link",
+    "child": "link_tcp",
+    "xyz": [
+     0.1595,
+     0.0,
+     0.0595
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "bio_gripper_base_link": {
+    "file": "xarm_description/meshes/gripper/bio/link_base_g2.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "bio_gripper_left_finger": {
+    "file": "xarm_description/meshes/gripper/bio/left_finger_g2.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "bio_gripper_right_finger": {
+    "file": "xarm_description/meshes/gripper/bio/right_finger_g2.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "right_finger_joint",
+  "open": 0.04,
+  "closed": 0.0,
+  "tcp": {
+   "parent": "bio_gripper_base_link",
+   "xyz": [
+    0.1705,
+    0.0,
+    0.0495
+   ],
+   "rpy": [
+    3.141592654,
+    -1.570796327,
+    0.0
+   ]
+  },
+  "opening_mm": {
+   "at_open": 150.0,
+   "at_closed": 70.0
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/xArm-Developer/xarm_ros2",
+   "commit": "34f6b7667a47d8b2b934411701e85e76b6dab239",
+   "path": "xarm_description/urdf, xarm_description/config, xarm_description/package.xml, xarm_description/meshes/gripper/bio",
+   "license": "BSD-3-Clause",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://docs.accessories.ufactory.cc/Bio_Gripper_G2/6.technical_specifications.html",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm"
+   ],
+   "version": "Stroke: 80mm; Weight: 790g(including adapter); Maximum Gripping Force: 20N"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://www.shop.ufactory.cc/products/gripper-g2",
+   "fields": [
+    "tool.payload_kg"
+   ],
+   "version": "Payload: ≤ 5 kg"
+  }
+ ],
+ "note": "Survey (2026-12-11): Two prismatic finger joints (0 to 0.04 m, one mimic), so the model opens 80 mm. Mass includes the adapter. The maker also states a working range of 71-150 mm with the default fingers.",
+ "notes": "Read from ufactory_bio_gripper_g2.urdf, expanded by robots/add_robot.py tool from xarm_description/urdf/xarm_device.urdf.xacro with add_bio_gripper:=true gripper_version:=G2: the gripper is the tree under bio_gripper_base_link. Mount: the joint bio_gripper_fix by which the maker's description puts the gripper on link_eef. Drive right_finger_joint, open at 0.04 and closed at 0 (its two limits), where the pad faces are 150 and 70 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. tool.urdf and tool.meshes are relative to robots/_tools/ufactory_bio_gripper_g2, like the mesh files under kinematics. Survey (2026-12-11): Two prismatic finger joints (0 to 0.04 m, one mimic), so the model opens 80 mm. Mass includes the adapter. The maker also states a working range of 71-150 mm with the default fingers."
+}

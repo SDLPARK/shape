@@ -1,0 +1,73 @@
+{
+ "id": "denso_cobotta_pro_900",
+ "maker": "DENSO",
+ "model": "COBOTTA PRO 900",
+ "kind": "arm",
+ "dof": 6,
+ "reach_mm": 908,
+ "payload_kg": 6,
+ "mass_kg": 29,
+ "repeatability_mm": 0.03,
+ "base": {
+  "shape": "round",
+  "size_mm": [
+   161.514
+  ],
+  "bolts": "4 x dia 9 holes (for M8) on PCD 132; dia 8H7 pin hole + slotted hole, depth 10"
+ },
+ "files": {
+  "urdf": null,
+  "meshes": null,
+  "cad": null,
+  "usd": "Denso/CobottaPro900/cobotta_pro_900.usd"
+ },
+ "gripper": "robotiq_2f85",
+ "tools": [],
+ "sources": [
+  {
+   "what": "specifications",
+   "url": "https://www.densorobotics.com/products/cobotta-pro/",
+   "fields": [
+    "dof",
+    "reach_mm",
+    "payload_kg",
+    "mass_kg",
+    "repeatability_mm"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.denso-wave.com/ja/robot/ex/cobottapro_product.html",
+   "fields": [
+    "dof",
+    "reach_mm",
+    "payload_kg",
+    "mass_kg",
+    "repeatability_mm"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.denso-wave.com/fsys/ja/robot/ex/pdf/CVRB0609_BA_NC.pdf",
+   "fields": [
+    "base"
+   ],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "other",
+   "url": "https://www.denso-wave.com/fsys/ja/robot/ex/pdf/CVRB0609_BA_NC.pdf",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": null
+}

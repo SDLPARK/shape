@@ -1,0 +1,398 @@
+{
+ "id": "weiss_robotics_crg_200_085",
+ "maker": "Weiss Robotics",
+ "model": "CRG 200-085",
+ "tool": {
+  "name": "Weiss Robotics CRG 200-085",
+  "type": "parallel",
+  "urdf": "rll_description/urdf/eef/crg200/crg200.xacro",
+  "xacro_args": null,
+  "root": null,
+  "macro": {
+   "name": "crg200",
+   "args": {
+    "parent": "flange",
+    "robot_name": "crg200"
+   }
+  },
+  "meshes": "rll_description/meshes/crg200",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   85
+  ],
+  "stroke_mm": 85,
+  "mass_kg": 1.2,
+  "grip_force_n": 200,
+  "payload_kg": 1.0,
+  "flange": null,
+  "grip_force_range_n": [
+   75,
+   200
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 46,
+    "across": 53,
+    "below_grasp": 1,
+    "above_grasp": 76
+   },
+   "body": {
+    "along": 125,
+    "along_per_opening": 0.01,
+    "across": 72,
+    "above_grasp": 211
+   },
+   "pads": {
+    "above_grasp": 20,
+    "across": 16
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 73.1 to 0.0 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (169.06 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (crg200_crg200_finger_right + crg200_crg200_finger_adapter_right + crg200_crg200_waggon_right; crg200_crg200_finger_left + crg200_crg200_finger_adapter_left + crg200_crg200_waggon_left): pad distance + 46 mm along the closing direction by 53 mm across, from 1 mm below the grasp line to 76 mm above it, where the rest of the gripper begins. Linkage and body above them: 125 mm + 0.01 x pad distance along the closing direction (122 mm at 37 mm, 125 mm at 73 mm; the measured widths lie on or under this line) by 72 mm across, up to 211 mm above the grasp line (the arm's flange 169.1 mm, the top of the meshes 210.1 mm). pads are the flat inner faces of the two finger tips on the collision meshes (26 mm2 on the smaller side) with the gripper closed: from the finger tip 20 mm up the fingers and 16 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "Weiss Robotics CRG 200-085",
+  "mount": {
+   "child": "crg200_crg200_adapter",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.5707963267948966
+   ]
+  },
+  "joints": [
+   {
+    "name": "crg200_crg200_mount",
+    "type": "fixed",
+    "parent": "crg200_crg200_adapter",
+    "child": "crg200_crg200_base",
+    "xyz": [
+     0.0,
+     0.0,
+     0.017
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "crg200_crg200_position_left",
+    "type": "prismatic",
+    "parent": "crg200_crg200_base",
+    "child": "crg200_crg200_waggon_left",
+    "xyz": [
+     0.01825,
+     0.0185,
+     0.0576
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -3.141592653589793
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.0425,
+    "velocity": 0.1,
+    "effort": 500.0
+   },
+   {
+    "name": "crg200_crg200_position_right",
+    "type": "prismatic",
+    "parent": "crg200_crg200_base",
+    "child": "crg200_crg200_waggon_right",
+    "xyz": [
+     -0.01825,
+     -0.0185,
+     0.0576
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.0425,
+    "velocity": 0.1,
+    "effort": 500.0,
+    "mimic": {
+     "joint": "crg200_crg200_position_left",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "crg200_crg200_finger_adapter_left_joint",
+    "type": "fixed",
+    "parent": "crg200_crg200_waggon_left",
+    "child": "crg200_crg200_finger_adapter_left",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0124
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -3.141592653589793
+    ]
+   },
+   {
+    "name": "crg200_crg200_finger_adapter_right_joint",
+    "type": "fixed",
+    "parent": "crg200_crg200_waggon_right",
+    "child": "crg200_crg200_finger_adapter_right",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0124
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "name": "crg200_crg200_finger_left_joint",
+    "type": "fixed",
+    "parent": "crg200_crg200_finger_adapter_left",
+    "child": "crg200_crg200_finger_left",
+    "xyz": [
+     0.03,
+     -0.0185,
+     0.025
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "crg200_crg200_finger_right_joint",
+    "type": "fixed",
+    "parent": "crg200_crg200_finger_adapter_right",
+    "child": "crg200_crg200_finger_right",
+    "xyz": [
+     0.03,
+     -0.0185,
+     0.025
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "crg200_crg200_adapter": {
+    "file": "rll_description/meshes/crg200/visual/gripper_adapter.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "crg200_crg200_base": {
+    "file": "rll_description/meshes/crg200/visual/gripper_base.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "crg200_crg200_waggon_left": {
+    "file": "rll_description/meshes/crg200/visual/gripper_waggon.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -3.141592653589793
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "crg200_crg200_waggon_right": {
+    "file": "rll_description/meshes/crg200/visual/gripper_waggon.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "crg200_crg200_finger_adapter_left": {
+    "file": "rll_description/meshes/crg200/collision/finger_adapter.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "crg200_crg200_finger_adapter_right": {
+    "file": "rll_description/meshes/crg200/collision/finger_adapter.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "crg200_crg200_finger_left": {
+    "file": "rll_description/meshes/crg200/collision/finger_straight.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "crg200_crg200_finger_right": {
+    "file": "rll_description/meshes/crg200/collision/finger_straight.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "crg200_crg200_position_left",
+  "open": 0.0,
+  "closed": 0.03656,
+  "tcp": {
+   "parent": "crg200_crg200_adapter",
+   "xyz": [
+    0.0,
+    0.0,
+    0.16906
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.570796327
+   ]
+  },
+  "opening_mm": {
+   "at_open": 73.12,
+   "at_closed": 0.0
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/KITrobotics/rll_sdk",
+   "commit": "723c1831aa28e1efbfe735b71e2710790bf328d1",
+   "path": "rll_description/urdf/eef/crg200, rll_description/meshes/crg200, rll_description/package.xml",
+   "license": "GPL-3.0",
+   "publisher": "community"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://weiss-robotics.com/crg-series/",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm",
+    "tool.payload_kg"
+   ],
+   "version": "Full stroke 85 mm; Weight 1.2 kg; Gripping force 75 - 200 N; Workpiece weight 4.3 kg | 1.0 kg (form fit | force fit)"
+  }
+ ],
+ "note": "Survey (2026-12-11): KIT Robot Learning Lab xacro with 2 prismatic joints (0-0.0425 m each); includes KIT's own finger adapters. payload_kg is force-fit (form-fit 4.3 kg).",
+ "notes": "Read from weiss_robotics_crg_200_085.urdf, expanded by robots/add_robot.py tool from rll_description/urdf/eef/crg200/crg200.xacro (its macro crg200 called once): the gripper is the tree under crg200_crg200_adapter. Mount: the joint crg200_crg200_adapter_joint by which the maker's description puts the gripper on flange. Drive crg200_crg200_position_left, open at 0 and closed at 0.03656 (open at its limit, closed where the pads meet), where the pad faces are 73.12 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. The joint crg200_crg200_position_right moves on its own in the description; here it follows crg200_crg200_position_left (x 1) so that the two fingers close together. At the drive's limit 0.0425 the pad faces of the description pass 11.9 mm through each other, so closed is where they meet, at 0.03656. tool.urdf and tool.meshes are relative to robots/_tools/weiss_robotics_crg_200_085, like the mesh files under kinematics. Survey (2026-12-11): KIT Robot Learning Lab xacro with 2 prismatic joints (0-0.0425 m each); includes KIT's own finger adapters. payload_kg is force-fit (form-fit 4.3 kg)."
+}

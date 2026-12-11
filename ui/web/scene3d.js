@@ -224,6 +224,7 @@
         mod.floor = where.floor;
         ["floor_x", "floor_y", "floor_yaw"].forEach((k) => { mod.values[k] = 0; });
       }
+      if (where && where.follow) mod.follow = where.follow; // a mobile robot's base or an arm on it: moved with that module's floor joints
       data.bodies.forEach((b, n) => {
         const g = b.visual ? geometry(b.visual) : b.geometry;
         if (!g) return;
@@ -775,6 +776,10 @@
         const x = ease((t - m.t0) / m.dt);
         if (x > 0) mine[m.joint] = from + (m.to - from) * x;
       });
+      Object.values(this.stage.modules).forEach((mod) => {
+        const lead = mod.follow && out[mod.follow];
+        if (lead) ["floor_x", "floor_y", "floor_yaw"].forEach((k) => { if (k in lead) (out[mod.id] = out[mod.id] || {})[k] = lead[k]; });
+      });
       return out;
     }
     shiftsAt(t) {
@@ -797,7 +802,7 @@
       if (on.item) return this.itemAt(on.item, t, (on.depth || 0) + 1);
       if (!mod) return new THREE.Matrix4();
       const keep = [mod.values, mod.shifts];
-      mod.values = Object.assign(zeros(keep[0]), arm ? this.armAt(t) : this.at(t).joints[id] || {});
+      mod.values = Object.assign(zeros(keep[0]), this.at(t).joints[id] || {}, arm ? this.armAt(t) : {});
       mod.shifts = arm ? null : this.at(t).shifts[id] || null;
       const m = stage.bodyMatrix(id, on.body);
       mod.values = keep[0];

@@ -3343,6 +3343,229 @@ check("system: the Isaac job carries the arm with its rows and kinematics, the i
       and all(set(h) >= {"effort", "velocity", "basis"} for u in e6["urdfs"] for h in u["drive_hold_targets"])
       and (pa / "system" / "isaac" / "job" / "assets" / "Isaac" / "Robots" / "Ufactory" / "xarm6" / "xarm6.usd").exists()
       and "9 rows of one batch (5 shown, 1 run into something, 3 missing; 3 carries by the arm, " in out6.getvalue(), (e6.get("arm", {}).get("name"), out6.getvalue()))
+import xml.etree.ElementTree as ET  # noqa: E402
+
+import trimesh  # noqa: E402
+
+mb, pm = rob / "mob", TMP / "project_mobile"
+(mb / "urdf" / "meshes").mkdir(parents=True)
+trimesh.creation.box(extents=[0.6, 0.4, 0.15], transform=np.array(SY.spot(0, 0, 0.075))).export(mb / "urdf" / "meshes" / "base.stl")
+(mb / "urdf" / "mob.urdf").write_text(
+    '<robot name="mob"><link name="base_footprint"/><link name="base_link"><inertial><mass value="50"/><inertia ixx="1" ixy="0" ixz="0" iyy="1" iyz="0" izz="1"/>'
+    '</inertial><visual><geometry><mesh filename="meshes/base.stl"/></geometry></visual></link><link name="wheel_l"><visual><origin rpy="1.5707963 0 0"/>'
+    '<geometry><cylinder radius="0.05" length="0.03"/></geometry></visual></link><joint name="base_joint" type="fixed"><parent link="base_footprint"/>'
+    '<child link="base_link"/><origin xyz="0 0 0.03"/></joint><joint name="wheel_l_joint" type="continuous"><parent link="base_link"/><child link="wheel_l"/>'
+    '<origin xyz="0 0.2 0"/><axis xyz="0 1 0"/></joint></robot>', encoding="utf-8")
+RI.write_json(mb / "robot.json", {"id": "mob", "maker": "Maker", "model": "Mob", "kind": "mobile", "size_mm": [600, 400, 200], "max_speed_mps": 1.0,
+                                  "files": {"urdf": "urdf/mob.urdf"}, "kinematics": {"base": "base_footprint", "top": "base_link", "joints": [
+                                      {"name": "base_joint", "type": "fixed", "parent": "base_footprint", "child": "base_link", "xyz": [0, 0, 0.03], "rpy": [0, 0, 0]},
+                                      {"name": "wheel_l_joint", "type": "revolute", "parent": "base_link", "child": "wheel_l", "xyz": [0, 0.2, 0], "rpy": [0, 0, 0],
+                                       "axis": [0, 1, 0], "lower": None, "upper": None}],
+                                      "meshes": {"base_link": {"file": "urdf/meshes/base.stl", "xyz": [0, 0, 0], "rpy": [0, 0, 0], "scale": [1, 1, 1]}},
+                                      "shapes": {"wheel_l": [{"type": "cylinder", "size": [0.05, 0.03], "xyz": [0, 0, 0], "rpy": [1.5707963, 0, 0]}]}}})
+dm = {**json.loads(json.dumps(dj)), "space": {"outline_m": [[0, 0], [3.0, 0], [3.0, 1.5], [0, 1.5]], "height_m": 2.0, "blocked": []}, "links": [],
+      "batch": {"item": "I01", "count": 1, "ends": [{"item": "I01", "seat": "S02"}]}}
+dm["modules"] = [
+    {"id": "M01", "name": "table", "kind": "existing", "needs_cad": False, "requirements": [], "size_m": [0.2, 0.2, 0.04], "place": {"x": 0.45, "y": 0.1, "yaw_deg": 0},
+     "seats": [{"id": "S01", "name": "spot", "item": "I01", "x": 0.45, "y": 0.1, "z": 0.04, "filled": True}]},
+    {"id": "M02", "name": "mobile", "kind": "existing", "needs_cad": True, "requirements": [], "size_m": [0.6, 0.4, 0.22], "place": {"x": 2.0, "y": 1.0, "yaw_deg": 0},
+     "asset": {"robot": "mob", "at": {"x": 2.0, "y": 1.0, "yaw_deg": 0},
+               "stops": [{"name": "dock", "x": 0.75, "y": 0.45, "yaw_deg": 180}, {"name": "away", "x": 2.4, "y": 0.4, "yaw_deg": 0}]},
+     "seats": [{"id": "S02", "name": "tray", "item": "I01", "x": 1.85, "y": 1.0, "z": 0.22}]},
+    {"id": "M03", "name": "arm", "kind": "existing", "needs_cad": False, "requirements": [], "size_m": [0.15, 0.15, 0.3], "place": {"x": 2.15, "y": 1.0, "yaw_deg": 0},
+     "asset": {"robot": "x6", "at": {"x": 2.15, "y": 1.0, "z": 0.22, "yaw_deg": 0, "on": "M02"}}}]
+dm["operations"] = [
+    {"id": "O01", "step": 1, "kind": "act", "text": "The mobile robot drives to the table.", "module": "M02", "motions": ["to dock"]},
+    {"id": "O02", "step": 1, "kind": "transfer", "text": "The arm on it sets the vial on its tray.", "item": "I01", "from": "S01", "to": "S02", "by": "M03"},
+    {"id": "O03", "step": 1, "kind": "act", "text": "It drives the vial away.", "module": "M02", "motions": ["to away"], "item": "I01", "from": "S02"}]
+shutil.copytree(TMP / "package_kept", pm / "rack")
+rpm = {**RI.read_json(pm / "rack" / "report.json"), "joints": [], "seats": [{"id": "S02", "passed": True}]}
+RI.write_json(pm / "rack" / "report.json", rpm)
+RI.write_json(pm / "rack" / "scene.json", {**RI.read_json(pm / "rack" / "scene.json"), "motions": []})
+atm = np.array(SY.pose(dm["modules"][1]["place"], SY.package_box(pm / "rack", rpm), dm["modules"][1]["size_m"]))[:3, 3]
+(pm / "rack" / "review").mkdir(exist_ok=True)
+(pm / "rack" / "review" / "review_data.js").write_text("window.CADTWIN_REVIEW = " + json.dumps({
+    "bodies": [{"name": "tray", "visual": box6((np.array([1.7, 0.8, 0.2]) - atm).tolist(), (np.array([2.3, 1.2, 0.22]) - atm).tolist())}], "joints": []}) + ";\n",
+    encoding="utf-8")
+keepm = FLOW.status, FLOW.design
+FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "table", "kind": "existing", "folder": None, "cad": None, "sim": None},
+                                                     {"id": "M02", "name": "mobile", "kind": "existing", "folder": None, "cad": None,
+                                                      "sim": {"package": "rack", "review": "rack/review/review.html"}},
+                                                     {"id": "M03", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}
+FLOW.design = lambda p: dm
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.run(pm)
+FLOW.status, FLOW.design = keepm
+scm, wkm = RI.read_json(pm / "system" / "scene.json"), RI.read_json(pm / "system" / "workflow.json")
+stm, ckm, asm = wkm["steps"], {c["id"]: c for c in scm["checks"]}, scm["modules"][1]["asset"]
+pgm = (pm / asm.get("review_data", "-")).read_text(encoding="utf-8") if asm.get("review_data") else "{}"
+w1 = math.atan2(0.55, 0.95)
+check("system: a mobile robot drives to a stop with its floor joints: it turns to the way (backwards here, the shorter turn), drives straight at "
+      "its speed to 0.3 m in front of the stop, turns to the stop's heading and comes in along it; the arm on it works where it stands, the "
+      "item on its tray goes with it; the viewer gets the maker's model with its lowest point on the floor",
+      [(x["operation"], x["state"]) for x in stm] == [("O01", "shown"), ("O02", "shown"), ("O03", "shown")]
+      and [(m["joint"], m["from"], m["to"]) for m in stm[0]["moves"]] == [
+          ("floor_yaw", 0.0, round(w1, 6)), ("floor_x", 0.0, -0.95), ("floor_y", 0.0, -0.55), ("floor_yaw", round(w1, 6), round(math.pi, 6)),
+          ("floor_x", -0.95, -1.25)]
+      and stm[0]["moves"][1]["seconds"] == stm[0]["moves"][2]["seconds"] == round(max(math.pi / 2 * math.hypot(0.95, 0.55),
+                                                                                        math.pi * math.sqrt(math.hypot(0.95, 0.55) / (2 * SY.MOTION.FLOOR_ACCEL["floor_x"]))), 3)
+      and [(m["joint"], m["to"]) for m in stm[2]["moves"]][-3:] == [("floor_y", -0.6), ("floor_yaw", 0.0), ("floor_x", 0.4)]
+      and [round(row[3], 6) for row in wkm["holds"][0]["pose"][:3]] == [0.9, 0.45, 0.22] and wkm["arm"]["module"] == "M03"
+      and wkm["tracks"]["I01.1"][-1]["on"] == {"module": "M02", "body": "tray"} and wkm["end_state"][0]["ok"]
+      and scm["modules"][1]["floor"]["centre"] == [2.0, 1.0] and scm["modules"][1]["floor"]["joints"]["floor_x"]["velocity"] == 1.0
+      and asm["kind"] == "mobile" and asm["mount"] == asm["body"] == "base_link" and asm["lowest_m"] == -0.02
+      and asm["review_data"] == "system/mobile/M02_review_data.js" and '"name": "wheel_l"' in pgm and '"name": "base_link"' in pgm
+      and not [c for c in scm["checks"] if c["status"] == "fail"], ([(x["operation"], x["state"], x["why"], x["moves"]) for x in stm], asm,
+                                                                     [c["reason"] for c in scm["checks"] if c["status"] == "fail"]))
+em = RI.read_json(pm / "system" / "isaac" / "job" / "job.json")["entries"][-1]
+um = next((u for u in em["urdfs"] if u["name"] == "M02_mob"), {})
+xm = ET.parse(pm / "system" / "isaac" / "job" / um["urdf"]).getroot() if um else ET.Element("robot")
+jm = {j.get("name"): j for j in xm.findall("joint")}
+check("system: the Isaac job has the mobile robot as one URDF: the maker's model with every joint fixed, a floor chain floor_x, floor_y, floor_yaw "
+      "with a real effort in front of its root, its lowest point on the floor, the rack fixed on the link that carries it; the moves drive the "
+      "floor joints, and the arm rides on that link",
+      um.get("pose_m") == SY.spot(2.0, 1.0, 0.0) and um["urdf"].endswith("_on_mob.urdf") and um["fixed_base"]
+      and [(h["name"], h["effort"]) for h in um["drive_hold_targets"] if h["name"].startswith("floor")] == [("floor_x", 1000.0), ("floor_y", 1000.0), ("floor_yaw", 1000.0)]
+      and [jm[n].get("type") for n in ("floor_x", "floor_y", "floor_yaw", "floor_fixed", "wheel_l_joint", "base_joint")] == [
+          "prismatic", "prismatic", "revolute", "fixed", "fixed", "fixed"]
+      and jm["floor_x"].find("limit").get("effort") == "1000" and jm["floor_x"].find("limit").get("velocity") == "1"
+      and jm["floor_fixed"].find("child").get("link") == "base_footprint" and jm["floor_fixed"].find("origin").get("xyz") == "0 0 0.02"
+      and any(j.find("parent").get("link") == "base_link" and n.startswith("base_link_carries_") for n, j in jm.items())
+      and (pm / "system" / "isaac" / "job" / um["urdf"]).parent.joinpath(xm.find("link[@name='base_link']/visual/geometry/mesh").get("filename")).resolve().is_file()
+      and [(m["urdf"], m["joint"], m["to"]) for m in em["moves"]][:4] == [
+          ("M02_mob", "floor_yaw", round(w1, 6)), ("M02_mob", "floor_x", -0.95), ("M02_mob", "floor_y", -0.55), ("M02_mob", "floor_yaw", round(math.pi, 6))]
+      and em["arm"]["mount"] == {"urdf": "M02_mob", "link": "base_link"} and em["arm"]["pose_m"] == scm["modules"][2]["asset"]["pose"]
+      and [a["name"] for a in em["assets"]] == [] and [b["name"] for b in em["boxes"]] == ["M01"], (um, {n: j.attrib for n, j in jm.items()}, em.get("arm", {}).get("mount")))
+pg = TMP / "project_grip"
+(pg / "concept" / "input" / "robots").mkdir(parents=True)
+(pg / "concept" / "input" / "robots" / "grip.urdf").write_text(
+    '<robot name="grip"><link name="palm"><visual><origin xyz="0 0 0.015"/><geometry><box size="0.08 0.03 0.03"/></geometry></visual></link>'
+    '<link name="left"><visual><origin xyz="0 0 0.035"/><geometry><box size="0.01 0.02 0.05"/></geometry></visual></link>'
+    '<link name="right"><visual><origin xyz="0 0 0.035"/><geometry><box size="0.01 0.02 0.05"/></geometry></visual></link>'
+    '<joint name="fingers" type="prismatic"><parent link="palm"/><child link="left"/><origin xyz="-0.005 0 0.03"/><axis xyz="-1 0 0"/>'
+    '<limit lower="0" upper="0.02" effort="20" velocity="0.1"/></joint><joint name="right_joint" type="prismatic"><parent link="palm"/>'
+    '<child link="right"/><origin xyz="0.005 0 0.03"/><axis xyz="1 0 0"/><limit lower="0" upper="0.02" effort="20" velocity="0.1"/>'
+    '<mimic joint="fingers" multiplier="1" offset="0"/></joint><transmission name="t"/></robot>', encoding="utf-8")
+shutil.copytree(pa / "pkg", pg / "pkg")
+
+
+def grip_run(**tool):
+    dg = json.loads(json.dumps(dj))
+    dg["modules"][1]["asset"]["gripper"] = "M04"
+    dg["modules"].append({"id": "M04", "name": "my_gripper", "title": "two-finger gripper", "kind": "new", "needs_cad": False, "role": "tool", "requirements": [],
+                          "motions": [{"name": "fingers", "type": "prismatic"}],
+                          "tool": {"opening_mm": [0, 40], "grasp_mm": 80, "closes": "fingers", "step": None, "urdf": "grip.urdf", **tool}})
+    keep = FLOW.status, FLOW.design
+    FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "doser", "kind": "new", "folder": None, "cad": None,
+                                                          "sim": {"package": "pkg", "review": "pkg/review/review.html"}},
+                                                         {"id": "M02", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None},
+                                                         {"id": "M04", "name": "my_gripper", "kind": "new", "folder": None, "cad": None, "sim": None}]}
+    FLOW.design = lambda p: dg
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            SY.run(pg)
+    finally:
+        FLOW.status, FLOW.design = keep
+    return RI.read_json(pg / "system" / "workflow.json"), {c["id"]: c for c in RI.read_json(pg / "system" / "scene.json")["checks"]}
+
+
+wg, cg = grip_run()
+eg = RI.read_json(pg / "system" / "isaac" / "job" / "job.json")["entries"][-1]
+kg, jg = eg.get("arm", {}).get("kinematics", {}).get("tool", {}), pg / "system" / "isaac" / "job"
+xg = ET.parse(jg / "tools" / "M04" / "M04.urdf").getroot() if (jg / "tools" / "M04" / "M04.urdf").is_file() else ET.Element("robot")
+check("system: a gripper of the person's own given as a URDF is mounted on the arm's flange: its links and joints named <module>_<name>, the drive "
+      "the joint of the motion that closes it, open where its fingers stand further apart, the TCP on its axis at the grasp line, its y axis "
+      "along the closing; the arm carries with it, and the Isaac job takes its URDF and meshes in the job folder",
+      [(s["operation"], s["state"]) for s in wg["steps"]][:4] == [("O01", "shown"), ("O02", "shown"), ("O03", "shown"), ("O04", "shown")]
+      and wg["arm"]["joints"][-1] == "M04_fingers" and {h["body"] for h in wg["holds"]} == {"M04_palm"}
+      and [m["id"] for m in RI.read_json(pg / "system" / "scene.json")["modules"]] == ["M01", "M02"]
+      and RI.read_json(pg / "system" / "scene.json")["modules"][1]["asset"]["tool"] == "two-finger gripper (M04)"
+      and eg["arm"]["tool"] == {"name": "two-finger gripper (M04)", "urdf": "tools/M04/M04.urdf",
+                                "mount": {"parent": "link_eef", "child": "M04_palm", "xyz": [0.0] * 3, "rpy": [0.0] * 3}}
+      and (kg.get("drive"), kg.get("open"), kg.get("closed"), kg.get("opening_mm")) == ("M04_fingers", 0.02, 0.0, {"at_open": 40.0, "at_closed": 0.0})
+      and kg["tcp"]["xyz"] == [0.0, 0.0, 0.08] and abs(abs(kg["tcp"]["rpy"][2]) - math.pi / 2) < 1e-9
+      and all((jg / x["file"]).is_file() for x in kg["meshes"].values()) and sorted(kg["meshes"]) == ["M04_left", "M04_palm", "M04_right"]
+      and sorted(j.get("name") for j in xg.findall("joint")) == ["M04_fingers", "M04_right_joint"] and xg.find("transmission") is None
+      and xg.find("joint[@name='M04_right_joint']/mimic").get("joint") == "M04_fingers"
+      and not (pg / "concept" / "robots" / "M04" / "urdf" / "grip.urdf").read_text(encoding="utf-8").startswith("M04"),
+      ([(s["operation"], s["state"], s["why"]) for s in wg["steps"]], eg.get("arm", {}).get("tool"), kg.get("tcp"), kg.get("drive")))
+wo, co = grip_run(grasp_mm=None)
+so = wo["steps"]
+check("system: when the person did not give a value the arm needs of their gripper (here the grasp line), the arm's carries are not planned: "
+      "their rows are open, each with an unknown check that names what is open",
+      [(s["operation"], s["state"]) for s in so][1:3] == [("O02", "open"), ("O03", "open")] and "arm" not in wo
+      and co[so[1]["check"]]["status"] == "unknown" and "the distance from its mounting face to its grasp line" in so[1]["why"]
+      and "two-finger gripper (M04), the person's own gripper" in so[1]["why"], [(s["operation"], s["state"], s["why"]) for s in so])
+ws = SY.drive_ways({"x": 2.0, "y": 1.0, "yaw_deg": 0}, {"name": "dock", "x": 0.75, "y": 0.45, "yaw_deg": 180}, {"floor_x": -1.25, "floor_y": -0.55, "floor_yaw": math.pi},
+                   SY.floor_joints({"outline_m": [[0, 0], [3.0, 0], [3.0, 1.5], [0, 1.5]]}, {"x": 2.0, "y": 1.0}),
+                   [{"name": "dock", "x": 0.75, "y": 0.45, "yaw_deg": 180}])
+w0 = SY.drive_ways({"x": 2.0, "y": 1.0, "yaw_deg": 0}, {"name": "away", "x": 2.4, "y": 0.4, "yaw_deg": 0}, {"floor_x": -1.25, "floor_y": -0.55, "floor_yaw": math.pi},
+                   SY.floor_joints({"outline_m": [[0, 0], [3.0, 0], [3.0, 1.5], [0, 1.5]]}, {"x": 2.0, "y": 1.0}),
+                   [{"name": "dock", "x": 0.75, "y": 0.45, "yaw_deg": 180}])
+fx = SY.sweep_fixed([("M01 (bench)", "M01", np.array(SY.spot(0.45, 0.1, 0.225)), np.array([-0.1, -0.1, -0.225]), np.array([0.1, 0.1, 0.225]))], [])
+check("system: a mobile robot's routes to a stop: it comes in along the stop's heading from 0.3, 0.6 and 1 m in front of it (only those inside "
+      "its floor joints' range), after backing out of the stop it stands at the same way, and the straight route comes last; it drives only "
+      "along its heading or turns where it stands; at the stop already, it stays; a box that comes within the clearance of a fixed box is a hit",
+      [k for k, _ in w0] == [(0.3, 0.3), (0.3, 0.6), (0.6, 0.3), (0.6, 0.6), (0.3, 1.0), (1.0, 0.3), (0.6, 1.0), (1.0, 0.6), (1.0, 1.0), (0.0, 0.0)]
+      and [(m["joint"], round(m["to"], 6), {k: round(v, 6) for k, v in (m.get("with") or {}).items()}) for m in w0[0][1]] == [
+          ("floor_x", -0.95, {"floor_y": -0.55}), ("floor_yaw", round(math.pi + math.atan2(-0.05, 1.05), 6), {}),
+          ("floor_x", 0.1, {"floor_y": -0.6}), ("floor_yaw", 0.0, {}), ("floor_x", 0.4, {"floor_y": -0.6})]
+      and [k for k, _ in ws] == [(0.0, 0.0)] and len(ws[-1][1]) == 1
+      and SY.sweep_hit([("box", np.array(SY.spot(0.45, 0.301, 0.2)), np.array([[-0.1, -0.1, -0.1]]), np.array([[0.1, 0.1, 0.1]]))], fx, 0.002)[1:3] == ("M01 (bench)", "M01")
+      and SY.sweep_hit([("box", np.array(SY.spot(0.45, 0.301, 0.2)), np.array([[-0.1, -0.1, -0.1]]), np.array([[0.1, 0.1, 0.1]]))], fx, 0.0) is None,
+      ([(k, [(m["joint"], m["to"], m.get("with")) for m in w]) for k, w in w0[:1]], [k for k, _ in ws]))
+x6i = rob / "x6i"
+shutil.copytree(x6, x6i)
+RI.write_json(x6i / "robot.json", {**RI.read_json(x6 / "robot.json"), "id": "x6i",
+                                   "kinematics": {**kin6(), "initial": {"q": [0.0, -0.4, -0.3, 0.0, 0.7, 0.0], "basis": "urdf/initial_positions.yaml: initial_positions"}}})
+
+
+def mobile_run(name, dock, tall):
+    """The mobile project of the test above with a bench `tall` m high and the dock at `dock`."""
+    pr = TMP / name
+    shutil.copytree(pm / "rack", pr / "rack")
+    d2 = json.loads(json.dumps(dm))
+    d2["modules"][0].update(size_m=[0.2, 0.2, tall], seats=[{**dm["modules"][0]["seats"][0], "z": tall}])
+    d2["modules"][1]["asset"]["stops"][0].update(x=dock[0], y=dock[1])
+    d2["modules"][2]["asset"]["robot"] = "x6i"
+    keep = FLOW.status, FLOW.design
+    FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "bench", "kind": "existing", "folder": None, "cad": None, "sim": None},
+                                                         {"id": "M02", "name": "mobile", "kind": "existing", "folder": None, "cad": None,
+                                                          "sim": {"package": "rack", "review": "rack/review/review.html"}},
+                                                         {"id": "M03", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}
+    FLOW.design = lambda p: d2
+    with contextlib.redirect_stdout(io.StringIO()):
+        SY.run(pr)
+    FLOW.status, FLOW.design = keep
+    return RI.read_json(pr / "system" / "workflow.json"), RI.read_json(pr / "system" / "scene.json")
+
+
+wr, sr = mobile_run("project_mobile_route", (0.75, 0.45), 0.45)
+sr_ = {c["id"]: c for c in sr["checks"]}
+h1 = math.atan2(0.55, 0.95)
+check("system: a mobile robot whose straight route would turn in place into a tall bench beside its stop comes in along the stop's heading "
+      "from 0.3 m in front of it, backs out of the stop the same way when it leaves, and its riding arm holds the initial positions of its "
+      "description while it drives; the rows say the base and the arm on it keep the clearance from the other modules",
+      [(x["operation"], x["state"]) for x in wr["steps"]] == [("O01", "shown"), ("O02", "shown"), ("O03", "shown")]
+      and [(m["joint"], m["from"], m["to"]) for m in wr["steps"][0]["moves"]] == [
+          ("floor_yaw", 0.0, round(h1, 6)), ("floor_x", 0.0, -0.95), ("floor_y", 0.0, -0.55), ("floor_yaw", round(h1, 6), round(math.pi, 6)),
+          ("floor_x", -0.95, -1.25)]
+      and wr["steps"][0]["route"] == {"stop": "dock", "comes_in_m": 0.3, "clear": True}
+      and wr["steps"][2]["route"] == {"stop": "away", "backs_out_m": 0.3, "comes_in_m": 0.3, "clear": True}
+      and wr["steps"][2]["moves"][0]["joint"] == "floor_x" and wr["steps"][2]["moves"][0]["to"] == -0.95
+      and wr["arm"]["stow"] == {"q": [0.0, -0.4, -0.3, 0.0, 0.7, 0.0], "from": "the initial positions of the maker's description (urdf/initial_positions.yaml: initial_positions)"}
+      and wr["arm"]["frames"][0][1:7] == [0.0, -0.4, -0.3, 0.0, 0.7, 0.0] and wr["arm"]["frames"][-1][1:7] == [0.0, -0.4, -0.3, 0.0, 0.7, 0.0]
+      and "comes in to stop dock along its heading from 0.3 m in front of it, and the boxes of its links and of the arms on it keep 2 mm" in sr_[wr["steps"][0]["check"]]["reason"],
+      ([(x["operation"], x["state"], x["why"], x.get("route")) for x in wr["steps"]], [(m["joint"], m["from"], m["to"]) for m in wr["steps"][0]["moves"]],
+       wr.get("arm", {}).get("stow"), sr_.get(wr["steps"][0]["check"], {}).get("reason")))
+wc, sc = mobile_run("project_mobile_blocked", (0.75, 0.3), 0.45)
+cc = {c["id"]: c for c in sc["checks"]}.get(wc["steps"][0]["check"]) or {}
+check("system: when every route of a mobile robot to its stop comes within the clearance of another module (here the stop itself is in the "
+      "bench), the straight route is kept and the row collides: the why names the module and the time, the check fails at that place",
+      wc["steps"][0]["state"] == "collides" and "M01 (bench)" in wc["steps"][0]["why"] and " s into the operation" in wc["steps"][0]["why"]
+      and wc["steps"][0]["route"] == {"stop": "dock", "straight": True, "clear": False} and wc["steps"][0]["meets"] == "M01 (bench)"
+      and cc.get("status") == "fail" and cc["modules"][0] == "M01" and cc["select"]["t"] > 0 and cc["at_m"] is not None,
+      ([(x["operation"], x["state"], x["why"], x.get("route")) for x in wc["steps"]], cc))
 new = {p.name for p in TOOL.iterdir()} - IN_TOOL - {"__pycache__"}
 check("the test wrote nothing into the tool folder", not new, new)
 

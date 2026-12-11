@@ -234,6 +234,7 @@
   }
  ],
  "notes": "The xArm 6 with the gripper of the ALBATROSS lab: the xArm Gripper whose fingers are two rods, and a vacuum cup that sits 86.8 mm beside the gripper's axis. `kinematics.tool.suction` is the cup's contact face; `lab_tool` (boxes.json) is the rods, the tip piece, the pedestal, the connector and the cup; the maker's fingers are not boxes here. The cup is an estimate (the shape of the library's A_P_7, 8 mm across; its length is taken as 15 mm: `tools[0].lab.cup_mm`). The maker's arm and gripper files are those of ufactory_xarm6. The files are xacro and were not expanded here: expand xarm_device.urdf.xacro with dof:=6 robot_type:=xarm (add_gripper:=true attaches the xArm Gripper) while the folder urdf/xarm_description is visible as the ROS package xarm_description. Both published mesh sets are kept (meshes/xarm6 in STL, meshes/xarm6_1305 in DAE and OBJ for arms of model 1305 and later); launch files, other arm models and other tools are left out; cad/ holds the maker's STEP of the XI1305 arm and of the Gripper G2 (the xacro uses its G2 gripper meshes only with gripper_version:=G2). usd/ holds the Isaac Sim 6.1 asset files (xarm6.usd is the arm with the xArm Gripper as a variant), and kinematics holds the default joint frames read from the xacro, not a per-robot calibration.",
+ "listed": false,
  "kinematics": {
   "base": "link_base",
   "flange": "link_eef",

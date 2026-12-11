@@ -1,0 +1,1119 @@
+{
+ "id": "robotnik_rb_vogui",
+ "maker": "Robotnik",
+ "model": "RB-VOGUI",
+ "kind": "mobile",
+ "drive": "omni",
+ "size_mm": [
+  1044,
+  776,
+  742
+ ],
+ "mass_kg": 165,
+ "payload_kg": 150,
+ "max_speed_mps": 2.5,
+ "top": "'The platform is also ready for integration with a Universal Robots arm' (RB-VOGUI+); optional load basket.",
+ "files": {
+  "urdf": "urdf/robots/rbvogui/rbvogui.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/RobotnikAutomation/robotnik_description",
+   "commit": "48b4d3cbe9c9db56cca7b6b1976890547c431d95",
+   "path": null,
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/RobotnikAutomation/robotnik_sensors",
+   "commit": "0b86070f82b588cae5dd3abfe36fb6e478b7807e",
+   "path": null,
+   "license": "BSD-3-Clause",
+   "note": "robotnik_sensors, a package the description includes; the head of its jazzy-devel branch on 2026-11-11, the date of the RobotnikAutomation/robotnik_description commit."
+  },
+  {
+   "what": "specifications",
+   "url": "https://drive.google.com/file/d/1Kdalpiq7t83Z6A4n5427ctYc80uYhY_D/view",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "drive",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://robotnik.eu/products/mobile-robots/rb-vogui/",
+   "fields": [
+    "drive"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/RobotnikAutomation/robotnik_description",
+   "login": false
+  },
+  {
+   "what": "other",
+   "url": "https://drive.google.com/file/d/1Kdalpiq7t83Z6A4n5427ctYc80uYhY_D/view",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. Description: the robot's xacro includes robotnik_sensors, which robot_description.repo.yaml of the pinned commit names (github.com/RobotnikAutomation/robotnik_sensors, version jazzy-devel); that further description-files source is fetched at the head of jazzy-devel on the date of the robotnik_description commit.",
+ "kinematics": {
+  "base": "base_footprint",
+  "joints": [
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.1165
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "chassis_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "chassis_link",
+    "xyz": [
+     -0.012,
+     0.0,
+     0.1775
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "battery_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "battery_link",
+    "xyz": [
+     0.02952,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_logos_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "base_logos_link",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.1775
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "leds_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "leds_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.1025
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_docking_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "base_docking_contact",
+    "xyz": [
+     0.5235,
+     0.0,
+     0.09265
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_right_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "front_right_base_wheel",
+    "xyz": [
+     0.368,
+     -0.235,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -3.0,
+    "upper": 3.0,
+    "velocity": 100.0,
+    "effort": 200.0
+   },
+   {
+    "name": "front_right_wheel_joint",
+    "type": "revolute",
+    "parent": "front_right_base_wheel",
+    "child": "front_right_wheel",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 100.0
+   },
+   {
+    "name": "front_left_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "front_left_base_wheel",
+    "xyz": [
+     0.368,
+     0.235,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -3.0,
+    "upper": 3.0,
+    "velocity": 100.0,
+    "effort": 200.0
+   },
+   {
+    "name": "front_left_wheel_joint",
+    "type": "revolute",
+    "parent": "front_left_base_wheel",
+    "child": "front_left_wheel",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 100.0
+   },
+   {
+    "name": "back_left_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "back_left_base_wheel",
+    "xyz": [
+     -0.368,
+     0.235,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -3.0,
+    "upper": 3.0,
+    "velocity": 100.0,
+    "effort": 200.0
+   },
+   {
+    "name": "back_left_wheel_joint",
+    "type": "revolute",
+    "parent": "back_left_base_wheel",
+    "child": "back_left_wheel",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 100.0
+   },
+   {
+    "name": "back_right_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "back_right_base_wheel",
+    "xyz": [
+     -0.368,
+     -0.235,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -3.0,
+    "upper": 3.0,
+    "velocity": 100.0,
+    "effort": 200.0
+   },
+   {
+    "name": "back_right_wheel_joint",
+    "type": "revolute",
+    "parent": "back_right_base_wheel",
+    "child": "back_right_wheel",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 100.0
+   },
+   {
+    "name": "imu_base_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "imu_base_link",
+    "xyz": [
+     0.127,
+     -0.129,
+     0.212
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "imu_joint",
+    "type": "fixed",
+    "parent": "imu_base_link",
+    "child": "imu_link",
+    "xyz": [
+     -0.00745,
+     0.0,
+     0.0088
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_laser_base_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_laser_base_link",
+    "xyz": [
+     0.53,
+     0.33,
+     0.1145
+    ],
+    "rpy": [
+     0.0,
+     -3.141592653589793,
+     -2.356194490192345
+    ]
+   },
+   {
+    "name": "front_laser_joint",
+    "type": "fixed",
+    "parent": "front_laser_base_link",
+    "child": "front_laser_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.116
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_laser_base_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "rear_laser_base_link",
+    "xyz": [
+     -0.53,
+     -0.33,
+     0.1145
+    ],
+    "rpy": [
+     0.0,
+     -3.141592653589793,
+     0.7853981633974483
+    ]
+   },
+   {
+    "name": "rear_laser_joint",
+    "type": "fixed",
+    "parent": "rear_laser_base_link",
+    "child": "rear_laser_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.116
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_rgbd_camera_base_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_rgbd_camera_base_link",
+    "xyz": [
+     0.46462,
+     0.0,
+     0.18258
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_rgbd_camera_joint",
+    "type": "fixed",
+    "parent": "front_rgbd_camera_base_link",
+    "child": "front_rgbd_camera_link",
+    "xyz": [
+     0.01,
+     0.02,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_rgbd_camera_depth_joint",
+    "type": "fixed",
+    "parent": "front_rgbd_camera_link",
+    "child": "front_rgbd_camera_depth_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_rgbd_camera_depth_optical_joint",
+    "type": "fixed",
+    "parent": "front_rgbd_camera_depth_frame",
+    "child": "front_rgbd_camera_depth_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "front_rgbd_camera_infra1_joint",
+    "type": "fixed",
+    "parent": "front_rgbd_camera_link",
+    "child": "front_rgbd_camera_infra1_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_rgbd_camera_infra1_optical_joint",
+    "type": "fixed",
+    "parent": "front_rgbd_camera_infra1_frame",
+    "child": "front_rgbd_camera_infra1_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "front_rgbd_camera_infra2_joint",
+    "type": "fixed",
+    "parent": "front_rgbd_camera_link",
+    "child": "front_rgbd_camera_infra2_frame",
+    "xyz": [
+     0.0,
+     -0.05,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_rgbd_camera_infra2_optical_joint",
+    "type": "fixed",
+    "parent": "front_rgbd_camera_infra2_frame",
+    "child": "front_rgbd_camera_infra2_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "front_rgbd_camera_color_joint",
+    "type": "fixed",
+    "parent": "front_rgbd_camera_link",
+    "child": "front_rgbd_camera_color_frame",
+    "xyz": [
+     0.0,
+     0.015,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_rgbd_camera_color_optical_joint",
+    "type": "fixed",
+    "parent": "front_rgbd_camera_color_frame",
+    "child": "front_rgbd_camera_color_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "rear_rgbd_camera_base_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "rear_rgbd_camera_base_link",
+    "xyz": [
+     -0.515,
+     0.0,
+     0.29
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -3.141592653589793
+    ]
+   },
+   {
+    "name": "rear_rgbd_camera_joint",
+    "type": "fixed",
+    "parent": "rear_rgbd_camera_base_link",
+    "child": "rear_rgbd_camera_link",
+    "xyz": [
+     0.01,
+     0.02,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_rgbd_camera_depth_joint",
+    "type": "fixed",
+    "parent": "rear_rgbd_camera_link",
+    "child": "rear_rgbd_camera_depth_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_rgbd_camera_depth_optical_joint",
+    "type": "fixed",
+    "parent": "rear_rgbd_camera_depth_frame",
+    "child": "rear_rgbd_camera_depth_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "rear_rgbd_camera_infra1_joint",
+    "type": "fixed",
+    "parent": "rear_rgbd_camera_link",
+    "child": "rear_rgbd_camera_infra1_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_rgbd_camera_infra1_optical_joint",
+    "type": "fixed",
+    "parent": "rear_rgbd_camera_infra1_frame",
+    "child": "rear_rgbd_camera_infra1_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "rear_rgbd_camera_infra2_joint",
+    "type": "fixed",
+    "parent": "rear_rgbd_camera_link",
+    "child": "rear_rgbd_camera_infra2_frame",
+    "xyz": [
+     0.0,
+     -0.05,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_rgbd_camera_infra2_optical_joint",
+    "type": "fixed",
+    "parent": "rear_rgbd_camera_infra2_frame",
+    "child": "rear_rgbd_camera_infra2_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "rear_rgbd_camera_color_joint",
+    "type": "fixed",
+    "parent": "rear_rgbd_camera_link",
+    "child": "rear_rgbd_camera_color_frame",
+    "xyz": [
+     0.0,
+     0.015,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_rgbd_camera_color_optical_joint",
+    "type": "fixed",
+    "parent": "rear_rgbd_camera_color_frame",
+    "child": "rear_rgbd_camera_color_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ]
+   }
+  ],
+  "meshes": {
+   "chassis_link": {
+    "file": "urdf/meshes/bases/rbvogui/rbvogui_chassis.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "battery_link": {
+    "file": "urdf/meshes/bases/rbvogui/rbvogui_battery.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_logos_link": {
+    "file": "urdf/meshes/bases/rbvogui/rbvogui_base_logos.stl",
+    "xyz": [
+     -0.015,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.001,
+     1.076,
+     1.001
+    ]
+   },
+   "leds_link": {
+    "file": "urdf/meshes/bases/rbvogui/rbvogui_leds.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_docking_contact": {
+    "file": "urdf/meshes/bases/rbvogui/rbvogui_base_docking_contact.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_right_base_wheel": {
+    "file": "urdf/meshes/wheels/steering_wheel/mw_frame_stl_color.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_right_wheel": {
+    "file": "urdf/meshes/wheels/rubber_wheel/rubber_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_left_base_wheel": {
+    "file": "urdf/meshes/wheels/steering_wheel/mw_frame_stl_color.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_left_wheel": {
+    "file": "urdf/meshes/wheels/rubber_wheel/rubber_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "back_left_base_wheel": {
+    "file": "urdf/meshes/wheels/steering_wheel/mw_frame_stl_color.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "back_left_wheel": {
+    "file": "urdf/meshes/wheels/rubber_wheel/rubber_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "back_right_base_wheel": {
+    "file": "urdf/meshes/wheels/steering_wheel/mw_frame_stl_color.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "back_right_wheel": {
+    "file": "urdf/meshes/wheels/rubber_wheel/rubber_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "imu_base_link": {
+    "file": "urdf/_deps/robotnik_sensors/robotnik_sensors/meshes/imu/vectornav_vn100.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_laser_base_link": {
+    "file": "urdf/_deps/robotnik_sensors/robotnik_sensors/meshes/2d_lidar/sick/s300.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_laser_base_link": {
+    "file": "urdf/_deps/robotnik_sensors/robotnik_sensors/meshes/2d_lidar/sick/s300.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_rgbd_camera_link": {
+    "file": "urdf/_deps/robotnik_sensors/robotnik_sensors/meshes/depth/intel_realsense_d435/intel_d435_color.dae",
+    "xyz": [
+     0.0149,
+     -0.0175,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_rgbd_camera_link": {
+    "file": "urdf/_deps/robotnik_sensors/robotnik_sensors/meshes/depth/intel_realsense_d435/intel_d435_color.dae",
+    "xyz": [
+     0.0149,
+     -0.0175,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/robotnik_rb_vogui.urdf by robots/add_robot.py (xacro urdf/robots/rbvogui/rbvogui.urdf.xacro)."
+ }
+}

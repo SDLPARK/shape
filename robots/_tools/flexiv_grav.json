@@ -1,0 +1,532 @@
+{
+ "id": "flexiv_grav",
+ "maker": "Flexiv",
+ "model": "Grav (GN01)",
+ "tool": {
+  "name": "Flexiv Grav (GN01)",
+  "type": "adaptive",
+  "urdf": "urdf/grippers/Grav.urdf",
+  "xacro_args": null,
+  "root": null,
+  "meshes": "meshes/Grav/visual",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   100
+  ],
+  "stroke_mm": 100,
+  "mass_kg": 0.9,
+  "grip_force_n": 100,
+  "payload_kg": null,
+  "flange": "ISO 9409-1-50-4-M6",
+  "grip_force_range_n": [
+   1,
+   100
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 44,
+    "across": 17,
+    "below_grasp": 2,
+    "above_grasp": 34
+   },
+   "body": {
+    "along": 98,
+    "along_per_opening": 0.78,
+    "across": 90,
+    "above_grasp": 203
+   },
+   "pads": {
+    "above_grasp": 36,
+    "across": 13
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 100.0 to 0.1 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (199.30 mm out along the axis from the root link's origin); the finger tips rise up to 16.3 mm above it over the stroke. Fingers (right_finger_tip + right_finger_mount; left_finger_tip + left_finger_mount): pad distance + 44 mm along the closing direction by 17 mm across, from 2 mm below the grasp line to 34 mm above it, where the rest of the gripper begins. Linkage and body above them: 98 mm + 0.78 x pad distance along the closing direction (116 mm at 51 mm, 167 mm at 100 mm; the measured widths lie on or under this line) by 90 mm across, up to 203 mm above the grasp line (the arm's flange 199.3 mm, the top of the meshes 202.3 mm). pads are the flat inner faces of the two finger tips on the collision meshes (467 mm2 on the smaller side) with the gripper closed: from the finger tip 36 mm up the fingers and 13 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "Flexiv Grav (GN01)",
+  "mount": {
+   "child": "flexiv_grav_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "base_to_tcp",
+    "type": "fixed",
+    "parent": "flexiv_grav_base_link",
+    "child": "flexiv_grav_tcp",
+    "xyz": [
+     0.0,
+     0.0,
+     0.18
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_outer_knuckle_joint",
+    "type": "revolute",
+    "parent": "flexiv_grav_base_link",
+    "child": "left_outer_bar",
+    "xyz": [
+     0.0,
+     -0.0325,
+     0.0825
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.155,
+    "upper": 0.7854,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": 9.404,
+     "offset": -0.155
+    }
+   },
+   {
+    "name": "left_inner_knuckle_joint",
+    "type": "revolute",
+    "parent": "flexiv_grav_base_link",
+    "child": "left_inner_bar",
+    "xyz": [
+     0.0,
+     -0.0165,
+     0.0995
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.155,
+    "upper": 0.7854,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": 9.404,
+     "offset": -0.155
+    }
+   },
+   {
+    "name": "right_outer_knuckle_joint",
+    "type": "revolute",
+    "parent": "flexiv_grav_base_link",
+    "child": "right_outer_bar",
+    "xyz": [
+     0.0,
+     0.0325,
+     0.0825
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.155,
+    "upper": 0.7854,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": 9.404,
+     "offset": -0.155
+    }
+   },
+   {
+    "name": "right_inner_knuckle_joint",
+    "type": "revolute",
+    "parent": "flexiv_grav_base_link",
+    "child": "right_inner_bar",
+    "xyz": [
+     0.0,
+     0.0165,
+     0.0995
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.155,
+    "upper": 0.7854,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": 9.404,
+     "offset": -0.155
+    }
+   },
+   {
+    "name": "finger_width_joint",
+    "type": "revolute",
+    "parent": "flexiv_grav_base_link",
+    "child": "unused_finger_width_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.1,
+    "velocity": 0.2,
+    "effort": 80.0
+   },
+   {
+    "name": "left_inner_finger_joint",
+    "type": "revolute",
+    "parent": "left_outer_bar",
+    "child": "left_finger_mount",
+    "xyz": [
+     0.0,
+     0.0,
+     0.058
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.7854,
+    "upper": 0.155,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": -9.404,
+     "offset": 0.155
+    }
+   },
+   {
+    "name": "right_inner_finger_joint",
+    "type": "revolute",
+    "parent": "right_outer_bar",
+    "child": "right_finger_mount",
+    "xyz": [
+     0.0,
+     0.0,
+     0.058
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.7854,
+    "upper": 0.155,
+    "velocity": 2.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_width_joint",
+     "multiplier": -9.404,
+     "offset": 0.155
+    }
+   },
+   {
+    "name": "left_inner_finger_pad_joint",
+    "type": "fixed",
+    "parent": "left_finger_mount",
+    "child": "left_finger_tip",
+    "xyz": [
+     0.0,
+     0.01,
+     0.0235
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_inner_finger_pad_joint",
+    "type": "fixed",
+    "parent": "right_finger_mount",
+    "child": "right_finger_tip",
+    "xyz": [
+     0.0,
+     0.01,
+     0.0235
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "flexiv_grav_base_link": {
+    "file": "meshes/Grav/visual/base.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "left_outer_bar": {
+    "file": "meshes/Grav/visual/outer_bar.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "left_inner_bar": {
+    "file": "meshes/Grav/visual/inner_bar.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "right_outer_bar": {
+    "file": "meshes/Grav/visual/outer_bar.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "right_inner_bar": {
+    "file": "meshes/Grav/visual/inner_bar.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "left_finger_mount": {
+    "file": "meshes/Grav/visual/finger_mount.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "right_finger_mount": {
+    "file": "meshes/Grav/visual/finger_mount.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "left_finger_tip": {
+    "file": "meshes/Grav/visual/finger_tip.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "right_finger_tip": {
+    "file": "meshes/Grav/visual/finger_tip.obj",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   }
+  },
+  "drive": "finger_width_joint",
+  "open": 0.1,
+  "closed": 0.0,
+  "tcp": {
+   "parent": "flexiv_grav_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.1993
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "opening_mm": {
+   "at_open": 100.02,
+   "at_closed": 0.09
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/flexivrobotics/flexiv_sim_assets",
+   "commit": "7ce1c32c02dd8b706a2061f15297578e4653f14a",
+   "path": "urdf/grippers, meshes/Grav",
+   "license": "Apache-2.0",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://www.flexiv.com/product/grav",
+   "fields": [
+    "tool.flange",
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm"
+   ],
+   "version": "GRAV: 0-100 mm; GRAV 0.9 kg; Optimal range of applicable gripping force: 1 N to 100 N; ISO 9409-1-50-4-M6"
+  },
+  {
+   "what": "Isaac Sim asset",
+   "url": "https://github.com/flexivrobotics/flexiv_sim_assets/blob/main/usd/grippers/grav/grav.usda",
+   "note": "the maker's USD, not in the Isaac Sim asset library"
+  }
+ ],
+ "note": "Survey (2026-12-11): Actuated finger_width_joint (0 to 0.1 m) drives 6 mimic knuckle and finger joints. The USD is in the maker's repo (README: tested on Isaac Sim 6.1.0), not in the NVIDIA library. URDF base mass 1.186 kg differs from the 0.9 kg datasheet value.",
+ "notes": "Read from urdf/grippers/Grav.urdf: the gripper is the tree under base_link. Mount: the origin of the gripper's root link base_link on the flange; its meshes reach 2.0 mm behind that face, over or into the arm's flange. Drive finger_width_joint, open at 0.1 and closed at 0 (its two limits), where the pad faces are 100.02 and 0.09 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. The joints left_inner_knuckle_joint, right_outer_knuckle_joint, right_inner_knuckle_joint, left_inner_finger_joint, right_inner_finger_joint follow left_outer_knuckle_joint, which follows finger_width_joint: here they follow finger_width_joint directly. In kinematics base_link, tcp are named flexiv_grav_base_link, flexiv_grav_tcp, as arms of the list use the same names. tool.urdf and tool.meshes are relative to robots/_tools/flexiv_grav, like the mesh files under kinematics. Survey (2026-12-11): Actuated finger_width_joint (0 to 0.1 m) drives 6 mimic knuckle and finger joints. The USD is in the maker's repo (README: tested on Isaac Sim 6.1.0), not in the NVIDIA library. URDF base mass 1.186 kg differs from the 0.9 kg datasheet value."
+}

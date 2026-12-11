@@ -1,0 +1,274 @@
+{
+ "id": "fetch_robotics_freight",
+ "maker": "Fetch Robotics",
+ "model": "Freight (Research Edition base)",
+ "kind": "mobile",
+ "drive": null,
+ "size_mm": null,
+ "mass_kg": 68,
+ "payload_kg": null,
+ "max_speed_mps": null,
+ "top": "Top plate mount points: M5 fasteners on a 50 mm square grid, max 3.6 Nm, max 6 mm thread engagement (4 mm on older robots). One or two extensibility interfaces on top (power, Ethernet, USB, aux run-stop; since late 2021 two sets); the linked Freight100 Extensibility Interface PDF gives 73-74 M5x0.8 holes, 4 mm long, 50 mm x 50 mm grid, AUX 24 V typical 10 A (240 W).",
+ "files": {
+  "urdf": "urdf/fetch_description/robots/freight.urdf",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/fetchrobotics/fetch_ros",
+   "commit": "d22b98f6c21577895f4d2e3a8bd54e329083732b",
+   "path": "fetch_description",
+   "license": "CC BY-NC-SA 4.0 (fetch_description/package.xml; repo has no top-level license)"
+  },
+  {
+   "what": "specifications",
+   "url": "https://raw.githubusercontent.com/fetchrobotics/docs/noetic-docs/source/mechanical_spec.rst",
+   "fields": [
+    "mass_kg",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://raw.githubusercontent.com/fetchrobotics/docs/noetic-docs/source/electrical.rst",
+   "fields": [
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://github.com/fetchrobotics/docs/blob/noetic-docs/source/_static/Freight100_extensibility_interface.pdf",
+   "fields": [
+    "top"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/fetchrobotics/fetch_ros",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "r_wheel_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "r_wheel_link",
+    "xyz": [
+     0.0012914,
+     -0.18738,
+     0.055325
+    ],
+    "rpy": [
+     -6.123e-17,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 34.8,
+    "effort": 8.85
+   },
+   {
+    "name": "l_wheel_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "l_wheel_link",
+    "xyz": [
+     0.0012914,
+     0.18738,
+     0.055325
+    ],
+    "rpy": [
+     -6.123e-17,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 34.8,
+    "effort": 8.85
+   },
+   {
+    "name": "estop_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "estop_link",
+    "xyz": [
+     -0.12465,
+     0.23892,
+     0.31127
+    ],
+    "rpy": [
+     1.5708,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "laser_link",
+    "xyz": [
+     0.235,
+     0.0,
+     0.2878
+    ],
+    "rpy": [
+     3.14159265359,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_camera_link",
+    "xyz": [
+     0.2645,
+     0.0,
+     0.198
+    ],
+    "rpy": [
+     0.0,
+     -0.17453292519943,
+     0.0
+    ]
+   },
+   {
+    "name": "base_camera_optical_joint",
+    "type": "fixed",
+    "parent": "base_camera_link",
+    "child": "base_camera_optical_frame",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267966,
+     0.0,
+     1.5707963267966
+    ]
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/fetch_description/meshes/base_link_collision.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "r_wheel_link": {
+    "file": "urdf/fetch_description/meshes/r_wheel_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "l_wheel_link": {
+    "file": "urdf/fetch_description/meshes/l_wheel_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "estop_link": {
+    "file": "urdf/fetch_description/meshes/estop_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "laser_link": {
+    "file": "urdf/fetch_description/meshes/laser_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/fetch_description/robots/freight.urdf by robots/add_robot.py."
+ }
+}

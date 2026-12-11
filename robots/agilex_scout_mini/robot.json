@@ -1,0 +1,314 @@
+{
+ "id": "agilex_scout_mini",
+ "maker": "AgileX Robotics",
+ "model": "SCOUT MINI",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  612,
+  580,
+  245
+ ],
+ "mass_kg": 23,
+ "payload_kg": 10,
+ "max_speed_mps": 1.5,
+ "top": "A standard aluminum extension support is installed on top for mounting external equipment (user manual sec. 2; support dimensions drawn in sec. 5.2).",
+ "files": {
+  "urdf": "urdf/scout_description/urdf/scout_mini.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": "robot_namespace (default /), urdf_extras (default empty.urdf)",
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/agilexrobotics/scout_ros",
+   "commit": "01e07881cdc566c3a657e288c59a75577992d13e",
+   "path": "scout_description",
+   "license": "BSD (package.xml); repo has no LICENSE file"
+  },
+  {
+   "what": "specifications",
+   "url": "https://global.agilex.ai/products/scout-mini-off-road-robotics-research",
+   "fields": [
+    "drive",
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://cdn.shopify.com/s/files/1/0551/0630/6141/files/SCOUT_MINI_USER_MANUAL_AgileX.pdf",
+   "fields": [
+    "top",
+    "drive"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/agilexrobotics/scout_ros",
+   "login": false
+  },
+  {
+   "what": "other",
+   "url": "https://cdn.shopify.com/s/files/1/0551/0630/6141/files/SCOUT_MINI_USER_MANUAL_AgileX.pdf",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "inertial_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "inertial_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_right_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "front_right_wheel_link",
+    "xyz": [
+     0.2319755,
+     -0.2082515,
+     -0.100998
+    ],
+    "rpy": [
+     1.57,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "front_left_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "front_left_wheel_link",
+    "xyz": [
+     0.2319755,
+     0.2082515,
+     -0.100998
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rear_left_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "rear_left_wheel_link",
+    "xyz": [
+     -0.2319755,
+     0.2082515,
+     -0.100998
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rear_right_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "rear_right_wheel_link",
+    "xyz": [
+     -0.2319755,
+     -0.2082515,
+     -0.100998
+    ],
+    "rpy": [
+     1.57,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "front_mount_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_mount",
+    "xyz": [
+     0.175,
+     0.0,
+     0.068999
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_mount_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "rear_mount",
+    "xyz": [
+     -0.175,
+     0.0,
+     0.068999
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/scout_description/meshes/scout_mini_base_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707,
+     0.0,
+     -1.5707
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_right_wheel_link": {
+    "file": "urdf/scout_description/meshes/wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_left_wheel_link": {
+    "file": "urdf/scout_description/meshes/wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_left_wheel_link": {
+    "file": "urdf/scout_description/meshes/wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rear_right_wheel_link": {
+    "file": "urdf/scout_description/meshes/wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/agilex_scout_mini.urdf by robots/add_robot.py."
+ }
+}

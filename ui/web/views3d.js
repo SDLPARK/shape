@@ -1255,10 +1255,16 @@
             if (data) stage3d.addModule(mod.id, data, { pose: mod.pose, floor: mod.floor }, label);
             else lost.push(mod.id);
           } else if (mod.size_m && mod.place && !robot.review_data) stage3d.addPlaceholder(mod.id, mod.size_m, mod.place, label);
-          if (robot.review_data && robot.pose) {
+          if (robot.review_data && robot.pose && robot.kind === "mobile") { // the maker's model of a mobile robot, moved with its module's floor joints
             const data = await U.loadReview(A.fileUrl(robot.review_data));
             if (!stage3d.renderer) return;
-            stage3d.addModule(mod.review_data ? mod.id + "/arm" : mod.id, data, { pose: robot.pose, owner: mod.id }, label);
+            stage3d.addModule(mod.review_data ? mod.id + "/base" : mod.id, data,
+              { pose: robot.pose, owner: mod.id, floor: mod.floor, follow: mod.review_data ? mod.id : null }, label);
+          } else if (robot.review_data && robot.pose) {
+            const data = await U.loadReview(A.fileUrl(robot.review_data)), ride = robot.on && (scene.modules || []).find((x) => x.id === robot.on);
+            if (!stage3d.renderer) return;
+            stage3d.addModule(mod.review_data ? mod.id + "/arm" : mod.id, data,
+              Object.assign({ pose: robot.pose, owner: mod.id }, ride && ride.floor ? { floor: ride.floor, follow: ride.id } : {}), label);
             arms[mod.id] = mod.review_data ? mod.id + "/arm" : mod.id;
           }
           stage3d.frame(null, true);

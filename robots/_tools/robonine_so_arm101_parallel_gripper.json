@@ -1,0 +1,217 @@
+{
+ "id": "robonine_so_arm101_parallel_gripper",
+ "maker": "Robonine",
+ "model": "SO-ARM100/101 Parallel Gripper",
+ "tool": {
+  "name": "Robonine SO-ARM100/101 Parallel Gripper",
+  "type": "parallel",
+  "urdf": "simulation/so_arm_101_description/urdf/so_101.urdf.xacro",
+  "xacro_args": null,
+  "root": "link5_1",
+  "meshes": "simulation/so_arm_101_description/meshes/visual",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   84
+  ],
+  "stroke_mm": 84,
+  "mass_kg": 0.17,
+  "grip_force_n": 120,
+  "payload_kg": null,
+  "flange": "Mounting flange diameter Ø20 mm, center bore Ø7 mm, 4x Ø3.2 mm mounting holes",
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 83,
+    "across": 50,
+    "below_grasp": 2,
+    "above_grasp": 61
+   },
+   "body": {
+    "along": 131,
+    "along_per_opening": -0.0,
+    "across": 113,
+    "above_grasp": 136
+   },
+   "pads": {
+    "above_grasp": 63,
+    "across": 45
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 73.8 to -0.2 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (131.79 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (clamp_2; clamp_1): pad distance + 83 mm along the closing direction by 50 mm across, from 2 mm below the grasp line to 61 mm above it, where the rest of the gripper begins. Linkage and body above them: 131 mm + -0 x pad distance along the closing direction (131 mm at 37 mm, 131 mm at 74 mm; the measured widths lie on or under this line) by 113 mm across, up to 136 mm above the grasp line (the arm's flange 131.8 mm, the top of the meshes 135.8 mm). pads are the flat inner faces of the two finger tips on the visual meshes (430 mm2 on the smaller side) with the gripper closed: from the finger tip 63 mm up the fingers and 45 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "Robonine SO-ARM100/101 Parallel Gripper",
+  "mount": {
+   "child": "link5_1",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    -1.570796327,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "right_clamp",
+    "type": "prismatic",
+    "parent": "link5_1",
+    "child": "clamp_1",
+    "xyz": [
+     -0.052134,
+     -0.220077,
+     -0.186037
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.999848,
+     -0.000154,
+     0.017451
+    ],
+    "lower": 0.0,
+    "upper": 0.037,
+    "velocity": 0.05,
+    "effort": 1.5
+   },
+   {
+    "name": "left_clamp",
+    "type": "prismatic",
+    "parent": "link5_1",
+    "child": "clamp_2",
+    "xyz": [
+     0.072828,
+     -0.222278,
+     -0.183875
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.999848,
+     -0.000154,
+     0.017451
+    ],
+    "lower": -0.038,
+    "upper": 0.0,
+    "velocity": 0.05,
+    "effort": 1.5,
+    "mimic": {
+     "joint": "right_clamp",
+     "multiplier": -1.0,
+     "offset": 0.0
+    }
+   }
+  ],
+  "meshes": {
+   "link5_1": {
+    "file": "simulation/so_arm_101_description/meshes/visual/link5_1.stl",
+    "xyz": [
+     -0.007062,
+     0.120627,
+     -0.152066
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "clamp_1": {
+    "file": "simulation/so_arm_101_description/meshes/visual/clamp_1.stl",
+    "xyz": [
+     0.045072,
+     0.340704,
+     0.033971
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "clamp_2": {
+    "file": "simulation/so_arm_101_description/meshes/visual/clamp_2.stl",
+    "xyz": [
+     -0.07989,
+     0.342905,
+     0.031809
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   }
+  },
+  "drive": "right_clamp",
+  "open": 0.037,
+  "closed": 0.0,
+  "tcp": {
+   "parent": "link5_1",
+   "xyz": [
+    0.0,
+    -0.13179,
+    0.0
+   ],
+   "rpy": [
+    1.570796327,
+    -1.570796327,
+    0.0
+   ]
+  },
+  "opening_mm": {
+   "at_open": 73.77,
+   "at_closed": -0.22
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/roboninecom/SO-ARM100-101-Parallel-Gripper",
+   "commit": "42b4e72ffc3777820dc9d307787ade6a4e7b5bab",
+   "path": "simulation/so_arm_101_description/urdf, simulation/so_arm_101_description/meshes, simulation/so_arm_101_description/package.xml",
+   "license": "Apache-2.0 for the description per LICENSING.md (CAD CERN-OHL-P-2.0, docs CC-BY-4.0)",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://github.com/roboninecom/SO-ARM100-101-Parallel-Gripper/blob/main/docs/specifications.md",
+   "fields": [
+    "tool.flange",
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm"
+   ],
+   "version": "Full stroke | 84 mm; Assembly mass (PLA, 30% infill) | 170 g; Maximum gripping force | 120 N; Mounting flange diameter Ø20 mm; Center bore Ø7 mm; Mounting holes 4x Ø3.2 mm"
+  }
+ ],
+ "note": "Survey (2026-12-11): No gripper-only model: the xacro is the whole SO-101 arm with the gripper as a prismatic joint plus a mimic. For the SO-ARM100/101 hobby arm only. 3D-printed; mass depends on the print.",
+ "notes": "Read from robonine_so_arm101_parallel_gripper.urdf, expanded by robots/add_robot.py tool from simulation/so_arm_101_description/urdf/so_101.urdf.xacro: the gripper is the tree under link5_1. Mount: the origin of the gripper's root link link5_1 on the flange, turned so that its axis (-y) is the flange's z; its meshes reach 3.0 mm behind that face, over or into the arm's flange. Drive right_clamp, open at 0.037 and closed at 0 (its two limits), where the pad faces are 73.77 and -0.22 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. tool.urdf and tool.meshes are relative to robots/_tools/robonine_so_arm101_parallel_gripper, like the mesh files under kinematics. Survey (2026-12-11): No gripper-only model: the xacro is the whole SO-101 arm with the gripper as a prismatic joint plus a mimic. For the SO-ARM100/101 hobby arm only. 3D-printed; mass depends on the print."
+}

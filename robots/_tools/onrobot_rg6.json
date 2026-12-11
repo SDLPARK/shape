@@ -1,0 +1,626 @@
+{
+ "id": "onrobot_rg6",
+ "maker": "OnRobot",
+ "model": "RG6",
+ "tool": {
+  "name": "OnRobot RG6",
+  "type": "parallel",
+  "urdf": "onrobot_rg6/urdf/onrobot_rg6.urdf",
+  "xacro_args": null,
+  "root": null,
+  "meshes": "onrobot_rg6/meshes",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   160
+  ],
+  "stroke_mm": 160,
+  "mass_kg": 1.25,
+  "grip_force_n": 120,
+  "payload_kg": 6,
+  "flange": null,
+  "grip_force_range_n": [
+   25,
+   120
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 35,
+    "across": 28,
+    "below_grasp": 1,
+    "above_grasp": 35
+   },
+   "body": {
+    "along": 107,
+    "along_per_opening": 0.84,
+    "across": 78,
+    "above_grasp": 286
+   },
+   "pads": {
+    "above_grasp": 37,
+    "across": 25
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 143.8 to -0.0 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (281.70 mm out along the axis from the root link's origin); the finger tips rise up to 46.6 mm above it over the stroke. Fingers (right_finger_tip_link + right_finger_base_link; left_finger_tip_link + left_finger_base_link): pad distance + 35 mm along the closing direction by 28 mm across, from 1 mm below the grasp line to 35 mm above it, where the rest of the gripper begins. Linkage and body above them: 107 mm + 0.84 x pad distance along the closing direction (151 mm at 82 mm, 212 mm at 144 mm; the measured widths lie on or under this line) by 78 mm across, up to 286 mm above the grasp line (the arm's flange 281.7 mm, the top of the meshes 285.3 mm). pads are the flat inner faces of the two finger tips on the visual meshes (853 mm2 on the smaller side) with the gripper closed: from the finger tip 37 mm up the fingers and 25 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "OnRobot RG6",
+  "mount": {
+   "child": "onrobot_rg6_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "body_joint",
+    "type": "fixed",
+    "parent": "onrobot_rg6_base_link",
+    "child": "body_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0503000000000003
+    ],
+    "rpy": [
+     0.0,
+     -1.5707963267949,
+     0.0
+    ]
+   },
+   {
+    "name": "finger_joint",
+    "type": "revolute",
+    "parent": "body_link",
+    "child": "left_outer_proximal_finger_link",
+    "xyz": [
+     0.0849999999999914,
+     0.0,
+     -0.0238499999999955
+    ],
+    "rpy": [
+     -1.5707963267949,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 1.1928,
+    "velocity": 1.0,
+    "effort": 100.0
+   },
+   {
+    "name": "left_inner_proximal_finger_joint",
+    "type": "revolute",
+    "parent": "body_link",
+    "child": "left_inner_proximal_finger_link",
+    "xyz": [
+     0.1081,
+     0.0,
+     -0.0105499999999994
+    ],
+    "rpy": [
+     -1.5707963267949,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_outer_proximal_finger_joint",
+    "type": "revolute",
+    "parent": "body_link",
+    "child": "right_outer_proximal_finger_link",
+    "xyz": [
+     0.0850000000000254,
+     0.0,
+     0.0237500000000128
+    ],
+    "rpy": [
+     1.5707963267949,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 0.0,
+    "velocity": 0.0,
+    "effort": 0.0,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_inner_proximal_finger_joint",
+    "type": "revolute",
+    "parent": "body_link",
+    "child": "right_inner_proximal_finger_link",
+    "xyz": [
+     0.1081,
+     0.0,
+     0.0104500000000006
+    ],
+    "rpy": [
+     1.5707963267949,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "left_finger_base_link",
+    "type": "revolute",
+    "parent": "left_outer_proximal_finger_link",
+    "child": "left_finger_base_link",
+    "xyz": [
+     0.0798896739261193,
+     -0.00419999999758666,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": -1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_finger_base_joint",
+    "type": "revolute",
+    "parent": "right_outer_proximal_finger_link",
+    "child": "right_finger_base_link",
+    "xyz": [
+     0.0798896739260845,
+     -0.00419999999760181,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": -1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "left_finger_cover_joint",
+    "type": "revolute",
+    "parent": "left_finger_base_link",
+    "child": "left_finger_cover_link",
+    "xyz": [
+     0.01155,
+     -0.00664999999999995,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "left_finger_tip_joint",
+    "type": "fixed",
+    "parent": "left_finger_base_link",
+    "child": "left_finger_tip_link",
+    "xyz": [
+     0.0479000000000002,
+     -0.0196000000048173,
+     0.0
+    ],
+    "rpy": [
+     -1.57079632679489,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_finger_cover_joint",
+    "type": "revolute",
+    "parent": "right_finger_base_link",
+    "child": "right_finger_cover_link",
+    "xyz": [
+     0.01155,
+     -0.00665,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_finger_tip_joint",
+    "type": "fixed",
+    "parent": "right_finger_base_link",
+    "child": "right_finger_tip_link",
+    "xyz": [
+     0.0479,
+     -0.0196,
+     0.0
+    ],
+    "rpy": [
+     -1.5708,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "onrobot_rg6_base_link": {
+    "file": "onrobot_rg6/meshes/base_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "body_link": {
+    "file": "onrobot_rg6/meshes/body_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_outer_proximal_finger_link": {
+    "file": "onrobot_rg6/meshes/outer_proximal_finger_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_inner_proximal_finger_link": {
+    "file": "onrobot_rg6/meshes/inner_proximal_finger_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_outer_proximal_finger_link": {
+    "file": "onrobot_rg6/meshes/outer_proximal_finger_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_inner_proximal_finger_link": {
+    "file": "onrobot_rg6/meshes/inner_proximal_finger_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_finger_base_link": {
+    "file": "onrobot_rg6/meshes/finger_base_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_finger_base_link": {
+    "file": "onrobot_rg6/meshes/finger_base_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_finger_cover_link": {
+    "file": "onrobot_rg6/meshes/finger_cover_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_finger_tip_link": {
+    "file": "onrobot_rg6/meshes/fingertip_standard_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_finger_cover_link": {
+    "file": "onrobot_rg6/meshes/finger_cover_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_finger_tip_link": {
+    "file": "onrobot_rg6/meshes/fingertip_standard_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "finger_joint",
+  "open": 1.1928,
+  "closed": 0.06252,
+  "tcp": {
+   "parent": "onrobot_rg6_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.2817
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.570796327
+   ]
+  },
+  "opening_mm": {
+   "at_open": 143.8,
+   "at_closed": 0.0
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/OnRobot/onrobot-ros2",
+   "commit": "1b24536e4ae58b127025a4336fd1f06109c54801",
+   "path": "onrobot_rg6",
+   "license": "BSD-3-Clause",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://onrobot.com/storage/datasheets/rg6/datasheet_rg6_v2.0_en.pdf",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm",
+    "tool.payload_kg"
+   ],
+   "version": "Total stroke (adjustable) 0 - 160 [mm]; Weight 1.25 [kg]; Gripping force (adjustable) 25 - 120 [N]; Payload Force Fit 6 [kg]"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://onrobot.com/en/products/rg6-gripper",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.opening_mm",
+    "tool.payload_kg"
+   ],
+   "version": "Total stroke (adjustable) 0 - 160 [mm]; Gripping force (adjustable) 25 - 120 [N]; Payload Force Fit 6 [kg]"
+  },
+  {
+   "what": "Isaac Sim asset",
+   "url": "https://github.com/OnRobot/onrobot-isaacsim/blob/main/assets/onrobot_rg6/simready_usd/onrobot_rg6.usda",
+   "note": "the maker's USD, not in the Isaac Sim asset library"
+  }
+ ],
+ "note": "Survey (2026-12-11): Official URDF with linkage joints (2 revolute, 6 continuous); official Isaac Sim 6.1 USD in onrobot-isaacsim. payload_kg is force-fit; form-fit is 10 kg.",
+ "notes": "Read from onrobot_rg6/urdf/onrobot_rg6.urdf: the gripper is the tree under base_link. Mount: the origin of the gripper's root link base_link on the flange; its meshes reach 2.6 mm behind that face, over or into the arm's flange. Drive finger_joint, open at 1.1928 and closed at 0.06252 (open at its limit, closed where the pads meet), where the pad faces are 143.8 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. At the drive's limit 0 the pad faces of the description pass 10.0 mm through each other, so closed is where they meet, at 0.06252. In kinematics base_link is named onrobot_rg6_base_link, as arms of the list use the same name. tool.urdf and tool.meshes are relative to robots/_tools/onrobot_rg6, like the mesh files under kinematics. Survey (2026-12-11): Official URDF with linkage joints (2 revolute, 6 continuous); official Isaac Sim 6.1 USD in onrobot-isaacsim. payload_kg is force-fit; form-fit is 10 kg."
+}

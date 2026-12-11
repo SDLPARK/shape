@@ -1,0 +1,541 @@
+{
+ "id": "agilex_tracer",
+ "maker": "AgileX Robotics",
+ "model": "TRACER (1st gen)",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  685,
+  570,
+  155
+ ],
+ "mass_kg": 30,
+ "payload_kg": 100,
+ "max_speed_mps": 2.3,
+ "top": "A bayonet open compartment is reserved on the top for users; top CAN + 24 V extension interface (internally connected to the rear one).",
+ "files": {
+  "urdf": "urdf/tracer_description/urdf/tracer_v1.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": "robot_namespace (default /), urdf_extras (default empty.urdf)",
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/agilexrobotics/tracer_ros",
+   "commit": "151b53c548fe2f5d6dd67a9c1478ea340ad43f21",
+   "path": "tracer_description",
+   "license": "not stated (package.xml license 'TODO'; repo has no LICENSE file)"
+  },
+  {
+   "what": "specifications",
+   "url": "https://agilexrobotics.gitbook.io/tracer/1-miniagv-tracer-introduction",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "max_speed_mps",
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://agilexrobotics.gitbook.io/tracer/safety-information",
+   "fields": [
+    "payload_kg"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://agilexrobotics.gitbook.io/tracer/2-the-basics",
+   "fields": [
+    "top"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/agilexrobotics/tracer_ros",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "inertial_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "inertial_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "right_wheel_link",
+    "xyz": [
+     0.0,
+     -0.17,
+     -0.082
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "left_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "left_wheel_link",
+    "xyz": [
+     0.0,
+     0.17,
+     -0.082
+    ],
+    "rpy": [
+     3.14,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "fl_castor_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fl_castor_link",
+    "xyz": [
+     0.18955,
+     0.17,
+     -0.0380886
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "fr_castor_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fr_castor_link",
+    "xyz": [
+     0.18955,
+     -0.17,
+     -0.0380886
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rr_castor_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "rr_castor_link",
+    "xyz": [
+     -0.18955,
+     -0.17,
+     -0.0380886
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rl_castor_wheel",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "rl_castor_link",
+    "xyz": [
+     -0.18955,
+     0.17,
+     -0.0380886
+    ],
+    "rpy": [
+     -1.57,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "fl_wheel",
+    "type": "revolute",
+    "parent": "fl_castor_link",
+    "child": "fl_wheel_link",
+    "xyz": [
+     -0.0218084,
+     0.067,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "fr_wheel",
+    "type": "revolute",
+    "parent": "fr_castor_link",
+    "child": "fr_wheel_link",
+    "xyz": [
+     -0.0218084,
+     0.067,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rr_wheel",
+    "type": "revolute",
+    "parent": "rr_castor_link",
+    "child": "rr_wheel_link",
+    "xyz": [
+     -0.0218084,
+     0.067,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rl_wheel",
+    "type": "revolute",
+    "parent": "rl_castor_link",
+    "child": "rl_wheel_link",
+    "xyz": [
+     -0.0218084,
+     0.067,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/tracer_description/meshes/tracer_base_link_no_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.57,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_wheel_link": {
+    "file": "urdf/tracer_description/meshes/tracer_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_wheel_link": {
+    "file": "urdf/tracer_description/meshes/tracer_wheel.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fl_castor_link": {
+    "file": "urdf/tracer_description/meshes/castor_joint.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fr_castor_link": {
+    "file": "urdf/tracer_description/meshes/castor_joint.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rr_castor_link": {
+    "file": "urdf/tracer_description/meshes/castor_joint.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rl_castor_link": {
+    "file": "urdf/tracer_description/meshes/castor_joint.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fl_wheel_link": {
+    "file": "urdf/tracer_description/meshes/castor.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fr_wheel_link": {
+    "file": "urdf/tracer_description/meshes/castor.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rr_wheel_link": {
+    "file": "urdf/tracer_description/meshes/castor.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rl_wheel_link": {
+    "file": "urdf/tracer_description/meshes/castor.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/agilex_tracer.urdf by robots/add_robot.py."
+ }
+}

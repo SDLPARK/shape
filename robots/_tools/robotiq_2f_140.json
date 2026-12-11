@@ -1,0 +1,591 @@
+{
+ "id": "robotiq_2f_140",
+ "maker": "Robotiq",
+ "model": "2F-140",
+ "tool": {
+  "name": "Robotiq 2F-140",
+  "type": "adaptive",
+  "urdf": "grippers/robotiq_description/urdf/robotiq_2f_140_gripper.urdf.xacro",
+  "xacro_args": null,
+  "root": null,
+  "mount": {
+   "xyz": [
+    0.0,
+    0.0,
+    0.011
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "basis": "the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); the coupling is not drawn here"
+  },
+  "meshes": "grippers/robotiq_description/meshes/collision/2f_140",
+  "cad": null,
+  "usd": "Robotiq/2F-140/Robotiq_2F_140_physics_edit.usd",
+  "opening_mm": [
+   0,
+   140
+  ],
+  "stroke_mm": 140,
+  "mass_kg": 1.025,
+  "grip_force_n": 125,
+  "payload_kg": 2.5,
+  "flange": "Coupling GRP-CPL-062 for ISO 9409-1-50-4-M6 (couplings for ISO 9409-1-31.5-4-M5 and ISO 9409-1-40-4-M6 also offered)",
+  "grip_force_range_n": [
+   10,
+   125
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 50,
+    "across": 30,
+    "below_grasp": 4,
+    "above_grasp": 63
+   },
+   "body": {
+    "along": 141,
+    "along_per_opening": 0.49,
+    "across": 78,
+    "above_grasp": 247
+   },
+   "pads": {
+    "above_grasp": 65,
+    "across": 22
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 140.6 to 0.0 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (235.08 mm out along the axis from the root link's origin); the finger tips rise up to 25.6 mm above it over the stroke. Fingers (right_inner_finger_pad + right_inner_finger; left_inner_finger_pad + left_inner_finger): pad distance + 50 mm along the closing direction by 30 mm across, from 4 mm below the grasp line to 63 mm above it, where the rest of the gripper begins. Linkage and body above them: 141 mm + 0.49 x pad distance along the closing direction (153 mm at 75 mm, 210 mm at 141 mm; the measured widths lie on or under this line) by 78 mm across, up to 247 mm above the grasp line (the arm's flange 246.1 mm, the top of the meshes 239.4 mm). pads are the flat inner faces of the two finger tips on the visual meshes (1432 mm2 on the smaller side) with the gripper closed: from the finger tip 65 mm up the fingers and 22 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "Robotiq 2F-140",
+  "mount": {
+   "child": "robotiq_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.011
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "robotiq_140_base_joint",
+    "type": "fixed",
+    "parent": "robotiq_base_link",
+    "child": "robotiq_140_base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "finger_joint",
+    "type": "revolute",
+    "parent": "robotiq_140_base_link",
+    "child": "left_outer_knuckle",
+    "xyz": [
+     0.0,
+     -0.030601,
+     0.054663
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.785,
+    "velocity": 2.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "left_inner_knuckle_joint",
+    "type": "revolute",
+    "parent": "robotiq_140_base_link",
+    "child": "left_inner_knuckle",
+    "xyz": [
+     0.0,
+     -0.0127,
+     0.061178
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.785,
+    "velocity": 2.0,
+    "effort": 1000.0,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_outer_knuckle_joint",
+    "type": "revolute",
+    "parent": "robotiq_140_base_link",
+    "child": "right_outer_knuckle",
+    "xyz": [
+     0.0,
+     0.030601,
+     0.054663
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.785,
+    "velocity": 2.0,
+    "effort": 1000.0,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_inner_knuckle_joint",
+    "type": "revolute",
+    "parent": "robotiq_140_base_link",
+    "child": "right_inner_knuckle",
+    "xyz": [
+     0.0,
+     0.0127,
+     0.061178
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.785,
+    "velocity": 2.0,
+    "effort": 1000.0,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "left_outer_finger_joint",
+    "type": "fixed",
+    "parent": "left_outer_knuckle",
+    "child": "left_outer_finger",
+    "xyz": [
+     0.0,
+     -0.031425,
+     -0.004533
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_outer_finger_joint",
+    "type": "fixed",
+    "parent": "right_outer_knuckle",
+    "child": "right_outer_finger",
+    "xyz": [
+     0.0,
+     0.031425,
+     -0.004533
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "left_inner_finger_joint",
+    "type": "revolute",
+    "parent": "left_outer_finger",
+    "child": "left_inner_finger",
+    "xyz": [
+     0.0,
+     -0.03543,
+     0.078899
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.785,
+    "upper": 0.0,
+    "velocity": 2.0,
+    "effort": 1000.0,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": -1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_inner_finger_joint",
+    "type": "revolute",
+    "parent": "right_outer_finger",
+    "child": "right_inner_finger",
+    "xyz": [
+     0.0,
+     0.03543,
+     0.078899
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.785,
+    "upper": 0.0,
+    "velocity": 2.0,
+    "effort": 1000.0,
+    "mimic": {
+     "joint": "finger_joint",
+     "multiplier": -1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "left_inner_finger_pad_joint",
+    "type": "fixed",
+    "parent": "left_inner_finger",
+    "child": "left_inner_finger_pad",
+    "xyz": [
+     0.0,
+     0.0271685,
+     0.047725
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_inner_finger_pad_joint",
+    "type": "fixed",
+    "parent": "right_inner_finger",
+    "child": "right_inner_finger_pad",
+    "xyz": [
+     0.0,
+     -0.0271685,
+     0.047725
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     3.141592653589793
+    ]
+   }
+  ],
+  "meshes": {
+   "robotiq_140_base_link": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_140/robotiq_2f_140_base_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_outer_knuckle": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_140/robotiq_2f_140_outer_knuckle_left.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_inner_knuckle": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_140/robotiq_2f_140_inner_knuckle_left.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_outer_knuckle": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_140/robotiq_2f_140_outer_knuckle_right.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_inner_knuckle": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_140/robotiq_2f_140_inner_knuckle_right.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_outer_finger": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_140/robotiq_2f_140_outer_finger_left.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_outer_finger": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_140/robotiq_2f_140_outer_finger_right.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_inner_finger": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_140/robotiq_2f_140_inner_finger_left.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_inner_finger": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_140/robotiq_2f_140_inner_finger_right.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_inner_finger_pad": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_140/robotiq_2f_140_inner_finger_pad_left.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_inner_finger_pad": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_140/robotiq_2f_140_inner_finger_pad_right.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "finger_joint",
+  "open": 0.0,
+  "closed": 0.76659,
+  "tcp": {
+   "parent": "robotiq_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.23508
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "opening_mm": {
+   "at_open": 140.58,
+   "at_closed": 0.0
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/robotiq/robotiq-ros",
+   "commit": "d30ee02fe9dca8dae2698f0b6ca84f9cb271d714",
+   "path": "grippers/robotiq_description/urdf, grippers/robotiq_description/meshes/visual/2f_140, grippers/robotiq_description/meshes/collision/2f_140, grippers/robotiq_description/package.xml",
+   "license": "BSD-3-Clause",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://blog.robotiq.com/hubfs/support-files/2F-85_2F-140_General_PDF_20210623.pdf",
+   "fields": [
+    "tool.flange",
+    "tool.mass_kg",
+    "tool.opening_mm"
+   ],
+   "version": "Stroke 140 mm (Table 5-1, 2-Finger 140); Weight 1,025 g (Table 5-1, fitted with coupling GRP-CPL-062); Coupling for ISO 9409-1-50-4-M6"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://blog.robotiq.com/hubfs/Product-sheets/Adaptive%20Grippers/Product-sheet-Adaptive-Grippers-EN.pdf",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.payload_kg"
+   ],
+   "version": "Grip force (adjustable) 10 to 125 N; Form-fit grip payload 2.5 kg / Friction grip payload 2.5 kg"
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots_manipulator.html",
+   "path": "Robotiq/2F-140/Robotiq_2F_140_physics_edit.usd"
+  }
+ ],
+ "note": "Survey (2026-12-11): Revolute finger joints with mimic. Other NVIDIA variants: 2f140_instanceable.usd, Robotiq_2F_140_base.usd, Robotiq_2F_140_config.usd. Robotiq's own Isaac Sim 6.1+ USD is grippers/Robotiq_2F_140/Robotiq_2F_140.usda in robotiq/isaacsim_assets. Also a Kinova Gen3 option.",
+ "notes": "Read from robotiq_2f_140.urdf, expanded by robots/add_robot.py tool from grippers/robotiq_description/urdf/robotiq_2f_140_gripper.urdf.xacro: the gripper is the tree under robotiq_base_link. Mount: the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); the coupling is not drawn here. Drive finger_joint, open at 0 and closed at 0.76659 (open at its limit, closed where the pads meet), where the pad faces are 140.58 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. At the drive's limit 0.785 the pad faces of the description pass 3.7 mm through each other, so closed is where they meet, at 0.76659. tool.urdf and tool.meshes are relative to robots/_tools/robotiq_2f_140, like the mesh files under kinematics. Survey (2026-12-11): Revolute finger joints with mimic. Other NVIDIA variants: 2f140_instanceable.usd, Robotiq_2F_140_base.usd, Robotiq_2F_140_config.usd. Robotiq's own Isaac Sim 6.1+ USD is grippers/Robotiq_2F_140/Robotiq_2F_140.usda in robotiq/isaacsim_assets. Also a Kinova Gen3 option."
+}

@@ -38,8 +38,11 @@ REF_INDEX = (" The folder `reference/` holds `LIBRARY.md`, the index of a librar
              "instead of reading it whole.\n")
 
 
-REF_ROBOTS = (" `reference/ROBOTS.md` lists robot arms whose makers provide their CAD and simulation models; such an "
-              "arm is used as it is and is not drawn (see `asset` in the guidelines).\n")
+REF_ROBOTS = (" `reference/ROBOTS.md` lists robot arms, grippers and mobile robots whose simulation models are to be had; such a "
+              "robot is used as it is and is not drawn (see `asset` in the guidelines).\n")
+REF_CHOICE = (" `input/robots.json` holds the robot arm, the mobile robot and the gripper the person chose for this design (their files in "
+              "`input/robots/`): the design follows it, as the guidelines say under `asset`, and a gripper of the person's own is a module of "
+              "role `tool`.\n")
 
 
 def robots() -> dict:
@@ -50,9 +53,20 @@ def robots() -> dict:
         except (OSError, ValueError):
             continue
         out[r.get("id") or f.parent.name] = {"name": f"{r.get('maker') or ''} {r.get('model') or ''}".strip() or f.parent.name,
+                                             **({"kind": r["kind"]} if r.get("kind") not in (None, "arm") else {}),
                                              **{k: r.get(k) for k in ("dof", "reach_mm", "payload_kg", "mass_kg", "base", "files")},
+                                             **{k: r[k] for k in ("size_mm", "top", "max_speed_mps", "max_accel_mps2") if k in r},
                                              "tools": [{k: x.get(k) for k in ("name", "opening_mm", "mass_kg", "grip_force_n", "room_mm")} for x in r.get("tools") or []],
                                              "kinematics": bool(r.get("kinematics"))}
+    for f in sorted(x for x in ROBOTS.glob("_tools/*.json") if not x.name.endswith(".boxes.json")) if ROBOTS.is_dir() else []:
+        try:
+            t = RI.read_json(f)
+        except (OSError, ValueError):
+            continue
+        if isinstance(t.get("tool"), dict) and t.get("listed") is not False:
+            out[t.get("id") or f.stem] = {"name": t["tool"].get("name"), "kind": "gripper", "maker": t.get("maker"),
+                                          **{k: t["tool"].get(k) for k in ("type", "opening_mm", "mass_kg", "grip_force_n", "payload_kg", "room_mm", "usd")},
+                                          "kinematics": bool(t.get("kinematics"))}
     return out
 
 
@@ -266,6 +280,9 @@ def concept_files(md: Path) -> bool:
             for src in (r, r.parent / "boxes.json"):
                 if src.exists():
                     shutil.copy2(src, md / "reference" / "robots" / r.parent.name / src.name)
+        for t in sorted(ROBOTS.glob("_tools/*.json")):
+            (md / "reference" / "robots" / "_tools").mkdir(parents=True, exist_ok=True)
+            shutil.copy2(t, md / "reference" / "robots" / "_tools" / t.name)
     return old not in (None, RI.sha256(g))
 
 
@@ -278,7 +295,8 @@ def concept_setup(p: Path, md: Path, model: str) -> str:
     shutil.copytree(src, md / "input", dirs_exist_ok=True)
     files = sorted(q.name for q in (md / "input" / "files").iterdir()) if (md / "input" / "files").is_dir() else []
     concept_files(md)
-    ref = (REF_INDEX if (md / "reference" / "LIBRARY.md").exists() else "") + (REF_ROBOTS if (md / "reference" / "ROBOTS.md").exists() else "")
+    ref = (REF_INDEX if (md / "reference" / "LIBRARY.md").exists() else "") + (REF_ROBOTS if (md / "reference" / "ROBOTS.md").exists() else "") \
+        + (REF_CHOICE if (md / "input" / "robots.json").is_file() else "")
     web = facts(p).get("web") is not False
     RI.write_json(md / "logs" / "session.json", {
         "session_id": None, "project": p.name, "model": RI.MODELS[model], "harness": RI.HARNESS[model], "created": RI.now(),
@@ -629,6 +647,17 @@ def plan_guard(p: Path, d: dict) -> None:
         raise SystemExit("The plan must keep the modules of the project as they are: " + "; ".join(bad) + ". Ask for the correction with --reply \"...\".")
 
 
+def tool_step(md: Path, mdir: Path, m: dict) -> None:
+    """A gripper of the person's own given as a STEP: the file goes into the module's cad/, so that stage 2 takes it as given."""
+    f = md / "input" / "robots" / str((m.get("tool") or {}).get("step") or "-")
+    if m.get("role") != "tool" or not f.is_file() or RI.module_facts(mdir).get("step_sha256") == RI.sha256(f):
+        return
+    (mdir / "cad").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(f, mdir / "cad" / f.name)
+    RI.write_json(RI.module_info(mdir), {**{k: v for k, v in RI.module_facts(mdir).items() if k != "create_from"},
+                                         "step_file": f.name, "step_sha256": RI.sha256(f), "question_cap": 0})
+
+
 def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
     md, model = p / "concept", facts(p)["model"]
     d = design(p)
@@ -646,6 +675,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
             RI.move_aside(mdir, p / "_old" / f"{mdir.name}_{AF.stamp()}")
     for name, m in need.items():
         mdir = p / "modules" / name
+        tool_step(md, mdir, m)
         own = mdir.is_dir() and given_cad(mdir)
         text, new = mdir / "text" / RI.TEXT_FILE, (md / "descriptions" / f"{name}.txt").read_bytes()
         if text.exists() and text.read_bytes() != new and (mdir / model).exists() and not own:
@@ -677,7 +707,8 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              "ways": C.chosen(d, m),
                                              "connections": [w.get("id") for w in d.get("connections") or []
                                                              if m["id"] in (w["from"]["module"], w["to"]["module"]) and w.get("id")],
-                                             "asset": {**m["asset"], "name": robots().get(m["asset"]["robot"], {}).get("name")} if m.get("asset") else None})
+                                             "asset": {**m["asset"], "name": robots().get(m["asset"]["robot"], {}).get("name")} if m.get("asset") else None,
+                                             **({"tool": m["tool"]} if m.get("role") == "tool" else {})})
         if mdir.name not in again and not own and (mdir.name in kept or (was is not None and was != RI.module_info(mdir).read_bytes())):
             AF.concept_again(mdir / model)
     reference(p)
@@ -1662,6 +1693,8 @@ def status(p: Path) -> dict:
     if c["status"] == "waiting":
         asks, none = bool(d and d.get("status") == "questions"), bool(d and d.get("status") == "infeasible")
         c["infeasible"] = d.get("infeasible") if none else None
+        if asks and d.get("unlisted_robots"):
+            c["unlisted_robots"] = d["unlisted_robots"]
         auto = plan_auto(md) if plans(f) and not (asks or none) else None
         todos.append({"kind": "reply" if asks or none else "proceed", "stage": "concept", "module": None,
                       "text": "; ".join(f"{q.get('id')}: {q.get('text')}" for q in d["questions"]) if asks else
@@ -2003,6 +2036,9 @@ def isaac(p: Path, a) -> int:
             job = RI.read_json(jf)
             shutil.copyfile(SY.runner_of(p), home / "job" / "isaac_motion.py")
             RI.write_json(jf, {**job, "skip_idle": not a.full_replay, "of": {**(job.get("of") or {}), "runner": SY.code_version(SY.runner_of(p))}})
+        if not (home / "job" / "job.json").is_file():
+            raise SystemExit("There is no Isaac job to run: the system stage wrote none and its last lines say why (a gripper the replay "
+                             "shows but Isaac Sim does not take yet, or no module with a package). Run: system")
         runner = PATHS.CFG.get("isaac_runner")
         if not runner:
             note = ("no Isaac Sim runner is set up on this machine (isaac_runner in paths.json); the job is ready in "

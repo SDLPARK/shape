@@ -1,0 +1,245 @@
+{
+ "id": "ufactory_gripper_lite",
+ "maker": "UFACTORY",
+ "model": "Gripper Lite (Lite 6 gripper, LG1000)",
+ "tool": {
+  "name": "UFACTORY Gripper Lite (Lite 6 gripper, LG1000)",
+  "type": "parallel",
+  "urdf": "xarm_description/urdf/xarm_device.urdf.xacro",
+  "xacro_args": "robot_type:=lite dof:=6 add_gripper:=true",
+  "root": "uflite_gripper_link",
+  "meshes": "xarm_description/meshes/gripper/lite/visual",
+  "cad": null,
+  "usd": "Ufactory/lite6_gripper/uf_lite_gripper.usd",
+  "opening_mm": [
+   0,
+   16
+  ],
+  "stroke_mm": 16,
+  "mass_kg": 0.29,
+  "grip_force_n": 5,
+  "payload_kg": 1,
+  "flange": null,
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 11,
+    "across": 23,
+    "below_grasp": 1,
+    "above_grasp": 23
+   },
+   "body": {
+    "along": 80,
+    "along_per_opening": 0.0,
+    "across": 80,
+    "above_grasp": 83
+   },
+   "pads": {
+    "above_grasp": 20,
+    "across": 20
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 40.2 to 22.4 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (81.10 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (uflite_finger1; uflite_finger2): pad distance + 11 mm along the closing direction by 23 mm across, from 1 mm below the grasp line to 23 mm above it, where the rest of the gripper begins. Linkage and body above them: 80 mm + 0 x pad distance along the closing direction (80 mm at 31 mm, 80 mm at 40 mm; the measured widths lie on or under this line) by 80 mm across, up to 83 mm above the grasp line (the arm's flange 81.1 mm, the top of the meshes 82.1 mm). pads are the flat inner faces of the two finger tips on the visual meshes (398 mm2 on the smaller side) with the gripper closed: from the finger tip 20 mm up the fingers and 20 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "UFACTORY Gripper Lite (Lite 6 gripper, LG1000)",
+  "mount": {
+   "child": "uflite_gripper_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "finger_joint1",
+    "type": "prismatic",
+    "parent": "uflite_gripper_link",
+    "child": "uflite_finger1",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0543
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.0089,
+    "velocity": 2.0,
+    "effort": 5.0
+   },
+   {
+    "name": "finger_joint2",
+    "type": "prismatic",
+    "parent": "uflite_gripper_link",
+    "child": "uflite_finger2",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0543
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.0089,
+    "velocity": 2.0,
+    "effort": 5.0,
+    "mimic": {
+     "joint": "finger_joint1",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "joint_tcp",
+    "type": "fixed",
+    "parent": "uflite_gripper_link",
+    "child": "link_tcp",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0836
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "uflite_gripper_link": {
+    "file": "xarm_description/meshes/gripper/lite/visual/shell.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "uflite_finger1": {
+    "file": "xarm_description/meshes/gripper/lite/visual/finger1.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "uflite_finger2": {
+    "file": "xarm_description/meshes/gripper/lite/visual/finger2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "finger_joint1",
+  "open": 0.0089,
+  "closed": 0.0,
+  "tcp": {
+   "parent": "uflite_gripper_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0811
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "opening_mm": {
+   "at_open": 40.2,
+   "at_closed": 22.4
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/xArm-Developer/xarm_ros2",
+   "commit": "34f6b7667a47d8b2b934411701e85e76b6dab239",
+   "path": "xarm_description/urdf, xarm_description/config, xarm_description/package.xml, xarm_description/meshes/gripper/lite",
+   "license": "BSD-3-Clause",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://docs.lite6.ufactory.cc/9.technical_specifications.html",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm"
+   ],
+   "version": "Stroke | 16mm; Weight | 290g; Gripping Force | 5N"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://www.shop.ufactory.cc/products/gripper-g2",
+   "fields": [
+    "tool.payload_kg"
+   ],
+   "version": "Payload: ≤ 1 kg"
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots_manipulator.html",
+   "path": "Ufactory/lite6_gripper/uf_lite_gripper.usd"
+  }
+ ],
+ "note": "Survey (2026-12-11): Two prismatic joints (0 to 0.0089 m each, one mimic): the model opens 17.8 mm against the stated 16 mm. The standalone gripper.urdf.xacro with robot_type:=lite includes a file that does not exist, so use xarm_device.urdf.xacro.",
+ "notes": "Read from ufactory_gripper_lite.urdf, expanded by robots/add_robot.py tool from xarm_description/urdf/xarm_device.urdf.xacro with robot_type:=lite dof:=6 add_gripper:=true: the gripper is the tree under uflite_gripper_link. Mount: the joint gripper_fix by which the maker's description puts the gripper on link_eef. Drive finger_joint1, open at 0.0089 and closed at 0 (its two limits), where the pad faces are 40.2 and 22.4 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. tool.urdf and tool.meshes are relative to robots/_tools/ufactory_gripper_lite, like the mesh files under kinematics. Survey (2026-12-11): Two prismatic joints (0 to 0.0089 m each, one mimic): the model opens 17.8 mm against the stated 16 mm. The standalone gripper.urdf.xacro with robot_type:=lite includes a file that does not exist, so use xarm_device.urdf.xacro."
+}

@@ -1,0 +1,608 @@
+{
+ "id": "irobot_create_3",
+ "maker": "iRobot",
+ "model": "Create 3",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": null,
+ "mass_kg": null,
+ "payload_kg": 9,
+ "max_speed_mps": 0.306,
+ "top": "Faceplate and cargo bay with a regular 12 mm grid of 3 mm diameter mounting holes; removable without tools.",
+ "files": {
+  "urdf": "urdf/irobot_create_common/irobot_create_description/urdf/create3.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": "iRobot/Create3/create_3.usd"
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/iRobotEducation/create3_sim",
+   "commit": "6c305843afcfe094bf8eb2a0c6997f531e526b9d",
+   "path": "irobot_create_common/irobot_create_description",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "specifications",
+   "url": "https://iroboteducation.github.io/create3_docs/hw/mechanical/",
+   "fields": [
+    "payload_kg",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://iroboteducation.github.io/create3_docs/hw/overview/",
+   "fields": [
+    "drive",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://iroboteducation.github.io/create3_docs/api/safety/",
+   "fields": [
+    "max_speed_mps"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://iroboteducation.github.io/create3_docs/hw/mechanical/",
+   "fields": [
+    "maker_downloads"
+   ],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://iroboteducation.github.io/create3_docs/hw/data/iRobot_Create_3_Public_Model.step",
+   "login": false
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/iRobotEducation/create3_sim",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "bumper_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "bumper",
+    "xyz": [
+     0.0,
+     0.0,
+     0.039200000000000006
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "bump_front_center_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "bump_front_center",
+    "xyz": [
+     0.175,
+     0.0,
+     0.039
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "bump_front_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "bump_front_left",
+    "xyz": [
+     0.02345,
+     -0.0875,
+     0.025
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.5235985
+    ]
+   },
+   {
+    "name": "bump_front_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "bump_front_right",
+    "xyz": [
+     0.02345,
+     0.0875,
+     0.025
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -0.5235985
+    ]
+   },
+   {
+    "name": "bump_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "bump_left",
+    "xyz": [
+     0.0875,
+     -0.15155,
+     0.025
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.047193
+    ]
+   },
+   {
+    "name": "bump_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "bump_right",
+    "xyz": [
+     0.0875,
+     0.15155,
+     0.025
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.047193
+    ]
+   },
+   {
+    "name": "wheel_drop_left_joint",
+    "type": "prismatic",
+    "parent": "base_link",
+    "child": "wheel_drop_left",
+    "xyz": [
+     0.0,
+     0.1165,
+     0.04020000000000001
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.03,
+    "velocity": 0.0,
+    "effort": 0.0
+   },
+   {
+    "name": "left_wheel_joint",
+    "type": "revolute",
+    "parent": "wheel_drop_left",
+    "child": "left_wheel",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "wheel_drop_right_joint",
+    "type": "prismatic",
+    "parent": "base_link",
+    "child": "wheel_drop_right",
+    "xyz": [
+     0.0,
+     -0.1165,
+     0.04020000000000001
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.03,
+    "velocity": 0.0,
+    "effort": 0.0
+   },
+   {
+    "name": "right_wheel_joint",
+    "type": "revolute",
+    "parent": "wheel_drop_right",
+    "child": "right_wheel",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "front_caster_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_caster_link",
+    "xyz": [
+     0.125,
+     0.0,
+     0.012200000000000003
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "imu_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "imu_link",
+    "xyz": [
+     0.050613,
+     0.043673,
+     0.0844
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "mouse_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "mouse",
+    "xyz": [
+     0.1015,
+     0.087,
+     0.009200000000000007
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "name": "cliff_side_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "cliff_side_left",
+    "xyz": [
+     0.06,
+     0.145,
+     0.01920000000000001
+    ],
+    "rpy": [
+     0.0,
+     1.3962634015954636,
+     2.921681167838508
+    ]
+   },
+   {
+    "name": "cliff_side_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "cliff_side_right",
+    "xyz": [
+     0.06,
+     -0.145,
+     0.01920000000000001
+    ],
+    "rpy": [
+     0.0,
+     1.3962634015954636,
+     -2.921681167838508
+    ]
+   },
+   {
+    "name": "cliff_front_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "cliff_front_left",
+    "xyz": [
+     0.16,
+     0.045,
+     0.01920000000000001
+    ],
+    "rpy": [
+     0.0,
+     1.3962634015954636,
+     1.1397000015522971
+    ]
+   },
+   {
+    "name": "cliff_front_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "cliff_front_right",
+    "xyz": [
+     0.16,
+     -0.045,
+     0.01920000000000001
+    ],
+    "rpy": [
+     0.0,
+     1.3962634015954636,
+     -1.1397000015522971
+    ]
+   },
+   {
+    "name": "ir_intensity_front_center_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "ir_intensity_front_center_left",
+    "xyz": [
+     0.154,
+     0.0,
+     0.05720000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "ir_intensity_front_center_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "ir_intensity_front_center_right",
+    "xyz": [
+     0.1396,
+     -0.0651,
+     0.05720000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -0.436
+    ]
+   },
+   {
+    "name": "ir_intensity_front_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "ir_intensity_front_left",
+    "xyz": [
+     0.1396,
+     0.0651,
+     0.05720000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.436
+    ]
+   },
+   {
+    "name": "ir_intensity_front_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "ir_intensity_front_right",
+    "xyz": [
+     0.099,
+     -0.118,
+     0.05720000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -0.873
+    ]
+   },
+   {
+    "name": "ir_intensity_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "ir_intensity_left",
+    "xyz": [
+     0.099,
+     0.118,
+     0.05720000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.873
+    ]
+   },
+   {
+    "name": "ir_intensity_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "ir_intensity_right",
+    "xyz": [
+     0.0399,
+     -0.1488,
+     0.05720000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.309
+    ]
+   },
+   {
+    "name": "ir_intensity_side_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "ir_intensity_side_left",
+    "xyz": [
+     0.0399,
+     0.1488,
+     0.05720000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.309
+    ]
+   },
+   {
+    "name": "button_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "button_1",
+    "xyz": [
+     0.06,
+     0.37,
+     0.1442
+    ],
+    "rpy": [
+     0.0,
+     -1.5707963267948966,
+     0.0
+    ]
+   },
+   {
+    "name": "button_2_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "button_2",
+    "xyz": [
+     0.06,
+     -0.37,
+     0.1442
+    ],
+    "rpy": [
+     0.0,
+     -1.5707963267948966,
+     0.0
+    ]
+   },
+   {
+    "name": "button_power_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "button_power",
+    "xyz": [
+     0.06,
+     0.0,
+     0.1442
+    ],
+    "rpy": [
+     0.0,
+     -1.5707963267948966,
+     0.0
+    ]
+   },
+   {
+    "name": "ir_omni_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "ir_omni",
+    "xyz": [
+     0.153,
+     0.0,
+     0.09920000000000001
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/irobot_create_common/irobot_create_description/meshes/body_visual.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.039200000000000006
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "bumper": {
+    "file": "urdf/irobot_create_common/irobot_create_description/meshes/bumper_visual.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/irobot_create_3.urdf by robots/add_robot.py."
+ }
+}

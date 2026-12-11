@@ -1,0 +1,314 @@
+{
+ "id": "kinova_gen3_lite_2f",
+ "maker": "Kinova",
+ "model": "Gen3 lite 2-finger gripper",
+ "tool": {
+  "name": "Kinova Gen3 lite 2-finger gripper",
+  "type": "adaptive",
+  "urdf": "kortex_description/grippers/gen3_lite_2f/urdf/gen3_lite_2f_macro.xacro",
+  "xacro_args": null,
+  "root": null,
+  "macro": {
+   "name": "load_gripper",
+   "args": {
+    "parent": "end_effector_link",
+    "prefix": "",
+    "com_port": "/dev/ttyUSB0"
+   }
+  },
+  "meshes": "kortex_description/grippers/gen3_lite_2f/meshes",
+  "cad": null,
+  "usd": null,
+  "opening_mm": null,
+  "stroke_mm": null,
+  "mass_kg": null,
+  "grip_force_n": null,
+  "payload_kg": null,
+  "flange": null,
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 57,
+    "across": 26,
+    "below_grasp": 6,
+    "above_grasp": 36
+   },
+   "body": {
+    "along": 110,
+    "along_per_opening": 0.35,
+    "across": 68,
+    "above_grasp": 161
+   },
+   "pads": {
+    "above_grasp": 4,
+    "across": 18
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 145.2 to -0.0 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (160.01 mm out along the axis from the root link's origin); the finger tips rise up to 11.3 mm above it over the stroke. Fingers (left_finger_dist_link; right_finger_dist_link): pad distance + 57 mm along the closing direction by 26 mm across, from 6 mm below the grasp line to 36 mm above it, where the rest of the gripper begins. Linkage and body above them: 110 mm + 0.35 x pad distance along the closing direction (111 mm at 76 mm, 161 mm at 145 mm; the measured widths lie on or under this line) by 68 mm across, up to 161 mm above the grasp line (the arm's flange 160.0 mm, the top of the meshes 160.8 mm). pads are the flat inner faces of the two finger tips on the visual meshes (21 mm2 on the smaller side) with the gripper closed: from the finger tip 4 mm up the fingers and 18 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "replay_only": "its fingertips turn as it closes; the replay plans and shows it, the Isaac Sim runner does not take it yet (it needs two finger pads that shift without turning)",
+ "kinematics": {
+  "name": "Kinova Gen3 lite 2-finger gripper",
+  "mount": {
+   "child": "gripper_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "right_finger_bottom_joint",
+    "type": "revolute",
+    "parent": "gripper_base_link",
+    "child": "right_finger_prox_link",
+    "xyz": [
+     0.0,
+     -0.030501,
+     0.070003
+    ],
+    "rpy": [
+     1.571,
+     0.611,
+     1.571
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": 0.0,
+    "upper": 0.85,
+    "velocity": 0.6,
+    "effort": 50.0
+   },
+   {
+    "name": "left_finger_bottom_joint",
+    "type": "revolute",
+    "parent": "gripper_base_link",
+    "child": "left_finger_prox_link",
+    "xyz": [
+     0.0,
+     0.0305,
+     0.070003
+    ],
+    "rpy": [
+     -1.571,
+     0.611,
+     -1.571
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 0.85,
+    "velocity": 1000.0,
+    "effort": 1000.0,
+    "mimic": {
+     "joint": "right_finger_bottom_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "right_finger_tip_joint",
+    "type": "revolute",
+    "parent": "right_finger_prox_link",
+    "child": "right_finger_dist_link",
+    "xyz": [
+     -0.045636,
+     0.020423,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.5,
+    "upper": 0.21,
+    "velocity": 1000.0,
+    "effort": 1000.0,
+    "mimic": {
+     "joint": "right_finger_bottom_joint",
+     "multiplier": -0.276,
+     "offset": -0.1
+    }
+   },
+   {
+    "name": "left_finger_tip_joint",
+    "type": "revolute",
+    "parent": "left_finger_prox_link",
+    "child": "left_finger_dist_link",
+    "xyz": [
+     -0.045636,
+     -0.020423,
+     6.9901e-05
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": -0.5,
+    "upper": 0.21,
+    "velocity": 1000.0,
+    "effort": 1000.0,
+    "mimic": {
+     "joint": "right_finger_bottom_joint",
+     "multiplier": -0.276,
+     "offset": -0.1
+    }
+   }
+  ],
+  "meshes": {
+   "gripper_base_link": {
+    "file": "kortex_description/grippers/gen3_lite_2f/meshes/gripper_base_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_finger_prox_link": {
+    "file": "kortex_description/grippers/gen3_lite_2f/meshes/right_finger_prox_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_finger_prox_link": {
+    "file": "kortex_description/grippers/gen3_lite_2f/meshes/left_finger_prox_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_finger_dist_link": {
+    "file": "kortex_description/grippers/gen3_lite_2f/meshes/right_finger_dist_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_finger_dist_link": {
+    "file": "kortex_description/grippers/gen3_lite_2f/meshes/left_finger_dist_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "right_finger_bottom_joint",
+  "open": 0.0,
+  "closed": 0.80819,
+  "tcp": {
+   "parent": "gripper_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.16001
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "opening_mm": {
+   "at_open": 145.24,
+   "at_closed": 0.0
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/Kinovarobotics/ros2_kortex",
+   "commit": "b2aa46b29ae8fadd5b293c57e3500925c61eb8e8",
+   "path": "kortex_description/grippers/gen3_lite_2f, kortex_description/package.xml",
+   "license": "Kinova BSD-style LICENSE (GitHub: NOASSERTION)",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://www.kinovarobotics.com/uploads/Kinova_Onepager_Gen3-Lite_2024_EN.pdf",
+   "fields": [],
+   "version": "read in the survey of 2026-12-11; no gripper specifications given there"
+  }
+ ],
+ "note": "Survey (2026-12-11): Built into the Gen3 lite arm (arm plus gripper: kortex_description/robots/gen3_lite_gen3_lite_2f.xacro). The macro couples 4 revolute finger joints with mimic; the standalone URDF leaves them independent. No gripper specs on the maker pages that could be read. No Isaac USD.",
+ "notes": "Read from kinova_gen3_lite_2f.urdf, expanded by robots/add_robot.py tool from kortex_description/grippers/gen3_lite_2f/urdf/gen3_lite_2f_macro.xacro (its macro load_gripper called once): the gripper is the tree under gripper_base_link. Mount: the origin of the gripper's root link gripper_base_link on the flange. Drive right_finger_bottom_joint, open at 0 and closed at 0.80819 (open at its limit, closed where the pads meet), where the pad faces are 145.24 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. At the drive's limit 0.85 the pad faces of the description pass 8.3 mm through each other, so closed is where they meet, at 0.80819. tool.urdf and tool.meshes are relative to robots/_tools/kinova_gen3_lite_2f, like the mesh files under kinematics. Survey (2026-12-11): Built into the Gen3 lite arm (arm plus gripper: kortex_description/robots/gen3_lite_gen3_lite_2f.xacro). The macro couples 4 revolute finger joints with mimic; the standalone URDF leaves them independent. No gripper specs on the maker pages that could be read. No Isaac USD."
+}

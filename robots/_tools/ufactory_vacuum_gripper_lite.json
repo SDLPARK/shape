@@ -1,0 +1,122 @@
+{
+ "id": "ufactory_vacuum_gripper_lite",
+ "maker": "UFACTORY",
+ "model": "Vacuum Gripper Lite (Lite 6 vacuum gripper, LS1001)",
+ "tool": {
+  "name": "UFACTORY Vacuum Gripper Lite (Lite 6 vacuum gripper, LS1001)",
+  "type": "vacuum",
+  "urdf": "xarm_description/urdf/xarm_device.urdf.xacro",
+  "xacro_args": "robot_type:=lite dof:=6 add_vacuum_gripper:=true",
+  "root": "uflite_vacuum_gripper_link",
+  "meshes": "xarm_description/meshes/vacuum_gripper/lite/visual",
+  "cad": null,
+  "usd": null,
+  "opening_mm": null,
+  "stroke_mm": null,
+  "mass_kg": 0.19,
+  "grip_force_n": null,
+  "payload_kg": null,
+  "flange": null,
+  "room_mm": null
+ },
+ "kinematics": {
+  "name": "UFACTORY Vacuum Gripper Lite (Lite 6 vacuum gripper, LS1001)",
+  "mount": {
+   "child": "uflite_vacuum_gripper_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "joint_tcp",
+    "type": "fixed",
+    "parent": "uflite_vacuum_gripper_link",
+    "child": "link_tcp",
+    "xyz": [
+     0.0,
+     0.0,
+     0.061
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "uflite_vacuum_gripper_link": {
+    "file": "xarm_description/meshes/vacuum_gripper/lite/visual/vacuum_gripper_lite.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "tcp": {
+   "parent": "uflite_vacuum_gripper_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0611
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "suction": {
+   "parent": "uflite_vacuum_gripper_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0611
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/xArm-Developer/xarm_ros2",
+   "commit": "34f6b7667a47d8b2b934411701e85e76b6dab239",
+   "path": "xarm_description/urdf, xarm_description/config, xarm_description/package.xml, xarm_description/meshes/vacuum_gripper/lite",
+   "license": "BSD-3-Clause",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://docs.lite6.ufactory.cc/9.technical_specifications.html",
+   "fields": [
+    "tool.mass_kg"
+   ],
+   "version": "Weight | 190g"
+  }
+ ],
+ "note": "Survey (2026-12-11): Vacuum: fixed joints only. No payload is listed.",
+ "notes": "Read from ufactory_vacuum_gripper_lite.urdf, expanded by robots/add_robot.py tool from xarm_description/urdf/xarm_device.urdf.xacro with robot_type:=lite dof:=6 add_vacuum_gripper:=true: the gripper is the tree under uflite_vacuum_gripper_link. Mount: the joint vacuum_gripper_fix by which the maker's description puts the gripper on link_eef. A vacuum gripper has no drive: drive, open, closed and opening_mm are left out and room_mm (the room the fingers take) is null; the TCP and kinematics.suction lie on the face of the cup, the farthest point of the gripper along its axis. tool.urdf and tool.meshes are relative to robots/_tools/ufactory_vacuum_gripper_lite, like the mesh files under kinematics. Survey (2026-12-11): Vacuum: fixed joints only. No payload is listed."
+}

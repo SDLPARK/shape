@@ -1,0 +1,379 @@
+{
+ "id": "clearpath_dingo_d",
+ "maker": "Clearpath Robotics",
+ "model": "Dingo-D (DD100)",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  551,
+  517,
+  110
+ ],
+ "mass_kg": 12,
+ "payload_kg": 20,
+ "max_speed_mps": 1.3,
+ "top": "Standard top plates with M5x0.8 threaded holes matching the Clearpath PACS standard (included with all Dingo-D and Dingo-O). Payload mounts on the top trough cover.",
+ "files": {
+  "urdf": "urdf/clearpath_platform_description/urdf/dd100/dd100.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": "Clearpath/Dingo/dingo.usd"
+ },
+ "xacro_args": null,
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/clearpathrobotics/clearpath_common",
+   "commit": "3ef850050f5b55a4b6672e94fee2fa372be74405",
+   "path": null,
+   "license": "BSD-3-Clause"
+  },
+  {
+   "what": "specifications",
+   "url": "https://docs.clearpathrobotics.com/docs_robots/indoor_robots/dingo/user_manual_dingo",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://docs.clearpathrobotics.com/docs_robots/indoor_robots/dingo/integration_dingo/kits/top_plate_dingo",
+   "fields": [
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "other",
+   "url": "https://clearpathrobotics.com/dingo-3d-model/",
+   "login": false
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/clearpathrobotics/clearpath_common",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. Description: clearpath_platform_description/urdf/dd100/dd100.urdf.xacro only defines the platform macro dd100; clearpath_generator_common (description/generator.py and platform.py at the pinned commit) writes the robot as that file included and the macro called once with the drivetrain values of a robot.yaml, after it the attachments, links, mounts, sensors and arms the robot.yaml lists. add_robot.py calls the macro once with its own defaults (control diff_fwd, front_wheels indoor, rear_wheels caster: the macro's params in dd100.urdf.xacro); attachments, sensors and mounts are left out.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "base_link_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "chassis_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_left_wheel_joint",
+    "type": "revolute",
+    "parent": "chassis_link",
+    "child": "front_left_wheel_link",
+    "xyz": [
+     0.0989838,
+     0.2261616,
+     0.0345
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "front_right_wheel_joint",
+    "type": "revolute",
+    "parent": "chassis_link",
+    "child": "front_right_wheel_link",
+    "xyz": [
+     0.0989838,
+     -0.2261616,
+     0.0345
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rear_caster_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "rear_caster",
+    "xyz": [
+     -0.244,
+     0.0,
+     -0.00674
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "imu_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "imu_0_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "default_mount_joint",
+    "type": "fixed",
+    "parent": "front_0_mount",
+    "child": "default_mount",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_0_mount_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "front_0_mount",
+    "xyz": [
+     0.04,
+     0.0,
+     0.064263
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_1_mount_joint",
+    "type": "fixed",
+    "parent": "front_0_mount",
+    "child": "front_1_mount",
+    "xyz": [
+     0.08,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_2_mount_joint",
+    "type": "fixed",
+    "parent": "front_1_mount",
+    "child": "front_2_mount",
+    "xyz": [
+     0.08,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_0_mount_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "rear_0_mount",
+    "xyz": [
+     -0.04,
+     0.0,
+     0.064263
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_1_mount_joint",
+    "type": "fixed",
+    "parent": "rear_0_mount",
+    "child": "rear_1_mount",
+    "xyz": [
+     -0.08,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_2_moint_joint",
+    "type": "fixed",
+    "parent": "rear_1_mount",
+    "child": "rear_2_mount",
+    "xyz": [
+     -0.08,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_bumper_mount_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "front_bumper_mount",
+    "xyz": [
+     0.274,
+     0.0,
+     0.0345125
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_bumper_mount_joint",
+    "type": "fixed",
+    "parent": "chassis_link",
+    "child": "rear_bumper_mount",
+    "xyz": [
+     -0.274,
+     0.0,
+     0.0345125
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.141592653589793
+    ]
+   }
+  ],
+  "meshes": {
+   "chassis_link": {
+    "file": "urdf/clearpath_platform_description/meshes/dd100/chassis_collision.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_left_wheel_link": {
+    "file": "urdf/clearpath_platform_description/meshes/dd100/wheels/indoor.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_right_wheel_link": {
+    "file": "urdf/clearpath_platform_description/meshes/dd100/wheels/indoor.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/clearpath_dingo_d.urdf by robots/add_robot.py (xacro urdf/clearpath_platform_description/urdf/dd100/dd100.urdf.xacro, its macro dd100 called once)."
+ },
+ "macro": {
+  "name": "dd100",
+  "args": {}
+ }
+}

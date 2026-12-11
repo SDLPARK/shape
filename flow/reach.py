@@ -35,7 +35,7 @@ def box_points(size, at, grid: float = GRID) -> np.ndarray:
 
 def concept_obstacles(d: dict) -> tuple[list[dict], list[str]]:
     out, blind = [], []
-    for m in d.get("modules") or []:
+    for m in [m for m in d.get("modules") or [] if m.get("role") != "tool"]:  # a gripper of the person's own rides on its arm
         shown = [c for c in m.get("components") or [] if c.get("size_mm") and c.get("at") and c.get("shape") in ("box", "cylinder")]
         if not shown and m.get("kind") != "manual" and not m.get("asset"):
             blind.append(m["id"])
@@ -49,22 +49,30 @@ def concept_obstacles(d: dict) -> tuple[list[dict], list[str]]:
     return out, blind
 
 
-def link_boxes(folder: Path) -> dict:
+def link_boxes(folder: Path, gripper: str | None = None) -> dict:
+    """boxes.json of an arm; with a gripper of the list other than its own, the boxes of that gripper in place of its own tool's."""
+    def read(f):
+        try:
+            return {k: [(np.asarray(lo, float), np.asarray(hi, float)) for lo, hi in v]
+                    for k, v in json.loads(Path(f).read_text(encoding="utf-8"))["links"].items()}
+        except (OSError, ValueError, KeyError):
+            return {}
+    out = read(Path(folder) / "boxes.json")
     try:
-        return {k: [(np.asarray(lo, float), np.asarray(hi, float)) for lo, hi in v]
-                for k, v in json.loads((Path(folder) / "boxes.json").read_text(encoding="utf-8"))["links"].items()}
-    except (OSError, ValueError, KeyError):
-        return {}
+        robot = json.loads((Path(folder) / "robot.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        robot = {}
+    if not gripper or gripper == robot.get("gripper") or not out:
+        return out
+    own = ((robot.get("kinematics") or {}).get("tool") or {}).get("meshes") or {}
+    return {**{k: v for k, v in out.items() if k not in own}, **read(Path(folder).parent / "_tools" / f"{gripper}.boxes.json")}
 
 
-def measure_boxes(folder: Path) -> dict:
+def slabs(folder: Path, meshes: dict, skip=()) -> dict:
     import trimesh
-    robot = json.loads((folder / "robot.json").read_text(encoding="utf-8"))
-    arm, k = ARM.load(robot), robot["kinematics"]
-    fixed = {arm["base"], *(c for c, j in arm["by_child"].items() if j["name"] == arm["names"][0])}
     out = {}
-    for link, m in {**(k.get("meshes") or {}), **((k.get("tool") or {}).get("meshes") or {})}.items():
-        if link in fixed or not (folder / m["file"]).is_file():
+    for link, m in meshes.items():
+        if link in skip or not (folder / m["file"]).is_file():
             continue
         mesh = trimesh.load_mesh(folder / m["file"])
         mesh = mesh.dump(concatenate=True) if isinstance(mesh, trimesh.Scene) else mesh
@@ -75,10 +83,37 @@ def measure_boxes(folder: Path) -> dict:
         cuts = np.linspace(S[:, i].min(), S[:, i].max(), SLABS + 1)
         parts = [S[(S[:, i] >= a) & (S[:, i] <= b)] for a, b in zip(cuts[:-1], cuts[1:], strict=True)]
         out[link] = [[(s.min(axis=0) - 0.001).round(5).tolist(), (s.max(axis=0) + 0.001).round(5).tolist()] for s in parts if len(s)]
-    doc = {"robot": robot.get("id"), "note": "the links of the arm and its tool as boxes in each link's own frame (metres), measured on the "
-           f"maker's meshes: each mesh cut into {SLABS} slices along its longest side, each slice's box 1 mm larger all round; the base and "
-           "the first link are left out", "links": out}
-    (folder / "boxes.json").write_text(json.dumps(doc, indent=1), encoding="utf-8")
+    return out
+
+
+NOTE = (f"as boxes in each link's own frame (metres), measured on the maker's meshes: each mesh cut into {SLABS} slices along its longest "
+        "side, each slice's box 1 mm larger all round")
+
+
+def unboxed(arm: dict) -> set:
+    """The links an arm's boxes leave out: its base, what is fixed to it (no moving joint between them: they reach below its mounting face and
+    would meet whatever the arm stands on) and the first link."""
+    def still(link):
+        j = arm["by_child"].get(link)
+        return j is None or (j.get("type") or "fixed") == "fixed" and still(j["parent"])
+    return {arm["base"], *(c for c, j in arm["by_child"].items() if j["name"] == arm["names"][0] or still(c))}
+
+
+def measure_boxes(folder: Path) -> dict:
+    robot = json.loads((folder / "robot.json").read_text(encoding="utf-8"))
+    arm, k = ARM.load(robot), robot["kinematics"]
+    fixed = unboxed(arm)
+    doc = {"robot": robot.get("id"), "note": f"the links of the arm and its tool {NOTE}; the base, what is fixed to it and the first link are left out",
+           "links": slabs(folder, {**(k.get("meshes") or {}), **((k.get("tool") or {}).get("meshes") or {})}, fixed)}
+    (folder / "boxes.json").write_text(json.dumps(doc, indent=1), encoding="utf-8", newline="\n")
+    return doc
+
+
+def measure_tool_boxes(tools: Path, gid: str) -> dict:
+    """robots/_tools/<id>.boxes.json: the links of a gripper of the list."""
+    t = json.loads((tools / f"{gid}.json").read_text(encoding="utf-8"))
+    doc = {"tool": gid, "note": f"the links of the gripper {NOTE}", "links": slabs(tools / gid, t["kinematics"].get("meshes") or {})}
+    (tools / f"{gid}.boxes.json").write_text(json.dumps(doc, indent=1), encoding="utf-8", newline="\n")
     return doc
 
 
@@ -215,6 +250,20 @@ def in_the_way(obstacles: list, r: dict) -> tuple[list, list]:
     return parts, away
 
 
+def carried(obstacles: list, moved: dict) -> list:
+    """The placed components of a module that a mobile robot has driven from where it waits ([x0, y0, yaw0_deg, x1, y1, yaw1_deg]) to where it stands."""
+    out = []
+    for o in obstacles:
+        x0, y0, w0, x1, y1, w1 = moved.get(o["module"]) or (0, 0, 0, 0, 0, 0)
+        if (x0, y0, w0) == (x1, y1, w1):
+            out.append(o)
+            continue
+        t = math.radians(w1 - w0)
+        P = (o["points"] - [x0, y0, 0]) @ np.array([[math.cos(t), math.sin(t), 0], [-math.sin(t), math.cos(t), 0], [0, 0, 1]]) + [x1, y1, 0]
+        out.append({**o, "points": P, "lo": P.min(axis=0), "hi": P.max(axis=0)})
+    return out
+
+
 def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) -> dict:
     """The motions of the design's arms, planned through the placed components of the concept."""
     mods = {m["id"]: m for m in d.get("modules") or []}
@@ -232,24 +281,27 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
         a = (mods.get(r["by"]) or {}).get("asset")
         if not a:
             continue
+        if a.get("gripper") in mods:
+            out.append({"n": r["n"], "status": "unknown", "reason": f"the gripper of {r['by']} is the person's own ({a['gripper']}): its shape is known "
+                                                                     "only from its model, so this way is planned in the system stage"})
+            continue
         if r["by"] not in arms:
             try:
-                robot = json.loads((Path(robots) / a["robot"] / "robot.json").read_text(encoding="utf-8"))
+                robot = ARM.robot_of(robots, a)
             except (OSError, ValueError):
                 robot = {}
-            w = math.radians(a["at"].get("yaw_deg") or 0)
-            arms[r["by"]] = (ARM.load(robot) if robot.get("kinematics") else None, link_boxes(Path(robots) / a["robot"]),
-                             ARM.base_pose(a["at"]) if a["at"].get("roll_deg") else
-                             [[math.cos(w), -math.sin(w), 0.0, a["at"]["x"]], [math.sin(w), math.cos(w), 0.0, a["at"]["y"]],
-                              [0.0, 0.0, 1.0, a["at"].get("z") or 0.0], [0, 0, 0, 1.0]])
-        model, boxes, base = arms[r["by"]]
+            arms[r["by"]] = (ARM.load(robot) if robot.get("kinematics") else None, link_boxes(Path(robots) / a["robot"], a.get("gripper")))
+        (model, boxes), at = arms[r["by"]], r.get("base") or a["at"]
+        w = math.radians(at.get("yaw_deg") or 0)
+        base = ARM.base_pose(at) if at.get("roll_deg") else [[math.cos(w), -math.sin(w), 0.0, at["x"]], [math.sin(w), math.cos(w), 0.0, at["y"]],
+                                                              [0.0, 0.0, 1.0, at.get("z") or 0.0], [0, 0, 0, 1.0]]
         if not model or not boxes:
             out.append({"n": r["n"], "status": "unknown", "reason": f"{a['robot']} has no kinematics or no link boxes here: the motion is not planned"})
             continue
-        parts, gone = in_the_way(obstacles, r)
+        parts, gone = in_the_way(carried(obstacles, r.get("moved") or {}), r)
         away.update(gone)
         move = {k: r[k] for k in ("item", "shape", "size_m", "from", "to", "grip", "grip_below_top", "at") if r.get(k) is not None}
-        key = hashlib.sha256(json.dumps([a, move, [(n, len(P), P.sum(axis=0).round(4).tolist()) for n, P in parts], model["depth"]],
+        key = hashlib.sha256(json.dumps([{**a, "at": at}, move, [(n, len(P), P.sum(axis=0).round(4).tolist()) for n, P in parts], model["depth"]],
                                         sort_keys=True, default=str).encode()).hexdigest()[:20]
         if key not in known:
             got = ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0, depth=model["depth"]))

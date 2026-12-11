@@ -55,8 +55,11 @@ that this was done before any module existed.
  "evidence": [{"id": "E01", "kind": "paper" | "manual" | "catalogue" | "standard" | "page", "title": "...", "url": "https://...",
                "doi": "10...." | null, "read": "abstract" | "full text" | "page", "checked": "2026-11-15", "note": "<what you took from it>"}],
  "modules": [{"id": "M01", "name": "plate_sealer", "title": "Plate sealer",
-              "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility",
-              "asset": {"robot": "<its id in ROBOTS.md>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0}},
+              "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility" | "tool",
+              "tool": {"opening_mm": [0, 40] | null, "grasp_mm": 120 | null, "closes": "<name in motions>" | null,
+                       "step": "<file in input/robots/>" | null, "urdf": "<file in input/robots/>" | null},
+              "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0, "on": "M04"},
+                        "stops": [{"name": "at_sealer", "x": 1.40, "y": 0.60, "yaw_deg": 90}]},
               "requirements": ["R01", "R09"], "realizes": ["F01-A"],
               "purpose": "...", "principle": "...",
               "method": {"summary": "...",
@@ -108,6 +111,8 @@ that this was done before any module existed.
            "solids": [{"id": "T1", "name": "<a table top, a beam>", "outline_m": [[...]] | "size_m": [w, d], "at": {"x": 0, "y": 0, "yaw_deg": 0},
                        "top_m": 0.9, "depth_m": 0.04, "note": "..."}]},
  "power_plan": {"peak_w": 0, "basis": "..."},
+ "unlisted_robots": [{"name": "<a robot the request names that reference/ROBOTS.md does not list>", "kind": "arm" | "mobile",
+                      "quote": "<the words of the request>"}],
  "questions": [{"id": "Q01", "text": "...", "why": "..."}]}
 ```
 
@@ -193,7 +198,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    for a module to be designed, `manual` for work the request allows a person to do. `name` is a short lower-case
    name with underscores; it becomes a folder name. `requirements` lists every requirement the module carries or
    must respect. `role`: `process` for a module that does a task of the workflow, `carrier` for one that moves
-   items between modules, `utility` for shared services (the control cabinet, dust collection).
+   items between modules, `utility` for shared services (the control cabinet, dust collection), `tool` for a gripper of
+   the person's own that an arm carries (below).
    `asset` (optional): a robot arm that `reference/ROBOTS.md` lists is used as its maker provides it, CAD and
    simulation model, and is never drawn. Give its id from that list in `robot` and where its base stands in `at`
    (the frame of `space.outline_m`; `z` is the height of the face it stands on, `yaw_deg` its turn about the
@@ -201,13 +207,50 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    bolted to: its base turned about its own x axis before the yaw). A robot arm belongs to the design only when the request asks for one or says one is there: take the
    one it names, or, when it asks for an arm without naming one, choose from the list by reach, payload and price.
    Every hand-over place the arm serves must lie within its reach.
+   A mobile robot of the list is an `asset` the same way, when the request asks for one or has one: `robot` its id,
+   `at` where it waits (`x` and `y` of its middle, `yaw_deg` the way its front faces; it stands on the floor) and
+   `stops`, every place it drives to, as `{"name", "x", "y", "yaw_deg"}` of its middle. Where it waits and at every
+   stop its whole footprint (`size_mm` of the list, the length along its front) lies inside `space.outline_m` and off
+   the blocked areas. What it carries stands on seats of its own module: a rack or a tray built on its top is drawn
+   (`needs_cad` true; the description fields describe those parts, placed as the robot waits, their bottom on its top
+   face, and so are its seats), `place` is where it waits and `size_m` holds the robot with them. It drives with an `act` of its module
+   (field 10), and what stands on its seats goes with it. A robot arm may stand on it: the arm's `at` then has
+   `"on": "<the id of the mobile robot's module>"`, is given in the frame of the space with the mobile robot where it
+   waits, and goes with it; its reach is checked from where the mobile robot stands when it takes or sets an item.
+   `gripper` (in `asset`, optional): the id of a gripper of the list's grippers that the arm carries in place of
+   the one its line names. Choose one when the request names it, or when the items need an opening, a force or a
+   payload the arm's own gripper does not give; without it the arm carries the gripper its line names.
+   `input/robots.json`, when it is there, holds the robots the person chose before the concept, and the design follows
+   it. `arm`: the id of a robot arm of the list, and every robot arm of the design is that robot; `"none"`: the design
+   has no robot arm; `"auto"`: choose as above. `mobile`: the same for a mobile robot; with `"none"` the design has no
+   mobile robot, and when the request asks for one, ask the person. `gripper`: the id of a gripper of the list, which
+   every arm carries as `asset.gripper`; `"default"`: every arm carries the gripper its line names (no
+   `asset.gripper`); `"own"`: a gripper of the person's own, as `own` describes it (`name`, and `step`, `urdf` or
+   `text`; the files are in `input/robots/`). The checker fails a design that differs from the choice.
+   A gripper of the person's own is a module of its own with `role` `"tool"`. It has no `place`, `asset` or `seats`,
+   because it rides on the arm, and every arm that carries it names the module's id in `asset.gripper`. Its `motions`
+   hold the motion that closes it (and the one that opens it, when that is another), its description fields describe
+   it (`input_state` and `output_state` may stay empty) and `size_m` is its envelope. `tool` gives what the system stage
+   needs to mount it on the arm: `opening_mm`, the smallest and the largest distance between its fingers; `grasp_mm`,
+   the distance from its mounting face to the line where it holds an item; `closes`, the name of the motion that
+   closes it. Take each from the person's text or files. A value they do not give is `null` and is named in the
+   module's `open`: never estimate it. With a URDF (`urdf`: its file name, a `.zip` with its meshes included;
+   `needs_cad` false) the model is that file, its motions are named as its joints, and the CAD and simulation stages
+   pass it by. With a STEP (`step`: its file name; `needs_cad` true) the CAD stage takes the file as it is. With a
+   text only (`needs_cad` true, no file) the CAD stage draws it from the description. Either way the simulation stage
+   then gives it the joints of its motions.
+   A robot arm, gripper or mobile robot the request names, by maker or by model, that the list does not have is not
+   replaced by a listed one and is not drawn: stop before the design with `status` `"questions"`, one entry in
+   `unlisted_robots` for each such robot (`name` as the request writes it, `kind` `arm`, `gripper` or `mobile`,
+   `quote` the words of the request) and one question that asks the person to add its simulation assets or to name
+   one of the list.
    `needs_cad`: true for a new module. For an existing one it is true only for what is built around the device
    (a base plate, an adapter, a guard); the description fields then describe those new parts, and `components`
    names the device itself with source `existing`. Without such parts, and with a model of the device to be had,
    it is false.
    `provided_by` (a component): every component that the robot of the module's `asset` already contains says so:
-   the arm itself (`part` `arm`) and a tool `reference/ROBOTS.md` lists for that robot (`part` `tool` with its name
-   there in `tool`). The checker looks it up in the robot's files; such a component is not drawn and the CAD stage
+   the arm itself (`part` `arm`) and the gripper it carries (`part` `tool` with the gripper's name from
+   `reference/ROBOTS.md` in `tool`). The checker looks it up in the robot's files; such a component is not drawn and the CAD stage
    does not miss it. A gripper or tool the list does not have for that robot is a component of its own, to be
    bought or made and drawn.
 4. `method` (a process module): how the task is done as an experiment. `summary`: the method in two or three
@@ -349,7 +392,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    it on `to` (often the seat it came from): pouring one container into another, showing a sample to a camera.
    `act`: a module (`module`) works with the motions it names in `motions` while the item (`item`, on the seat
    `from`) stays where it is: clamping, sealing it, heating it, measuring it. `motions` is empty when
-   nothing of the module moves.
+   nothing of the module moves. A mobile robot drives with an `act` of its module whose `motions` is
+   `["to <stop name>"]`; it stays at that stop until it drives again.
    A seat is named by its key (`S01`, `S06.3`), by the id of a row, a grid or a seat on an item that exists several
    times (`S06`, `S15`: for the n-th sample the n-th one), or by a list of keys, one per sample.
    Times are numbers, never words alone. Whenever the request or your method states how long something takes or

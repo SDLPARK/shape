@@ -1,0 +1,65 @@
+{
+ "id": "yaskawa_nhc12",
+ "maker": "Yaskawa",
+ "model": "MOTOMAN NHC12",
+ "kind": "arm",
+ "dof": 6,
+ "reach_mm": 1250,
+ "payload_kg": 12,
+ "mass_kg": 46,
+ "repeatability_mm": 0.05,
+ "base": {
+  "shape": "round",
+  "size_mm": [
+   170
+  ],
+  "bolts": "4 x Ø9 holes at ±60±0.1 mm (X and Y) from centre, i.e. on 120 x 120; plus 2 x Ø8 H7 pin holes"
+ },
+ "files": {
+  "urdf": null,
+  "meshes": null,
+  "cad": null,
+  "usd": "Yaskawa/Motoman%20Next/NHC12/NHC12_A00.usd"
+ },
+ "gripper": "robotiq_2f85",
+ "tools": [],
+ "sources": [
+  {
+   "what": "specifications",
+   "url": "https://www.yaskawa.eu.com/_downloads/download_d22771",
+   "fields": [
+    "dof",
+    "reach_mm",
+    "payload_kg",
+    "mass_kg",
+    "repeatability_mm",
+    "base"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://www.yaskawa.eu.com/robotics/robots/collaborative/productdetail/product/nhc12_22795",
+   "fields": [],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://www.yaskawa.eu.com/_downloads/download_d22785",
+   "login": false
+  },
+  {
+   "what": "other",
+   "url": "https://www.yaskawa.eu.com/_downloads/download_d22791",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": null
+}

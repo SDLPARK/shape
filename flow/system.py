@@ -100,10 +100,25 @@ def asset_of(c: dict, known: dict) -> dict | None:
     files = rb.get("files") or {}
     base = ARM.base_pose(at) if at.get("roll_deg") else [[math.cos(w), -math.sin(w), 0.0, at["x"]], [math.sin(w), math.cos(w), 0.0, at["y"]],
                                                      [0.0, 0.0, 1.0, at.get("z") or 0.0], [0.0, 0.0, 0.0, 1.0]]
+    g = known.get(a.get("gripper")) or {}
     return {"robot": a["robot"], "name": rb.get("name") or a["robot"],
-            "pose": base,
-            "reach_m": (rb.get("reach_mm") or 0) / 1000 or None, "tool": ((rb.get("tools") or [{}])[0]).get("name"),
-            "usd": files.get("usd"), "urdf": files.get("urdf"), "cad": files.get("cad")}
+            "pose": base, **({"gripper": a["gripper"]} if a.get("gripper") else {}),
+            "reach_m": (rb.get("reach_mm") or 0) / 1000 or None, "tool": g.get("name") or ((rb.get("tools") or [{}])[0]).get("name"),
+            "usd": files.get("usd"), "urdf": files.get("urdf"), "cad": files.get("cad"), "kind": rb.get("kind") or "arm",
+            **({"at": at, "stops": a.get("stops") or [], "max_speed_mps": rb.get("max_speed_mps"), "max_accel_mps2": rb.get("max_accel_mps2")} if rb.get("kind") == "mobile" else {}),
+            **({"on": at["on"]} if at.get("on") else {})}
+
+
+def maker_files(rid: str, gripper: str | None = None) -> str:
+    """The maker's files a robot's kinematics draw from, fetched when they are not here (they are not kept in the repository)."""
+    robots = Path(__file__).resolve().parents[1] / "robots"
+    sys.path[:0] = [x for x in (str(robots),) if x not in sys.path]
+    try:
+        import add_robot
+        r = RI.read_json(robots / rid / "robot.json")
+        return "; ".join([add_robot.fetch(rid), *(add_robot.fetch(g) for g in {gripper or r.get("gripper")} if g)])
+    except (ImportError, OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
+        return f"{rid}: the maker's files could not be fetched ({type(e).__name__}: {e}); run python robots/add_robot.py fetch {rid}"
 
 
 def spot(x: float, y: float, z: float) -> list:
@@ -118,8 +133,9 @@ def arm_page(robot: dict, arm: dict, folder: Path) -> tuple:
         from cadtwin.rigid.review import _decimate, _mesh
     except ImportError:
         return None, {}
+    import reach as REACH
     k, zero, boxes = robot["kinematics"], {arm["base"]: np.eye(4)}, {}
-    tool, fixed = (k.get("tool") or {}).get("meshes") or {}, {arm["base"], *(c for c, j in arm["by_child"].items() if j["name"] == arm["names"][0])}
+    tool, fixed = (k.get("tool") or {}).get("meshes") or {}, REACH.unboxed(arm)
 
     def at(link):
         if link not in zero:
@@ -431,10 +447,175 @@ def floor_joints(space: dict, place: dict) -> dict:
     lo, hi = ([min(x[k] for x in pts) for k in (0, 1)], [max(x[k] for x in pts) for k in (0, 1)]) if pts else ([-10.0] * 2, [10.0] * 2)
     c = [float(place.get("x") or 0.0), float(place.get("y") or 0.0)]
     return {**{name: {"name": name, "type": "prismatic", "home": 0.0, "floor": True,
-                      "limits": {"lower": round(lo[k] - c[k], 6), "upper": round(hi[k] - c[k], 6), "velocity": MOTION.FLOOR_SPEED[name]}}
+                      "limits": {"lower": round(lo[k] - c[k], 6), "upper": round(hi[k] - c[k], 6), "velocity": MOTION.FLOOR_SPEED[name],
+                                 "acceleration": MOTION.FLOOR_ACCEL[name]}}
                for k, name in enumerate(MOTION.FLOOR[:2])},
             "floor_yaw": {"name": "floor_yaw", "type": "revolute", "home": 0.0, "floor": True,
-                          "limits": {"lower": round(-2 * math.pi, 6), "upper": round(2 * math.pi, 6), "velocity": MOTION.FLOOR_SPEED["floor_yaw"]}}}
+                          "limits": {"lower": round(-2 * math.pi, 6), "upper": round(2 * math.pi, 6), "velocity": MOTION.FLOOR_SPEED["floor_yaw"],
+                                     "acceleration": MOTION.FLOOR_ACCEL["floor_yaw"]}}}
+
+
+def drive(at: dict, stop: dict, now: dict, joints: dict, ins: float = 0.0, outs: float = 0.0) -> list[dict]:
+    """The moves of a mobile robot from where it stands (now: its floor joints) to a stop: it turns to the way, forwards or backwards, whichever
+    turn is shorter, drives straight there and turns to the stop's heading; at most its speed along the way. With `outs` it first backs out
+    that far along its heading; with `ins` it drives to the point that far in front of the stop, turns there to the stop's heading and comes
+    in straight along it. It only drives along its heading or turns where it stands (a differential drive)."""
+    x, y, w = (float(now.get(k) or 0.0) for k in MOTION.FLOOR)
+    a0 = math.radians(at.get("yaw_deg") or 0)
+    tx, ty, tw = stop["x"] - at["x"], stop["y"] - at["y"], math.radians((stop.get("yaw_deg") or 0) - (at.get("yaw_deg") or 0))
+    yaw, out = joints["floor_yaw"]["limits"], []
+
+    def turn(to, w):
+        k = to + 2 * math.pi * round((w - to) / (2 * math.pi))
+        return min((v for v in (k - 2 * math.pi, k, k + 2 * math.pi) if yaw["lower"] - 1e-9 <= v <= yaw["upper"] + 1e-9), key=lambda v: abs(v - w), default=k)
+
+    def straight(x, y, gx, gy):
+        far = math.hypot(gx - x, gy - y)
+        lead, other = ("floor_x", "floor_y") if abs(gx - x) >= abs(gy - y) else ("floor_y", "floor_x")
+        go = {"floor_x": gx, "floor_y": gy}
+        out.append({"joint": lead, "to": go[lead], "with": {other: go[other]}, "wait_s": 0.0,
+                    "speed": 2 / math.pi * joints[lead]["limits"]["velocity"] * abs(go[lead] - (x if lead == "floor_x" else y)) / far})
+    if outs:
+        bx, by = x - outs * math.cos(w + a0), y - outs * math.sin(w + a0)
+        straight(x, y, bx, by)
+        x, y = bx, by
+    sx, sy = tx - ins * math.cos(tw + a0), ty - ins * math.sin(tw + a0)
+    far = math.hypot(sx - x, sy - y)
+    if far > 1e-6:
+        h = math.atan2(sy - y, sx - x) - a0
+        w1 = min((turn(h, w), turn(h + math.pi, w)), key=lambda v: abs(v - w))
+        if abs(w1 - w) > 1e-9:
+            out.append({"joint": "floor_yaw", "to": round(w1, 9), "speed": yaw["velocity"], "wait_s": 0.0})
+            w = w1
+        straight(x, y, sx, sy)
+    w2 = turn(tw, w)
+    if abs(w2 - w) > 1e-9:
+        out.append({"joint": "floor_yaw", "to": round(w2, 9), "speed": yaw["velocity"], "wait_s": 0.0})
+    if ins:
+        straight(sx, sy, tx, ty)
+    return out or [{"joint": "floor_x", "to": x, "speed": None, "wait_s": 0.0}]
+
+
+STAND_OFF_M = (0.3, 0.6, 1.0)
+
+
+def route_words(route: dict | None) -> str:
+    if not route:
+        return "it drives as its moves say"
+    how = (f"it backs out {route['backs_out_m']:g} m along its heading, " if route.get("backs_out_m") else "it ") + (
+        f"comes in to stop {route['stop']} along its heading from {route['comes_in_m']:g} m in front of it" if route.get("comes_in_m") else
+        f"drives straight to stop {route['stop']} and turns there")
+    return how + ("" if route.get("clear") else " (no route it may take keeps clear, so the straight one is shown)")
+
+
+def drive_ways(at: dict, stop: dict, now: dict, joints: dict, stops: list) -> list[tuple]:
+    """The routes a mobile robot may take to a stop, in the order to try them: [((backs out m, comes in m), moves)]. It comes in along the
+    stop's heading from STAND_OFF_M in front of it and, when it stands at a stop, first backs out of it the same way; the straight route of
+    drive() comes last. A route whose turning points lie outside its floor joints' range is left out; at the stop already, it stays."""
+    x, y, w = (float(now.get(k) or 0.0) for k in MOTION.FLOOR)
+    a0 = math.radians(at.get("yaw_deg") or 0)
+
+    def off(v, k):
+        lim = joints[k]["limits"]
+        return v < lim["lower"] - 1e-9 or v > lim["upper"] + 1e-9
+
+    def same(a, b):
+        return abs((a - b + math.pi) % (2 * math.pi) - math.pi) < 1e-6
+
+    def there(s):
+        return math.hypot(s["x"] - at["x"] - x, s["y"] - at["y"] - y) < 1e-6 and same(math.radians(s.get("yaw_deg") or 0) - a0, w)
+    if there(stop):
+        return [((0.0, 0.0), drive(at, stop, now, joints))]
+    here = any(there(s) for s in stops)
+    tx, ty, tw = stop["x"] - at["x"], stop["y"] - at["y"], math.radians(stop.get("yaw_deg") or 0)
+    out = []
+    for o, i in sorted(((o, i) for o in (STAND_OFF_M if here else (0.0,)) for i in STAND_OFF_M), key=lambda v: (v[0] + v[1], v)):
+        pts = [(x - o * math.cos(w + a0), y - o * math.sin(w + a0)), (tx - i * math.cos(tw), ty - i * math.sin(tw))]
+        if not any(off(px, "floor_x") or off(py, "floor_y") for px, py in pts):
+            out.append(((o, i), drive(at, stop, now, joints, i, o)))
+    return out + [((0.0, 0.0), drive(at, stop, now, joints))]
+
+
+def mobile_page(robot: dict, folder: Path) -> tuple:
+    """The review page of a mobile robot (its links at the zero pose of its description, its lowest point on the floor), the points of its
+    surface in its own frame, how far it was lifted and the boxes of its links in its own frame (slab_boxes)."""
+    sys.path[:0] = [x for x in (str(SIM / "src"),) if x not in sys.path]
+    try:
+        import numpy as np
+        import trimesh
+        from cadtwin.rigid.review import _decimate, _mesh
+    except ImportError:
+        return None, None, 0.0, {}
+    parts, low = mobile_base(robot, folder)
+    if not parts:
+        return None, None, low, {}
+    meshes = [trimesh.Trimesh(V, F, process=False) for _, V, F in parts]
+    per = [np.vstack([m.vertices, trimesh.sample.sample_surface(m, int(min(80000, max(100, m.area / GRID ** 2))), seed=0)[0]]) for m in meshes]
+    return ({"bodies": [{"name": link, "visual": _mesh(*_decimate(V, F, FACES))} for link, V, F in parts], "joints": []}, np.vstack(per), low,
+            {link: slab_boxes(P) for (link, _, _), P in zip(parts, per, strict=True)})
+
+
+def stow_of(robot: dict, model: dict) -> dict:
+    """The pose an arm riding on a mobile robot holds while the robot drives, and where it comes from: the home robot.json states, else the
+    initial positions the maker's description gives (kinematics.initial, read by robots/add_robot.py), else the arm's pose at the start of the
+    batch (its home)."""
+    k = robot.get("kinematics") or {}
+
+    def fits(q):
+        return q and len(q) == len(model["names"]) and all(lo - 1e-9 <= v <= hi + 1e-9 for v, lo, hi in zip(q, model["lower"], model["upper"], strict=True))
+    if fits(robot.get("home")):
+        return {"q": [float(v) for v in robot["home"]], "from": "the home robot.json states"}
+    if fits((k.get("initial") or {}).get("q")):
+        return {"q": [float(v) for v in k["initial"]["q"]], "from": f"the initial positions of the maker's description ({k['initial'].get('basis')})"}
+    return {"q": [float(v) for v in model["home"]], "from": "the arm's pose at the start of the batch"}
+
+
+def slab_boxes(P) -> list:
+    """Boxes around points as the arms' link boxes are measured: cut into SLABS slices along their longest side, each slice's box 1 mm larger
+    all round; [(lo, hi)]."""
+    import numpy as np
+    P = np.asarray(P, float)
+    if not len(P):
+        return []
+    i = int(np.argmax(np.ptp(P, axis=0)))
+    cuts = np.linspace(P[:, i].min(), P[:, i].max(), SLABS + 1)
+    return [(s.min(0) - 0.001, s.max(0) + 0.001) for s in (P[(P[:, i] >= a) & (P[:, i] <= b)] for a, b in zip(cuts[:-1], cuts[1:], strict=True)) if len(s)]
+
+
+def sweep_hit(moving: list, fixed: dict, clear: float):
+    """Whether a moving part comes within `clear` of something fixed. moving: [(name, T, LO, HI)], the boxes of a part (rows of LO, HI) in its
+    frame T; fixed (sweep_fixed): boxes [(name, module, T, lo, hi)] and points with a tree. (part, the thing it meets, its module, a point
+    there) or None."""
+    import numpy as np
+    import reach as REACH
+    for name, T, LO, HI in moving:
+        lo_, hi_ = LO - clear, HI + clear
+        C, r = ((lo_ + hi_) / 2) @ T[:3, :3].T + T[:3, 3], np.linalg.norm(hi_ - lo_, axis=1) / 2
+        for oname, mid, G, glo, ghi, g, gr in fixed["boxes"]:
+            for k in np.flatnonzero(np.linalg.norm(C - g, axis=1) < r + gr):
+                if REACH._boxes_meet(T, lo_[k], hi_[k], G, glo, ghi):
+                    return name, oname, mid, C[k]
+        if fixed["tree"] is None:
+            continue
+        for k, near in enumerate(fixed["tree"].query_ball_point(C, r)):
+            if near:
+                X = (fixed["points"][near] - T[:3, 3]) @ T[:3, :3]
+                inside = np.flatnonzero(np.all((X > lo_[k]) & (X < hi_[k]), axis=1))
+                if inside.size:
+                    i = near[inside[0]]
+                    return (name, *fixed["names"][fixed["labels"][i]], fixed["points"][i])
+    return None
+
+
+def sweep_fixed(boxes: list, points: list) -> dict:
+    """What a moving part may meet: boxes [(name, module, T, lo, hi)] and point clouds [(name, module, P)] in the space."""
+    import numpy as np
+    from scipy.spatial import cKDTree
+    points = [x for x in points if len(x[2])]
+    P = np.vstack([x[2] for x in points]) if points else np.zeros((0, 3))
+    return {"boxes": [(n, m, G, lo, hi, G[:3, :3] @ ((lo + hi) / 2) + G[:3, 3], float(np.linalg.norm(hi - lo)) / 2) for n, m, G, lo, hi in boxes],
+            "points": P, "tree": cKDTree(P) if len(P) else None, "names": [(n, m) for n, m, _ in points],
+            "labels": np.repeat(np.arange(len(points)), [len(x[2]) for x in points]) if points else np.zeros(0, int)}
 
 
 def design_motion(p: Path, d: dict, model: str, W: dict, rows: list, mods: dict, joints: dict, plays: dict, traces: dict, arms: dict,
@@ -447,7 +628,7 @@ def design_motion(p: Path, d: dict, model: str, W: dict, rows: list, mods: dict,
     for r in W["rows"]:
         kind = r["kind"]
         who = r["by"] if kind != "act" else r["module"]
-        if r["status"] != "pass" or (kind != "act" and who == "operator") or (kind != "act" and who in arms and r["n"] in geo) or who not in mods:
+        if r["status"] != "pass" or (kind != "act" and who == "operator") or (kind != "act" and who in arms and r["n"] in geo) or who not in mods or r.get("stop"):
             continue
         if (r["motions"] or kind != "act") and not sequence(r["operation"], plays.get(who) or [], joints.get(who) or {}, traces.get(who) or {}, r.get("seconds")):
             need.setdefault((who, r["operation"]), {"rows": [], "motions": list(r["motions"] or [])})["rows"].append(r["n"])
@@ -610,10 +791,10 @@ def box_checks(space: dict, rows: list, C) -> list[dict]:
             + ("cannot be compared, the space has no outline" if ok is None else "lies inside the space" if ok else "reaches outside the space"))
         add("under_height_limit", [mid], None if top is None else z1 <= top + 0.001,
             f"{basis}: top at {z1 * 1000:.0f} mm" + ("" if top is None else f", limit {top * 1000:.0f} mm"))
-    ids = list(boxes)
+    ids, rides = list(boxes), {(r["id"], r["asset"]["on"]) for r in rows if (r.get("asset") or {}).get("on")}
     for i, a in enumerate(ids):
         for b in ids[i + 1:]:
-            hit = C.overlap(boxes[a][0], boxes[b][0]) and min(boxes[a][2], boxes[b][2]) - max(boxes[a][1], boxes[b][1]) > 0.001
+            hit = C.overlap(boxes[a][0], boxes[b][0]) and min(boxes[a][2], boxes[b][2]) - max(boxes[a][1], boxes[b][1]) > 0.001 and not {(a, b), (b, a)} & rides
             na, nb = boxes[a][4], boxes[b][4]
             by = [(min(na[i + 1], nb[i + 1]) - max(na[i], nb[i])) * 1000 for i in (0, 2)]
             add("clear_of_each_other", [a, b], not hit, (f"the boxes overlap by about {by[0]:.0f} x {by[1]:.0f} mm in plan" if hit else
@@ -712,7 +893,7 @@ def solids_clear(mods: dict, solids: list) -> list[dict]:
     return out
 
 
-def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None = None) -> tuple[list, int]:
+def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None = None, rides: dict | None = None) -> tuple[list, int]:
     import numpy as np
     from scipy.spatial import cKDTree
     P, box = {}, {}
@@ -780,9 +961,9 @@ def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None
         o, up = B[:3, 3], B[:3, 2]
         got = []
         for k in P:
-            if k[0] == mid:
+            if k[0] in (mid, (rides or {}).get(mid)):
                 d, _ = tree(k).query(o)
-                got.append((float(d), f"{k[1]} of {mid}"))
+                got.append((float(d), f"{k[1]} of {k[0]}"))
         for s in solids:
             for h in s["z_m"]:
                 if in_outline([o], s["outline_m"])[0] and h > tol and (h <= o[2] + tol if up[2] > 0 else h >= o[2] - tol):
@@ -894,7 +1075,7 @@ def runner_update(p: Path, shared: Path = RUNNER) -> str | None:
 
 
 def tools_version(root: Path = ROOT, robots: Path | None = None) -> str:
-    files = [Path(root) / f for f in TOOLS] + (sorted(Path(robots).glob("*/robot.json")) if robots else [])
+    files = [Path(root) / f for f in TOOLS] + (sorted([*Path(robots).glob("*/robot.json"), *Path(robots).glob("_tools/*.json")]) if robots else [])
     return hashlib.sha256("|".join(f"{f.name}:{code_version(f)}" for f in files).encode()).hexdigest()[:12]
 
 
@@ -2088,8 +2269,10 @@ def speed_limit(lim: dict) -> float | None:
     return v if v and v < NO_LIMIT_VELOCITY else None
 
 
-def move_time(far: float, speed: float | None, top: float | None, endless: bool) -> tuple[float, float]:
-    need = max(far / speed if speed else 0.0, math.pi / 2 * far / top if top else 0.0)
+def move_time(far: float, speed: float | None, top: float | None, endless: bool, accel: float | None = None) -> tuple[float, float]:
+    """The share of a move that is replayed and its time. The replay eases each move in and out (half a cosine): its peak speed is pi/2 times
+    the mean speed and stays within `top`; with `accel` (a mobile base's floor joints) its peak acceleration pi²/2 far/T² stays within that."""
+    need = max(far / speed if speed else 0.0, math.pi / 2 * far / top if top else 0.0, math.pi * math.sqrt(far / (2 * accel)) if accel else 0.0)
     if speed and endless and need > LONG_S:
         return LONG_S / need, LONG_S
     return 1.0, (max(0.5, need) if speed else MOVE_S)
@@ -2217,11 +2400,324 @@ def floor_urdf(src: Path, dst: Path, pose: list, floor: dict) -> list:
             for name, kind, *_ in chain[:3]]
 
 
+def mobile_base(robot: dict, folder: Path) -> tuple[list, float]:
+    """The links of a mobile robot at the zero pose of its description, [(link, vertices, faces)] in its own frame, lifted so that its lowest
+    point is at 0, and how far it was lifted."""
+    import numpy as np
+    import trimesh
+    k = robot.get("kinematics") or {}
+    by, T, out = {j["child"]: j for j in k.get("joints") or []}, {}, {}
+
+    def at(link, depth=0):
+        if link not in T:
+            j = by.get(link)
+            T[link] = at(j["parent"], depth + 1) @ ARM._pose(j["xyz"], j["rpy"]) if j and depth < 64 else np.eye(4)
+        return T[link]
+    for link, m in (k.get("meshes") or {}).items():
+        if (folder / m["file"]).is_file():
+            g = trimesh.load_mesh(folder / m["file"])
+            g = g.dump(concatenate=True) if isinstance(g, trimesh.Scene) else g
+            out.setdefault(link, []).append((ARM._pose(m.get("xyz") or [0, 0, 0], m.get("rpy") or [0, 0, 0]), np.asarray(g.vertices, float) * (m.get("scale") or 1), g.faces))
+    for link, rows in (k.get("shapes") or {}).items():
+        for s in rows:
+            g = (trimesh.creation.box(extents=s["size"]) if s["type"] == "box" else trimesh.creation.icosphere(radius=s["size"][0]) if s["type"] == "sphere"
+                 else trimesh.creation.cylinder(radius=s["size"][0], height=s["size"][1], sections=24))
+            out.setdefault(link, []).append((ARM._pose(s["xyz"], s["rpy"]), np.asarray(g.vertices, float), g.faces))
+    parts = []
+    for link, pieces in out.items():
+        V = [(v @ o[:3, :3].T + o[:3, 3]) @ at(link)[:3, :3].T + at(link)[:3, 3] for o, v, _ in pieces]
+        F = [np.asarray(f, np.int64) + sum(len(x) for x in V[:n]) for n, (_, _, f) in enumerate(pieces)]
+        parts.append((link, np.vstack(V), np.vstack(F)))
+    low = min((float(V[:, 2].min()) for _, V, _ in parts), default=0.0)
+    return [(link, V - [0, 0, low], F) for link, V, F in parts], low
+
+
+def rpy_of(R) -> list:
+    return [math.atan2(R[2][1], R[2][2]), math.asin(max(-1.0, min(1.0, -R[2][0]))), math.atan2(R[1][0], R[0][0])]
+
+
+def add_robot():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("shape_add_robot", Path(__file__).resolve().parents[1] / "robots" / "add_robot.py")
+    AR = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(AR)
+    return AR
+
+
+def own_source(p: Path, c: dict, m: dict, AR) -> tuple:
+    """The URDF of a gripper of the person's own, the folder its mesh paths are read in, its joints by name (from the package report) and why
+    there is none: the person's URDF (a .zip or a .xacro is unpacked under concept/robots/<id>/), else the package stages 2 and 3 made."""
+    t = c.get("tool") or {}
+    if t.get("urdf"):
+        f, top = p / "concept" / "input" / "robots" / t["urdf"], p / "concept" / "robots" / c["id"]
+        if not f.is_file():
+            return None, None, {}, f"its URDF {t['urdf']} is not in concept/input/robots"
+        shutil.rmtree(top, ignore_errors=True)
+        (top / "urdf").mkdir(parents=True)
+        if f.suffix.lower() == ".zip":
+            with zipfile.ZipFile(f) as z:
+                z.extractall(top / "urdf")
+        else:
+            shutil.copy2(f, top / "urdf" / f.name)
+        src = next(iter([*sorted((top / "urdf").rglob("*.urdf")), *sorted((top / "urdf").rglob("*.xacro"))]), None)
+        if src is None:
+            return None, None, {}, f"{t['urdf']} holds no .urdf or .xacro file"
+        return AR.expand(top, {"files": {"urdf": src.relative_to(top).as_posix()}}), top, {}, None
+    pkg = p / m["sim"]["package"] if (m.get("sim") or {}).get("package") else None
+    if pkg is None:
+        return None, None, {}, "its model is not made yet: stages 2 and 3 make it from " + (f"the person's STEP {t['step']}" if t.get("step") else "its description")
+    scene = RI.read_json(pkg / "scene.json") if (pkg / "scene.json").exists() else {}
+    u = next((a["urdf"] for a in scene.get("articulations") or [] if a.get("urdf") and a.get("fixed_base", True)), None)
+    rep = RI.read_json(pkg / "report.json") if (pkg / "report.json").exists() else {}
+    return (pkg / u if u else None), pkg, {j["name"]: j for j in rep.get("joints") or [] if isinstance(j, dict)}, None if u else "its package has no URDF"
+
+
+def shape_mesh(shapes: list):
+    import trimesh
+    parts = []
+    for s in shapes:
+        x = trimesh.creation.box(extents=s["size"]) if s["type"] == "box" else trimesh.creation.cylinder(radius=s["size"][0], height=s["size"][1]) \
+            if s["type"] == "cylinder" else trimesh.creation.icosphere(radius=s["size"][0])
+        parts.append(x.apply_transform(ARM._pose(s["xyz"], s["rpy"])))
+    return trimesh.util.concatenate(parts)
+
+
+def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list) -> tuple[dict | None, list]:
+    """A gripper of the person's own (a module of role tool) as robots/_tools/<id>.json gives a gripper of the list. Its URDF is written into
+    `out` with its meshes, its links and joints named <id>_<name>; the origin of its root link is the middle of its mounting face and +z the
+    way it points; the TCP lies on that axis at the grasp line, its y axis along the way the fingers close; the drive is the joint of the
+    motion that closes it, open the end of that joint where the fingers stand further apart. Returns the gripper (None without a model) and
+    what is open (`gap`, the values the person did not give, and what the model does not tell)."""
+    import xml.etree.ElementTree as ET
+
+    import numpy as np
+    import trimesh
+    AR, t, mid = add_robot(), c.get("tool") or {}, c["id"]
+    src, top, known, why = own_source(p, c, m, AR)
+    if why:
+        return None, [*gap, why]
+    shutil.rmtree(out, ignore_errors=True)
+    (out / "meshes").mkdir(parents=True)
+    R, pk = ET.parse(src).getroot(), AR.packages(top)
+    for x in [x for x in R if x.tag not in ("link", "joint", "material")]:
+        R.remove(x)
+    name = {x.get("name"): f"{mid}_{x.get('name')}" for x in R if x.tag in ("link", "joint")}
+    for x in R.findall("link") + R.findall("joint"):
+        x.set("name", name[x.get("name")])
+        for e in [e for e in (x.find("parent"), x.find("child")) if e is not None]:
+            e.set("link", name.get(e.get("link"), e.get("link")))
+        if x.find("mimic") is not None:
+            x.find("mimic").set("joint", name.get(x.find("mimic").get("joint"), x.find("mimic").get("joint")))
+    meshes = {}
+    for link in R.findall("link"):
+        for i, v in enumerate([v for tag in ("visual", "collision") for v in link.findall(tag)]):
+            g = v.find("geometry/mesh")
+            rel = AR.mesh_path(g.get("filename"), top, src, pk) if g is not None else None
+            if g is not None and not rel:
+                link.remove(v)
+            elif g is not None:
+                shutil.copy2(top / rel, out / "meshes" / f"{link.get('name')}_{i}{Path(rel).suffix.lower()}")
+                g.set("filename", f"meshes/{link.get('name')}_{i}{Path(rel).suffix.lower()}")
+        row = AR.visual(link, out, out / "x.urdf", {})
+        if row is None and AR.shapes(link):
+            shape_mesh(AR.shapes(link)).export(out / "meshes" / f"{link.get('name')}_shapes.stl")
+            row = {"file": f"meshes/{link.get('name')}_shapes.stl", "xyz": [0.0] * 3, "rpy": [0.0] * 3, "scale": [1.0] * 3}
+        if row:
+            meshes[link.get("name")] = {**row, "file": (out / row["file"]).as_posix()}
+    joints = []
+    for j in R.findall("joint"):
+        mm = j.find("mimic")
+        joints.append({**AR.joint_row(j), **({"mimic": {"joint": mm.get("joint"), "multiplier": float(mm.get("multiplier") or 1),
+                                                         "offset": float(mm.get("offset") or 0)}} if mm is not None else {})})
+    ET.ElementTree(R).write(out / f"{mid}.urdf", encoding="utf-8", xml_declaration=True)
+    kids = {j["child"] for j in joints}
+    root = next(x.get("name") for x in R.findall("link") if x.get("name") not in kids)
+    by = {j["name"]: j for j in joints}
+    hit, gap = joint_of(known, t["closes"]) if known and t.get("closes") else None, list(gap)
+    drive = f"{mid}_{hit}" if hit else next((n for n in by if t.get("closes") and norm(n) == norm(f"{mid}_{t['closes']}")), None)
+    if t.get("closes") and not drive:
+        gap.append(f"no joint of its model is the motion {t['closes']} that closes it")
+    ends, d = None, None
+    if drive and by[drive]["type"] != "fixed" and None not in (by[drive].get("lower"), by[drive].get("upper")):
+        centre = {}
+        for n, x in meshes.items():
+            mesh = trimesh.load_mesh(x["file"])
+            mesh = mesh.dump(concatenate=True) if isinstance(mesh, trimesh.Scene) else mesh
+            centre[n] = ARM._pose(x["xyz"], x["rpy"]) @ [*(mesh.bounds.mean(axis=0) * x["scale"]), 1.0]
+
+        def at(v):
+            T, child = {root: np.eye(4)}, {j["child"]: j for j in joints}
+
+            def pose_(link):
+                if link not in T:
+                    j, mi = child[link], child[link].get("mimic")
+                    x = (v * mi["multiplier"] + mi["offset"] if mi["joint"] == drive else 0.0) if mi else v if j["name"] == drive else 0.0
+                    a = np.asarray(j.get("axis") or [0, 0, 1], float)
+                    T[link] = pose_(j["parent"]) @ ARM._pose(j["xyz"], j["rpy"]) @ ARM._motion(a / np.linalg.norm(a), j["type"], x)
+                return T[link]
+            return {n: (pose_(n) @ c_)[:2] for n, c_ in centre.items()}
+        lo, hi = at(by[drive]["lower"]), at(by[drive]["upper"])
+        moved = [n for n in centre if np.linalg.norm(lo[n] - hi[n]) > 1e-6]
+
+        def spread(xy):
+            pts = [xy[n] for n in moved]
+            far = max(((a, b) for a in pts for b in pts), key=lambda ab: np.linalg.norm(ab[0] - ab[1])) if len(pts) > 1 else (np.zeros(2), pts[0]) if pts else None
+            return (float(np.linalg.norm(far[1] - far[0])), far[1] - far[0]) if far else (0.0, None)
+        (s0, d0), (s1, d1) = spread(lo), spread(hi)
+        if abs(s0 - s1) > 1e-6:
+            ends, d = ((by[drive]["upper"], by[drive]["lower"]), d1) if s1 > s0 else ((by[drive]["lower"], by[drive]["upper"]), d0)
+    if drive and ends is None:
+        gap.append(f"which end of its joint {drive} opens it (its fingers do not move apart along it)")
+    o, g_ = t.get("opening_mm"), t.get("grasp_mm")
+    kt = {"mount": {"child": root, "xyz": [0.0] * 3, "rpy": [0.0] * 3}, "joints": joints, "meshes": meshes, "drive": drive if ends else None,
+          **({"open": ends[0], "closed": ends[1]} if ends else {}),
+          "tcp": {"parent": root, "xyz": [0.0, 0.0, (g_ or 0) / 1000], "rpy": [0.0, 0.0, round(math.atan2(-d[0], d[1]), 9) if d is not None else 0.0]},
+          **({"opening_mm": {"at_open": float(o[1]), "at_closed": float(o[0])}} if o else {})}
+    return {"id": mid, "folder": "", "tool": {"name": f"{c.get('title') or c['name']} ({mid})", "urdf": (out / f"{mid}.urdf").as_posix(),
+                                              **({"opening_mm": o} if o else {})}, "kinematics": kt}, gap
+
+
+def job_urdf(folder: Path, r: dict, job: Path, dst: Path, top: Path | None = None, root: str | None = None, names: set | None = None) -> str:
+    """A maker's URDF for the Isaac job at `dst`, for a robot without a local Isaac USD: links, joints and materials only, its meshes copied
+    under dst's folder. A link or joint whose name is not in `names` but whose <folder>_<name> is takes that name, as the kinematics of a
+    gripper of the list do; with `root` (a name before or after that), only the tree under it is kept. Returns dst relative to the job folder."""
+    import xml.etree.ElementTree as ET
+    AR = add_robot()
+    src = AR.expand(folder, r, top)
+    R, pk = ET.parse(src).getroot(), AR.packages(top or folder / "urdf")
+    for x in [x for x in R if x.tag not in ("link", "joint", "material")]:
+        R.remove(x)
+    ren = {x.get("name"): f"{folder.name}_{x.get('name')}" for x in R if x.tag in ("link", "joint") and names
+           and x.get("name") not in names and f"{folder.name}_{x.get('name')}" in names}
+    for x in R.iter():
+        k = "name" if x.tag in ("link", "joint") else "link" if x.tag in ("parent", "child") else "joint" if x.tag == "mimic" else None
+        if k and x.get(k) in ren:
+            x.set(k, ren[x.get(k)])
+    root = ren.get(root, root)
+    if root:
+        keep, kids = {root}, {}
+        for j in R.findall("joint"):
+            kids.setdefault(j.find("parent").get("link"), []).append(j.find("child").get("link"))
+        todo = [root]
+        while todo:
+            for c in kids.get(todo.pop(), []):
+                keep.add(c)
+                todo.append(c)
+        for x in [x for x in R if x.tag == "link" and x.get("name") not in keep or x.tag == "joint" and x.find("child").get("link") not in keep
+                  or x.tag == "joint" and x.find("parent").get("link") not in keep]:
+            R.remove(x)
+    for link in R.findall("link"):
+        for v in [v for tag in ("visual", "collision") for v in link.findall(tag)]:
+            m = v.find("geometry/mesh")
+            rel = AR.mesh_path(m.get("filename"), folder, src, pk, top) if m is not None else None
+            if m is not None and not rel:
+                link.remove(v)
+            elif m is not None:
+                (dst.parent / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(folder / rel, dst.parent / rel)
+                m.set("filename", rel)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    ET.ElementTree(R).write(dst, encoding="utf-8", xml_declaration=True)
+    return dst.relative_to(job).as_posix()
+
+
+def mobile_urdf(robot: dict, folder: Path, job: Path, dst: Path, asset: dict, floor: dict, pkg: tuple | None = None) -> tuple[list, str]:
+    """The maker's URDF of a mobile robot for the Isaac job, at `dst`: every joint of it fixed, a floor chain (floor_x, floor_y, floor_yaw) in
+    front of its root, its lowest point on the floor, and the package of its module (pkg: its URDF and world pose) fixed on the link it carries.
+    Its meshes are copied under job/robots/<id>/; its links and joints whose names the package uses get its id in front.
+    Returns the drive rows of the floor joints and the name of the link that carries."""
+    import importlib.util
+    import xml.etree.ElementTree as ET
+
+    import numpy as np
+    spec = importlib.util.spec_from_file_location("shape_add_robot", Path(__file__).resolve().parents[1] / "robots" / "add_robot.py")
+    AR = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(AR)
+    src = AR.expand(folder, robot)
+    tree, pk = ET.parse(src), AR.packages(folder / "urdf")
+    R = tree.getroot()
+    for x in [x for x in R if x.tag not in ("link", "joint", "material")]:
+        R.remove(x)
+    kids = {j.find("child").get("link"): j for j in R.findall("joint")}
+    root = next(x.get("name") for x in R.findall("link") if x.get("name") not in kids)
+    T = {}
+
+    def at(link):
+        if link not in T:
+            j, o = kids.get(link), (kids.get(link).find("origin") if kids.get(link) is not None else None)
+            T[link] = np.eye(4) if j is None else at(j.find("parent").get("link")) @ ARM._pose(
+                AR.nums(o.get("xyz") if o is not None else None), AR.nums(o.get("rpy") if o is not None else None))
+        return T[link]
+    for link in R.findall("link"):
+        for v in [v for tag in ("visual", "collision") for v in link.findall(tag)]:
+            m = v.find("geometry/mesh")
+            rel = AR.mesh_path(m.get("filename"), folder, src, pk) if m is not None else None
+            if m is not None and not rel:
+                link.remove(v)
+            elif m is not None:
+                (job / "robots" / folder.name / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(folder / rel, job / "robots" / folder.name / rel)
+                m.set("filename", os.path.relpath(job / "robots" / folder.name / rel, dst.parent).replace("\\", "/"))
+    for j in R.findall("joint"):
+        if j.get("type") != "fixed":
+            j.set("type", "fixed")
+            for x in [x for x in j if x.tag not in ("parent", "child", "origin")]:
+                j.remove(x)
+    P, mount, links = ET.parse(pkg[0]).getroot() if pkg else None, asset["mount"], ["floor_base", "floor_x_link", "floor_y_link", "floor_yaw_link"]
+    theirs = {*links, *MOTION.FLOOR, "floor_fixed", *(x.get("name") for x in (P if P is not None else []) if x.tag in ("link", "joint"))}
+    ren = {x.get("name"): f"{folder.name}_{x.get('name')}" for x in R if x.tag in ("link", "joint") and x.get("name") in theirs}
+    M = np.asarray(asset["pose"], float) @ np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, -float(asset.get("lowest_m") or 0.0)], [0, 0, 0, 1]]) @ at(mount)
+    for x in R.iter():
+        if x.tag in ("link", "joint") and x.get("name") in ren or x.tag in ("parent", "child") and x.get("link") in ren:
+            x.set("name" if x.tag in ("link", "joint") else "link", ren[x.get("name" if x.tag in ("link", "joint") else "link")])
+    mount, new = ren.get(mount, mount), []
+    for name in links:
+        L = ET.Element("link", name=name)
+        m = ET.SubElement(L, "inertial")
+        ET.SubElement(m, "origin", xyz="0 0 0", rpy="0 0 0")
+        ET.SubElement(m, "mass", value="0.1")
+        ET.SubElement(m, "inertia", ixx="1e-4", ixy="0", ixz="0", iyy="1e-4", iyz="0", izz="1e-4")
+        new.append(L)
+    chain = [("floor_x", "prismatic", "1 0 0"), ("floor_y", "prismatic", "0 1 0"), ("floor_yaw", "revolute", "0 0 1")]
+    for k, (name, kind, axis) in enumerate([*chain, ("floor_fixed", "fixed", None)]):
+        J = ET.Element("joint", name=name, type=kind)
+        ET.SubElement(J, "parent", link=links[k])
+        ET.SubElement(J, "child", link=links[k + 1] if k + 1 < len(links) else ren.get(root, root))
+        ET.SubElement(J, "origin", xyz="0 0 0" if axis else f"0 0 {-float(asset.get('lowest_m') or 0.0) or 0.0:.9g}",
+                      rpy="0 0 0" if axis else f"0 0 {math.radians(asset['at'].get('yaw_deg') or 0):.9g}")
+        if axis:
+            lim = floor["joints"][name]
+            ET.SubElement(J, "axis", xyz=axis)
+            ET.SubElement(J, "limit", lower=f"{lim['lower']:.9g}", upper=f"{lim['upper']:.9g}", effort="1000", velocity=f"{lim['velocity']:.9g}")
+        new.append(J)
+    if P is not None:
+        own = {j.find("child").get("link") for j in P.findall("joint")}
+        top = next(x.get("name") for x in P.findall("link") if x.get("name") not in own)
+        O = np.linalg.inv(M) @ np.asarray(pkg[1], float)
+        J = ET.Element("joint", name=f"{mount}_carries_{top}", type="fixed")
+        ET.SubElement(J, "parent", link=mount)
+        ET.SubElement(J, "child", link=top)
+        ET.SubElement(J, "origin", xyz=" ".join(f"{v:.9g}" for v in O[:3, 3]), rpy=" ".join(f"{v:.9g}" for v in rpy_of(O)))
+        R.extend([*P, J])
+    for k, x in enumerate(new):
+        R.insert(k, x)
+    tree.write(dst, encoding="utf-8", xml_declaration=True)
+    return [{"name": name, "type": kind, "home": 0.0, "target": 0.0, "target_basis": "home", "velocity": floor["joints"][name]["velocity"],
+             "effort": 1000.0, "basis": {"effort": "estimate", "velocity": "source" if asset.get("max_speed_mps") and name != "floor_yaw" else "estimate"}}
+            for name, kind, _ in chain], mount
+
+
 def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict | None = None, of: dict | None = None) -> str:
     home, mine, more = p / "system" / "isaac", [r for r in rows if r["package"]], more or {}
     videos(p, rows)
     if not mine:
         return "no Isaac job: no module has a package yet"
+    import run as FLOW
+    slow = [f"{r['id']} carries {g}: {t['replay_only']}" for r in rows if (g := (r.get("asset") or {}).get("gripper"))
+            and (t := RI.read_json(FLOW.ROBOTS / "_tools" / f"{g}.json") if (FLOW.ROBOTS / "_tools" / f"{g}.json").is_file() else {}).get("replay_only")]
+    if slow:
+        shutil.rmtree(home / "job", ignore_errors=True)
+        return "no Isaac job: " + "; ".join(slow)
     sys.path[:0] = [x for x in (str(SIM / "eval"), str(SIM / "src")) if x not in sys.path]
     try:
         from cadtwin_eval.isaac_job import bench_job
@@ -2230,8 +2726,16 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
         bench_job([{"model": r["id"], "variant": "module", "package_dir": p / r["package"]} for r in mine], home / "job")
     except (ImportError, OSError, KeyError, ValueError) as e:
         return f"no Isaac job: {type(e).__name__}: {e}"
+    import run as FLOW
     job = {**RI.read_json(home / "job" / "job.json"), "of": of}
-    urdfs, owner, bodies, whose = [], {}, {}, {}
+    urdfs, owner, bodies, whose, mounts = [], {}, {}, {}, {}
+
+    def base(r, dst, pkg=None):
+        a = r["asset"]
+        holds, mounts[r["id"]] = mobile_urdf(RI.read_json(FLOW.ROBOTS / a["robot"] / "robot.json"), FLOW.ROBOTS / a["robot"], home / "job", dst, a, r["floor"], pkg)
+        owner.update({(r["id"], j): f"{r['id']}_{a['robot']}" for j in MOTION.FLOOR})
+        return {"name": f"{r['id']}_{a['robot']}", "urdf": dst.relative_to(home / "job").as_posix(), "fixed_base": True, "pose_m": spot(a["at"]["x"], a["at"]["y"], 0.0),
+                "drive_hold_targets": holds, **({"usd": a["usd"]} if a.get("usd") else {})}
     for r, e in zip(mine, job["entries"], strict=True):
         e["owners"] = {item["name"]: r["id"] for item in e["urdfs"]}
         pkg = p / r["package"]
@@ -2240,21 +2744,46 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
         arts = {usd_name(x["name"]): x for x in RI.read_json(pkg / "scene.json").get("articulations") or []}
         for item in e["urdfs"]:
             item["drive_hold_targets"] = [{**h, **drive_of(known.get(h["name"]) or {}, basis.get(h["name"]) or {})} for h in item["drive_hold_targets"]]
-            name = f"{r['id']}_{item['name']}"
+            carries = (r.get("asset") or {}).get("body") and r.get("floor") and item.get("fixed_base", True)
+            name = f"{r['id']}_{r['asset']['robot']}" if carries else f"{r['id']}_{item['name']}"
             whose[name] = r["id"]
             at = item.get("pose_m") or I4
             urdfs.append({**item, "name": name, "pose_m": [[sum(r["pose"][i][k] * at[k][j] for k in range(4)) for j in range(4)] for i in range(4)]})
             owner.update({(r["id"], h["name"]): name for h in item["drive_hold_targets"]})
-            if r.get("floor") and item.get("fixed_base", True):
+            if carries:
+                src = home / "job" / item["urdf"]
+                u = base(r, src.with_name(f"{src.stem}_on_{r['asset']['robot']}.urdf"), (src, urdfs[-1]["pose_m"]))
+                urdfs[-1].update(u, drive_hold_targets=item["drive_hold_targets"] + u["drive_hold_targets"])
+            elif r.get("floor") and item.get("fixed_base", True):
                 u, src = urdfs[-1], home / "job" / item["urdf"]
                 dst = src.with_name(f"{src.stem}_floor.urdf")
                 u["drive_hold_targets"] = item["drive_hold_targets"] + floor_urdf(src, dst, u["pose_m"], r["floor"])
                 u["urdf"] = dst.relative_to(home / "job").as_posix()
                 owner.update({(r["id"], j): name for j in MOTION.FLOOR})
             bodies.update({(r["id"], b): name for b in (arts.get(item["name"]) or {}).get("bodies") or []})
+    for r in rows:
+        if (r.get("asset") or {}).get("body") and r.get("floor") and not r["package"]:
+            (home / "job" / "robots").mkdir(parents=True, exist_ok=True)
+            urdfs.append({**base(r, home / "job" / "robots" / f"{r['id']}_{r['asset']['robot']}.urdf"), "counts": {}, "locked_joints": []})
+            whose[urdfs[-1]["name"]] = r["id"]
+    ride = {r["id"]: f"{r['id']}_{r['asset']['robot']}" for r in rows if (r.get("asset") or {}).get("body") and r.get("floor")}
     arm = carried.get("arm")
     if arm and (arm["files"] / "Isaac").is_dir():
         shutil.copytree(arm["files"], home / "job" / "assets", dirs_exist_ok=True)
+    elif arm:  # no local Isaac USD: the arm, and a gripper of the list on it, come from the makers' URDFs (Isaac's asset server is not needed)
+        rb, rid = RI.read_json(FLOW.ROBOTS / arm["robot"] / "robot.json"), arm["robot"]
+        arm["urdf"] = job_urdf(FLOW.ROBOTS / rid, rb, home / "job", home / "job" / "robots" / rid / f"{rid}.urdf")
+        kt, gid = arm["kinematics"].get("tool") or {}, arm.get("gripper")
+        tf = FLOW.ROBOTS / "_tools" / f"{gid}.json"
+        if arm.get("tool") and not arm.get("tool_folder") and gid and tf.is_file():
+            t = RI.read_json(tf)["tool"]
+            names = {kt["mount"]["child"], *(j["name"] for j in kt.get("joints") or []), *(kt.get("meshes") or {})}
+            arm["tool"] = {"name": arm["tool"]["name"], "mount": arm["tool"]["mount"],
+                           "urdf": job_urdf(FLOW.ROBOTS / "_tools" / gid, {"files": {"urdf": t["urdf"]}, "xacro_args": t.get("xacro_args")}, home / "job",
+                                            home / "job" / "tools" / gid / f"{gid}.urdf", FLOW.ROBOTS / "_tools" / gid,
+                                            t.get("root") or kt["mount"]["child"], names)}
+    if arm and arm.get("tool_folder"):
+        shutil.copytree(arm["tool_folder"], home / "job" / "tools" / arm["tool_folder"].name, dirs_exist_ok=True)
     fixed = [{"item": x["item"], "t0": x["t0"], "t1": x["t1"], **({"at": x["at"]} if x.get("at") else {}),
               "to": {"item": x["to"]["item"], **({"locked": True} if x["to"].get("locked") else {})} if x["to"].get("item") else
               {"urdf": bodies[(x["to"]["module"], x["to"]["body"])], "link": x["to"]["body"]}}
@@ -2264,17 +2793,20 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
     job["entries"].append({
         "name": "system", "owners": whose, "urdfs": urdfs,
         "assets": [{"name": f"{r['id']}_{r['asset']['robot']}", "usd": r["asset"]["usd"], "pose_m": r["asset"]["pose"]}
-                   for r in rows if r.get("asset") and r["asset"].get("usd") and not (arm and arm["module"] == r["id"])],
-        **({"arm": {"name": f"{arm['module']}_{arm['robot']}", "usd": f"Isaac/Robots/{arm['usd']}", "pose_m": arm["pose"],
+                   for r in rows if r.get("asset") and r["asset"].get("usd") and not (arm and arm["module"] == r["id"]) and r["id"] not in ride],
+        **({"arm": {"name": f"{arm['module']}_{arm['robot']}", **({"urdf": arm["urdf"]} if arm.get("urdf") else {"usd": f"Isaac/Robots/{arm['usd']}"}),
+                    "pose_m": arm["pose"],
                     "joints": arm["joints"], "frames": arm["frames"], "kinematics": arm["kinematics"],
-                    **({"tool_boxes": arm["tool_boxes"]} if arm.get("tool_boxes") else {})},
+                    **({"tool_boxes": arm["tool_boxes"]} if arm.get("tool_boxes") else {}), **({"tool": arm["tool"]} if arm.get("tool") else {}),
+                    **({"mount": {"urdf": ride[arm["on"]], "link": mounts[arm["on"]]}} if arm.get("on") in ride else {})},
             "holds": [{"item": h["item"], "link": h["body"], "t0": h["t0"], "t1": h["t1"], "pose": h["pose"]} for h in carried["holds"] if not h.get("suction")]}
            if arm else {}),
         "items": [{"id": i["id"], "shape": i["shape"], "size_m": i["size_m"], "mass_kg": i["mass_kg"], **({"hollow": i["hollow"]} if i.get("hollow") else {}),
                    "pose_m": [*i["pose"][:2], [*i["pose"][2][:3], i["pose"][2][3] + 0.0002], i["pose"][3]]} for i in carried.get("items") or []],
         "boxes": [{"name": r["id"], "size_m": r["size_m"],
-                   "pose_m": pose(r["place"], [[-s / 2 for s in r["size_m"]], [s / 2 for s in r["size_m"]]])}
-                  for r in rows if not r["package"] and r["size_m"] and not (r.get("asset") or {}).get("usd")],
+                   "pose_m": pose(r["place"], [[-s / 2 for s in r["size_m"]], [s / 2 for s in r["size_m"]]]),
+                   **({"collides": True} if r.get("seats") else {})}
+                  for r in rows if not r["package"] and r["size_m"] and not (r.get("asset") or {}).get("usd") and r["id"] not in ride],
         **({"solids": more["solids"]} if (more or {}).get("solids") else {}),
         "moves": [{"urdf": owner[(m["module"], m["joint"])], "joint": m["joint"], "from": m["from"], "to": m["to"],
                    "start_s": round(s["start_s"] + m["start_s"], 2), "seconds": m["seconds"], "module": m["module"], "row": s["n"],
@@ -2337,10 +2869,12 @@ def run(p: Path, a=None) -> int:
     d = FLOW.design(p) or {}
     by_id = {m["id"]: m for m in d.get("modules") or []}
     rows, x = [], 0.0
-    plays, reports, traces, ups, known, C = {}, {}, {}, {}, FLOW.robots(), FLOW.concept_tool()
+    plays, reports, traces, ups, known, C, tools = {}, {}, {}, {}, FLOW.robots(), FLOW.concept_tool(), {}
     for m in doc["modules"]:
         c = by_id.get(m["id"], {})
-        if c.get("outside"):
+        if c.get("role") == "tool":
+            tools[m["id"]] = (c, m)
+        if c.get("outside") or c.get("role") == "tool":
             continue
         md = p / m["folder"] / doc["model"] if m["folder"] else None
         pkg = p / m["sim"]["package"] if m["sim"] and m["sim"]["package"] else None
@@ -2362,7 +2896,7 @@ def run(p: Path, a=None) -> int:
         rows.append({"id": m["id"], "name": m["name"], "kind": m["kind"], "size_m": size, "place": place, "box_m": box,
                      "pose": moved(place, drawn, box, c.get("size_m")), "package": m["sim"]["package"] if m["sim"] else None,
                      "review_data": FLOW.rel(p, (p / page).with_name("review_data.js")) if page else None,
-                     "asset": asset_of(c, known),
+                     "asset": asset_of(c, known), "seats": [x["id"] for x in c.get("seats") or []],
                      "urdf": [a["urdf"] for a in scene.get("articulations") or [] if a.get("urdf")],
                      "detachable": [b for a in scene.get("articulations") or [] if not a.get("fixed_base", True) for b in a.get("bodies") or []]})
         plays[m["id"]], reports[m["id"]], ups[m["id"]] = [s for s in scene.get("motions") or [] if isinstance(s, dict)], report, up
@@ -2384,18 +2918,49 @@ def run(p: Path, a=None) -> int:
     made = FLOW.system_from((doc.get("stages") or {}).get("concept") or {}, doc["modules"], p)
     version = FLOW.word(*[f"{k}:{v}" for k, v in made.items()])
     for r in rows:
-        file = FLOW.ROBOTS / r["asset"]["robot"] / "robot.json" if r["asset"] and not arms else None
-        robot = RI.read_json(file) if file and file.is_file() else {}
+        file = FLOW.ROBOTS / r["asset"]["robot"] / "robot.json" if r["asset"] and r["asset"]["kind"] != "mobile" and not arms else None
+        robot = ARM.robot_of(FLOW.ROBOTS, r["asset"]) if file and file.is_file() else {}
+        gid, gap, mine = (r["asset"] or {}).get("gripper"), [], None
+        if robot.get("kinematics") and gid in tools:
+            bare = {**robot, "kinematics": {x: v for x, v in robot["kinematics"].items() if x != "tool"}, "tools": []}
+            mine, gap = own_gripper(p, *tools[gid], out / "tools" / gid, C.tool_open(tools[gid][0]))
+            robot, r["asset"]["tool"] = ARM.with_tool(bare, mine) if mine else bare, f"{tools[gid][0].get('title') or tools[gid][0]['name']} ({gid})"
         model = ARM.load(robot) if robot.get("kinematics") else None
+        k = robot.get("kinematics") or {}
+        if model and not all((file.parent / m["file"]).is_file() for x in (k, k.get("tool") or {}) for m in (x.get("meshes") or {}).values()):
+            print(maker_files(r["asset"]["robot"], None if gid in tools else gid))
         if model:
             page, boxes = arm_page(robot, model, FLOW.ROBOTS / r["asset"]["robot"])
-            stated = REACH.link_boxes(FLOW.ROBOTS / r["asset"]["robot"])
-            arms[r["id"]] = {"model": model, "pose": r["asset"]["pose"], "robot": robot,
-                             "boxes": {**stated, **{k: v for k, v in boxes.items() if stated.get(k, v)}} if boxes else stated}
+            stated = REACH.link_boxes(FLOW.ROBOTS / r["asset"]["robot"], gid)
+            if mine:
+                stated |= {n: [(np.asarray(lo, float), np.asarray(hi, float)) for lo, hi in v] for n, v in REACH.slabs(Path(), mine["kinematics"]["meshes"]).items()}
+            arms[r["id"]] = {"model": model, "pose": r["asset"]["pose"], "robot": robot, "on": r["asset"].get("on"),
+                             "boxes": {**stated, **{k: v for k, v in boxes.items() if stated.get(k, v)}} if boxes else stated,
+                             **({"own": {"id": gid, "folder": out / "tools" / gid if mine else None,
+                                         "open": f"the arm carries {tools[gid][0].get('title') or tools[gid][0]['name']} ({gid}), the person's own gripper, and "
+                                                 f"its grips are not planned while this is open: {'; '.join(gap)}" if gap else None}} if gid in tools else {})}
+            if r["asset"].get("on"):
+                arms[r["id"]]["stow"] = stow_of(robot, model)
+                model["home"] = list(arms[r["id"]]["stow"]["q"])
             if page:
                 (out / "arm").mkdir(exist_ok=True)
                 (out / "arm" / f"{r['id']}_review_data.js").write_text(f"window.CADTWIN_REVIEW = {json.dumps(page)};\n", encoding="utf-8")
                 r["asset"]["review_data"] = FLOW.rel(p, out / "arm" / f"{r['id']}_review_data.js")
+    bases = {}
+    for r in rows:
+        a = r["asset"] or {}
+        robot = RI.read_json(FLOW.ROBOTS / a["robot"] / "robot.json") if a.get("kind") == "mobile" and (FLOW.ROBOTS / a["robot"] / "robot.json").is_file() else {}
+        page, pts, low, links = mobile_page(robot, FLOW.ROBOTS / a["robot"]) if robot.get("kinematics") else (None, None, 0.0, {})
+        if page is None:
+            continue
+        (out / "mobile").mkdir(exist_ok=True)
+        (out / "mobile" / f"{r['id']}_review_data.js").write_text(f"window.CADTWIN_REVIEW = {json.dumps(page)};\n", encoding="utf-8")
+        mod = mods.setdefault(r["id"], {"pose": np.asarray(a["pose"], float), "bodies": {}, "joints": {}, "effort": {}, "home": {}, "zero": {}})
+        L, top = np.linalg.inv(mod["pose"]) @ np.asarray(a["pose"], float), robot["kinematics"].get("top") or robot["kinematics"]["base"]
+        a.update(review_data=FLOW.rel(p, out / "mobile" / f"{r['id']}_review_data.js"), lowest_m=round(low, 6), mount=top,
+                 body=top if top not in mod["bodies"] else f"{a['robot']}_{top}")
+        mod["bodies"][a["body"]] = {"points": pts @ L[:3, :3].T + L[:3, 3], "support": None}
+        bases[r["id"]] = {"T": L, "links": {k: (np.array([lo for lo, _ in v]), np.array([hi for _, hi in v])) for k, v in links.items() if v}}
     room = room_solids(d.get("space") or {}, C)
     fixed_room = [(f"{s['id']} ({s['name']}), a solid of the room", s["points"]) for s in room]
     for x in solids_clear(mods, room):
@@ -2411,7 +2976,7 @@ def run(p: Path, a=None) -> int:
     tol = float((d.get("clearances") or {}).get("passing_mm") or 2.0) / 1000 + GRID
     loose, looked = held_up(mods, room, {mid: a["pose"] for mid, a in arms.items()}, tol,
                             {f"the arm of {mid} ({ln})": X for mid, a in arms.items() if a["boxes"]
-                             for ln, X in REACH.arm_points(a["model"], a["pose"], a["boxes"]).items()})
+                             for ln, X in REACH.arm_points(a["model"], a["pose"], a["boxes"]).items()}, {mid: a["on"] for mid, a in arms.items() if a.get("on")})
     for x in loose:
         mid, gap = x["module"], (f"{x['gap_mm']:g} mm {'over' if x['below'] else 'under'} {x['on']}, the nearest thing {'under' if x['below'] else 'over'} it"
                                  if x["on"] else "nothing under or over it")
@@ -2476,6 +3041,17 @@ def run(p: Path, a=None) -> int:
     at, held = {i["id"]: i["seat"] for i in items}, {}
     q = {mid: dict(mod["home"]) for mid, mod in mods.items()}
     joints = {mid: {j["name"]: j for j in reports[mid].get("joints") or [] if isinstance(j, dict)} for mid in reports}
+    mobiles = {r["id"]: r["asset"] for r in rows if (r["asset"] or {}).get("body") and r["id"] in mods}
+    for mid, a in mobiles.items():
+        lim = floor_joints(d.get("space") or {}, a["at"])
+        for name in MOTION.FLOOR[:2]:
+            lim[name]["limits"]["velocity"] = a.get("max_speed_mps") or lim[name]["limits"]["velocity"]
+            lim[name]["limits"]["acceleration"] = a.get("max_accel_mps2") or lim[name]["limits"]["acceleration"]
+        joints.setdefault(mid, {}).update(lim)
+        mods[mid]["floor"] = {"centre": [float(a["at"]["x"]), float(a["at"]["y"])]}
+        for name in lim:
+            mods[mid]["home"][name] = q.setdefault(mid, {})[name] = 0.0
+        next(r for r in rows if r["id"] == mid)["floor"] = {**mods[mid]["floor"], "joints": {k: v["limits"] for k, v in lim.items()}}
     rest = {mid: frames(mod, mod["zero"]) for mid, mod in mods.items()}
     boxed = REACH.concept_obstacles({"modules": [m for m in d.get("modules") or [] if m["id"] not in mods]})[0]
     sample = (kinds.get((d.get("batch") or {}).get("item")) or {}).get("name") or "sample"
@@ -2646,6 +3222,73 @@ def run(p: Path, a=None) -> int:
         mid, _, body = str(name).partition(" ")
         return (mid, body) if mid in mods and body in mods[mid]["bodies"] else (None, None)
 
+    arm_q = {aid: (list(a["model"]["home"]), a["model"]["open"]) for aid, a in arms.items()}
+
+    def arm_base(arm, state):
+        return floor_of(mods[arm["on"]], state.get(arm["on"]) or {}) @ np.asarray(arm["pose"], float) if arm.get("on") in mods else np.asarray(arm["pose"], float)
+
+    def sweep_fixed_of(mid, state):
+        """What a mobile robot and the arms on it may run into: every other module (its package bodies, the links of its arm, or else its box)
+        and the solids of the room."""
+        boxes, pts = [], [(f"{s['id']} ({s['name']}), a solid of the room", None, s["points"]) for s in room]
+        for r in rows:
+            o = r["id"]
+            if o == mid or (r.get("asset") or {}).get("on") == mid:
+                continue
+            if o in mods:
+                pts += [(f"{name} of {o}", o, mods[o]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]) for name, M in frames(mods[o], state.get(o) or {}).items()]
+            if o in arms:
+                P, B = ARM.fk(arms[o]["model"], *arm_q[o]), arm_base(arms[o], state)
+                boxes += [(f"{link} of the arm of {o}", o, B @ np.asarray(P[link], float), lo, hi) for link, sl in arms[o]["boxes"].items() if link in P for lo, hi in sl]
+            elif o not in mods and r["size_m"]:
+                h = np.asarray(r["size_m"], float) / 2
+                boxes.append((f"{o} ({r['name']})", o, np.asarray(pose(r["place"], [(-h).tolist(), h.tolist()]), float), -h, h))
+        return sweep_fixed(boxes, pts)
+
+    def sweep(mid, shots):
+        """The first place along a row's moves (shots) where a mobile robot (the boxes of its links and of the bodies of its package) or an arm
+        riding on it (its links and tool, as it stands) comes within the clearance of something else: (seconds into the row, part, the thing,
+        its module, a point there, places looked at), or (None, places looked at)."""
+        mod, a, base = mods[mid], mobiles[mid], bases.get(mid) or {}
+        if "slabs" not in mod:
+            mod["slabs"] = {name: tuple(np.array(v) for v in zip(*bx, strict=True)) for name, b in mod["bodies"].items()
+                            if (name != a["body"] or not base.get("links")) and (bx := slab_boxes(b["points"]))}
+        riders = {aid: (arm, {link: tuple(np.array(v) for v in zip(*sl, strict=True)) for link, sl in arm["boxes"].items() if sl},
+                        ARM.fk(arm["model"], *arm_q[aid])) for aid, arm in arms.items() if arm.get("on") == mid}
+
+        def parts(state):
+            F, out = frames(mod, state.get(mid) or {}), []
+            for name, M in F.items():
+                if name == a["body"] and base.get("links"):
+                    out += [(f"{link} of {mid}", M @ base["T"], *b) for link, b in base["links"].items()]
+                elif name in mod["slabs"]:
+                    out.append((f"{name} of {mid}", M, *mod["slabs"][name]))
+            for aid, (arm, sl, P) in riders.items():
+                B = arm_base(arm, state)
+                out += [(f"{link} of the arm of {aid}", B @ np.asarray(P[link], float), *b) for link, b in sl.items() if link in P]
+            return out
+        fixed, clear = sweep_fixed_of(mid, shots[0][1]), need / 1000
+        v0 = shots[0][1].get(mid) or {}
+        c0 = np.array(mod["floor"]["centre"]) + [float(v0.get("floor_x") or 0.0), float(v0.get("floor_y") or 0.0)]
+        reach_ = max((float(np.linalg.norm(T[:2, :3] @ ((lo + hi) / 2) + T[:2, 3] - c0)) + float(np.linalg.norm(hi - lo)) / 2
+                      for _, T, LO, HI in parts(shots[0][1]) for lo, hi in zip(LO, HI, strict=True)), default=0.0)
+        n, last = 0, None
+        for when, state in shots:
+            vb = state.get(mid) or {}
+            va = (last[1].get(mid) or {}) if last else vb
+            far = sum(abs(vb.get(j, 0.0) - va.get(j, 0.0)) * (1.0 if (joints[mid].get(j) or {}).get("type") == "prismatic" else reach_) for j in {*va, *vb})
+            k = max(1, math.ceil(far / STEP_M)) if last else 1
+            for i in range(1, k + 1):
+                u = i / k
+                at_ = {**state, mid: {j: va.get(j, 0.0) + (vb.get(j, 0.0) - va.get(j, 0.0)) * u for j in {*va, *vb}}}
+                tt = last[0] + (when - last[0]) * u if last else when
+                n += 1
+                hit = sweep_hit(parts(at_), fixed, clear)
+                if hit:
+                    return (tt, *hit, n)
+            last = (when, state)
+        return None, n
+
     gen = design_motion(p, d, doc["model"], W, rows, mods, joints, plays, traces, arms, spots, on, items, kinds, seat_pose, q)
     if gen:
         made = FLOW.system_from((doc.get("stages") or {}).get("concept") or {}, doc["modules"], p)
@@ -2684,8 +3327,13 @@ def run(p: Path, a=None) -> int:
         elif kind != "act" and who == "operator":
             row.update(seconds=span(CARRY_S), why="moved by the operator: no asset carries it, the item is shown going from seat to seat")
             jump()
+        elif kind != "act" and who in arms and (arms[who].get("own") or {}).get("open"):
+            row.update(seconds=span(CARRY_S), state="open", why=arms[who]["own"]["open"], cause="open")
+            row["check"] = add_check("operation", "unknown", f"row {row['n']} ({op}): {row['why']}", row, "record", 1, module=row["module"], item=inst)
+            jump()
         elif kind != "act" and who in arms and r["n"] in geo:
             g, arm, ta = geo[r["n"]], arms[who], t + lead
+            B = floor_of(mods[arm["on"]], q[arm["on"]]) @ np.asarray(arm["pose"], float) if arm.get("on") in mods else np.asarray(arm["pose"], float)
             a_, b_ = item_pose(inst), seat_pose(dst)
             move = {"item": inst, "shape": g["shape"], "size_m": g["size_m"], "grip": g["grip"], "grip_below_top": g["grip_below_top"],
                     "from": a_[:3, 3].tolist(), "to": b_[:3, 3].tolist(),
@@ -2695,13 +3343,14 @@ def run(p: Path, a=None) -> int:
                 [f"{i} on seat {at[i]}", kinds[i.split(".")[0]]["shape"], size(i), item_pose(i)[:3, 3], item_pose(i)[:3, :3]]
                 for i in at if i != inst and i not in riders(inst)]})
             parts += more + fixed_room
-            got = ARM.plan(arm["model"], arm["pose"], [move], hits=REACH.tester(parts, arm["boxes"], floor=0.0, depth=arm["model"]["depth"]) if arm["boxes"] else None)
+            got = ARM.plan(arm["model"], B.tolist(), [move], hits=REACH.tester(parts, arm["boxes"], floor=0.0, depth=arm["model"]["depth"]) if arm["boxes"] else None)
             if got["problems"]:
                 row["seconds"] = span(CARRY_S)
                 lost(f"the arm finds no motion: {got['problems'][0].split(': ', 1)[-1]}", "arm")
                 jump()
             else:
-                mv, hold, B = got["moves"][0], got["holds"][0], np.asarray(arm["pose"], float)
+                mv, hold = got["moves"][0], got["holds"][0]
+                arm_q[who] = (got["frames"][-1][1:-1], got["frames"][-1][-1])
                 pads = pads_at(inst, move, arm["model"], mv["turn_deg"])
                 for x, fast in [(x, k == "passes") for k in ("closes_on", "passes") for x in (pads or {}).get(k) or []]:
                     on_rider.setdefault((inst.split(".")[0], x["item"].split(".")[0], spots[at[x["item"]]]["seat"], fast),
@@ -2756,6 +3405,9 @@ def run(p: Path, a=None) -> int:
                 jump()
         else:
             seq = sequence(op, plays.get(who) or [], joints.get(who) or {}, traces.get(who) or {}, stated)
+            stop = next((x for x in (mobiles.get(who) or {}).get("stops") or [] if x["name"] == r.get("stop")), None)
+            ways = drive_ways(mobiles[who]["at"], stop, q[who], joints[who], mobiles[who]["stops"]) if stop and not seq else []
+            seq = seq or (ways[-1][1] if ways else [])
             if not seq and (r["motions"] or kind != "act"):
                 row["seconds"] = span(MOVE_S)
                 lost(f"the motion sequence of {who} has no step for {op}" + (f" (the concept names: {', '.join(r['motions'])})" if r["motions"] else "")
@@ -2795,13 +3447,15 @@ def run(p: Path, a=None) -> int:
                             ends.append(tt)
                             continue
                         j, lim = mv["joint"], joints[who][mv["joint"]].get("limits") or {}
-                        x1 = mv["to"]
-                        goes = [(name, state[who].get(name, 0.0)) for name in [j, *(mv.get("along") or [])]]
-                        goes = [(name, x0) for name, x0 in goes if abs(x1 - x0) > 1e-9]
+                        x1, both = mv["to"], mv.get("with") or {}
+                        goes = [(name, state[who].get(name, 0.0)) for name in [j, *(mv.get("along") or []), *both]]
+                        goes = [(name, x0) for name, x0 in goes if abs(both.get(name, x1) - x0) > 1e-9]
                         top = speed_limit(lim)
                         speed = mv.get("speed") or top
-                        far = max((abs(x1 - x0) for _, x0 in goes), default=0.0)
-                        share, sec = move_time(far, speed, top, len(goes) == 1 and (joints[who][j].get("type") or "") == "continuous")
+                        far = max((abs(both.get(name, x1) - x0) for name, x0 in goes), default=0.0)
+                        path = math.hypot(*(both.get(name, x1) - x0 for name, x0 in goes if name in MOTION.FLOOR[:2])) or far
+                        share, sec = move_time(far, speed, top, len(goes) == 1 and (joints[who][j].get("type") or "") == "continuous",
+                                               lim["acceleration"] * far / path if joints[who][j].get("floor") and lim.get("acceleration") else None)
                         whole = None
                         if share < 1.0:
                             whole, x0 = x1, goes[0][1]
@@ -2812,14 +3466,14 @@ def run(p: Path, a=None) -> int:
                         sec = sec if goes else 0.0
                         tt += mv["wait_s"]
                         if goes:
-                            moves += [{"module": who, "joint": name, "from": round(x0, 6), "to": round(x1, 6), "start_s": round(tt, 3), "seconds": round(sec, 3),
+                            moves += [{"module": who, "joint": name, "from": round(x0, 6), "to": round(both.get(name, x1), 6), "start_s": round(tt, 3), "seconds": round(sec, 3),
                                        **({"turn_of": round(whole, 6)} if whole is not None else {}),
                                        **({"passive": True} if mv.get("passive") and name == j else {}),
                                        **({"for_seat": mv["for_seat"]} if mv.get("for_seat") else {})} for name, x0 in goes]
                             fine = STEP_M if (joints[who][j].get("type") or "") == "prismatic" else STEP_RAD
                             for u in [(k + 1) / n_ for n_ in [min(200, max(5, math.ceil(far / fine)))] for k in range(n_)]:
                                 for name, x0 in goes:
-                                    state[who][name] = x0 + (x1 - x0) * u
+                                    state[who][name] = x0 + (both.get(name, x1) - x0) * u
                                 shots.append((tt + sec * u, {m: dict(v) for m, v in state.items()}))
                             tt += sec
                         if mv.get("wave"):
@@ -2890,7 +3544,17 @@ def run(p: Path, a=None) -> int:
                                 out[k] |= {"to": to, "for_seat": True}
                     return front + out, "; ".join(said)
 
+                swept = None
+                for (back, ahead), way in ways:
+                    swept = sweep(who, play(way)[5])
+                    if swept[0] is None or way is ways[-1][1]:
+                        seq = way
+                        row["route"] = {"stop": stop["name"], **({"backs_out_m": back} if back else {}),
+                                        **({"comes_in_m": ahead} if ahead else {"straight": True}), "clear": swept[0] is None}
+                        break
                 state, tt, gone, notes, row["moves"], shots, ends = play(seq)
+                if who in mobiles and swept is None:
+                    swept = sweep(who, shots)
                 if any(m.get("generated") for m in seq):
                     row["generated"] = gen["of"]["script"]
                     notes.append(f"the moves are the design's own motion script's (system/motion/{MOTION.SCRIPT}, {gen['of']['script']}): "
@@ -2977,6 +3641,12 @@ def run(p: Path, a=None) -> int:
                     row.update(state="collides", meets=f"{other} {body}", why=f"{mine} of {who} runs into {body} of {other} {when:.1f} s into the operation")
                     row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names}); {who} moves across the space",
                                              row, "poses", len(shots) - 1, module=other, body=body, where=at_, when=t + when)
+                elif swept and swept[0] is not None:
+                    when, mine, thing, other, at_, looked = swept
+                    row.update(state="collides", meets=thing, why=f"{mine} comes within {need:g} mm of {thing} {when:.1f} s into the operation")
+                    row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names}); {who} moves across the space, "
+                                             f"{route_words(row.get('route'))}; the boxes of its links and of the arms on it are tested against the "
+                                             "other modules and the solids of the room", row, "poses", looked, module=other, where=at_, when=t + when)
                 elif hit:
                     row.update(state="collides", meets=f"{who} {hit[2]}", why=f"{hit[1]} would be met by {hit[2]} of {who} {hit[0]:.1f} s into the operation")
                     row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names})", row, "poses", len(shots) - 1,
@@ -3016,6 +3686,8 @@ def run(p: Path, a=None) -> int:
                                              + f"; none of its bodies reaches into an item standing in {who}"
                                              + (" otherwise" if pressing else "") + f", at {len(shots) - 1} places of the moves"
                                              + (f" (the nearest: {close[3]} comes within {close[0] * 1000:.1f} mm of {close[2]}, {close[1]:.1f} s in)" if close else "")
+                                             + (f"; {route_words(row.get('route'))}, and the boxes of its links and of the arms on it keep {need:g} mm from "
+                                                f"the other modules and the solids of the room at {swept[1]} places along the way" if swept else "")
                                              + ("; " + "; ".join(notes) if notes else ""), row, "poses", len(shots) - 1, module=who, item=inst)
         row["timed"] = "stated" if lead or stated is not None else "moves" if row["moves"] or row.get("arm") else "default"
         t += row["seconds"]
@@ -3059,7 +3731,8 @@ def run(p: Path, a=None) -> int:
         arm_ = arms[arm_id]
         frames_ += [[round(t, 4), *frames_[-1][1:]]] if t > frames_[-1][0] + 1e-6 else []
         files = arm_["robot"].get("files") or {}
-        carried = {"arm": {"module": arm_id, "joints": [*arm_["model"]["names"], arm_["model"]["drive"]], "frames": frames_}, "holds": holds}
+        carried = {"arm": {"module": arm_id, "joints": [*arm_["model"]["names"], arm_["model"]["drive"]], "frames": frames_,
+                           **({"stow": {**arm_["stow"], "q": [round(v, 6) for v in arm_["stow"]["q"]]}} if arm_.get("stow") else {})}, "holds": holds}
     attach = []
     for inst, marks in tracks.items():
         for k, m in enumerate(marks):
@@ -3119,11 +3792,22 @@ def run(p: Path, a=None) -> int:
                   "mass_kg": (kinds[i["type"]].get("mass_g") or 0) / 1000,
                   **({"hollow": kinds[i["type"]]["hollow"]} if kinds[i["type"]].get("hollow") else {})} for i in items]
     if carried:
-        kin = arm_["robot"]["kinematics"]
+        kin = {k: v for k, v in arm_["robot"]["kinematics"].items() if k != "initial"}  # the job's arm follows its frames
         if arm_["model"].get("pads"):
             kin = {**kin, "tool": {**(kin.get("tool") or {}), "pads_mm": arm_["model"]["pads"]}}
         extra = tool_boxes(arm_["robot"], arm_["boxes"])
-        carried = {"arm": {**carried["arm"], "robot": arm_["robot"]["id"], "pose": arm_["pose"], "usd": files.get("usd"),
+        own = (kin.get("usd") or {}).get("links") or {}
+        tusd = next((t.get("usd") for t in arm_["robot"].get("tools") or [] if t.get("name") == (kin.get("tool") or {}).get("name")), None)
+        mine = (arm_.get("own") or {}).get("folder")
+        if mine and kin.get("tool"):
+            kin = {**kin, "tool": {**kin["tool"], "meshes": {n: {**x, "file": f"tools/{mine.name}/" + Path(x["file"]).relative_to(mine).as_posix()}
+                                                             for n, x in kin["tool"]["meshes"].items()}}}
+        carried = {"arm": {**carried["arm"], "robot": arm_["robot"]["id"], "gripper": arm_["robot"].get("gripper"), "pose": arm_["pose"],
+                           "usd": files.get("usd"), "on": arm_.get("on"),
+                           **({"tool": {"name": kin["tool"]["name"], "urdf": f"tools/{mine.name}/{mine.name}.urdf", "mount": kin["tool"]["mount"]},
+                               "tool_folder": mine} if mine and kin.get("tool") else
+                              {"tool": {"name": kin["tool"]["name"], "usd": f"Isaac/Robots/{tusd}" if tusd else None, "mount": kin["tool"]["mount"]}}
+                              if kin.get("tool") and not any(own.get(m) for m in kin["tool"].get("meshes") or {}) else {}),
                            "files": FLOW.ROBOTS / arm_["robot"]["id"] / (files.get("usd_local") or "usd"), "kinematics": kin,
                            **({"tool_boxes": extra} if extra else {})},
                    "holds": holds}

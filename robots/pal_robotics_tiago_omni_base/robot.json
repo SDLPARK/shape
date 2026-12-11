@@ -1,0 +1,623 @@
+{
+ "id": "pal_robotics_tiago_omni_base",
+ "maker": "PAL Robotics",
+ "model": "TIAGo OMNI Base",
+ "kind": "mobile",
+ "drive": "mecanum",
+ "size_mm": [
+  720,
+  500,
+  310
+ ],
+ "mass_kg": 48,
+ "payload_kg": 100,
+ "max_speed_mps": 1.5,
+ "top": "Top plate with a mounting plate (docs); user panel / expansion ports 2x USB 3, 4x USB 2, 2x Gigabit Ethernet, 1x 12 V 5 A power, 10x GPIO (5 in / 5 out); optional NVIDIA Jetson integrated on top of base. No bolt pattern published.",
+ "files": {
+  "urdf": "urdf/omni_base_description/robots/omni_base.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": null,
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/omni_base_robot",
+   "commit": "70fa272c16daf2147b5827948fb90bc6e30f9478",
+   "path": null,
+   "license": "Apache-2.0"
+  },
+  {
+   "what": "description files",
+   "url": "https://github.com/pal-robotics/pal_urdf_utils",
+   "commit": "800f778bda8be583c92904c7e9f269228c68fc1a",
+   "path": null,
+   "license": "Apache-2.0",
+   "note": "pal_urdf_utils, a package the description includes; the head of its humble-devel branch on 2026-11-20, the date of the pal-robotics/omni_base_robot commit."
+  },
+  {
+   "what": "specifications",
+   "url": "https://pal-robotics.com/datasheet/tiago-omni-base",
+   "fields": [
+    "size_mm",
+    "payload_kg",
+    "max_speed_mps",
+    "drive",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://docs.pal-robotics.com/edge/hardware/tiago/mobile-base-omni",
+   "fields": [
+    "mass_kg",
+    "top"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/pal-robotics/omni_base_robot",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. xacro_args: none, so every argument takes the default omni_base_description/robots/omni_base.urdf.xacro gives it at the pinned commit (front_laser_model:=sick-571, rear_laser_model:=sick-571, add_on_module:=no-add-on, camera_model:=no-camera). The earlier text form of these values carried commas into the values (sick-571, and so on), which the xacro refused as unknown models. The packages it includes from other PAL and Intel RealSense repositories are fetched from the further description-files sources, each at the head of the branch of the same ROS distribution (humble-devel; realsense-ros ros2-master) on the date of the robot's own commit, as the description's package.xml names them without a version.",
+ "kinematics": {
+  "base": "base_footprint",
+  "joints": [
+   {
+    "name": "base_rear_laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_rear_laser_link",
+    "xyz": [
+     -0.27512,
+     0.18297,
+     0.13244
+    ],
+    "rpy": [
+     -3.141592653589793,
+     0.0,
+     2.356194490192345
+    ]
+   },
+   {
+    "name": "base_front_laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_front_laser_link",
+    "xyz": [
+     0.27512,
+     -0.18297,
+     0.13244
+    ],
+    "rpy": [
+     -3.141592653589793,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "name": "virtual_base_laser_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "virtual_base_laser_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.13244
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_imu_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_imu_link",
+    "xyz": [
+     -0.287,
+     0.0,
+     0.092163
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_footprint",
+    "child": "base_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0762
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_dock",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_dock_link",
+    "xyz": [
+     0.3535,
+     0.0,
+     0.0596
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_antenna_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_antenna_right_link",
+    "xyz": [
+     -0.2015,
+     -0.13,
+     0.2165
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "base_antenna_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_antenna_left_link",
+    "xyz": [
+     -0.2015,
+     0.13,
+     0.2165
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "suspension_front_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "suspension_front_right_link",
+    "xyz": [
+     0.244,
+     -0.1725,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "wheel_front_right_joint",
+    "type": "revolute",
+    "parent": "suspension_front_right_link",
+    "child": "wheel_front_right_link",
+    "xyz": [
+     0.050675,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   },
+   {
+    "name": "suspension_front_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "suspension_front_left_link",
+    "xyz": [
+     0.244,
+     0.1725,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "wheel_front_left_joint",
+    "type": "revolute",
+    "parent": "suspension_front_left_link",
+    "child": "wheel_front_left_link",
+    "xyz": [
+     0.050675,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   },
+   {
+    "name": "suspension_rear_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "suspension_rear_right_link",
+    "xyz": [
+     -0.244,
+     -0.1725,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -1.5707963267948966
+    ]
+   },
+   {
+    "name": "wheel_rear_right_joint",
+    "type": "revolute",
+    "parent": "suspension_rear_right_link",
+    "child": "wheel_rear_right_link",
+    "xyz": [
+     0.050675,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   },
+   {
+    "name": "suspension_rear_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "suspension_rear_left_link",
+    "xyz": [
+     -0.244,
+     0.1725,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.5707963267948966
+    ]
+   },
+   {
+    "name": "wheel_rear_left_joint",
+    "type": "revolute",
+    "parent": "suspension_rear_left_link",
+    "child": "wheel_rear_left_link",
+    "xyz": [
+     0.050675,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     -1.5707963267948966
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": 100.0,
+    "effort": 6.0
+   }
+  ],
+  "meshes": {
+   "base_rear_laser_link": {
+    "file": "urdf/_deps/pal_urdf_utils/meshes/laser/sick_tim551.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_front_laser_link": {
+    "file": "urdf/_deps/pal_urdf_utils/meshes/laser/sick_tim551.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_link": {
+    "file": "urdf/omni_base_description/meshes/base/base_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_dock_link": {
+    "file": "urdf/omni_base_description/meshes/base/base_dock_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_antenna_right_link": {
+    "file": "urdf/omni_base_description/meshes/base/base_antenna_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "base_antenna_left_link": {
+    "file": "urdf/omni_base_description/meshes/base/base_antenna_link_reflected.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "suspension_front_right_link": {
+    "file": "urdf/omni_base_description/meshes/wheels/suspension_front_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_front_right_link": {
+    "file": "urdf/omni_base_description/meshes/wheels/wheel_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "suspension_front_left_link": {
+    "file": "urdf/omni_base_description/meshes/wheels/suspension_front_link_reflected.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_front_left_link": {
+    "file": "urdf/omni_base_description/meshes/wheels/wheel_link_reflected.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "suspension_rear_right_link": {
+    "file": "urdf/omni_base_description/meshes/wheels/suspension_rear_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_rear_right_link": {
+    "file": "urdf/omni_base_description/meshes/wheels/wheel_link.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "suspension_rear_left_link": {
+    "file": "urdf/omni_base_description/meshes/wheels/suspension_rear_link_reflected.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "wheel_rear_left_link": {
+    "file": "urdf/omni_base_description/meshes/wheels/wheel_link_reflected.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/pal_robotics_tiago_omni_base.urdf by robots/add_robot.py (xacro urdf/omni_base_description/robots/omni_base.urdf.xacro)."
+ }
+}

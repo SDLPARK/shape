@@ -1,0 +1,304 @@
+{
+ "id": "onrobot_2fg7",
+ "maker": "OnRobot",
+ "model": "2FG7",
+ "tool": {
+  "name": "OnRobot 2FG7",
+  "type": "parallel",
+  "urdf": "onrobot_2fg7/urdf/onrobot_2fg7.urdf",
+  "xacro_args": null,
+  "root": null,
+  "meshes": "onrobot_2fg7/meshes",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   38
+  ],
+  "stroke_mm": 38,
+  "mass_kg": 1.1,
+  "grip_force_n": 140,
+  "payload_kg": 7,
+  "flange": null,
+  "grip_force_range_n": [
+   20,
+   140
+  ],
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 17,
+    "across": 37,
+    "below_grasp": 2,
+    "above_grasp": 43
+   },
+   "body": {
+    "along": 107,
+    "along_per_opening": 0.0,
+    "across": 77,
+    "above_grasp": 163
+   },
+   "pads": {
+    "above_grasp": 37,
+    "across": 29
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual and collision meshes of the maker's description (the larger of the two) at 41 values of the drive from open to closed (pad distances 71.0 to 33.0 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (158.99 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (right_fingertip_link + right_finger_base_link; left_fingertip_link + left_finger_base_link): pad distance + 17 mm along the closing direction by 37 mm across, from 2 mm below the grasp line to 43 mm above it, where the rest of the gripper begins. Linkage and body above them: 107 mm + 0 x pad distance along the closing direction (107 mm at 52 mm, 107 mm at 71 mm; the measured widths lie on or under this line) by 77 mm across, up to 163 mm above the grasp line (the arm's flange 159.0 mm, the top of the meshes 162.6 mm). pads are the flat inner faces of the two finger tips on the visual meshes (952 mm2 on the smaller side) with the gripper closed: from the finger tip 37 mm up the fingers and 29 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "OnRobot 2FG7",
+  "mount": {
+   "child": "onrobot_2fg7_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "left_finger_base_joint",
+    "type": "prismatic",
+    "parent": "onrobot_2fg7_base_link",
+    "child": "left_finger_base_link",
+    "xyz": [
+     0.0115,
+     0.0,
+     0.11299
+    ],
+    "rpy": [
+     3.1416,
+     -1.5708,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 0.019,
+    "velocity": 0.45,
+    "effort": 140.0
+   },
+   {
+    "name": "right_finger_base_joint",
+    "type": "prismatic",
+    "parent": "onrobot_2fg7_base_link",
+    "child": "right_finger_base_link",
+    "xyz": [
+     -0.0115,
+     0.0,
+     0.11299
+    ],
+    "rpy": [
+     0.0,
+     -1.5708,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": 0.0,
+    "upper": 0.019,
+    "velocity": 0.45,
+    "effort": 140.0,
+    "mimic": {
+     "joint": "left_finger_base_joint",
+     "multiplier": 1.0,
+     "offset": 0.0
+    }
+   },
+   {
+    "name": "left_fingertip_joint",
+    "type": "fixed",
+    "parent": "left_finger_base_link",
+    "child": "left_fingertip_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "right_fingertip_joint",
+    "type": "fixed",
+    "parent": "right_finger_base_link",
+    "child": "right_fingertip_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "onrobot_2fg7_base_link": {
+    "file": "onrobot_2fg7/meshes/base_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_finger_base_link": {
+    "file": "onrobot_2fg7/meshes/finger_base_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_finger_base_link": {
+    "file": "onrobot_2fg7/meshes/finger_base_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "left_fingertip_link": {
+    "file": "onrobot_2fg7/meshes/silicone_fingertip_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right_fingertip_link": {
+    "file": "onrobot_2fg7/meshes/silicone_fingertip_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "left_finger_base_joint",
+  "open": 0.019,
+  "closed": 0.0,
+  "tcp": {
+   "parent": "onrobot_2fg7_base_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.15899
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.570796327
+   ]
+  },
+  "opening_mm": {
+   "at_open": 71.0,
+   "at_closed": 33.0
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/OnRobot/onrobot-ros2",
+   "commit": "1b24536e4ae58b127025a4336fd1f06109c54801",
+   "path": "onrobot_2fg7",
+   "license": "BSD-3-Clause",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://onrobot.com/storage/datasheets/2fg7/datasheet_2fg7_v2.0_en.pdf",
+   "fields": [
+    "tool.grip_force_n",
+    "tool.mass_kg",
+    "tool.opening_mm",
+    "tool.payload_kg"
+   ],
+   "version": "Total stroke - 38 - [mm]; Weight 1.1 [kg]; Gripping force ** 20 - 140 [N]; Payload force fit 7 [kg]"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://onrobot.com/en/products/2fg7",
+   "fields": [
+    "tool.mass_kg",
+    "tool.opening_mm",
+    "tool.payload_kg"
+   ],
+   "version": "Total stroke - 38 - [mm]; Weight 1.1 [kg]; Payload force fit 7 [kg]"
+  },
+  {
+   "what": "Isaac Sim asset",
+   "url": "https://github.com/OnRobot/onrobot-isaacsim/blob/main/assets/onrobot_2fg7/simready_usd/onrobot_2fg7.usda",
+   "note": "the maker's USD, not in the Isaac Sim asset library"
+  }
+ ],
+ "note": "Survey (2026-12-11): Official URDF with 2 prismatic joints; official Isaac Sim 6.1 USD. Form-fit payload is 11 kg.",
+ "notes": "Read from onrobot_2fg7/urdf/onrobot_2fg7.urdf: the gripper is the tree under base_link. Mount: the origin of the gripper's root link base_link on the flange; its meshes reach 2.6 mm behind that face, over or into the arm's flange. Drive left_finger_base_joint, open at 0.019 and closed at 0 (its two limits), where the pad faces are 71 and 33 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. In kinematics base_link is named onrobot_2fg7_base_link, as arms of the list use the same name. tool.urdf and tool.meshes are relative to robots/_tools/onrobot_2fg7, like the mesh files under kinematics. Survey (2026-12-11): Official URDF with 2 prismatic joints; official Isaac Sim 6.1 USD. Form-fit payload is 11 kg."
+}

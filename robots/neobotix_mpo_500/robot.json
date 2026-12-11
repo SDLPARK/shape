@@ -1,0 +1,367 @@
+{
+ "id": "neobotix_mpo_500",
+ "maker": "Neobotix",
+ "model": "MPO-500",
+ "kind": "mobile",
+ "drive": "mecanum",
+ "size_mm": [
+  986,
+  662,
+  409
+ ],
+ "mass_kg": 105,
+ "payload_kg": 80,
+ "max_speed_mps": 0.8,
+ "top": "Mounting plane at 386 mm: top plate 500 mm wide with 30 mm aluminium profiles (inner 680 mm long at 73 mm from centre, outer 380 mm long at 219 mm from centre); payload rated equally distributed to the profiles.",
+ "files": {
+  "urdf": "urdf/robot_model/mpo_500.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": "scanner_type:=sick_nanoscan3 use_legacy:=False",
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/neobotix/neo_mpo_500-2",
+   "commit": "8f0c77caf34bf815f17a8acac9db5732997433a2",
+   "path": null,
+   "license": "BSD (package.xml; no LICENSE file)"
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/en/products/mobile-robots/mobile-robot-mpo-500/index.html",
+   "fields": [
+    "size_mm",
+    "payload_kg",
+    "max_speed_mps",
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-robots.com/media/images/downloads/Datenbl%C3%A4tter/Data-Sheet_MPO-500.pdf",
+   "fields": [
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "drive"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-docs.de/hardware/en/platforms/mpo-500/mechanical.html",
+   "fields": [
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://www.neobotix-robots.com/service/downloads",
+   "fields": [
+    "CAD"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://www.neobotix-robots.com/media/images/downloads/CAD_Dateien/MPO-500_V1.3.0_Simplified_2025-11-28.zip",
+   "login": false
+  },
+  {
+   "what": "URDF",
+   "url": "https://github.com/neobotix/neo_mpo_500-2",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. xacro_args: what launch/bringup.launch.py passes to xacro at the pinned commit with its own defaults: use_legacy False (its default), and with use_legacy False it sets scanner_type to sick_nanoscan3 whatever scanner_type says; arm_type stays '' (its default: no arm). The earlier text form of these values carried a semicolon into scanner_type, so no scanner macro was defined (xacro: unknown macro sick_laser_scanner).",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_footprint",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "wheel_front_left_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "wheel_front_left_link",
+    "xyz": [
+     0.25,
+     0.274,
+     0.127
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_front_right_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "wheel_front_right_link",
+    "xyz": [
+     0.25,
+     -0.274,
+     0.127
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_back_left_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "wheel_back_left_link",
+    "xyz": [
+     -0.25,
+     0.274,
+     0.127
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "wheel_back_right_joint",
+    "type": "revolute",
+    "parent": "base_footprint",
+    "child": "wheel_back_right_link",
+    "xyz": [
+     -0.25,
+     -0.274,
+     0.127
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 100.0,
+    "effort": 1000.0
+   },
+   {
+    "name": "lidar_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "lidar_1_link",
+    "xyz": [
+     0.454,
+     0.0,
+     0.372
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "lidar_2_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "lidar_2_link",
+    "xyz": [
+     -0.454,
+     0.0,
+     0.372
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ]
+   }
+  ],
+  "meshes": {
+   "base_footprint": {
+    "file": "urdf/robot_model/meshes/MPO-500-BODY-NEW.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.571,
+     0.0,
+     1.571
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_front_left_link": {
+    "file": "urdf/robot_model/meshes/MPO-500-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_front_right_link": {
+    "file": "urdf/robot_model/meshes/MPO-500-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_back_left_link": {
+    "file": "urdf/robot_model/meshes/MPO-500-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_back_right_link": {
+    "file": "urdf/robot_model/meshes/MPO-500-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "lidar_1_link": {
+    "file": "urdf/robot_model/meshes/nanoscan_3.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.02
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   },
+   "lidar_2_link": {
+    "file": "urdf/robot_model/meshes/nanoscan_3.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.02
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     1.5707963267948966
+    ],
+    "scale": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/neobotix_mpo_500.urdf by robots/add_robot.py (xacro urdf/robot_model/mpo_500.urdf.xacro with scanner_type:=sick_nanoscan3 use_legacy:=False)."
+ }
+}

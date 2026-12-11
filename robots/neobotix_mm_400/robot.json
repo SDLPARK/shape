@@ -1,0 +1,680 @@
+{
+ "id": "neobotix_mm_400",
+ "maker": "Neobotix",
+ "model": "MM-400",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": null,
+ "mass_kg": null,
+ "payload_kg": null,
+ "max_speed_mps": null,
+ "top": null,
+ "carries": "Franka Emika Panda",
+ "files": {
+  "urdf": "urdf/robot_model/mm_400.urdf.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/neobotix/neo_mm_400",
+   "commit": "70076ad1ba9a26166238aad3a93050b29347f03d",
+   "path": null,
+   "license": "BSD (package.xml; no LICENSE file)"
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.neobotix-docs.de/hardware/en/manipulators/mm-400/index.html",
+   "fields": [
+    "arm",
+    "drive"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/neobotix/neo_mm_400",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "wheel_front_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "wheel_front_left_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "wheel_back_left_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "wheel_back_left_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "wheel_front_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "wheel_front_right_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "wheel_back_right_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "wheel_back_right_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "fixed_wheel_right_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fixed_wheel_right_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 3.5,
+    "effort": 1000.0
+   },
+   {
+    "name": "fixed_wheel_left_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fixed_wheel_left_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -1e+16,
+    "upper": 1e+16,
+    "velocity": 3.5,
+    "effort": 1000.0
+   },
+   {
+    "name": "arm_joints",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "panda_link0",
+    "xyz": [
+     0.125,
+     0.0,
+     0.381
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "panda_joint1",
+    "type": "revolute",
+    "parent": "panda_link0",
+    "child": "panda_link1",
+    "xyz": [
+     0.0,
+     0.0,
+     0.333
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.8973,
+    "upper": 2.8973,
+    "velocity": 2.175,
+    "effort": 87.0
+   },
+   {
+    "name": "panda_joint2",
+    "type": "revolute",
+    "parent": "panda_link1",
+    "child": "panda_link2",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     -1.5707963267948966,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -1.7628,
+    "upper": 1.7628,
+    "velocity": 2.175,
+    "effort": 87.0
+   },
+   {
+    "name": "panda_joint3",
+    "type": "revolute",
+    "parent": "panda_link2",
+    "child": "panda_link3",
+    "xyz": [
+     0.0,
+     -0.316,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.8973,
+    "upper": 2.8973,
+    "velocity": 2.175,
+    "effort": 87.0
+   },
+   {
+    "name": "panda_joint4",
+    "type": "revolute",
+    "parent": "panda_link3",
+    "child": "panda_link4",
+    "xyz": [
+     0.0825,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.7853981633974483,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -3.0718,
+    "upper": -0.0698,
+    "velocity": 2.175,
+    "effort": 87.0
+   },
+   {
+    "name": "panda_joint5",
+    "type": "revolute",
+    "parent": "panda_link4",
+    "child": "panda_link5",
+    "xyz": [
+     -0.0825,
+     0.384,
+     0.0
+    ],
+    "rpy": [
+     -1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.8973,
+    "upper": 2.8973,
+    "velocity": 2.61,
+    "effort": 12.0
+   },
+   {
+    "name": "panda_joint6",
+    "type": "revolute",
+    "parent": "panda_link5",
+    "child": "panda_link6",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     -1.5707963267948966,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -0.0175,
+    "upper": 3.7525,
+    "velocity": 2.61,
+    "effort": 12.0
+   },
+   {
+    "name": "panda_joint7",
+    "type": "revolute",
+    "parent": "panda_link6",
+    "child": "panda_link7",
+    "xyz": [
+     0.088,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     1.5707963267948966,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": -2.8973,
+    "upper": 2.8973,
+    "velocity": 2.61,
+    "effort": 12.0
+   },
+   {
+    "name": "panda_joint8",
+    "type": "fixed",
+    "parent": "panda_link7",
+    "child": "panda_link8",
+    "xyz": [
+     0.0,
+     0.0,
+     0.107
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "lidar_1_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "lidar_1_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/MP-400-BODY.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     1.57
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_front_left_link": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/MP-400-CASTER-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_back_left_link": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/MP-400-CASTER-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_front_right_link": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/MP-400-CASTER-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "wheel_back_right_link": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/MP-400-CASTER-WHEEL.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "fixed_wheel_right_link": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/MP-400-FIXED-WHEEL-RIGHT.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.14
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "fixed_wheel_left_link": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/MP-400-FIXED-WHEEL-LEFT.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   },
+   "panda_link0": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/collision/link0.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "panda_link1": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/collision/link1.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "panda_link2": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/collision/link2.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "panda_link3": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/collision/link3.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "panda_link4": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/collision/link4.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "panda_link5": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/collision/link5.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "panda_link6": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/collision/link6.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "panda_link7": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/collision/link7.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "lidar_1_link": {
+    "file": "urdf/robot_model/mm_400_panda/meshes/SICK-MICROSCAN3.dae",
+    "xyz": [
+     -0.0,
+     0.0,
+     -0.06
+    ],
+    "rpy": [
+     1.57,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     0.001,
+     0.001,
+     0.001
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/neobotix_mm_400.urdf by robots/add_robot.py."
+ }
+}

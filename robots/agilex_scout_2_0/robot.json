@@ -1,0 +1,171 @@
+{
+ "id": "agilex_scout_2_0",
+ "maker": "AgileX Robotics",
+ "model": "SCOUT 2.0",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  930,
+  699,
+  337
+ ],
+ "mass_kg": 67,
+ "payload_kg": 50,
+ "max_speed_mps": 1.67,
+ "top": "A bayonet open compartment is reserved on the top for users; top electrical interface (CAN and power) (user manual sec. 2; top extended support drawing sec. 6.2).",
+ "files": {
+  "urdf": "urdf/scout_description/urdf/scout_v2.xacro",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "xacro_args": "robot_namespace (default /)",
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/agilexrobotics/scout_ros2",
+   "commit": "bf0110ff44cc70cdda2931d69f0e2669a3e26b9d",
+   "path": "scout_description",
+   "license": "Apache-2.0 (repo LICENSE); package.xml says BSD"
+  },
+  {
+   "what": "specifications",
+   "url": "https://global.agilex.ai/products/scout-mini-off-road-robotics-research",
+   "fields": [
+    "drive",
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://cdn.shopify.com/s/files/1/0551/0630/6141/files/SCOUT_2.0_USER_MANUAL.pdf",
+   "fields": [
+    "top",
+    "payload_kg"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/agilexrobotics/scout_ros2",
+   "login": false
+  },
+  {
+   "what": "other",
+   "url": "https://cdn.shopify.com/s/files/1/0551/0630/6141/files/SCOUT_2.0_USER_MANUAL.pdf",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "base_footprint_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "base_footprint",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.23479
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "inertial_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "inertial_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_right_wheel",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_right_wheel_link",
+    "xyz": [
+     0.249,
+     -0.29153,
+     -0.0702
+    ],
+    "rpy": [
+     3.14,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "front_left_wheel",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_left_wheel_link",
+    "xyz": [
+     0.249,
+     0.29153,
+     -0.0702
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_left_wheel",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "rear_left_wheel_link",
+    "xyz": [
+     -0.249,
+     0.29153,
+     -0.0702
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "rear_right_wheel",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "rear_right_wheel_link",
+    "xyz": [
+     -0.249,
+     -0.29153,
+     -0.0702
+    ],
+    "rpy": [
+     3.14,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "meshes": {},
+  "top": null,
+  "source": "Read from urdf/agilex_scout_2_0.urdf by robots/add_robot.py."
+ }
+}

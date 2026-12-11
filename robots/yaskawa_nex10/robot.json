@@ -1,0 +1,74 @@
+{
+ "id": "yaskawa_nex10",
+ "maker": "Yaskawa",
+ "model": "MOTOMAN NEX10",
+ "kind": "arm",
+ "dof": 6,
+ "reach_mm": 1101,
+ "payload_kg": 10,
+ "mass_kg": 58,
+ "repeatability_mm": 0.015,
+ "base": {
+  "shape": "rect",
+  "size_mm": [
+   198,
+   194
+  ],
+  "bolts": "4 x Ø12 holes (for mounting) on 160 x 160; plus 2 x Ø6 pin holes"
+ },
+ "files": {
+  "urdf": null,
+  "meshes": null,
+  "cad": null,
+  "usd": "Yaskawa/Motoman%20Next/NEX10/NEX10_C00.usd"
+ },
+ "gripper": "robotiq_2f85",
+ "tools": [],
+ "sources": [
+  {
+   "what": "specifications",
+   "url": "https://www.motoman.com/getmedia/df44c44b-cdb8-40db-bc10-0f794a97e403/ds_NEX10.pdf.aspx",
+   "fields": [
+    "dof",
+    "reach_mm",
+    "payload_kg",
+    "mass_kg",
+    "repeatability_mm",
+    "base"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://www.yaskawa.eu.com/_downloads/download_d22768",
+   "fields": [
+    "repeatability_mm"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://www.yaskawa.eu.com/robotics/robots/next/productdetail/product/nex10_22798",
+   "fields": [],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://www.yaskawa.eu.com/_downloads/download_d22780",
+   "login": false
+  },
+  {
+   "what": "other",
+   "url": "https://www.yaskawa.eu.com/_downloads/download_d22786",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": null
+}

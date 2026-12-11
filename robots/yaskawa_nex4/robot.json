@@ -1,0 +1,66 @@
+{
+ "id": "yaskawa_nex4",
+ "maker": "Yaskawa",
+ "model": "MOTOMAN NEX4",
+ "kind": "arm",
+ "dof": 6,
+ "reach_mm": 550,
+ "payload_kg": 4,
+ "mass_kg": 29,
+ "repeatability_mm": 0.01,
+ "base": {
+  "shape": "rect",
+  "size_mm": [
+   168,
+   null
+  ],
+  "bolts": "4 x Ø9 holes on 138 x 138; plus 2 x Ø6 H7 pin holes"
+ },
+ "files": {
+  "urdf": null,
+  "meshes": null,
+  "cad": null,
+  "usd": "Yaskawa/Motoman%20Next/NEX4/NEX4_C00.usd"
+ },
+ "gripper": "robotiq_2f85",
+ "tools": [],
+ "sources": [
+  {
+   "what": "specifications",
+   "url": "https://www.yaskawa.eu.com/_downloads/download_d22766",
+   "fields": [
+    "dof",
+    "reach_mm",
+    "payload_kg",
+    "mass_kg",
+    "repeatability_mm",
+    "base"
+   ],
+   "login": false
+  },
+  {
+   "what": "CAD download page",
+   "url": "https://www.yaskawa.eu.com/robotics/robots/next/productdetail/product/nex4_22796",
+   "fields": [],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [
+  {
+   "what": "CAD/STEP",
+   "url": "https://www.yaskawa.eu.com/_downloads/download_d22783",
+   "login": false
+  },
+  {
+   "what": "other",
+   "url": "https://www.yaskawa.eu.com/_downloads/download_d22789",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": null
+}

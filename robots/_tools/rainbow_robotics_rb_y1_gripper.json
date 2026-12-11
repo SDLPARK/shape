@@ -1,0 +1,226 @@
+{
+ "id": "rainbow_robotics_rb_y1_gripper",
+ "maker": "Rainbow Robotics",
+ "model": "RB-Y1 standard two-finger gripper",
+ "tool": {
+  "name": "Rainbow Robotics RB-Y1 standard two-finger gripper",
+  "type": "parallel",
+  "urdf": "models/rby1a/urdf/model.urdf",
+  "xacro_args": null,
+  "root": "ee_right",
+  "meshes": "models/rby1a/urdf/meshes",
+  "cad": null,
+  "usd": null,
+  "opening_mm": [
+   0,
+   100
+  ],
+  "stroke_mm": 100,
+  "mass_kg": 0.53,
+  "grip_force_n": null,
+  "payload_kg": null,
+  "flange": null,
+  "room_mm": {
+   "approach_wider": 20,
+   "grasp_below_top": 15,
+   "fingers": {
+    "along_plus_opening": 34,
+    "across": 34,
+    "below_grasp": 1,
+    "above_grasp": 59
+   },
+   "body": {
+    "along": 133,
+    "along_per_opening": 0.01,
+    "across": 67,
+    "above_grasp": 135
+   },
+   "pads": {
+    "above_grasp": 60,
+    "across": 32
+   },
+   "basis": "Measured by robots/add_robot.py tool on the visual meshes of the maker's description at 41 values of the drive from open to closed (pad distances 100.0 to 0.0 mm): every link cut into 8 slices along its length, each slice's box 1 mm larger all round (flow/system.py, arm_page). Heights are from the grasp line, the TCP of the kinematics, which lies on the gripper's axis at the finger tips with the gripper closed (133.50 mm out along the axis from the root link's origin); the finger tips rise up to 0.0 mm above it over the stroke. Fingers (ee_finger_r1; ee_finger_r2): pad distance + 34 mm along the closing direction by 34 mm across, from 1 mm below the grasp line to 59 mm above it, where the rest of the gripper begins. Linkage and body above them: 133 mm + 0.01 x pad distance along the closing direction (128 mm at 50 mm, 134 mm at 100 mm; the measured widths lie on or under this line) by 67 mm across, up to 135 mm above the grasp line (the arm's flange 133.5 mm, the top of the meshes 134.5 mm). pads are the flat inner faces of the two finger tips on the visual meshes (1619 mm2 on the smaller side) with the gripper closed: from the finger tip 60 mm up the fingers and 32 mm across. approach_wider and grasp_below_top are how this flow's planner uses the gripper (flow/arm.py): it comes down with the pads 20 mm wider apart than the part and grips 15 mm below the part's top (at half height for a part 30 mm high or lower)."
+  }
+ },
+ "kinematics": {
+  "name": "Rainbow Robotics RB-Y1 standard two-finger gripper",
+  "mount": {
+   "child": "ee_right",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    3.141592654,
+    0.0,
+    0.0
+   ]
+  },
+  "joints": [
+   {
+    "name": "gripper_finger_r1",
+    "type": "prismatic",
+    "parent": "ee_right",
+    "child": "ee_finger_r1",
+    "xyz": [
+     0.003,
+     0.0,
+     -0.073
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "lower": -0.05,
+    "upper": 0.0,
+    "velocity": 0.05,
+    "effort": 1000.0
+   },
+   {
+    "name": "gripper_finger_r2",
+    "type": "prismatic",
+    "parent": "ee_right",
+    "child": "ee_finger_r2",
+    "xyz": [
+     -0.003,
+     0.0,
+     -0.073
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     3.1415926535
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "lower": 0.0,
+    "upper": 0.05,
+    "velocity": 0.05,
+    "effort": 1000.0,
+    "mimic": {
+     "joint": "gripper_finger_r1",
+     "multiplier": -1.0,
+     "offset": 0.0
+    }
+   }
+  ],
+  "meshes": {
+   "ee_right": {
+    "file": "models/rby1a/urdf/meshes/EE_BODY.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "ee_finger_r1": {
+    "file": "models/rby1a/urdf/meshes/EE_FINGER.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "ee_finger_r2": {
+    "file": "models/rby1a/urdf/meshes/EE_FINGER.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "drive": "gripper_finger_r1",
+  "open": -0.05,
+  "closed": 0.0,
+  "tcp": {
+   "parent": "ee_right",
+   "xyz": [
+    0.0,
+    0.0,
+    -0.1335
+   ],
+   "rpy": [
+    3.141592654,
+    0.0,
+    1.570796327
+   ]
+  },
+  "opening_mm": {
+   "at_open": 100.0,
+   "at_closed": 0.0
+  }
+ },
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/RainbowRobotics/rby1-sdk",
+   "commit": "dc2b2c35cfc41f9dc0a2793540e94ec25566e8a1",
+   "path": "models/rby1a/urdf/model.urdf, models/rby1a/urdf/meshes/EE_BODY.dae, models/rby1a/urdf/meshes/EE_FINGER.dae",
+   "license": "Apache-2.0",
+   "publisher": "maker"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://github.com/RainbowRobotics/rby1-dev/blob/dev/manual/options/gripper.md",
+   "fields": [
+    "tool.mass_kg",
+    "tool.opening_mm"
+   ],
+   "version": "Stroke | 100 mm; Weight | 530 g"
+  },
+  {
+   "what": "gripper specifications",
+   "url": "https://rainbowrobotics.github.io/rby1-dev/options/gripper.html",
+   "fields": [],
+   "version": "read in the survey of 2026-12-11; no gripper specifications given there"
+  },
+  {
+   "what": "Isaac Sim asset",
+   "url": "https://github.com/RainbowRobotics/rby1-sim-isaac/blob/main/assets/gripper/rb_gripper/rb_gripper_left.usd",
+   "note": "the maker's USD, not in the Isaac Sim asset library"
+  }
+ ],
+ "note": "Survey (2026-12-11): Option for the RB-Y1 mobile manipulator only, not for the RB cobot arms. The URDF finger joints (prismatic gripper_finger_l1/l2, r1/r2) exist only inside the full-robot model; standalone left/right gripper USDs (rb_gripper_left.usd, rb_gripper_right.usd) are in rby1-sim-isaac, which has no license file. Specs come from Rainbow's manual source, which says values may differ by gripper version.",
+ "notes": "Read from models/rby1a/urdf/model.urdf: the gripper is the tree under ee_right. Mount: the origin of the gripper's root link ee_right on the flange, turned so that its axis (-z) is the flange's z. Drive gripper_finger_r1, open at -0.05 and closed at 0 (its two limits), where the pad faces are 100 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. The joint gripper_finger_r2 moves on its own in the description; here it follows gripper_finger_r1 (x -1) so that the two fingers close together. tool.urdf and tool.meshes are relative to robots/_tools/rainbow_robotics_rb_y1_gripper, like the mesh files under kinematics. Survey (2026-12-11): Option for the RB-Y1 mobile manipulator only, not for the RB cobot arms. The URDF finger joints (prismatic gripper_finger_l1/l2, r1/r2) exist only inside the full-robot model; standalone left/right gripper USDs (rb_gripper_left.usd, rb_gripper_right.usd) are in rby1-sim-isaac, which has no license file. Specs come from Rainbow's manual source, which says values may differ by gripper version."
+}

@@ -1,0 +1,53 @@
+{
+ "id": "idealworks_iw_hub",
+ "maker": "idealworks (BMW Group)",
+ "model": "iw.hub",
+ "kind": "mobile",
+ "drive": "differential",
+ "size_mm": [
+  1440,
+  641,
+  220
+ ],
+ "mass_kg": 175,
+ "payload_kg": 1000,
+ "max_speed_mps": 2.2,
+ "top": "Underride load handling: drives under dollies/roll containers (up to 1,750 mm longest side) and pallets (Euro 1,200x800, industrial 1,200x1,000, Duesseldorf 600x800 mm); load-handling variants listed: standard underride, pallet dock extension, conveyor extension, turntable.",
+ "files": {
+  "urdf": null,
+  "meshes": null,
+  "cad": null,
+  "usd": "Idealworks/iwhub/iw_hub.usd"
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "specifications",
+   "url": "https://www.idealworks.com/en/robotics/iw-hub",
+   "fields": [
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "drive",
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "specifications",
+   "url": "https://idealworks.com/iw-hub",
+   "fields": [
+    "top"
+   ],
+   "login": false
+  },
+  {
+   "what": "Isaac Sim asset path",
+   "url": "https://docs.isaacsim.omniverse.nvidia.com/6.1.0/assets/usd_assets_robots.html"
+  }
+ ],
+ "downloads": [],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": null
+}

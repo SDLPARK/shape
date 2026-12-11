@@ -43,6 +43,7 @@ TYPES = {".js": "text/javascript", ".json": "application/json", ".md": "text/mar
          ".html": "text/html", ".css": "text/css", ".urdf": "text/xml", ".mp4": "video/mp4", ".svg": "image/svg+xml",
          ".csv": "text/csv", ".log": "text/plain"}
 TEXT = ("text/", "application/json")
+DOCS_ROBOTS = "https://shape-docs.shape-docs.workers.dev/robots.html"
 LONG = 8000  # longer words of --reply go to the runner on stdin
 POPEN = {"stdin": subprocess.DEVNULL, "text": True, "encoding": "utf-8", "errors": "replace",
          "env": {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
@@ -191,6 +192,28 @@ def list_projects() -> list[dict]:
     return out
 
 
+def list_robots() -> list[dict]:
+    out = []
+    for f in sorted((CFG.runner.parent.parent / "robots").glob("*/robot.json")):
+        r = read_json(f) or {}
+        if r.get("listed") is False:
+            continue
+        files = r.get("files") or {}
+        out.append({"id": r.get("id") or f.parent.name, "maker": r.get("maker"), "model": r.get("model"), "kind": r.get("kind") or "arm",
+                    **{k: r.get(k) for k in ("dof", "reach_mm", "payload_kg", "size_mm")},
+                    "gripper": next((t.get("name") for t in r.get("tools") or []), None),
+                    "motion": bool(r.get("kinematics")), "isaac": bool(files.get("usd"))})
+    for f in sorted((CFG.runner.parent.parent / "robots" / "_tools").glob("*.json")):
+        t = read_json(f) or {}
+        x = t.get("tool")
+        if f.name.endswith(".boxes.json") or not isinstance(x, dict) or t.get("listed") is False:
+            continue
+        out.append({"id": t.get("id") or f.stem, "maker": t.get("maker"), "model": x.get("name"), "kind": "gripper",
+                    **{k: x.get(k) for k in ("type", "opening_mm", "grip_force_n", "payload_kg")},
+                    "motion": bool(t.get("kinematics")), "isaac": not t.get("replay_only"), "replay_only": t.get("replay_only")})
+    return out
+
+
 def remove_project(root: Path) -> str:
     dest = CFG.projects / "_deleted" / f"{root.name}_{datetime.now():%Y%m%d_%H%M%S}"
     dest.parent.mkdir(exist_ok=True)
@@ -334,7 +357,32 @@ def read_input(root: Path) -> dict:
     f = root / "input" / "workflow.md"
     fields = split_input(f.read_text(encoding="utf-8") if f.exists() else "")[1]
     files = sorted(p.name for p in (root / "input" / "files").iterdir()) if (root / "input" / "files").is_dir() else []
-    return {"fields": fields, "files": files}
+    mine = sorted(p.name for p in (root / "input" / "robots").iterdir()) if (root / "input" / "robots").is_dir() else []
+    return {"fields": fields, "files": files, "robots": read_json(root / "input" / "robots.json") if (root / "input" / "robots.json").is_file() else None, "robot_files": mine}
+
+
+def write_robots(root: Path, data) -> None:
+    """input/robots.json: the robot arm, mobile robot and gripper the person chose before the concept."""
+    ids = {r["id"]: r["kind"] for r in list_robots()}
+    d = data if isinstance(data, dict) else {}
+    arm, mobile, grip, own = d.get("arm") or "auto", d.get("mobile") or "none", d.get("gripper") or "default", d.get("own")
+    if arm not in ("auto", "none") and ids.get(arm) != "arm":
+        raise ValueError("arm is auto, none or a robot arm of the list")
+    if mobile not in ("auto", "none") and ids.get(mobile) != "mobile":
+        raise ValueError("mobile is auto, none or a mobile robot of the list")
+    if grip not in ("default", "own") and ids.get(grip) != "gripper":
+        raise ValueError("gripper is default, own or a gripper of the list")
+    out = {"arm": arm, "mobile": mobile, "gripper": grip}
+    if grip == "own":
+        own = own if isinstance(own, dict) else {}
+        have = {p.name for p in (root / "input" / "robots").iterdir()} if (root / "input" / "robots").is_dir() else set()
+        files = {k: own.get(k) or None for k in ("step", "urdf")}
+        if any(v and v not in have for v in files.values()):
+            raise ValueError("send the gripper's files first")
+        if not str(own.get("name") or "").strip() or not (files["step"] or files["urdf"] or str(own.get("text") or "").strip()):
+            raise ValueError("A custom gripper needs a name and a STEP file, a URDF, or a description.")
+        out["own"] = {"name": str(own["name"]).strip(), **files, "text": str(own.get("text") or "").strip() or None}
+    write_atomic(root / "input" / "robots.json", (json.dumps(out, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
 
 
 def write_input(root: Path, fields: dict) -> None:
@@ -482,6 +530,8 @@ class Handler(BaseHTTPRequestHandler):
                               "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by)})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
+        if parts == ["api", "robots"]:
+            return self.json({"robots": list_robots(), "docs": DOCS_ROBOTS})
         if len(parts) == 3 and parts[:2] == ["api", "p"]:
             root = project_dir(parts[2])
             index = root / "project.json"
@@ -556,6 +606,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(read_input(root))
         if method == "POST" and what == "library":
             return self.json(save_part(root, json.loads(self.body() or b"{}")))
+        if method == "PUT" and what == "robots":
+            write_robots(root, json.loads(self.body() or b"{}"))
+            return self.json(read_input(root))
+        if method == "POST" and what == "robotfile":
+            write_atomic(root / "input" / "robots" / picked_name(query), self.body(MAX_UPLOAD))
+            return self.json(read_input(root))
         if method == "PUT" and what == "answers":
             return self.json({"written": write_answers(root, json.loads(self.body()).get("files") or {})})
         if method == "POST" and what == "run":

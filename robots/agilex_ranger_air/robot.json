@@ -1,0 +1,560 @@
+{
+ "id": "agilex_ranger_air",
+ "maker": "AgileX Robotics",
+ "model": "RANGER AIR",
+ "kind": "mobile",
+ "drive": "omni",
+ "size_mm": [
+  552,
+  500,
+  250
+ ],
+ "mass_kg": 53,
+ "payload_kg": 80,
+ "max_speed_mps": 1.5,
+ "top": "Maker says open interfaces for integration with robotic arms and end-effectors (marketed as a base for embodied-AI/humanoid upper bodies); no bolt pattern on the page.",
+ "files": {
+  "urdf": "urdf/ranger_air/ranger_air_description/urdf/ranger_air_description.urdf",
+  "meshes": null,
+  "cad": null,
+  "usd": null
+ },
+ "tools": [],
+ "sources": [
+  {
+   "what": "description files",
+   "url": "https://github.com/agilexrobotics/ugv_gazebo_sim",
+   "commit": "49e93b4b936f33880f92102d9a1f0d8a8552efd5",
+   "path": "ranger_air/ranger_air_description",
+   "license": "BSD (package.xml); repo has no LICENSE file"
+  },
+  {
+   "what": "specifications",
+   "url": "https://global.agilex.ai/products/ranger-air-embodied-ai-humanoid-mobile-platform",
+   "fields": [
+    "drive",
+    "size_mm",
+    "mass_kg",
+    "payload_kg",
+    "max_speed_mps",
+    "top"
+   ],
+   "login": false
+  }
+ ],
+ "downloads": [
+  {
+   "what": "URDF",
+   "url": "https://github.com/agilexrobotics/ugv_gazebo_sim",
+   "login": false
+  }
+ ],
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "kinematics": {
+  "base": "base_link",
+  "joints": [
+   {
+    "name": "imu_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "imu_link",
+    "xyz": [
+     -0.00269279932190335,
+     0.117006197251626,
+     0.172572605714962
+    ],
+    "rpy": [
+     1.5707963267949,
+     -1.5707963267949,
+     0.0
+    ]
+   },
+   {
+    "name": "front_lidar_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "front_lidar_link",
+    "xyz": [
+     0.2,
+     -0.175,
+     0.268
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     -0.78539816339746
+    ]
+   },
+   {
+    "name": "back_lidar_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "back_lidar_link",
+    "xyz": [
+     -0.199999999999958,
+     0.174999999999997,
+     0.268
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     2.35619449019234
+    ]
+   },
+   {
+    "name": "camera_joint",
+    "type": "fixed",
+    "parent": "base_link",
+    "child": "camera_link",
+    "xyz": [
+     0.264320690911,
+     0.0,
+     0.169753030571818
+    ],
+    "rpy": [
+     0.0,
+     -0.139626340159547,
+     0.0
+    ]
+   },
+   {
+    "name": "fl_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fl_steering_link",
+    "xyz": [
+     0.194,
+     0.169,
+     0.1355
+    ],
+    "rpy": [
+     -3.14159265358979,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "fl_wheel_joint",
+    "type": "revolute",
+    "parent": "fl_steering_link",
+    "child": "fl_wheel_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0749999999999999
+    ],
+    "rpy": [
+     1.5707963267949,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "fr_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "fr_steering_link",
+    "xyz": [
+     0.194,
+     -0.169,
+     0.1355
+    ],
+    "rpy": [
+     3.14159265358979,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "fr_wheel_joint",
+    "type": "revolute",
+    "parent": "fr_steering_link",
+    "child": "fr_wheel_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0749999999999999
+    ],
+    "rpy": [
+     1.5707963267949,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rr_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "rr_steering_link",
+    "xyz": [
+     -0.194,
+     -0.169,
+     0.1365
+    ],
+    "rpy": [
+     3.14159265358979,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rr_wheel_joint",
+    "type": "revolute",
+    "parent": "rr_steering_link",
+    "child": "rr_wheel_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0749999999999999
+    ],
+    "rpy": [
+     1.5707963267949,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rl_steering_joint",
+    "type": "revolute",
+    "parent": "base_link",
+    "child": "rl_steering_link",
+    "xyz": [
+     -0.194,
+     0.169,
+     0.1365
+    ],
+    "rpy": [
+     3.14159265358979,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   },
+   {
+    "name": "rl_wheel_joint",
+    "type": "revolute",
+    "parent": "rl_steering_link",
+    "child": "rl_wheel_link",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0749999999999999
+    ],
+    "rpy": [
+     1.5707963267949,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lower": null,
+    "upper": null,
+    "velocity": null,
+    "effort": null
+   }
+  ],
+  "meshes": {
+   "base_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/base_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "imu_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/imu_link.STL",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "front_lidar_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/front_lidar_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "back_lidar_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/back_lidar_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "camera_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/camera_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fl_steering_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/fl_streering_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fl_wheel_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/fl_wheel_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fr_steering_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/fr_steering_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fr_wheel_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/fr_wheel_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rr_steering_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/rr_steering_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rr_wheel_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/rr_wheel_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rl_steering_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/rl_steering_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "rl_wheel_link": {
+    "file": "urdf/ranger_air/ranger_air_description/meshes/dae/rl_wheel_link.dae",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "top": null,
+  "source": "Read from urdf/ranger_air/ranger_air_description/urdf/ranger_air_description.urdf by robots/add_robot.py."
+ }
+}
