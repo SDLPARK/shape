@@ -36,7 +36,7 @@
     + "your record says of it out, and say so.\n\n";
   const sendable = (p) => { const f = fixOf(p); return !!f && f.paid !== false && f.stage in ORDER && !freshFor(p).length; };
   const conceptOpen = () => A.reopened() || ((A.stage("concept") || {}).status || "done") !== "done";
-  async function sendAll(items) {
+  async function sendAll(items, auto) {
     batch = { project: S.name, items: items, active: true, stop: false, why: "" };
     redraw();
     for (const x of items) {
@@ -53,7 +53,7 @@
       x.state = "running";
       redraw();
       const after = x.stage !== "concept" && x.args[0] === "--reply" && items.some((y) => y.stage === "concept" && y.state === "sent");
-      if (!(await A.run(x.stage, x.module, after ? ["--reply", AFTER + x.args[1]].concat(x.args.slice(2)) : x.args))) { x.state = "refused"; batch.why = "The change for " + x.ids.join(", ") + " was not started."; break; }
+      if (!(await A.run(x.stage, x.module, after ? ["--reply", AFTER + x.args[1]].concat(x.args.slice(2)) : x.args, auto ? { auto: true } : undefined))) { x.state = "refused"; batch.why = "The change for " + x.ids.join(", ") + " was not started."; break; }
       await pause(1500);
       while (A.busy()) await pause(2000);
       const j = S.job || {};
@@ -375,7 +375,7 @@
       node.appendChild(added);
       const band = U.diagnosis ? U.diagnosis.bar() : null, more = U.diagnosis ? U.diagnosis.extra(redraw) : null;
       if (band) node.appendChild(band);
-      if (!list.length) { node.appendChild(h("div", { class: "empty", text: "No problem was found by the checks of the system." })); if (more) node.appendChild(more); return; }
+      if (!list.length) { U.problems.ready = { count: 0, send: null }; node.appendChild(h("div", { class: "empty", text: "No problem was found by the checks of the system." })); if (more) node.appendChild(more); return; }
       const n = (s) => list.filter((p) => (p.severity || "fail") === s).length;
       node.appendChild(h("p", { class: "sub", text: A.join([n("fail") ? few(n("fail"), "finding") + " failed" : "", n("error") ? n("error") + " did not finish" : ""])
         + ". Each is followed back through the design to the stage where it can be changed." }));
@@ -385,6 +385,13 @@
       if (vf) A.readJson(vf).then((v) => { if (v && v.time && v.time !== madeAt) { madeAt = v.time; redraw(); } }).catch(() => null);
       const can = list.filter((p) => sendable(p) && wordsOf(p)), fixes = list.filter((p) => fixOf(p)).length;
       const ends = list.filter((p) => p.kind === "change_request" && p.fix && p.fix.stage === "concept" && freshFor(p).some((x) => x.stage === "concept") && !freshFor(p).some((x) => x.stage === "cad"));
+      U.problems.ready = { count: list.length, send: can.length + ends.length ? () => {
+        const items = plan(can, ends).items;
+        items.forEach((x) => { x.args = ["--reply", x.text].concat(x.keys.length ? ["--problem", x.keys.join("+")] : [], x.entries.length ? ["--diagnosis", x.entries.join("+")] : []); });
+        if (!items.length || items.some((x) => !x.text)) return false;
+        sendAll(items, true);
+        return true;
+      } : null };
       if (batch && batch.project === S.name) node.appendChild(progress());
       else if (can.length + ends.length > 1) node.appendChild(h("div", { class: "sendall row wrap" },
         h("span", { class: "grow sub", text: few(can.length + ends.length, "recommended fix", "recommended fixes") + " can go in one round of changes, one change for each stage and module." }),
@@ -397,5 +404,5 @@
       open: (id) => { open = id; draw(); reveal(); if (opts.onOpen) opts.onOpen(shown()); }, reveal: reveal, shown: shown };
   }
 
-  U.problems = { pane: pane, chain: chain, linkRows: linkRows, hint: hint, SHORT: SHORT, idOf: idOf };
+  U.problems = { pane: pane, chain: chain, linkRows: linkRows, hint: hint, SHORT: SHORT, idOf: idOf, sending: () => !!(batch && batch.active), ready: null };
 })();

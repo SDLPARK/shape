@@ -1015,7 +1015,7 @@ def module_run(p: Path, mdir: Path, model: str, extra: list[str], lane: int = 1)
         sys.argv = keep
 
 
-PARALLEL = PATHS.CFG["parallel"]
+PARALLEL = max(1, min(int(os.environ.get("SHAPE_PARALLEL") or PATHS.CFG["parallel"]), RI.LANES))
 CHILD = [sys.executable, str(Path(__file__).resolve())]
 SIDE_POLL_S = 2.0
 SIDE = ("proceed", "submit", "retry", "restart", "rebuild")

@@ -652,7 +652,7 @@ d = P.load(TMP / "no_such_paths.json")
 check("without paths.json: the repository, this interpreter and its environment, the CLIs by name, empty lists",
       d["code"] == CODE and d["python"] == Path(sys.executable)
       and d["agent_env"] == d["agent_env_codex"] == env and d["claude_bin"].stem == "claude" and not d["claude_bin_set"]
-      and d["codex_bin"].stem == "codex" and d["parallel"] == 4 and d["claude_version"] is None
+      and d["codex_bin"].stem == "codex" and d["parallel"] == 6 and d["claude_version"] is None
       and d["forbidden_places"] == [] and d["forbidden_words"] == [], d)
 RI.write_json(TMP / "paths.json", {"code": str(TMP / "code"), "agent_env": str(TMP / "env"), "python": None,
                                    "claude_bin": str(TMP / "cli" / "claude.exe"), "codex_dir": str(TMP / "codex"), "parallel": 2,

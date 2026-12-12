@@ -35,7 +35,7 @@
   const BASIS = { source: "from a source", estimate: "estimated by the system", open: "not known yet",
     calculated: "worked out from other values", assumed: "assumed: no source and nothing to work it out from" };
   const secs = (v) => (v >= 3600 ? Math.floor(v / 3600) + " h " + Math.round(v % 3600 / 60) + " min" : v >= 120 ? Math.round(v / 6) / 10 + " min" : Math.round(v * 10) / 10 + " s");
-  const S = { list: [], name: null, P: null, input: null, job: null, view: null, module: null, flow: true, stamp: "", query: {} };
+  const S = { list: [], name: null, P: null, input: null, job: null, view: null, module: null, flow: true, stamp: "", query: {}, auto: null, parallel: 6 };
   const views = {};
   let mounted = null, timer = null, stale = false, polls = 0;
 
@@ -246,6 +246,11 @@
       return;
     }
     if (stageKey === "concept" && !plans() && ["", "--retry"].indexOf((args || []).join(" ")) >= 0 && window.SHAPE_UI.robots && !(await window.SHAPE_UI.robots.choose())) return;
+    if ((stageKey === "cad" || stageKey === "sim") && !moduleId && ["", "--retry"].indexOf((args || []).join(" ")) >= 0) {
+      const n = stageKey === "cad" && !(args || []).length && !(more && more.auto) ? await askParallel() : parallelNow();
+      if (!n) return;
+      more = Object.assign({}, more || {}, { parallel: n });
+    }
     try {
       S.job = await api("POST", "/api/p/" + S.name + "/run", Object.assign({ stage: stageKey, module: moduleId || null, args: args || [] }, more || {}));
       S.stamp = "";
@@ -253,6 +258,31 @@
       renderTop();
       return true;
     } catch (e) { notify(e.message); }
+  }
+  function parallelNow() {
+    const n = Number(localStorage.getItem("shape.parallel"));
+    return n >= 1 && n <= 16 ? n : S.parallel || 6;
+  }
+  function askParallel() {
+    const dialog = $("dialog"), box = h("input", { type: "number", min: 1, max: 16, value: parallelNow(), "aria-label": "Modules at once" });
+    return new Promise((done) => {
+      const go = () => { const n = Math.round(Number(box.value)); if (!(n >= 1 && n <= 16)) return; localStorage.setItem("shape.parallel", String(n)); dialog.close(); done(n); };
+      dialog.textContent = "";
+      dialog.className = "";
+      dialog.onclose = () => { dialog.onclose = null; done(null); };
+      dialog.appendChild(h("div", { class: "stack" }, h("div", { class: "row" }, h("label", { class: "grow", text: "Modules at once" }), box),
+        h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }),
+          h("button", { class: "primary", text: "Start", onclick: go }))));
+      box.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+      dialog.showModal();
+      box.select();
+    });
+  }
+  async function setAuto(change) {
+    try {
+      S.auto = await api("PUT", "/api/p/" + S.name + "/autopilot", Object.assign({ on: false, cycles: 3, used: 0 }, S.auto || {}, change));
+    } catch (e) { notify(e.message); }
+    renderTop();
   }
   function todoBar(key, moduleId) {
     const t = todoFor(key, moduleId);
@@ -339,6 +369,9 @@
     S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: p.name + (p.todo && !p.example ? "  •" : "") })));
     select.value = S.name || "";
     $("example").hidden = !(S.name && S.example);
+    const ap = $("autopilot");
+    ap.hidden = !(S.name && S.auto && S.auto.on);
+    ap.textContent = S.auto && S.auto.on ? "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles : "";
     const job = $("job"), j = S.job || {}, r = S.P && S.P.running;
     const del = $("delete"), here = !!(r || (j.running && j.project === S.name));
     del.hidden = !(S.remove && S.name);
@@ -480,6 +513,7 @@
     S.job = data.job;
     S.flow = data.flow;
     S.remove = data.remove;
+    S.parallel = data.parallel || 6;
   }
   async function refresh() {
     if (!S.name) { await loadList(); renderTop(); return; }
@@ -492,6 +526,7 @@
     S.input = data.input;
     S.job = data.job;
     S.example = !!data.example;
+    S.auto = data.autopilot || null;
     const stamp = stampOf();
     const changed = stamp !== S.stamp;
     S.stamp = stamp;
@@ -519,11 +554,12 @@
     S.name = name;
     S.P = null;
     S.example = false;
+    S.auto = null;
     S.stamp = "";
     if (name) {
       try {
         const data = await api("GET", "/api/p/" + name + "?fresh");
-        S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example;
+        S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.auto = data.autopilot || null;
         S.stamp = stampOf();
       } catch (e) { notify(e.message); S.name = null; }
     }
@@ -713,6 +749,13 @@
       if (own[key]) await save();
       drawFiles();
     }
+    function autoBox() {
+      const a = S.auto || { on: false, cycles: 3 };
+      const on = h("input", { type: "checkbox", checked: !!a.on, onchange: () => setAuto({ on: on.checked, used: on.checked && !a.on ? 0 : a.used || 0 }) });
+      const rounds = h("input", { type: "number", min: 0, max: 20, value: a.cycles, "aria-label": "Fix rounds", onchange: () => setAuto({ cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))) }) });
+      return h("span", { class: "autopilot", title: "On: every step goes on without you, accepting what the agents propose, up to this many rounds of fixes. Keep this page open." },
+        h("label", {}, on, "Autopilot"), rounds, h("span", { class: "sub", text: "rounds" }));
+    }
     start.addEventListener("click", async () => {
       const st = stage("concept").status || "idle";
       if (st !== "idle" && st !== "failed") return go("concept");
@@ -737,7 +780,7 @@
         field("power", "Power", "Supply voltage and the most you can draw.", 1),
         field("safety", "Environment and safety", "Substances, ventilation, temperature, anything to watch.", 2),
         field("optional", "Optional", "Equipment you own, throughput, precision, how you like to build.", 2, "Add a file")),
-      h("footer", {}, saved, h("span", { class: "grow" }), start)));
+      h("footer", {}, saved, h("span", { class: "grow" }), autoBox(), start)));
     check();
     drawFiles();
     ready();
@@ -1151,11 +1194,12 @@
   window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
     join: join, span: span, money: money, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, tally: tally, openValues: openValues,
-    modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
+    modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
     run: run, go: go, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready } });
 
   document.addEventListener("DOMContentLoaded", async () => {
     $("project").addEventListener("change", (e) => open(e.target.value));
+    $("autopilot").addEventListener("click", () => confirmThen("Turn the autopilot off? What runs now ends; nothing more starts by itself.", "Turn off", () => setAuto({ on: false })));
     $("new").addEventListener("click", newProject);
     $("delete").addEventListener("click", removeProject);
     $("library").addEventListener("click", () => go(S.view === "library" ? suggest() : "library", null));

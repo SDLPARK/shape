@@ -525,3 +525,4 @@ dialog.lib-thanks{width:min(560px,calc(100vw - 32px))}
 .lib-mail p{margin:0}
 .lib-mail textarea{width:100%;box-sizing:border-box;font:12.5px/1.45 ui-monospace,Consolas,monospace;resize:vertical}
 .example-tag{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:4px;padding:0 6px;line-height:18px;color:#374151;background:#fff}
+.autopilot{display:flex;align-items:center;gap:6px;margin-right:10px}.autopilot label{display:flex;align-items:center;gap:4px;font-size:13px}.autopilot input[type=number]{width:46px}#autopilot{color:#b45309}

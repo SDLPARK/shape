@@ -105,7 +105,7 @@ class Job:
                     pass
             return {**self.info, "running": running, "exit": exit_code, "result": result, "tail": lines[-120:]}
 
-    def start(self, project: Path, stage: str, module: str | None, extra: list[str]) -> dict:
+    def start(self, project: Path, stage: str, module: str | None, extra: list[str], by: str | None = None, parallel: int | None = None) -> dict:
         with self.lock:
             if self.proc is not None and self.proc.poll() is None:
                 raise RuntimeError("another command is running")
@@ -113,13 +113,15 @@ class Job:
             if "--reply" in extra[:-1] and len(extra[extra.index("--reply") + 1]) > LONG:  # Windows refuses a command line over 32767 characters
                 i = extra.index("--reply")
                 words, extra = extra[i + 1], extra[:i] + ["--reply-stdin"] + extra[i + 2:]
-            cmd = [CFG.python, str(CFG.runner), str(project), stage] + ([module] if module else []) + extra + (["--by", CFG.by] if CFG.by else []) + ["--lane", str(CFG.lane), "--json"]
+            by = CFG.by or by
+            cmd = [CFG.python, str(CFG.runner), str(project), stage] + ([module] if module else []) + extra + (["--by", by] if by else []) + ["--lane", str(CFG.lane), "--json"]
             self.lines.clear()
-            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **(POPEN | {"stdin": subprocess.PIPE} if words is not None else POPEN))
+            opts = POPEN | ({"env": {**POPEN["env"], "SHAPE_PARALLEL": str(parallel)}} if parallel else {})
+            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **(opts | {"stdin": subprocess.PIPE} if words is not None else opts))
             if words is not None:
                 self.proc.stdin.write(words)
                 self.proc.stdin.close()
-            self.info = {"project": project.name, "stage": stage, "module": module,
+            self.info = {"project": project.name, "stage": stage, "module": module, **({"by": by} if by else {}),
                          "since": datetime.now().astimezone().isoformat(timespec="seconds")}
             threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()
         return self.state()
@@ -175,6 +177,23 @@ def picked_name(query: dict) -> str:
     if not FILE_NAME.fullmatch(name) or name.startswith("."):
         raise ValueError("bad file name")
     return name
+
+
+AUTO = "autopilot"
+
+
+def autopilot(root: Path) -> dict:
+    try:
+        return {"on": False, "cycles": 3, "used": 0, **read_json(root / "autopilot.json")}
+    except (OSError, ValueError):
+        return {"on": False, "cycles": 3, "used": 0}
+
+
+def default_parallel() -> int:
+    try:
+        return max(1, int(read_json(CFG.runner.with_name("paths.json")).get("parallel") or 6))
+    except (OSError, ValueError, AttributeError):
+        return 6
 
 
 def is_example(d: Path) -> bool:
@@ -530,7 +549,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json({"lines": lines[-int(query["tail"] or 100):]})
             return self.file(path)
         if parts == ["api", "projects"]:
-            return self.json({"projects": list_projects(), "job": JOB.state(),
+            return self.json({"projects": list_projects(), "job": JOB.state(), "parallel": default_parallel(),
                               "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by)})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
@@ -543,7 +562,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(404, "no such project")
             if "fresh" in query and not CFG.read_only:
                 fresh_status(root)
-            return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root)})
+            return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root),
+                              "autopilot": autopilot(root)})
         self.fail(404, "not found")
 
     def change(self, method: str, parts: list[str], query: dict) -> None:
@@ -597,6 +617,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(503, f"flow runner not found: {CFG.runner}")
             done = subprocess.run([CFG.python, str(CFG.runner), str(root), what, *(["--by", CFG.by] if CFG.by else [])], capture_output=True, timeout=60, **POPEN)
             return self.json({"ok": done.returncode == 0, "said": (done.stdout or "").strip().splitlines()[-1:], "job": JOB.state()})
+        if method == "PUT" and what == "autopilot":
+            data = json.loads(self.body() or b"{}")
+            doc = {"on": bool(data.get("on")), "cycles": max(0, min(int(data.get("cycles", 3)), 20)), "used": max(0, int(data.get("used", 0)))}
+            write_atomic(root / "autopilot.json", json.dumps(doc).encode("utf-8"))
+            return self.json(doc)
+        if method == "POST" and what == "proxy":
+            done = subprocess.run([CFG.python, str(CFG.runner.with_name("proxy.py")), str(root)], input=self.body().decode("utf-8"),
+                                  capture_output=True, timeout=900, **(POPEN | {"stdin": None}))
+            try:
+                return self.json(json.loads((done.stdout.strip().splitlines() or ["{}"])[-1]))
+            except ValueError:
+                return self.fail(500, "the stand-in gave no answer: " + done.stderr[-300:])
         if method == "PUT" and what == "input":
             write_input(root, json.loads(self.body()))
             return self.json(read_input(root))
@@ -637,8 +669,11 @@ class Handler(BaseHTTPRequestHandler):
                 if stage != "concept" or module or extra != ["--edit"]:
                     return self.fail(400, "an edit of the requirements belongs to the concept alone")
                 extra = ["--edit", str(write_edit(root, edit))]
+            n = data.get("parallel")
+            if n is not None and not (isinstance(n, int) and 1 <= n <= 16):
+                return self.fail(400, "parallel is a whole number from 1 to 16")
             try:
-                return self.json(JOB.start(root, stage, module, extra))
+                return self.json(JOB.start(root, stage, module, extra, AUTO if data.get("auto") else None, n))
             except RuntimeError as e:
                 return self.fail(409, str(e))
         self.fail(404, "not found")
