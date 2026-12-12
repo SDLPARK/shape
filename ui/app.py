@@ -177,13 +177,17 @@ def picked_name(query: dict) -> str:
     return name
 
 
+def is_example(d: Path) -> bool:
+    return d.resolve() == (UI.parent / "projects" / "example").resolve()
+
+
 def list_projects() -> list[dict]:
     out = []
     for d in sorted(CFG.projects.iterdir()) if CFG.projects.is_dir() else []:
         index = d / "project.json"
         if not d.is_dir() or not NAME.fullmatch(d.name) or not index.exists():
             continue
-        row = {"name": d.name}
+        row = {"name": d.name, **({"example": True} if is_example(d) else {})}
         try:
             row["todo"] = bool(read_json(index).get("todo"))
         except (OSError, ValueError, AttributeError):
@@ -539,7 +543,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(404, "no such project")
             if "fresh" in query and not CFG.read_only:
                 fresh_status(root)
-            return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state()})
+            return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root)})
         self.fail(404, "not found")
 
     def change(self, method: str, parts: list[str], query: dict) -> None:

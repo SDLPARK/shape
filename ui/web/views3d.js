@@ -1047,14 +1047,14 @@
             : s === "unavailable" ? [h("div", { class: "row" }, A.dot(""), h("b", { text: "Isaac Sim is not set up here" })),
               h("p", { class: "sub", text: (isaac.note ? isaac.note + " " : "") + "The assets are complete without it." })]
               : s === "declined" ? [h("div", { class: "row" }, h("span", { class: "grow", text: "Assets only: not tested in Isaac Sim." }), yes("Test in Isaac Sim"))]
-                : made ? [h("b", { text: "Test the generated assets in Isaac Sim?" }),
+                : made && !A.S.example ? [h("b", { text: "Test the generated assets in Isaac Sim?" }),
                   h("p", { class: "sub", text: "The final assets run this workflow there and the run is recorded. The assets are complete either way." }),
                   h("div", { class: "row" }, h("span", { class: "grow sub", text: A.waitNote() }),
                     h("button", { text: "No, assets only", disabled: wait, onclick: () => A.run("isaac", null, ["--no"]) }), yes("Yes, test", "primary"))]
-                  : [h("p", { class: "sub", text: "The Isaac Sim test is offered once every asset is made." })];
+                  : A.S.example ? [] : [h("p", { class: "sub", text: "The Isaac Sim test is offered once every asset is made." })];
       const todo = A.todoFor("system");
       return h("section", { class: "box isaac" }, h("div", { class: "body stack", style: "gap:8px" }, A.verdictNote(st.verdict),
-        st.stale ? h("div", { class: "row wrap" }, A.dot("waiting"), h("span", { class: "grow", text: "The system is out of date: a stage changed since it was made." }),
+        st.stale && !A.S.example ? h("div", { class: "row wrap" }, A.dot("waiting"), h("span", { class: "grow", text: "The system is out of date: a stage changed since it was made." }),
           h("button", { class: "primary", text: "Make the system again", disabled: wait, onclick: () => A.run("system") })) : null,
         todo && todo.kind === "checks" ? h("div", { class: "stack", style: "gap:4px" }, h("div", { class: "row", style: "align-items:baseline" }, A.dot("fail"), h("span", { text: todo.text })),
           (todo.failed || []).length > 8 ? h("div", {}, h("button", { class: "chip", type: "button", text: "Show the " + todo.failed.length + " checks", onclick: () => { tab = "checks"; check = null; side(); } }))

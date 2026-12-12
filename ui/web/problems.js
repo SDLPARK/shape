@@ -379,7 +379,7 @@
       const n = (s) => list.filter((p) => (p.severity || "fail") === s).length;
       node.appendChild(h("p", { class: "sub", text: A.join([n("fail") ? few(n("fail"), "finding") + " failed" : "", n("error") ? n("error") + " did not finish" : ""])
         + ". Each is followed back through the design to the stage where it can be changed." }));
-      if ((A.stage("system") || {}).stale) node.appendChild(h("div", { class: "note bad", text: "The system is out of date: these were found before the last change. They are judged again when the system is made again." }));
+      if ((A.stage("system") || {}).stale && !A.S.example) node.appendChild(h("div", { class: "note bad", text: "The system is out of date: these were found before the last change. They are judged again when the system is made again." }));
       A.decisions().then((rows) => { if (rows !== logged) { logged = rows; redraw(); } });
       const vf = (A.stage("system") || {}).verification;
       if (vf) A.readJson(vf).then((v) => { if (v && v.time && v.time !== madeAt) { madeAt = v.time; redraw(); } }).catch(() => null);

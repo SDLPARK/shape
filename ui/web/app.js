@@ -212,7 +212,7 @@
     const r = S.job && S.job.running ? S.job : S.P && S.P.running;
     return r ? "Waits for " + join([r.stage, r.module]) + " to end" : "";
   }
-  function todos() { return (S.P || {}).todos || []; }
+  function todos() { return S.example ? [] : (S.P || {}).todos || []; }
   function todoFor(key, moduleId) {
     return todos().filter((t) => t.stage === key && (moduleId === undefined || !t.module || t.module === moduleId))[0] || null;
   }
@@ -336,8 +336,9 @@
     const select = $("project");
     select.textContent = "";
     if (!S.list.length) select.appendChild(h("option", { text: "No project", value: "" }));
-    S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: p.name + (p.todo ? "  •" : "") })));
+    S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: p.name + (p.todo && !p.example ? "  •" : "") })));
     select.value = S.name || "";
+    $("example").hidden = !(S.name && S.example);
     const job = $("job"), j = S.job || {}, r = S.P && S.P.running;
     const del = $("delete"), here = !!(r || (j.running && j.project === S.name));
     del.hidden = !(S.remove && S.name);
@@ -490,6 +491,7 @@
     S.P = settle(data.project);
     S.input = data.input;
     S.job = data.job;
+    S.example = !!data.example;
     const stamp = stampOf();
     const changed = stamp !== S.stamp;
     S.stamp = stamp;
@@ -516,11 +518,12 @@
   async function open(name, view, moduleId) {
     S.name = name;
     S.P = null;
+    S.example = false;
     S.stamp = "";
     if (name) {
       try {
         const data = await api("GET", "/api/p/" + name + "?fresh");
-        S.P = settle(data.project); S.input = data.input; S.job = data.job;
+        S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example;
         S.stamp = stampOf();
       } catch (e) { notify(e.message); S.name = null; }
     }
