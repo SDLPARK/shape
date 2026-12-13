@@ -1672,6 +1672,23 @@ def found_problems(p: Path, said: list) -> dict:
             "sent": sent}
 
 
+def is_example(p: Path) -> bool:
+    return p.resolve() == (REPO / "projects" / "example").resolve()
+
+
+def as_shipped(p: Path, doc: dict) -> dict | None:
+    """The record the example came with, while nothing in it was made again; None when something was."""
+    def work(x):
+        st = x["stages"]
+        return (x["input"]["version"], st["concept"]["version"], st["system"]["version"], st["system"]["stale"], st["system"]["isaac"]["status"],
+                st["system"]["isaac"]["version"], [(m["id"], *((m.get(k) or {}).get("version") for k in ("cad", "sim"))) for m in x["modules"]], x["decisions"])
+    try:
+        kept = RI.read_json(p / "project.json")
+        return kept if work(kept) == work(doc) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def status(p: Path) -> dict:
     f = facts(p)
     model = f["model"]
@@ -1775,6 +1792,8 @@ def status(p: Path) -> dict:
         sc = {}
     draft, made = bool(sc.get("draft")), sc.get("from")
     of_now = system_from(c, rows, p) if made else {}
+    if made and is_example(p):  # the example shows a finished run: newer tools do not put it out of date
+        of_now["tools"] = made.get("tools")
     system = {"status": "done" if scene.exists() and not draft else "idle", "scene": rel(p, scene),
               "stale_why": [k for k in ("concept", "cad", "sim", "tools", "motion") if made and made.get(k) != of_now.get(k)],
               "workflow": None if draft else rel(p, p / "system" / "workflow.json"),
@@ -1854,6 +1873,8 @@ def status(p: Path) -> dict:
         now = [r for r in rows if r.get(key) and (r["id"].upper() == mid or (not mid and r[key]["status"] == "idle"))] if key in ("cad", "sim") else []
         if now:
             now[0][key]["status"] = "running"
+    if is_example(p) and not running and (kept := as_shipped(p, doc)):
+        return kept
     save(p, doc)
     return doc
 

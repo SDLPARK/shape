@@ -3479,6 +3479,14 @@ check("system: two mobile robots, each with its own arm on it, work at two table
       and w2["tracks"]["I02.1"][-1]["on"] == {"module": "M12", "body": "tray"},
       ([(x["operation"], x["state"], x.get("why")) for x in w2["steps"]], [a.get("module") for a in w2.get("arms") or []],
        [(a["name"], a.get("mount")) for a in e2.get("arms") or []], [u["name"] for u in e2["urdfs"]], w2["tracks"].get("I02.1", [])[-1:]))
+shipped = Path(__file__).resolve().parents[2] / "projects" / "example"
+was = (shipped / "project.json").read_bytes()
+shown = FLOW.status(shipped)
+check("status: the example that comes with SHAPE stays as it was shipped: newer tools do not put its system or its results out of date, and "
+      "looking at it does not write its record again",
+      (shipped / "project.json").read_bytes() == was and shown["stages"]["system"]["stale"] is False
+      and not any(r["stale"] for r in shown["requirements"]["rows"]), shown["stages"]["system"]["stale_why"])
+(shipped / "project.json").write_bytes(was)
 pg = TMP / "project_grip"
 (pg / "concept" / "input" / "robots").mkdir(parents=True)
 (pg / "concept" / "input" / "robots" / "grip.urdf").write_text(
