@@ -183,6 +183,242 @@
      1.0,
      1.0,
      1.0
+    ],
+    "more": [
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_0.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_2.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_3.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_4.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_5.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_6.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_7.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_8.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_9.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_10.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_11.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_12.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "file": "EGU/EGU 60/meshes/visual/base_link_13.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
     ]
    },
    "left_jaw": {
@@ -300,5 +536,5 @@
   }
  ],
  "note": "Survey (2026-12-11): URDF with 2 prismatic jaw joints (0-0.06 m, mimic); the _base variant has no finger blanks. stroke_mm = 2 x 60 mm per jaw. Specs for EGU 60-MB-M-B (German product page).",
- "notes": "Read from EGU/EGU 60/urdf/schunk_egu_60.urdf: the gripper is the tree under mounting_link. Mount: the origin of the gripper's root link mounting_link on the flange. Drive left_jaw_joint, open at 0.06 and closed at 0.0295 (open at its limit, closed where the pads meet), where the pad faces are 61 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. At the drive's limit 0 the pad faces of the description pass 59.0 mm through each other, so closed is where they meet, at 0.02950. The link gripper_base_link has 14 visual meshes; its boxes come from the largest, EGU/EGU 60/meshes/visual/base_link_1.stl, while room_mm was measured on all of them. tool.urdf and tool.meshes are relative to robots/_tools/schunk_egu_60, like the mesh files under kinematics. Survey (2026-12-11): URDF with 2 prismatic jaw joints (0-0.06 m, mimic); the _base variant has no finger blanks. stroke_mm = 2 x 60 mm per jaw. Specs for EGU 60-MB-M-B (German product page)."
+ "notes": "Read from EGU/EGU 60/urdf/schunk_egu_60.urdf: the gripper is the tree under mounting_link. Mount: the origin of the gripper's root link mounting_link on the flange. Drive left_jaw_joint, open at 0.06 and closed at 0.0295 (open at its limit, closed where the pads meet), where the pad faces are 61 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. At the drive's limit 0 the pad faces of the description pass 59.0 mm through each other, so closed is where they meet, at 0.02950. tool.urdf and tool.meshes are relative to robots/_tools/schunk_egu_60, like the mesh files under kinematics. Survey (2026-12-11): URDF with 2 prismatic jaw joints (0-0.06 m, mimic); the _base variant has no finger blanks. stroke_mm = 2 x 60 mm per jaw. Specs for EGU 60-MB-M-B (German product page)."
 }
