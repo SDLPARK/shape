@@ -19,35 +19,61 @@ Their request is input/workflow.md (and the files in input/). Read what you need
 modules/*/ and system/). Decide as that person would: keep to what they asked, take what the agents propose where the request says
 nothing, and never ask back. Answer with one JSON object and nothing else:
 {{"action": {actions}, "text": "the words to send (for reply), written to the agent that asked"}}
-{notes}"""
+{notes}{before}"""
 
 
-def choices(todo: dict) -> tuple[dict, str]:
+def request_of(project: Path, key: str) -> dict:
+    try:
+        return next((r for r in RI.read_json(project / "requests.json").get("requests") or [] if r.get("key") == key), {})
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def choices(todo: dict, project: Path) -> tuple[dict, str]:
     kind, stage, module = todo.get("kind"), todo.get("stage"), todo.get("module")
     if kind == "reply":
         return {"reply": (stage, module)}, "reply: answer the questions"
     if kind == "checks" and stage == "cad":
         return {"confirm": (stage, module), "reply": (stage, module)}, "confirm: take the CAD as it is; reply: ask its agent to fix what the gate found"
     if kind == "review" and todo.get("request"):
-        out = {"reply": (stage, module)}
-        if stage != "concept":
-            out["concept"] = ("concept", None)
-        return out, "reply: answer at the stage the step names; concept: change the concept first"
+        r = request_of(project, todo["request"])
+        out = {"concept": ("concept", None)}
+        if r.get("of"):
+            out["of"] = ("cad", r["of"])
+        if r.get("from"):
+            out["from"] = ("cad", r["from"])
+        return out, (f"concept: change the concept first; of: ask the CAD of {r.get('of')} for the change; "
+                     f"from: tell the CAD of {r.get('from')}, which asked, that the design already gives it, so it takes the request out of its record")
     return {}, ""
+
+
+def earlier(log: Path, todo: dict) -> str:
+    same = []
+    try:
+        for line in log.read_text(encoding="utf-8").splitlines():
+            x = json.loads(line)
+            t = x.get("todo") or {}
+            if all(t.get(k) == todo.get(k) for k in ("kind", "stage", "module", "request")) and x.get("decision", {}).get("stage"):
+                d = x["decision"]
+                same.append(f"- {d['stage']} {d.get('module') or ''}: {' '.join(d.get('args') or [])[:200]}")
+    except (OSError, ValueError):
+        return ""
+    return ("\nYour earlier answers to this same step did not settle it; choose another way:\n" + "\n".join(same[-4:])) if same else ""
 
 
 def main() -> None:
     project = Path(sys.argv[1]).resolve()
     todo = json.loads(sys.stdin.read() or "{}")
-    can, notes = choices(todo)
+    can, notes = choices(todo, project)
     if not can:
         print(json.dumps({"error": f"no stand-in for a step of kind {todo.get('kind')}"}))
         return
     model = (RI.read_json(project / "project.json").get("model") or "opus") if (project / "project.json").is_file() else "opus"
     where = " ".join(x for x in (todo.get("stage"), todo.get("module"), todo.get("kind")) if x)
-    prompt = PROMPT.format(where=where, text=todo.get("text") or "", actions=" | ".join(f'"{k}"' for k in can), notes=notes)
     log = project / "logs"
     log.mkdir(exist_ok=True)
+    prompt = PROMPT.format(where=where, text=todo.get("text") or "", actions=" | ".join(f'"{k}"' for k in can), notes=notes,
+                           before=earlier(log / "autopilot.jsonl", todo))
     text, cost, err = RV._ask(project, model, prompt, log / "proxy_answer.json", CAP_USD, TURNS)
     m = re.search(r"\{.*\}", text or "", re.S)
     try:

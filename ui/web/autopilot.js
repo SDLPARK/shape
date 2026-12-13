@@ -5,7 +5,8 @@
   // person could write come from a stand-in agent (flow/proxy.py). Every command it starts is recorded as by "autopilot".
   const U = window.SHAPE_UI;
   const AUTO = { auto: true };
-  let acting = false, tried = {}, sentAt = 0, project = "", failedSince = "", readyFor = "", settled = 0;
+  let acting = false, tried = {}, sentAt = 0, project = "", failedSince = "", readyFor = "", settled = 0, seen = {};
+  const SAME = 4;
 
   async function stop(why) {
     const a = U.app;
@@ -30,7 +31,9 @@
   }
 
   async function onTodo(t) {
-    const a = U.app, isaac = (a.stage("system") || {}).isaac || {};
+    const a = U.app, isaac = (a.stage("system") || {}).isaac || {}, sig = [t.kind, t.stage, t.module, t.request, a.stage("concept").version].join("|");
+    if (["reply", "review", "checks"].indexOf(t.kind) >= 0) seen[sig] = (seen[sig] || 0) + 1;
+    if (seen[sig] > SAME) return stop("the same step came back " + SAME + " times without being settled: " + [t.stage, t.module, t.kind, t.request].filter(Boolean).join(" ") + ".");
     switch (t.kind) {
       case "proceed": return run(t.stage, t.module, ["--proceed"]);
       case "reply": return stand(t);
@@ -69,7 +72,7 @@
 
   async function step() {
     const a = U.app, S = a.S, dialog = document.getElementById("dialog");
-    if (S.name !== project) { project = S.name; tried = {}; }
+    if (S.name !== project) { project = S.name; tried = {}; seen = {}; }
     if (!S.name || !S.P || !S.auto || !S.auto.on || a.busy() || (dialog && dialog.open)) return;
     const j = S.job || {};
     if (j.project === S.name && j.by === "autopilot" && j.exit && j.since !== failedSince && !(j.stage === "cad" || j.stage === "sim")) {
