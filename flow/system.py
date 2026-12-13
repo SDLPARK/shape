@@ -855,16 +855,19 @@ def prism(outline: list, z0: float, z1: float) -> tuple:
 
 
 def room_solids(space: dict, C) -> list[dict]:
+    import reach as REACH
+    given = C.space_solids(space)
+    return KEEP.kept("room", (Path(__file__), Path(REACH.__file__)), (given,), lambda: [room_solid(s) for s in given])
+
+
+def room_solid(s: dict) -> dict:
     import numpy as np
     import reach as REACH
     import trimesh
-    out = []
-    for s in C.space_solids(space):
-        V, F = prism(s["outline_m"], *s["z_m"])
-        mesh = trimesh.Trimesh(np.asarray(V, float), np.asarray(F, np.int64), process=False)
-        P = trimesh.sample.sample_surface_even(mesh, int(min(400000, max(200, mesh.area / REACH.GRID ** 2))), seed=0)[0]
-        out.append({**s, "mesh": {"vertices": np.round(V, 6).tolist(), "faces": F}, "points": np.vstack([np.asarray(V, float), P])})
-    return out
+    V, F = prism(s["outline_m"], *s["z_m"])
+    mesh = trimesh.Trimesh(np.asarray(V, float), np.asarray(F, np.int64), process=False)
+    P = trimesh.sample.sample_surface_even(mesh, int(min(400000, max(200, mesh.area / REACH.GRID ** 2))), seed=0)[0]
+    return {**s, "mesh": {"vertices": np.round(V, 6).tolist(), "faces": F}, "points": np.vstack([np.asarray(V, float), P])}
 
 
 def in_solid(P, s: dict, deep: float = 0.0):
@@ -2983,7 +2986,11 @@ def run(p: Path, a=None) -> int:
                              for y in ARM.mesh_rows(m)):
             print(maker_files(r["asset"]["robot"], None if gid in tools else gid))
         if model:
-            page, boxes = arm_page(robot, model, FLOW.ROBOTS / r["asset"]["robot"])
+            place_, drawn_with = FLOW.ROBOTS / r["asset"]["robot"], [x for part in (k, k.get("tool") or {}) for m in (part.get("meshes") or {}).values()
+                                                                    for x in ARM.mesh_rows(m)]
+            page, boxes = KEEP.kept("arm_page", (Path(__file__), Path(ARM.__file__), Path(REACH.__file__), SIM / "src" / "cadtwin" / "rigid" / "review.py"),
+                                    (robot, *(place_ / x["file"] for x in drawn_with)), lambda robot=robot, model=model, place_=place_: arm_page(robot, model, place_),
+                                    lambda got: got[0] is not None)
             stated = REACH.link_boxes(FLOW.ROBOTS / r["asset"]["robot"], gid)
             if mine:
                 stated |= {n: [(np.asarray(lo, float), np.asarray(hi, float)) for lo, hi in v] for n, v in REACH.slabs(Path(), mine["kinematics"]["meshes"]).items()}
