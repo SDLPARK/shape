@@ -890,16 +890,25 @@ def fixed_bodies(mod: dict) -> list:
     return [name for name in mod["bodies"] if still(name)]
 
 
-def solids_clear(mods: dict, solids: list) -> list[dict]:
-    """Of every module, the deepest a body at home reaches into a solid of the room: [{module, body, solid, depth_mm, at_m}]."""
+FASTENING_G = 200  # a bought part up to this mass inside a solid of the room is a screw or an anchor in its hole
+
+
+def solids_clear(mods: dict, solids: list, drawn=None) -> list[dict]:
+    """Of every module, the deepest a body at home reaches into a solid of the room: [{module, body, solid, depth_mm, at_m}]. `drawn(module)` gives the
+    parts of its CAD; the screws and anchors that hold it on the solid are left out."""
     import numpy as np
     out = []
     for mid, mod in mods.items():
-        worst = None
+        worst, holes = None, None
         for name, M in frames(mod, mod["home"]).items():
             P = mod["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]
             for s in solids:
                 k = np.flatnonzero(in_solid(P, s, SEAT_M))
+                if k.size and drawn:
+                    holes = [x for x in drawn(mid) if x[3]] if holes is None else holes
+                    T = np.linalg.inv(np.asarray(mod["pose"], float))
+                    X = P[k] @ T[:3, :3].T + T[:3, 3]
+                    k = k[~np.any([np.all((X > lo - 0.001) & (X < hi + 0.001), axis=1) for _, lo, hi, _ in holes], axis=0)] if holes else k
                 if k.size:
                     d = np.minimum(P[k, 2] - s["z_m"][0], s["z_m"][1] - P[k, 2])
                     if worst is None or d.max() > worst[0]:
@@ -914,14 +923,14 @@ SMALL_M = 0.03  # a part that reaches less than this into the way of an arm is c
 
 
 def drawn_parts(p: Path, mid: str) -> list:
-    """The parts of a module's CAD as boxes in the frame of its CAD: [(name, lo, hi)]."""
+    """The parts of a module's CAD as boxes in the frame of its CAD: [(name, lo, hi, it is a small bought part such as a screw)]."""
     import numpy as np
     try:
         md = next(p.glob(f"modules/{mid}_*")) / RI.read_json(p / "project.json")["model"]
-        rows = [(x["name"], *np.asarray(x["box_m"], float)) for x in RI.read_json(md / "work" / "trace.json").get("parts") or [] if x.get("name") and x.get("box_m")]
+        rows = [(x["name"], *np.asarray(x["box_m"], float), x.get("source") == "buy" and 0 < (x.get("mass_g") or 0) <= FASTENING_G) for x in RI.read_json(md / "work" / "trace.json").get("parts") or [] if x.get("name") and x.get("box_m")]
     except (StopIteration, OSError, ValueError, KeyError, TypeError):
         return []
-    return [(n, lo, hi) for n, lo, hi in rows if len(lo) == len(hi) == 3]
+    return [x for x in rows if len(x[1]) == len(x[2]) == 3]
 
 
 def what_it_touches(p: Path, mods: dict, arm: dict, base, got: dict, parts: list, kept: dict) -> list[dict]:
@@ -938,7 +947,7 @@ def what_it_touches(p: Path, mods: dict, arm: dict, base, got: dict, parts: list
         back = np.linalg.inv(np.asarray(mods[mid]["pose"], float)) if mid else np.eye(4)
         X = P @ back[:3, :3].T + back[:3, 3]
         best, size = np.full(len(P), -1), np.full(len(P), np.inf)
-        for i, (_, lo, hi) in enumerate(kept.get(mid) or []):
+        for i, (_, lo, hi, _) in enumerate(kept.get(mid) or []):
             into, v = np.all((X > lo - 0.004) & (X < hi + 0.004), axis=1), float(np.prod(np.maximum(hi - lo, 1e-4)))
             best[into & (v < size)], size[into & (v < size)] = i, v
         for i in np.unique(best):
@@ -3085,7 +3094,7 @@ def run(p: Path, a=None) -> int:
         bases[r["id"]] = {"T": L, "links": {k: (np.array([lo for lo, _ in v]), np.array([hi for _, hi in v])) for k, v in links.items() if v}}
     room = room_solids(d.get("space") or {}, C)
     fixed_room = [(f"{s['id']} ({s['name']}), a solid of the room", s["points"]) for s in room]
-    for x in solids_clear(mods, room):
+    for x in solids_clear(mods, room, lambda m: drawn_parts(p, m)):
         checks.append({"id": f"S{len(checks) + 1:02d}", "check": "clear_of_solids", "status": "fail", "modules": [x["module"]], "level": "kinematic",
                        "reason": f"{x['body']} of {x['module']} reaches {x['depth_mm']:g} mm into {x['solid']}, a fixed solid of the room the concept "
                                  "gives (`space.solids`), the joints at home: the module stands where the room already has something",

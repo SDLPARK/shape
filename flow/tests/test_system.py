@@ -458,6 +458,10 @@ deep = SY.solids_clear({**mods, "M05": module({"top": slab([0.2, 0.2, 0.85], [0.
 check("system: a module that draws a part where the room already has a solid (its own table top inside the given one) is named with the solid "
       "and how deep it goes; one that stands on it is not",
       [(x["module"], x["body"], x["solid"]) for x in deep] == [("M05", "top", "T1 (table)")] and 18 < deep[0]["depth_mm"] <= 20, deep)
+bolt_ = {"M05": module({"top": slab([0.3, 0.3, 0.85], [0.31, 0.31, 0.9])})}
+named_ = [("anchor", np_.array([0.3, 0.3, 0.85]), np_.array([0.31, 0.31, 0.9]), True)]
+check("system: the screw that holds a module on a solid of the room may stand in it; a part that is no such small bought part may not",
+      SY.solids_clear(bolt_, sol, lambda m: named_) == [] and len(SY.solids_clear(bolt_, sol, lambda m: [(*named_[0][:3], False)])) == 1 and len(SY.solids_clear(bolt_, sol)) == 1)
 
 
 import arm as ARM  # noqa: E402
