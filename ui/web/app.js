@@ -633,7 +633,7 @@
         const r = await api("POST", at, { title: title.value, summary: summary.value, words: words.value });
         id = r.id;
         if (!dialog.open) { api("POST", at, { id: id }).catch(() => {}); return; }
-        const word = { "made again or old": "folders that are old or made again", "third party": "folders with files that others made", "log or local setting": "logs and settings of this computer", link: "links", hidden: "hidden files" };
+        const word = { "made again or old": "folders that are old or made again", "third party": "folders with files that others made", "log or local setting": "logs and settings of this computer", link: "links", hidden: "hidden files", "read by agents or the desktop by itself": "files that agents or the desktop read by themselves" };
         const out = Object.keys(r.left_out).map((k) => r.left_out[k] + " " + (word[k] || k));
         body.textContent = "";
         body.appendChild(h("h3", { text: "Save as .shape" }));

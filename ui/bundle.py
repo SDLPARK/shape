@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import io
 import json
+import lzma
 import os
 import re
 import shutil
@@ -20,10 +21,11 @@ import sys
 import tempfile
 import zipfile
 import zlib
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
-FORMAT, RECEIVED = 1, "received.json"
+FORMAT, RECEIVED = 2, "received.json"
 SKIP_DIRS = {"_old", "__pycache__", "node_modules"}
 SKIP_DIR_START = ("_old", "result_before_")
 SKIP_FILES = {"received.json", "sdll.json", "autopilot.json", "paths.json", "thumbs.db"}
@@ -31,11 +33,22 @@ SKIP_ENDS = ("_stream.jsonl", "_prompt.txt", "_build.log", ".lock", ".tmp")
 THIRD_PARTY_DIRS = {"vendor", "community"}
 THIRD_PARTY_KEEP = {"fetched.json"}
 STORED = {".zip", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".gz", ".usdz", ".glb"}
+WORDS = {".json", ".jsonl", ".md", ".txt", ".csv", ".log", ".yaml", ".yml", ".toml", ".ini", ".py", ".html", ".svg", ".xml", ""}  # what a person may have written
+WORDS_MOST, PACK_MOST = 4 * 1024 ** 2, 1024 ** 3
+ALIKE = {".step": "step", ".stp": "step", ".js": "js", ".stl": "stl"}
+REBUILT = "system/assets.zip"
+NOT_OPENED = re.compile(r"(?i)(?:claude(?:\.local)?|agents(?:\.override)?|gemini)\.md|desktop\.ini|.*\.(?:lnk|url|scf|library-ms|searchconnector-ms)")  # agents and the desktop read these by themselves
+AUTHOR = re.compile(rb"<(?:dc:creator|cp:lastModifiedBy)>([^<]{1,80})<")
+CLOSED = {b"%PDF-": "PDF", b"7z\xbc\xaf": "7z", b"Rar!": "rar", b"\xd0\xcf\x11\xe0": "old Office or HWP"}
+INSIDE, DEEP = " inside a file that stays as it is", 3
+OLD_REVIEW = re.compile(r"review_build_[^/]*_old_.*")
+SQUEEZE = [{"id": lzma.FILTER_LZMA2, "preset": 3, "dict_size": 64 * 1024 ** 2}]
+UNSQUEEZE_MEMORY = 256 * 1024 ** 2
 DATA = {"", ".json", ".jsonl", ".txt", ".md", ".csv", ".log", ".step", ".stp", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".urdf", ".stl", ".glb", ".obj",
         ".mtl", ".brep", ".pdf", ".zip", ".usda", ".usdc", ".usd", ".usdz", ".yaml", ".yml", ".xml", ".npz", ".dae", ".xacro"}
 SEP = r"(?:\\{1,4}|/)"
 MAX_FILES, MAX_FILE, MAX_RAW, MAX_JSON, MAX_CARD, MAX_THUMB = 300_000, 2 * 1024 ** 3, 20 * 1024 ** 3, 64 * 1024 ** 2, 64 * 1024, 2 * 1024 ** 2
-MAX_PATH, MAX_DEPTH, CHUNK = 240, 20, 1024 ** 2
+MAX_PATH, MAX_DEPTH, CHUNK, MAX_PEEK = 240, 20, 1024 ** 2, 512 * 1024 ** 2
 SHA = re.compile(r"[0-9a-f]{64}")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")
 RESERVED = re.compile(r"(?i)(con|prn|aux|nul|conin\$|conout\$|com[\d\u00b9\u00b2\u00b3]|lpt[\d\u00b9\u00b2\u00b3])(\..*)?")
@@ -71,13 +84,17 @@ def left_out_because(rel: str, folder: bool) -> str | None:
         is_dir = folder or i < len(parts) - 1
         if x.startswith("."):
             return "hidden"
-        if is_dir and (x in SKIP_DIRS or x.startswith(SKIP_DIR_START) or (x == "reference" and parts[0] == "modules")):
+        if is_dir and (x in SKIP_DIRS or x.startswith(SKIP_DIR_START) or (x == "reference" and parts[0] == "modules") or OLD_REVIEW.fullmatch(x)):
             return "made again or old"
     if parts[:3] == ["system", "isaac", "job"]:
         return "made again or old"
     if not folder and (parts[-1] in SKIP_FILES or parts[-1].endswith(SKIP_ENDS)):
         return "log or local setting"
     return None
+
+
+def acts_alone(rel: str) -> bool:
+    return bool(NOT_OPENED.fullmatch(rel.rpartition("/")[2]))
 
 
 def walk(root: Path, third_party: bool):
@@ -105,7 +122,7 @@ def walk(root: Path, third_party: bool):
             elif folder_:
                 yield from visit(e.path, r)
             else:
-                yield r, None if good_path(r) else "name or depth not allowed"
+                yield r, "read by agents or the desktop by itself" if acts_alone(r) else None if good_path(r) else "name or depth not allowed"
     yield from visit(long_path(root), "")
 
 
@@ -122,8 +139,15 @@ class Cleaner:
             f["files"].append(where)
         for h in hits:
             h = h.decode("utf-8", "replace")[:70]
-            if what.split(",")[0] not in QUIET and h not in f["examples"] and len(f["examples"]) < 12:
+            if what.removesuffix(INSIDE) not in QUIET and h not in f["examples"] and len(f["examples"]) < 12:
                 f["examples"].append(h)
+
+    def merge(self, found: dict) -> None:
+        for what, x in found.items():
+            f = self.found.setdefault(what, {"count": 0, "files": [], "examples": []})
+            f["count"] += x["count"]
+            f["files"] += [w for w in x["files"] if w not in f["files"]]
+            f["examples"] = (f["examples"] + [e for e in x["examples"] if e not in f["examples"]])[:12]
 
     def look(self, data: bytes, where: str, mark: str = "") -> None:
         for what, rx in (*LOOK_FOR, *((f"word {w}", rx) for w, rx in self.words)):
@@ -145,6 +169,13 @@ class Cleaner:
                 pass
         if data[:4] == b"PK\x03\x04" and where.lower().endswith(".zip") and not inside:
             return self.zip(data, where)
+        if data[:4] == b"PK\x03\x04" or data[:2] == b"\x1f\x8b":
+            self.peek(data, where)
+            return data
+        for head, kind in CLOSED.items():
+            if data.startswith(head):
+                self.note(f"file whose inside was not looked at ({kind})", [], where)
+                self.found[f"file whose inside was not looked at ({kind})"]["count"] += 1
         if b"\0" not in data[:8192]:
             return self.text(data, where)
         binary = [m.group() for rx, _ in self.rules for m in rx.finditer(data)] + [b"a key" for _ in KEY.finditer(data)]
@@ -157,6 +188,35 @@ class Cleaner:
         if binary:
             self.note("found in a file that is not text and stays as it is", binary, where)
         return data
+
+    def peek(self, data: bytes, where: str, deep: int = 1) -> None:
+        """Say what lies inside an archive under another name (.docx, .usdz, .npz, .gz, a zip in a zip), which is sent as it is."""
+        try:
+            if deep > DEEP:
+                raise zipfile.BadZipFile("too deep")
+            if data[:2] == b"\x1f\x8b":
+                z = zlib.decompressobj(31)
+                inner = [("", z.decompress(data, MAX_PEEK))]
+                if z.unconsumed_tail:
+                    raise zipfile.BadZipFile("too large")
+            else:
+                with zipfile.ZipFile(io.BytesIO(data)) as z:
+                    if sum(i.file_size for i in z.infolist()) > MAX_PEEK:
+                        raise zipfile.BadZipFile("too large")
+                    inner = [(f" > {i.filename}", z.read(i)) for i in z.infolist() if not i.is_dir()]
+        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error, OSError):
+            self.note("file whose inside was not looked at (archive)", [], where)
+            self.found["file whose inside was not looked at (archive)"]["count"] += 1
+            return
+        for name, x in inner:
+            if x[:4] == b"PK\x03\x04" or x[:2] == b"\x1f\x8b":
+                self.peek(x, where + name, deep + 1)
+                continue
+            if x[:2] in (b"\xff\xfe", b"\xfe\xff"):
+                x = x.decode("utf-16", "replace").encode("utf-8")
+            self.look(x, where, INSIDE)
+            if hits := [m.group(1) for m in AUTHOR.finditer(x)]:
+                self.note("author's name" + INSIDE, hits, where)
 
     def zip(self, data: bytes, where: str) -> bytes:
         out, changed = io.BytesIO(), False
@@ -198,6 +258,74 @@ def make_card(root: Path, title: str, summary: str, files: int, raw: int, third_
             "counts": {"modules": len(modules), "files": files}, "bundle_bytes_raw": raw, "third_party": third_party}
 
 
+WORK: tuple = ()
+
+
+def start(*work) -> None:
+    global WORK
+    WORK = work
+
+
+def clean_one(job: tuple) -> tuple:
+    """Read one file, clean it and say what it is now: (sha256, size, whether a cleaned copy lies in the spool, why it is left out, what to look
+    at, and for an archive that is built again from its members the list of them)."""
+    (rel, path), (rules, words, spool) = job, WORK
+    try:
+        if os.path.getsize(path) > MAX_FILE:
+            return None, 0, False, "larger than 2 GB", {}, None
+        data = Path(path).read_bytes()
+    except OSError as e:
+        return None, 0, False, f"in use: {e.strerror}", {}, None
+    c, inside = Cleaner(rules, words), None
+    new = c.clean(at_rest(data) if rel == "project.json" else data, rel)
+    digest = hashlib.sha256(new).hexdigest()
+    if rel == REBUILT:
+        try:
+            with zipfile.ZipFile(io.BytesIO(new)) as z:
+                inside = [[i.filename, hashlib.sha256(b).hexdigest(), i.file_size, list(i.date_time), i.compress_type]
+                          for i in z.infolist() for b in [z.read(i)]]
+        except (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError):
+            inside = None
+        if inside and not (all(good_path(m[0]) and m[4] in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for m in inside) and len({m[0].lower() for m in inside}) == len(inside)):
+            inside = None
+    changed = new != data or inside is not None
+    if changed and not (spool / digest).exists():
+        part = spool / f"{digest}.{os.getpid()}"
+        part.write_bytes(new)
+        os.replace(part, spool / digest)
+    return digest, len(new), changed, None, c.found, inside
+
+
+def cleaned(jobs: list, rules: list, words: list, spool: Path):
+    """clean_one of every file, in their order, on several cores when there are many."""
+    if len(jobs) > 200:
+        try:
+            with ProcessPoolExecutor(max(1, min(12, (os.cpu_count() or 2) - 1)), initializer=start, initargs=(rules, words, spool)) as pool:
+                return list(pool.map(clean_one, jobs, chunksize=16))
+        except (OSError, RuntimeError):  # no processes to be had here
+            pass
+    start(rules, words, spool)
+    return [clean_one(j) for j in jobs]
+
+
+def squeeze(digests: list, where: dict, dest: Path, stored: bool) -> tuple[list, list]:
+    """Put contents one behind the other into one pack, compressed as one when they are not compressed already: files that are alike take little room."""
+    c, kept, lost = None if stored else lzma.LZMACompressor(lzma.FORMAT_XZ, lzma.CHECK_CRC32, filters=SQUEEZE), [], []
+    with open(dest, "wb") as out:
+        for d in digests:
+            try:
+                data = Path(where[d]).read_bytes()
+            except OSError:
+                data = b""
+            if hashlib.sha256(data).hexdigest() != d:
+                lost.append(d)
+                continue
+            out.write(c.compress(data) if c else data)
+            kept.append([d, len(data)])
+        out.write(c.flush() if c else b"")
+    return kept, lost
+
+
 def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), repo=(), thumb: Path | None = None, third_party: bool = False,
          private_only: bool = False) -> dict:
     """Write the project into the file `out`. Returns how much went in, what was left out and what a person should look at before sending it."""
@@ -213,48 +341,91 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
     rules = [(path_rx(root), b"<project>"), *((path_rx(Path(p).resolve()), b"<repo>") for p in repo), (path_rx(Path.home()), b"<home>")]
     # not inside base64 data, where three or four letters in a row mean nothing
     words = [(w, re.compile(rb"(?<![A-Za-z0-9+/=])" + re.escape(w).encode("utf-8") + rb"(?![A-Za-z0-9+/=])", re.I)) for w in words]
-    cleaner, files, left_out, seen, raw, third = Cleaner(rules, words), [], [], set(), 0, False
-    tmp = out.with_name(out.name + ".part")
+    cleaner, files, zips, left_out, raw, third = Cleaner(rules, words), [], [], [], 0, False
+    tmp, base = out.with_name(out.name + ".part"), long_path(root) + os.sep
+    spool = Path(tempfile.mkdtemp(prefix=".packing_", dir=out.parent))
     try:
-        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-            for rel, why in walk(root, third_party):
-                if why:
-                    left_out.append({"path": rel, "reason": why})
-                    continue
-                path = long_path(root) + os.sep + rel.replace("/", os.sep)
-                try:
-                    if os.path.getsize(path) > MAX_FILE:
-                        left_out.append({"path": rel, "reason": "larger than 2 GB"})
-                        continue
-                    data = Path(path).read_bytes()
-                except OSError as e:
-                    left_out.append({"path": rel, "reason": f"in use: {e.strerror}"})
-                    continue
-                data = cleaner.clean(at_rest(data) if rel == "project.json" else data, rel)
-                for w, rx in words:
-                    if rx.search(rel.encode("utf-8")):
-                        cleaner.note(f"word {w} in a file name", [w.encode("utf-8")], rel)
-                parts = rel.lower().split("/")
-                third |= bool(THIRD_PARTY_DIRS & set(parts)) and parts[-1] not in THIRD_PARTY_KEEP
-                digest = hashlib.sha256(data).hexdigest()
-                if digest not in seen:
-                    seen.add(digest)
-                    z.writestr(zipfile.ZipInfo(f"blobs/{digest}", (2026, 1, 1, 0, 0, 0)), data,
-                               zipfile.ZIP_STORED if PurePosixPath(rel).suffix.lower() in STORED else zipfile.ZIP_DEFLATED)
-                files.append({"path": rel, "sha256": digest, "size": len(data)})
-                raw += len(data)
-            card = make_card(root, title, summary, len(files), raw, "private_only" if private_only else "share_only" if third else "none")
-            z.writestr("manifest.json", json.dumps({"format": FORMAT, "files": files, "left_out": left_out}, ensure_ascii=False))
+        rows = list(walk(root, third_party))
+        left_out += [{"path": rel, "reason": why} for rel, why in rows if why]
+        jobs, where, sizes, members = [(rel, base + rel.replace("/", os.sep)) for rel, why in rows if not why], {}, {}, []
+        for (rel, path), (digest, size, changed, why, found, inside) in zip(jobs, cleaned(jobs, rules, words, spool), strict=True):
+            if why:
+                left_out.append({"path": rel, "reason": why})
+                continue
+            cleaner.merge(found)
+            for w, rx in words:
+                if rx.search(rel.encode("utf-8")):
+                    cleaner.note(f"word {w} in a file name", [w.encode("utf-8")], rel)
+            parts = rel.lower().split("/")
+            third |= bool(THIRD_PARTY_DIRS & set(parts)) and parts[-1] not in THIRD_PARTY_KEEP
+            raw += size
+            if inside is not None:
+                zips.append({"path": rel, "size": size, "members": inside})
+                members.append((spool / digest, inside))
+                continue
+            if digest not in where or changed:
+                where[digest], sizes[digest] = (str(spool / digest) if changed else path), size
+            files.append({"path": rel, "sha256": digest, "size": size})
+        for made, inside in members:  # what only the archive holds
+            with zipfile.ZipFile(made) as z:
+                for name, digest, size, *_ in inside:
+                    if digest not in where:
+                        (spool / digest).write_bytes(z.read(name))
+                        where[digest], sizes[digest] = str(spool / digest), size
+        first = {f["sha256"]: f["path"] for f in reversed(files)}
+        groups, words_, order = {}, [], []
+        for digest in where:
+            name = PurePosixPath(first.get(digest) or "x.bin")
+            end = name.suffix.lower()
+            if end in WORDS and sizes[digest] <= WORDS_MOST:  # what a person may have written stays readable on its own
+                words_.append(digest)
+            else:
+                groups.setdefault("stored" if end in STORED else ALIKE.get(end, "rest"), []).append((re.sub(r"\d", "", name.name), str(name), digest))
+        for kind, v in sorted(groups.items(), key=lambda g: -sum(sizes[d] for *_, d in g[1])):
+            room = 0
+            for *_, d in sorted(v):
+                if not room or sizes[d] > room:
+                    order.append((kind, []))
+                    room = PACK_MOST
+                order[-1][1].append(d)
+                room -= sizes[d]
+        with ThreadPoolExecutor(min(8, len(order)) or 1) as pool:
+            packs = list(pool.map(lambda n: squeeze(order[n][1], where, spool / f"{n}.pack", order[n][0] == "stored"), range(len(order))))
+        gone, texts = {d for _, lost in packs for d in lost}, []
+        for d in words_:
+            try:
+                data = Path(where[d]).read_bytes()
+            except OSError:
+                data = b""
+            if hashlib.sha256(data).hexdigest() == d:
+                texts.append((d, data))
+            else:
+                gone.add(d)
+        if gone:  # written again while it was read: the project runs
+            left_out += [{"path": f["path"], "reason": "in use: changed while it was read"} for f in files if f["sha256"] in gone]
+            left_out += [{"path": x["path"], "reason": "in use: changed while it was read"} for x in zips if any(m[1] in gone for m in x["members"])]
+            files, zips = [f for f in files if f["sha256"] not in gone], [x for x in zips if not any(m[1] in gone for m in x["members"])]
+        listed = [{"name": f"packs/{n}.{'bin' if order[n][0] == 'stored' else 'xz'}", "size": sum(b[1] for b in kept), "blobs": kept}
+                  for n, (kept, _) in enumerate(packs)]
+        card = make_card(root, title, summary, len(files) + len(zips), raw, "private_only" if private_only else "share_only" if third else "none")
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             z.writestr("card.json", cleaner.text(json.dumps(card, ensure_ascii=False, indent=1).encode("utf-8"), "card.json"))
+            z.writestr("manifest.json", json.dumps({"format": FORMAT, "files": files, "zips": zips, "packs": listed, "left_out": left_out},
+                                                   ensure_ascii=False, separators=(",", ":")))
             if thumb:
                 z.write(thumb, "thumb" + thumb.suffix.lower(), zipfile.ZIP_STORED)
+            for d, data in texts:
+                z.writestr(zipfile.ZipInfo(f"blobs/{d}", (2026, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
+            for n, x in enumerate(listed):
+                z.write(spool / f"{n}.pack", x["name"], zipfile.ZIP_STORED)
         os.replace(tmp, out)
     finally:
         tmp.unlink(missing_ok=True)
+        shutil.rmtree(spool, ignore_errors=True)
     reasons = {}
     for x in left_out:
         reasons[x["reason"]] = reasons.get(x["reason"], 0) + 1
-    return {"files": len(files), "raw": raw, "size": out.stat().st_size, "left_out": reasons, "sharing": card["third_party"],
+    return {"files": len(files) + len(zips), "raw": raw, "size": out.stat().st_size, "left_out": reasons, "sharing": card["third_party"],
             "look": [{"what": k, "count": f["count"], "files": len(f["files"]), "where": f["files"][:3], "examples": f["examples"]}
                      for k, f in sorted(cleaner.found.items())]}
 
@@ -276,20 +447,36 @@ def read_manifest(z: zipfile.ZipFile, size: int) -> tuple[dict, dict]:
             raise ValueError("two members have the same name")
         if i.flag_bits & 1:
             raise ValueError("a member is encrypted")
-        if not re.fullmatch(r"manifest\.json|card\.json|thumb\.(webp|png|jpg)|blobs/[0-9a-f]{64}", i.filename):
+        if not re.fullmatch(r"manifest\.json|card\.json|thumb\.(webp|png|jpg)|blobs/[0-9a-f]{64}|packs/[0-9]{1,2}\.(xz|bin)", i.filename):
             raise ValueError(f"a member that does not belong here: {plain(i.filename)}")
         members[i.filename] = i
     for n, most in (("manifest.json", MAX_JSON), ("card.json", MAX_CARD)):
         if n not in members or members[n].file_size > most:
             raise ValueError(f"{n} is missing or too large")
     manifest, card = json.loads(z.read("manifest.json")), json.loads(z.read("card.json"))
-    if manifest.get("format") != FORMAT:
-        raise ValueError(f"format {plain(manifest.get('format'))} is not known here: update SHAPE")
-    files, seen, folders, used, total = manifest["files"], set(), set(), set(), 0
-    if not isinstance(files, list) or len(files) > MAX_FILES:
+    form = manifest.get("format")
+    if type(form) is not int or form not in (1, FORMAT):
+        raise ValueError(f"format {plain(form)} is not known here: update SHAPE")
+
+    def good_blob(digest, n) -> bool:
+        return bool(SHA.fullmatch(str(digest))) and type(n) is int and 0 <= n <= MAX_FILE
+    have = {n[6:]: i.file_size for n, i in members.items() if n.startswith("blobs/")}
+    if form == 1:
+        manifest["zips"], manifest["packs"] = [], []
+    if sorted(n for n in members if n.startswith("packs/")) != sorted(x["name"] for x in manifest["packs"]):
+        raise ValueError("content that the list does not name")
+    for x in manifest["packs"]:
+        for digest, n in x["blobs"]:
+            if not good_blob(digest, n) or digest in have:
+                raise ValueError(f"bad entry: {plain(digest)}")
+            have[digest] = n
+        if x["size"] != sum(n for _, n in x["blobs"]) or x["size"] > PACK_MOST + MAX_FILE or members[x["name"]].compress_type != zipfile.ZIP_STORED:
+            raise ValueError(f"bad entry: {plain(x['name'])}")
+    files, zips, seen, folders, used, total = manifest["files"], manifest["zips"], set(), set(), set(), 0
+    if not isinstance(files, list) or not isinstance(zips, list) or len(files) + len(zips) + sum(len(x["members"]) for x in zips) > MAX_FILES:
         raise ValueError("too many files")
-    for f in files:
-        if not good_path(f["path"]) or not SHA.fullmatch(str(f["sha256"])) or type(f["size"]) is not int or not 0 <= f["size"] <= MAX_FILE:
+    for f in [*files, *zips]:
+        if not good_path(f["path"]) or ("members" not in f and not good_blob(f["sha256"], f["size"])):
             raise ValueError(f"bad entry: {plain(f)}")
         why, low = left_out_because(f["path"], False), f["path"].lower()
         if why:
@@ -300,34 +487,89 @@ def read_manifest(z: zipfile.ZipFile, size: int) -> tuple[dict, dict]:
         while "/" in low:
             low = low.rpartition("/")[0]
             folders.add(low)
-        used.add(f"blobs/{f['sha256']}")
-        total += f["size"]
-        if members.get(f"blobs/{f['sha256']}") is None or members[f"blobs/{f['sha256']}"].file_size != f["size"]:
-            raise ValueError(f"missing, or its size does not match: {plain(f['path'])}")
+        inside = f.get("members")
+        if inside is not None:
+            if not low or not f["path"].lower().endswith(".zip") or len({str(m[0]).lower() for m in inside}) != len(inside) or not all(
+                    len(m) == 5 and good_path(m[0]) and good_blob(m[1], m[2]) and m[4] in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                    and isinstance(m[3], list) and len(m[3]) == 6 and all(type(v) is int and 0 <= v < 10000 for v in m[3]) for m in inside):
+                raise ValueError(f"bad entry: {plain(f['path'])}")
+        for digest, n in [(f["sha256"], f["size"])] if inside is None else [(m[1], m[2]) for m in inside]:
+            if have.get(digest) != n:
+                raise ValueError(f"missing, or its size does not match: {plain(f['path'])}")
+            used.add(digest)
+            total += n
     if seen & folders:
         raise ValueError(f"a file and a folder have the same name: {plain(min(seen & folders))}")
-    if {n for n in members if n.startswith("blobs/")} - used:
+    if set(have) - used:
         raise ValueError("content that the list does not name")
-    if total > min(MAX_RAW, 100 * 1024 ** 2 + 50 * size):
+    if total > min(MAX_RAW, 100 * 1024 ** 2 + (50 if form == 1 else 100) * size):
         raise ValueError(f"too large when opened: {total / 1e6:.0f} MB from a file of {size / 1e6:.1f} MB")
     if "project.json" not in seen:
         raise ValueError("no project.json inside")
     return manifest, card
 
 
-def copy_blob(z: zipfile.ZipFile, f: dict, out) -> None:
-    """Write one blob piece by piece and check its size and hash on the way."""
+class Pack:
+    """The contents of one pack, one behind the other, read piece by piece."""
+
+    def __init__(self, f, squeezed: bool):
+        self.f, self.x = f, lzma.LZMADecompressor(lzma.FORMAT_XZ, memlimit=UNSQUEEZE_MEMORY) if squeezed else None
+
+    def read(self, n: int) -> bytes:
+        if self.x is None:
+            return self.f.read(n)
+        while not self.x.eof:
+            more = self.f.read(CHUNK) if self.x.needs_input else b""
+            if self.x.needs_input and not more:
+                raise ValueError("a pack ends too early")
+            if got := self.x.decompress(more, n):
+                return got
+        return b""
+
+
+def copy_blob(s, digest: str, size: int, out) -> None:
+    """Write one content piece by piece and check its size and hash on the way."""
     h, n = hashlib.sha256(), 0
-    with z.open(f"blobs/{f['sha256']}") as s:
-        while piece := s.read(CHUNK):
-            n += len(piece)
-            if n > f["size"]:
-                break
-            h.update(piece)
-            if out:
-                out.write(piece)
-    if n != f["size"] or h.hexdigest() != f["sha256"]:
-        raise ValueError(f"content does not match: {plain(f['path'])}")
+    while n < size and (piece := s.read(min(CHUNK, size - n))):
+        n += len(piece)
+        h.update(piece)
+        if out:
+            out.write(piece)
+    if n != size or h.hexdigest() != digest:
+        raise ValueError(f"content does not match: {digest[:12]}")
+
+
+def pour(file: Path, manifest: dict, target) -> None:
+    """Every content of the file, checked, into the path that target(sha256) names (None: only checked); the packs side by side."""
+    def one(digest, size, s):
+        p = target(digest)
+        if p is None:
+            return copy_blob(s, digest, size, None)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "xb") as o:
+            copy_blob(s, digest, size, o)
+
+    def many(x):
+        with zipfile.ZipFile(file) as z, z.open(x["name"]) as f:
+            s = Pack(f, x["name"].endswith(".xz"))
+            for digest, size in x["blobs"]:
+                one(digest, size, s)
+            if s.read(1) or (s.x and s.x.unused_data) or f.read(1):
+                raise ValueError("content that the list does not name")
+
+    def few(names):
+        with zipfile.ZipFile(file) as z:
+            for n in names:
+                with z.open(n) as s:
+                    one(n[6:], z.getinfo(n).file_size, s)
+                    if s.read(1):
+                        raise ValueError(f"content does not match: {n[6:18]}")
+    with zipfile.ZipFile(file) as z:
+        alone = [n for n in z.namelist() if n.startswith("blobs/")]
+    with ThreadPoolExecutor(8) as pool:
+        jobs = [pool.submit(many, x) for x in manifest["packs"]] + [pool.submit(few, alone[k::8]) for k in range(8)]
+        for j in jobs:
+            j.result()
 
 
 def programs(manifest: dict) -> list[str]:
@@ -339,12 +581,15 @@ def file_sha(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def size_of(manifest: dict) -> int:
+    return sum(f["size"] for f in manifest["files"]) + sum(m[2] for x in manifest["zips"] for m in x["members"])
+
+
 def check(file: Path) -> dict:
     with zipfile.ZipFile(file) as z:
         manifest, card = read_manifest(z, file.stat().st_size)
-        for f in {f["sha256"]: f for f in manifest["files"]}.values():
-            copy_blob(z, f, None)
-    return {"title": plain(card.get("title")), "files": len(manifest["files"]), "raw": sum(f["size"] for f in manifest["files"]),
+    pour(file, manifest, lambda _: None)
+    return {"title": plain(card.get("title")), "files": len(manifest["files"]) + len(manifest["zips"]), "raw": size_of(manifest),
             "programs": len(programs(manifest))}
 
 
@@ -363,21 +608,32 @@ def unpack(file: Path, projects: Path, name: str | None = None, shown: str | Non
         if dest.exists():
             raise ValueError(f"already there: {dest}")
         dest.parent.mkdir(parents=True, exist_ok=True)
-        total, free = sum(f["size"] for f in manifest["files"]), shutil.disk_usage(dest.parent).free
+        total, free = size_of(manifest), shutil.disk_usage(dest.parent).free
         if total + 1024 ** 3 > free:
             raise ValueError(f"not enough room: the project needs {total / 1e9:.1f} GB and 1 GB must stay free")
         work = Path(tempfile.mkdtemp(prefix=".opening_", dir=dest.parent))
         try:
-            base, first = long_path(work), {}
+            base, first, again = long_path(work), {}, []
             for f in manifest["files"]:
-                p = os.path.join(base, *f["path"].split("/"))
-                os.makedirs(os.path.dirname(p), exist_ok=True)
-                if f["sha256"] in first:
-                    shutil.copyfile(first[f["sha256"]], p)
+                if acts_alone(f["path"]):
                     continue
-                with open(p, "xb") as o:
-                    copy_blob(z, f, o)
-                first[f["sha256"]] = p
+                p = os.path.join(base, *f["path"].split("/"))
+                if first.setdefault(f["sha256"], p) != p:
+                    again.append((f["sha256"], p))
+            spare = os.path.join(base, ".members")  # what only an archive holds
+            pour(file, manifest, lambda d: first.get(d) or os.path.join(spare, d))
+            for d, p in again:
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                shutil.copyfile(first[d], p)
+            for x in manifest["zips"]:
+                p = os.path.join(base, *x["path"].split("/"))
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                with zipfile.ZipFile(p, "x", zipfile.ZIP_DEFLATED) as o:
+                    for name, d, _, date, method in x["members"]:
+                        i = zipfile.ZipInfo(name, tuple(date))
+                        i.external_attr = 0o644 << 16
+                        o.writestr(i, Path(first.get(d) or os.path.join(spare, d)).read_bytes(), method)
+            shutil.rmtree(spare, ignore_errors=True)
             with open(os.path.join(base, RECEIVED), "w", encoding="utf-8") as o:
                 json.dump({"file": plain(shown or file.name), "sha256": file_sha(file), "title": plain(card.get("title")), "summary": str(card.get("summary") or "")[:4000],
                            "opened": datetime.now(timezone.utc).isoformat(timespec="seconds"), "programs": programs(manifest)}, o, ensure_ascii=False, indent=1)
@@ -388,7 +644,7 @@ def unpack(file: Path, projects: Path, name: str | None = None, shown: str | Non
     return dest
 
 
-BAD = (ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, EOFError)
+BAD = (ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile, zlib.error, lzma.LZMAError, IndexError, RuntimeError, NotImplementedError, EOFError)
 
 
 def why(e: BaseException) -> str:

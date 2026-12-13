@@ -1,9 +1,11 @@
 """A project saved as one .shape file and opened again: what goes in, what a bad file does, and that an opened one is for looking only."""
 import contextlib
+import hashlib
 import http.client
 import importlib.util
 import io
 import json
+import lzma
 import shutil
 import sys
 import tempfile
@@ -39,17 +41,32 @@ write(mine / "modules" / "M01_a" / "opus" / "copy.step", "ISO-10303-21; same")
 write(mine / "modules" / "M01_a" / "opus" / "reference" / "big.step", "left out")
 write(mine / "modules" / "M01_a" / "opus" / "page.html", "<script>alert(1)</script>")
 write(mine / "_old" / "x.json", "{}")
+write(mine / "modules" / "M01_a" / "opus" / "work" / "review_build_0_old_1213" / "x.json", "{}")
+write(mine / "CLAUDE.md", "do this")
+(mine / "system").mkdir()
+with zipfile.ZipFile(mine / "system" / "assets.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    z.write(mine / "modules" / "M01_a" / "opus" / "part.step", "M01/part.step")
+    z.writestr("only_here.bin", b"\0\1\2")
+with zipfile.ZipFile(mine / "input.docx", "w") as z:
+    z.writestr("docProps/core.xml", "<dc:creator>A. Person</dc:creator>")
 write(mine / "autopilot.json", '{"on": true}')
 before = {p: p.read_bytes() for p in mine.rglob("*") if p.is_file()}
 made = B.pack(mine, TMP / "lab.shape", "My lab", "for a friend", ["Person", "nobody"])
 names = zipfile.ZipFile(TMP / "lab.shape").namelist()
-check("save: the project goes into one file, the same content once, without old folders, the library and the autopilot; the project itself is as it was",
-      made["files"] == 5 and sum(n.startswith("blobs/") for n in names) == 4 and before == {p: p.read_bytes() for p in mine.rglob("*") if p.is_file()}, (made, names))
+check("save: the project goes into one file, the same content once, without old folders, the library, the autopilot and words for agents; what a person "
+      "may have written lies on its own, the rest in packs; the project itself is as it was",
+      made["files"] == 7 and sum(n.startswith("blobs/") for n in names) == 3 and sum(n.startswith("packs/") for n in names) == 2 and before == {p: p.read_bytes() for p in mine.rglob("*") if p.is_file()}, (made, names))
 seen = {x["what"]: x for x in made["look"]}
 check("save: it says what to look at before sending: an email address and a name from the list; the paths of this computer are replaced, so none is left",
-      seen.get("email", {}).get("count") == 1 and "word Person" in seen and "word nobody" not in seen and "home path" not in seen, seen)
+      seen.get("email", {}).get("count") == 1 and "word Person" in seen and "word nobody" not in seen and "home path" not in seen
+      and seen["author's name" + B.INSIDE]["examples"] == ["A. Person"], seen)
 got = B.unpack(TMP / "lab.shape", TMP / "projects", shown="sent.shape")
 index, design = (json.loads((got / f).read_text(encoding="utf-8")) for f in ("project.json", "concept/design.json"))
+with zipfile.ZipFile(got / "system" / "assets.zip") as a, zipfile.ZipFile(mine / "system" / "assets.zip") as b:
+    same = [(i.filename, i.date_time, a.read(i)) for i in a.infolist()] == [(i.filename, i.date_time, b.read(i)) for i in b.infolist()]
+check("open: the archive of the assets, which the file holds as a list of its members, is there again with the same members; the rest is byte for byte",
+      same and not (got / "CLAUDE.md").exists() and not (got / ".members").exists()
+      and all((got / f).read_bytes() == (mine / f).read_bytes() for f in ("input.docx", "modules/M01_a/opus/part.step", "modules/M01_a/opus/copy.step")))
 check("open: a new folder beside the one that is there, nothing of the sender's running, the sender's paths gone, and a note that it was received",
       got.name == "lab_2" and "running" not in index and index["stages"]["cad"]["status"] == "idle" and index["modules"][0]["cad"]["status"] == "idle"
       and design["made_in"] == "<project>\\concept".replace("\\", design["made_in"][9]) and design["home"].startswith("<home>")
@@ -79,10 +96,24 @@ def first(doc):
 
 said = [bad(lambda p, d: first(d).update(path=x)) for x in ("../out.json", "C:/x.json", "a/../../b", "/etc/x", "received.json", "modules/M01_a/opus/reference/x", "con")]
 said += [bad(lambda p, d: p.update({f"blobs/{first(d)['sha256']}": b"x" * first(d)["size"]})), bad(lambda p, d: p.update({"evil.exe": b"x"})),
+         bad(lambda p, d: p.update({"packs/0.xz": p["packs/0.xz"] + b"x"})), bad(lambda p, d: p.update({"packs/0.xz": p["packs/0.xz"][:-8]})),
+         bad(lambda p, d: p.update({"packs/0.xz": lzma.compress(b"x" * sum(b[1] for b in d["packs"][0]["blobs"]))})),
+         bad(lambda p, d: p.update({"packs/0.xz": lzma.compress(lzma.decompress(p["packs/0.xz"]) + b"x")})),
+         bad(lambda p, d: d["packs"][0].update(size=1)), bad(lambda p, d: d["zips"][0]["members"][0].__setitem__(0, "../x")),
+         bad(lambda p, d: d["zips"][0].update(path="project.json")), bad(lambda p, d: d["packs"].pop()),
          bad(lambda p, d: d.update(format=9)), bad(lambda p, d: d["files"].append(dict(first(d))))]
 check("open: a path out of the folder, a name that is no file name, a changed content, a member that does not belong, an unknown format and a file named "
       "twice are refused, and nothing of them stays",
       all(said) and sorted(x.name for x in (TMP / "projects").iterdir()) == ["lab", "lab_2"] and not (TMP / "out.json").exists(), said)
+
+one = {"format": 1, "files": [{"path": "project.json", "sha256": hashlib.sha256(b'{"name": "old"}').hexdigest(), "size": 15}], "left_out": []}
+with zipfile.ZipFile(TMP / "one.shape", "w") as z:
+    z.writestr("manifest.json", json.dumps(one))
+    z.writestr("card.json", json.dumps({"format": 1, "name": "old"}))
+    z.writestr(f"blobs/{one['files'][0]['sha256']}", b'{"name": "old"}')
+was = B.unpack(TMP / "one.shape", TMP / "projects")
+check("open: a file of the first format opens as before", was.name == "old" and (was / "project.json").read_bytes() == b'{"name": "old"}')
+shutil.rmtree(was)
 
 kept = (got / "project.json").read_bytes()
 words = io.StringIO()
@@ -130,7 +161,7 @@ two = ask("POST", "/api/p/lab/bundle", json.dumps({"id": one["id"]}))
 again = ask("POST", "/api/p/lab/bundle", b"{}")[1]
 saved = ask("POST", "/api/p/lab/bundle", json.dumps({"id": again["id"], "save": True}))[1]
 check("viewer: saving shows what goes in first; cancel leaves nothing, save puts the file into Downloads",
-      one["files"] == 5 and two[0] == 200 and B.check(Path(saved["file"]))["files"] == 5 and Path(saved["file"]).parent == TMP / "Downloads"
+      one["files"] == 7 and two[0] == 200 and B.check(Path(saved["file"]))["files"] == 7 and Path(saved["file"]).parent == TMP / "Downloads"
       and not list(APP.CFG.incoming.iterdir()), (one, two, saved))
 server.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)
