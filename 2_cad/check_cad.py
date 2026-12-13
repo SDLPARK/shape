@@ -15,6 +15,8 @@ may be when it is put there; 1 mm when the seat gives none): nothing puts an ite
 cannot be loaded. With a trace it lists the seats `fits` says nothing about (`fits`: [{seat, parts, closes, room_mm,
 lead_in_mm, how}], what carries, locates or holds the item there; `closes` names the motions that close parts on the
 item and open them again, as jaws and clamps do: only their parts may stand nearer than the allowance).
+A seat with `hand` ({closing, fingers, body}: the directions a gripper may close along, and [along, across, from, to] of
+its fingers and of its body, from the item's top, in mm) is one an arm takes from above: parts that stay there are listed.
 With a trace it also reads what the trace says beyond the parts: a bought part without its maker, number and page, a
 route (cable, hose) that names a part the CAD does not have, a route that hangs in the air (`lines_in_the_air`: a stretch
 longer than FREE_SPAN_MM where its centre line is farther than its radius and REST_MM from every solid that is not a
@@ -64,6 +66,8 @@ SCOPE = ["as drawn: every pair of solids for overlap, every part for contact wit
          "each seat: the item wider by the placing allowance on every side, from that far above its bottom up, against every part no "
          "motion moves: a place that leaves the item less room cannot be loaded by what puts the item there. The lead-in at the mouth "
          "of a place and how wide jaws open are stated in `fits`, not measured",
+         "each seat an arm takes from above: the room of the gripper's fingers and of its body round the item (`hand`), along the closing direction "
+         "that meets least, against every part no motion moves",
          "not looked at: the places between those of a motion, two motions away from the drawn pose at once, a motion of type other, "
          "cables and hoses that bend, strength, the tolerances of made parts and how a part is made"]
 MODELS = ("official", "generated", "library", "designed")  # where the shape of a part comes from
@@ -209,7 +213,7 @@ CRITERIA = (
     ("layout", "the parts are valid solids that touch and do not overlap, stay in the envelope in every position, leave the items their room and "
      "clearance, and the cables and hoses rest on what holds them",
      ("invalid", "without_solid", "overlaps", "touching_nothing", "outside_envelope", "motion_outside_envelope", "seats_blocked", "seats_unsupported",
-      "seats_tight", "seats_snug", "seats_without_fit", "lines_in_the_air"), ("lines_unreadable",)),
+      "seats_tight", "seats_snug", "seats_no_hand", "seats_without_fit", "lines_in_the_air"), ("lines_unreadable",)),
     ("interfaces", "every line to another module has its route and its ports", ("connections_without_route", "routes_with_unknown_end"), ()),
     ("drive", "every powered motion states what drives it, with force or torque, speed and where the numbers come from", (), ("motions_without_drive",)),
     ("safety", "every safety note of the description is answered by parts or by a caution (stated, not verified)", ("safety_not_answered",), ()),
@@ -658,6 +662,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         ids = {p.get("id"): p.get("name") for p in (told_ or {}).get("parts") or [] if isinstance(p, dict)}
         moving = {ids.get(i) for m in ((told_ or {}).get("explain") or {}).get("motions") or [] if isinstance(m, dict) for i in m.get("parts") or []}
         out["seats"], out["seats_blocked"], out["seats_unsupported"], out["seats_tight"], out["seats_snug"] = len(seats), [], [], [], []
+        out["seats_no_hand"] = []
         fits = {f.get("seat"): f for f in (told_ or {}).get("fits") or [] if isinstance(f, dict) and f.get("parts")}
         if told_ is not None:
             out["seats_without_fit"] = sorted(str(q["id"]) for q in seats if q["id"] not in fits)
@@ -682,6 +687,25 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                         v = 0.0
                     if v > OVERLAP_MM3:
                         out["seats_snug"].append({"seat": q["id"], "part": name, "fit_mm": fit, "volume_mm3": round(v, 1)})
+            if q.get("hand") and told_ is not None:  # the gripper comes straight down round the item: the closing direction that meets least
+                top, ways = q["at_mm"][2] + q["size_mm"][-1], []
+                for axis in q["hand"]["closing"]:
+                    met = {}
+                    for along, across, low, high in (q["hand"]["fingers"], q["hand"]["body"]):
+                        zone, zb = upright("box", [along, across, high - low] if axis == "x" else [across, along, high - low], [*q["at_mm"][:2], top + low])
+                        for name, solid, b, _, _ in solids:
+                            if name in moving or box_gap(zb, b) > -1e-6:
+                                continue
+                            try:
+                                common = BRepAlgoAPI_Common(zone, solid)
+                                v = volume(common.Shape()) if common.IsDone() else 0.0
+                            except Exception:  # noqa: BLE001
+                                v = 0.0
+                            if v > OVERLAP_MM3:
+                                met[name] = max(met.get(name, 0.0), b[5] - max(zb[2], b[2]))
+                    ways.append((sum(met.values()), axis, met))
+                _, axis, met = min(ways, key=lambda x: x[0])
+                out["seats_no_hand"] += [{"seat": q["id"], "part": name, "closing": axis, "too_high_mm": round(v, 1)} for name, v in met.items()]
             stack = [(None, *upright(q["shape"], q["size_mm"], q["at_mm"]))] + [
                 (r["item"], *upright(r["shape"], r["size_mm"], [q["at_mm"][i] + r["at_mm"][i] for i in range(3)])) for r in q.get("riders") or []]
             held, near = False, {}
@@ -733,6 +757,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                       ("seats_unsupported", "seats where nothing carries the item"),
                       ("seats_tight", "parts that stay nearer to an item on its seat than the clearance without holding it"),
                       ("seats_snug", "parts that stay and leave an item less room beside it than the placing allowance: the place cannot be loaded"),
+                      ("seats_no_hand", "parts that stay in the room of the gripper that comes down round the item on its seat (`hand`)"),
                       ("seats_without_fit", "seats the record says nothing about (`fits`: what carries, locates or holds the item there)"),
                       ("steps_time_mismatch", "operations whose steps do not state the time the description fixes for them"),
                       ("steps_repeated", "operations of a repeat that the explanation carries out more than once"),
@@ -804,6 +829,9 @@ def main(argv: list[str]) -> int:
         print(f"less than {o['fit_mm']:g} mm of room beside the item on seat {o['seat']}: {o['part']} stays there ({o['volume_mm3']} mm3 of the "
               "room the item needs to be put in); widen the place and give it a lead-in, and centre or clamp the item with a part that moves "
               "where it must stand exactly")
+    for o in out.get("seats_no_hand") or []:
+        print(f"in the room of the gripper at seat {o['seat']} (its fingers closing along {o['closing']}): {o['part']} stays there and reaches "
+              f"{o['too_high_mm']:g} mm above the lowest the gripper comes")
     for o in out.get("seats_without_fit") or []:
         print(f"seat {o}: `fits` of the record does not say what carries, locates or holds the item there")
     for o in out.get("steps_time_mismatch") or []:

@@ -602,10 +602,11 @@ def seats_of(d: dict, mid: str) -> list[dict]:
     C = concept_tool()
     items = {x["id"]: x for x in d.get("items") or []}
     tall, gap = (d.get("process") or {}).get("seats") or {}, (d.get("clearances") or {}).get("passing_mm")
+    hands = {k: {"closing": r["closing"] or ["x", "y"], "fingers": r["fingers"], "body": r["body"]} for k, r in (d.get("rooms") or {}).items() if "closing" in r}
     return [{"id": k, "item": s["item"], "shape": items[s["item"]]["shape"], "size_mm": items[s["item"]]["size_mm"],
              "at_mm": [round(1000 * s[a], 2) for a in "xyz"],
              **({x: tall[k][x] for x in ("stack_mm", "riders")} if (tall.get(k) or {}).get("stack_mm") else {}),
-             **({"clearance_mm": gap} if isinstance(gap, (int, float)) else {}), "fit_mm": C.placing(d)}
+             **({"clearance_mm": gap} if isinstance(gap, (int, float)) else {}), "fit_mm": C.placing(d), **({"hand": hands[k]} if k in hands else {})}
             for k, s in C.seats(d).items() if s["module"] == mid]
 
 

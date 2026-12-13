@@ -1385,6 +1385,8 @@ def seats_drawn(md: Path) -> list:
         s = {**s, "at_mm": [*as_drawn(md, *s["at_mm"][:2]), *s["at_mm"][2:]]}
         if d and d[2] % 180 == 90 and len(s.get("size_mm") or []) == 3:
             s["size_mm"] = [s["size_mm"][1], s["size_mm"][0], s["size_mm"][2]]
+        if d and d[2] % 180 == 90 and s.get("hand"):
+            s["hand"] = {**s["hand"], "closing": [{"x": "y", "y": "x"}[k] for k in s["hand"]["closing"]]}
         if d and d[2] and s.get("riders"):  # where they stand on the item, along the axes of the space
             c, n = math.cos(math.radians(d[2])), math.sin(math.radians(d[2]))
             s["riders"] = [{**r, "at_mm": [round(c * r["at_mm"][0] + n * r["at_mm"][1], 3), round(c * r["at_mm"][1] - n * r["at_mm"][0], 3), *r["at_mm"][2:]]}

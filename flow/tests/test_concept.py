@@ -365,6 +365,13 @@ check("stage 2 check: without a word of the record every part a motion moves may
       "the item (jaws, a clamp), only their parts may: a part that moves with the item, or past it, leaves it its room like any other",
       [(x["seat"], x["part"]) for x in o5["seats_snug"]] == [("S01", "slide"), ("S02", "post")] and o5["seats_without_fit"] == []
       and [(x["seat"], x["part"]) for x in o6["seats_snug"]] == [("S02", "post")] and o6["seats_without_fit"] == [], (o5.get("seats_snug"), o6.get("seats_snug")))
+HAND = {"fingers": [99, 29, -33, 3], "body": [149, 78, 3, 143]}
+h1, h2 = (fitted([SEATS[0], {**SEATS[1], "hand": {"closing": k, **HAND}}]) for k in (["x"], ["x", "y"]))
+check("stage 2 check: a part that stays in the room of the gripper's fingers at a seat is listed with how far it stands in it; where the gripper "
+      "may close along either axis one free way is enough, and a seat no gripper serves is not looked at",
+      h1["seats_no_hand"] == [{"seat": "S02", "part": "post", "closing": "x", "too_high_mm": 13.0}] and h2["seats_no_hand"] == [] and o1["seats_no_hand"] == []
+      and any("in the room of the gripper" in p for p in h1["problems"]) and [r for r in h1["criteria"] if r["id"] == "layout"][0]["found"]["seats_no_hand"] == 1,
+      (h1.get("seats_no_hand"), h2.get("seats_no_hand")))
 check("stage 2 check: a seat that states no allowance gets 1 mm, the same number stage 1 takes when the design states none; a part exactly "
       "that far off is not listed, and without a trace nothing says which parts stay",
       cc.FIT_MM == CT.PLACING_MM and o1["seats_snug"] == [] and o1["seats_without_fit"] == ["S01", "S02"]
