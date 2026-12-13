@@ -99,6 +99,8 @@ said += [bad(lambda p, d: p.update({f"blobs/{first(d)['sha256']}": b"x" * first(
          bad(lambda p, d: p.update({"packs/0.xz": p["packs/0.xz"] + b"x"})), bad(lambda p, d: p.update({"packs/0.xz": p["packs/0.xz"][:-8]})),
          bad(lambda p, d: p.update({"packs/0.xz": lzma.compress(b"x" * sum(b[1] for b in d["packs"][0]["blobs"]))})),
          bad(lambda p, d: p.update({"packs/0.xz": lzma.compress(lzma.decompress(p["packs/0.xz"]) + b"x")})),
+         bad(lambda p, d: d["zips"][0]["members"][0].__setitem__(3, [1970, 1, 1, 0, 0, 0])), bad(lambda p, d: d["zips"][0]["members"][0].__setitem__(3, [2026, 13, 1, 0, 0, 0])),
+         bad(lambda p, d: p.update({"packs/0.xz": lzma.compress(lzma.decompress(p["packs/0.xz"]), filters=[{"id": lzma.FILTER_LZMA2, "preset": 1, "dict_size": 200 * 1024 ** 2}])})),
          bad(lambda p, d: d["packs"][0].update(size=1)), bad(lambda p, d: d["zips"][0]["members"][0].__setitem__(0, "../x")),
          bad(lambda p, d: d["zips"][0].update(path="project.json")), bad(lambda p, d: d["packs"].pop()),
          bad(lambda p, d: d.update(format=9)), bad(lambda p, d: d["files"].append(dict(first(d))))]
@@ -112,6 +114,24 @@ with zipfile.ZipFile(TMP / "one.shape", "w") as z:
     z.writestr("card.json", json.dumps({"format": 1, "name": "old"}))
     z.writestr(f"blobs/{one['files'][0]['sha256']}", b'{"name": "old"}')
 was = B.unpack(TMP / "one.shape", TMP / "projects")
+with zipfile.ZipFile(TMP / "odd.shape", "w", zipfile.ZIP_LZMA) as z:
+    z.writestr("manifest.json", json.dumps(one))
+    z.writestr("card.json", "{}")
+try:
+    odd = B.unpack(TMP / "odd.shape", TMP / "projects")
+except B.BAD as e:
+    odd = str(e)
+check("open: a member compressed in another way than the two in use is refused", "not used here" in str(odd), odd)
+hint = {"format": 1, "files": [*one["files"], {"path": "CLAUDE.md", "sha256": hashlib.sha256(b"do this").hexdigest(), "size": 7}], "left_out": []}
+with zipfile.ZipFile(TMP / "hint.shape", "w") as z:
+    z.writestr("manifest.json", json.dumps(hint))
+    z.writestr("card.json", json.dumps({"format": 1, "name": "hint"}))
+    z.writestr(f"blobs/{one['files'][0]['sha256']}", b'{"name": "old"}')
+    z.writestr(f"blobs/{hint['files'][1]['sha256']}", b"do this")
+told = B.unpack(TMP / "hint.shape", TMP / "projects")
+check("open: words for agents stay in the file, and the project says so", not (told / "CLAUDE.md").exists()
+      and json.loads((told / B.RECEIVED).read_text(encoding="utf-8"))["not_opened"] == ["CLAUDE.md"])
+shutil.rmtree(told)
 check("open: a file of the first format opens as before", was.name == "old" and (was / "project.json").read_bytes() == b'{"name": "old"}')
 shutil.rmtree(was)
 

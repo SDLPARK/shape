@@ -43,7 +43,7 @@ CLOSED = {b"%PDF-": "PDF", b"7z\xbc\xaf": "7z", b"Rar!": "rar", b"\xd0\xcf\x11\x
 INSIDE, DEEP = " inside a file that stays as it is", 3
 OLD_REVIEW = re.compile(r"review_build_[^/]*_old_.*")
 SQUEEZE = [{"id": lzma.FILTER_LZMA2, "preset": 3, "dict_size": 64 * 1024 ** 2}]
-UNSQUEEZE_MEMORY = 256 * 1024 ** 2
+UNSQUEEZE_MEMORY = 80 * 1024 ** 2
 DATA = {"", ".json", ".jsonl", ".txt", ".md", ".csv", ".log", ".step", ".stp", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".urdf", ".stl", ".glb", ".obj",
         ".mtl", ".brep", ".pdf", ".zip", ".usda", ".usdc", ".usd", ".usdz", ".yaml", ".yml", ".xml", ".npz", ".dae", ".xacro"}
 SEP = r"(?:\\{1,4}|/)"
@@ -410,8 +410,9 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
         card = make_card(root, title, summary, len(files) + len(zips), raw, "private_only" if private_only else "share_only" if third else "none")
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             z.writestr("card.json", cleaner.text(json.dumps(card, ensure_ascii=False, indent=1).encode("utf-8"), "card.json"))
-            z.writestr("manifest.json", json.dumps({"format": FORMAT, "files": files, "zips": zips, "packs": listed, "left_out": left_out},
-                                                   ensure_ascii=False, separators=(",", ":")))
+            user = re.compile(rf"(?<![A-Za-z0-9]){re.escape(Path.home().name)}(?![A-Za-z0-9])", re.I)
+            z.writestr("manifest.json", json.dumps({"format": FORMAT, "files": files, "zips": zips, "packs": listed, "left_out": [
+                {**x, "path": user.sub("<user>", x["path"])} for x in left_out]}, ensure_ascii=False, separators=(",", ":")))
             if thumb:
                 z.write(thumb, "thumb" + thumb.suffix.lower(), zipfile.ZIP_STORED)
             for d, data in texts:
@@ -447,6 +448,8 @@ def read_manifest(z: zipfile.ZipFile, size: int) -> tuple[dict, dict]:
             raise ValueError("two members have the same name")
         if i.flag_bits & 1:
             raise ValueError("a member is encrypted")
+        if i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+            raise ValueError("a member is compressed in a way that is not used here")
         if not re.fullmatch(r"manifest\.json|card\.json|thumb\.(webp|png|jpg)|blobs/[0-9a-f]{64}|packs/[0-9]{1,2}\.(xz|bin)", i.filename):
             raise ValueError(f"a member that does not belong here: {plain(i.filename)}")
         members[i.filename] = i
@@ -491,7 +494,8 @@ def read_manifest(z: zipfile.ZipFile, size: int) -> tuple[dict, dict]:
         if inside is not None:
             if not low or not f["path"].lower().endswith(".zip") or len({str(m[0]).lower() for m in inside}) != len(inside) or not all(
                     len(m) == 5 and good_path(m[0]) and good_blob(m[1], m[2]) and m[4] in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
-                    and isinstance(m[3], list) and len(m[3]) == 6 and all(type(v) is int and 0 <= v < 10000 for v in m[3]) for m in inside):
+                    and isinstance(m[3], list) and len(m[3]) == 6 and all(type(v) is int and lo <= v <= hi for v, lo, hi in zip(m[3], (1980, 1, 1, 0, 0, 0), (2107, 12, 31, 23, 59, 59)))
+                    for m in inside):
                 raise ValueError(f"bad entry: {plain(f['path'])}")
         for digest, n in [(f["sha256"], f["size"])] if inside is None else [(m[1], m[2]) for m in inside]:
             if have.get(digest) != n:
@@ -632,11 +636,14 @@ def unpack(file: Path, projects: Path, name: str | None = None, shown: str | Non
                     for name, d, _, date, method in x["members"]:
                         i = zipfile.ZipInfo(name, tuple(date))
                         i.external_attr = 0o644 << 16
-                        o.writestr(i, Path(first.get(d) or os.path.join(spare, d)).read_bytes(), method)
+                        i.compress_type = method
+                        with open(first.get(d) or os.path.join(spare, d), "rb") as a, o.open(i, "w") as b:
+                            shutil.copyfileobj(a, b, CHUNK)
             shutil.rmtree(spare, ignore_errors=True)
             with open(os.path.join(base, RECEIVED), "w", encoding="utf-8") as o:
                 json.dump({"file": plain(shown or file.name), "sha256": file_sha(file), "title": plain(card.get("title")), "summary": str(card.get("summary") or "")[:4000],
-                           "opened": datetime.now(timezone.utc).isoformat(timespec="seconds"), "programs": programs(manifest)}, o, ensure_ascii=False, indent=1)
+                           "opened": datetime.now(timezone.utc).isoformat(timespec="seconds"), "programs": programs(manifest),
+                           "not_opened": [plain(f["path"]) for f in manifest["files"] if acts_alone(f["path"])]}, o, ensure_ascii=False, indent=1)
             os.rename(work, dest)
         except BaseException:
             shutil.rmtree(long_path(work), ignore_errors=True)
@@ -644,7 +651,7 @@ def unpack(file: Path, projects: Path, name: str | None = None, shown: str | Non
     return dest
 
 
-BAD = (ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile, zlib.error, lzma.LZMAError, IndexError, RuntimeError, NotImplementedError, EOFError)
+BAD = (ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile, zlib.error, lzma.LZMAError, IndexError, RuntimeError, NotImplementedError, EOFError, MemoryError)
 
 
 def why(e: BaseException) -> str:

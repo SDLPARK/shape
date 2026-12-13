@@ -214,7 +214,7 @@ def received(d: Path) -> dict | None:
         said = read_json(f)
     except (OSError, ValueError):
         said = {}
-    return {k: str(said.get(k) or "") for k in ("file", "title", "summary", "opened")}
+    return {**{k: str(said.get(k) or "") for k in ("file", "title", "summary", "opened")}, "not_opened": [str(x) for x in said.get("not_opened") or []][:50]}
 
 
 def downloads() -> Path:

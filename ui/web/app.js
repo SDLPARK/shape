@@ -376,6 +376,7 @@
     tag.textContent = S.received ? "Received · look only" : "Example";
     tag.title = S.received ? join([S.received.title, S.received.file, S.received.opened ? "opened " + S.received.opened.slice(0, 16).replace("T", " ") : ""])
       + ". Nothing in it runs on this computer." + (S.received.summary ? "\n" + S.received.summary : "")
+      + ((S.received.not_opened || []).length ? "\nLeft in the file, because agents or the desktop read them by themselves: " + S.received.not_opened.join(", ") : "")
       : "A finished example: look around, or press New to start your own";
     $("open").hidden = !S.share;
     $("share").hidden = !(S.share && S.name);
