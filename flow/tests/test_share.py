@@ -79,7 +79,7 @@ check("open: the archive of the assets, which the file holds as a list of its me
       and all((got / f).read_bytes() == (mine / f).read_bytes() for f in ("input.docx", "modules/M01_a/opus/part.step", "modules/M01_a/opus/copy.step")))
 check("open: a new folder beside the one that is there, nothing of the sender's running, the sender's paths gone, and a note that it was received",
       got.name == "lab_2" and "running" not in index and index["stages"]["cad"]["status"] == "idle" and index["modules"][0]["cad"]["status"] == "idle"
-      and design["made_in"] == "<project>\\concept".replace("\\", design["made_in"][9]) and design["home"].startswith("<home>")
+      and design["made_in"] == "<project>\\concept".replace("\\", design["made_in"][9]) and design["home"].startswith("<folder>")
       and json.loads((got / B.RECEIVED).read_text(encoding="utf-8"))["file"] == "sent.shape", (got.name, index, design))
 
 

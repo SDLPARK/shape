@@ -71,6 +71,9 @@ HERE = (re.compile(rb"(?i)(?<=[\"'])(?:file:///)?[a-z]:(?:\\\\|/(?!/))(?!windows
         re.compile(rb"(?i)(?:(?<![a-z0-9])|(?<=file:///))[a-z]:(?:(?:\\\\|/(?!/))(?!windows\b|program files)" + _END + rb"{2,}|\\(?!\\|windows\b|program files)[^\s\"'`<>|,;:()\[\]{}@*?\\]+\\" + _END + rb"+)"),
         re.compile(rb"(?i)(?<![\\a-z0-9:>])(?:\\\\\\\\[a-z0-9][a-z0-9._-]{1,60}\\\\|\\\\[a-z0-9][a-z0-9._-]{1,60}\\(?!\\))[a-z0-9$]" + _END + rb"*"),
         *NIX)
+_PART = rb"[^\s\\/\"'`<>|*?(){}\[\],;:]+"
+MINE = (re.compile(rb"(?<=[\"'])<home>[^\"'\r\n<>*()]{1,400}(?=[\"'])"),  # what is left of a path of this computer once the home folder has its name
+        re.compile(rb"<home>(?:[\\/]+" + _PART + rb"(?: " + _PART + rb"){0,2}(?=[\\/]))*[\\/]+" + _PART))
 HERE_SIGNS = (b"/home", b"/users", b"/backup", b"/data", b"/mnt/", b"/scratch", b"/work", b"/nfs", b"/srv/", b"/media/", b"/root/", b"/volumes/", b"/gpfs", b"/lustre",
               b":\\", b":/", b"\\\\")
 ANYBODY = {"public", "shared", "share", "data", "user", "users", "admin", "administrator", "root", "guest", "home", "backup", "default", "ubuntu", "student", "students",
@@ -79,6 +82,7 @@ LOOK_FOR = (("key", KEY), ("password or token", SECRET),
             ("email", EMAIL))
 QUIET = {"key", "password or token"}
 COSTS = [(re.compile(rb'(?i)("[a-z_]*(?:cost_?usd|budget_usd)[a-z_]*"\s*:\s*)-?[0-9][0-9.eE+-]*'), rb"\1null"),
+         (re.compile(rb'(?i)("[a-z_]*tokens"\s*:\s*)[0-9]+'), rb"\1null"),
          (re.compile(rb'("--max-budget-usd",\s*)"[0-9.]+"'), rb'\1"-"'),
          (re.compile(rb"(this round cost )\$[0-9.]+"), rb"\1-"),
          (re.compile(rb", [0-9]+(?:\.[0-9]+)? USD(?= \()"), b""),
@@ -201,6 +205,9 @@ class Cleaner:
         low = data.lower()
         if any(x in low for x in HERE_SIGNS):
             for rx in HERE:
+                data = rx.sub(self.path, data)
+        if b"<home>" in data:
+            for rx in MINE:
                 data = rx.sub(self.path, data)
         if self.emails and b"@" in data:
             data, n = EMAIL.subn(b"<email>", data)
