@@ -146,18 +146,15 @@ def arm_page(robot: dict, arm: dict, folder: Path) -> tuple:
     for link, m in {**(k.get("meshes") or {}), **tool}.items():
         if not (folder / m["file"]).is_file():
             continue
-        mesh = trimesh.load_mesh(folder / m["file"])
-        mesh = mesh.dump(concatenate=True) if isinstance(mesh, trimesh.Scene) else mesh
-        own = ARM._pose(m.get("xyz") or [0, 0, 0], m.get("rpy") or [0, 0, 0])
-        V = (np.asarray(mesh.vertices, float) * (m.get("scale") or [1, 1, 1])) @ own[:3, :3].T + own[:3, 3]
+        V, F = ARM.link_mesh(folder, m)
         if link not in fixed:
-            S = np.vstack([V, trimesh.sample.sample_surface(trimesh.Trimesh(V, mesh.faces, process=False), 20000, seed=0)[0]])
+            S = np.vstack([V, trimesh.sample.sample_surface(trimesh.Trimesh(V, F, process=False), 20000, seed=0)[0]])
             k = int(np.argmax(np.ptp(S, axis=0)))
             cuts = np.linspace(S[:, k].min(), S[:, k].max(), SLABS + 1)
             parts = [S[(S[:, k] >= a) & (S[:, k] <= b)] for a, b in zip(cuts[:-1], cuts[1:], strict=True)]
             boxes[link] = [(s.min(axis=0) - 0.001, s.max(axis=0) + 0.001) for s in parts if len(s)]
         V = V @ at(link)[:3, :3].T + at(link)[:3, 3]
-        bodies.append({"name": link, "visual": _mesh(*_decimate(V, np.asarray(mesh.faces, np.int64), FACES))})
+        bodies.append({"name": link, "visual": _mesh(*_decimate(V, F, FACES))})
     joints = [{"name": j["name"], "type": j["type"], "parent": j["parent"], "child": link,
                "axis": (at(link)[:3, :3] @ j["axis"]).round(9).tolist(), "origin": at(link)[:3, 3].round(9).tolist(),
                "lower": j.get("lower"), "upper": j.get("upper"), **({"mimic": j["mimic"]} if j.get("mimic") else {})}
@@ -2206,7 +2203,7 @@ def requirement_states(p: Path, d: dict, doc: dict) -> dict:
     if live:
         V = verification(p, d, doc, [], [], None, write=False)
     mods, now, core = {m["id"]: m for m in doc.get("modules") or []}, {r["id"]: r for r in d.get("requirements") or []}, C.core_hash(d)
-    other = not live and (V.get("of") or {}).get("tools") != tools_version(robots=FLOW.ROBOTS)
+    other = not live and not FLOW.is_example(p) and (V.get("of") or {}).get("tools") != tools_version(robots=FLOW.ROBOTS)
     rows = []
     for x in V.get("requirements") or []:
         r, j, why = now.get(x["id"]), x.get("judged") or {}, None
@@ -2418,7 +2415,7 @@ def mobile_base(robot: dict, folder: Path) -> tuple[list, float]:
             j = by.get(link)
             T[link] = at(j["parent"], depth + 1) @ ARM._pose(j["xyz"], j["rpy"]) if j and depth < 64 else np.eye(4)
         return T[link]
-    for link, m in (k.get("meshes") or {}).items():
+    for link, m in [(n, x) for n, every in (k.get("meshes") or {}).items() for x in ARM.mesh_rows(every)]:
         if (folder / m["file"]).is_file():
             g = trimesh.load_mesh(folder / m["file"])
             g = g.dump(concatenate=True) if isinstance(g, trimesh.Scene) else g
@@ -2528,7 +2525,8 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list) -> tuple[dict |
             shape_mesh(AR.shapes(link)).export(out / "meshes" / f"{link.get('name')}_shapes.stl")
             row = {"file": f"meshes/{link.get('name')}_shapes.stl", "xyz": [0.0] * 3, "rpy": [0.0] * 3, "scale": [1.0] * 3}
         if row:
-            meshes[link.get("name")] = {**row, "file": (out / row["file"]).as_posix()}
+            meshes[link.get("name")] = {**row, "file": (out / row["file"]).as_posix(),
+                                        **({"more": [{**x, "file": (out / x["file"]).as_posix()} for x in row["more"]]} if row.get("more") else {})}
     joints = []
     for j in R.findall("joint"):
         mm = j.find("mimic")
@@ -2941,7 +2939,8 @@ def run(p: Path, a=None) -> int:
             robot, r["asset"]["tool"] = ARM.with_tool(bare, mine) if mine else bare, f"{tools[gid][0].get('title') or tools[gid][0]['name']} ({gid})"
         model = ARM.load(robot) if robot.get("kinematics") else None
         k = robot.get("kinematics") or {}
-        if model and not all((file.parent / m["file"]).is_file() for x in (k, k.get("tool") or {}) for m in (x.get("meshes") or {}).values()):
+        if model and not all((file.parent / y["file"]).is_file() for x in (k, k.get("tool") or {}) for m in (x.get("meshes") or {}).values()
+                             for y in ARM.mesh_rows(m)):
             print(maker_files(r["asset"]["robot"], None if gid in tools else gid))
         if model:
             page, boxes = arm_page(robot, model, FLOW.ROBOTS / r["asset"]["robot"])
@@ -3865,6 +3864,9 @@ def run(p: Path, a=None) -> int:
         if mine and kin.get("tool"):
             kin = {**kin, "tool": {**kin["tool"], "meshes": {n: {**x, "file": f"tools/{mine.name}/" + Path(x["file"]).relative_to(mine).as_posix()}
                                                              for n, x in kin["tool"]["meshes"].items()}}}
+            for x in kin["tool"]["meshes"].values():
+                if x.get("more"):
+                    x["more"] = [{**y, "file": f"tools/{mine.name}/" + Path(y["file"]).relative_to(mine).as_posix()} for y in x["more"]]
         recs.append({**rec, "robot": arm_["robot"]["id"], "gripper": arm_["robot"].get("gripper"), "pose": arm_["pose"],
                     "usd": files.get("usd"), "on": arm_.get("on"),
                     **({"tool": {"name": kin["tool"]["name"], "urdf": f"tools/{mine.name}/{mine.name}.urdf", "mount": kin["tool"]["mount"]},

@@ -75,11 +75,8 @@ def slabs(folder: Path, meshes: dict, skip=()) -> dict:
     for link, m in meshes.items():
         if link in skip or not (folder / m["file"]).is_file():
             continue
-        mesh = trimesh.load_mesh(folder / m["file"])
-        mesh = mesh.dump(concatenate=True) if isinstance(mesh, trimesh.Scene) else mesh
-        own = ARM._pose(m.get("xyz") or [0, 0, 0], m.get("rpy") or [0, 0, 0])
-        V = (np.asarray(mesh.vertices, float) * (m.get("scale") or [1, 1, 1])) @ own[:3, :3].T + own[:3, 3]
-        S = np.vstack([V, trimesh.sample.sample_surface(trimesh.Trimesh(V, mesh.faces, process=False), 20000, seed=0)[0]])
+        V, F = ARM.link_mesh(folder, m)
+        S = np.vstack([V, trimesh.sample.sample_surface(trimesh.Trimesh(V, F, process=False), 20000, seed=0)[0]])
         i = int(np.argmax(np.ptp(S, axis=0)))
         cuts = np.linspace(S[:, i].min(), S[:, i].max(), SLABS + 1)
         parts = [S[(S[:, i] >= a) & (S[:, i] <= b)] for a, b in zip(cuts[:-1], cuts[1:], strict=True)]

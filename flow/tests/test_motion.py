@@ -403,6 +403,29 @@ check("asset: the base of an arm that hangs from a beam is turned about its own 
       and upright["problems"] != [], (hung["problems"], upright["problems"], T_hung.round(3)))
 
 
+def link_of_three():
+    import tempfile
+    import xml.etree.ElementTree as ET
+
+    import trimesh
+    AR = SY.add_robot()
+    with tempfile.TemporaryDirectory() as tmp:
+        top = Path(tmp)
+        for n, z in enumerate((0.0, 0.3, 0.6)):
+            trimesh.creation.box((0.1, 0.1, 0.3)).apply_translation((0, 0, z + 0.15)).export(top / f"p{n}.stl")
+        def link(k):
+            return ET.fromstring("<link name='a'>" + "".join(f"<visual><geometry><mesh filename='p{n}.stl'/></geometry></visual>" for n in range(k)) + "</link>")
+        one, three = (AR.visual(link(k), top, top / "x.urdf", {}) for k in (1, 3))
+        carried = ARM.with_tool({"kinematics": {"flange": "f"}}, {"id": "g", "folder": "", "tool": {"name": "g"}, "kinematics": {"mount": {}, "meshes": {"a": three}}})
+        return one, three, [ARM.link_mesh(top, m)[0] for m in (one, three, carried["kinematics"]["tool"]["meshes"]["a"])], REACH.slabs(top, {"a": three})["a"]
+
+
+one_, three_, pts_, slabs_ = link_of_three()
+check("link: one the maker draws with several meshes keeps all of them (`more`), in its picture, in its boxes and on a gripper; one drawn with a "
+      "single mesh has its record as before",
+      "more" not in one_ and [x["file"] for x in ARM.mesh_rows(three_)] == ["p0.stl", "p1.stl", "p2.stl"]
+      and [round(float(np.ptp(P[:, 2])), 3) for P in pts_] == [0.3, 0.9, 0.9]
+      and abs(max(hi[2] for _, hi in slabs_) - min(lo[2] for lo, _ in slabs_) - 0.902) < 1e-3, (one_, three_, slabs_))
 TALL = ARM.load(json.loads((ROOT / "robots" / "doosan_robotics_m1013" / "robot.json").read_text(encoding="utf-8")))
 TALL_BOXES, AT_ = REACH.link_boxes(ROOT / "robots" / "doosan_robotics_m1013"), ARM.base_pose({"x": 1.0, "y": 1.0, "z": 0.95, "yaw_deg": 90})
 high_, low_, none_ = (REACH.rest(TALL, AT_, TALL_BOXES, [], z) for z in (None, 2.3, 1.0))

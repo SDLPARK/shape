@@ -251,8 +251,9 @@ def joint_row(j: ET.Element) -> dict:
 
 
 def visual(link: ET.Element, folder: Path, urdf: Path, pk: dict) -> dict | None:
-    best = None
-    for tag in ("visual", "collision"):
+    """The mesh a link is drawn with; `more` holds the others when it is drawn with several."""
+    best, every = None, {"visual": [], "collision": []}
+    for tag in every:
         for v in link.findall(tag):
             m = v.find("geometry/mesh")
             if m is None:
@@ -263,10 +264,14 @@ def visual(link: ET.Element, folder: Path, urdf: Path, pk: dict) -> dict | None:
             o = v.find("origin")
             row = {"file": f, "xyz": nums(o.get("xyz") if o is not None else None), "rpy": nums(o.get("rpy") if o is not None else None),
                    "scale": nums(m.get("scale"), 3, 1.0) if m.get("scale") else [1.0, 1.0, 1.0]}
-            if Path(f).suffix.lower() in (".stl", ".obj", ".ply"):
-                return row
-            best = best or row
-    return best
+            every[tag].append(row)
+            if Path(f).suffix.lower() in (".stl", ".obj", ".ply") and (best is None or best[2]):
+                best = (tag, row, False)
+            best = best or (tag, row, True)
+    if best is None:
+        return None
+    more = [x for x in every[best[0]] if x != best[1]]
+    return {**best[1], **({"more": more} if more else {})}
 
 
 def shapes(link: ET.Element) -> list:
@@ -650,11 +655,9 @@ def tool(rid: str) -> str:
     for n in names:
         if used[n]:
             e = max(used[n], key=lambda e: (Path(e[1]).suffix.lower() in (".stl", ".obj", ".ply"), e[0] == "visual", (folder / e[1]).stat().st_size))
-            files[n] = {"file": e[1], "xyz": nums(e[2].get("xyz") if e[2] is not None else None), "rpy": nums(e[2].get("rpy") if e[2] is not None else None),
-                        "scale": nums(e[3], 3, 1.0) if e[3] else [1.0, 1.0, 1.0]}
-            if sum(u[0] == e[0] for u in used[n]) > 1:
-                said.append(f"The link {n} has {sum(u[0] == e[0] for u in used[n])} {e[0]} meshes; its boxes come from the largest, {e[1]}, while room_mm "
-                            "was measured on all of them")
+            row, *more = ({"file": u[1], "xyz": nums(u[2].get("xyz") if u[2] is not None else None), "rpy": nums(u[2].get("rpy") if u[2] is not None else None),
+                           "scale": nums(u[3], 3, 1.0) if u[3] else [1.0, 1.0, 1.0]} for u in [e, *(u for u in used[n] if u is not e and u[0] == e[0])])
+            files[n] = {**row, **({"more": more} if more else {})}
     tcp = {"parent": root, "xyz": [round(float(v), 5) + 0.0 for v in tcp_at], "rpy": rpy_of(np.column_stack([np.cross(y_, a), y_, a]))}
     k = {"name": x["name"], "mount": mount, "joints": list(rows.values()), "meshes": files}
     room = None

@@ -71,6 +71,27 @@ def gripper(robots, gid: str | None) -> dict | None:
     return json.loads(f.read_text(encoding="utf-8")) if gid and f.is_file() else None
 
 
+def mesh_rows(m: dict) -> list[dict]:
+    """Every mesh a link is drawn with: its first and, where the maker draws it with several, the others (`more`)."""
+    return [m, *(m.get("more") or [])]
+
+
+def link_mesh(folder: Path, m: dict) -> tuple:
+    """The vertices and faces of a link in its own frame, all of its meshes together; those whose file is not there are left out."""
+    import trimesh
+    Vs, Fs, n = [], [], 0
+    for x in mesh_rows(m):
+        if not (folder / x["file"]).is_file():
+            continue
+        mesh = trimesh.load_mesh(folder / x["file"])
+        mesh = mesh.dump(concatenate=True) if isinstance(mesh, trimesh.Scene) else mesh
+        own = _pose(x.get("xyz") or [0, 0, 0], x.get("rpy") or [0, 0, 0])
+        Vs.append((np.asarray(mesh.vertices, float) * (x.get("scale") or [1, 1, 1])) @ own[:3, :3].T + own[:3, 3])
+        Fs.append(np.asarray(mesh.faces, np.int64) + n)
+        n += len(Vs[-1])
+    return (np.vstack(Vs), np.vstack(Fs)) if Vs else (None, None)
+
+
 def with_tool(robot: dict, tool: dict | None) -> dict:
     """robot.json with a gripper of the list on its flange in place of its own; its files are read from robots/_tools/<id>/ (or the tool's `folder`)."""
     k = robot.get("kinematics")
@@ -79,7 +100,8 @@ def with_tool(robot: dict, tool: dict | None) -> dict:
     t, kt, here = tool["tool"], tool["kinematics"], tool["folder"] if "folder" in tool else f"../_tools/{tool['id']}/"
     kin = {**k, "tool": {"name": t["name"], **{x: v for x, v in kt.items() if x not in ("mount", "meshes")},
                          "mount": {"parent": k["flange"], **kt["mount"]},
-                         "meshes": {n: {**m, "file": here + m["file"]} for n, m in (kt.get("meshes") or {}).items()}}}
+                         "meshes": {n: {**m, "file": here + m["file"], **({"more": [{**x, "file": here + x["file"]} for x in m["more"]]} if m.get("more") else {})}
+                                    for n, m in (kt.get("meshes") or {}).items()}}}
     own = {**t, **{f: here + t[f] for f in ("urdf", "meshes") if t.get(f)}}
     return {**robot, "kinematics": kin, "tools": [own], "gripper": tool["id"]}
 
