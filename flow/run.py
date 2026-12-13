@@ -1127,6 +1127,9 @@ def person(a) -> list[str]:
         + (["--by", a.by] if getattr(a, "by", None) and getattr(a, "submit", False) else [])
 
 
+UNATTENDED = "autopilot"
+
+
 def who(a) -> str:
     return (getattr(a, "by", None) or "").strip() or "person"
 
@@ -1477,6 +1480,11 @@ def sim(p: Path, a) -> int:
                     AF.took_over(mdir / model, table, print)
                 rc |= r
             rc |= apply_plan(p, mdir, model, a, print) == "failed"
+        step = "submit" if after.startswith("answer") else "proceed" if after == "chat2" else None
+        if step and after != st and not rc and getattr(a, "child", False) and who(a) == UNATTENDED:
+            # without a person the page would press this next, once all modules are ready; done now, the module does not wait for the others
+            # and its session is still in the cache
+            rc |= sim(p, argparse.Namespace(**{**vars(a), "submit": step == "submit", "proceed": step == "proceed", "retry": False, "restart": False}))
     return rc
 
 
@@ -2503,6 +2511,8 @@ def main() -> int:
                              + " (they did not fit: " + "; ".join(f"{x['module']}: {x['why']}" for x in left["refused"][:6])
                              + "), so the system would play nothing for them. Reply to the plan (concept --reply \"...\") or set the steps "
                              "(sim M --set), then run system.")
+        if cmd == "concept" and who(a) == UNATTENDED:
+            RI.CACHE_TTL = "1h"
         if cmd == "input":
             rc = add_input(p, a)
         elif cmd in ("pause", "resume"):

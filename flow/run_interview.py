@@ -174,11 +174,16 @@ def wait_free(log: Log) -> float:
     return f
 
 
+# The prompt cache of a session: left to itself the program writes the first request for an hour, at twice the price of plain input, and the rest for
+# five minutes once the plan's included usage is gone. Five minutes cost less in every run for the modules; run.py takes the hour where it pays.
+CACHE_TTL = "5m"
+
+
 def clean_env(harness: str = "claude") -> dict:
     env = {k: v for k, v in os.environ.items()
            if not (k.upper().startswith("CLAUDE") or k.upper().startswith("MCP_") or k.upper() == "VIRTUAL_ENV")}
     env.update({"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "DISABLE_AUTOUPDATER": "1",
-                "CLAUDE_CODE_HARBOR_KITE": "0",
+                "CLAUDE_CODE_HARBOR_KITE": "0", "CLAUDE_CODE_PROMPT_CACHE_TTL": CACHE_TTL,
                 "MCP_TIMEOUT": str(MCP_START_S * 1000)})
     if harness == "codex":
         env = {k: v for k, v in env.items() if not k.upper().startswith("CODEX_")}
