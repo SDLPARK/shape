@@ -1480,12 +1480,17 @@ def sim(p: Path, a) -> int:
                     AF.took_over(mdir / model, table, print)
                 rc |= r
             rc |= apply_plan(p, mdir, model, a, print) == "failed"
-        step = "submit" if after.startswith("answer") else "proceed" if after == "chat2" else None
-        if step and after != st and not rc and getattr(a, "child", False) and who(a) == UNATTENDED:
-            # without a person the page would press this next, once all modules are ready; done now, the module does not wait for the others
-            # and its session is still in the cache
+        if step := None if rc else goes_on(st, after, a):
             rc |= sim(p, argparse.Namespace(**{**vars(a), "submit": step == "submit", "proceed": step == "proceed", "retry": False, "restart": False}))
     return rc
+
+
+def goes_on(st: str, after: str, a) -> str | None:
+    """What the page would press next for a module when no person is there: done now, the module does not wait until all the others are ready,
+    and its session is still in the cache."""
+    if after == st or not getattr(a, "child", False) or who(a) != UNATTENDED:
+        return None
+    return "submit" if after.startswith("answer") else "proceed" if after == "chat2" else None
 
 
 def last_said(log: Path, n: int = 4) -> list:
