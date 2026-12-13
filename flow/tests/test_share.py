@@ -161,6 +161,24 @@ check("save: folders of other computers are hidden too, and an account seen in o
       and "C:\\Program Files\\x.exe" in text and "temp in C:\nnext" in text and "<user> ran it" in text, (hid, text))
 shutil.rmtree(far)
 
+def hide(text, name):
+    c = B.Cleaner([(B.path_rx(Path("C:/Users/mine")), b"<home>")], [])
+    return c.clean(text.encode("utf-8"), name).decode("utf-8"), c
+inner = {"p": "C:\\Users\\bob12\\x.py", "q": ["/home/bob12/a b.usd", "D:\\lab\\folder\\"], "e": 'File "D:\\lab\\x.py", line 3\nnext bob@x.org', "u": "\u00e9 \U0001f600"}
+deep_, _ = hide(json.dumps({"a": json.dumps({"b": json.dumps(inner)}), "t": "/home/bob12/plan.md says that it needs 3 vials.", "n": 1.50}), "x.json")
+got_ = json.loads(deep_)
+xml, _ = hide("<r><user>x</user><uri>/home/bob12/a.stl</uri></r>", "x.urdf")
+code, seen_ = hide("import os\nbob = 1\np = '/home/bob12/x.py'\nq = \"D:\\\\lab\\\\\"\nr = {'/root/joint1': '/Data/v1', 'u': '/users/me'}\n", "x.py")
+broken, told_ = hide('{"a": 1}\n', "x.json")
+asset, _ = hide("@/backup/bob12/geo.usda@ @C:/lab/x/geo.usda@", "x.usda")
+check("save: hiding never breaks what it changes: the strings of a JSON text are read and written again at every depth, the words after a path and after "
+      "a line end stay, a tag stays a tag, a script can still be run; prim paths and the routes of a page are nobody's folders",
+      json.loads(json.loads(got_["a"])["b"]) == {"p": "<folder>/x.py", "q": ["<folder>/a b.usd", "<folder>\\"],
+                                                 "e": 'File "<folder>/x.py", line 3\nnext <email>', "u": inner["u"]}
+      and got_["t"] == "<folder>/plan.md says that it needs 3 vials." and '"n": 1.5' in deep_ and xml == "<r><user>x</user><uri>[folder]/a.stl</uri></r>"
+      and code == "import os\nbob = 1\np = '<folder>/x.py'\nq = \"<folder>\\\\\"\nr = {'/root/joint1': '/Data/v1', 'u': '/users/me'}\n"
+      and asset == "@<folder>/geo.usda@ @<folder>/geo.usda@" and broken == '{"a": 1}\n' and not seen_.found, (deep_, xml, code, asset, seen_.found))
+
 kept = (got / "project.json").read_bytes()
 words = io.StringIO()
 argv, sys.argv = sys.argv, ["run.py", str(got), "system"]
