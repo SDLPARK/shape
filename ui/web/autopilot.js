@@ -82,7 +82,8 @@
     }
     const sending = U.problems && U.problems.sending();
     if (sending && Date.now() - sentAt < 4000) return;
-    const todos = a.todos().filter((t) => !a.held(t));
+    const made = a.stage("system") || {}; // once the system is made, what one module asks of another stands among its problems and goes with their round of fixes
+    const todos = a.todos().filter((t) => !a.held(t) && !(t.request && made.status === "done" && !made.stale));
     const first = todos.filter((t) => t.stage === "concept")[0] || (sending ? null : todos.filter((t) => !(t.kind === "checks" && t.stage === "system"))[0]);
     if (first) return onTodo(first);
     if (sending) return;
