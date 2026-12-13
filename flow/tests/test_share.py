@@ -51,14 +51,24 @@ with zipfile.ZipFile(mine / "input.docx", "w") as z:
     z.writestr("docProps/core.xml", "<dc:creator>A. Person</dc:creator>")
 write(mine / "autopilot.json", '{"on": true}')
 before = {p: p.read_bytes() for p in mine.rglob("*") if p.is_file()}
+write(mine / "modules" / "M01_a" / "opus" / "logs" / "r_run.json", '{"result": {"round_cost_usd": 1.25, "n": 3}, "cost_usd": 7}')
+write(mine / "modules" / "M01_a" / "opus" / "logs" / "run.log", "Session ended, this round cost $1.25\nReview: 1 of 2 released, 0.31 USD (x.json)")
+B.pack(mine, TMP / "free.shape", costs=False)
+free, log = B.unpack(TMP / "free.shape", TMP / "free") / "modules" / "M01_a" / "opus" / "logs", "Session ended, this round cost -\nReview: 1 of 2 released (x.json)"
+check("save: what the sessions cost can be left out: the numbers are gone from the records and the logs, the rest stays; the project keeps them",
+      json.loads((free / "r_run.json").read_text(encoding="utf-8")) == {"result": {"round_cost_usd": None, "n": 3}, "cost_usd": None}
+      and (free / "run.log").read_text(encoding="utf-8") == log and "1.25" in (mine / "modules" / "M01_a" / "opus" / "logs" / "run.log").read_text(encoding="utf-8"))
+shutil.rmtree(mine / "modules" / "M01_a" / "opus" / "logs")
 made = B.pack(mine, TMP / "lab.shape", "My lab", "for a friend", ["Person", "nobody"])
 names = zipfile.ZipFile(TMP / "lab.shape").namelist()
 check("save: the project goes into one file, the same content once, without old folders, the library, the autopilot and words for agents; what a person "
       "may have written lies on its own, the rest in packs; the project itself is as it was",
       made["files"] == 7 and sum(n.startswith("blobs/") for n in names) == 3 and sum(n.startswith("packs/") for n in names) == 2 and before == {p: p.read_bytes() for p in mine.rglob("*") if p.is_file()}, (made, names))
 seen = {x["what"]: x for x in made["look"]}
-check("save: it says what to look at before sending: an email address and a name from the list; the paths of this computer are replaced, so none is left",
-      seen.get("email", {}).get("count") == 1 and "word Person" in seen and "word nobody" not in seen and "home path" not in seen
+shown_ = B.pack(mine, TMP / "shown.shape", words=["Person"], emails=False)
+check("save: email addresses are hidden, or shown among what to look at when they are to stay; a name from the list is found; the paths of this "
+      "computer are replaced, so none is left",
+      made["hidden"].get("email addresses") == 1 and "email" not in seen and {x["what"] for x in shown_["look"]} >= {"email", "word Person"} and "word Person" + B.INSIDE in seen and "word nobody" not in seen and "home path" not in seen
       and seen["author's name" + B.INSIDE]["examples"] == ["A. Person"], seen)
 got = B.unpack(TMP / "lab.shape", TMP / "projects", shown="sent.shape")
 index, design = (json.loads((got / f).read_text(encoding="utf-8")) for f in ("project.json", "concept/design.json"))
@@ -134,6 +144,22 @@ check("open: words for agents stay in the file, and the project says so", not (t
 shutil.rmtree(told)
 check("open: a file of the first format opens as before", was.name == "old" and (was / "project.json").read_bytes() == b'{"name": "old"}')
 shutil.rmtree(was)
+
+far = TMP / "projects" / "far"
+write(far / "project.json", json.dumps({"name": "far", "ran": "/backup/labuser77_sim/job/usd/base.usda", "who": "labuser77 ran it", "web": "https://example.org/data/x.html"}))
+write(far / "usd" / "base.usda", '#usda 1.0\n( subLayers = [@/backup/labuser77/isaac/geo.usda@] )\nrel x = </root/joints/j1>\n')
+write(far / "logs" / "labuser77.log", "D:\\jobs\\kim\\a.step then /usr/bin/python and C:\\Program Files\\x.exe, temp in C:\nnext")
+write(far / "_old" / "labuser77" / "x", "")
+hid = B.pack(far, TMP / "far.shape")
+back = B.unpack(TMP / "far.shape", TMP / "out")
+text = "".join(p.read_text(encoding="utf-8") for p in back.rglob("*") if p.is_file() and p.name != B.RECEIVED)
+names = zipfile.ZipFile(TMP / "far.shape").read("manifest.json").decode() + " ".join(str(p) for p in back.rglob("*"))
+check("save: folders of other computers are hidden too, and an account seen in one is hidden wherever it stands, in text, in names of files and in what "
+      "was left out; paths that are nobody's, prim paths and addresses of the web stay",
+      "labuser77" not in text + names and "backup" not in text and "kim" not in text and hid["accounts"] >= 1 and hid["hidden"]["folders"] == 3
+      and "@<folder>/geo.usda@" in text and "</root/joints/j1>" in text and "https://example.org/data/x.html" in text and "/usr/bin/python" in text
+      and "C:\\Program Files\\x.exe" in text and "temp in C:\nnext" in text and "<user> ran it" in text, (hid, text))
+shutil.rmtree(far)
 
 kept = (got / "project.json").read_bytes()
 words = io.StringIO()

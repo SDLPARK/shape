@@ -589,7 +589,8 @@ class Handler(BaseHTTPRequestHandler):
         made = uuid.uuid4()
         words = [w.strip() for w in str(data.get("words") or "").split(",") if w.strip()][:20]
         return {"id": str(made), **BUNDLE.pack(root, CFG.incoming / f"{made.hex}.pack", " ".join(str(data.get("title") or "").split())[:200],
-                                               str(data.get("summary") or "").strip()[:4000], words, [CFG.runner.parent.parent])}
+                                               str(data.get("summary") or "").strip()[:4000], words, [CFG.runner.parent.parent],
+                                               costs=data.get("costs") is not False, emails=data.get("emails") is not False)}
 
     def get(self, parts: list[str], query: dict) -> None:
         if not parts:

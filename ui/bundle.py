@@ -36,6 +36,7 @@ STORED = {".zip", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".gz", ".usdz", ".gl
 WORDS = {".json", ".jsonl", ".md", ".txt", ".csv", ".log", ".yaml", ".yml", ".toml", ".ini", ".py", ".html", ".svg", ".xml", ""}  # what a person may have written
 WORDS_MOST, PACK_MOST = 4 * 1024 ** 2, 1024 ** 3
 ALIKE = {".step": "step", ".stp": "step", ".js": "js", ".stl": "stl"}
+PICTURES = {".png", ".jpg", ".jpeg", ".webp", ".mp4", ".gif"}
 REBUILT = "system/assets.zip"
 NOT_OPENED = re.compile(r"(?i)(?:claude(?:\.local)?|agents(?:\.override)?|gemini)\.md|desktop\.ini|.*\.(?:lnk|url|scf|library-ms|searchconnector-ms)")  # agents and the desktop read these by themselves
 AUTHOR = re.compile(rb"<(?:dc:creator|cp:lastModifiedBy)>([^<]{1,80})<")
@@ -57,12 +58,31 @@ KEY = re.compile(rb"(?<![A-Za-z0-9])(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-
                  rb"|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}|https://hooks\.slack\.com/[A-Za-z0-9/]{20,}|-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----)")
 SECRET = re.compile(rb"(?i)(?:authorization[\"']?\s{0,3}:\s{0,3}[\"']?(?:bearer|basic)\s{1,3}[A-Za-z0-9._~+/=-]{8,}|://[^\s/:@\"'<>]{1,64}:[^\s/@\"'<>]{3,64}@"
                     rb"|(?:password|passwd|secret|api[_-]?key|access[_-]?key|auth[_-]?token)[\"']?\s{0,3}[=:]\s{0,3}[\"']?(?=[^\s\"',}]{0,80}\d)[^\s\"',}<]{8,})")
+EMAIL = re.compile(rb"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{2,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,3}\.[A-Za-z]{2,12}(?![A-Za-z0-9])")
+# An absolute path says whose computer it was. Paths below these roots, of a drive or of a file server are hidden in the copies: what is left is the
+# name of the file. Paths that are nobody's (/usr, /opt, /tmp, C:\\Windows), prim paths of a USD (</World/...>), addresses of the web and relative
+# paths stay.
+ROOTS = rb"(?:home[0-9]*|users|backup[0-9]*|data[0-9]*|mnt|scratch[0-9]*|work[0-9]*|nfs[0-9]*|srv|media|root|volumes|gpfs[0-9]*|lustre[0-9]*)"
+OWNED = re.compile(rb"(?i)(?:home[0-9]*|users|backup[0-9]*|scratch[0-9]*)")
+_END = rb"[^\s\"'`<>|,;:()\[\]{}@*?]"
+NIX = (re.compile(rb"(?i)(?<=[\"'])(?:file://)?(?:/[a-z])?/" + ROOTS + rb"/[^\"'\r\n<>]{1,400}(?=[\"'])"),
+       re.compile(rb"(?i)(?:(?<![\w.\-/<>\\])|(?<=file://))(?:/[a-z])?/" + ROOTS + rb"/" + _END + rb"+"))
+HERE = (re.compile(rb"(?i)(?<=[\"'])(?:file:///)?[a-z]:(?:\\\\|/(?!/))(?!windows\b|program files)[^\"'\r\n<>]{2,400}(?=[\"'])"),
+        re.compile(rb"(?i)(?:(?<![a-z0-9])|(?<=file:///))[a-z]:(?:(?:\\\\|/(?!/))(?!windows\b|program files)" + _END + rb"{2,}|\\(?!\\|windows\b|program files)[^\s\"'`<>|,;:()\[\]{}@*?\\]+\\" + _END + rb"+)"),
+        re.compile(rb"(?i)(?<![\\a-z0-9:>])(?:\\\\\\\\[a-z0-9][a-z0-9._-]{1,60}\\\\|\\\\[a-z0-9][a-z0-9._-]{1,60}\\(?!\\))[a-z0-9$]" + _END + rb"*"),
+        *NIX)
+HERE_SIGNS = (b"/home", b"/users", b"/backup", b"/data", b"/mnt/", b"/scratch", b"/work", b"/nfs", b"/srv/", b"/media/", b"/root/", b"/volumes/", b"/gpfs", b"/lustre",
+              b":\\", b":/", b"\\\\")
+ANYBODY = {"public", "shared", "share", "data", "user", "users", "admin", "administrator", "root", "guest", "home", "backup", "default", "ubuntu", "student", "students",
+           "test", "temp", "work", "project", "projects", "common", "local", "server", "storage", "scratch", "software", "shape", "robot", "robots", "isaac", "simulation"}
 LOOK_FOR = (("key", KEY), ("password or token", SECRET),
-            ("email", re.compile(rb"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{2,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,3}\.[A-Za-z]{2,12}(?![A-Za-z0-9])")),
-            ("home path", re.compile(rb"(?i)(?:(?<![a-z0-9])[a-z]:)?(?:\\{1,4}|/)(?:users|home\d*)(?:\\{1,4}|/)[a-z0-9._-]+")),
-            ("other path", re.compile(rb"(?i)(?:(?<![a-z0-9])[a-z]:(?:\\{1,4}|/(?!/))[^\s\\/:*?\"'<>|,;]{2,60}(?:(?:\\{1,4}|/)[^\s\\/:*?\"'<>|,;]{1,60})?"
-                                      rb"|(?<![\\a-z0-9:>])(?:\\\\\\\\[a-z0-9][a-z0-9._-]{2,60}\\\\|\\\\[a-z0-9][a-z0-9._-]{2,60}\\(?!\\))[a-z0-9$][a-z0-9$._-]{2,60}|(?<![a-z0-9./+])/(?:mnt|backup|volumes)/[a-z0-9._-]+)")))
+            ("email", EMAIL))
 QUIET = {"key", "password or token"}
+COSTS = [(re.compile(rb'(?i)("[a-z_]*(?:cost_?usd|budget_usd)[a-z_]*"\s*:\s*)-?[0-9][0-9.eE+-]*'), rb"\1null"),
+         (re.compile(rb'("--max-budget-usd",\s*)"[0-9.]+"'), rb'\1"-"'),
+         (re.compile(rb"(this round cost )\$[0-9.]+"), rb"\1-"),
+         (re.compile(rb", [0-9]+(?:\.[0-9]+)? USD(?= \()"), b""),
+         (re.compile(rb", at most [0-9.]+ USD each"), b"")]  # what the sessions of a project cost, as its records and logs write it
 
 
 def long_path(p: Path) -> str:
@@ -129,8 +149,26 @@ def walk(root: Path, third_party: bool):
 class Cleaner:
     """Replaces this PC's paths in text and remembers what a person should look at before sending."""
 
-    def __init__(self, rules, words):
-        self.rules, self.words, self.found = rules, words, {}
+    def __init__(self, rules, words, wipe=(), emails=True):
+        self.rules, self.words, self.wipe, self.emails, self.found, self.hid, self.names = rules, words, wipe, emails, {}, {}, set()
+
+    def hide(self, what: str, n: int) -> None:
+        if n:
+            self.hid[what] = self.hid.get(what, 0) + n
+
+    def path(self, m: re.Match) -> bytes:
+        """An absolute path without whose it was: <folder>/<the name of the file>."""
+        self.hide("folders", 1)
+        parts = [x for x in re.split(rb"[\\/]+", m.group()) if x]
+        for a, b in zip(parts, parts[1:]):
+            if OWNED.fullmatch(a):
+                name = b.decode("utf-8", "replace")
+                for x in (name, re.sub(r"[_-][a-z]+$", "", name) if re.search(r"[0-9]", name) else name):
+                    if len(x) > 4 and x.lower() not in ANYBODY and x.lower() != Path.home().name.lower() and "." not in x:
+                        self.names.add(x)
+                break
+        last = parts[-1]
+        return b"<folder>/" + last if re.fullmatch(rb"[^.\s][^.]*(?:\.[A-Za-z0-9]{1,8}){1,2}", last) and len(parts) > 2 else b"<folder>"
 
     def note(self, what: str, hits: list, where: str) -> None:
         f = self.found.setdefault(what, {"count": 0, "files": [], "examples": []})
@@ -142,7 +180,9 @@ class Cleaner:
             if what.removesuffix(INSIDE) not in QUIET and h not in f["examples"] and len(f["examples"]) < 12:
                 f["examples"].append(h)
 
-    def merge(self, found: dict) -> None:
+    def merge(self, found: dict, hid: dict | None = None) -> None:
+        for what, n in (hid or {}).items():
+            self.hide(what, n)
         for what, x in found.items():
             f = self.found.setdefault(what, {"count": 0, "files": [], "examples": []})
             f["count"] += x["count"]
@@ -156,8 +196,15 @@ class Cleaner:
                 self.note(what + mark, hits, where)
 
     def text(self, data: bytes, where: str) -> bytes:
-        for rx, to in self.rules:
+        for rx, to in (*self.rules, *self.wipe):
             data = rx.sub(to, data)
+        low = data.lower()
+        if any(x in low for x in HERE_SIGNS):
+            for rx in HERE:
+                data = rx.sub(self.path, data)
+        if self.emails and b"@" in data:
+            data, n = EMAIL.subn(b"<email>", data)
+            self.hide("email addresses", n)
         self.look(data, where)
         return data
 
@@ -182,9 +229,11 @@ class Cleaner:
         user = Path.home().name.encode("utf-16-le")
         if len(user) > 6 and user in data:
             binary.append(Path.home().name.encode())
-        for w, rx in self.words:
+        for w, rx in self.words if PurePosixPath(where).suffix.lower() not in PICTURES else ():  # four letters come up by chance in a picture or a film
             if rx.search(data):
                 binary.append(w.encode("utf-8"))
+        for rx in NIX:
+            binary += [m.group()[:60] for m in rx.finditer(data)][:20]
         if binary:
             self.note("found in a file that is not text and stays as it is", binary, where)
         return data
@@ -269,14 +318,14 @@ def start(*work) -> None:
 def clean_one(job: tuple) -> tuple:
     """Read one file, clean it and say what it is now: (sha256, size, whether a cleaned copy lies in the spool, why it is left out, what to look
     at, and for an archive that is built again from its members the list of them)."""
-    (rel, path), (rules, words, spool) = job, WORK
+    (rel, path), (rules, words, wipe, emails, spool) = job, WORK
     try:
         if os.path.getsize(path) > MAX_FILE:
-            return None, 0, False, "larger than 2 GB", {}, None
+            return None, 0, False, "larger than 2 GB", {}, None, {}, set()
         data = Path(path).read_bytes()
     except OSError as e:
-        return None, 0, False, f"in use: {e.strerror}", {}, None
-    c, inside = Cleaner(rules, words), None
+        return None, 0, False, f"in use: {e.strerror}", {}, None, {}, set()
+    c, inside = Cleaner(rules, words, wipe, emails), None
     new = c.clean(at_rest(data) if rel == "project.json" else data, rel)
     digest = hashlib.sha256(new).hexdigest()
     if rel == REBUILT:
@@ -293,19 +342,34 @@ def clean_one(job: tuple) -> tuple:
         part = spool / f"{digest}.{os.getpid()}"
         part.write_bytes(new)
         os.replace(part, spool / digest)
-    return digest, len(new), changed, None, c.found, inside
+    return digest, len(new), changed, None, c.found, inside, c.hid, c.names
 
 
-def cleaned(jobs: list, rules: list, words: list, spool: Path):
-    """clean_one of every file, in their order, on several cores when there are many."""
+def has_name(job: tuple) -> bool:
+    (path, why), (names,) = job, WORK
+    if why:
+        return False
+    data = Path(path).read_bytes()
+    if data[:4] == b"PK\x03\x04" or data[:2] == b"\x1f\x8b":
+        return True  # its inside is not readable like this
+    data = data.lower()
+    return any(n in data for n in names)
+
+
+def on_cores(work, jobs: list, *given) -> list:
+    """work(job) of every job, in their order, on several cores when there are many."""
     if len(jobs) > 200:
         try:
-            with ProcessPoolExecutor(max(1, min(12, (os.cpu_count() or 2) - 1)), initializer=start, initargs=(rules, words, spool)) as pool:
-                return list(pool.map(clean_one, jobs, chunksize=16))
+            with ProcessPoolExecutor(max(1, min(12, (os.cpu_count() or 2) - 1)), initializer=start, initargs=given) as pool:
+                return list(pool.map(work, jobs, chunksize=16))
         except (OSError, RuntimeError):  # no processes to be had here
             pass
-    start(rules, words, spool)
-    return [clean_one(j) for j in jobs]
+    start(*given)
+    return [work(j) for j in jobs]
+
+
+def cleaned(jobs: list, *given) -> list:
+    return on_cores(clean_one, jobs, *given)
 
 
 def squeeze(digests: list, where: dict, dest: Path, stored: bool) -> tuple[list, list]:
@@ -327,8 +391,8 @@ def squeeze(digests: list, where: dict, dest: Path, stored: bool) -> tuple[list,
 
 
 def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), repo=(), thumb: Path | None = None, third_party: bool = False,
-         private_only: bool = False) -> dict:
-    """Write the project into the file `out`. Returns how much went in, what was left out and what a person should look at before sending it."""
+         private_only: bool = False, costs: bool = True, emails: bool = True) -> dict:
+    """Write the project into the file `out` (with costs=False without what its sessions cost; with emails the addresses are hidden). Returns how much went in, what was left out and what a person should look at before sending it."""
     root, out = root.resolve(), out.resolve()
     if not (root / "project.json").is_file():
         raise ValueError(f"not a SHAPE project (no project.json): {root}")
@@ -341,18 +405,29 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
     rules = [(path_rx(root), b"<project>"), *((path_rx(Path(p).resolve()), b"<repo>") for p in repo), (path_rx(Path.home()), b"<home>")]
     # not inside base64 data, where three or four letters in a row mean nothing
     words = [(w, re.compile(rb"(?<![A-Za-z0-9+/=])" + re.escape(w).encode("utf-8") + rb"(?![A-Za-z0-9+/=])", re.I)) for w in words]
-    cleaner, files, zips, left_out, raw, third = Cleaner(rules, words), [], [], [], 0, False
+    cleaner, files, zips, left_out, raw, third = Cleaner(rules, words, [] if costs else COSTS, emails), [], [], [], 0, False
     tmp, base = out.with_name(out.name + ".part"), long_path(root) + os.sep
     spool = Path(tempfile.mkdtemp(prefix=".packing_", dir=out.parent))
     try:
         rows = list(walk(root, third_party))
         left_out += [{"path": rel, "reason": why} for rel, why in rows if why]
         jobs, where, sizes, members = [(rel, base + rel.replace("/", os.sep)) for rel, why in rows if not why], {}, {}, []
-        for (rel, path), (digest, size, changed, why, found, inside) in zip(jobs, cleaned(jobs, rules, words, spool), strict=True):
+        wipe = [] if costs else COSTS
+        got = cleaned(jobs, rules, words, wipe, emails, spool)
+        names = sorted({n for x in got for n in x[7]}, key=lambda n: (-len(n), n))
+        if names:  # an account seen in a path is hidden everywhere else too
+            rx = re.compile(rb"(?i)(?<![A-Za-z0-9+/=])(?:" + b"|".join(re.escape(n.encode("utf-8")) for n in names) + rb")(?![A-Za-z0-9+/=])")
+            again = [n for n, yes in enumerate(on_cores(has_name, [(p if not x[2] else str(spool / x[0]), x[3]) for (_, p), x in zip(jobs, got, strict=True)],
+                                                        [n.lower().encode("utf-8") for n in names])) if yes]
+            for n, x in zip(again, cleaned([jobs[n] for n in again], rules, words, [*wipe, (rx, b"<user>")], emails, spool), strict=True):
+                got[n] = x
+        plain_name = (lambda t: re.sub("(?i)" + "|".join(map(re.escape, names)), "user", t)) if names else (lambda t: t)
+        for (rel, path), (digest, size, changed, why, found, inside, hid, _) in zip(jobs, got, strict=True):
             if why:
                 left_out.append({"path": rel, "reason": why})
                 continue
-            cleaner.merge(found)
+            cleaner.merge(found, hid)
+            rel = plain_name(rel)
             for w, rx in words:
                 if rx.search(rel.encode("utf-8")):
                     cleaner.note(f"word {w} in a file name", [w.encode("utf-8")], rel)
@@ -412,7 +487,7 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
             z.writestr("card.json", cleaner.text(json.dumps(card, ensure_ascii=False, indent=1).encode("utf-8"), "card.json"))
             user = re.compile(rf"(?<![A-Za-z0-9]){re.escape(Path.home().name)}(?![A-Za-z0-9])", re.I)
             z.writestr("manifest.json", json.dumps({"format": FORMAT, "files": files, "zips": zips, "packs": listed, "left_out": [
-                {**x, "path": user.sub("<user>", x["path"])} for x in left_out]}, ensure_ascii=False, separators=(",", ":")))
+                {**x, "path": user.sub("<user>", plain_name(x["path"]))} for x in left_out]}, ensure_ascii=False, separators=(",", ":")))
             if thumb:
                 z.write(thumb, "thumb" + thumb.suffix.lower(), zipfile.ZIP_STORED)
             for d, data in texts:
@@ -426,7 +501,7 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
     reasons = {}
     for x in left_out:
         reasons[x["reason"]] = reasons.get(x["reason"], 0) + 1
-    return {"files": len(files) + len(zips), "raw": raw, "size": out.stat().st_size, "left_out": reasons, "sharing": card["third_party"],
+    return {"hidden": cleaner.hid, "accounts": len(names), "files": len(files) + len(zips), "raw": raw, "size": out.stat().st_size, "left_out": reasons, "sharing": card["third_party"],
             "look": [{"what": k, "count": f["count"], "files": len(f["files"]), "where": f["files"][:3], "examples": f["examples"]}
                      for k, f in sorted(cleaner.found.items())]}
 
@@ -670,6 +745,8 @@ def main() -> int:
     p.add_argument("--repo", action="append", default=[], help="a SHAPE install folder whose path is replaced inside the files")
     p.add_argument("--word", action="append", default=[], help="a name to look for and report")
     p.add_argument("--with-third-party", action="store_true", help="keep fetched files of others; such a version can never be public")
+    p.add_argument("--keep-emails", action="store_true", help="do not hide email addresses")
+    p.add_argument("--without-costs", action="store_true", help="leave out what the sessions of the project cost; questions and answers stay")
     p.add_argument("--private-only", action="store_true", help="it holds files that may not be shared at all, for example from 3Dfindit")
     p = sub.add_parser("check")
     p.add_argument("file", type=Path)
@@ -688,8 +765,8 @@ def main() -> int:
             print(unpack(a.file, a.projects, a.name))
         else:
             out = a.out or Path.home() / "Downloads" / f"{a.project.resolve().name}_{datetime.now():%Y%m%d_%H%M}.shape"
-            r = pack(a.project, out, a.title or "", a.summary or "", a.word, a.repo, a.thumb, a.with_third_party, a.private_only)
-            print(f"{out}\n{r['files']} files, {r['raw'] / 1e6:.1f} MB -> {r['size'] / 1e6:.1f} MB\nleft out: {r['left_out']}\nsharing: {r['sharing']}")
+            r = pack(a.project, out, a.title or "", a.summary or "", a.word, a.repo, a.thumb, a.with_third_party, a.private_only, not a.without_costs, not a.keep_emails)
+            print(f"{out}\n{r['files']} files, {r['raw'] / 1e6:.1f} MB -> {r['size'] / 1e6:.1f} MB\nleft out: {r['left_out']}\nsharing: {r['sharing']}\nhidden: {r['hidden']}, accounts {r['accounts']}")
             for x in r["look"]:
                 print(f"LOOK {x['what']}: {x['count']} in {x['files']} files, for example {x['where']} {x['examples']}")
         return 0

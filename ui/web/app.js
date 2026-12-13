@@ -615,14 +615,16 @@
     const dialog = $("dialog"), project = S.name, at = "/api/p/" + encodeURIComponent(project) + "/bundle", mb = (v) => (v >= 1e9 ? (v / 1e9).toFixed(2) + " GB" : (v / 1e6).toFixed(1) + " MB");
     const title = h("input", { type: "text", value: project, maxlength: 200 }), summary = h("textarea", { rows: 3, maxlength: 4000 });
     const words = h("input", { type: "text", placeholder: "e.g. your institute, a partner, a person" }), error = h("p", { class: "err" });
-    const body = h("div", { class: "stack" });
+    const body = h("div", { class: "stack" }), costs = h("input", { type: "checkbox" }), emails = h("input", { type: "checkbox", checked: true });
     let id = null;
     dialog.textContent = "";
     dialog.className = "";
     dialog.onclose = () => { dialog.onclose = null; if (id) api("POST", at, { id: id }).catch(() => {}); };
     const check = h("button", { type: "submit", class: "primary", text: "Next" });
     const form = h("form", {}, h("h3", { text: "Save as .shape" }), h("label", { class: "stack" }, "Title", title), h("label", { class: "stack" }, "Summary (optional)", summary),
-      h("label", { class: "stack" }, "Names to look for before you send it (optional)", words), error,
+      h("label", { class: "stack" }, "Names to look for before you send it (optional)", words),
+      h("label", { class: "row" }, emails, h("span", { text: "Hide email addresses" })),
+      h("label", { class: "row" }, costs, h("span", { text: "Leave out what it cost to make (questions and answers stay)" })), error,
       h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { type: "button", text: "Cancel", onclick: () => dialog.close() }), check));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -631,7 +633,7 @@
       error.textContent = "";
       const slow = setTimeout(() => { check.textContent = "Packing … a large project takes a few minutes"; }, 8000);
       try {
-        const r = await api("POST", at, { title: title.value, summary: summary.value, words: words.value });
+        const r = await api("POST", at, { title: title.value, summary: summary.value, words: words.value, costs: !costs.checked, emails: emails.checked });
         id = r.id;
         if (!dialog.open) { api("POST", at, { id: id }).catch(() => {}); return; }
         const word = { "made again or old": "folders that are old or made again", "third party": "folders with files that others made", "log or local setting": "logs and settings of this computer", link: "links", hidden: "hidden files", "read by agents or the desktop by itself": "files that agents or the desktop read by themselves" };
@@ -640,10 +642,12 @@
         body.appendChild(h("h3", { text: "Save as .shape" }));
         body.appendChild(h("p", { text: r.files + " files, " + mb(r.raw) + ", " + mb(r.size) + " as one file." }));
         if (out.length) body.appendChild(h("p", { class: "sub", text: "Left out: " + out.join(", ") + "." }));
+        const hid = Object.keys(r.hidden).map((k) => r.hidden[k] + " " + k).concat(r.accounts ? ["the names of " + r.accounts + " account" + (r.accounts > 1 ? "s" : "")] : []);
+        if (hid.length) body.appendChild(h("p", { text: "Hidden in the file: " + hid.join(", ") + ". Your project stays as it is." }));
         body.appendChild(r.look.length ? h("div", { class: "stack" }, h("b", { text: "Look at these before you send it" }), r.look.map((x) => h("div", {},
           h("span", { class: /key|password/.test(x.what) ? "err" : "", text: x.what.replace(/^word /, "name ") + ": " + x.count + " in " + x.files + (x.files > 1 ? " files" : " file") }),
           h("div", { class: "sub", text: join([x.examples.join(", "), x.where.join(", ")]) }))))
-          : h("p", { text: "No email address, key, folder of this computer" + (words.value.trim() ? " or name from your list" : "") + " was found in the text files." }));
+          : h("p", { text: "Nothing is left to look at: no key, password, folder or account of a computer" + (words.value.trim() ? " and no name from your list" : "") + " was found." }));
         body.appendChild(h("p", { class: "sub", text: "Whoever gets the file can read everything in it, your answers too." }));
         body.appendChild(h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }),
           h("button", { class: "primary", text: "Save to Downloads", onclick: async () => {
