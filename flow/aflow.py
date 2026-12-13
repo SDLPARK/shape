@@ -1133,6 +1133,26 @@ def record_gaps(md: Path) -> list[str]:
     return [f"step {n}: {motion} in {op}" for n, (_, _, motion, op) in now["steps"].items() if motion and op and op not in held]
 
 
+def record_turns(md: Path) -> list[str]:
+    """The motions the record of the CAD now leads along or about another line than the joint of the model, in the frame the CAD is drawn in."""
+    try:
+        doc, t = RI.read_json(md / "work" / "contract.json"), RI.read_json(md / "work" / "trace.json")
+    except (OSError, ValueError):
+        return []
+    plain = lambda x: re.sub(r"[^a-z0-9]+", "_", str(x).lower()).strip("_")  # noqa: E731
+    joints = {plain(j.get("name")): j for j in doc.get("joints") or [] if isinstance(j, dict)}
+    out = []
+    for m in (t.get("explain") or {}).get("motions") or [] if isinstance(t.get("explain"), dict) else []:
+        j = joints.get(plain(m.get("name"))) if isinstance(m, dict) else None
+        a, b = (j or {}).get("axis"), (m.get("cad") or {}).get("axis") or m.get("axis") if isinstance(m, dict) else None
+        if not all(isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) for x in v) and any(v) for v in (a, b)):
+            continue
+        along = abs(sum(x * y for x, y in zip(a, b, strict=True))) / (math.hypot(*a) * math.hypot(*b))
+        if along < math.cos(math.radians(1)):
+            out.append(f"{m['name']} along {b}, the joint of the model along {a}")
+    return out
+
+
 def carry_over(md: Path, log) -> bool | None:
     contract = md / "work" / "contract.json"
     was = RI.read_json(contract).get("step_sha256") if contract.exists() else None
@@ -1142,6 +1162,10 @@ def carry_over(md: Path, log) -> bool | None:
     if gaps:
         log("The model of stage 3 is not taken over to the fixed CAD by itself: the record of the CAD now explains steps the model does not hold ("
             + "; ".join(gaps[:3]) + (" ..." if len(gaps) > 3 else "") + "). Stage 3 makes the model again from the record.")
+        return False
+    if turned := record_turns(md):
+        log("The model of stage 3 is not taken over to the fixed CAD by itself: the record of the CAD now leads a motion another way ("
+            + "; ".join(turned[:3]) + "). Stage 3 makes the model again from the record.")
         return False
     if was == RI.sha256(RI.base_step(md)):
         return None

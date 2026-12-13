@@ -97,6 +97,17 @@ check("concept: a module that only grew has not moved: its middle is another one
 RI.write_json(md / "work" / "drawn_at.json", {"place": was})
 RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
 
+def led(axis, cad=None):
+    RI.write_json(md / "work" / "trace.json", {"explain": {"motions": [{"name": "holder slide", "axis": axis, **({"cad": {"axis": cad}} if cad else {})}]}})
+    return AF.record_turns(md)
+RI.write_json(md / "work" / "contract.json", {"joints": [{"name": "holder_slide", "axis": [0, 1, 0]}]})
+turns_ = led([0, 1, 0]), led([0, -1, 0]), led([-1, 0, 0]), led([0, 1, 0], [-1, 0, 0]), led("along y")
+led([-1, 0, 0])
+check("stage 3: when the changed CAD leads a motion along another line than the joint of the model, the model is made again; the same line, either way round, is kept",
+      turns_[0] == turns_[1] == turns_[4] == [] and len(turns_[2]) == len(turns_[3]) == 1 and AF.carry_over(md, lambda x: None) is False, turns_)
+for f_ in ("contract.json", "trace.json"):
+    (md / "work" / f_).unlink()
+
 vals = TMP / "set.json"
 RI.write_json(vals, {"values": [{"rule": "limits", "joint": "lift", "answer": [0, 0.05], "text": "more stroke"}, {"rule": "mass", "body": "arm", "answer": 1.2},
                                {"rule": "motions", "answer": [{"joint": "lift", "to": 0.05, "start_s": 0}]}]})
