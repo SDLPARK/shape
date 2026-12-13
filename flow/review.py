@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import codex_harness as CX
@@ -11,6 +12,7 @@ import run_interview as RI
 
 CAP_USD = 1.0
 CHUNK = 12
+AT_ONCE = 6
 TURNS = 40
 TOOLS = ["Read", "Grep", "Glob"]
 PROMPT = """You review the rule checks of the {stage} stage of SHAPE, a flow that designs laboratory automation and turns it into
@@ -89,11 +91,15 @@ def review(project: Path, stage: str, scope: str, model: str, failed: list[dict]
     parts = [failed[k:k + CHUNK] for k in range(0, len(failed), CHUNK)]
     log(f"Review of {len(failed)} failed {stage} checks ({scope}) by {len(parts)} new {model} session(s), at most {CAP_USD:g} USD each")
     verdicts, costs, errs, answers = {}, [], [], []
-    for n, part in enumerate(parts):
+
+    def ask(n):
         prompt = PROMPT.format(stage=stage, about=("\n\nThe rule: " + about) if about else "",
-                               checks="\n".join(f"- {c['id']} ({c.get('rule') or 'rule'}): {c.get('reason')}" for c in part),
+                               checks="\n".join(f"- {c['id']} ({c.get('rule') or 'rule'}): {c.get('reason')}" for c in parts[n]),
                                files="\n".join(f"- {f}" for f in files) or "- (none named)")
-        text, cost, err = _ask(project, model, prompt, rec if len(parts) == 1 else rec.with_name(f"{rec.stem}_{n}{rec.suffix}"))
+        return _ask(project, model, prompt, rec if len(parts) == 1 else rec.with_name(f"{rec.stem}_{n}{rec.suffix}"))
+    with ThreadPoolExecutor(max_workers=min(len(parts), AT_ONCE)) as pool:  # each part is a session of its own that only reads
+        said = list(pool.map(ask, range(len(parts))))
+    for part, (text, cost, err) in zip(parts, said, strict=True):
         verdicts.update(_parse(text or "", {str(c["id"]) for c in part}))
         costs.append(cost), errs.append(err), answers.append(text)
     cost = sum(c for c in costs if isinstance(c, (int, float))) if any(isinstance(c, (int, float)) for c in costs) else None
