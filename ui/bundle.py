@@ -68,7 +68,7 @@ EMAIL = re.compile(rb"(?:(?<![A-Za-z0-9._%+\\-])|(?<=\\[nrt]))[A-Za-z0-9._%+-]{2
 _SEG = rb"[^\s\\/\"'`<>|*?:;,@(){}\[\]]+"
 _MID, _NAMED = _SEG + rb"(?: " + _SEG + rb"){0,3}", rb"(?:(?: " + _SEG + rb"){0,3} [^\s\\/\"'`<>|*?:;,@(){}\[\]]*\.[A-Za-z0-9]{1,5}(?=\\*[\"']|\Z))?"
 _LAST = _SEG + _NAMED
-_OPEN = rb"(?:(?<![^\s\"'`=(\[>@])|(?<=\\[nrt]))"  # after a line end that is written out (\n), too
+_OPEN = rb"(?:(?<![^\s\"'`=(\[>@;])|(?<=\\[nrt]))"  # after a line end that is written out (\n), too
 _LETTER = rb"(?:(?<![A-Za-z0-9])|(?<=\\[nrt]))"
 _NOT = rb"(?!(?i:windows|program ?files|programdata)(?![A-Za-z0-9]))"
 _TOKENS = b"".join(b"(?<!<" + x + b">)" for x in (b"home", b"repo", b"project", b"folder", b"user", b"email"))
