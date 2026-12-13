@@ -87,6 +87,7 @@ WIRES = ("power", "signal", "air", "vacuum", "liquid", "dust")
 READS = ("abstract", "full text", "page")
 PASSING_MM = 2.0
 PLACING_MM = 1.0
+NEAR_M = 0.5  # the fixed things of the room a module's description names: those this near to its footprint
 EVIDENCE = ("video", "description", "photo", "cad", "assumption")
 SOURCES = ("cad", "video", "description", "photos")
 
@@ -2485,7 +2486,8 @@ def description(d: dict, m: dict) -> str:
              + (f" Height limit of the space {sp['height_m'] * 1000:g} mm." if num(sp.get("height_m")) else "")
              + (f" Surface: {sp['surface']}." if sp.get("surface") else "")
              + "".join(f" Solid of the room {x['id']} ({x['name']}): outline {', '.join(f'({p[0]:g}, {p[1]:g})' for p in x['outline_m'])} m, "
-                       f"from {x['z_m'][0] * 1000:g} to {x['z_m'][1] * 1000:g} mm above the floor; not drawn by a module, it is in the scene." for x in space_solids(sp)), "",
+                       f"from {x['z_m'][0] * 1000:g} to {x['z_m'][1] * 1000:g} mm above the floor; not drawn by a module, it is in the scene." for x in space_solids(sp)
+                       if not (p and s) or near(x["outline_m"], footprint(m), NEAR_M)), "",
 
              "Power and cost",
              (f"{m['power_w']:g} W." if num(m.get("power_w")) else "Power not decided.")

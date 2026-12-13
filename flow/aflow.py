@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import difflib
 import json
 import math
 import re
@@ -1286,6 +1287,68 @@ def as_drawn(md: Path, x: float, y: float) -> tuple:
     return round(wx + c * (x - nx) + s * (y - ny), 3), round(wy - s * (x - nx) + c * (y - ny), 3)
 
 
+DRAWN = ("Provided by its maker", "Working principle", "Chosen way of working", "Requirements of this module", "Main components", "Connections",
+         "What moves", "Items and their seats", "Safety and environment")  # the parts of a description a CAD is drawn from
+DESCRIBED = "described.json"  # the description the CAD of a module follows, kept beside the one of today until the CAD has been brought to it
+
+
+def own_changes(old: str, new: str, by: tuple | None) -> list[str]:
+    """The lines a CAD is drawn from that say something else now ("- before", "+ now"). A line whose numbers only went along with the module (moved by
+    `by`, x and y in mm) says nothing new."""
+    def rows(text):
+        out, head = [], ""
+        for x in text.splitlines():
+            x = x.rstrip()
+            if re.match(r"[A-Z]", x) and not x.endswith(".") and len(x) < 140 and not re.match(r"(Arrives|Leaves|Envelope|Size)\b", x):
+                head = x
+            elif x and head.startswith(DRAWN):
+                out.append(x)
+        return out
+    a, b, number, out = rows(old), rows(new), r"(?<![A-Za-z])-?\d+(?:\.\d+)?(?![A-Za-z])", []
+
+    def along(x, y):
+        if not by or re.sub(number, "#", x) != re.sub(number, "#", y):
+            return False
+        return all(any(abs(float(q) - float(p) - d) < tol for d, tol in ((0, 1e-6), (by[0], 0.6), (by[1], 0.6), (by[0] / 1000, 6e-4), (by[1] / 1000, 6e-4)))
+                   for p, q in zip(re.findall(number, x), re.findall(number, y), strict=True))
+    for what, i0, i1, j0, j1 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if what == "equal":
+            continue
+        gone, come = a[i0:i1], b[j0:j1]
+        for x in list(gone):
+            if hit := next((y for y in come if along(x, y)), None):
+                gone.remove(x)
+                come.remove(hit)
+        out += [f"- {x}" for x in gone] + [f"+ {y}" for y in come]
+    return out
+
+
+def session_broke(md: Path, tag: str) -> bool:
+    try:
+        r = RI.read_json(md / "logs" / f"{tag}_run.json")
+        return any(r.get(k) for k in ("exit", "interrupted", "usage_limit", "problems"))
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def changed_since(mdir: Path) -> list[str]:
+    """What changed in the description of a module since its CAD was brought to it."""
+    try:
+        was, facts = RI.read_json(mdir / "text" / DESCRIBED), RI.module_facts(mdir)
+        env, old = facts.get("envelope_mm"), was.get("envelope_mm")
+        by = (env[3] - old[3], env[4] - old[4]) if env and old and (facts.get("yaw_deg") or 0) == (was.get("yaw_deg") or 0) else None
+        return own_changes(was["text"], (mdir / "text" / RI.TEXT_FILE).read_text(encoding="utf-8"), by)
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def changed_words(mdir: Path) -> str:
+    rows = changed_since(mdir)
+    return ("The concept changed the description of this module after its CAD was made. The CAD stays; bring it and its record to the description as it is "
+            "now with the smallest change. What this does not touch keeps its name, its shape and its place. The lines that changed (- before, + now):\n"
+            + "\n".join(x[:1600] for x in rows)) if rows else ""
+
+
 def envelope_drawn(md: Path) -> list | None:
     env, d = RI.module_facts(md.parent).get("envelope_mm"), drawn_from(md)
     side = bool(env and d and d[2] % 180 == 90)
@@ -1362,8 +1425,13 @@ def geometry_check(md: Path) -> None:
                        env=RI.clean_env(), capture_output=True, timeout=1200, stdin=subprocess.DEVNULL)
         text = md.parent / "text" / RI.TEXT_FILE
         RI.write_json(md / "work" / "cad_check_for.json", {"description": RI.sha256(text)[:12] if text.is_file() else None, "time": RI.now()})
+        if lines := changed_since(md.parent):
+            doc = RI.read_json(out)
+            doc["description_changed"] = lines
+            doc.setdefault("problems", []).append(f"{len(lines)} lines of the description changed since the CAD was made and wait to be drawn")
+            RI.write_json(out, doc)
         cad_review(md, out)
-    except (OSError, subprocess.TimeoutExpired) as e:
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         RI.write_json(out, {"reads": None, "problems": [f"the check did not finish: {e}"]})
 
 
@@ -1973,6 +2041,8 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
         + (moved_words(md) if r == "0" else ""), tag, log)
     if (md / "logs" / "CONTAMINATED.json").exists():
         return
+    if r == "0" and not items and not session_broke(md, tag):  # it was told what changed in the description, and has answered
+        (mdir / "text" / DESCRIBED).unlink(missing_ok=True)
     code = cad_built(md, tag, log) if RI.cad_edit(md, tag) and (cad_key(md)[0] != before[0] or code_key(md) != code0) else None
     changed = cad_key(md) != before
     note = {} if code is None else {"cad_code": "made again by the tool" if code else "the code did not make the CAD when the tool ran it"}

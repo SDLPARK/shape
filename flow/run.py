@@ -658,6 +658,21 @@ def tool_step(md: Path, mdir: Path, m: dict) -> None:
                                          "step_file": f.name, "step_sha256": RI.sha256(f), "question_cap": 0})
 
 
+def grown(md: Path, m: dict) -> None:
+    """A module whose envelope changed its size has another middle without having moved: its parts tell how far it went."""
+    f = md / "work" / "drawn_at.json"
+    try:
+        was = RI.read_json(f)
+        at, new = was["parts"], {c["id"]: c["at"] for c in m.get("components") or [] if c.get("id") and isinstance(c.get("at"), dict)}
+        if was.get("size_m") == m.get("size_m") or (was["place"].get("yaw_deg") or 0) != (m["place"].get("yaw_deg") or 0) or not set(at) & set(new):
+            return
+        went = [sorted(new[i][k] - at[i][n] for i in at if i in new) for n, k in enumerate("xy")]
+        dx, dy = (w[len(w) // 2] if len(w) % 2 else min(w[len(w) // 2 - 1:len(w) // 2 + 1], key=abs) for w in went)
+        RI.write_json(f, {**was, "place": {**was["place"], "x": round(m["place"]["x"] - dx, 6), "y": round(m["place"]["y"] - dy, 6)}, "size_m": m.get("size_m")})
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+
+
 def turned_before(md: Path) -> bool:
     try:
         return bool(RI.read_json(md / "work" / "drawn_at.json")["place"].get("yaw_deg"))
@@ -684,6 +699,8 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
         plan_guard(p, d)
     need = {f"{m['id']}_{m['name']}": m for m in d["modules"] if m.get("needs_cad")}
     again, kept, changed, C, aside = [], [], [], concept_tool(), {}
+    if a is not None and who(a) == UNATTENDED:  # nobody is there to choose: every CAD stays and is brought to what changed
+        keep = {RI.module_id(m) for m in modules(p)}
     for mdir in modules(p):
         if mdir.name not in need:
             RI.move_aside(mdir, p / "_old" / f"{mdir.name}_{AF.stamp()}")
@@ -700,7 +717,12 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                 RI.move_aside(mdir / model, mdir / "_old" / aside[mdir.name])
                 again.append(mdir.name)
         (mdir / "text").mkdir(parents=True, exist_ok=True)
+        if text.exists() and text.read_bytes() != new and not own and not (mdir / "text" / AF.DESCRIBED).exists():
+            facts_ = RI.module_facts(mdir)
+            RI.write_json(mdir / "text" / AF.DESCRIBED, {"text": text.read_text(encoding="utf-8"), **{k: facts_[k] for k in ("envelope_mm", "yaw_deg") if k in facts_}})
         text.write_bytes(new)
+        if (mdir / model).exists():
+            grown(mdir / model, m)
         was = RI.module_info(mdir).read_bytes() if RI.module_info(mdir).exists() else None
         ops, loops = times_of(d, m["id"])
         given = [{"id": c["id"], "name": c.get("name"), **{k: c["provided_by"].get(k) for k in ("robot", "part", "tool")}}
@@ -1298,7 +1320,8 @@ def drawn_at(p: Path, mdir: Path, model: str) -> None:
     note = mdir / model / "work" / "drawn_at.json"
     m = next((x for x in (design(p) or {}).get("modules") or [] if x.get("id") == RI.module_id(mdir)), None)
     if m and m.get("place") and note.parent.is_dir() and not note.exists():
-        RI.write_json(note, {"place": m["place"], "size_m": m.get("size_m"), "time": RI.now()})
+        RI.write_json(note, {"place": m["place"], "size_m": m.get("size_m"), "time": RI.now(), "parts": {
+            c["id"]: [c["at"]["x"], c["at"]["y"]] for c in m.get("components") or [] if c.get("id") and isinstance(c.get("at"), dict) and "x" in c["at"] and "y" in c["at"]}})
 
 
 def cad(p: Path, a) -> int:
@@ -1361,8 +1384,10 @@ def cad(p: Path, a) -> int:
                                     person(a) if st == "chat0" else ["--prepare", *(["--retry"] if a.retry else [])]),
                  *(["--photo-revise", "yes"] if given_cad(mdir) else [])]
         told = mdir / model / "work" / AF.ASKED
-        if a.reply and told.parent.is_dir() and (asked_here := asked_now(p, "cad", RI.module_id(mdir))):
+        if a.reply and told.parent.is_dir() and (asked_here := "\n\n".join(x for x in (AF.changed_words(mdir), asked_now(p, "cad", RI.module_id(mdir))) if x)):
             told.write_text(asked_here, encoding="utf-8")
+        if st in ("new", "failed0"):  # drawn from the description as it is
+            (mdir / "text" / AF.DESCRIBED).unlink(missing_ok=True)
         r = module_run(p, mdir, model, extra, a.lane)
         told.unlink(missing_ok=True)
         rc |= r
@@ -1374,6 +1399,8 @@ def cad(p: Path, a) -> int:
                 took = "applied" if after not in CAD_STATES else "failed"
             else:
                 took = "failed" if r or after != "chat0" or session_failed(mdir / model, t0, ("chat0",)) else "applied" if now != was else "no_change"
+            if (what, took) == ("accept", "applied"):
+                (mdir / "text" / AF.DESCRIBED).unlink(missing_ok=True)
             decide(p, "cad", RI.module_id(mdir), what, a, now, was, took, {"requirements": stands(p, RI.module_id(mdir))} if (what, took) == ("accept", "applied") else None)
             if took != "applied":
                 print(f"{mdir.name}: the {'acceptance' if what == 'accept' else 'change'} " + ("did not go through (see the log of the module)." if took == "failed" else

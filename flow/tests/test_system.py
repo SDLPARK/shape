@@ -57,6 +57,46 @@ check("stage 2: a module that was turned: its seats and its envelope are turned 
       and "turned 90 deg" in turned[2] and [round(v, 6) for v in back[:3]] == [2.1, 1.0, 0.141], (turned, back))
 RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
 
+OLD_ = """Purpose
+holds a vial
+
+Main components (a bought one is a candidate until the CAD stage fixes maker and part number)
+- C01 riser: box 200 x 200 x 50 mm, the centre of its bottom at x 1000, y 665, z 900 mm in the space
+- C02 post: cylinder diameter 30 x 40 mm, the centre of its bottom at x 1020, y 665, z 900 mm in the space
+
+Neighbours (read only)
+- M02 stand: envelope x 2771 to 3219 mm, 231 mm away on the -x side
+
+Size and place
+Envelope 300 x 400 x 250 mm. Solid of the room T1 (table): outline (0, 0) m
+
+Assumptions
+- none
+"""
+def told_(text, env):
+    (md.parent / "text").mkdir(exist_ok=True)
+    (md.parent / "text" / RI.TEXT_FILE).write_text(text, encoding="utf-8")
+    RI.write_json(md.parent / "module.json", {"envelope_mm": env})
+    return AF.changed_since(md.parent)
+RI.write_json(md.parent / "text" / AF.DESCRIBED, {"text": OLD_, "envelope_mm": [300, 400, 250, 1000, 665]})
+moved_ = OLD_.replace("x 1000,", "x 1060,").replace("x 1020,", "x 1080,").replace("231 mm", "171 mm").replace("outline (0, 0) m", "outline (0, 0) m, a leg").replace("- none", "- it was moved")
+higher = moved_.replace("200 x 200 x 50", "200 x 200 x 350")
+got_ = told_(OLD_, [300, 400, 250, 1000, 665]), told_(moved_, [300, 400, 250, 1060, 665]), told_(higher, [300, 400, 250, 1060, 665]), told_(moved_, [300, 400, 250, 1000, 665])
+check("concept: of a changed description a CAD is told only the lines it is drawn from that say something new: not what stands around it, not the room, not "
+      "its own places when the module moved as a whole",
+      got_[0] == [] and got_[1] == [] and [x[:9] for x in got_[2]] == ["- - C01 r", "+ - C01 r"] and "350" in got_[2][1] and len(got_[3]) == 4
+      and "smallest change" in AF.changed_words(md.parent), got_)
+(md.parent / "text" / AF.DESCRIBED).unlink()
+grew = []
+for parts_, size_ in (({"C01": [1.0, 0.6], "C02": [1.1, 0.6], "C03": [0.9, 0.6]}, [0.3, 0.4, 0.25]), ({"C01": [1.0, 0.6], "C02": [1.1, 0.6], "C03": [0.9, 0.6]}, [0.4, 0.4, 0.25])):
+    RI.write_json(md / "work" / "drawn_at.json", {"place": {"x": 1.0, "y": 0.6, "yaw_deg": 0}, "size_m": [0.3, 0.4, 0.25], "parts": parts_})
+    FLOW.grown(md, {"place": {"x": 1.05, "y": 0.6}, "size_m": size_, "components": [{"id": "C01", "at": {"x": 1.0, "y": 0.6}}, {"id": "C02", "at": {"x": 1.23, "y": 0.52}},
+                                                                                     {"id": "C03", "at": {"x": 0.9, "y": 0.6}}]})
+    grew.append(RI.read_json(md / "work" / "drawn_at.json")["place"]["x"])
+check("concept: a module that only grew has not moved: its middle is another one and its parts stay where they are", grew == [1.0, 1.05], grew)
+RI.write_json(md / "work" / "drawn_at.json", {"place": was})
+RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
+
 vals = TMP / "set.json"
 RI.write_json(vals, {"values": [{"rule": "limits", "joint": "lift", "answer": [0, 0.05], "text": "more stroke"}, {"rule": "mass", "body": "arm", "answer": 1.2},
                                {"rule": "motions", "answer": [{"joint": "lift", "to": 0.05, "start_s": 0}]}]})
