@@ -2964,6 +2964,9 @@ def run(p: Path, a=None) -> int:
     for r in rows:
         a = r["asset"] or {}
         robot = RI.read_json(FLOW.ROBOTS / a["robot"] / "robot.json") if a.get("kind") == "mobile" and (FLOW.ROBOTS / a["robot"] / "robot.json").is_file() else {}
+        urdf = (robot.get("files") or {}).get("urdf")
+        if robot.get("kinematics") and urdf and not (FLOW.ROBOTS / a["robot"] / urdf).is_file():
+            print(maker_files(a["robot"]))
         page, pts, low, links = mobile_page(robot, FLOW.ROBOTS / a["robot"]) if robot.get("kinematics") else (None, None, 0.0, {})
         if page is None:
             continue
