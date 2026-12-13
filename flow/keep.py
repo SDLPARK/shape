@@ -1,0 +1,65 @@
+"""What was worked out once is taken again when nothing it came from has changed: one file per result under .runtime/kept, named by the hash of
+its inputs and of the code that made it. SHAPE_KEPT=off works everything out anew."""
+import hashlib
+import json
+import os
+import pickle
+import time
+from pathlib import Path
+
+NEVER = object()  # an input that cannot be told apart from another: nothing is kept
+HOME = Path(__file__).resolve().parents[1] / ".runtime" / "kept"
+ROOM = 2 * 1024 ** 3
+
+
+def mark(*things) -> str:
+    """The hash of files (their content), arrays and plain values."""
+    h = hashlib.sha256()
+    for x in things:
+        if isinstance(x, Path):
+            h.update(b"file" + hashlib.sha256(x.read_bytes()).digest() if x.is_file() else b"none")
+        elif hasattr(x, "tobytes"):
+            h.update(f"array{x.shape}{x.dtype}".encode() + x.tobytes())
+        else:
+            h.update(b"json" + json.dumps(x, sort_keys=True, default=lambda v: v.tolist() if hasattr(v, "tolist") else repr(v)).encode("utf-8"))
+        h.update(b"|")
+    return h.hexdigest()
+
+
+def kept(name: str, code: tuple, on: tuple, make):
+    """make(), or what it gave when `on` and the files `code` were the same."""
+    if os.environ.get("SHAPE_KEPT", "on").lower() == "off" or any(x is NEVER or (isinstance(x, Path) and not x.is_file()) for x in on):
+        return make()
+    f = HOME / f"{name}_{mark(*code, *on)}.pickle"
+    try:
+        with open(f, "rb") as s:
+            got = pickle.load(s)
+        os.utime(f)
+        return got
+    except (OSError, EOFError, pickle.UnpicklingError, AttributeError, ImportError, IndexError):
+        pass
+    got = make()
+    try:
+        HOME.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(f".{os.getpid()}.tmp")
+        with open(tmp, "wb") as s:
+            pickle.dump(got, s, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp, f)
+        sweep()
+    except (OSError, pickle.PicklingError, TypeError):
+        pass
+    return got
+
+
+def sweep() -> None:
+    """Now and then: the oldest go when they take more than ROOM."""
+    last = HOME / ".swept"
+    if last.is_file() and time.time() - last.stat().st_mtime < 3600:
+        return
+    last.write_text("", encoding="utf-8")
+    rows = sorted(((x.stat().st_mtime, x.stat().st_size, x) for x in HOME.glob("*.pickle")), reverse=True)
+    total = 0
+    for _, size, x in rows:
+        total += size
+        if total > ROOM:
+            x.unlink(missing_ok=True)

@@ -1,4 +1,4 @@
-import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off"); _os.environ.pop("SHAPE_MOTION", None)
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off"); _os.environ.setdefault("SHAPE_KEPT", "off"); _os.environ.pop("SHAPE_MOTION", None)
 import json
 import math
 import sys

@@ -13,6 +13,7 @@ from pathlib import Path
 import aflow as AF
 import arm as ARM
 import change_requests as REQ
+import keep as KEEP
 import motion as MOTION
 import run_interview as RI
 
@@ -359,32 +360,45 @@ def seat_room(p: Path, rows: list, mods: dict, reports: dict, spots: dict, kinds
         if unkept:
             s = mine[unkept[0]]
             out.append({"seat": unkept[0], "module": r["id"], "item": s["item"], "body": None, "unkept": unkept, "at_m": [s["x"], s["y"], s["z"]]})
-        pieces, F, hulls = urdf_meshes(pkg, "collision"), frames(mod, mod["zero"]), {}
-        for key, s in mine.items():
-            kind = kinds[s["item"]]
-            size, ring = [v / 1000 for v in kind["size_mm"]], np.linspace(0, 2 * np.pi, 24, endpoint=False)
-            zs = np.linspace(0.0005, size[-1] - 0.0005, int(min(60, max(8, size[-1] / 0.0015))))
-            flat = ([(f * size[0] / 2 * np.cos(a), f * size[0] / 2 * np.sin(a)) for f in (1.0, 0.7, 0.35) for a in ring] + [(0.0, 0.0)]
-                    if kind["shape"] == "cylinder" else [(u * size[0] / 2, v * size[1] / 2) for u in np.linspace(-1, 1, 9) for v in np.linspace(-1, 1, 9)])
-            P = np.array([[s["x"] + a, s["y"] + b, s["z"] + z] for z in zs for a, b in flat])
-            c = on.get(key) or {}
-            holder, worst = c.get("body") if c.get("holds") and c.get("module") == r["id"] else None, None
-            looked += 1
-            for body, files in pieces.items():
-                o = ((rep.get("bodies") or {}).get(body) or {}).get("frame_origin_world_m")
-                if body == holder or body not in F or not files or o is None:
+        pieces, F = urdf_meshes(pkg, "collision"), frames(mod, mod["zero"])
+        found, n = KEEP.kept("seat_room", (Path(__file__),), (pkg / "manifest.json", pkg / "report.json", r["id"], mine, {s["item"]: kinds[s["item"]] for s in mine.values()},
+                                                              {k: on.get(k) for k in mine}, F),
+                             lambda r=r, mine=mine, pkg=pkg, rep=rep, pieces=pieces, F=F: seats_met(r["id"], mine, pkg, rep, pieces, F, kinds, on))
+        out += found
+        looked += n
+    return out, looked
+
+
+def seats_met(mid: str, mine: dict, pkg: Path, rep: dict, pieces: dict, F: dict, kinds: dict, on: dict) -> tuple[list, int]:
+    """The items on the seats of one module against its own collision pieces."""
+    import numpy as np
+    out, looked = [], 0
+    for key, s in mine.items():
+        kind = kinds[s["item"]]
+        size, ring = [v / 1000 for v in kind["size_mm"]], np.linspace(0, 2 * np.pi, 24, endpoint=False)
+        zs = np.linspace(0.0005, size[-1] - 0.0005, int(min(60, max(8, size[-1] / 0.0015))))
+        flat = ([(f * size[0] / 2 * np.cos(a), f * size[0] / 2 * np.sin(a)) for f in (1.0, 0.7, 0.35) for a in ring] + [(0.0, 0.0)]
+                if kind["shape"] == "cylinder" else [(u * size[0] / 2, v * size[1] / 2) for u in np.linspace(-1, 1, 9) for v in np.linspace(-1, 1, 9)])
+        P = np.array([[s["x"] + a, s["y"] + b, s["z"] + z] for z in zs for a, b in flat])
+        c = on.get(key) or {}
+        holder, worst = c.get("body") if c.get("holds") and c.get("module") == mid else None, None
+        looked += 1
+        for body, files in pieces.items():
+            o = ((rep.get("bodies") or {}).get(body) or {}).get("frame_origin_world_m")
+            if body == holder or body not in F or not files or o is None:
+                continue
+            L = (P - F[body][:3, 3]) @ F[body][:3, :3] - np.asarray(o, float)
+            span = L.min(0), L.max(0)
+            for f in files:
+                depth = reach_into(L, hull(pkg, f), span)
+                if depth is None:
                     continue
-                L = (P - F[body][:3, 3]) @ F[body][:3, :3] - np.asarray(o, float)
-                for f in files:
-                    depth = reach_into(L, hull(pkg, f, hulls))
-                    if depth is None:
-                        continue
-                    inside = depth > SEAT_M
-                    if inside.any() and (worst is None or depth.max() > worst[0]):
-                        worst = (float(depth.max()), body, float(P[inside][:, 2].min() - s["z"]), float(P[inside][:, 2].max() - s["z"]))
-            if worst:
-                out.append({"seat": key, "module": r["id"], "item": s["item"], "body": worst[1], "depth_mm": round(worst[0] * 1000, 2),
-                            "from_mm": round(worst[2] * 1000, 1), "to_mm": round(worst[3] * 1000, 1), "at_m": [s["x"], s["y"], s["z"]]})
+                inside = depth > SEAT_M
+                if inside.any() and (worst is None or depth.max() > worst[0]):
+                    worst = (float(depth.max()), body, float(P[inside][:, 2].min() - s["z"]), float(P[inside][:, 2].max() - s["z"]))
+        if worst:
+            out.append({"seat": key, "module": mid, "item": s["item"], "body": worst[1], "depth_mm": round(worst[0] * 1000, 2),
+                        "from_mm": round(worst[2] * 1000, 1), "to_mm": round(worst[3] * 1000, 1), "at_m": [s["x"], s["y"], s["z"]]})
     return out, looked
 
 
@@ -973,54 +987,74 @@ def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None
     return out, sum(1 for k in P if k[0]) + len(bases)
 
 
-def hull(pkg: Path, f: str, cache: dict):
+HULLS: dict = {}
+
+
+def hull(pkg: Path, name: str):
+    cache, f = HULLS, (str(pkg), name)
     if f not in cache:
         import numpy as np
         import trimesh
         from scipy.spatial import ConvexHull
         try:
-            V = np.asarray(trimesh.load(pkg / f, force="mesh").vertices, float)
+            V = np.asarray(trimesh.load(pkg / name, force="mesh").vertices, float)
             cache[f] = (V.min(0), V.max(0), ConvexHull(V).equations)
         except Exception:  # noqa: BLE001
             cache[f] = None
     return cache[f]
 
 
-def reach_into(L, h):
-    import numpy as np
-    if h is None or np.any(L.max(0) < h[0]) or np.any(L.min(0) > h[1]):
+def reach_into(L, h, span):
+    if h is None or (span[1] < h[0]).any() or (span[0] > h[1]).any():
         return None
     return -(L @ h[2][:, :3].T + h[2][:, 3]).max(1)
 
 
 def shape_checks(p: Path, rows: list, mods: dict, reports: dict, checks: list) -> None:
-    import numpy as np
-    by, F, hulls = {r["id"]: r for r in rows}, {}, {}
+    by, F, marks = {r["id"]: r for r in rows}, {}, {}
+
+    def same(m):
+        """What the shapes of a module come from: its package, its points and how it stands."""
+        if m not in marks:
+            pkg = p / by[m]["package"]
+            marks[m] = KEEP.NEVER if not (pkg / "manifest.json").is_file() else KEEP.mark(pkg / "manifest.json", pkg / "report.json", {k: v for k, v in F[m].items()}, *(x for n, b in mods[m]["bodies"].items() for x in (n, b["points"])))
+        return marks[m]
     for c in checks:
         mine = c.get("modules") or []
         if c.get("check") != "clear_of_each_other" or c.get("status") != "fail" or any(m not in mods or not by[m].get("package") for m in mine):
             continue
-        worst = None
-        for a, b in (mine, mine[::-1]):
-            pkg, rep, pieces = p / by[b]["package"], reports.get(b) or {}, urdf_meshes(p / by[b]["package"], "collision")
-            Fa, Fb = (F.setdefault(m, frames(mods[m], mods[m]["home"])) for m in (a, b))
-            for na, body in mods[a]["bodies"].items():
-                P = body["points"] @ Fa[na][:3, :3].T + Fa[na][:3, 3]
-                for nb, files in pieces.items():
-                    o = ((rep.get("bodies") or {}).get(nb) or {}).get("frame_origin_world_m")
-                    if nb not in Fb or o is None or not files:
-                        continue
-                    L = (P - Fb[nb][:3, 3]) @ Fb[nb][:3, :3] - np.asarray(o, float)
-                    for f in files:
-                        d = reach_into(L, hull(pkg, f, hulls))
-                        if d is not None and d.max() > SEAT_M and (worst is None or d.max() > worst[0]):
-                            worst = (float(d.max()), a, na, b, nb, P[int(d.argmax())].round(4).tolist())
+        for m in mine:
+            if m not in F:
+                F[m] = frames(mods[m], mods[m]["home"])
+        worst = KEEP.kept("shapes_met", (Path(__file__),), (mine, *(same(m) for m in mine)), lambda mine=mine: shapes_met(p, mine, by, F, mods, reports))
         if worst:
             c.update(reason=f"{c['reason']}; the placed shapes: {worst[2]} of {worst[1]} reaches {worst[0] * 1000:.1f} mm into {worst[4]} of {worst[3]}, "
                             "the joints at rest", select={"module": worst[1], "body": worst[2]}, at_m=worst[5])
         else:
             c.update(status="pass", reason=f"{c['reason']}; the placed shapes do not reach into each other: no surface point of one lies more than "
                                            f"{SEAT_M * 1000:g} mm inside a collision piece of the other, the joints at rest")
+
+
+def shapes_met(p: Path, mine: list, by: dict, F: dict, mods: dict, reports: dict):
+    """The deepest place where one of two modules reaches into a collision piece of the other, or None."""
+    import numpy as np
+    worst = None
+    for a, b in (mine, mine[::-1]):
+        pkg, rep, pieces = p / by[b]["package"], reports.get(b) or {}, urdf_meshes(p / by[b]["package"], "collision")
+        Fa, Fb = F[a], F[b]
+        for na, body in mods[a]["bodies"].items():
+            P = body["points"] @ Fa[na][:3, :3].T + Fa[na][:3, 3]
+            for nb, files in pieces.items():
+                o = ((rep.get("bodies") or {}).get(nb) or {}).get("frame_origin_world_m")
+                if nb not in Fb or o is None or not files:
+                    continue
+                L = (P - Fb[nb][:3, 3]) @ Fb[nb][:3, :3] - np.asarray(o, float)
+                span = L.min(0), L.max(0)
+                for f in files:
+                    d = reach_into(L, hull(pkg, f), span)
+                    if d is not None and d.max() > SEAT_M and (worst is None or d.max() > worst[0]):
+                        worst = (float(d.max()), a, na, b, nb, P[int(d.argmax())].round(4).tolist())
+    return worst
 
 
 def videos(p: Path, rows: list) -> None:
@@ -2250,10 +2284,16 @@ def together_checks(p: Path, d: dict, doc: dict, rows: list, ups: dict, checks: 
     spec, res = p / "system" / "integration_spec.json", p / "system" / "integration.json"
     RI.write_json(spec, {"modules": mods, "connections": d.get("connections") or []})
     res.unlink(missing_ok=True)
-    try:
+
+    def looked():
         subprocess.run([str(RI.PY), "-I", str(INTEGRATE), str(spec), str(res)], env=RI.clean_env(), capture_output=True, timeout=1800,
                        stdin=subprocess.DEVNULL)
-        found = RI.read_json(res)
+        return RI.read_json(res)
+    try:
+        found = KEEP.kept("together", (INTEGRATE, AF.CADKIT, AF.CHECK_CAD), (
+            [[m["id"], m["pose"], KEEP.mark(Path(m["step"]), Path(m["trace"]))] for m in mods], d.get("connections") or []), looked)
+        if not res.is_file():
+            RI.write_json(res, found)
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         found = {"checks": [{"check": "solids_clear", "modules": [m["id"] for m in mods], "status": "unknown",
                              "reason": f"the CADs of the modules could not be set together ({type(e).__name__})"}]}
