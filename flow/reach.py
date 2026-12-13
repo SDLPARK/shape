@@ -1,17 +1,21 @@
 """Does a planned motion of a robot arm run into something?"""
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import math
 import os
+import pickle
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
 
 sys.path[:0] = [x for x in (str(Path(__file__).resolve().parent),) if x not in sys.path]
 import arm as ARM  # noqa: E402
+import keep as KEEP  # noqa: E402
 
 GRID, SLABS, POCKET = 0.006, 8, 0.004
 
@@ -206,18 +210,33 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
         return next((f"the arm's own {b}" for b in held if np.linalg.norm(c - mid[b]) < r + ball[b][1]
                      and any(_boxes_meet(T, lo, hi, poses[b], lb, hb) for lb, hb in boxes[b])), None)
 
-    def outside(poses, item, m):
-        for link, slabs in boxes.items():
+    flat = [(link, lo, hi) for link, slabs in boxes.items() for lo, hi in slabs]
+    of = [(link, k, k + len(slabs)) for k, (link, slabs) in zip(np.cumsum([0, *map(len, boxes.values())]).tolist(), boxes.items(), strict=False) if len(slabs)]
+    half = np.array([(hi - lo) / 2 for _, lo, hi in flat]).reshape(-1, 3)
+    middle = np.array([(lo + hi) / 2 for _, lo, hi in flat]).reshape(-1, 3)
+    wide = np.linalg.norm(half, axis=1) + 1e-6
+
+    def worth(poses) -> np.ndarray:
+        """The slabs that have a point near them or come near the floor; the others cannot meet anything."""
+        C, low = np.empty_like(middle), np.empty(len(flat))
+        for link, a, b in of:
             T = poses[link]
-            for lo, hi in slabs:
-                if floor is not None and ((lo + (hi - lo) * corners) @ T[:3, :3].T + T[:3, 3])[:, 2].min() < floor - 0.001:
-                    return "the bench"
-                near = tree.query_ball_point(T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2) if tree else []
-                if near:
-                    X = (points[near] - T[:3, 3]) @ T[:3, :3]
-                    inside = np.all((X > lo) & (X < hi), axis=1)
-                    if inside.any():
-                        return names[label[near][inside][0]]
+            C[a:b] = middle[a:b] @ T[:3, :3].T + T[:3, 3]
+            low[a:b] = C[a:b, 2] - half[a:b] @ np.abs(T[2, :3])
+        close = tree.query_ball_point(C, wide, return_length=True) > 0 if tree else np.zeros(len(flat), bool)
+        return np.flatnonzero(close | (low < floor)) if floor is not None else np.flatnonzero(close)
+
+    def outside(poses, item, m):
+        for link, lo, hi in [flat[i] for i in worth(poses)] if flat else ():
+            T = poses[link]
+            if floor is not None and ((lo + (hi - lo) * corners) @ T[:3, :3].T + T[:3, 3])[:, 2].min() < floor - 0.001:
+                return "the bench"
+            near = tree.query_ball_point(T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2) if tree else []
+            if near:
+                X = (points[near] - T[:3, 3]) @ T[:3, :3]
+                inside = np.all((X > lo) & (X < hi), axis=1)
+                if inside.any():
+                    return names[label[near][inside][0]]
         if item is None or tree is None:
             return None
         s, item = m["size_m"], np.asarray(item, float)
@@ -309,6 +328,91 @@ def _plan_all(jobs: dict) -> dict:
         except Exception:  # noqa: BLE001
             pass
     return {k: _plan_one(jobs[k]) for k in keys}
+
+
+_FIXED: dict = {}
+
+
+def _fixed(path: str) -> None:
+    with open(path, "rb") as f:
+        _FIXED.update(pickle.load(f))
+
+
+def _row(job: tuple) -> dict:
+    arm, base, move, boxes, *groups = job
+    if not boxes:
+        return ARM.plan(arm, base, [move])
+    parts = [x if len(x) == 2 else (x[0], _FIXED[x[1]] if x[2] is None else _FIXED[x[1]] @ x[2][:3, :3].T + x[2][:3, 3]) for g in groups for x in g]
+    return ARM.plan(arm, base, [move], hits=tester(parts, boxes, floor=0.0, depth=arm["depth"]))
+
+
+class Ahead:
+    """The motions of the rows of a batch. Each starts and ends with the arm at rest, so it does not depend on the one before: the rows are gone
+    through once to collect what has to be planned (`collect`), that is planned on several cores, and then they are played with the results. A
+    motion that was not foreseen is planned when it is needed, so the result is the one of planning them one after the other."""
+
+    def __init__(self, fixed: dict):
+        _FIXED.clear()
+        _FIXED.update(fixed)  # key -> points that keep their shape: the bodies of the modules (in their own frames) and the solids of the room
+        self.marks, self.jobs, self.got, self.collect = {}, {}, {}, False
+        self.code = KEEP.mark(Path(__file__), Path(ARM.__file__))
+
+    def plan(self, arm: dict, base: list, move: dict, boxes: dict, *groups: list) -> dict:
+        """The motion of one row through what stands around: rows (name, points), or (name, key of fixed points, pose or None)."""
+        told = []
+        for x in (x for g in groups for x in g):
+            if len(x) == 3 and x[1] not in self.marks:
+                self.marks[x[1]] = KEEP.mark(_FIXED[x[1]])
+            told += [x[0], np.asarray(x[1])] if len(x) == 2 else [[x[0], self.marks[x[1]], x[2]]]
+        key = KEEP.mark(self.code, arm, base, move, {k: [[lo, hi] for lo, hi in v] for k, v in boxes.items()}, *told)
+        job = (arm, base, move, boxes, *groups)
+        if self.collect:
+            self.jobs[key] = job
+            return {"problems": ["ahead: not planned yet"], "moves": [], "holds": [], "frames": []}
+        if key not in self.got:
+            there, got = (False, None) if KEEP.off() else KEEP.find("motion", key)
+            self.got[key] = got if there else _row(job)
+            if not there and not KEEP.off():
+                KEEP.store("motion", key, self.got[key])
+        return copy.deepcopy(self.got[key])
+
+    def run(self) -> None:
+        """Plan what was collected and is not kept from an earlier run."""
+        self.collect = False
+        for key in list(self.jobs):
+            there, got = (False, None) if KEEP.off() else KEEP.find("motion", key)
+            if there:
+                self.got[key] = got
+                del self.jobs[key]
+        workers = min(_workers(), len(self.jobs))
+        if workers < 2:
+            return
+        with tempfile.TemporaryDirectory(prefix="shape_plan_") as tmp:
+            f = Path(tmp) / "fixed.pickle"
+            with open(f, "wb") as s:
+                pickle.dump(_FIXED, s, protocol=pickle.HIGHEST_PROTOCOL)
+            try:
+                from concurrent.futures import ProcessPoolExecutor
+                with ProcessPoolExecutor(workers, initializer=_fixed, initargs=(str(f),)) as pool:
+                    for key, got in zip(self.jobs, pool.map(_row, self.jobs.values()), strict=True):
+                        self.got[key] = got
+                        if not KEEP.off():
+                            KEEP.store("motion", key, got)
+            except Exception:  # noqa: BLE001  no processes to be had, or no memory for them: the rows are planned as they come
+                pass
+        self.jobs.clear()
+
+
+def _workers() -> int:
+    """How many motions are planned at once: the cores but two, and no more than the free memory carries."""
+    if said := os.environ.get("SHAPE_PLAN_WORKERS"):
+        return int(said)
+    try:
+        import psutil
+        room = int(psutil.virtual_memory().available / 1.5e9) - 1
+    except ImportError:
+        room = 4
+    return max(1, min((os.cpu_count() or 2) - 2, room))
 
 
 def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) -> dict:

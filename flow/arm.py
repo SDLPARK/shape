@@ -36,13 +36,24 @@ def base_pose(at: dict) -> list:
     return (T.round(12) + 0.0).tolist()
 
 
+_ONE, _CROSS, _UP, _SIX = np.eye(4), {}, np.array([0.0, 0.0, 1.0]).tobytes(), 1e-6 * np.eye(6)
+
+
 def _motion(axis: np.ndarray, kind: str, value: float) -> np.ndarray:
     """The 4x4 motion of a joint at a value."""
-    T = np.eye(4)
+    T = _ONE.copy()
     if kind == "prismatic":
         T[:3, 3] = axis * value
     elif kind != "fixed":
-        K = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+        key = axis.tobytes()
+        if key == _UP:  # about z the sum below comes to these four numbers
+            s = math.sin(value)
+            T[0, 0] = T[1, 1] = 1.0 - (1 - math.cos(value))
+            T[0, 1], T[1, 0] = -s, s
+            return T
+        K = _CROSS.get(key)
+        if K is None:
+            K = _CROSS[key] = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
         T[:3, :3] += math.sin(value) * K + (1 - math.cos(value)) * K @ K
     return T
 
@@ -176,37 +187,52 @@ def fk(arm: dict, q, grip=None) -> dict[str, list]:
 
 def _miss(arm: dict, target: np.ndarray, q) -> tuple:
     """How far the TCP is from the target at joint values q (position, then rotation vector), and the Jacobian."""
-    T, axes, at = np.eye(4), [], []
-    for (origin, axis, kind), value in zip(arm["chain"], q, strict=True):
+    chain, turns = arm["chain"], arm["turns"]
+    T, n = _ONE, len(chain)
+    a, at = np.empty((3, n)), np.empty((3, n))
+    for i, ((origin, axis, kind), value) in enumerate(zip(chain, q, strict=True)):
         T = T @ origin
-        axes.append(T[:3, :3] @ axis)
-        at.append(T[:3, 3])
+        a[:, i] = T[:3, :3] @ axis
+        at[:, i] = T[:3, 3]
         T = T @ _motion(axis, kind, value)
     T = T @ arm["end"]
-    a, d, turns = np.array(axes).T, (T[:3, 3] - np.array(at)).T, arm["turns"]
-    cross = np.array([a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0]])
+    p = T[:3, 3]
+    d = p[:, None] - at
+    a0, a1, a2 = a
+    d0, d1, d2 = d
+    J = np.empty((6, n))
+    J[0], J[1], J[2] = a1 * d2 - a2 * d1, a2 * d0 - a0 * d2, a0 * d1 - a1 * d0
+    if not turns.all():
+        J[:3] = np.where(turns, J[:3], a)
+    J[3:] = a * turns
     E = target[:3, :3] @ T[:3, :3].T
-    w = np.array([E[2, 1] - E[1, 2], E[0, 2] - E[2, 0], E[1, 0] - E[0, 1]]) / 2
-    s, c = np.linalg.norm(w), (np.trace(E) - 1) / 2
+    (e00, e01, e02), (e10, e11, e12), (e20, e21, e22) = E.tolist()
+    w = np.array([e21 - e12, e02 - e20, e10 - e01]) / 2
+    s, c = math.sqrt(w.dot(w)), (e00 + e11 + e22 - 1) / 2
     if s > 1e-9:
         w *= math.atan2(s, c) / s
     elif c < 0:  # half a turn: E + 1 = 2 x axis x axis
         w = (E + np.eye(3))[:, np.argmax(np.diag(E))]
         w *= math.pi / np.linalg.norm(w)
-    return np.concatenate([target[:3, 3] - T[:3, 3], w]), np.vstack([np.where(turns, cross, a), a * turns])
+    e = np.empty(6)
+    e[:3] = target[:3, 3] - p
+    e[3:] = w
+    return e, J
 
 
 def ik(arm: dict, target, seed, tries: int = 4) -> list | None:
     target, lo, hi = np.asarray(target, float), arm["lower"], arm["upper"]
-    rng = np.random.default_rng(0)
+    rng = None
     for n in range(tries):
-        q = np.clip(np.asarray(seed, float) + (rng.uniform(-1, 1, len(lo)) if n else 0), lo, hi)
+        if n and rng is None:
+            rng = np.random.default_rng(0)
+        q = np.minimum(np.maximum(np.asarray(seed, float) + (rng.uniform(-1, 1, len(lo)) if n else 0), lo), hi)
         for _ in range(60):
             e, J = _miss(arm, target, q)
             if e @ e < 1e-16:
                 return q.tolist()
-            dq = J.T @ np.linalg.solve(J @ J.T + 1e-6 * np.eye(6), e)
-            q = np.clip(q + dq * min(1, 0.5 / np.abs(dq).max()), lo, hi)
+            dq = J.T @ np.linalg.solve(J @ J.T + _SIX, e)
+            q = np.minimum(np.maximum(q + dq * min(1, 0.5 / np.abs(dq).max()), lo), hi)
         e = _miss(arm, target, q)[0]
         if np.linalg.norm(e[:3]) <= 5e-4 and np.linalg.norm(e[3:]) <= math.radians(0.5):
             return q.tolist()

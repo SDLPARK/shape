@@ -26,21 +26,24 @@ def mark(*things) -> str:
     return h.hexdigest()
 
 
-def kept(name: str, code: tuple, on: tuple, make, good=lambda got: True):
-    """make(), or what it gave when `on` and the files `code` were the same; only what is good is kept."""
-    if os.environ.get("SHAPE_KEPT", "on").lower() == "off" or any(x is NEVER or (isinstance(x, Path) and not x.is_file()) for x in on):
-        return make()
-    f = HOME / f"{name}_{mark(*code, *on)}.pickle"
+def off() -> bool:
+    return os.environ.get("SHAPE_KEPT", "on").lower() == "off"
+
+
+def find(name: str, key: str):
+    """(True, what is kept under this name) or (False, None)."""
+    f = HOME / f"{name}_{key}.pickle"
     try:
         with open(f, "rb") as s:
             got = pickle.load(s)
         os.utime(f)
-        return got
+        return True, got
     except (OSError, EOFError, pickle.UnpicklingError, AttributeError, ImportError, IndexError):
-        pass
-    got = make()
-    if not good(got):
-        return got
+        return False, None
+
+
+def store(name: str, key: str, got) -> None:
+    f = HOME / f"{name}_{key}.pickle"
     try:
         HOME.mkdir(parents=True, exist_ok=True)
         tmp = f.with_suffix(f".{os.getpid()}.tmp")
@@ -50,6 +53,18 @@ def kept(name: str, code: tuple, on: tuple, make, good=lambda got: True):
         sweep()
     except (OSError, pickle.PicklingError, TypeError):
         pass
+
+
+def kept(name: str, code: tuple, on: tuple, make, good=lambda got: True):
+    """make(), or what it gave when `on` and the files `code` were the same; only what is good is kept."""
+    if off() or any(x is NEVER or (isinstance(x, Path) and not x.is_file()) for x in on):
+        return make()
+    key = mark(*code, *on)
+    there, got = find(name, key)
+    if not there:
+        got = make()
+        if good(got):
+            store(name, key, got)
     return got
 
 

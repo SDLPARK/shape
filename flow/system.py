@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import copy
 import json
 import math
 import os
@@ -3396,402 +3397,413 @@ def run(p: Path, a=None) -> int:
                                     + ("" if top is None else ", and stays under the height of the space"))
                                  + (f"; it waits folded, its tool down ({arm['rest']['why']})" if arm.get("rest") else ""),
                        "scope": "poses", "checked": len(parts) + n_others, "select": {"module": mid}, "at_m": None})
-    for r in W["rows"]:
-        op, kind, inst, src, dst, k = r["operation"], r["kind"], r["item"], r["from"], r["to"], r["sample"]
-        who = r["by"] if kind != "act" else r["module"]
-        row = {"n": r["n"], "label": " · ".join(x for x in (f"{sample} {k}" if k else None, f"step {r['step']}", op) if x), "step": r["step"], "sample": k,
-               "operation": op, "kind": kind, "text": r["text"], "module": r["module"], "by": r["by"], "item": inst, "from_seat": src, "to_seat": dst,
-               "start_s": round(t, 2), "seconds": 0.0, "state": "shown", "why": None, "check": None, "moves": []}
-        lead, stated = float(r.get("wait_s") or 0.0), r.get("seconds")
-        row.update({key: r[key] for key in ("loop", "round", "decides") if r.get(key) is not None}, **({"wait_s": lead} if lead else {}))
-        steps.append(row)
+    planner = REACH.Ahead({**{f"{mid} {name}": b["points"] for mid, mod in mods.items() for name, b in mod["bodies"].items()}, **{n: X for n, X in fixed_room}})
+    played = [steps, missing, tracks, frames_, holds, carries, open_, on_rider, checks, at, held, q, arm_q]
+    many = sum(1 for r in W["rows"] if r["kind"] != "act" and r["by"] in arms and r["n"] in geo) >= 6
+    for planner.collect in ((True, False) if many else (False,)):  # once to see what the arms have to do, once with their motions
+        unplayed = copy.deepcopy(played) if planner.collect else None
+        for r in W["rows"]:
+            op, kind, inst, src, dst, k = r["operation"], r["kind"], r["item"], r["from"], r["to"], r["sample"]
+            who = r["by"] if kind != "act" else r["module"]
+            row = {"n": r["n"], "label": " · ".join(x for x in (f"{sample} {k}" if k else None, f"step {r['step']}", op) if x), "step": r["step"], "sample": k,
+                   "operation": op, "kind": kind, "text": r["text"], "module": r["module"], "by": r["by"], "item": inst, "from_seat": src, "to_seat": dst,
+                   "start_s": round(t, 2), "seconds": 0.0, "state": "shown", "why": None, "check": None, "moves": []}
+            lead, stated = float(r.get("wait_s") or 0.0), r.get("seconds")
+            row.update({key: r[key] for key in ("loop", "round", "decides") if r.get(key) is not None}, **({"wait_s": lead} if lead else {}))
+            steps.append(row)
 
-        def span(base, lead=lead, stated=stated):
-            return round(lead + (base if stated is None else stated), 2)
+            def span(base, lead=lead, stated=stated):
+                return round(lead + (base if stated is None else stated), 2)
 
-        def lost(why, cause, row=row, op=op, inst=inst):
-            row.update(state="missing", why=why, cause=cause)
-            missing.append({"row": row["n"], "step": row["step"], "operation": op, "why": why, "cause": cause})
-            row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {why}", row, "record", 1, module=row["module"], item=inst)
+            def lost(why, cause, row=row, op=op, inst=inst):
+                row.update(state="missing", why=why, cause=cause)
+                missing.append({"row": row["n"], "step": row["step"], "operation": op, "why": why, "cause": cause})
+                row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {why}", row, "record", 1, module=row["module"], item=inst)
 
-        def jump(row=row, inst=inst, src=src, dst=dst, t=t):
-            if inst and dst and dst != src:
-                at[inst] = dst
-                held.pop(inst, None)
-                mark(inst, t + row["seconds"], carrier(dst), item_pose(inst))
-                carry(row, inst, {"set": True}, t + row["seconds"], t + row["seconds"], item_pose(inst), item_pose(inst))
+            def jump(row=row, inst=inst, src=src, dst=dst, t=t):
+                if inst and dst and dst != src:
+                    at[inst] = dst
+                    held.pop(inst, None)
+                    mark(inst, t + row["seconds"], carrier(dst), item_pose(inst))
+                    carry(row, inst, {"set": True}, t + row["seconds"], t + row["seconds"], item_pose(inst), item_pose(inst))
 
-        if r["status"] != "pass":
-            row["seconds"] = MOVE_S
-            lost(f"the concept does not hold together here: {r['reason']}", "concept")
-        elif kind != "act" and who == "operator":
-            row.update(seconds=span(CARRY_S), why="moved by the operator: no asset carries it, the item is shown going from seat to seat")
-            jump()
-        elif kind != "act" and who in arms and (arms[who].get("own") or {}).get("open"):
-            row.update(seconds=span(CARRY_S), state="open", why=arms[who]["own"]["open"], cause="open")
-            row["check"] = add_check("operation", "unknown", f"row {row['n']} ({op}): {row['why']}", row, "record", 1, module=row["module"], item=inst)
-            jump()
-        elif kind != "act" and who in arms and r["n"] in geo:
-            g, arm, ta = geo[r["n"]], arms[who], t + lead
-            B = floor_of(mods[arm["on"]], q[arm["on"]]) @ np.asarray(arm["pose"], float) if arm.get("on") in mods else np.asarray(arm["pose"], float)
-            a_, b_ = item_pose(inst), seat_pose(dst)
-            move = {"item": inst, "shape": g["shape"], "size_m": g["size_m"], "grip": g["grip"], "grip_below_top": g["grip_below_top"],
-                    "from": a_[:3, 3].tolist(), "to": b_[:3, 3].tolist(),
-                    **({"at": {**g["at"], "over": stack_top(r["at"]["seat"])}} if g.get("at") else {})}
-            parts = [(f"{mid} {name}", mods[mid]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]) for mid in mods for name, M in frames(mods[mid], q[mid]).items()]
-            more, away = REACH.in_the_way(boxed, {**move, "others": [
-                [f"{i} on seat {at[i]}", kinds[i.split(".")[0]]["shape"], size(i), item_pose(i)[:3, 3], item_pose(i)[:3, :3]]
-                for i in at if i != inst and i not in riders(inst)]})
-            parts += more + fixed_room + arms_now(who)
-            got = ARM.plan(arm["model"], B.tolist(), [move], hits=REACH.tester(parts, arm["boxes"], floor=0.0, depth=arm["model"]["depth"]) if arm["boxes"] else None)
-            if got["problems"]:
-                row["seconds"] = span(CARRY_S)
-                lost(f"the arm finds no motion: {got['problems'][0].split(': ', 1)[-1]}", "arm")
+            if r["status"] != "pass":
+                row["seconds"] = MOVE_S
+                lost(f"the concept does not hold together here: {r['reason']}", "concept")
+            elif kind != "act" and who == "operator":
+                row.update(seconds=span(CARRY_S), why="moved by the operator: no asset carries it, the item is shown going from seat to seat")
                 jump()
-            else:
-                mv, hold = got["moves"][0], got["holds"][0]
-                arm_q[who] = (got["frames"][-1][1:-1], got["frames"][-1][-1])
-                pads = pads_at(inst, move, arm["model"], mv["turn_deg"])
-                for x, fast in [(x, k == "passes") for k in ("closes_on", "passes") for x in (pads or {}).get(k) or []]:
-                    on_rider.setdefault((inst.split(".")[0], x["item"].split(".")[0], spots[at[x["item"]]]["seat"], fast),
-                                        {"rows": [], "row": row, "t": ta + hold["t0"], "inst": inst, "x": x, "note": pads})["rows"].append(row["n"])
-                fr = frames_.setdefault(who, [])
-                fr += [[0.0, *got["frames"][0][1:]]] if not fr and ta > 0 else []
-                fr += [[round(ta + f[0], 4), *f[1:]] for f in got["frames"] if not fr or ta + f[0] > fr[-1][0] + 1e-6]
-                f0 = next(f for f in got["frames"] if f[0] >= hold["t0"] - 1e-6)
-                link0 = B @ np.asarray(ARM.fk(arm["model"], f0[1:-1], f0[-1])[hold["link"]], float)
-                zero = B @ np.asarray(ARM.fk(arm["model"], [0.0] * len(arm["model"]["names"]), 0.0)[hold["link"]], float)
-                mark(inst, ta + hold["t0"], {"arm": who, "body": hold["link"], "frame": link0 @ np.linalg.inv(zero)}, a_, held=True)
-                at[inst] = dst
-                held.pop(inst, None)
-                mark(inst, ta + hold["t1"], carrier(dst), item_pose(inst))
-                cup = bool(hold.get("by"))
-                holds.append({"item": inst, "arm": who, "body": hold["link"], "t0": round(ta + hold["t0"], 4), "t1": round(ta + hold["t1"], 4),
-                              "pose": item_pose(inst).round(6).tolist(), **({"suction": True, "by": hold["by"], "at0": a_.round(6).tolist()} if cup else {})})
-                carry(row, inst, {"arm": who, "body": hold["link"], **({"suction": True} if cup else {})}, ta + hold["t0"], ta + hold["t1"], item_pose(inst), a_)
-                row["seconds"] = round(lead + got["seconds"], 2)
-                row["arm"] = {"grip": mv.get("grip") or "top", "turn_deg": mv["turn_deg"], "path": mv["path"],
-                              **({"approach": mv["approach"]} if mv.get("approach") else {}),
-                              **({"t_at": [round(ta + v, 2) for v in mv["t_at"]]} if mv.get("t_at") else {}), **({"pads": pads} if pads else {})}
-                way = (f"{mv['path']}, the tool {mv['clear_z'] * 1000:.0f} mm high on the way, the item held from the {row['arm']['grip']}"
-                       + (f", the arm coming to the item {mv['approach']}" if mv.get("approach") else "")
-                       + (f", shown over seat {r['at']['seat']} for {mv['t_at'][1] - mv['t_at'][0]:.1f} s" if mv.get("t_at") else "")
-                       + (f"; taken to have moved away: {', '.join(away)}" if away else "")
-                       + (f"; not checked: {ARM.NO_PADS}" if ARM.NO_PADS in got["not_checked"] else "")
-                       + (f"; {ARM.pads_words(pads)}" if pads else ""))
-                if mv.get("meets"):
-                    mid, body = split(mv["meets"])
-                    blocked = []
-                    for w in dict.fromkeys(x[0] for x in mv.get("meets_all") or [[mv["meets"]]]):
-                        m_, b_name = split(w)
-                        g = gives_way(mods[m_], joints.get(m_) or {}, plays.get(m_) or [], b_name) if m_ else None
-                        if g:
-                            blocked.append({"module": m_, "body": b_name, **g, "at": round(q[m_].get(g.get("follows") or g["joint"], 0.0), 6)})
-                    row.update(state="collides", meets=mv["meets"], why=ARM.met_words(mv), **({"blocked_by": blocked} if blocked else {}))
-                    row["check"] = add_check("transfer", "fail", f"row {row['n']} ({op}, {inst} from seat {src} to seat {dst}): {row['why']}; the motion "
-                                             f"shown is the first of them ({way})" + "".join(f". {blocked_words(x, op)}" for x in blocked),
-                                             row, "path", len(parts), module=mid, body=body, item=inst, where=b_[:3, 3])
-                    if blocked:
-                        checks[-1]["blocked_by"] = blocked
-                else:
-                    row["check"] = add_check("transfer", "pass", f"row {row['n']} ({op}, {inst} from seat {src} to seat {dst}): a motion was found: {way}; "
-                                             f"the arm from its second link on, its tool and the item clear {len(parts)} bodies and items on the ways "
-                                             "to the item, with it and back to rest; the arm against itself is not checked", row, "path", len(parts), item=inst)
-        elif who not in mods:
-            row["seconds"] = span(MOVE_S)
-            if kind == "act" and not r["motions"]:
-                row["why"] = f"{who} has no model here and nothing of it moves in this operation"
-            else:
-                lost(f"{who} has no model with joints: nothing in the assets carries this out", "no_model")
+            elif kind != "act" and who in arms and (arms[who].get("own") or {}).get("open"):
+                row.update(seconds=span(CARRY_S), state="open", why=arms[who]["own"]["open"], cause="open")
+                row["check"] = add_check("operation", "unknown", f"row {row['n']} ({op}): {row['why']}", row, "record", 1, module=row["module"], item=inst)
                 jump()
-        else:
-            seq = sequence(op, plays.get(who) or [], joints.get(who) or {}, traces.get(who) or {}, stated)
-            stop = next((x for x in (mobiles.get(who) or {}).get("stops") or [] if x["name"] == r.get("stop")), None)
-            ways = drive_ways(mobiles[who]["at"], stop, q[who], joints[who], mobiles[who]["stops"]) if stop and not seq else []
-            seq = seq or (ways[-1][1] if ways else [])
-            if not seq and (r["motions"] or kind != "act"):
-                row["seconds"] = span(MOVE_S)
-                lost(f"the motion sequence of {who} has no step for {op}" + (f" (the concept names: {', '.join(r['motions'])})" if r["motions"] else "")
-                     + ": nothing in the asset carries this out", "no_step")
-                jump()
-            else:
-                seated = {key: c.get("body") for key, c in on.items() if c.get("module") == who}
-                skip = {i: {seated.get(key)} for i, key in at.items() if home_module(key) == who}
-                for i, (mid, body, _) in held.items():
-                    if mid == who:
-                        skip.setdefault(i, set()).add(body)
-                if inst and dst:
-                    skip.setdefault(inst, set()).add(seated.get(dst))
-
-                def play(seq, who=who, op=op, lead=lead):
-                    state, tt, gone, notes, moves, ends = {m: dict(v) for m, v in q.items()}, lead, [], [], [], []
-                    shots = [(0.0, {m: dict(v) for m, v in q.items()})]
-                    for mv in seq:
-                        if "orbit" in mv:
-                            if mv.get("again"):
-                                notes.append(f"the CAD's explanation states the orbit {mv['motion']} {mv['again'] + 1} times for {op}: it is played once, "
-                                             "how often it runs is the concept's repeat")
-                            o, body = orbit_joints(reports[who], mv["motion"]), orbit_body(reports[who], mv["motion"])
-                            if o:
-                                ramp = round(min(0.5, mv["seconds"] / 4), 3)
-                                moves += [{"module": who, "joint": name, "wave": {"amplitude": o["radius_m"], "frequency_hz": o["frequency_hz"],
-                                                                                  "phase_deg": phase, "ramp_s": ramp},
-                                           "start_s": round(tt, 3), "seconds": round(mv["seconds"], 3)} for name, phase in zip(o["joints"], (90, 0), strict=True)]
-                            elif body is None:
-                                gone.append(f"the orbit {mv['motion']} has no body in the model of {who} (no fixed joint carries its name)")
-                            else:
-                                n = mods[who]["pose"][:3, :3] @ np.asarray(AF.UP.get(ups[who], AF.UP["+Z"]), float) @ np.asarray(mv["orbit"]["normal"], float)
-                                moves.append({"module": who, "body": body, "orbit": {**mv["orbit"], "normal": n.round(6).tolist()},
-                                              "start_s": round(tt, 3), "seconds": round(mv["seconds"], 3)})
-                                notes.append(f"the orbit of {body} is drawn by the viewer: the model has no joint for it")
-                            tt += mv["seconds"]
-                            ends.append(tt)
-                            continue
-                        j, lim = mv["joint"], joints[who][mv["joint"]].get("limits") or {}
-                        x1, both = mv["to"], mv.get("with") or {}
-                        goes = [(name, state[who].get(name, 0.0)) for name in [j, *(mv.get("along") or []), *both]]
-                        goes = [(name, x0) for name, x0 in goes if abs(both.get(name, x1) - x0) > 1e-9]
-                        top = speed_limit(lim)
-                        speed = mv.get("speed") or top
-                        far = max((abs(both.get(name, x1) - x0) for name, x0 in goes), default=0.0)
-                        path = math.hypot(*(both.get(name, x1) - x0 for name, x0 in goes if name in MOTION.FLOOR[:2])) or far
-                        share, sec = move_time(far, speed, top, len(goes) == 1 and (joints[who][j].get("type") or "") == "continuous",
-                                               lim["acceleration"] * far / path if joints[who][j].get("floor") and lim.get("acceleration") else None)
-                        whole = None
-                        if share < 1.0:
-                            whole, x0 = x1, goes[0][1]
-                            x1 = x0 + (x1 - x0) * share
-                            notes.append(f"{who} {j}: a turn of {far:.4g} rad at its speed takes {sec / share:.0f} s; "
-                                         f"{sec:.0f} s of it are replayed ({far * share:.4g} rad)")
-                            far *= share
-                        sec = sec if goes else 0.0
-                        tt += mv["wait_s"]
-                        if goes:
-                            moves += [{"module": who, "joint": name, "from": round(x0, 6), "to": round(both.get(name, x1), 6), "start_s": round(tt, 3), "seconds": round(sec, 3),
-                                       **({"turn_of": round(whole, 6)} if whole is not None else {}),
-                                       **({"passive": True} if mv.get("passive") and name == j else {}),
-                                       **({"for_seat": mv["for_seat"]} if mv.get("for_seat") else {})} for name, x0 in goes]
-                            fine = STEP_M if (joints[who][j].get("type") or "") == "prismatic" else STEP_RAD
-                            for u in [(k + 1) / n_ for n_ in [min(200, max(5, math.ceil(far / fine)))] for k in range(n_)]:
-                                for name, x0 in goes:
-                                    state[who][name] = x0 + (both.get(name, x1) - x0) * u
-                                shots.append((tt + sec * u, {m: dict(v) for m, v in state.items()}))
-                            tt += sec
-                        if mv.get("wave"):
-                            moves.append({"module": who, "joint": j, "wave": {x: mv["wave"][x] for x in ("amplitude", "frequency_hz")},
-                                          "start_s": round(tt, 3), "seconds": mv["wave"]["seconds"]})
-                            tt += mv["wave"]["seconds"]
-                        ends.append(tt)
-                    return state, tt, gone, notes, moves, shots, ends
-
-                def taken(shots, A, D, who=who, inst=inst, skip=skip):
-                    gaps = [float(np.linalg.norm(x[:3, 3] - y[:3, 3])) for x, y in zip(A, D, strict=True)]
-                    near, F = min(gaps), None
-                    if near <= MEET_M:
-                        n = [n for n, g in enumerate(gaps) if g <= near + 0.0005][-1]
-                        return near, n, n, None, None, F
-                    F = [frames(mods[who], s[1].get(who) or {}) for s in shots]
-                    got = bearer(F, A, D, {name: b["points"] for name, b in mods[who]["bodies"].items()}, size(inst), [s[0] for s in shots],
-                                  skip.get(inst, ()))
-                    return (near, got[1], got[2], got[0], got, F) if got and got[3] <= MEET_M else (near, None, None, None, got, F)
-
-                def other_seat(seq, shots, ends, who=who, src=src, dst=dst):
-                    first = {key: (f"{key.split('.')[0]}.1" if "." in key and not key.endswith(".1") and f"{key.split('.')[0]}.1" in spots else key) for key in (src, dst)}
-                    if first[src] == src and first[dst] == dst:
-                        return None, None
-                    ref = taken(shots, [seat_pose(first[src], s[1]) for s in shots], [seat_pose(first[dst], s[1]) for s in shots])
-                    if ref[3] is None:
-                        return None, f"the moves do not carry an item from seat {first[src]} to seat {first[dst]} either"
-                    F0, slides = frames(mods[who], q.get(who) or {}), {}
-                    for name in dict.fromkeys(m["joint"] for m in seq if m.get("joint")):
-                        jd = next((x for x in mods[who]["joints"].values() if x.get("name") == name and x.get("type") == "prismatic"), None)
-                        if jd:
-                            R = F0[jd["parent"]][:3, :3] if jd.get("parent") in F0 else mods[who]["pose"][:3, :3]
-                            slides[name] = R @ (np.asarray(jd.get("axis") or [0, 0, 1], float) / (np.linalg.norm(jd.get("axis") or [0, 0, 1]) or 1.0))
-                    change, said, why = {}, [], None
-
-                    def reach_(name, k, dx):
-                        lim, to = joints[who][name].get("limits") or {}, (q[who].get(name, 0.0) if k is None else seq[k]["to"]) + dx
-                        return to, not any(isinstance(lim.get(e), (int, float)) and (to - lim[e]) * s_ > 1e-6 for e, s_ in (("lower", -1), ("upper", 1)))
-                    for key, n in ((src, ref[1]), (dst, ref[2])):
-                        d = seat_pose(key)[:3, 3] - seat_pose(first[key])[:3, 3]
-                        if np.linalg.norm(d) < 1e-6:
-                            continue
-                        for name, ax in slides.items():
-                            dx = float(ax @ d)
-                            k = max((i for i, m in enumerate(seq) if m.get("joint") == name and ends[i] <= shots[n][0] + 1e-6), default=None)
-                            if np.linalg.norm(d - dx * ax) > 0.001:
-                                continue
-                            to, ok = reach_(name, k, dx)
-                            if not ok:
-                                lim = joints[who][name].get("limits") or {}
-                                why = f"{name} would have to stand at {to:g} m for seat {key}, outside its range {lim.get('lower')} to {lim.get('upper')}"
-                                continue
-                            if k in change.get(name, {}) and abs(change[name][k] - dx) > 1e-6:
-                                why = f"{name} does not move between seat {src} and seat {dst}, which lie apart along it"
-                                continue
-                            change.setdefault(name, {})[k] = dx
-                            said.append(f"{name} {dx * 1000:+.1f} mm at seat {key}")
-                            break
-                        else:
-                            return None, why or (f"no slide of {who} that moves in this operation ({', '.join(slides) or 'none'}) runs along the row to seat {key}")
-                    out, front = [dict(m) for m in seq], []
-                    for name, rows_ in change.items():
-                        for k, dx in rows_.items():
-                            to = round(reach_(name, k, dx)[0], 6)
-                            if k is None:
-                                front.append({"joint": name, "to": to, "speed": None, "wait_s": 0.0, "for_seat": True})
-                            else:
-                                out[k] |= {"to": to, "for_seat": True}
-                    return front + out, "; ".join(said)
-
-                swept = None
-                for (back, ahead), way in ways:
-                    swept = sweep(who, play(way)[5])
-                    if swept[0] is None or way is ways[-1][1]:
-                        seq = way
-                        row["route"] = {"stop": stop["name"], **({"backs_out_m": back} if back else {}),
-                                        **({"comes_in_m": ahead} if ahead else {"straight": True}), "clear": swept[0] is None}
-                        break
-                state, tt, gone, notes, row["moves"], shots, ends = play(seq)
-                if who in mobiles and swept is None:
-                    swept = sweep(who, shots)
-                if any(m.get("generated") for m in seq):
-                    row["generated"] = gen["of"]["script"]
-                    notes.append(f"the moves are the design's own motion script's (system/motion/{MOTION.SCRIPT}, {gen['of']['script']}): "
-                                 f"the motion sequence of {who} has no step for {op}")
-                near, take, give, by, beside, F = None, None, None, None, None, None
-                if kind != "act":
-                    A = [item_pose(inst, s[1]) for s in shots]
-                    near, take, give, by, beside, F = taken(shots, A, [seat_pose(dst, s[1]) for s in shots])
-                    if give is None and not gone:
-                        seq2, said = other_seat(seq, shots, ends)
-                        if seq2:
-                            again = play(seq2)
-                            A2 = [item_pose(inst, s[1]) for s in again[5]]
-                            got = taken(again[5], A2, [seat_pose(dst, s[1]) for s in again[5]])
-                            if got[2] is not None:
-                                state, tt, gone, _, row["moves"], shots, ends = again
-                                near, take, give, by, beside, F = got
-                                A, seq = A2, seq2
-                                notes.append(f"the CAD explains these moves for the first seat of the row; for seat {src} to seat {dst} the targets of the "
-                                             f"slides along the row are worked out from the places of the seats ({said})")
-                                row["for_seat"] = said
-                        elif said:
-                            notes.append(said)
-                row["seconds"] = round(max(tt, lead + (stated or 0.0), 0.5 if seq else 0.0 if lead or stated is not None else MOVE_S), 2)
-                hit, close, nearby, presses, crashed = None, None, {}, {}, None
-                touching = crash(who, shots[0][1], every=True) if mods[who].get("floor") else set()
-                for n, (when, shot) in enumerate(shots):
-                    if by and n == take:
-                        held[inst] = (who, by, np.linalg.inv(F[n][by]) @ A[n])
-                        skip.setdefault(inst, set()).add(by)
-                        mark(inst, t + when, {"module": who, "body": by}, A[n], shot, held=True)
-                        carry(row, inst, {"module": who, "body": by}, t + when, None, None, A[n])
-                    if give is not None and n == give:
-                        at[inst] = dst
-                        c, P = carrier(dst), seat_pose(dst, shot)
-                        other = on.get(dst) if c == {"world": True} else None
-                        if other:
-                            notes.append(f"{other['body']} of {other['module']} stands under seat {dst}: {inst} is let go there")
-                        if not by or c != {"world": True} or other:
-                            held.pop(inst, None)
-                            if c == {"world": True} and not other:
-                                Fn = frames(mods[who], shot.get(who) or {})
-                                gaps = {name: apart(b["points"] @ Fn[name][:3, :3].T + Fn[name][:3, 3], P, size(inst)) for name, b in mods[who]["bodies"].items()}
-                                name = min(gaps, key=gaps.get) if gaps else None
-                                if name is not None and gaps[name] <= MEET_M:
-                                    c, held[inst] = {"module": who, "body": name, "holds": True}, (who, name, np.linalg.inv(Fn[name]) @ P)
-                                else:
-                                    notes.append(f"nothing of {who} is under or around {inst} at seat {dst}: it is left where it is")
-                            if c.get("holds"):
-                                carry(row, inst, {"module": c["module"], "body": c["body"]}, t + when, None, None, P)
-                            else:
-                                let_go(inst, t + when, P)
-                            mark(inst, t + when, c, P, shot)
-                    if crashed is None and n and mods[who].get("floor"):
-                        ran_into = crash(who, shot, touching)
-                        crashed = (when, *ran_into) if ran_into else None
-                    if hit is None:
-                        met, found, pressed = bumps(who, shot, skip)
-                        hit = (when, *met, item_pose(met[0], shot)[:3, 3]) if met and n else None
-                        for pair, gap in found.items():
-                            nearby.setdefault(pair, {})[n] = (gap, when)
-                        for pair, f in pressed.items():
-                            if n:
-                                presses.setdefault(pair, (when, f))
-                grips = {pair for pair, v in nearby.items()
-                         if pair[0] == inst and any(v.get(n, (1.0,))[0] < 0.001 for n in (take, give) if n is not None)}
-                passing = [(*min(v.values()), *pair) for pair, v in nearby.items()
-                           if pair not in grips and pair != (inst, by) and all(min(v.values())[0] < v.get(n, (1.0,))[0] - 0.001 for n in (0, len(shots) - 1))]
-                close = min(passing) if passing and not hit else None
-                q.update(state)
-                names = ", ".join(dict.fromkeys(str(m.get("joint") or m.get("body")) for m in row["moves"]))
-                if gone:
-                    lost("; ".join(gone), "no_model")
-                    if kind != "act" and give is None:
-                        jump()
-                elif kind != "act" and give is None:
-                    lost(f"the seats {src} and {dst} never come together (they stay {near * 1000:.0f} mm apart) while {who} moves "
-                         f"({names or 'nothing moves'}), and no body of {who} carries the item from one to the other"
-                         + (f": {beside[0]} goes that way but stays {beside[3] * 1000:.0f} mm from the item" if beside else "")
-                         + ("; " + "; ".join(notes) if notes else "") + "; the item is set over", "target" if notes else "apart")
+            elif kind != "act" and who in arms and r["n"] in geo:
+                g, arm, ta = geo[r["n"]], arms[who], t + lead
+                B = floor_of(mods[arm["on"]], q[arm["on"]]) @ np.asarray(arm["pose"], float) if arm.get("on") in mods else np.asarray(arm["pose"], float)
+                a_, b_ = item_pose(inst), seat_pose(dst)
+                move = {"item": inst, "shape": g["shape"], "size_m": g["size_m"], "grip": g["grip"], "grip_below_top": g["grip_below_top"],
+                        "from": a_[:3, 3].tolist(), "to": b_[:3, 3].tolist(),
+                        **({"at": {**g["at"], "over": stack_top(r["at"]["seat"])}} if g.get("at") else {})}
+                parts = [(f"{mid} {name}", f"{mid} {name}", M) for mid in mods for name, M in frames(mods[mid], q[mid]).items()]
+                more, away = REACH.in_the_way(boxed, {**move, "others": [
+                    [f"{i} on seat {at[i]}", kinds[i.split(".")[0]]["shape"], size(i), item_pose(i)[:3, 3], item_pose(i)[:3, :3]]
+                    for i in at if i != inst and i not in riders(inst)]})
+                got = planner.plan(arm["model"], B.tolist(), move, arm["boxes"], parts, more, [(n, n, None) for n, _ in fixed_room], arms_now(who))
+                parts = [*parts, *more, *fixed_room, *arms_now(who)]
+                if got["problems"]:
+                    row["seconds"] = span(CARRY_S)
+                    lost(f"the arm finds no motion: {got['problems'][0].split(': ', 1)[-1]}", "arm")
                     jump()
-                elif crashed:
-                    when, mine, other, body, at_ = crashed
-                    row.update(state="collides", meets=f"{other} {body}", why=f"{mine} of {who} runs into {body} of {other} {when:.1f} s into the operation")
-                    row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names}); {who} moves across the space",
-                                             row, "poses", len(shots) - 1, module=other, body=body, where=at_, when=t + when)
-                elif swept and swept[0] is not None:
-                    when, mine, thing, other, at_, looked = swept
-                    row.update(state="collides", meets=thing, why=f"{mine} comes within {need:g} mm of {thing} {when:.1f} s into the operation")
-                    row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names}); {who} moves across the space, "
-                                             f"{route_words(row.get('route'))}; the boxes of its links and of the arms on it are tested against the "
-                                             "other modules and the solids of the room", row, "poses", looked, module=other, where=at_, when=t + when)
-                elif hit:
-                    row.update(state="collides", meets=f"{who} {hit[2]}", why=f"{hit[1]} would be met by {hit[2]} of {who} {hit[0]:.1f} s into the operation")
-                    row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names})", row, "poses", len(shots) - 1,
-                                             module=who, body=hit[2], item=hit[1], where=hit[3], when=t + hit[0])
                 else:
-                    row["why"] = "; ".join(notes) or None
-                    if close:
-                        row["nearest"] = {"mm": round(close[0] * 1000, 1), "item": close[2], "module": who, "body": close[3], "t": round(t + close[1], 2)}
-                    under = {spots[key]["on"] for key in (src, dst) if key and spots[key]["on"]}
-                    for gap, when, it, body in sorted(passing):
-                        if gap * 1000 >= need - 1e-6:
+                    mv, hold = got["moves"][0], got["holds"][0]
+                    arm_q[who] = (got["frames"][-1][1:-1], got["frames"][-1][-1])
+                    pads = pads_at(inst, move, arm["model"], mv["turn_deg"])
+                    for x, fast in [(x, k == "passes") for k in ("closes_on", "passes") for x in (pads or {}).get(k) or []]:
+                        on_rider.setdefault((inst.split(".")[0], x["item"].split(".")[0], spots[at[x["item"]]]["seat"], fast),
+                                            {"rows": [], "row": row, "t": ta + hold["t0"], "inst": inst, "x": x, "note": pads})["rows"].append(row["n"])
+                    fr = frames_.setdefault(who, [])
+                    fr += [[0.0, *got["frames"][0][1:]]] if not fr and ta > 0 else []
+                    fr += [[round(ta + f[0], 4), *f[1:]] for f in got["frames"] if not fr or ta + f[0] > fr[-1][0] + 1e-6]
+                    f0 = next(f for f in got["frames"] if f[0] >= hold["t0"] - 1e-6)
+                    link0 = B @ np.asarray(ARM.fk(arm["model"], f0[1:-1], f0[-1])[hold["link"]], float)
+                    zero = B @ np.asarray(ARM.fk(arm["model"], [0.0] * len(arm["model"]["names"]), 0.0)[hold["link"]], float)
+                    mark(inst, ta + hold["t0"], {"arm": who, "body": hold["link"], "frame": link0 @ np.linalg.inv(zero)}, a_, held=True)
+                    at[inst] = dst
+                    held.pop(inst, None)
+                    mark(inst, ta + hold["t1"], carrier(dst), item_pose(inst))
+                    cup = bool(hold.get("by"))
+                    holds.append({"item": inst, "arm": who, "body": hold["link"], "t0": round(ta + hold["t0"], 4), "t1": round(ta + hold["t1"], 4),
+                                  "pose": item_pose(inst).round(6).tolist(), **({"suction": True, "by": hold["by"], "at0": a_.round(6).tolist()} if cup else {})})
+                    carry(row, inst, {"arm": who, "body": hold["link"], **({"suction": True} if cup else {})}, ta + hold["t0"], ta + hold["t1"], item_pose(inst), a_)
+                    row["seconds"] = round(lead + got["seconds"], 2)
+                    row["arm"] = {"grip": mv.get("grip") or "top", "turn_deg": mv["turn_deg"], "path": mv["path"],
+                                  **({"approach": mv["approach"]} if mv.get("approach") else {}),
+                                  **({"t_at": [round(ta + v, 2) for v in mv["t_at"]]} if mv.get("t_at") else {}), **({"pads": pads} if pads else {})}
+                    way = (f"{mv['path']}, the tool {mv['clear_z'] * 1000:.0f} mm high on the way, the item held from the {row['arm']['grip']}"
+                           + (f", the arm coming to the item {mv['approach']}" if mv.get("approach") else "")
+                           + (f", shown over seat {r['at']['seat']} for {mv['t_at'][1] - mv['t_at'][0]:.1f} s" if mv.get("t_at") else "")
+                           + (f"; taken to have moved away: {', '.join(away)}" if away else "")
+                           + (f"; not checked: {ARM.NO_PADS}" if ARM.NO_PADS in got["not_checked"] else "")
+                           + (f"; {ARM.pads_words(pads)}" if pads else ""))
+                    if mv.get("meets"):
+                        mid, body = split(mv["meets"])
+                        blocked = []
+                        for w in dict.fromkeys(x[0] for x in mv.get("meets_all") or [[mv["meets"]]]):
+                            m_, b_name = split(w)
+                            g = gives_way(mods[m_], joints.get(m_) or {}, plays.get(m_) or [], b_name) if m_ else None
+                            if g:
+                                blocked.append({"module": m_, "body": b_name, **g, "at": round(q[m_].get(g.get("follows") or g["joint"], 0.0), 6)})
+                        row.update(state="collides", meets=mv["meets"], why=ARM.met_words(mv), **({"blocked_by": blocked} if blocked else {}))
+                        row["check"] = add_check("transfer", "fail", f"row {row['n']} ({op}, {inst} from seat {src} to seat {dst}): {row['why']}; the motion "
+                                                 f"shown is the first of them ({way})" + "".join(f". {blocked_words(x, op)}" for x in blocked),
+                                                 row, "path", len(parts), module=mid, body=body, item=inst, where=b_[:3, 3])
+                        if blocked:
+                            checks[-1]["blocked_by"] = blocked
+                    else:
+                        row["check"] = add_check("transfer", "pass", f"row {row['n']} ({op}, {inst} from seat {src} to seat {dst}): a motion was found: {way}; "
+                                                 f"the arm from its second link on, its tool and the item clear {len(parts)} bodies and items on the ways "
+                                                 "to the item, with it and back to rest; the arm against itself is not checked", row, "path", len(parts), item=inst)
+            elif who not in mods:
+                row["seconds"] = span(MOVE_S)
+                if kind == "act" and not r["motions"]:
+                    row["why"] = f"{who} has no model here and nothing of it moves in this operation"
+                else:
+                    lost(f"{who} has no model with joints: nothing in the assets carries this out", "no_model")
+                    jump()
+            else:
+                seq = sequence(op, plays.get(who) or [], joints.get(who) or {}, traces.get(who) or {}, stated)
+                stop = next((x for x in (mobiles.get(who) or {}).get("stops") or [] if x["name"] == r.get("stop")), None)
+                ways = drive_ways(mobiles[who]["at"], stop, q[who], joints[who], mobiles[who]["stops"]) if stop and not seq else []
+                seq = seq or (ways[-1][1] if ways else [])
+                if not seq and (r["motions"] or kind != "act"):
+                    row["seconds"] = span(MOVE_S)
+                    lost(f"the motion sequence of {who} has no step for {op}" + (f" (the concept names: {', '.join(r['motions'])})" if r["motions"] else "")
+                         + ": nothing in the asset carries this out", "no_step")
+                    jump()
+                else:
+                    seated = {key: c.get("body") for key, c in on.items() if c.get("module") == who}
+                    skip = {i: {seated.get(key)} for i, key in at.items() if home_module(key) == who}
+                    for i, (mid, body, _) in held.items():
+                        if mid == who:
+                            skip.setdefault(i, set()).add(body)
+                    if inst and dst:
+                        skip.setdefault(inst, set()).add(seated.get(dst))
+
+                    def play(seq, who=who, op=op, lead=lead):
+                        state, tt, gone, notes, moves, ends = {m: dict(v) for m, v in q.items()}, lead, [], [], [], []
+                        shots = [(0.0, {m: dict(v) for m, v in q.items()})]
+                        for mv in seq:
+                            if "orbit" in mv:
+                                if mv.get("again"):
+                                    notes.append(f"the CAD's explanation states the orbit {mv['motion']} {mv['again'] + 1} times for {op}: it is played once, "
+                                                 "how often it runs is the concept's repeat")
+                                o, body = orbit_joints(reports[who], mv["motion"]), orbit_body(reports[who], mv["motion"])
+                                if o:
+                                    ramp = round(min(0.5, mv["seconds"] / 4), 3)
+                                    moves += [{"module": who, "joint": name, "wave": {"amplitude": o["radius_m"], "frequency_hz": o["frequency_hz"],
+                                                                                      "phase_deg": phase, "ramp_s": ramp},
+                                               "start_s": round(tt, 3), "seconds": round(mv["seconds"], 3)} for name, phase in zip(o["joints"], (90, 0), strict=True)]
+                                elif body is None:
+                                    gone.append(f"the orbit {mv['motion']} has no body in the model of {who} (no fixed joint carries its name)")
+                                else:
+                                    n = mods[who]["pose"][:3, :3] @ np.asarray(AF.UP.get(ups[who], AF.UP["+Z"]), float) @ np.asarray(mv["orbit"]["normal"], float)
+                                    moves.append({"module": who, "body": body, "orbit": {**mv["orbit"], "normal": n.round(6).tolist()},
+                                                  "start_s": round(tt, 3), "seconds": round(mv["seconds"], 3)})
+                                    notes.append(f"the orbit of {body} is drawn by the viewer: the model has no joint for it")
+                                tt += mv["seconds"]
+                                ends.append(tt)
+                                continue
+                            j, lim = mv["joint"], joints[who][mv["joint"]].get("limits") or {}
+                            x1, both = mv["to"], mv.get("with") or {}
+                            goes = [(name, state[who].get(name, 0.0)) for name in [j, *(mv.get("along") or []), *both]]
+                            goes = [(name, x0) for name, x0 in goes if abs(both.get(name, x1) - x0) > 1e-9]
+                            top = speed_limit(lim)
+                            speed = mv.get("speed") or top
+                            far = max((abs(both.get(name, x1) - x0) for name, x0 in goes), default=0.0)
+                            path = math.hypot(*(both.get(name, x1) - x0 for name, x0 in goes if name in MOTION.FLOOR[:2])) or far
+                            share, sec = move_time(far, speed, top, len(goes) == 1 and (joints[who][j].get("type") or "") == "continuous",
+                                                   lim["acceleration"] * far / path if joints[who][j].get("floor") and lim.get("acceleration") else None)
+                            whole = None
+                            if share < 1.0:
+                                whole, x0 = x1, goes[0][1]
+                                x1 = x0 + (x1 - x0) * share
+                                notes.append(f"{who} {j}: a turn of {far:.4g} rad at its speed takes {sec / share:.0f} s; "
+                                             f"{sec:.0f} s of it are replayed ({far * share:.4g} rad)")
+                                far *= share
+                            sec = sec if goes else 0.0
+                            tt += mv["wait_s"]
+                            if goes:
+                                moves += [{"module": who, "joint": name, "from": round(x0, 6), "to": round(both.get(name, x1), 6), "start_s": round(tt, 3), "seconds": round(sec, 3),
+                                           **({"turn_of": round(whole, 6)} if whole is not None else {}),
+                                           **({"passive": True} if mv.get("passive") and name == j else {}),
+                                           **({"for_seat": mv["for_seat"]} if mv.get("for_seat") else {})} for name, x0 in goes]
+                                fine = STEP_M if (joints[who][j].get("type") or "") == "prismatic" else STEP_RAD
+                                for u in [(k + 1) / n_ for n_ in [min(200, max(5, math.ceil(far / fine)))] for k in range(n_)]:
+                                    for name, x0 in goes:
+                                        state[who][name] = x0 + (both.get(name, x1) - x0) * u
+                                    shots.append((tt + sec * u, {m: dict(v) for m, v in state.items()}))
+                                tt += sec
+                            if mv.get("wave"):
+                                moves.append({"module": who, "joint": j, "wave": {x: mv["wave"][x] for x in ("amplitude", "frequency_hz")},
+                                              "start_s": round(tt, 3), "seconds": mv["wave"]["seconds"]})
+                                tt += mv["wave"]["seconds"]
+                            ends.append(tt)
+                        return state, tt, gone, notes, moves, shots, ends
+
+                    def taken(shots, A, D, who=who, inst=inst, skip=skip):
+                        gaps = [float(np.linalg.norm(x[:3, 3] - y[:3, 3])) for x, y in zip(A, D, strict=True)]
+                        near, F = min(gaps), None
+                        if near <= MEET_M:
+                            n = [n for n, g in enumerate(gaps) if g <= near + 0.0005][-1]
+                            return near, n, n, None, None, F
+                        F = [frames(mods[who], s[1].get(who) or {}) for s in shots]
+                        got = bearer(F, A, D, {name: b["points"] for name, b in mods[who]["bodies"].items()}, size(inst), [s[0] for s in shots],
+                                      skip.get(inst, ()))
+                        return (near, got[1], got[2], got[0], got, F) if got and got[3] <= MEET_M else (near, None, None, None, got, F)
+
+                    def other_seat(seq, shots, ends, who=who, src=src, dst=dst):
+                        first = {key: (f"{key.split('.')[0]}.1" if "." in key and not key.endswith(".1") and f"{key.split('.')[0]}.1" in spots else key) for key in (src, dst)}
+                        if first[src] == src and first[dst] == dst:
+                            return None, None
+                        ref = taken(shots, [seat_pose(first[src], s[1]) for s in shots], [seat_pose(first[dst], s[1]) for s in shots])
+                        if ref[3] is None:
+                            return None, f"the moves do not carry an item from seat {first[src]} to seat {first[dst]} either"
+                        F0, slides = frames(mods[who], q.get(who) or {}), {}
+                        for name in dict.fromkeys(m["joint"] for m in seq if m.get("joint")):
+                            jd = next((x for x in mods[who]["joints"].values() if x.get("name") == name and x.get("type") == "prismatic"), None)
+                            if jd:
+                                R = F0[jd["parent"]][:3, :3] if jd.get("parent") in F0 else mods[who]["pose"][:3, :3]
+                                slides[name] = R @ (np.asarray(jd.get("axis") or [0, 0, 1], float) / (np.linalg.norm(jd.get("axis") or [0, 0, 1]) or 1.0))
+                        change, said, why = {}, [], None
+
+                        def reach_(name, k, dx):
+                            lim, to = joints[who][name].get("limits") or {}, (q[who].get(name, 0.0) if k is None else seq[k]["to"]) + dx
+                            return to, not any(isinstance(lim.get(e), (int, float)) and (to - lim[e]) * s_ > 1e-6 for e, s_ in (("lower", -1), ("upper", 1)))
+                        for key, n in ((src, ref[1]), (dst, ref[2])):
+                            d = seat_pose(key)[:3, 3] - seat_pose(first[key])[:3, 3]
+                            if np.linalg.norm(d) < 1e-6:
+                                continue
+                            for name, ax in slides.items():
+                                dx = float(ax @ d)
+                                k = max((i for i, m in enumerate(seq) if m.get("joint") == name and ends[i] <= shots[n][0] + 1e-6), default=None)
+                                if np.linalg.norm(d - dx * ax) > 0.001:
+                                    continue
+                                to, ok = reach_(name, k, dx)
+                                if not ok:
+                                    lim = joints[who][name].get("limits") or {}
+                                    why = f"{name} would have to stand at {to:g} m for seat {key}, outside its range {lim.get('lower')} to {lim.get('upper')}"
+                                    continue
+                                if k in change.get(name, {}) and abs(change[name][k] - dx) > 1e-6:
+                                    why = f"{name} does not move between seat {src} and seat {dst}, which lie apart along it"
+                                    continue
+                                change.setdefault(name, {})[k] = dx
+                                said.append(f"{name} {dx * 1000:+.1f} mm at seat {key}")
+                                break
+                            else:
+                                return None, why or (f"no slide of {who} that moves in this operation ({', '.join(slides) or 'none'}) runs along the row to seat {key}")
+                        out, front = [dict(m) for m in seq], []
+                        for name, rows_ in change.items():
+                            for k, dx in rows_.items():
+                                to = round(reach_(name, k, dx)[0], 6)
+                                if k is None:
+                                    front.append({"joint": name, "to": to, "speed": None, "wait_s": 0.0, "for_seat": True})
+                                else:
+                                    out[k] |= {"to": to, "for_seat": True}
+                        return front + out, "; ".join(said)
+
+                    swept = None
+                    for (back, ahead), way in ways:
+                        swept = sweep(who, play(way)[5])
+                        if swept[0] is None or way is ways[-1][1]:
+                            seq = way
+                            row["route"] = {"stop": stop["name"], **({"backs_out_m": back} if back else {}),
+                                            **({"comes_in_m": ahead} if ahead else {"straight": True}), "clear": swept[0] is None}
                             break
-                        if it == inst:
-                            continue
-                        own = it in under
-                        row["tight"] = row.get("tight") or not own
-                        add_check("clearance", "unknown" if own else "fail", f"row {row['n']} ({op}): {body} of {who} " + (
-                            f"works on {inst}, which stands on {it}, and comes within {gap * 1000:.1f} mm of {it} taken as its simple shape "
-                            f"({kinds[it.split('.')[0]]['shape']}); only the drawn shape of the item can decide" if own else
-                            f"passes {it} at {gap * 1000:.1f} mm, {when:.1f} s into the operation; the design asks {need:g} mm between a part and an "
-                            "item it passes and does not hold"), row, "poses", len(shots) - 1, module=who, body=body, item=it,
-                            where=item_pose(it)[:3, 3], when=t + when, works_on=inst if own else None)
-                    if not row.get("tight"):
-                        row.pop("tight", None)
-                    over = "" if near is None else \
-                        (f"; {by} of {who} takes {inst} {shots[take][0]:.1f} s into the operation ({beside[3] * 1000:.1f} mm from its surface) and "
-                         + (f"sets it on seat {dst} at {shots[give][0]:.1f} s" if inst not in held else f"holds it at seat {dst} from {shots[give][0]:.1f} s on")) if by else \
-                        f"; {inst} comes within {near * 1000:.1f} mm of seat {dst} and goes over"
-                    if presses:
-                        row["presses"] = [{"item": it, "module": who, "body": body, "limit": f, "t": round(t + when, 2)}
-                                          for (it, body), (when, f) in sorted(presses.items(), key=lambda kv: kv[1][0])]
-                    pressing = "; ".join(f"{body} presses {it} from {when:.1f} s in (the model limits its joint to {f}: it stops on the item "
-                                         "and pushes it with at most that; whether that holds is judged in Isaac Sim)"
-                                         for (it, body), (when, f) in sorted(presses.items(), key=lambda kv: kv[1][0]))
-                    row["check"] = add_check("operation", "pass", f"row {row['n']} ({op}): {len(row['moves'])} moves of {who} ({names or 'nothing moves'})"
-                                             + over + (f"; {pressing}" if pressing else "")
-                                             + f"; none of its bodies reaches into an item standing in {who}"
-                                             + (" otherwise" if pressing else "") + f", at {len(shots) - 1} places of the moves"
-                                             + (f" (the nearest: {close[3]} comes within {close[0] * 1000:.1f} mm of {close[2]}, {close[1]:.1f} s in)" if close else "")
-                                             + (f"; {route_words(row.get('route'))}, and the boxes of its links and of the arms on it keep {need:g} mm from "
-                                                f"the other modules and the solids of the room at {swept[1]} places along the way" if swept else "")
-                                             + ("; " + "; ".join(notes) if notes else ""), row, "poses", len(shots) - 1, module=who, item=inst)
-        row["timed"] = "stated" if lead or stated is not None else "moves" if row["moves"] or row.get("arm") else "default"
-        t += row["seconds"]
+                    state, tt, gone, notes, row["moves"], shots, ends = play(seq)
+                    if who in mobiles and swept is None:
+                        swept = sweep(who, shots)
+                    if any(m.get("generated") for m in seq):
+                        row["generated"] = gen["of"]["script"]
+                        notes.append(f"the moves are the design's own motion script's (system/motion/{MOTION.SCRIPT}, {gen['of']['script']}): "
+                                     f"the motion sequence of {who} has no step for {op}")
+                    near, take, give, by, beside, F = None, None, None, None, None, None
+                    if kind != "act":
+                        A = [item_pose(inst, s[1]) for s in shots]
+                        near, take, give, by, beside, F = taken(shots, A, [seat_pose(dst, s[1]) for s in shots])
+                        if give is None and not gone:
+                            seq2, said = other_seat(seq, shots, ends)
+                            if seq2:
+                                again = play(seq2)
+                                A2 = [item_pose(inst, s[1]) for s in again[5]]
+                                got = taken(again[5], A2, [seat_pose(dst, s[1]) for s in again[5]])
+                                if got[2] is not None:
+                                    state, tt, gone, _, row["moves"], shots, ends = again
+                                    near, take, give, by, beside, F = got
+                                    A, seq = A2, seq2
+                                    notes.append(f"the CAD explains these moves for the first seat of the row; for seat {src} to seat {dst} the targets of the "
+                                                 f"slides along the row are worked out from the places of the seats ({said})")
+                                    row["for_seat"] = said
+                            elif said:
+                                notes.append(said)
+                    row["seconds"] = round(max(tt, lead + (stated or 0.0), 0.5 if seq else 0.0 if lead or stated is not None else MOVE_S), 2)
+                    hit, close, nearby, presses, crashed = None, None, {}, {}, None
+                    touching = crash(who, shots[0][1], every=True) if mods[who].get("floor") else set()
+                    for n, (when, shot) in enumerate(shots):
+                        if by and n == take:
+                            held[inst] = (who, by, np.linalg.inv(F[n][by]) @ A[n])
+                            skip.setdefault(inst, set()).add(by)
+                            mark(inst, t + when, {"module": who, "body": by}, A[n], shot, held=True)
+                            carry(row, inst, {"module": who, "body": by}, t + when, None, None, A[n])
+                        if give is not None and n == give:
+                            at[inst] = dst
+                            c, P = carrier(dst), seat_pose(dst, shot)
+                            other = on.get(dst) if c == {"world": True} else None
+                            if other:
+                                notes.append(f"{other['body']} of {other['module']} stands under seat {dst}: {inst} is let go there")
+                            if not by or c != {"world": True} or other:
+                                held.pop(inst, None)
+                                if c == {"world": True} and not other:
+                                    Fn = frames(mods[who], shot.get(who) or {})
+                                    gaps = {name: apart(b["points"] @ Fn[name][:3, :3].T + Fn[name][:3, 3], P, size(inst)) for name, b in mods[who]["bodies"].items()}
+                                    name = min(gaps, key=gaps.get) if gaps else None
+                                    if name is not None and gaps[name] <= MEET_M:
+                                        c, held[inst] = {"module": who, "body": name, "holds": True}, (who, name, np.linalg.inv(Fn[name]) @ P)
+                                    else:
+                                        notes.append(f"nothing of {who} is under or around {inst} at seat {dst}: it is left where it is")
+                                if c.get("holds"):
+                                    carry(row, inst, {"module": c["module"], "body": c["body"]}, t + when, None, None, P)
+                                else:
+                                    let_go(inst, t + when, P)
+                                mark(inst, t + when, c, P, shot)
+                        if crashed is None and n and mods[who].get("floor"):
+                            ran_into = crash(who, shot, touching)
+                            crashed = (when, *ran_into) if ran_into else None
+                        if hit is None:
+                            met, found, pressed = bumps(who, shot, skip)
+                            hit = (when, *met, item_pose(met[0], shot)[:3, 3]) if met and n else None
+                            for pair, gap in found.items():
+                                nearby.setdefault(pair, {})[n] = (gap, when)
+                            for pair, f in pressed.items():
+                                if n:
+                                    presses.setdefault(pair, (when, f))
+                    grips = {pair for pair, v in nearby.items()
+                             if pair[0] == inst and any(v.get(n, (1.0,))[0] < 0.001 for n in (take, give) if n is not None)}
+                    passing = [(*min(v.values()), *pair) for pair, v in nearby.items()
+                               if pair not in grips and pair != (inst, by) and all(min(v.values())[0] < v.get(n, (1.0,))[0] - 0.001 for n in (0, len(shots) - 1))]
+                    close = min(passing) if passing and not hit else None
+                    q.update(state)
+                    names = ", ".join(dict.fromkeys(str(m.get("joint") or m.get("body")) for m in row["moves"]))
+                    if gone:
+                        lost("; ".join(gone), "no_model")
+                        if kind != "act" and give is None:
+                            jump()
+                    elif kind != "act" and give is None:
+                        lost(f"the seats {src} and {dst} never come together (they stay {near * 1000:.0f} mm apart) while {who} moves "
+                             f"({names or 'nothing moves'}), and no body of {who} carries the item from one to the other"
+                             + (f": {beside[0]} goes that way but stays {beside[3] * 1000:.0f} mm from the item" if beside else "")
+                             + ("; " + "; ".join(notes) if notes else "") + "; the item is set over", "target" if notes else "apart")
+                        jump()
+                    elif crashed:
+                        when, mine, other, body, at_ = crashed
+                        row.update(state="collides", meets=f"{other} {body}", why=f"{mine} of {who} runs into {body} of {other} {when:.1f} s into the operation")
+                        row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names}); {who} moves across the space",
+                                                 row, "poses", len(shots) - 1, module=other, body=body, where=at_, when=t + when)
+                    elif swept and swept[0] is not None:
+                        when, mine, thing, other, at_, looked = swept
+                        row.update(state="collides", meets=thing, why=f"{mine} comes within {need:g} mm of {thing} {when:.1f} s into the operation")
+                        row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names}); {who} moves across the space, "
+                                                 f"{route_words(row.get('route'))}; the boxes of its links and of the arms on it are tested against the "
+                                                 "other modules and the solids of the room", row, "poses", looked, module=other, where=at_, when=t + when)
+                    elif hit:
+                        row.update(state="collides", meets=f"{who} {hit[2]}", why=f"{hit[1]} would be met by {hit[2]} of {who} {hit[0]:.1f} s into the operation")
+                        row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names})", row, "poses", len(shots) - 1,
+                                                 module=who, body=hit[2], item=hit[1], where=hit[3], when=t + hit[0])
+                    else:
+                        row["why"] = "; ".join(notes) or None
+                        if close:
+                            row["nearest"] = {"mm": round(close[0] * 1000, 1), "item": close[2], "module": who, "body": close[3], "t": round(t + close[1], 2)}
+                        under = {spots[key]["on"] for key in (src, dst) if key and spots[key]["on"]}
+                        for gap, when, it, body in sorted(passing):
+                            if gap * 1000 >= need - 1e-6:
+                                break
+                            if it == inst:
+                                continue
+                            own = it in under
+                            row["tight"] = row.get("tight") or not own
+                            add_check("clearance", "unknown" if own else "fail", f"row {row['n']} ({op}): {body} of {who} " + (
+                                f"works on {inst}, which stands on {it}, and comes within {gap * 1000:.1f} mm of {it} taken as its simple shape "
+                                f"({kinds[it.split('.')[0]]['shape']}); only the drawn shape of the item can decide" if own else
+                                f"passes {it} at {gap * 1000:.1f} mm, {when:.1f} s into the operation; the design asks {need:g} mm between a part and an "
+                                "item it passes and does not hold"), row, "poses", len(shots) - 1, module=who, body=body, item=it,
+                                where=item_pose(it)[:3, 3], when=t + when, works_on=inst if own else None)
+                        if not row.get("tight"):
+                            row.pop("tight", None)
+                        over = "" if near is None else \
+                            (f"; {by} of {who} takes {inst} {shots[take][0]:.1f} s into the operation ({beside[3] * 1000:.1f} mm from its surface) and "
+                             + (f"sets it on seat {dst} at {shots[give][0]:.1f} s" if inst not in held else f"holds it at seat {dst} from {shots[give][0]:.1f} s on")) if by else \
+                            f"; {inst} comes within {near * 1000:.1f} mm of seat {dst} and goes over"
+                        if presses:
+                            row["presses"] = [{"item": it, "module": who, "body": body, "limit": f, "t": round(t + when, 2)}
+                                              for (it, body), (when, f) in sorted(presses.items(), key=lambda kv: kv[1][0])]
+                        pressing = "; ".join(f"{body} presses {it} from {when:.1f} s in (the model limits its joint to {f}: it stops on the item "
+                                             "and pushes it with at most that; whether that holds is judged in Isaac Sim)"
+                                             for (it, body), (when, f) in sorted(presses.items(), key=lambda kv: kv[1][0]))
+                        row["check"] = add_check("operation", "pass", f"row {row['n']} ({op}): {len(row['moves'])} moves of {who} ({names or 'nothing moves'})"
+                                                 + over + (f"; {pressing}" if pressing else "")
+                                                 + f"; none of its bodies reaches into an item standing in {who}"
+                                                 + (" otherwise" if pressing else "") + f", at {len(shots) - 1} places of the moves"
+                                                 + (f" (the nearest: {close[3]} comes within {close[0] * 1000:.1f} mm of {close[2]}, {close[1]:.1f} s in)" if close else "")
+                                                 + (f"; {route_words(row.get('route'))}, and the boxes of its links and of the arms on it keep {need:g} mm from "
+                                                    f"the other modules and the solids of the room at {swept[1]} places along the way" if swept else "")
+                                                 + ("; " + "; ".join(notes) if notes else ""), row, "poses", len(shots) - 1, module=who, item=inst)
+            row["timed"] = "stated" if lead or stated is not None else "moves" if row["moves"] or row.get("arm") else "default"
+            t += row["seconds"]
+        if planner.collect:
+            planner.run()
+            t = 0.0
+            for now_, then in zip(played, unplayed, strict=True):
+                now_.clear()
+                now_.extend(then) if isinstance(now_, list) else now_.update(then)
     for (kind_, rider, seat_, fast), x in on_rider.items():
         note, r, rows_ = x["note"], x["x"], x["rows"]
         told = (f"row{'s' if len(rows_) > 1 else ''} {', '.join(map(str, rows_[:8]))}{' ..' if len(rows_) > 8 else ''}: the gripper takes {kind_} "
