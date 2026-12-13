@@ -910,6 +910,55 @@ def solids_clear(mods: dict, solids: list) -> list[dict]:
     return out
 
 
+SMALL_M = 0.03  # a part that reaches less than this into the way of an arm is changed itself; more than that is a matter of the layout
+
+
+def drawn_parts(p: Path, mid: str) -> list:
+    """The parts of a module's CAD as boxes in the frame of its CAD: [(name, lo, hi)]."""
+    import numpy as np
+    try:
+        md = next(p.glob(f"modules/{mid}_*")) / RI.read_json(p / "project.json")["model"]
+        rows = [(x["name"], *np.asarray(x["box_m"], float)) for x in RI.read_json(md / "work" / "trace.json").get("parts") or [] if x.get("name") and x.get("box_m")]
+    except (StopIteration, OSError, ValueError, KeyError, TypeError):
+        return []
+    return [(n, lo, hi) for n, lo, hi in rows if len(lo) == len(hi) == 3]
+
+
+def what_it_touches(p: Path, mods: dict, arm: dict, base, got: dict, parts: list, kept: dict) -> list[dict]:
+    """The parts the shown motion of an arm runs into, the most touched first: [{module, body, part, link, deep_mm, from_mm, to_mm}]."""
+    import numpy as np
+    import reach as REACH
+    rows = {}
+    for (name, link), (P, deep) in REACH.touched(arm["model"], base, got["frames"], parts, arm["boxes"]).items():
+        mid, _, body = name.partition(" ")
+        if body not in (mods.get(mid) or {"bodies": {}})["bodies"]:
+            mid, body = None, name
+        if mid and mid not in kept:
+            kept[mid] = drawn_parts(p, mid)
+        back = np.linalg.inv(np.asarray(mods[mid]["pose"], float)) if mid else np.eye(4)
+        X = P @ back[:3, :3].T + back[:3, 3]
+        best, size = np.full(len(P), -1), np.full(len(P), np.inf)
+        for i, (_, lo, hi) in enumerate(kept.get(mid) or []):
+            into, v = np.all((X > lo - 0.004) & (X < hi + 0.004), axis=1), float(np.prod(np.maximum(hi - lo, 1e-4)))
+            best[into & (v < size)], size[into & (v < size)] = i, v
+        for i in np.unique(best):
+            m = best == i
+            r = rows.setdefault((mid, body, kept[mid][i][0] if i >= 0 else None), {"links": {}, "P": [], "deep": 0.0})
+            r["links"][link], r["deep"] = r["links"].get(link, 0) + int(m.sum()), max(r["deep"], float(deep[m].max()))
+            r["P"].append(P[m])
+    out = []
+    for (mid, body, part), r in sorted(rows.items(), key=lambda x: -sum(x[1]["links"].values())):
+        P = np.vstack(r["P"])
+        out.append({"module": mid, "body": body, "part": part, "link": max(r["links"], key=r["links"].get), "deep_mm": round(r["deep"] * 1000, 1),
+                    "from_mm": (P.min(axis=0) * 1000).round(0).tolist(), "to_mm": (P.max(axis=0) * 1000).round(0).tolist()})
+    return out
+
+
+def touch_words(rows: list) -> str:
+    return "; ".join(f"{x['part'] or x['body']}" + (f" of {x['module']}" if x["module"] else "") + f" by {x['deep_mm']:g} mm ({x['link']} of the arm, at x {x['from_mm'][0]:g} to "
+                     f"{x['to_mm'][0]:g}, y {x['from_mm'][1]:g} to {x['to_mm'][1]:g}, z {x['from_mm'][2]:g} to {x['to_mm'][2]:g} mm in the space)" for x in rows[:5])
+
+
 def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None = None, rides: dict | None = None) -> tuple[list, int]:
     import numpy as np
     from scipy.spatial import cKDTree
@@ -2036,7 +2085,14 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                 check=c["id"], module=b["module"], body=b["body"], joint=b["joint"], item=sel.get("item"), operation=op, row=n, sure=True,
                 also=[("cad", b["module"], f"`cad {b['module']} --reply \"...\"`", "when the part can be drawn so that it does not stand in the way of the "
                        "handover, or when its steps only need the name of an operation the process already has")])
+        elif kind == "transfer" and (near := row.get("touches") or []) and len({x["module"] for x in near}) == 1 and near[0]["module"] \
+                and max(x["deep_mm"] for x in near) <= SMALL_M * 1000:
+            add("system", kind, "fail", why + f". The motion shown runs into {touch_words(near)}", ("cad", near[0]["module"]),
+                "the arm passes but for a few millimetres of one module's own parts", "Draw those parts so that the arm passes: lower, slimmer, or with the corner cut back "
+                "there. Keep what they do, and everything the arm does not come near.", check=c["id"], module=near[0]["module"], body=near[0]["body"], item=sel.get("item"),
+                operation=op, row=n, also=[("concept", None, "`concept --reply \"...\"`", "when the parts cannot be drawn smaller: then the layout has to give the arm its way")])
         elif kind == "transfer":
+            why += f". The motion shown runs into {touch_words(row['touches'])}" if row.get("touches") else ""
             add("system", kind, "fail", why, ("concept", None), "the way of the arm follows from where the modules and the seats stand and how high "
                 "things are, which the concept lays out", "Change the layout, the seat heights or the order of work so that the arm has a free way.",
                 check=c["id"], module=sel.get("module"), body=sel.get("body"), item=sel.get("item"), operation=op, row=n,
@@ -3399,6 +3455,7 @@ def run(p: Path, a=None) -> int:
                                     + ("" if top is None else ", and stays under the height of the space"))
                                  + (f"; it waits folded, its tool down ({arm['rest']['why']})" if arm.get("rest") else ""),
                        "scope": "poses", "checked": len(parts) + n_others, "select": {"module": mid}, "at_m": None})
+    touches, cad_parts = {}, {}
     planner = REACH.Ahead({**{f"{mid} {name}": b["points"] for mid, mod in mods.items() for name, b in mod["bodies"].items()}, **{n: X for n, X in fixed_room}})
     played = [steps, missing, tracks, frames_, holds, carries, open_, on_rider, checks, at, held, q, arm_q]
     many = sum(1 for r in W["rows"] if r["kind"] != "act" and r["by"] in arms and r["n"] in geo) >= 6
@@ -3496,6 +3553,13 @@ def run(p: Path, a=None) -> int:
                             if g:
                                 blocked.append({"module": m_, "body": b_name, **g, "at": round(q[m_].get(g.get("follows") or g["joint"], 0.0), 6)})
                         row.update(state="collides", meets=mv["meets"], why=ARM.met_words(mv), **({"blocked_by": blocked} if blocked else {}))
+                        if not planner.collect:
+                            same = (op, inst.split(".")[0], mv["meets"])
+                            if same not in touches:  # the other samples run the same way
+                                every_ = [x if len(x) == 2 else (x[0], mods[x[0].partition(" ")[0]]["bodies"][x[0].partition(" ")[2]]["points"] @ x[2][:3, :3].T + x[2][:3, 3])
+                                          for x in parts]
+                                touches[same] = what_it_touches(p, mods, arm, B, got, every_, cad_parts)
+                            row["touches"] = touches[same]
                         row["check"] = add_check("transfer", "fail", f"row {row['n']} ({op}, {inst} from seat {src} to seat {dst}): {row['why']}; the motion "
                                                  f"shown is the first of them ({way})" + "".join(f". {blocked_words(x, op)}" for x in blocked),
                                                  row, "path", len(parts), module=mid, body=body, item=inst, where=b_[:3, 3])

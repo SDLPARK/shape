@@ -38,6 +38,8 @@ check("system: a CAD drawn in its place stays there when a line reaches far out 
 
 import numpy as np_  # noqa: E402
 
+import arm as ARM_  # noqa: E402
+
 md = TMP / "M01_box" / "opus"
 (md / "work").mkdir(parents=True)
 RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
@@ -107,6 +109,23 @@ check("stage 3: when the changed CAD leads a motion along another line than the 
       turns_[0] == turns_[1] == turns_[4] == [] and len(turns_[2]) == len(turns_[3]) == 1 and AF.carry_over(md, lambda x: None) is False, turns_)
 for f_ in ("contract.json", "trace.json"):
     (md / "work" / f_).unlink()
+
+import reach as REACH_  # noqa: E402
+
+arm6 = ARM_.load(json.loads((TOOL.parent / "robots" / "ufactory_xarm6" / "robot.json").read_text(encoding="utf-8")))
+arm_ = {"model": arm6, "boxes": REACH_.link_boxes(TOOL.parent / "robots" / "ufactory_xarm6")}
+got6 = ARM_.plan(arm6, np_.eye(4), [{"item": "I01.1", "shape": "cylinder", "size_m": [0.028, 0.061], "grip": "top", "grip_below_top": 0.015, "from": [0.35, -0.2, 0.05], "to": [0.35, 0.2, 0.05]}])
+tip = max((np_.asarray(ARM_.fk(arm6, f[1:-1], f[-1])["tcp"], float)[:3, 3] for f in got6["frames"]), key=lambda x: -abs(x[1]))  # somewhere on the way across
+bar = np_.array([[tip[0], tip[1], tip[2] + 0.08 + 0.002 * k] for k in range(10)])
+cad_ = TMP / "touch" / "modules" / "M07_rail" / "opus" / "work"
+cad_.mkdir(parents=True)
+RI.write_json(TMP / "touch" / "project.json", {"model": "opus"})
+RI.write_json(cad_ / "trace.json", {"parts": [{"name": "frame", "box_m": [[-1, -1, -1], [2, 2, 2]]}, {"name": "rail", "box_m": [(bar.min(axis=0) - 0.001).tolist(), (bar.max(axis=0) + 0.001).tolist()]}]})
+mods_ = {"M07": {"pose": np_.eye(4).tolist(), "bodies": {"base": {"points": bar}}}}
+met_ = SY.what_it_touches(TMP / "touch", mods_, arm_, np_.eye(4), got6, [("M07 base", bar), ("far away", bar + 5.0)], {})
+check("system: of a motion that runs into something the smallest part it meets is named, where, how deep and by which link of the arm; nothing else is",
+      len(met_) == 1 and met_[0]["module"] == "M07" and met_[0]["part"] == "rail" and 0 < met_[0]["deep_mm"] < 100 and met_[0]["from_mm"][0] == round(tip[0] * 1000)
+      and "rail of M07 by " in SY.touch_words(met_) and REACH_.touched(arm6, np_.eye(4), got6["frames"], [("far away", bar + 5.0)], arm_["boxes"]) == {}, met_)
 
 vals = TMP / "set.json"
 RI.write_json(vals, {"values": [{"rule": "limits", "joint": "lift", "answer": [0, 0.05], "text": "more stroke"}, {"rule": "mass", "body": "arm", "answer": 1.2},
