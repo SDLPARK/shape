@@ -730,8 +730,10 @@
     constructor(stage, workflow) {
       this.stage = stage;
       this.tracks = workflow.tracks || {};
-      const arm = workflow.arm;
-      this.arm = arm && (arm.frames || []).length ? Object.assign({ id: arm.module + "/arm" }, arm) : null;
+      this.arms = {};
+      (workflow.arms || (workflow.arm ? [workflow.arm] : [])).forEach((arm) => {
+        if ((arm.frames || []).length) this.arms[arm.module] = Object.assign({ id: arm.module + "/arm" }, arm);
+      });
       this.grips = (workflow.carries || []).slice().sort((a, b) => a.t0 - b.t0);
       let t = 0;
       this.steps = (workflow.steps || []).map((s) => {
@@ -750,12 +752,12 @@
     heldAt(t) {
       return this.grips.filter((c) => t >= c.t0 && (c.t1 == null || t < c.t1));
     }
-    armAt(t) {
-      const f = this.arm.frames, out = {};
+    armAt(t, arm) {
+      const f = arm.frames, out = {};
       let lo = 0, hi = f.length - 1;
       while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (f[mid][0] <= t) lo = mid; else hi = mid; }
       const a = f[lo], b = f[hi], x = b[0] > a[0] ? Math.min(Math.max((t - a[0]) / (b[0] - a[0]), 0), 1) : 0;
-      this.arm.joints.forEach((name, k) => { out[name] = a[k + 1] + (b[k + 1] - a[k + 1]) * x; });
+      arm.joints.forEach((name, k) => { out[name] = a[k + 1] + (b[k + 1] - a[k + 1]) * x; });
       return out;
     }
     jointsAt(t) {
@@ -798,11 +800,12 @@
       return this.now;
     }
     frameOf(on, t) {
-      const stage = this.stage, arm = on.arm !== undefined, id = arm ? (this.arm || {}).id : on.module, mod = stage.modules[id];
+      const stage = this.stage, arm = on.arm !== undefined ? this.arms[on.arm] || Object.values(this.arms)[0] || {} : null;
+      const id = arm ? arm.id : on.module, mod = stage.modules[id];
       if (on.item) return this.itemAt(on.item, t, (on.depth || 0) + 1);
       if (!mod) return new THREE.Matrix4();
       const keep = [mod.values, mod.shifts];
-      mod.values = Object.assign(zeros(keep[0]), this.at(t).joints[id] || {}, arm ? this.armAt(t) : {});
+      mod.values = Object.assign(zeros(keep[0]), this.at(t).joints[id] || {}, arm ? this.armAt(t, arm) : {});
       mod.shifts = arm ? null : this.at(t).shifts[id] || null;
       const m = stage.bodyMatrix(id, on.body);
       mod.values = keep[0];
@@ -820,10 +823,10 @@
     }
     place(t) {
       Object.keys(this.stage.items).forEach((id) => this.stage.setItem(id, this.tracks[id] ? this.itemAt(id, t, 0) : null));
-      if (this.arm) this.stage.setValues(this.arm.id, this.armAt(t));
+      Object.values(this.arms).forEach((arm) => this.stage.setValues(arm.id, this.armAt(t, arm)));
     }
     quiet(min) {
-      const busy = [], arms = this.arms ? Object.values(this.arms) : this.arm ? [this.arm] : [];
+      const busy = [], arms = Object.values(this.arms);
       this.moves.forEach((m) => busy.push([m.t0, m.t0 + m.dt]));
       arms.forEach((a) => a.frames.forEach((f, i) => {
         const g = a.frames[i + 1];

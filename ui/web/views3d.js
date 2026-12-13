@@ -1285,6 +1285,7 @@
         stage3d.setRoutes((scene.routes || []).map((r) => ({ id: A.join([r.module, r.id]).replace(" · ", "/"), points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
         stage3d.showRoutes(S.query.routes !== "0");
         stage3d.setLabels(true);
+        if (workflow.arms) workflow.arms = workflow.arms.map((x) => (arms[x.module] ? Object.assign({}, x, { id: arms[x.module] }) : x));
         if (workflow.arm && arms[workflow.arm.module]) workflow.arm = Object.assign({}, workflow.arm, { id: arms[workflow.arm.module] });
         replay = new U.Replay(stage3d, workflow);
         idle = replay.quiet(3);

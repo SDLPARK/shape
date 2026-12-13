@@ -390,5 +390,40 @@ check("idle skip: a time of the run maps into its video without the skipped stre
       VIDEO.shown_s(100.0, [[10.0, 40.0], [50.0, 60.0]]) == 60.0 and VIDEO.shown_s(30.0, [[10.0, 40.0]]) == 10.0 and VIDEO.shown_s(5.0, [[10.0, 40.0]]) == 5.0
       and VIDEO.shown_s(5.0, None) == 5.0)
 
+HANG = ARM.base_pose({"x": 0.0, "y": 0.0, "z": 0.75, "roll_deg": 180})
+ON = {"item": "I06.1", "shape": "cylinder", "size_m": [0.028, 0.061], "from": [0.30, 0.10, 0.0], "to": [0.25, -0.25, 0.0]}
+hung, upright = ARM.plan(arm, HANG, [ON]), ARM.plan(arm, ARM.base_pose({"x": 0.0, "y": 0.0, "z": 0.75}), [ON])
+f_hung = next(f for f in hung["frames"] if f[0] >= hung["holds"][0]["t0"]) if hung["holds"] else None
+T_hung = np.asarray(HANG) @ np.asarray(ARM.fk(arm, f_hung[1:-1], f_hung[-1])["tcp"]) if f_hung else np.eye(4)
+check("asset: the base of an arm that hangs from a beam is turned about its own x axis (`roll_deg` 180) before its yaw; planned from there, "
+      "the arm 0.75 m over the bench takes an item from the bench with its tool pointing down, which the same arm standing upright there cannot",
+      np.allclose(HANG, [[1, 0, 0, 0], [0, -1, 0, 0], [0, 0, -1, 0.75], [0, 0, 0, 1]])
+      and np.allclose(ARM.base_pose({"x": 1, "y": 2, "z": 3, "yaw_deg": 90, "roll_deg": 180})[:3], [[0, 1, 0, 1], [1, 0, 0, 2], [0, 0, -1, 3]])
+      and hung["problems"] == [] and abs(T_hung[2, 2] + 1) < 1e-6 and np.allclose(T_hung[:2, 3], ON["from"][:2], atol=1e-3)
+      and upright["problems"] != [], (hung["problems"], upright["problems"], T_hung.round(3)))
+
+
+def arm_entry(name, module, base, got):
+    kin = {**ROBOT["kinematics"], "tool": {**ROBOT["kinematics"]["tool"], "pads_mm": arm["pads"]}}
+    return {"name": name, "module": module, "kinematics": kin, "joints": got["joints"], "frames": got["frames"], "pose_m": np.asarray(base).tolist()}
+
+
+BESIDE = ARM.base_pose({"x": 1.0, "y": 0.0, "z": 0.0, "yaw_deg": 90})
+ON2 = {**ON, "item": "I06.2", "from": [1.0 - 0.10, 0.30, 0.0], "to": [1.0 + 0.25, 0.25, 0.0]}
+other = ARM.plan(arm, BESIDE, [ON2])
+GB_ = ROBOT["kinematics"]["tool"]["mount"]["child"]
+two = {"name": "system", "arms": [arm_entry("M04_x6", "M04", HANG, hung), arm_entry("M07_x6", "M07", BESIDE, other)],
+       "items": [{"id": m["item"], "shape": m["shape"], "size_m": m["size_m"], "pose_m": SY.spot(*m["from"])} for m in (ON, ON2)],
+       "holds": [{**{k: g["holds"][0][k] for k in ("item", "link", "t0", "t1", "pose")}, "arm": n} for g, n in ((hung, "M04_x6"), (other, "M07_x6"))]}
+s_two = IM.selftest(two)
+check("runner: an entry with several arms tests each along its own frames, from its own base (one hanging, one turned on the bench), with its "
+      "own holds: every item is found between the pads of its own arm and carried to its place; the labels of each arm carry its module",
+      other["problems"] == [] and set(s_two.get("arms") or {}) == {"M04_x6", "M07_x6"} and s_two["problems"] == []
+      and all(len(v["grips"]) == 1 and v["grips"][0]["off_axis_mm"] < 0.5 and [h["result"] for h in v["holds"]] == ["carried"]
+              for v in s_two["arms"].values())
+      and [IM.arm_tag(two, a) for a in two["arms"]] == ["M04/", "M07/"] and [IM.hold_label(two, h) for h in two["holds"]] == [f"arm:M04/{GB_}", f"arm:M07/{GB_}"]
+      and IM.plantest(two)["problems"] == [] and IM.plantest({**two, "holds": [{**two["holds"][0], "arm": "M99_x6"}]})["problems"] == ["hold of I06.1: no arm M99_x6"],
+      (other["problems"], s_two.get("problems"), {k: (v["grips"], v["holds"]) for k, v in (s_two.get("arms") or {}).items()}))
+
 print(f"\n{sum(ok)} of {len(ok)} checks passed")
 sys.exit(0 if all(ok) else 1)

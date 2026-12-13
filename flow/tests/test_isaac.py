@@ -644,5 +644,18 @@ check("solids of the room: the job carries each fixed thing of the room (a table
       and IM.body_kind("space:B1") == "space" and IM.body_kind("floor") == "floor" and IM.solid_path(_box) == "/World/Space_B1",
       _pt)
 
+TWO = {"name": "system", "items": ITEMS[:1], "arms": [{"name": "M04_a", "module": "M04"}, {"name": "M07_b", "module": "M07"}],
+       "holds": [{"item": "item", "arm": "M07_b", "link": "hand", "t0": 2.0, "t1": 7.2, "pose": GOAL.tolist()}]}
+_item = [START if u < 2.0 else L @ IN_HAND for u, L in zip(tp, LINK, strict=True)]
+_h2 = IM.transfer_report(TWO, tp, {"arm:M04/hand": [at(9.0)] * len(tp), "arm:M07/hand": LINK, "item:item": _item})["holds"][0]
+_c2 = IM.collision_rows({**TWO, "owners": {}}, {"rest": 1.0, "contacts": {"pairs": [], "steps": 1, "arms": {
+    "M04": {"status": "on", "links": {"link6": {"max_mm": 0.2, "t": 5.0}}},
+    "M07": {"status": "not used: no joint joint_1 in the USD", "links": {"link6": {"max_mm": 9.0, "t": 6.0}}}}}})
+check("arms: in a job with several arms each hold is read on the link of its own arm (labels `arm:<module>/<link>`), and the run of each arm is "
+      "judged alone: the one off its frames and drawn without physics is named with its module, the other makes no row",
+      _h2["result"] == "carried" and _h2["arm"] == "M07_b" and [(r["kind"], r["a"]) for r in _c2["rows"]] == [("arm_track", "arm:M07/link6"), ("contact_report", None)]
+      and _c2["rows"][0]["why"].startswith("the arm of M07 stood off the frames") and "the arm of M07 was drawn and not simulated" in _c2["rows"][1]["why"]
+      and _c2["arm_physics"] == {"M04": "on", "M07": "not used: no joint joint_1 in the USD"}, (_h2, _c2))
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)

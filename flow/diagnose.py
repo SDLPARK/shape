@@ -218,7 +218,7 @@ def planned(T: dict, way: list, owners: dict, cuts):
     parts = []
     for s in way if isinstance(way, list) else []:
         on, t0 = s.get("on") or {}, run_s(s.get("t"), cuts)
-        key = f"item:{on['item']}" if on.get("item") else f"arm:{on.get('body')}" if on.get("arm") else of_body.get((on.get("module"), on.get("body")))
+        key = f"item:{on['item']}" if on.get("item") else of_body.get((on.get("module"), on.get("body"))) if not on.get("arm")             else f"arm:{on.get('body')}" if f"arm:{on.get('body')}" in poses else f"arm:{on['arm']}/{on.get('body')}"  # the label of one arm of several has its module
         C = poses.get(key) if t0 is not None and s.get("pose") else None
         if isinstance(s.get("t"), (int, float)) and on.get("world") and s.get("pose"):
             parts.append((s["t"], None, s["pose"], "the world"))

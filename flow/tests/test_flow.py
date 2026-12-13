@@ -3436,6 +3436,49 @@ check("system: the Isaac job has the mobile robot as one URDF: the maker's model
           ("M02_mob", "floor_yaw", round(w1, 6)), ("M02_mob", "floor_x", -0.95), ("M02_mob", "floor_y", -0.55), ("M02_mob", "floor_yaw", round(math.pi, 6))]
       and em["arm"]["mount"] == {"urdf": "M02_mob", "link": "base_link"} and em["arm"]["pose_m"] == scm["modules"][2]["asset"]["pose"]
       and [a["name"] for a in em["assets"]] == [] and [b["name"] for b in em["boxes"]] == ["M01"], (um, {n: j.attrib for n, j in jm.items()}, em.get("arm", {}).get("mount")))
+p2 = TMP / "project_two_mobiles"
+d2 = json.loads(json.dumps(dm))
+d2["space"]["outline_m"] = [[0, 0], [3.0, 0], [3.0, 3.2], [0, 3.2]]
+twin = json.loads(json.dumps(d2["modules"]))
+for m, (mid, sid) in zip(twin, (("M11", "S11"), ("M12", "S12"), ("M13", None)), strict=True):  # the same table, robot and arm again, 1.7 m further
+    m.update(id=mid, name=m["name"] + "2")
+    m["place"]["y"] = round(m["place"]["y"] + 1.7, 6)
+    for st_ in m.get("seats") or []:
+        st_.update(id=sid, item="I02", y=round(st_["y"] + 1.7, 6))
+    if m.get("asset"):
+        m["asset"]["at"]["y"] = round(m["asset"]["at"]["y"] + 1.7, 6)
+        for st_ in m["asset"].get("stops") or []:
+            st_["y"] = round(st_["y"] + 1.7, 6)
+        if m["asset"]["at"].get("on"):
+            m["asset"]["at"]["on"] = "M12"
+d2["modules"] += twin
+d2["items"] = [*d2["items"], {**json.loads(json.dumps(d2["items"][0])), "id": "I02"}]
+d2["batch"] = {"item": "I01", "count": 1, "ends": [{"item": "I01", "seat": "S02"}, {"item": "I02", "seat": "S12"}]}
+ops2 = [{**o, "id": f"O1{o['id'][-1]}", "step": 2, **({"module": "M12"} if o.get("module") else {}), **({"by": "M13"} if o.get("by") else {}),
+         **({"item": "I02"} if o.get("item") else {}), **({"from": "S11" if o.get("to") else "S12"} if o.get("from") else {}),
+         **({"to": "S12"} if o.get("to") else {})} for o in dm["operations"]]
+d2["operations"] = [*dm["operations"], *ops2]
+shutil.copytree(pm / "rack", p2 / "rack")
+keep2 = FLOW.status, FLOW.design
+FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": m["id"], "name": m["name"], "kind": "existing", "folder": None, "cad": None,
+                                                      "sim": {"package": "rack", "review": "rack/review/review.html"} if m["id"] in ("M02", "M12") else None}
+                                                     for m in d2["modules"]]}
+FLOW.design = lambda p: d2
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.run(p2)
+FLOW.status, FLOW.design = keep2
+w2 = RI.read_json(p2 / "system" / "workflow.json")
+e2 = RI.read_json(p2 / "system" / "isaac" / "job" / "job.json")["entries"][-1]
+check("system: two mobile robots, each with its own arm on it, work at two tables one after another: each drives its own floor joints, each arm "
+      "carries with its own frames from its own base, and the Isaac job has two arms, each mounted on its own robot with its own holds",
+      [(x["operation"], x["state"]) for x in w2["steps"]] == [("O01", "shown"), ("O02", "shown"), ("O03", "shown"), ("O11", "shown"), ("O12", "shown"), ("O13", "shown")]
+      and [a["module"] for a in w2.get("arms") or []] == ["M03", "M13"] and [h["arm"] for h in w2["holds"]] == ["M03", "M13"]
+      and [(a["name"], (a.get("mount") or {}).get("urdf")) for a in e2.get("arms") or []] == [("M03_x6", "M02_mob"), ("M13_x6", "M12_mob")]
+      and [h["arm"] for h in e2["holds"]] == ["M03_x6", "M13_x6"]
+      and {u["name"] for u in e2["urdfs"]} >= {"M02_mob", "M12_mob"} and {m["urdf"] for m in e2["moves"]} == {"M02_mob", "M12_mob"}
+      and w2["tracks"]["I02.1"][-1]["on"] == {"module": "M12", "body": "tray"},
+      ([(x["operation"], x["state"], x.get("why")) for x in w2["steps"]], [a.get("module") for a in w2.get("arms") or []],
+       [(a["name"], a.get("mount")) for a in e2.get("arms") or []], [u["name"] for u in e2["urdfs"]], w2["tracks"].get("I02.1", [])[-1:]))
 pg = TMP / "project_grip"
 (pg / "concept" / "input" / "robots").mkdir(parents=True)
 (pg / "concept" / "input" / "robots" / "grip.urdf").write_text(
@@ -3566,6 +3609,49 @@ check("system: when every route of a mobile robot to its stop comes within the c
       and wc["steps"][0]["route"] == {"stop": "dock", "straight": True, "clear": False} and wc["steps"][0]["meets"] == "M01 (bench)"
       and cc.get("status") == "fail" and cc["modules"][0] == "M01" and cc["select"]["t"] > 0 and cc["at_m"] is not None,
       ([(x["operation"], x["state"], x["why"], x.get("route")) for x in wc["steps"]], cc))
+def two_arms(tag, roll, z):  # the arm of M02 on the bench and the arm of M03 hung from above (roll 180) or set upright
+    d = json.loads(json.dumps(dj))
+    d["modules"].append({**json.loads(json.dumps(dj["modules"][1])), "id": "M03", "name": "hang", "place": {"x": 1.05, "y": 0.15, "yaw_deg": 0},
+                         "asset": {"robot": "x6", "at": {"x": 1.05, "y": 0.15, "z": z, "yaw_deg": 0, "roll_deg": roll}}})
+    d["batch"] = {"item": "I01", "count": 1, "ends": [{"item": "I01", "seat": "S03"}]}
+    d["operations"] = [{"id": "O01", "step": 1, "kind": "transfer", "text": "The bench arm sets the vial on the pad.", "item": "I01", "from": "S01", "to": "S02", "by": "M02"},
+                       {"id": "O02", "step": 1, "kind": "transfer", "text": "The hanging arm sets it on the spare place.", "item": "I01", "from": "S02", "to": "S03", "by": "M03"}]
+    q = TMP / f"project_arms_{tag}"
+    shutil.copytree(pa / "pkg", q / "pkg")
+    (q / "input" / "files").mkdir(parents=True)
+    shutil.copy2(pa / "input" / "files" / "vial.step", q / "input" / "files" / "vial.step")
+    keep = FLOW.status, FLOW.design
+    FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "doser", "kind": "new", "folder": None, "cad": None,
+                                                          "sim": {"package": "pkg", "review": "pkg/review/review.html"}},
+                                                         *({"id": m, "name": m, "kind": "existing", "folder": None, "cad": None, "sim": None} for m in ("M02", "M03"))]}
+    FLOW.design = lambda p: d
+    with contextlib.redirect_stdout(io.StringIO()):
+        SY.run(q)
+    FLOW.status, FLOW.design = keep
+    return (RI.read_json(q / "system" / "scene.json"), RI.read_json(q / "system" / "workflow.json"),
+            RI.read_json(q / "system" / "isaac" / "job" / "job.json")["entries"][-1])
+
+
+sc7, wk7, e7 = two_arms("hung", 180, 0.55)
+st7, ck7 = wk7["steps"], {c["id"]: c for c in sc7["checks"]}
+rest7 = [c for c in sc7["checks"] if c["check"] == "arm_rest"]
+check("system: every arm of a design carries the rows of its own module with its own frames: the arm of M02 and the arm of M03, hung from "
+      "above (its base turned 180 deg about x), each plans its row with the other arm standing in its way at home, and the Isaac job carries both "
+      "arms with their own holds; each arm at rest is checked against the modules, the other arm and the height of the space",
+      [(s["operation"], s["by"], s["state"] in ("shown", "collides"), bool(s.get("arm"))) for s in st7] == [("O01", "M02", True, True), ("O02", "M03", True, True)]
+      and "the arm finds no motion" not in " ".join(ck7[s["check"]]["reason"] for s in st7 if s["check"])
+      and sc7["modules"][2]["asset"]["pose"][2][2] == -1.0
+      and [a["module"] for a in wk7["arms"]] == ["M02", "M03"] and [h["arm"] for h in wk7["holds"]] == ["M02", "M03"]
+      and [a["name"] for a in e7["arms"]] == ["M02_x6", "M03_x6"] and [h["arm"] for h in e7["holds"]] == ["M02_x6", "M03_x6"] and e7["assets"] == []
+      and e7["arms"][1]["pose_m"] == sc7["modules"][2]["asset"]["pose"] and e7["arms"][1]["frames"] == wk7["arms"][1]["frames"]
+      and [(c["modules"], c["status"]) for c in rest7] == [(["M02"], "pass"), (["M03"], "pass")] and "1 other arms at rest" in rest7[1]["reason"],
+      ([(s["operation"], s["state"], s.get("why")) for s in st7], rest7, [a.get("module") for a in wk7.get("arms") or []]))
+sc8, _, _ = two_arms("upright", 0, 0.85)
+rest8 = {c["modules"][0]: c for c in sc8["checks"] if c["check"] == "arm_rest"}
+check("system: an arm set upright under the ceiling reaches through it at home: its check fails before Isaac Sim and says to "
+      "turn its base (roll_deg)", rest8["M03"]["status"] == "fail" and "above the space (900 mm)" in rest8["M03"]["reason"]
+      and "roll_deg" in rest8["M03"]["reason"] and rest8["M02"]["status"] == "pass", rest8)
+
 new = {p.name for p in TOOL.iterdir()} - IN_TOOL - {"__pycache__"}
 check("the test wrote nothing into the tool folder", not new, new)
 
