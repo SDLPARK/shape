@@ -619,7 +619,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"ok": done.returncode == 0, "said": (done.stdout or "").strip().splitlines()[-1:], "job": JOB.state()})
         if method == "PUT" and what == "autopilot":
             data = json.loads(self.body() or b"{}")
-            doc = {"on": bool(data.get("on")), "cycles": max(0, min(int(data.get("cycles", 3)), 20)), "used": max(0, int(data.get("used", 0)))}
+            doc = {"on": bool(data.get("on")), "cycles": max(0, min(int(data.get("cycles", 3)), 20)), "used": max(0, int(data.get("used", 0))),
+                   **({"why": str(data["why"])[:400], "time": datetime.now().astimezone().isoformat(timespec="seconds")} if data.get("why") and not data.get("on") else {})}
             write_atomic(root / "autopilot.json", json.dumps(doc).encode("utf-8"))
             return self.json(doc)
         if method == "POST" and what == "proxy":

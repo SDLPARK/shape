@@ -5,12 +5,12 @@
   // person could write come from a stand-in agent (flow/proxy.py). Every command it starts is recorded as by "autopilot".
   const U = window.SHAPE_UI;
   const AUTO = { auto: true };
-  let acting = false, tried = {}, sentAt = 0, project = "", failedSince = "", readyFor = "", settled = 0, seen = {};
+  let acting = false, tried = {}, sentAt = 0, project = "", failedSince = "", readyFor = "", settled = 0, seen = {}, refused = 0;
   const SAME = 4;
 
   async function stop(why) {
     const a = U.app;
-    await a.setAuto({ on: false });
+    await a.setAuto({ on: false, why: why });
     a.notify("Autopilot: " + why);
   }
   function once(key) {
@@ -20,7 +20,8 @@
   }
   async function run(stage, module, args) {
     const ok = await U.app.run(stage, module || null, args || [], AUTO);
-    if (!ok) await stop("could not start " + [stage, module].concat(args || []).filter(Boolean).join(" ") + ".");
+    refused = ok ? 0 : refused + 1;
+    if (!ok && refused >= 3) await stop("could not start " + [stage, module].concat(args || []).filter(Boolean).join(" ").slice(0, 200) + ".");
     return ok;
   }
 
