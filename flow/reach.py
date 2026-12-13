@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -264,6 +265,28 @@ def carried(obstacles: list, moved: dict) -> list:
     return out
 
 
+def _plan_one(job: tuple) -> dict:
+    model, base, move, parts, boxes = job
+    got = ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0, depth=model["depth"]))
+    mv = (got["moves"] or [{}])[0]
+    return ({"status": "fail", "reason": got["problems"][0].split(": ", 1)[-1]} if got["problems"] else
+            {"status": "fail", "meets": mv["meets"], "turn_deg": mv.get("turn_deg"), "reason": ARM.met_words(mv)} if mv.get("meets") else
+            {"status": "pass", "turn_deg": mv.get("turn_deg"),
+             "reason": f"{mv.get('path')}, the tool {mv.get('clear_z', 0) * 1000:.0f} mm high on the way"})
+
+
+def _plan_all(jobs: dict) -> dict:
+    keys, workers = list(jobs), int(os.environ.get("SHAPE_PLAN_WORKERS") or max(1, (os.cpu_count() or 2) - 2))
+    if len(keys) > 1 and workers > 1:
+        try:
+            from concurrent.futures import ProcessPoolExecutor
+            with ProcessPoolExecutor(max_workers=min(workers, len(keys))) as pool:
+                return dict(zip(keys, pool.map(_plan_one, [jobs[k] for k in keys])))
+        except Exception:  # noqa: BLE001
+            pass
+    return {k: _plan_one(jobs[k]) for k in keys}
+
+
 def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) -> dict:
     """The motions of the design's arms, planned through the placed components of the concept."""
     mods = {m["id"]: m for m in d.get("modules") or []}
@@ -277,6 +300,7 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
         known = json.loads(cache.read_text(encoding="utf-8")) if cache and cache.is_file() else {}
     except (OSError, ValueError):
         known = {}
+    rows, jobs = [], {}
     for r in moves:
         a = (mods.get(r["by"]) or {}).get("asset")
         if not a:
@@ -303,15 +327,14 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
         move = {k: r[k] for k in ("item", "shape", "size_m", "from", "to", "grip", "grip_below_top", "at") if r.get(k) is not None}
         key = hashlib.sha256(json.dumps([{**a, "at": at}, move, [(n, len(P), P.sum(axis=0).round(4).tolist()) for n, P in parts], model["depth"]],
                                         sort_keys=True, default=str).encode()).hexdigest()[:20]
-        if key not in known:
-            got = ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0, depth=model["depth"]))
-            mv = (got["moves"] or [{}])[0]
-            known[key] = ({"status": "fail", "reason": got["problems"][0].split(": ", 1)[-1]} if got["problems"] else
-                          {"status": "fail", "meets": mv["meets"], "turn_deg": mv.get("turn_deg"), "reason": ARM.met_words(mv)} if mv.get("meets") else
-                          {"status": "pass", "turn_deg": mv.get("turn_deg"),
-                           "reason": f"{mv.get('path')}, the tool {mv.get('clear_z', 0) * 1000:.0f} mm high on the way"})
-        out.append({"n": r["n"], **known[key], **({"away": [{"name": n, **{k: named[n].get(k) for k in ("module", "component", "motion")},
-                                                             "carries": holds(named[n], r)} for n in gone]} if gone else {})})
+        if key not in known and key not in jobs:
+            jobs[key] = (model, base, move, parts, boxes)
+        rows.append((len(out), r, key, gone))
+        out.append(None)
+    known.update(_plan_all(jobs))
+    for i, r, key, gone in rows:
+        out[i] = {"n": r["n"], **known[key], **({"away": [{"name": n, **{k: named[n].get(k) for k in ("module", "component", "motion")},
+                                                          "carries": holds(named[n], r)} for n in gone]} if gone else {})}
     if cache:
         try:
             cache.parent.mkdir(parents=True, exist_ok=True)
