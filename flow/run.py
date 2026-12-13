@@ -658,6 +658,13 @@ def tool_step(md: Path, mdir: Path, m: dict) -> None:
                                          "step_file": f.name, "step_sha256": RI.sha256(f), "question_cap": 0})
 
 
+def checked_again(dirs: list[Path]) -> None:
+    """The CADs that stay are held against the concept as it is now, a few at a time."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(AF.concept_again, dirs))
+
+
 def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
     md, model = p / "concept", facts(p)["model"]
     d = design(p)
@@ -669,7 +676,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
     if tw:
         plan_guard(p, d)
     need = {f"{m['id']}_{m['name']}": m for m in d["modules"] if m.get("needs_cad")}
-    again, kept, C, aside = [], [], concept_tool(), {}
+    again, kept, changed, C, aside = [], [], [], concept_tool(), {}
     for mdir in modules(p):
         if mdir.name not in need:
             RI.move_aside(mdir, p / "_old" / f"{mdir.name}_{AF.stamp()}")
@@ -710,7 +717,8 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              "asset": {**m["asset"], "name": robots().get(m["asset"]["robot"], {}).get("name")} if m.get("asset") else None,
                                              **({"tool": m["tool"]} if m.get("role") == "tool" else {})})
         if mdir.name not in again and not own and (mdir.name in kept or (was is not None and was != RI.module_info(mdir).read_bytes())):
-            AF.concept_again(mdir / model)
+            changed.append(mdir / model)
+    checked_again(changed)
     reference(p)
     if (p / "system").exists():
         import motion as MOTION
@@ -775,7 +783,9 @@ def concept_keep(p: Path, keep: set, a, log) -> int:
             name, old = back[k]
             RI.move_aside(old, p / "modules" / name / model)
             names.append(name)
-            AF.concept_again(p / "modules" / name / model)
+        checked_again([p / "modules" / n / model for n in names])
+        for k in sorted(keep):
+            name = back[k][0]
             if plans(facts(p)) and (r := apply_plan(p, p / "modules" / name, model, a, log)):
                 went[k] = r
     finally:
