@@ -289,7 +289,7 @@ class Cleaner:
         for w, rx in self.words if PurePosixPath(where).suffix.lower() not in PICTURES else ():  # four letters come up by chance in a picture or a film
             if rx.search(data):
                 binary.append(w.encode("utf-8"))
-        binary += [m.group()[:60] for m in LEFT.finditer(data)][:20]
+        binary += [m.group()[:60] for m in LEFT.finditer(data)][:20] if PurePosixPath(where).suffix.lower() not in PICTURES else []
         if binary:
             self.note("found in a file that is not text and stays as it is", binary, where)
         return data
