@@ -50,7 +50,7 @@ def load(file: Path = FILE) -> dict:
         "claude_version": raw.get("claude_version"),
         "codex_bin": codex_dir / "bin" / ("codex.exe" if os.name == "nt" else "codex") if codex_dir else command(None, "codex"),
         "codex_version": raw.get("codex_version"),
-        "parallel": max(1, int(raw.get("parallel") or 4)),
+        "parallel": max(1, int(raw.get("parallel") or 6)),
         "isaac_runner": [str(x) for x in raw["isaac_runner"]] if raw.get("isaac_runner") else None,
         "ffmpeg": folder(raw["ffmpeg"]) if raw.get("ffmpeg") else (Path(shutil.which("ffmpeg")) if shutil.which("ffmpeg") else None),
         "forbidden_places": [folder(p) for p in raw.get("forbidden_places") or []],

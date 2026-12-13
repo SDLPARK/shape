@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -74,11 +75,8 @@ def slabs(folder: Path, meshes: dict, skip=()) -> dict:
     for link, m in meshes.items():
         if link in skip or not (folder / m["file"]).is_file():
             continue
-        mesh = trimesh.load_mesh(folder / m["file"])
-        mesh = mesh.dump(concatenate=True) if isinstance(mesh, trimesh.Scene) else mesh
-        own = ARM._pose(m.get("xyz") or [0, 0, 0], m.get("rpy") or [0, 0, 0])
-        V = (np.asarray(mesh.vertices, float) * (m.get("scale") or [1, 1, 1])) @ own[:3, :3].T + own[:3, 3]
-        S = np.vstack([V, trimesh.sample.sample_surface(trimesh.Trimesh(V, mesh.faces, process=False), 20000, seed=0)[0]])
+        V, F = ARM.link_mesh(folder, m)
+        S = np.vstack([V, trimesh.sample.sample_surface(trimesh.Trimesh(V, F, process=False), 20000, seed=0)[0]])
         i = int(np.argmax(np.ptp(S, axis=0)))
         cuts = np.linspace(S[:, i].min(), S[:, i].max(), SLABS + 1)
         parts = [S[(S[:, i] >= a) & (S[:, i] <= b)] for a, b in zip(cuts[:-1], cuts[1:], strict=True)]
@@ -126,6 +124,33 @@ def arm_points(model: dict, base, boxes: dict, q=None, grip=None) -> dict:
             X = np.vstack([box_points(hi - lo, {"x": (lo[0] + hi[0]) / 2, "y": (lo[1] + hi[1]) / 2, "z": lo[2]}) for lo, hi in slabs])
             out[link] = X @ T[:3, :3].T + T[:3, 3]
     return out
+
+
+RESTS = [(h, r, a) for h in (0.45, 0.6, 0.3) for r in (0.35, 0.5, 0.25) for a in (0, 45, -45, 90, -90, 135, -135, 180)]
+
+
+def rest(model: dict, base, boxes: dict, parts: list, top: float | None = None) -> tuple[list | None, str | None]:
+    """Where an arm waits. (None, None) when its own home is clear of `parts`, of the floor and of itself and stays under `top`; else
+    (q, why its home is not): q is the first pose of RESTS that is (its tool straight down at a height, a distance and a side of its base,
+    the first two in parts of the length of the arm), None when none is."""
+    B, hits = np.asarray(base, float), tester(parts, boxes, floor=0.0, depth=model["depth"])
+
+    def wrong(q):
+        met = hits({k: B @ np.asarray(v, float) for k, v in ARM.fk(model, q, model["open"]).items()}, None, {})
+        z = max((float(X[:, 2].max()) for X in arm_points(model, B, boxes, q, model["open"]).values()), default=0.0)
+        return f"it meets {met}" if met else f"it reaches {z * 1000:.0f} mm high, above the space ({top * 1000:.0f} mm)" if top is not None and z > top + 0.001 else None
+    why = wrong(model["home"])
+    if not why:
+        return None, None
+    L = sum(float(np.linalg.norm(T[:3, 3])) for T, _, _ in model["chain"]) + float(np.linalg.norm(model["end"][:3, 3]))
+    x, y, Bi, up = B[0, 0], B[1, 0], np.linalg.inv(B), 1.0 if B[2, 2] > 0 else -1.0
+    for h, r, a in RESTS:
+        w = math.atan2(y, x) + math.radians(a)
+        p = B[:3, 3] + [r * L * math.cos(w), r * L * math.sin(w), up * h * L]
+        q = ARM.ik(model, ARM._down(Bi, p, math.degrees(w)), ARM._toward(model, Bi, p), 8)
+        if q is not None and not wrong(q):
+            return [round(float(v), 6) for v in q], why
+    return None, why
 
 
 def _boxes_meet(Ta, la, ha, Tb, lb, hb) -> bool:
@@ -264,10 +289,32 @@ def carried(obstacles: list, moved: dict) -> list:
     return out
 
 
+def _plan_one(job: tuple) -> dict:
+    model, base, move, parts, boxes = job
+    got = ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0, depth=model["depth"]))
+    mv = (got["moves"] or [{}])[0]
+    return ({"status": "fail", "reason": got["problems"][0].split(": ", 1)[-1]} if got["problems"] else
+            {"status": "fail", "meets": mv["meets"], "turn_deg": mv.get("turn_deg"), "reason": ARM.met_words(mv)} if mv.get("meets") else
+            {"status": "pass", "turn_deg": mv.get("turn_deg"),
+             "reason": f"{mv.get('path')}, the tool {mv.get('clear_z', 0) * 1000:.0f} mm high on the way"})
+
+
+def _plan_all(jobs: dict) -> dict:
+    keys, workers = list(jobs), int(os.environ.get("SHAPE_PLAN_WORKERS") or max(1, (os.cpu_count() or 2) - 2))
+    if len(keys) > 1 and workers > 1:
+        try:
+            from concurrent.futures import ProcessPoolExecutor
+            with ProcessPoolExecutor(max_workers=min(workers, len(keys))) as pool:
+                return dict(zip(keys, pool.map(_plan_one, [jobs[k] for k in keys])))
+        except Exception:  # noqa: BLE001
+            pass
+    return {k: _plan_one(jobs[k]) for k in keys}
+
+
 def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) -> dict:
     """The motions of the design's arms, planned through the placed components of the concept."""
     mods = {m["id"]: m for m in d.get("modules") or []}
-    (obstacles, blind), out, away, arms = concept_obstacles(d), [], set(), {}
+    (obstacles, blind), out, away, arms, rests = concept_obstacles(d), [], set(), {}, {}
     named = {o["name"]: o for o in obstacles}
 
     def holds(o, r):
@@ -277,6 +324,7 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
         known = json.loads(cache.read_text(encoding="utf-8")) if cache and cache.is_file() else {}
     except (OSError, ValueError):
         known = {}
+    rows, jobs = [], {}
     for r in moves:
         a = (mods.get(r["by"]) or {}).get("asset")
         if not a:
@@ -298,20 +346,24 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
         if not model or not boxes:
             out.append({"n": r["n"], "status": "unknown", "reason": f"{a['robot']} has no kinematics or no link boxes here: the motion is not planned"})
             continue
+        if r["by"] not in rests:  # an arm whose own zero pose does not fit where it stands waits folded; one that rides on a mobile robot keeps its own
+            rests[r["by"]] = None if a["at"].get("on") else rest(
+                model, base, boxes, [(o["name"], o["points"]) for o in obstacles if not o["moving"]], (d.get("space") or {}).get("height_m"))[0]
+            model["home"] = rests[r["by"]] or model["home"]
         parts, gone = in_the_way(carried(obstacles, r.get("moved") or {}), r)
         away.update(gone)
         move = {k: r[k] for k in ("item", "shape", "size_m", "from", "to", "grip", "grip_below_top", "at") if r.get(k) is not None}
-        key = hashlib.sha256(json.dumps([{**a, "at": at}, move, [(n, len(P), P.sum(axis=0).round(4).tolist()) for n, P in parts], model["depth"]],
+        key = hashlib.sha256(json.dumps([{**a, "at": at}, move, [(n, len(P), P.sum(axis=0).round(4).tolist()) for n, P in parts], model["depth"],
+                                         *([rests[r["by"]]] if rests[r["by"]] else [])],
                                         sort_keys=True, default=str).encode()).hexdigest()[:20]
-        if key not in known:
-            got = ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0, depth=model["depth"]))
-            mv = (got["moves"] or [{}])[0]
-            known[key] = ({"status": "fail", "reason": got["problems"][0].split(": ", 1)[-1]} if got["problems"] else
-                          {"status": "fail", "meets": mv["meets"], "turn_deg": mv.get("turn_deg"), "reason": ARM.met_words(mv)} if mv.get("meets") else
-                          {"status": "pass", "turn_deg": mv.get("turn_deg"),
-                           "reason": f"{mv.get('path')}, the tool {mv.get('clear_z', 0) * 1000:.0f} mm high on the way"})
-        out.append({"n": r["n"], **known[key], **({"away": [{"name": n, **{k: named[n].get(k) for k in ("module", "component", "motion")},
-                                                             "carries": holds(named[n], r)} for n in gone]} if gone else {})})
+        if key not in known and key not in jobs:
+            jobs[key] = (model, base, move, parts, boxes)
+        rows.append((len(out), r, key, gone))
+        out.append(None)
+    known.update(_plan_all(jobs))
+    for i, r, key, gone in rows:
+        out[i] = {"n": r["n"], **known[key], **({"away": [{"name": n, **{k: named[n].get(k) for k in ("module", "component", "motion")},
+                                                          "carries": holds(named[n], r)} for n in gone]} if gone else {})}
     if cache:
         try:
             cache.parent.mkdir(parents=True, exist_ok=True)

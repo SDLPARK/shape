@@ -275,6 +275,19 @@ ROOM = {"outline_m": [[0, 0], [3, 0], [3, 2], [0, 2]], "height_m": 2.3, "solids"
     {"id": "T1", "name": "table", "outline_m": [[0, 0], [1, 0], [1, 1], [0.5, 1.5], [0, 1]], "top_m": 0.9, "depth_m": 0.04},
     {"id": "B1", "name": "beam", "size_m": [2.0, 0.07], "at": {"x": 1.5, "y": 1.0}, "top_m": 2.27, "depth_m": 0.07},
     {"id": "T2", "name": "block", "outline_m": [[2, 0], [3, 0], [3, 0.5]], "top_m": 0.5}]}
+TOP = {"id": "T1", "name": "table", "size_m": [1.0, 0.8], "at": {"x": 1.0, "y": 1.0}, "top_m": 0.9, "depth_m": 0.04}
+LEG = {"id": "L1", "name": "leg", "size_m": [0.06, 0.06], "at": {"x": 0.6, "y": 0.7}, "top_m": 0.86}
+POST = {"id": "F1", "name": "post", "size_m": [0.05, 0.05], "at": {"x": 1.4, "y": 1.3}, "top_m": 1.8, "depth_m": 0.9}
+BEAM = {"id": "F2", "name": "beam", "size_m": [0.8, 0.05], "at": {"x": 1.03, "y": 1.3}, "top_m": 1.85, "depth_m": 0.05}
+def frame_of(z):  # a module that stands on the floor, or on the table, with a plate whose top is at z
+    return {"id": "M01", "components": [{"shape": "box", "size_mm": [40, 40, 100], "at": {"x": 1.0, "y": 1.0, "z": 0.0 if z < 0.9 else 0.9}},
+                                        {"shape": "box", "size_mm": [400, 400, 10], "at": {"x": 1.0, "y": 1.0, "z": z - 0.01}}]}
+hung = [[x["id"] for x in C.unheld_solids({"space": {"solids": v}, "modules": m})] for v, m in (
+    ([TOP, POST, BEAM], []), ([TOP, LEG, POST, BEAM], []), ([{**TOP, "fixed_to": "the back wall"}], []),
+    ([TOP], [frame_of(0.86)]), ([TOP], [frame_of(1.2)]), ([LEG], []))]
+check("concept: nothing of the room hangs in the air: a table top without legs and the frame on it are named, and none when a leg reaches the "
+      "floor, when the design says what carries it or when a module that stands on the floor is under it; a module on the table does not carry it",
+      hung == [["T1", "F1", "F2"], [], [], [], ["T1"], []], hung)
 sol = SY.room_solids(ROOM, C)
 V, F = (np.asarray(sol[0]["mesh"][k]) for k in ("vertices", "faces"))
 edges = {}

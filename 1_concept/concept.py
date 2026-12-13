@@ -1137,6 +1137,37 @@ def overlap(p, q) -> bool:
     return inside(cp, q, 0) or inside(cq, p, 0)
 
 
+def near(p, q, tol: float) -> bool:
+    """Two polygons share area or come within `tol` of each other."""
+    def far(v, a, b):
+        ux, uy = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((v[0] - a[0]) * ux + (v[1] - a[1]) * uy) / ((ux * ux + uy * uy) or 1.0)))
+        return math.hypot(v[0] - a[0] - t * ux, v[1] - a[1] - t * uy)
+    return overlap(p, q) or any(far(v, a, b) <= tol for x, y in ((p, q), (q, p)) for v in x for a, b in edges(y))
+
+
+def unheld_solids(d: dict, tol: float = 0.01) -> list[dict]:
+    """The fixed things of the room (`space.solids`) that nothing carries down to the floor. One is carried when it reaches the floor, when the
+    design says what of the building it is fixed to (`fixed_to`), when it touches another one that is carried, or when it lies on a component of
+    a module that stands on the floor."""
+    every = space_solids(d.get("space") or {})
+    said = {s["id"] for s in (d.get("space") or {}).get("solids") or [] if isinstance(s, dict) and isinstance(s.get("fixed_to"), str) and s["fixed_to"].strip()}
+    tops = []
+    for m in d.get("modules") or []:
+        parts = [] if m.get("outside") or m.get("role") == "tool" else [
+            (footprint({"size_m": size[:2], "place": c["at"]}), c["at"].get("z") or 0.0, size[2])
+            for c in m.get("components") or [] if c.get("size_mm") and isinstance(c.get("at"), dict) and c.get("shape") in ("box", "cylinder")
+            for s, ax in [([v / 1000 for v in c["size_mm"]], c.get("axis") or "z")]
+            for size in [s if c["shape"] == "box" else [s[0], s[0], s[1]] if ax == "z" else [s[1], s[0], s[0]] if ax == "x" else [s[0], s[1], s[0]]]]
+        tops += [(f, z + h) for f, z, h in parts if f] if any(z <= tol for _, z, _ in parts) else []
+    held = {s["id"] for s in every if s["z_m"][0] <= tol or s["id"] in said
+            or any(abs(z - s["z_m"][0]) <= tol and near(f, s["outline_m"], 0.0) for f, z in tops)}
+    while more := {s["id"] for s in every if s["id"] not in held and any(
+            o["id"] in held and s["z_m"][0] <= o["z_m"][1] + tol and o["z_m"][0] <= s["z_m"][1] + tol and near(s["outline_m"], o["outline_m"], tol) for o in every)}:
+        held |= more
+    return [s for s in every if s["id"] not in held]
+
+
 def within(p, outer) -> bool:
     return all(inside(v, outer, 1e-6) for v in p) and not any(crosses(a, b, c, e) for a, b in edges(p) for c, e in edges(outer))
 
@@ -1585,6 +1616,14 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         + (f"; {', '.join(tools)} ride{'s' if len(tools) == 1 else ''} on an arm and {'has' if len(tools) == 1 else 'have'} no place" if tools else "")
     for r in group("space") or [{"id": None}]:
         add(state, why, r["id"], kind="geometry", test="space")
+    if room := space_solids(sp):
+        loose = unheld_solids(d)
+        add("fail" if loose else "pass",
+            "; ".join(f"{s['id']} ({s['name']}) hangs in the air: its underside is {s['z_m'][0] * 1000:g} mm above the floor and nothing under it or "
+                      "beside it reaches the floor" for s in loose)
+            + ": give its legs or its frame as solids of their own (`size_m`, `at`, `top_m` at its underside, no `depth_m`), or say in `fixed_to` which "
+              "wall or ceiling carries it, or make it a module when it is to be built" if loose else
+            f"the {len(room)} fixed things of the room (`space.solids`) are carried down to the floor", kind="geometry")
     # items and their seats
     items, spots = {x["id"]: x for x in d.get("items") or []}, seats(d)
     bad = [f"no seat holds {i}" for i in items if not any(s["item"] == i for s in spots.values())]

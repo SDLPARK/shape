@@ -392,6 +392,26 @@
      1.0,
      1.0,
      1.0
+    ],
+    "more": [
+     {
+      "file": "urdf/kinova_description/meshes/ring_big.dae",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
     ]
    },
    "j2n6s300_link_2": {
@@ -410,6 +430,26 @@
      1.0,
      1.0,
      1.0
+    ],
+    "more": [
+     {
+      "file": "urdf/kinova_description/meshes/ring_big.dae",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
     ]
    },
    "j2n6s300_link_3": {
@@ -428,6 +468,26 @@
      1.0,
      1.0,
      1.0
+    ],
+    "more": [
+     {
+      "file": "urdf/kinova_description/meshes/ring_big.dae",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
     ]
    },
    "j2n6s300_link_4": {
@@ -446,6 +506,26 @@
      1.0,
      1.0,
      1.0
+    ],
+    "more": [
+     {
+      "file": "urdf/kinova_description/meshes/ring_small.dae",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
     ]
    },
    "j2n6s300_link_5": {
@@ -464,6 +544,26 @@
      1.0,
      1.0,
      1.0
+    ],
+    "more": [
+     {
+      "file": "urdf/kinova_description/meshes/ring_small.dae",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
     ]
    },
    "j2n6s300_link_6": {
@@ -482,6 +582,26 @@
      1.0,
      1.0,
      1.0
+    ],
+    "more": [
+     {
+      "file": "urdf/kinova_description/meshes/ring_small.dae",
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
     ]
    }
   },

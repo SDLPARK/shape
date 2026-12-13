@@ -1047,14 +1047,14 @@
             : s === "unavailable" ? [h("div", { class: "row" }, A.dot(""), h("b", { text: "Isaac Sim is not set up here" })),
               h("p", { class: "sub", text: (isaac.note ? isaac.note + " " : "") + "The assets are complete without it." })]
               : s === "declined" ? [h("div", { class: "row" }, h("span", { class: "grow", text: "Assets only: not tested in Isaac Sim." }), yes("Test in Isaac Sim"))]
-                : made ? [h("b", { text: "Test the generated assets in Isaac Sim?" }),
+                : made && !(A.S.example || A.S.received) ? [h("b", { text: "Test the generated assets in Isaac Sim?" }),
                   h("p", { class: "sub", text: "The final assets run this workflow there and the run is recorded. The assets are complete either way." }),
                   h("div", { class: "row" }, h("span", { class: "grow sub", text: A.waitNote() }),
                     h("button", { text: "No, assets only", disabled: wait, onclick: () => A.run("isaac", null, ["--no"]) }), yes("Yes, test", "primary"))]
-                  : [h("p", { class: "sub", text: "The Isaac Sim test is offered once every asset is made." })];
+                  : A.S.example || A.S.received ? [] : [h("p", { class: "sub", text: "The Isaac Sim test is offered once every asset is made." })];
       const todo = A.todoFor("system");
       return h("section", { class: "box isaac" }, h("div", { class: "body stack", style: "gap:8px" }, A.verdictNote(st.verdict),
-        st.stale ? h("div", { class: "row wrap" }, A.dot("waiting"), h("span", { class: "grow", text: "The system is out of date: a stage changed since it was made." }),
+        st.stale && !(A.S.example || A.S.received) ? h("div", { class: "row wrap" }, A.dot("waiting"), h("span", { class: "grow", text: "The system is out of date: a stage changed since it was made." }),
           h("button", { class: "primary", text: "Make the system again", disabled: wait, onclick: () => A.run("system") })) : null,
         todo && todo.kind === "checks" ? h("div", { class: "stack", style: "gap:4px" }, h("div", { class: "row", style: "align-items:baseline" }, A.dot("fail"), h("span", { text: todo.text })),
           (todo.failed || []).length > 8 ? h("div", {}, h("button", { class: "chip", type: "button", text: "Show the " + todo.failed.length + " checks", onclick: () => { tab = "checks"; check = null; side(); } }))
@@ -1285,6 +1285,7 @@
         stage3d.setRoutes((scene.routes || []).map((r) => ({ id: A.join([r.module, r.id]).replace(" · ", "/"), points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
         stage3d.showRoutes(S.query.routes !== "0");
         stage3d.setLabels(true);
+        if (workflow.arms) workflow.arms = workflow.arms.map((x) => (arms[x.module] ? Object.assign({}, x, { id: arms[x.module] }) : x));
         if (workflow.arm && arms[workflow.arm.module]) workflow.arm = Object.assign({}, workflow.arm, { id: arms[workflow.arm.module] });
         replay = new U.Replay(stage3d, workflow);
         idle = replay.quiet(3);

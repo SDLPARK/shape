@@ -390,5 +390,74 @@ check("idle skip: a time of the run maps into its video without the skipped stre
       VIDEO.shown_s(100.0, [[10.0, 40.0], [50.0, 60.0]]) == 60.0 and VIDEO.shown_s(30.0, [[10.0, 40.0]]) == 10.0 and VIDEO.shown_s(5.0, [[10.0, 40.0]]) == 5.0
       and VIDEO.shown_s(5.0, None) == 5.0)
 
+HANG = ARM.base_pose({"x": 0.0, "y": 0.0, "z": 0.75, "roll_deg": 180})
+ON = {"item": "I06.1", "shape": "cylinder", "size_m": [0.028, 0.061], "from": [0.30, 0.10, 0.0], "to": [0.25, -0.25, 0.0]}
+hung, upright = ARM.plan(arm, HANG, [ON]), ARM.plan(arm, ARM.base_pose({"x": 0.0, "y": 0.0, "z": 0.75}), [ON])
+f_hung = next(f for f in hung["frames"] if f[0] >= hung["holds"][0]["t0"]) if hung["holds"] else None
+T_hung = np.asarray(HANG) @ np.asarray(ARM.fk(arm, f_hung[1:-1], f_hung[-1])["tcp"]) if f_hung else np.eye(4)
+check("asset: the base of an arm that hangs from a beam is turned about its own x axis (`roll_deg` 180) before its yaw; planned from there, "
+      "the arm 0.75 m over the bench takes an item from the bench with its tool pointing down, which the same arm standing upright there cannot",
+      np.allclose(HANG, [[1, 0, 0, 0], [0, -1, 0, 0], [0, 0, -1, 0.75], [0, 0, 0, 1]])
+      and np.allclose(ARM.base_pose({"x": 1, "y": 2, "z": 3, "yaw_deg": 90, "roll_deg": 180})[:3], [[0, 1, 0, 1], [1, 0, 0, 2], [0, 0, -1, 3]])
+      and hung["problems"] == [] and abs(T_hung[2, 2] + 1) < 1e-6 and np.allclose(T_hung[:2, 3], ON["from"][:2], atol=1e-3)
+      and upright["problems"] != [], (hung["problems"], upright["problems"], T_hung.round(3)))
+
+
+def link_of_three():
+    import tempfile
+    import xml.etree.ElementTree as ET
+
+    import trimesh
+    AR = SY.add_robot()
+    with tempfile.TemporaryDirectory() as tmp:
+        top = Path(tmp)
+        for n, z in enumerate((0.0, 0.3, 0.6)):
+            trimesh.creation.box((0.1, 0.1, 0.3)).apply_translation((0, 0, z + 0.15)).export(top / f"p{n}.stl")
+        def link(k):
+            return ET.fromstring("<link name='a'>" + "".join(f"<visual><geometry><mesh filename='p{n}.stl'/></geometry></visual>" for n in range(k)) + "</link>")
+        one, three = (AR.visual(link(k), top, top / "x.urdf", {}) for k in (1, 3))
+        carried = ARM.with_tool({"kinematics": {"flange": "f"}}, {"id": "g", "folder": "", "tool": {"name": "g"}, "kinematics": {"mount": {}, "meshes": {"a": three}}})
+        return one, three, [ARM.link_mesh(top, m)[0] for m in (one, three, carried["kinematics"]["tool"]["meshes"]["a"])], REACH.slabs(top, {"a": three})["a"]
+
+
+one_, three_, pts_, slabs_ = link_of_three()
+check("link: one the maker draws with several meshes keeps all of them (`more`), in its picture, in its boxes and on a gripper; one drawn with a "
+      "single mesh has its record as before",
+      "more" not in one_ and [x["file"] for x in ARM.mesh_rows(three_)] == ["p0.stl", "p1.stl", "p2.stl"]
+      and [round(float(np.ptp(P[:, 2])), 3) for P in pts_] == [0.3, 0.9, 0.9]
+      and abs(max(hi[2] for _, hi in slabs_) - min(lo[2] for lo, _ in slabs_) - 0.902) < 1e-3, (one_, three_, slabs_))
+TALL = ARM.load(json.loads((ROOT / "robots" / "doosan_robotics_m1013" / "robot.json").read_text(encoding="utf-8")))
+TALL_BOXES, AT_ = REACH.link_boxes(ROOT / "robots" / "doosan_robotics_m1013"), ARM.base_pose({"x": 1.0, "y": 1.0, "z": 0.95, "yaw_deg": 90})
+high_, low_, none_ = (REACH.rest(TALL, AT_, TALL_BOXES, [], z) for z in (None, 2.3, 1.0))
+top_ = max(float(X[:, 2].max()) for X in REACH.arm_points(TALL, AT_, TALL_BOXES, low_[0]).values()) if low_[0] else 9.0
+check("rest: an arm whose record states no rest pose stands straight up with every joint at zero; where that reaches through the ceiling of the "
+      "space it waits folded, its tool straight down, under the ceiling; with no ceiling it keeps its own pose, and where nothing fits it says why",
+      high_ == (None, None) and "above the space (2300 mm)" in low_[1] and top_ <= 2.301
+      and abs((np.asarray(AT_) @ np.asarray(ARM.fk(TALL, low_[0])["tcp"]))[2, 2] + 1) < 1e-3
+      and none_[0] is None and "above the space (1000 mm)" in none_[1], (high_, low_, none_, top_))
+
+
+def arm_entry(name, module, base, got):
+    kin = {**ROBOT["kinematics"], "tool": {**ROBOT["kinematics"]["tool"], "pads_mm": arm["pads"]}}
+    return {"name": name, "module": module, "kinematics": kin, "joints": got["joints"], "frames": got["frames"], "pose_m": np.asarray(base).tolist()}
+
+
+BESIDE = ARM.base_pose({"x": 1.0, "y": 0.0, "z": 0.0, "yaw_deg": 90})
+ON2 = {**ON, "item": "I06.2", "from": [1.0 - 0.10, 0.30, 0.0], "to": [1.0 + 0.25, 0.25, 0.0]}
+other = ARM.plan(arm, BESIDE, [ON2])
+GB_ = ROBOT["kinematics"]["tool"]["mount"]["child"]
+two = {"name": "system", "arms": [arm_entry("M04_x6", "M04", HANG, hung), arm_entry("M07_x6", "M07", BESIDE, other)],
+       "items": [{"id": m["item"], "shape": m["shape"], "size_m": m["size_m"], "pose_m": SY.spot(*m["from"])} for m in (ON, ON2)],
+       "holds": [{**{k: g["holds"][0][k] for k in ("item", "link", "t0", "t1", "pose")}, "arm": n} for g, n in ((hung, "M04_x6"), (other, "M07_x6"))]}
+s_two = IM.selftest(two)
+check("runner: an entry with several arms tests each along its own frames, from its own base (one hanging, one turned on the bench), with its "
+      "own holds: every item is found between the pads of its own arm and carried to its place; the labels of each arm carry its module",
+      other["problems"] == [] and set(s_two.get("arms") or {}) == {"M04_x6", "M07_x6"} and s_two["problems"] == []
+      and all(len(v["grips"]) == 1 and v["grips"][0]["off_axis_mm"] < 0.5 and [h["result"] for h in v["holds"]] == ["carried"]
+              for v in s_two["arms"].values())
+      and [IM.arm_tag(two, a) for a in two["arms"]] == ["M04/", "M07/"] and [IM.hold_label(two, h) for h in two["holds"]] == [f"arm:M04/{GB_}", f"arm:M07/{GB_}"]
+      and IM.plantest(two)["problems"] == [] and IM.plantest({**two, "holds": [{**two["holds"][0], "arm": "M99_x6"}]})["problems"] == ["hold of I06.1: no arm M99_x6"],
+      (other["problems"], s_two.get("problems"), {k: (v["grips"], v["holds"]) for k, v in (s_two.get("arms") or {}).items()}))
+
 print(f"\n{sum(ok)} of {len(ok)} checks passed")
 sys.exit(0 if all(ok) else 1)

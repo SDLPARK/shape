@@ -1015,7 +1015,7 @@ def module_run(p: Path, mdir: Path, model: str, extra: list[str], lane: int = 1)
         sys.argv = keep
 
 
-PARALLEL = PATHS.CFG["parallel"]
+PARALLEL = max(1, min(int(os.environ.get("SHAPE_PARALLEL") or PATHS.CFG["parallel"]), RI.LANES))
 CHILD = [sys.executable, str(Path(__file__).resolve())]
 SIDE_POLL_S = 2.0
 SIDE = ("proceed", "submit", "retry", "restart", "rebuild")
@@ -1672,8 +1672,32 @@ def found_problems(p: Path, said: list) -> dict:
             "sent": sent}
 
 
+def is_received(p: Path) -> bool:
+    """A project that came in a .shape file is for looking only: its files can hold code, and words for the agents, of whoever sent it."""
+    return (p / "received.json").is_file()
+
+
+def is_example(p: Path) -> bool:
+    return p.resolve() == (REPO / "projects" / "example").resolve()
+
+
+def as_shipped(p: Path, doc: dict) -> dict | None:
+    """The record the example came with, while nothing in it was made again; None when something was."""
+    def work(x):
+        st = x["stages"]
+        return (x["input"]["version"], st["concept"]["version"], st["system"]["version"], st["system"]["stale"], st["system"]["isaac"]["status"],
+                st["system"]["isaac"]["version"], [(m["id"], *((m.get(k) or {}).get("version") for k in ("cad", "sim"))) for m in x["modules"]], x["decisions"])
+    try:
+        kept = RI.read_json(p / "project.json")
+        return kept if work(kept) == work(doc) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def status(p: Path) -> dict:
     f = facts(p)
+    if is_received(p):
+        return f
     model = f["model"]
     d = design(p)
     cst = concept_state(p)
@@ -1775,6 +1799,8 @@ def status(p: Path) -> dict:
         sc = {}
     draft, made = bool(sc.get("draft")), sc.get("from")
     of_now = system_from(c, rows, p) if made else {}
+    if made and is_example(p):  # the example shows a finished run: newer tools do not put it out of date
+        of_now["tools"] = made.get("tools")
     system = {"status": "done" if scene.exists() and not draft else "idle", "scene": rel(p, scene),
               "stale_why": [k for k in ("concept", "cad", "sim", "tools", "motion") if made and made.get(k) != of_now.get(k)],
               "workflow": None if draft else rel(p, p / "system" / "workflow.json"),
@@ -1854,6 +1880,8 @@ def status(p: Path) -> dict:
         now = [r for r in rows if r.get(key) and (r["id"].upper() == mid or (not mid and r[key]["status"] == "idle"))] if key in ("cad", "sim") else []
         if now:
             now[0][key]["status"] = "running"
+    if is_example(p) and not running and (kept := as_shipped(p, doc)):
+        return kept
     save(p, doc)
     return doc
 
@@ -2456,6 +2484,8 @@ def main() -> int:
     if cmd not in ("status", "concept", "cad", "sim", "system", "motion", "isaac", "diagnose", "toolfix", "input", "pause", "resume"):
         raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, motion, isaac, diagnose, toolfix, input, pause or resume.")
     f = facts(p)
+    if is_received(p) and cmd != "status":
+        raise SystemExit(f"{p.name} came in a .shape file: it is for looking only, so nothing in it runs here.")
     rc, message = 0, ""
     try:
         if cmd not in ("status", "input", "pause", "resume") and not a.child:
