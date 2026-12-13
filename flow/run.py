@@ -266,7 +266,7 @@ def concept_files(md: Path) -> bool:
     g = md / "guidelines.md"
     old = RI.sha256(g) if g.exists() else None
     shutil.copy2(STAGE1 / "concept.py", md / "tools" / "concept.py")
-    for name in ("reach.py", "arm.py"):
+    for name in ("reach.py", "arm.py", "keep.py"):
         shutil.copy2(TOOL / name, md / "tools" / name)
     shutil.copy2(STAGE1 / "guidelines.md", g)
     (md / "reference").mkdir(exist_ok=True)

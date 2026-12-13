@@ -10,6 +10,7 @@ sys.path[:0] = [str(TOOL), str(ROOT / "2_cad")]
 import argparse  # noqa: E402
 import json  # noqa: E402
 import shutil  # noqa: E402
+import subprocess  # noqa: E402
 
 import numpy as np  # noqa: E402
 
@@ -124,6 +125,14 @@ def main() -> int:
           say("new", "answer1", child=True, by="autopilot") == "submit" and say("answer1", "chat2", child=True, by="autopilot") == "proceed"
           and {say("new", "answer1", child=True, by=None), say("new", "answer1", child=True, by="kim"), say("new", "answer1", by="autopilot"),
                say("answer1", "answer1", child=True, by="autopilot"), say("new", "done", child=True, by="autopilot")} == {None})
+
+    md = tmp / "concept"
+    (md / "tools").mkdir(parents=True)
+    FLOW.concept_files(md)
+    alone = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, 'tools'); import concept as C; R = C.reach_tool(); print(R.__file__)"], cwd=md,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+    check("concept: the checker in the folder of its agent finds the planner of the arms beside it, with all it needs",
+          Path(alone.stdout.strip() or ".").resolve() == (md / "tools" / "reach.py").resolve(), (alone.stdout[-300:], alone.stderr[-500:]))
 
     def made_by(by, child=True, breaks=None):
         """The steps the stage takes for one module, its sessions played by a list of states."""
