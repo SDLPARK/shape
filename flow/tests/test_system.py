@@ -366,6 +366,13 @@ check("concept: how far what carries an arm bends: between its posts as a beam o
       and abs(mid[0]["mm"] - 1000 * 784.8 * 0.88 ** 3 / (48 * 2.1e11 * 1.41e-6)) < 1e-6 and two[0]["free_m"] == 0 and two[0]["mm"] < 0.2 * hung_out[0]["mm"]
       and over(TABLE, {"x": 1.0, "y": 1.0, "z": 0.95})[0]["feet"] == ["L0", "L1", "L2", "L3"] and "mm" not in over([*TABLE, *GATE, {**BAR, "section": None}], under)[0]
       and over([{**BAR, "fixed_to": "the ceiling"}], under) == [] and over([{**TOP, "depth_m": None}], {"x": 1.0, "y": 1.0, "z": 0.9}) == [], (mid, hung_out, two))
+plain_ = {"schema": "system_design.v1", "requirements": [], "evidence": [], "links": [], "operations": [], "connections": [], "workflow": [], "items": [], "functions": [],
+          "space": {"outline_m": [[0, 0], [4, 0], [4, 2], [0, 2]], "height_m": 2.3, "solids": [TOP, {**LEG, "id": "FAR", "name": "a leg far away", "at": {"x": 3.8, "y": 1.9}}]},
+          "modules": [{"id": i, "name": "m", "title": "a module", "kind": "automated", "role": "station", "needs_cad": True, "components": [], "motions": [], "seats": [],
+                       "size_m": [0.3, 0.3, 0.2], "place": {"x": x, "y": 1.0, "yaw_deg": 0}} for i, x in (("M01", 1.0), ("M02", 1.4))]}
+said_ = C.description(plain_, plain_["modules"][0])
+check("concept: the description of a module names the fixed things of the room that stand near it, not every one of the room, and its neighbours",
+      "Solid of the room T1 (table)" in said_ and "FAR" not in said_ and "M02 a module: envelope x 1250 to 1550 mm" in said_, said_[-1500:])
 sol = SY.room_solids(ROOM, C)
 V, F = (np.asarray(sol[0]["mesh"][k]) for k in ("vertices", "faces"))
 edges = {}

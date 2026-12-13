@@ -2361,7 +2361,7 @@ def description(d: dict, m: dict) -> str:
     def bounds(x):
         fp = footprint(x)
         return (min(v[0] for v in fp), max(v[0] for v in fp), min(v[1] for v in fp), max(v[1] for v in fp)) if fp else None
-    me, near = bounds(m), []
+    me, beside_ = bounds(m), []
     for x in d["modules"] if me else []:
         o = bounds(x) if x["id"] != mid else None
         if not o:
@@ -2369,10 +2369,10 @@ def description(d: dict, m: dict) -> str:
         dx, dy = max(o[0] - me[1], me[0] - o[1]), max(o[2] - me[3], me[2] - o[3])
         if max(dx, dy) < 0.25:
             where = ("+x" if o[0] >= me[1] - 1e-9 else "-x") if dx >= dy else ("+y" if o[2] >= me[3] - 1e-9 else "-y")
-            near.append(f"{x['id']} {x.get('title') or x['name']}: envelope x {o[0] * 1000:g} to {o[1] * 1000:g} mm, y {o[2] * 1000:g} to {o[3] * 1000:g} mm, "
+            beside_.append(f"{x['id']} {x.get('title') or x['name']}: envelope x {o[0] * 1000:g} to {o[1] * 1000:g} mm, y {o[2] * 1000:g} to {o[3] * 1000:g} mm, "
                         f"up to {x['size_m'][2] * 1000:g} mm; {max(dx, dy, 0) * 1000:g} mm away on the {where} side")
     beside = ["Neighbours (read only)", "What stands next to this module in the space. No part of this module reaches into these envelopes in any "
-              "position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour.", lines(near), ""] if near else []
+              "position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour.", lines(beside_), ""] if near else []
     sp, p, s = d["space"], m.get("place") or {}, m.get("size_m")
     a = m.get("asset")
     given = ["Provided by its maker (not drawn)",
