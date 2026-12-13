@@ -1313,7 +1313,8 @@ def geometry_check(md: Path) -> None:
         extra = ["--envelope", ",".join(f"{v:g}" for v in [*env[:3], env[3] + dx, env[4] + dy])] if env else []
         extra += ["--seats", str(md / "tools" / SEATS)] if facts.get("seats") and (md / "tools" / SEATS).exists() else []
         extra += ["--concept", str(md / "tools" / CONCEPT)] if (md / "tools" / CONCEPT).exists() else []
-        subprocess.run([str(RI.PY), "-I", str(CHECK_CAD), str(step), str(md / "work" / "trace.json"), *extra, "--json", str(out)],
+        subprocess.run([str(RI.PY), "-I", str(CHECK_CAD), str(step), str(md / "work" / "trace.json"), *extra, "--json", str(out),
+                        "--memo", str(md / "logs" / "cad_check_memo.json")],
                        env=RI.clean_env(), capture_output=True, timeout=1200, stdin=subprocess.DEVNULL)
         text = md.parent / "text" / RI.TEXT_FILE
         RI.write_json(md / "work" / "cad_check_for.json", {"description": RI.sha256(text)[:12] if text.is_file() else None, "time": RI.now()})

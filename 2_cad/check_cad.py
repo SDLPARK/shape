@@ -40,6 +40,7 @@ what was looked at; a motion that could not be looked at is listed under `not_ch
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import sys
@@ -497,7 +498,34 @@ def numbers(t: dict) -> tuple[list, list]:
     return short, unread
 
 
-def check(step: Path, trace: Path | None = None, envelope: list | None = None, seats: list | None = None, concept: dict | None = None) -> dict:
+class Memo:
+    """What an earlier check of the same inputs worked out (a JSON file): every part is kept under the hash of what it depends on."""
+
+    def __init__(self, path: Path | None, *base: Path):
+        self.path, self.rows, self.new = path, {}, {}
+        self.base = [hashlib.sha256(f.read_bytes()).hexdigest() for f in base] if path else []
+        try:
+            self.rows = json.loads(path.read_text(encoding="utf-8")) if path and path.is_file() else {}
+        except (OSError, ValueError):
+            pass
+
+    def get(self, name: str, on, make):
+        if not self.path:
+            return make()
+        key = hashlib.sha256(json.dumps([self.base, on], sort_keys=True).encode("utf-8")).hexdigest()
+        row = self.rows.get(name) if isinstance(self.rows, dict) else None
+        if not isinstance(row, dict) or row.get("key") != key:
+            row = {"key": key, "value": json.loads(json.dumps(make()))}
+        self.new[name] = row
+        return row["value"]
+
+    def save(self) -> None:
+        if self.path:
+            self.path.write_text(json.dumps(self.new), encoding="utf-8")
+
+
+def check(step: Path, trace: Path | None = None, envelope: list | None = None, seats: list | None = None, concept: dict | None = None,
+          memo: Path | None = None) -> dict:
     from OCP.Bnd import Bnd_Box
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
     from OCP.BRepBndLib import BRepBndLib
@@ -513,49 +541,72 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         BRepGProp.VolumeProperties_s(shape, g)
         return g.Mass()
 
-    leaves = load(step)
-    if leaves is None:
-        return {"reads": False, "problems": [f"{step.name} cannot be read as a STEP assembly"]}
-    solids = []  # (part name, solid, box, volume, valid)
-    empty = []
-    for name, shape in leaves:
-        ex, n = TopExp_Explorer(shape, TopAbs_SOLID), 0
-        while ex.More():
-            s = ex.Current()
+    kept, read = Memo(memo, step, Path(__file__)), {}
+
+    def shapes() -> list:
+        """The solids of the parts as they lie in the file, read once and only when something has to look at them."""
+        if "rows" not in read:
+            read["leaves"], read["rows"] = load(step), []
+            for name, shape in read["leaves"] or []:
+                ex = TopExp_Explorer(shape, TopAbs_SOLID)
+                while ex.More():
+                    read["rows"].append((name, ex.Current()))
+                    ex.Next()
+        return read["rows"]
+
+    def measured():
+        rows = shapes()
+        if read["leaves"] is None:
+            return None
+        out = []
+        for _, s in rows:
             b = Bnd_Box()
             BRepBndLib.Add_s(s, b, False)
-            solids.append((name, s, b.Get(), volume(s), BRepCheck_Analyzer(s).IsValid()))
-            n += 1
-            ex.Next()
-        if not n:
-            empty.append(name)
-    n = len(solids)
-    overlaps, touched = [], [False] * n
-    for i in range(n):
-        a = solids[i][2]
-        for j in range(i + 1, n):
-            b = solids[j][2]
-            gap = box_gap(a, b)
-            if gap > TOUCH_MM:
-                continue
-            if gap < -1e-6:
-                try:
-                    common = BRepAlgoAPI_Common(solids[i][1], solids[j][1])
-                    v = volume(common.Shape()) if common.IsDone() else 0.0
-                except Exception:  # noqa: BLE001
-                    v = 0.0
-                if v > max(OVERLAP_MM3, OVERLAP_SHARE * min(solids[i][3], solids[j][3])):
-                    overlaps.append({"a": solids[i][0], "b": solids[j][0], "volume_mm3": round(v, 1)})
-                    touched[i] = touched[j] = True
+            out.append((b.Get(), volume(s), BRepCheck_Analyzer(s).IsValid()))
+        have = Counter(name for name, _ in rows)
+        return {"names": [name for name, _ in read["leaves"]], "of": [name for name, _ in rows], "solids": out,
+                "empty": [name for name, shape in read["leaves"] if not TopExp_Explorer(shape, TopAbs_SOLID).More()], "n": sum(have.values())}
+
+    whole = kept.get("parts", None, measured)
+    if whole is None:
+        return {"reads": False, "problems": [f"{step.name} cannot be read as a STEP assembly"]}
+    flat = [(name, None, tuple(b), v, valid) for name, (b, v, valid) in zip(whole["of"], whole["solids"], strict=True)]  # (part name, solid, box, volume, valid)
+
+    def full() -> list:
+        return [(name, s, *row[2:]) for (name, s), row in zip(shapes(), flat, strict=True)]
+    empty, n = whole["empty"], len(flat)
+
+    def pairs():
+        solids = full()
+        overlaps, touched = [], [False] * n
+        for i in range(n):
+            a = solids[i][2]
+            for j in range(i + 1, n):
+                b = solids[j][2]
+                gap = box_gap(a, b)
+                if gap > TOUCH_MM:
                     continue
-            if not (touched[i] and touched[j]):
-                d = BRepExtrema_DistShapeShape(solids[i][1], solids[j][1])
-                if d.IsDone() and d.Value() <= TOUCH_MM:
-                    touched[i] = touched[j] = True
-    names = [name for name, _ in leaves]
+                if gap < -1e-6:
+                    try:
+                        common = BRepAlgoAPI_Common(solids[i][1], solids[j][1])
+                        v = volume(common.Shape()) if common.IsDone() else 0.0
+                    except Exception:  # noqa: BLE001
+                        v = 0.0
+                    if v > max(OVERLAP_MM3, OVERLAP_SHARE * min(solids[i][3], solids[j][3])):
+                        overlaps.append({"a": solids[i][0], "b": solids[j][0], "volume_mm3": round(v, 1)})
+                        touched[i] = touched[j] = True
+                        continue
+                if not (touched[i] and touched[j]):
+                    d = BRepExtrema_DistShapeShape(solids[i][1], solids[j][1])
+                    if d.IsDone() and d.Value() <= TOUCH_MM:
+                        touched[i] = touched[j] = True
+        return overlaps, touched
+    overlaps, touched = kept.get("pairs", None, pairs)
+    solids = flat
+    names = whole["names"]
     lo = [min(s[2][k] for s in solids) for k in range(3)] if solids else [0, 0, 0]
     hi = [max(s[2][k + 3] for s in solids) for k in range(3)] if solids else [0, 0, 0]
-    out = {"reads": True, "parts": len(leaves), "solids": n, "box_mm": [round(hi[k] - lo[k], 1) for k in range(3)],
+    out = {"reads": True, "parts": len(names), "solids": n, "box_mm": [round(hi[k] - lo[k], 1) for k in range(3)],
            "invalid": sorted({s[0] for s in solids if not s[4] or s[3] <= 0}), "without_solid": empty,
            "overlaps": overlaps, "touching_nothing": sorted({solids[i][0] for i in range(n) if not touched[i]}) if n > 1 else [],
            "unnamed": sum(1 for x in names if not x.strip()),
@@ -581,15 +632,18 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
     if envelope and solids:
         out["envelope_mm"], out["outside_envelope"] = outside([(s[0], s[2]) for s in solids], envelope, up or "+Z")
     if trace and trace.exists() and isinstance(t, dict) and solids:
-        out["motion_overlaps"], out["motion_outside_envelope"], out["motion_checks"] = moved(solids, t, envelope, out.get("envelope_mm"), up or "+Z")
+        out["motion_overlaps"], out["motion_outside_envelope"], out["motion_checks"] = kept.get(
+            "motions", [t, envelope, out.get("envelope_mm"), up], lambda: moved(full(), t, envelope, out.get("envelope_mm"), up or "+Z"))
         out["motions_not_checked"] = [r["motion"] for r in out["motion_checks"] if r["status"] != "checked"]
         out["openings"] = len(t.get("openings") or [])
-        out["openings_blocked"], out["openings_unreadable"] = passages(solids, t)
+        out["openings_blocked"], out["openings_unreadable"] = kept.get("openings", t, lambda: passages(full(), t))
         out["margins"] = len(t.get("margins") or [])
         out["margins_short"], out["margins_unreadable"] = numbers(t)
-        out["lines_in_the_air"], out["lines_unreadable"] = lines(solids, t)
+        out["lines_in_the_air"], out["lines_unreadable"] = kept.get("lines", t, lambda: lines(full(), t))
     out["scope"] = SCOPE
-    if seats and solids:
+
+    def seated() -> dict:
+        out, solids = {}, full()
         from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
         from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
 
@@ -652,6 +706,10 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                 out["seats_unsupported"].append(q["id"])
             out["seats_tight"] += [{"seat": q["id"], "part": name, "gap_mm": round(far, 2), "clearance_mm": room, **({"rider": rider} if rider else {})}
                                    for name, (far, rider) in sorted(near.items()) if name not in moving and TOUCH_MM < far < room - 1e-6]
+        return out
+    if seats and solids:
+        out |= kept.get("seats", [seats, concept.get("clearance_mm") if concept else None, t if trace and trace.exists() else None], seated)
+    kept.save()
     problems = []
     for key, text in (("invalid", "solids that are not valid"), ("without_solid", "parts without a solid"),
                       ("overlaps", "pairs of solids that overlap"), ("touching_nothing", "parts that touch no other part"),
@@ -708,7 +766,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
 
 def main(argv: list[str]) -> int:
     opt, args = {}, list(argv)
-    for key in ("--json", "--envelope", "--seats", "--concept"):
+    for key in ("--json", "--envelope", "--seats", "--concept", "--memo"):
         if key in args:
             i = args.index(key)
             opt[key] = args[i + 1]
@@ -719,7 +777,8 @@ def main(argv: list[str]) -> int:
     env = [float(v) for v in opt["--envelope"].split(",")] if opt.get("--envelope") else None
     seats = json.loads(Path(opt["--seats"]).read_text(encoding="utf-8")) if opt.get("--seats") else None
     concept = json.loads(Path(opt["--concept"]).read_text(encoding="utf-8")) if opt.get("--concept") else None
-    out = check(Path(args[0]), Path(args[1]) if len(args) > 1 else None, env, seats, concept)
+    out = check(Path(args[0]), Path(args[1]) if len(args) > 1 else None, env, seats, concept,
+                Path(opt["--memo"]) if opt.get("--memo") else None)
     if "--json" in opt:
         Path(opt["--json"]).write_bytes(json.dumps(out, ensure_ascii=False, indent=1).encode("utf-8"))
     if not out["reads"]:
