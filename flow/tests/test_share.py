@@ -34,7 +34,7 @@ def write(p, text):
 
 mine = TMP / "projects" / "lab"
 write(mine / "project.json", json.dumps({"name": "lab", "schema": "s", "running": {"stage": "cad", "pid": 1}, "stages": {
-    "concept": {"status": "done"}, "cad": {"status": "running"}}, "modules": [{"id": "M01", "name": "a", "cad": {"status": "running"}}], "todos": []}))
+    "concept": {"status": "done"}, "cad": {"status": "running"}, "system": {"status": "done", "isaac": {"status": "running", "note": "x"}}}, "modules": [{"id": "M01", "name": "a", "cad": {"status": "running"}}], "todos": []}))
 write(mine / "concept" / "design.json", json.dumps({"made_in": str(mine / "concept"), "by": "a.person@example.org", "home": str(Path.home() / "x")}))
 write(mine / "modules" / "M01_a" / "opus" / "part.step", "ISO-10303-21; same")
 write(mine / "modules" / "M01_a" / "opus" / "copy.step", "ISO-10303-21; same")
@@ -78,7 +78,7 @@ check("open: the archive of the assets, which the file holds as a list of its me
       same and not (got / "CLAUDE.md").exists() and not (got / ".members").exists()
       and all((got / f).read_bytes() == (mine / f).read_bytes() for f in ("input.docx", "modules/M01_a/opus/part.step", "modules/M01_a/opus/copy.step")))
 check("open: a new folder beside the one that is there, nothing of the sender's running, the sender's paths gone, and a note that it was received",
-      got.name == "lab_2" and "running" not in index and index["stages"]["cad"]["status"] == "idle" and index["modules"][0]["cad"]["status"] == "idle"
+      got.name == "lab_2" and "running" not in index and index["stages"]["cad"]["status"] == "idle" and index["stages"]["system"]["isaac"]["status"] == "idle" and index["modules"][0]["cad"]["status"] == "idle"
       and design["made_in"] == "<project>\\concept".replace("\\", design["made_in"][9]) and design["home"].startswith("<folder>")
       and json.loads((got / B.RECEIVED).read_text(encoding="utf-8"))["file"] == "sent.shape", (got.name, index, design))
 
