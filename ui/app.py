@@ -15,6 +15,7 @@ import sys
 import tempfile
 import threading
 import time
+import uuid
 import webbrowser
 from collections import deque
 from datetime import datetime
@@ -23,6 +24,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 UI = Path(__file__).resolve().parent
+sys.path[:0] = [x for x in (str(UI),) if x not in sys.path]
+import bundle as BUNDLE  # noqa: E402
+
 WEB = UI / "web"
 LIBRARY = UI.parent / "2_cad" / "library"
 COMMUNITY = LIBRARY / "community"
@@ -39,6 +43,7 @@ SECTIONS = (("workflow", "workflow", "## 1. Experimental workflow (required)"),
             ("safety", "safety", "## 5. Environment and safety constraints (required)"),
             ("parts", "parts", "## 6. Parts handled (optional)"), ("optional", "optional", "## Optional inputs"))
 MAX_UPLOAD = 50 * 1024 * 1024
+MAX_BUNDLE = 8 * 1024 ** 3
 TYPES = {".js": "text/javascript", ".json": "application/json", ".md": "text/markdown", ".txt": "text/plain",
          ".html": "text/html", ".css": "text/css", ".urdf": "text/xml", ".mp4": "video/mp4", ".svg": "image/svg+xml",
          ".csv": "text/csv", ".log": "text/plain"}
@@ -200,13 +205,29 @@ def is_example(d: Path) -> bool:
     return d.resolve() == (UI.parent / "projects" / "example").resolve()
 
 
+def received(d: Path) -> dict | None:
+    """What a project that came in a .shape file says of itself; such a project is for looking only."""
+    f = d / BUNDLE.RECEIVED
+    if not f.is_file():
+        return None
+    try:
+        said = read_json(f)
+    except (OSError, ValueError):
+        said = {}
+    return {k: str(said.get(k) or "") for k in ("file", "title", "summary", "opened")}
+
+
+def downloads() -> Path:
+    return Path.home() / "Downloads"
+
+
 def list_projects() -> list[dict]:
     out = []
     for d in sorted(CFG.projects.iterdir()) if CFG.projects.is_dir() else []:
         index = d / "project.json"
         if not d.is_dir() or not NAME.fullmatch(d.name) or not index.exists():
             continue
-        row = {"name": d.name, **({"example": True} if is_example(d) else {})}
+        row = {"name": d.name, **({"example": True} if is_example(d) else {}), **({"received": True} if received(d) else {})}
         try:
             row["todo"] = bool(read_json(index).get("todo"))
         except (OSError, ValueError, AttributeError):
@@ -512,7 +533,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("request too large")
         return self.rfile.read(n)
 
-    def file(self, path: Path) -> None:
+    def file(self, path: Path, extra: dict | None = None) -> None:
         if not path.is_file():
             return self.fail(404, "no such file")
         ctype = TYPES.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
@@ -526,12 +547,53 @@ class Handler(BaseHTTPRequestHandler):
             with open(path, "rb") as fh:
                 fh.seek(start)
                 data = fh.read(end - start + 1)
-            return self.send(206, data, ctype, {"Content-Range": f"bytes {start}-{end}/{size}", "Accept-Ranges": "bytes"})
-        self.send(200, path.read_bytes(), ctype, {"Accept-Ranges": "bytes"})
+            return self.send(206, data, ctype, {"Content-Range": f"bytes {start}-{end}/{size}", "Accept-Ranges": "bytes", **(extra or {})})
+        self.send(200, path.read_bytes(), ctype, {"Accept-Ranges": "bytes", **(extra or {})})
+
+    def open_bundle(self, name: str) -> dict:
+        """A .shape file from the page, written to the disk piece by piece and opened as a new project."""
+        left = int(self.headers.get("Content-Length") or 0)
+        self.close_connection = True  # what is left of a refused file is not read
+        if not 0 < left <= MAX_BUNDLE:
+            raise ValueError("the file is empty or too large")
+        if shutil.disk_usage(CFG.incoming).free < left + 2 ** 28:
+            raise ValueError("not enough room on the disk")
+        tmp = CFG.incoming / f"{uuid.uuid4().hex}.shape"
+        try:
+            with open(tmp, "wb") as fh:
+                while left:
+                    piece = self.rfile.read(min(left, 1 << 20))
+                    if not piece:
+                        raise ValueError("the file did not arrive whole")
+                    fh.write(piece)
+                    left -= len(piece)
+            return {"name": BUNDLE.unpack(tmp, CFG.projects, shown=name).name}
+        except BUNDLE.BAD as e:
+            raise ValueError(f"This is not a good .shape file: {BUNDLE.why(e)}") from e
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def save_bundle(self, root: Path, data: dict) -> dict:
+        """Two steps: pack the project and say what went in and what to look at; then, when the person says so, put the file into Downloads."""
+        if (made := data.get("id")) is not None:
+            tmp = CFG.incoming / f"{uuid.UUID(str(made)).hex}.pack"
+            if not data.get("save"):
+                tmp.unlink(missing_ok=True)
+                return {}
+            dest, n = downloads() / f"{root.name}_{datetime.now():%Y%m%d_%H%M}.shape", 2
+            while dest.exists():
+                dest, n = dest.with_name(f"{root.name}_{datetime.now():%Y%m%d_%H%M}_{n}.shape"), n + 1
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(tmp, dest)
+            return {"file": str(dest)}
+        made = uuid.uuid4()
+        words = [w.strip() for w in str(data.get("words") or "").split(",") if w.strip()][:20]
+        return {"id": str(made), **BUNDLE.pack(root, CFG.incoming / f"{made.hex}.pack", " ".join(str(data.get("title") or "").split())[:200],
+                                               str(data.get("summary") or "").strip()[:4000], words, [CFG.runner.parent.parent])}
 
     def get(self, parts: list[str], query: dict) -> None:
         if not parts:
-            return self.file(WEB / "index.html")
+            return self.file(WEB / "index.html", {"Content-Security-Policy": "script-src 'self'; object-src 'none'; base-uri 'none'"})
         if parts[0] == "web" and len(parts) > 1:
             return self.file(inside(WEB, "/".join(parts[1:])))
         if parts[0] == "vendor" and len(parts) == 2:
@@ -547,10 +609,11 @@ class Handler(BaseHTTPRequestHandler):
                     fh.seek(max(0, path.stat().st_size - 65536))
                     lines = fh.read().decode("utf-8", "replace").splitlines()
                 return self.json({"lines": lines[-int(query["tail"] or 100):]})
-            return self.file(path)
+            apart = received(project_dir(parts[1])) and path.suffix.lower() != ".pdf"  # a page of a received project runs nothing
+            return self.file(path, {"Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff"} if apart else None)
         if parts == ["api", "projects"]:
             return self.json({"projects": list_projects(), "job": JOB.state(), "parallel": default_parallel(),
-                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by)})
+                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
         if parts == ["api", "robots"]:
@@ -560,10 +623,11 @@ class Handler(BaseHTTPRequestHandler):
             index = root / "project.json"
             if not index.is_file():
                 return self.fail(404, "no such project")
-            if "fresh" in query and not CFG.read_only:
+            came = received(root)
+            if "fresh" in query and not CFG.read_only and not came:
                 fresh_status(root)
             return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root),
-                              "autopilot": autopilot(root)})
+                              "received": came, "autopilot": None if came else autopilot(root)})
         self.fail(404, "not found")
 
     def change(self, method: str, parts: list[str], query: dict) -> None:
@@ -573,6 +637,11 @@ class Handler(BaseHTTPRequestHandler):
             if not CFG.runner.is_file():
                 return self.fail(503, f"flow runner not found: {CFG.runner}")
             return self.json(new_project(json.loads(self.body() or b"{}")))
+        if method == "POST" and parts == ["api", "open"]:
+            return self.json(self.open_bundle(picked_name(query)))
+        if method == "POST" and parts == ["api", "downloads"]:
+            open_folder(downloads())
+            return self.json({})
         if method == "POST" and parts == ["api", "incoming"]:
             name = picked_name(query)
             write_atomic(CFG.incoming / name, self.body(MAX_UPLOAD))
@@ -612,6 +681,10 @@ class Handler(BaseHTTPRequestHandler):
         root, what = project_dir(parts[2]), parts[3]
         if not root.is_dir():
             return self.fail(404, "no such project")
+        if method == "POST" and what == "bundle":
+            return self.json(self.save_bundle(root, json.loads(self.body() or b"{}")))
+        if received(root):
+            return self.fail(403, "This project came in a file: it is for looking only.")
         if method == "POST" and what in ("pause", "resume"):
             if not CFG.runner.is_file():
                 return self.fail(503, f"flow runner not found: {CFG.runner}")

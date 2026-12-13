@@ -1672,6 +1672,11 @@ def found_problems(p: Path, said: list) -> dict:
             "sent": sent}
 
 
+def is_received(p: Path) -> bool:
+    """A project that came in a .shape file is for looking only: its files can hold code, and words for the agents, of whoever sent it."""
+    return (p / "received.json").is_file()
+
+
 def is_example(p: Path) -> bool:
     return p.resolve() == (REPO / "projects" / "example").resolve()
 
@@ -1691,6 +1696,8 @@ def as_shipped(p: Path, doc: dict) -> dict | None:
 
 def status(p: Path) -> dict:
     f = facts(p)
+    if is_received(p):
+        return f
     model = f["model"]
     d = design(p)
     cst = concept_state(p)
@@ -2477,6 +2484,8 @@ def main() -> int:
     if cmd not in ("status", "concept", "cad", "sim", "system", "motion", "isaac", "diagnose", "toolfix", "input", "pause", "resume"):
         raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, motion, isaac, diagnose, toolfix, input, pause or resume.")
     f = facts(p)
+    if is_received(p) and cmd != "status":
+        raise SystemExit(f"{p.name} came in a .shape file: it is for looking only, so nothing in it runs here.")
     rc, message = 0, ""
     try:
         if cmd not in ("status", "input", "pause", "resume") and not a.child:

@@ -12,6 +12,7 @@
       else if (k === "class") node.setAttribute("class", v);
       else if (k.slice(0, 2) === "on") node.addEventListener(k.slice(2), v);
       else if (k === "value" || k === "checked" || k === "disabled" || k === "hidden") node[k] = v;
+      else if (k === "href" && !/^(https?:|mailto:|blob:|[/#])/i.test(String(v))) return;
       else node.setAttribute(k, v === true ? "" : v);
     });
     const add = (c) => {
@@ -207,12 +208,13 @@
     if (key === "cad") return entry !== "cad" || modules().some((m) => m.cad && (m.cad.revise || m.cad.status !== "done"));
     return true;
   }
-  function busy() { return !!(S.job && S.job.running) || !!(S.P && S.P.running); }
+  function working() { return !!(S.job && S.job.running) || !!(S.P && S.P.running); }
+  function busy() { return S.received ? true : working(); }
   function waitNote() {
     const r = S.job && S.job.running ? S.job : S.P && S.P.running;
     return r ? "Waits for " + join([r.stage, r.module]) + " to end" : "";
   }
-  function todos() { return S.example ? [] : (S.P || {}).todos || []; }
+  function todos() { return S.example || S.received ? [] : (S.P || {}).todos || []; }
   function todoFor(key, moduleId) {
     return todos().filter((t) => t.stage === key && (moduleId === undefined || !t.module || t.module === moduleId))[0] || null;
   }
@@ -233,6 +235,7 @@
     return !plans() && applies("concept") && stage("concept").status !== "done" && modules().some((m) => m.cad || m.sim);
   }
   async function run(stageKey, moduleId, args, more) {
+    if (S.received) { notify("This project came in a file: it is for looking only."); return; }
     if (stageKey !== "concept" && reopened()) {
       notify("Stage 1 is open again: read the concept and accept it first.");
       return;
@@ -366,9 +369,16 @@
     const select = $("project");
     select.textContent = "";
     if (!S.list.length) select.appendChild(h("option", { text: "No project", value: "" }));
-    S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: p.name + (p.todo && !p.example ? "  •" : "") })));
+    S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: p.name + (p.todo && !p.example && !p.received ? "  •" : "") })));
     select.value = S.name || "";
-    $("example").hidden = !(S.name && S.example);
+    const tag = $("example");
+    tag.hidden = !(S.name && (S.example || S.received));
+    tag.textContent = S.received ? "Received · look only" : "Example";
+    tag.title = S.received ? join([S.received.title, S.received.file, S.received.opened ? "opened " + S.received.opened.slice(0, 16).replace("T", " ") : ""])
+      + ". Nothing in it runs on this computer." + (S.received.summary ? "\n" + S.received.summary : "")
+      : "A finished example: look around, or press New to start your own";
+    $("open").hidden = !S.share;
+    $("share").hidden = !(S.share && S.name);
     const ap = $("autopilot");
     ap.hidden = !(S.name && S.auto && S.auto.on);
     ap.textContent = S.auto && S.auto.on ? "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles : "";
@@ -513,19 +523,21 @@
     S.job = data.job;
     S.flow = data.flow;
     S.remove = data.remove;
+    S.share = !!data.share;
     S.parallel = data.parallel || 6;
   }
   async function refresh() {
     if (!S.name) { await loadList(); renderTop(); return; }
     let data;
     polls += 1;
-    const fresh = busy() || polls % 4 === 0 ? "?fresh" : "";
+    const fresh = working() || polls % 4 === 0 ? "?fresh" : "";
     try { data = await api("GET", "/api/p/" + S.name + fresh); } catch (e) { notify(e.message); return; }
     const was = S.job && S.job.running;
     S.P = settle(data.project);
     S.input = data.input;
     S.job = data.job;
     S.example = !!data.example;
+    S.received = data.received || null;
     S.auto = data.autopilot || null;
     const stamp = stampOf();
     const changed = stamp !== S.stamp;
@@ -547,27 +559,110 @@
     clearTimeout(timer);
     timer = setTimeout(async () => {
       await refresh();
-      schedule(busy() ? 1500 : 8000);
+      schedule(working() ? 1500 : 8000);
     }, ms);
   }
   async function open(name, view, moduleId) {
     S.name = name;
     S.P = null;
     S.example = false;
+    S.received = null;
     S.auto = null;
     S.stamp = "";
     if (name) {
       try {
         const data = await api("GET", "/api/p/" + name + "?fresh");
-        S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.auto = data.autopilot || null;
+        S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null;
         S.stamp = stampOf();
       } catch (e) { notify(e.message); S.name = null; }
     }
     renderTop();
     go(view && views[view] && applies(view) ? view : suggest(), moduleId, true);
-    schedule(busy() ? 1500 : 8000);
+    schedule(working() ? 1500 : 8000);
   }
 
+  function openShape() {
+    const pick = h("input", { type: "file", accept: ".shape" });
+    pick.addEventListener("change", () => {
+      const file = pick.files[0];
+      if (!file) return;
+      const dialog = $("dialog"), said = h("p", { text: "Opening " + file.name + " …" }), call = new XMLHttpRequest();
+      let done = false;
+      dialog.textContent = "";
+      dialog.className = "";
+      dialog.onclose = () => { dialog.onclose = null; if (!done) call.abort(); };
+      const ok = h("button", { text: "Cancel", onclick: () => dialog.close() });
+      dialog.appendChild(h("div", { class: "stack" }, said, h("div", { class: "row" }, h("span", { class: "grow" }), ok)));
+      call.upload.onprogress = (e) => { if (e.lengthComputable) said.textContent = e.loaded < e.total ? "Opening " + file.name + " … " + Math.round(100 * e.loaded / e.total) + " %" : "Checking every file …"; };
+      call.onload = async () => {
+        done = true;
+        let data = {};
+        try { data = JSON.parse(call.responseText); } catch (e) { data = {}; }
+        if (call.status !== 200) { said.className = "err"; said.textContent = data.error || "The file could not be opened."; ok.textContent = "Close"; return; }
+        dialog.close();
+        await loadList();
+        open(data.name);
+      };
+      call.onerror = () => { done = true; said.className = "err"; said.textContent = "The file could not be opened."; ok.textContent = "Close"; };
+      call.open("POST", "/api/open?name=" + encodeURIComponent(file.name));
+      call.send(file);
+      dialog.showModal();
+    });
+    pick.click();
+  }
+  function saveShape() {
+    const dialog = $("dialog"), project = S.name, at = "/api/p/" + encodeURIComponent(project) + "/bundle", mb = (v) => (v >= 1e9 ? (v / 1e9).toFixed(2) + " GB" : (v / 1e6).toFixed(1) + " MB");
+    const title = h("input", { type: "text", value: project, maxlength: 200 }), summary = h("textarea", { rows: 3, maxlength: 4000 });
+    const words = h("input", { type: "text", placeholder: "e.g. your institute, a partner, a person" }), error = h("p", { class: "err" });
+    const body = h("div", { class: "stack" });
+    let id = null;
+    dialog.textContent = "";
+    dialog.className = "";
+    dialog.onclose = () => { dialog.onclose = null; if (id) api("POST", at, { id: id }).catch(() => {}); };
+    const check = h("button", { type: "submit", class: "primary", text: "Next" });
+    const form = h("form", {}, h("h3", { text: "Save as .shape" }), h("label", { class: "stack" }, "Title", title), h("label", { class: "stack" }, "Summary (optional)", summary),
+      h("label", { class: "stack" }, "Names to look for before you send it (optional)", words), error,
+      h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { type: "button", text: "Cancel", onclick: () => dialog.close() }), check));
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      check.disabled = true;
+      check.textContent = "Packing …";
+      error.textContent = "";
+      const slow = setTimeout(() => { check.textContent = "Packing … a large project takes a few minutes"; }, 8000);
+      try {
+        const r = await api("POST", at, { title: title.value, summary: summary.value, words: words.value });
+        id = r.id;
+        if (!dialog.open) { api("POST", at, { id: id }).catch(() => {}); return; }
+        const word = { "made again or old": "folders that are old or made again", "third party": "folders with files that others made", "log or local setting": "logs and settings of this computer", link: "links", hidden: "hidden files" };
+        const out = Object.keys(r.left_out).map((k) => r.left_out[k] + " " + (word[k] || k));
+        body.textContent = "";
+        body.appendChild(h("h3", { text: "Save as .shape" }));
+        body.appendChild(h("p", { text: r.files + " files, " + mb(r.raw) + ", " + mb(r.size) + " as one file." }));
+        if (out.length) body.appendChild(h("p", { class: "sub", text: "Left out: " + out.join(", ") + "." }));
+        body.appendChild(r.look.length ? h("div", { class: "stack" }, h("b", { text: "Look at these before you send it" }), r.look.map((x) => h("div", {},
+          h("span", { class: /key|password/.test(x.what) ? "err" : "", text: x.what.replace(/^word /, "name ") + ": " + x.count + " in " + x.files + (x.files > 1 ? " files" : " file") }),
+          h("div", { class: "sub", text: join([x.examples.join(", "), x.where.join(", ")]) }))))
+          : h("p", { text: "No email address, key, folder of this computer" + (words.value.trim() ? " or name from your list" : "") + " was found in the text files." }));
+        body.appendChild(h("p", { class: "sub", text: "Whoever gets the file can read everything in it, your answers too." }));
+        body.appendChild(h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }),
+          h("button", { class: "primary", text: "Save to Downloads", onclick: async () => {
+            const was = id;
+            id = null;
+            try {
+              const made = await api("POST", at, { id: was, save: true });
+              body.textContent = "";
+              body.appendChild(h("p", { text: "Saved: " + made.file }));
+              body.appendChild(h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Open the folder", onclick: () => api("POST", "/api/downloads").catch((e2) => notify(e2.message)) }),
+                h("button", { class: "primary", text: "Done", onclick: () => dialog.close() })));
+            } catch (e2) { body.appendChild(h("p", { class: "err", text: e2.message })); }
+          } })));
+        form.replaceWith(body);
+      } catch (e2) { error.textContent = e2.message; check.disabled = false; check.textContent = "Next"; } finally { clearTimeout(slow); }
+    });
+    dialog.appendChild(form);
+    dialog.showModal();
+    title.select();
+  }
   function startCards(pick) {
     const card = (goal, title, text, path) => h("button", { class: "start", type: "button", onclick: () => pick(goal) },
       h("b", { text: title }), h("span", { text: text }), h("small", { text: path }));
@@ -575,7 +670,9 @@
       card("build", "Build a new SDL", "Design the hardware from an experimental workflow or an idea.",
         "Request → concept → detailed CAD → review → simulation assets"),
       card("twin", "Turn an existing SDL into simulation assets", "Prepare equipment you already have for use in a digital twin.",
-        "Your CAD, or photos, sketches and a description → review → simulation assets"));
+        "Your CAD, or photos, sketches and a description → review → simulation assets"),
+      S.share ? h("button", { class: "start", type: "button", onclick: () => { if ($("dialog").open) $("dialog").close(); openShape(); } }, h("b", { text: "Open a .shape file" }),
+        h("span", { text: "Look at a project that someone sent you." }), h("small", { text: "File → a project for looking only" })) : null);
   }
   function newProject(goal) {
     const dialog = $("dialog");
@@ -1201,6 +1298,8 @@
     $("project").addEventListener("change", (e) => open(e.target.value));
     $("autopilot").addEventListener("click", () => confirmThen("Turn the autopilot off? What runs now ends; nothing more starts by itself.", "Turn off", () => setAuto({ on: false })));
     $("new").addEventListener("click", newProject);
+    $("open").addEventListener("click", openShape);
+    $("share").addEventListener("click", saveShape);
     $("delete").addEventListener("click", removeProject);
     $("library").addEventListener("click", () => go(S.view === "library" ? suggest() : "library", null));
     $("job").addEventListener("click", () => { logFile = null; $("log").hidden = !$("log").hidden; renderLog(); });

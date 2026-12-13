@@ -1,0 +1,138 @@
+"""A project saved as one .shape file and opened again: what goes in, what a bad file does, and that an opened one is for looking only."""
+import contextlib
+import http.client
+import importlib.util
+import io
+import json
+import shutil
+import sys
+import tempfile
+import threading
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "flow"), str(ROOT / "ui")]
+import bundle as B  # noqa: E402
+import run as FLOW  # noqa: E402
+
+TMP = Path(tempfile.mkdtemp(prefix="shape_share_")).resolve()
+ok = []
+
+
+def check(name, cond, extra=""):
+    ok.append(bool(cond))
+    print(("PASS " if cond else "FAIL ") + name + (f"  [{extra}]" if extra and not cond else ""))
+
+
+def write(p, text):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding="utf-8")
+
+
+mine = TMP / "projects" / "lab"
+write(mine / "project.json", json.dumps({"name": "lab", "schema": "s", "running": {"stage": "cad", "pid": 1}, "stages": {
+    "concept": {"status": "done"}, "cad": {"status": "running"}}, "modules": [{"id": "M01", "name": "a", "cad": {"status": "running"}}], "todos": []}))
+write(mine / "concept" / "design.json", json.dumps({"made_in": str(mine / "concept"), "by": "a.person@example.org", "home": str(Path.home() / "x")}))
+write(mine / "modules" / "M01_a" / "opus" / "part.step", "ISO-10303-21; same")
+write(mine / "modules" / "M01_a" / "opus" / "copy.step", "ISO-10303-21; same")
+write(mine / "modules" / "M01_a" / "opus" / "reference" / "big.step", "left out")
+write(mine / "modules" / "M01_a" / "opus" / "page.html", "<script>alert(1)</script>")
+write(mine / "_old" / "x.json", "{}")
+write(mine / "autopilot.json", '{"on": true}')
+before = {p: p.read_bytes() for p in mine.rglob("*") if p.is_file()}
+made = B.pack(mine, TMP / "lab.shape", "My lab", "for a friend", ["Person", "nobody"])
+names = zipfile.ZipFile(TMP / "lab.shape").namelist()
+check("save: the project goes into one file, the same content once, without old folders, the library and the autopilot; the project itself is as it was",
+      made["files"] == 5 and sum(n.startswith("blobs/") for n in names) == 4 and before == {p: p.read_bytes() for p in mine.rglob("*") if p.is_file()}, (made, names))
+seen = {x["what"]: x for x in made["look"]}
+check("save: it says what to look at before sending: an email address and a name from the list; the paths of this computer are replaced, so none is left",
+      seen.get("email", {}).get("count") == 1 and "word Person" in seen and "word nobody" not in seen and "home path" not in seen, seen)
+got = B.unpack(TMP / "lab.shape", TMP / "projects", shown="sent.shape")
+index, design = (json.loads((got / f).read_text(encoding="utf-8")) for f in ("project.json", "concept/design.json"))
+check("open: a new folder beside the one that is there, nothing of the sender's running, the sender's paths gone, and a note that it was received",
+      got.name == "lab_2" and "running" not in index and index["stages"]["cad"]["status"] == "idle" and index["modules"][0]["cad"]["status"] == "idle"
+      and design["made_in"] == "<project>\\concept".replace("\\", design["made_in"][9]) and design["home"].startswith("<home>")
+      and json.loads((got / B.RECEIVED).read_text(encoding="utf-8"))["file"] == "sent.shape", (got.name, index, design))
+
+
+def bad(change):
+    z, out = zipfile.ZipFile(TMP / "lab.shape"), io.BytesIO()
+    parts = {n: z.read(n) for n in z.namelist()}
+    doc = json.loads(parts["manifest.json"])
+    change(parts, doc)
+    parts["manifest.json"] = json.dumps(doc).encode()
+    with zipfile.ZipFile(out, "w") as o:
+        for n, v in parts.items():
+            o.writestr(n, v)
+    (TMP / "bad.shape").write_bytes(out.getvalue())
+    try:
+        B.unpack(TMP / "bad.shape", TMP / "projects")
+    except B.BAD as e:
+        return str(e)
+    return None
+
+
+def first(doc):
+    return doc["files"][0]
+
+
+said = [bad(lambda p, d: first(d).update(path=x)) for x in ("../out.json", "C:/x.json", "a/../../b", "/etc/x", "received.json", "modules/M01_a/opus/reference/x", "con")]
+said += [bad(lambda p, d: p.update({f"blobs/{first(d)['sha256']}": b"x" * first(d)["size"]})), bad(lambda p, d: p.update({"evil.exe": b"x"})),
+         bad(lambda p, d: d.update(format=9)), bad(lambda p, d: d["files"].append(dict(first(d))))]
+check("open: a path out of the folder, a name that is no file name, a changed content, a member that does not belong, an unknown format and a file named "
+      "twice are refused, and nothing of them stays",
+      all(said) and sorted(x.name for x in (TMP / "projects").iterdir()) == ["lab", "lab_2"] and not (TMP / "out.json").exists(), said)
+
+kept = (got / "project.json").read_bytes()
+words = io.StringIO()
+argv, sys.argv = sys.argv, ["run.py", str(got), "system"]
+try:
+    with contextlib.redirect_stdout(words):
+        FLOW.main()
+    stopped = ""
+except SystemExit as e:
+    stopped = str(e)
+sys.argv = argv
+check("flow: no stage of a received project runs, and looking at its status writes nothing", "for looking only" in stopped
+      and FLOW.status(got)["name"] == "lab" and (got / "project.json").read_bytes() == kept, stopped)
+
+spec = importlib.util.spec_from_file_location("shape_app", ROOT / "ui" / "app.py")
+APP = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(APP)
+APP.CFG.projects, APP.CFG.runner, APP.CFG.python, APP.CFG.read_only, APP.CFG.lane = TMP / "projects", ROOT / "flow" / "run.py", sys.executable, False, 1
+APP.CFG.incoming, APP.CFG.library, APP.CFG.assets = TMP / "incoming", TMP / "mine", TMP
+APP.CFG.incoming.mkdir()
+APP.downloads = lambda: TMP / "Downloads"
+server = APP.ThreadingHTTPServer(("127.0.0.1", 0), APP.Handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
+def ask(method, path, body=None):
+    c = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=60)
+    c.request(method, path, body)
+    r = c.getresponse()
+    data = r.read()
+    return r.status, (json.loads(data) if "json" in r.headers.get("Content-Type", "") and data else data), r.headers
+
+
+sent = ask("POST", "/api/open?name=lab.shape", (TMP / "lab.shape").read_bytes())
+page = ask("GET", "/api/p/lab_3")[1]
+check("viewer: a .shape file is opened as a project that says it was received; a file that is none is refused with a reason",
+      sent[0] == 200 and sent[1] == {"name": "lab_3"} and page["received"]["title"] == "My lab" and page["autopilot"] is None
+      and ask("POST", "/api/open?name=no.shape", b"hello")[0] == 400 and not list(APP.CFG.incoming.iterdir()), (sent[:2], page.get("received")))
+refused = [ask(m, f"/api/p/lab_3/{w}", b"{}")[0] for m, w in (("POST", "run"), ("POST", "proxy"), ("POST", "resume"), ("PUT", "autopilot"), ("PUT", "input"), ("PUT", "answers"))]
+html, own = (ask("GET", f"/f/{n}/modules/M01_a/opus/page.html")[2].get("Content-Security-Policy") for n in ("lab_3", "lab"))
+check("viewer: nothing of a received project runs or changes, and a page in it is shown without its scripts; a page of one's own is as before",
+      refused == [403] * 6 and html == "sandbox" and own is None and "script-src 'self'" in ask("GET", "/")[2]["Content-Security-Policy"], (refused, html, own))
+one = ask("POST", "/api/p/lab/bundle", json.dumps({"title": "t", "words": "Person, "}))[1]
+two = ask("POST", "/api/p/lab/bundle", json.dumps({"id": one["id"]}))
+again = ask("POST", "/api/p/lab/bundle", b"{}")[1]
+saved = ask("POST", "/api/p/lab/bundle", json.dumps({"id": again["id"], "save": True}))[1]
+check("viewer: saving shows what goes in first; cancel leaves nothing, save puts the file into Downloads",
+      one["files"] == 5 and two[0] == 200 and B.check(Path(saved["file"]))["files"] == 5 and Path(saved["file"]).parent == TMP / "Downloads"
+      and not list(APP.CFG.incoming.iterdir()), (one, two, saved))
+server.shutdown()
+shutil.rmtree(TMP, ignore_errors=True)
+print(json.dumps({"passed": sum(ok), "total": len(ok)}))
+sys.exit(0 if all(ok) else 1)
