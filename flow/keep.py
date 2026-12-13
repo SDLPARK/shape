@@ -8,7 +8,8 @@ import time
 from pathlib import Path
 
 NEVER = object()  # an input that cannot be told apart from another: nothing is kept
-HOME = Path(__file__).resolve().parents[1] / ".runtime" / "kept"
+HOME = Path(__file__).resolve().parents[1] / ".runtime" / "kept" if Path(__file__).resolve().parent.name == "flow" else \
+    Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".cache") / "shape" / "kept"  # a copy of this file lies beside the tools of an agent
 ROOM = 2 * 1024 ** 3
 
 

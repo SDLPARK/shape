@@ -1,6 +1,7 @@
 """A robot arm its maker provides, moved from the `kinematics` of its robot.json."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -220,7 +221,20 @@ def _miss(arm: dict, target: np.ndarray, q) -> tuple:
     return e, J
 
 
+KNOWN = None  # what ik gave before, where a caller keeps it: {the hash of what it was asked: joint values or None}
+
+
 def ik(arm: dict, target, seed, tries: int = 4) -> list | None:
+    if KNOWN is None:
+        return _ik(arm, target, seed, tries)
+    key = hashlib.blake2b(b"".join(np.asarray(x, float).tobytes() for x in (arm["end"], target, seed)) + bytes([tries]), digest_size=16).digest()
+    if key not in KNOWN:
+        KNOWN[key] = _ik(arm, target, seed, tries)
+    got = KNOWN[key]
+    return got and list(got)
+
+
+def _ik(arm: dict, target, seed, tries: int) -> list | None:
     target, lo, hi = np.asarray(target, float), arm["lower"], arm["upper"]
     rng = None
     for n in range(tries):

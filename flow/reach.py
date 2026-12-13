@@ -9,6 +9,7 @@ import os
 import pickle
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
@@ -173,6 +174,31 @@ def _boxes_meet(Ta, la, ha, Tb, lb, hb) -> bool:
     return True
 
 
+SURE = 1e-9  # m: nearer than this to touching, the single test decides
+
+
+def _any_meet(Ta, A: tuple, Tb, B: tuple) -> bool:
+    """Whether any box of the set A (lo, hi: one row per box, in the frame Ta) reaches into one of the set B: what _boxes_meet says of the pairs,
+    worked out for all of them at once."""
+    (la, ha), (lb, hb), Ra, Rb = A, B, Ta[:3, :3], Tb[:3, :3]
+    R = Ra.T @ Rb
+    Q, ea, eb = np.abs(R) + 1e-9, (ha - la) / 2, (hb - lb) / 2
+    t = ((((lb + hb) / 2) @ Rb.T + Tb[:3, 3])[None] - (((la + ha) / 2) @ Ra.T + Ta[:3, 3])[:, None]) @ Ra
+    apart = np.maximum((np.abs(t) - ea[:, None] - (eb @ Q.T)[None]).max(axis=-1), (np.abs(t @ R) - (ea @ Q)[:, None] - eb[None]).max(axis=-1))
+    i, j = np.nonzero(apart <= SURE)
+    if not len(i):
+        return False
+    apart, t, ea, eb = apart[i, j], t[i, j].T, ea[i].T, eb[j].T
+    for x in range(3):
+        y, z = (x + 1) % 3, (x + 2) % 3
+        for n in range(3):
+            u, v = (n + 1) % 3, (n + 2) % 3
+            apart = np.maximum(apart, np.abs(t[z] * R[y, n] - t[y] * R[z, n]) - (ea[y] * Q[z, n] + ea[z] * Q[y, n] + eb[u] * Q[x, v] + eb[v] * Q[x, u]))
+    if (apart < -SURE).any():
+        return True
+    return any(_boxes_meet(Ta, la[i[k]], ha[i[k]], Tb, lb[j[k]], hb[j[k]]) for k in np.flatnonzero(apart <= SURE))
+
+
 def inner_height(h: float, top: float = 0.001, bottom: float = 0.002) -> tuple[float, float]:
     k = min(1.0, h / (2 * (top + bottom))) if h > 0 else 0.0
     return bottom * k, h - top * k
@@ -190,7 +216,7 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
     depth = {k: v for k, v in (depth or {}).items() if boxes.get(k)}
     pairs = [(a, b) for a in depth for b in depth if depth[a] - depth[b] >= 3]
     held = [b for b in depth if max(depth.values()) - depth[b] >= 3]
-    ball = {}
+    ball, sets = {}, {k: (np.array([lo for lo, _ in boxes[k]], float), np.array([hi for _, hi in boxes[k]], float)) for k in depth}
     for k in depth:
         c = np.mean([(lo + hi) / 2 for lo, hi in boxes[k]], axis=0)
         ball[k] = (c, max(float(np.linalg.norm(np.maximum(np.abs(lo - c), np.abs(hi - c)))) for lo, hi in boxes[k]))
@@ -198,8 +224,7 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
     def own(poses, item, m):
         mid = {k: poses[k][:3, :3] @ c + poses[k][:3, 3] for k, (c, _) in ball.items()}
         for a, b in pairs:
-            if np.linalg.norm(mid[a] - mid[b]) < ball[a][1] + ball[b][1] and any(
-                    _boxes_meet(poses[a], la, ha, poses[b], lb, hb) for la, ha in boxes[a] for lb, hb in boxes[b]):
+            if np.linalg.norm(mid[a] - mid[b]) < ball[a][1] + ball[b][1] and _any_meet(poses[a], sets[a], poses[b], sets[b]):
                 return f"the arm's own {b}"
         if item is None or not held:
             return None
@@ -208,7 +233,7 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
         lo, hi = np.array([0.001 - s[0] / 2, 0.001 - s[-2] / 2, z0]), np.array([s[0] / 2 - 0.001, s[-2] / 2 - 0.001, z1])
         c, r = T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2
         return next((f"the arm's own {b}" for b in held if np.linalg.norm(c - mid[b]) < r + ball[b][1]
-                     and any(_boxes_meet(T, lo, hi, poses[b], lb, hb) for lb, hb in boxes[b])), None)
+                     and _any_meet(T, (lo[None], hi[None]), poses[b], sets[b])), None)
 
     flat = [(link, lo, hi) for link, slabs in boxes.items() for lo, hi in slabs]
     of = [(link, k, k + len(slabs)) for k, (link, slabs) in zip(np.cumsum([0, *map(len, boxes.values())]).tolist(), boxes.items(), strict=False) if len(slabs)]
@@ -308,9 +333,25 @@ def carried(obstacles: list, moved: dict) -> list:
     return out
 
 
+def with_joints(arm: dict, base, move: dict, work):
+    """work(), with the joint values the solver found for this move of this arm before: they do not depend on what stands around, so a layout in which
+    something else has moved needs only what it asks anew."""
+    if KEEP.off():
+        return work()
+    key, t = KEEP.mark(Path(ARM.__file__), arm, np.asarray(base, float), move), time.monotonic()
+    there, known = KEEP.find("joints", key)
+    ARM.KNOWN, n = known if there else {}, len(known) if there else 0
+    try:
+        return work()
+    finally:
+        known, ARM.KNOWN = ARM.KNOWN, None
+        if len(known) > n and time.monotonic() - t > 1 and len(known) < 400_000:
+            KEEP.store("joints", key, known)
+
+
 def _plan_one(job: tuple) -> dict:
     model, base, move, parts, boxes = job
-    got = ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0, depth=model["depth"]))
+    got = with_joints(model, base, move, lambda: ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0, depth=model["depth"])))
     mv = (got["moves"] or [{}])[0]
     return ({"status": "fail", "reason": got["problems"][0].split(": ", 1)[-1]} if got["problems"] else
             {"status": "fail", "meets": mv["meets"], "turn_deg": mv.get("turn_deg"), "reason": ARM.met_words(mv)} if mv.get("meets") else
@@ -343,7 +384,7 @@ def _row(job: tuple) -> dict:
     if not boxes:
         return ARM.plan(arm, base, [move])
     parts = [x if len(x) == 2 else (x[0], _FIXED[x[1]] if x[2] is None else _FIXED[x[1]] @ x[2][:3, :3].T + x[2][:3, 3]) for g in groups for x in g]
-    return ARM.plan(arm, base, [move], hits=tester(parts, boxes, floor=0.0, depth=arm["depth"]))
+    return with_joints(arm, base, move, lambda: ARM.plan(arm, base, [move], hits=tester(parts, boxes, floor=0.0, depth=arm["depth"])))
 
 
 class Ahead:

@@ -94,6 +94,39 @@ def main() -> int:
           "later run takes them all from what is kept", text(one) == text(many) == text(stored) == text(later) and not one[1]["problems"]
           and one[0]["frames"] and (n1, n3, ns, nl) == (3, 0, 0, 0), (n1, n3, ns, nl, [g["problems"] for g in one]))
 
+    # the arm against itself, all pairs of boxes at once and one after the other
+    from scipy.spatial.transform import Rotation
+    rng, wrong, met = np.random.default_rng(5), 0, 0
+    for k in range(1500):
+        sets = [(lo, lo + rng.uniform(0.005, 0.08, lo.shape)) for lo in (rng.uniform(-0.1, 0.1, (n, 3)) for n in rng.integers(1, 9, 2))]
+        Ta, Tb = np.eye(4), np.eye(4)
+        Ta[:3, :3] = Rotation.random(random_state=rng).as_matrix() if k % 3 else np.eye(3)
+        Tb[:3, :3] = Rotation.random(random_state=rng).as_matrix() if k % 4 else Ta[:3, :3]
+        Tb[:3, 3] = Ta[:3, :3] @ [sets[0][1][0][0] - sets[1][0][0][0], 0, 0] if k % 5 == 0 else rng.uniform(-0.18, 0.18, 3)  # every fifth: faces touch
+        each = any(REACH._boxes_meet(Ta, la, ha, Tb, lb, hb) for la, ha in zip(*sets[0], strict=True) for lb, hb in zip(*sets[1], strict=True))
+        wrong, met = wrong + (each != REACH._any_meet(Ta, sets[0], Tb, sets[1])), met + each
+    check("the arm against itself: all pairs of boxes at once say what one pair after the other says, faces that touch too", wrong == 0 and 200 < met < 1300, (wrong, met))
+
+    # a layout in which something else has moved: the joint values found before are taken, and the motion is the one planned from nothing
+    wall = np.array([[0.1 + 0.01 * i, 0.0, 0.02 * j] for i in range(40) for j in range(40)], float)
+    far, solved, once = wall + [0.0, 0.03, 0.0], ARM._ik, []
+    ARM._ik = lambda *a: once.append(1) or solved(*a)
+    try:
+        def layout(things, kept):
+            os.environ["SHAPE_KEPT"], n = kept, len(once)
+            return REACH._plan_one((model, np.eye(4).tolist(), moves[1], [("a wall", things)], boxes)), len(once) - n
+        shutil.rmtree(KEEP.HOME, ignore_errors=True)
+        was_time, REACH.time = REACH.time, argparse.Namespace(monotonic=lambda t=[0.0]: t.__setitem__(0, t[0] + 10) or t[0])
+        here, n_here = layout(wall, "on")
+        there, n_there = layout(far, "on")
+        same, n_same = layout(wall, "on")
+        bare, n_bare = layout(far, "off")
+        REACH.time = was_time
+    finally:
+        ARM._ik = solved
+    check("motions: when something else has moved, what the solver found for the same move before is taken and the result is the one worked out from nothing",
+          there == bare and here == same and n_same == 0 and n_there < n_bare and n_here > 0 and ARM.KNOWN is None, (here, there, bare, n_here, n_there, n_same, n_bare))
+
     # the geometry check with and without what an earlier one worked out
     import cadkit as CK
     import check_cad as K
