@@ -80,7 +80,7 @@ def main() -> None:
         doc = json.loads(m.group(0)) if m else {}
     except ValueError:
         doc = {}
-    act, words = doc.get("action"), str(doc.get("text") or "").strip()
+    act, words = doc.get("action"), re.sub(r"^(?:-+[\w-]*\s*)+", "", str(doc.get("text") or "").strip()).strip()
     out = {"error": err or "the stand-in gave no usable answer"}
     if act in can and (act == "confirm" or words):
         stage, module = can[act]
