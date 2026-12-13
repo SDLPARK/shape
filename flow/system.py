@@ -77,7 +77,9 @@ def pose(place: dict, box: list | None, size: list | None = None) -> list:
     c, s = math.cos(a), math.sin(a)
     if box and size:
         dx, dy = (box[0][0] + box[1][0]) / 2 - place["x"], (box[0][1] + box[1][1]) / 2 - place["y"]
-        if abs(c * dx + s * dy) <= size[0] / 2 and abs(c * dy - s * dx) <= size[1] / 2:
+        w, h = (abs(c) * size[0] + abs(s) * size[1]) / 2, (abs(s) * size[0] + abs(c) * size[1]) / 2
+        if (abs(c * dx + s * dy) <= size[0] / 2 and abs(c * dy - s * dx) <= size[1] / 2) or all(  # or a line reaches far out of a module that stands there
+                box[0][i] <= place[k] - r + 0.005 and box[1][i] >= place[k] + r - 0.005 for i, (k, r) in enumerate((("x", w), ("y", h)))):
             return [row[:] for row in I4]
     cx, cy, z0 = ((box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2, box[0][2]) if box else (0.0, 0.0, 0.0)
     return [[c, -s, 0.0, place["x"] - (c * cx - s * cy)], [s, c, 0.0, place["y"] - (s * cx + c * cy)],

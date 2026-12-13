@@ -1031,8 +1031,7 @@ def concept_facts(mdir: Path) -> dict | None:
 
 def envelope(mdir: Path, md: Path | None = None) -> tuple[str, str]:
     env, seats = RI.module_facts(mdir).get("envelope_mm"), RI.module_facts(mdir).get("seats")
-    dx, dy = drawn_shift(md) if md else (0.0, 0.0)
-    return ((" --envelope " + ",".join(f"{v:g}" for v in [*env[:3], env[3] + dx, env[4] + dy]) if env else "") + (f" --seats tools/{SEATS}" if seats else "")
+    return ((" --envelope " + ",".join(f"{v:g}" for v in (envelope_drawn(md) if md else env)) if env else "") + (f" --seats tools/{SEATS}" if seats else "")
             + (f" --concept tools/{CONCEPT}" if concept_facts(mdir) else ""),
             (" The `--envelope` numbers are the room the input gives this module (width, depth, height and the centre of its "
              "footprint, in mm): every part stays inside it, and the check lists the parts that do not." if env else "")
@@ -1263,17 +1262,62 @@ def reset_sim(md: Path, why: str, log) -> None:
     log(f"Stage 3 starts over on the CAD as it is now; what it had made is kept in {old.relative_to(md)}.")
 
 
-def drawn_shift(md: Path) -> tuple:
+def drawn_from(md: Path) -> tuple | None:
+    """Where a module stands now and where it stood when its CAD was drawn: ((x, y) now, (x, y) then, the turn since then in degrees), in mm. The CAD
+    stays in the frame it was drawn in; the system stage takes it to the place of today."""
+    facts = RI.module_facts(md.parent)
     try:
-        was, env = RI.read_json(md / "work" / "drawn_at.json")["place"], RI.module_facts(md.parent).get("envelope_mm")
-        return (round(was["x"] * 1000 - env[3], 3), round(was["y"] * 1000 - env[4], 3)) if env else (0.0, 0.0)
+        was, env = RI.read_json(md / "work" / "drawn_at.json")["place"], facts.get("envelope_mm")
+        turn = ((facts["yaw_deg"] - (was.get("yaw_deg") or 0)) % 360) if "yaw_deg" in facts else 0
+        return ((env[3], env[4]), (was["x"] * 1000, was["y"] * 1000), turn) if env else None
     except (OSError, ValueError, KeyError, TypeError):
-        return (0.0, 0.0)
+        return None
+
+
+def as_drawn(md: Path, x: float, y: float) -> tuple:
+    """A place of the space as it is today, in the frame the CAD was drawn in."""
+    d = drawn_from(md)
+    if not d:
+        return round(x + 0.0, 3), round(y + 0.0, 3)
+    (nx, ny), (wx, wy), turn = d
+    if not turn:
+        return round(x + round(wx - nx, 3), 3), round(y + round(wy - ny, 3), 3)
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    return round(wx + c * (x - nx) + s * (y - ny), 3), round(wy - s * (x - nx) + c * (y - ny), 3)
+
+
+def envelope_drawn(md: Path) -> list | None:
+    env, d = RI.module_facts(md.parent).get("envelope_mm"), drawn_from(md)
+    side = bool(env and d and d[2] % 180 == 90)
+    return env and [*(env[1::-1] if side else env[:2]), env[2], *as_drawn(md, env[3], env[4])]
 
 
 def seats_drawn(md: Path) -> list:
-    dx, dy = drawn_shift(md)
-    return [{**s, "at_mm": [round(s["at_mm"][0] + dx, 3), round(s["at_mm"][1] + dy, 3), *s["at_mm"][2:]]} for s in RI.module_facts(md.parent).get("seats") or []]
+    d, out = drawn_from(md), []
+    for s in RI.module_facts(md.parent).get("seats") or []:
+        s = {**s, "at_mm": [*as_drawn(md, *s["at_mm"][:2]), *s["at_mm"][2:]]}
+        if d and d[2] % 180 == 90 and len(s.get("size_mm") or []) == 3:
+            s["size_mm"] = [s["size_mm"][1], s["size_mm"][0], s["size_mm"][2]]
+        if d and d[2] and s.get("riders"):  # where they stand on the item, along the axes of the space
+            c, n = math.cos(math.radians(d[2])), math.sin(math.radians(d[2]))
+            s["riders"] = [{**r, "at_mm": [round(c * r["at_mm"][0] + n * r["at_mm"][1], 3), round(c * r["at_mm"][1] - n * r["at_mm"][0], 3), *r["at_mm"][2:]]}
+                           for r in s["riders"]]
+        out.append(s)
+    return out
+
+
+def moved_words(md: Path) -> str:
+    """What the agent of a CAD has to know when its module has been moved since it drew it."""
+    d = drawn_from(md)
+    if not d or (abs(d[0][0] - d[1][0]) < 0.5 and abs(d[0][1] - d[1][1]) < 0.5 and not d[2]):
+        return ""
+    (nx, ny), (wx, wy), turn = d
+    return (f"\n\nThe concept has moved this module since its CAD was drawn: it stood at x {wx:g} mm, y {wy:g} mm and stands now at x {nx:g} mm, y {ny:g} mm"
+            + (f", turned {turn:g} deg counter-clockwise (seen from above) about that point" if turn else "")
+            + ". The flow takes the CAD there by itself. So keep drawing in the frame the CAD has now, where the module stood then, and do not move or turn "
+              f"it. `tools/{SEATS}` and the `--envelope` numbers are in that frame; the coordinates in the description are those of the space as it is "
+              "today" + (": to draw at a place of the description, turn it back by that angle about the point it stands at now and shift it back" if turn
+                         else ": to draw at a place of the description, shift it back by the same distance") + ".")
 
 
 def seats_file(md: Path) -> Path | None:
@@ -1309,8 +1353,8 @@ def geometry_check(md: Path) -> None:
     out = md / "work" / "cad_check.json"
     try:
         facts = RI.module_facts(md.parent)
-        env, (dx, dy) = facts.get("envelope_mm"), drawn_shift(md)
-        extra = ["--envelope", ",".join(f"{v:g}" for v in [*env[:3], env[3] + dx, env[4] + dy])] if env else []
+        env = envelope_drawn(md)
+        extra = ["--envelope", ",".join(f"{v:g}" for v in env)] if env else []
         extra += ["--seats", str(md / "tools" / SEATS)] if facts.get("seats") and (md / "tools" / SEATS).exists() else []
         extra += ["--concept", str(md / "tools" / CONCEPT)] if (md / "tools" / CONCEPT).exists() else []
         subprocess.run([str(RI.PY), "-I", str(CHECK_CAD), str(step), str(md / "work" / "trace.json"), *extra, "--json", str(out),
@@ -1925,7 +1969,8 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
     except OSError:
         asked = ""
     run(md, mdir, model, (60 if corr else 10) + people,
-        (taken_back_note(md) if corr else "") + fill("fix0.md" if items else "chat_correct.md" if corr else f"chat{r}.md", words) + asked, tag, log)
+        (taken_back_note(md) if corr else "") + fill("fix0.md" if items else "chat_correct.md" if corr else f"chat{r}.md", words) + asked
+        + (moved_words(md) if r == "0" else ""), tag, log)
     if (md / "logs" / "CONTAMINATED.json").exists():
         return
     code = cad_built(md, tag, log) if RI.cad_edit(md, tag) and (cad_key(md)[0] != before[0] or code_key(md) != code0) else None

@@ -83,7 +83,8 @@ def outside(boxes: list, env: list, up: str = "+Z", room: list | None = None) ->
     lo, hi = [min(b[k] for _, b in turned) for k in range(3)], [max(b[k + 3] for _, b in turned) for k in range(3)]
     w, d, h = env[:3]
     x, y, z = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]
-    if len(env) >= 5 and abs(x - env[3]) <= w / 2 and abs(y - env[4]) <= d / 2:
+    if len(env) >= 5 and ((abs(x - env[3]) <= w / 2 and abs(y - env[4]) <= d / 2) or all(  # drawn in its place; a line may reach far out of it
+            lo[k] <= at - r / 2 + 5 and hi[k] >= at + r / 2 - 5 for k, (at, r) in enumerate(((env[3], w), (env[4], d))))):
         x, y, z = env[3], env[4], 0.0
     room = room or [x - w / 2, y - d / 2, z, x + w / 2, y + d / 2, z + h]
     out = {}

@@ -31,14 +31,31 @@ check("system: a CAD drawn for one place stands at the new place, shifted by the
       and SY.moved(now, None, box, size) == SY.pose(now, box, size)
       and [round(v, 6) for v in (lambda M: [M[0][0], M[0][1], M[0][3], M[1][3]])(SY.moved({"x": 0.5, "y": 0.5, "yaw_deg": 90}, was, box, size))]
       == [0.0, -1.0, 1.165, -0.5], P)
+reach_ = [[-0.2, 0.465, 0.0], [1.15, 0.865, 0.2]]  # a cable runs 1 m out of the module: the middle of the whole lies far from its place
+check("system: a CAD drawn in its place stays there when a line reaches far out of the module; one drawn somewhere else is still brought there",
+      SY.pose(was, reach_, size) == SY.I4 and SY.moved(was, was, reach_, size) == SY.I4 and round(SY.moved(now, was, reach_, size)[1][3], 6) == -0.04
+      and round(SY.pose({"x": 3.0, "y": 0.665}, reach_, size)[0][3], 6) == round(3.0 - 0.475, 6) and SY.pose(was, [[-0.2, 0.0, 0.0], [0.2, 0.3, 0.2]], size) != SY.I4)
+
+import numpy as np_  # noqa: E402
 
 md = TMP / "M01_box" / "opus"
 (md / "work").mkdir(parents=True)
 RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
-none = AF.drawn_shift(md)
+none = AF.as_drawn(md, 0, 0), AF.envelope_drawn(md), AF.moved_words(md)
 RI.write_json(md / "work" / "drawn_at.json", {"place": was})
 check("stage 2: what the concept says in the coordinates of the space is taken to the place the CAD was drawn for before it is checked",
-      none == (0.0, 0.0) and AF.drawn_shift(md) == (0.0, 40.0) and AF.seats_drawn(md)[0]["at_mm"] == [932.5, 620.0, 141], AF.seats_drawn(md))
+      none == ((0.0, 0.0), [300, 400, 250, 1000, 625], "") and AF.envelope_drawn(md) == [300, 400, 250, 1000, 665]
+      and AF.seats_drawn(md)[0]["at_mm"] == [932.5, 620.0, 141] and "stood at x 1000 mm, y 665 mm and stands now at x 1000 mm, y 625 mm. " in AF.moved_words(md),
+      (none, AF.seats_drawn(md), AF.moved_words(md)))
+flat = {"schema": "x", "envelope_mm": [400, 300, 250, 2000, 1000], "yaw_deg": 90, "seats": [{"id": "S1", "item": "I01", "size_mm": [10, 20, 5], "at_mm": [2100, 1000, 141]}]}
+RI.write_json(md.parent / "module.json", flat)
+turned = AF.seats_drawn(md)[0], AF.envelope_drawn(md), AF.moved_words(md)
+back = np_.asarray(SY.moved({"x": 2.0, "y": 1.0, "yaw_deg": 90}, was, box, size)) @ [*(v / 1000 for v in turned[0]["at_mm"]), 1.0]
+check("stage 2: a module that was turned: its seats and its envelope are turned back into the frame of its CAD, the way the system stage turns the CAD, "
+      "and the agent is told",
+      turned[0]["at_mm"] == [1000.0, 565.0, 141] and turned[0]["size_mm"] == [20, 10, 5] and turned[1] == [300, 400, 250, 1000.0, 665.0]
+      and "turned 90 deg" in turned[2] and [round(v, 6) for v in back[:3]] == [2.1, 1.0, 0.141], (turned, back))
+RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
 
 vals = TMP / "set.json"
 RI.write_json(vals, {"values": [{"rule": "limits", "joint": "lift", "answer": [0, 0.05], "text": "more stroke"}, {"rule": "mass", "body": "arm", "answer": 1.2},

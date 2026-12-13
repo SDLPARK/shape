@@ -658,6 +658,13 @@ def tool_step(md: Path, mdir: Path, m: dict) -> None:
                                          "step_file": f.name, "step_sha256": RI.sha256(f), "question_cap": 0})
 
 
+def turned_before(md: Path) -> bool:
+    try:
+        return bool(RI.read_json(md / "work" / "drawn_at.json")["place"].get("yaw_deg"))
+    except (OSError, ValueError, KeyError, AttributeError):
+        return False
+
+
 def checked_again(dirs: list[Path]) -> None:
     """The CADs that stay are held against the concept as it is now, a few at a time."""
     from concurrent.futures import ThreadPoolExecutor
@@ -702,6 +709,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              **{k: v for k, v in RI.module_facts(mdir).items() if k not in ("cad_tool", "steps")},
                                              **({"steps": m["steps"]} if tw and m.get("steps") else {}),
                                              "envelope_mm": envelope(m), "seats": seats_of(d, m["id"]),
+                                             **({"yaw_deg": turn} if (turn := (m.get("place") or {}).get("yaw_deg") or 0) or turned_before(mdir / model) else {}),
                                              "static": bool(m.get("static")), "web": facts(p).get("web") is not False,
                                              "question_cap": 0,
                                              "motions": [{k: mo.get(k) for k in ("name", "type", "axis", "range", "radius_mm")} for mo in m.get("motions") or []],
