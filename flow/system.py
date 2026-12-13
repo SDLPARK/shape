@@ -3241,6 +3241,24 @@ def run(p: Path, a=None) -> int:
     def arm_base(arm, state):
         return floor_of(mods[arm["on"]], state.get(arm["on"]) or {}) @ np.asarray(arm["pose"], float) if arm.get("on") in mods else np.asarray(arm["pose"], float)
 
+    def arms_now(who):
+        """The other arms where they stand while `who` moves: each in the pose its last row left it, its base where its mobile robot is."""
+        return [(f"the arm of {o} ({ln})", X) for o, a in arms.items() if o != who and a["boxes"]
+                for ln, X in REACH.arm_points(a["model"], arm_base(a, q), a["boxes"], *arm_q[o]).items()]
+
+    def standing():
+        """Every body of the modules, every item and every solid of the room where they are."""
+        return [*((f"{m} {name}", mods[m]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]) for m in mods for name, M in frames(mods[m], q[m]).items()),
+                *((f"{i} on seat {at[i]}", REACH.item_points(kinds[i.split(".")[0]]["shape"], size(i), T[:3, 3], T[:3, :3])) for i in at for T in [item_pose(i)]),
+                *fixed_room]
+    top = (d.get("space") or {}).get("height_m")
+    for aid, a in arms.items():  # an arm whose own zero pose does not fit where it stands waits folded, its tool down
+        if a["boxes"] and not a.get("stow"):
+            rq, why = REACH.rest(a["model"], arm_base(a, q), a["boxes"], [*standing(), *arms_now(aid)], top)
+            if rq:
+                a["model"]["home"], a["rest"] = rq, {"q": rq, "why": f"its own zero pose does not fit here: {why}"}
+                arm_q[aid] = (list(rq), a["model"]["open"])
+
     def sweep_fixed_of(mid, state):
         """What a mobile robot and the arms on it may run into: every other module (its package bodies, the links of its arm, or else its box)
         and the solids of the room."""
@@ -3309,12 +3327,6 @@ def run(p: Path, a=None) -> int:
         version = FLOW.word(*[f"{k}:{v}" for k, v in made.items()])
         scene_doc.update({"version": version, "from": made, "motion": {"script": gen["of"]["script"], "floor": gen["floor"],
                                                                           "steps": len(gen["steps"]), "uncovered": gen["uncovered"], "error": gen.get("error")}})
-
-    def arms_now(who):
-        """The other arms where they stand while `who` moves: each in the pose its last row left it, its base where its mobile robot is."""
-        return [(f"the arm of {o} ({ln})", X) for o, a in arms.items() if o != who and a["boxes"]
-                for ln, X in REACH.arm_points(a["model"], arm_base(a, q), a["boxes"], *arm_q[o]).items()]
-    top = (d.get("space") or {}).get("height_m")
     for mid, arm in arms.items() if len(arms) > 1 else ():  # several arms: each at rest clear of the modules and the other arms, under the ceiling
         if not arm["boxes"]:
             continue
@@ -3332,7 +3344,8 @@ def run(p: Path, a=None) -> int:
                                  + (f"it reaches {z * 1000:.0f} mm high, above the space ({float(top) * 1000:.0f} mm): the place and the turn of its "
                                     "base (`asset.at`: x, y, z, yaw_deg and roll_deg, 180 for an arm that hangs from above) must put it inside" if high else "")
                                  + ("" if met or high else f"it clears {len(parts)} bodies of the modules and {len(arms) - 1} other arms at rest"
-                                    + ("" if top is None else ", and stays under the height of the space")),
+                                    + ("" if top is None else ", and stays under the height of the space"))
+                                 + (f"; it waits folded, its tool down ({arm['rest']['why']})" if arm.get("rest") else ""),
                        "scope": "poses", "checked": len(parts) + n_others, "select": {"module": mid}, "at_m": None})
     for r in W["rows"]:
         op, kind, inst, src, dst, k = r["operation"], r["kind"], r["item"], r["from"], r["to"], r["sample"]
@@ -3771,7 +3784,8 @@ def run(p: Path, a=None) -> int:
     def arm_track(mid):
         a = arms[mid]
         return {"module": mid, "joints": [*a["model"]["names"], a["model"]["drive"]], "frames": frames_[mid],
-                **({"stow": {**a["stow"], "q": [round(v, 6) for v in a["stow"]["q"]]}} if a.get("stow") else {})}
+                **({"stow": {**a["stow"], "q": [round(v, 6) for v in a["stow"]["q"]]}} if a.get("stow") else {}),
+                **({"rest": a["rest"]} if a.get("rest") else {})}
     used = [mid for mid in arms if frames_.get(mid)]
     if len(used) == 1:  # one arm moves: the record names it once, the holds do not repeat it
         holds = [{k: v for k, v in h.items() if k != "arm"} for h in holds]

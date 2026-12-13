@@ -403,6 +403,17 @@ check("asset: the base of an arm that hangs from a beam is turned about its own 
       and upright["problems"] != [], (hung["problems"], upright["problems"], T_hung.round(3)))
 
 
+TALL = ARM.load(json.loads((ROOT / "robots" / "doosan_robotics_m1013" / "robot.json").read_text(encoding="utf-8")))
+TALL_BOXES, AT_ = REACH.link_boxes(ROOT / "robots" / "doosan_robotics_m1013"), ARM.base_pose({"x": 1.0, "y": 1.0, "z": 0.95, "yaw_deg": 90})
+high_, low_, none_ = (REACH.rest(TALL, AT_, TALL_BOXES, [], z) for z in (None, 2.3, 1.0))
+top_ = max(float(X[:, 2].max()) for X in REACH.arm_points(TALL, AT_, TALL_BOXES, low_[0]).values()) if low_[0] else 9.0
+check("rest: an arm whose record states no rest pose stands straight up with every joint at zero; where that reaches through the ceiling of the "
+      "space it waits folded, its tool straight down, under the ceiling; with no ceiling it keeps its own pose, and where nothing fits it says why",
+      high_ == (None, None) and "above the space (2300 mm)" in low_[1] and top_ <= 2.301
+      and abs((np.asarray(AT_) @ np.asarray(ARM.fk(TALL, low_[0])["tcp"]))[2, 2] + 1) < 1e-3
+      and none_[0] is None and "above the space (1000 mm)" in none_[1], (high_, low_, none_, top_))
+
+
 def arm_entry(name, module, base, got):
     kin = {**ROBOT["kinematics"], "tool": {**ROBOT["kinematics"]["tool"], "pads_mm": arm["pads"]}}
     return {"name": name, "module": module, "kinematics": kin, "joints": got["joints"], "frames": got["frames"], "pose_m": np.asarray(base).tolist()}

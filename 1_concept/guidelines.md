@@ -207,6 +207,9 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    bolted to: its base turned about its own x axis before the yaw). A robot arm belongs to the design only when the request asks for one or says one is there: take the
    one it names, or, when it asks for an arm without naming one, choose from the list by reach, payload and price.
    Every hand-over place the arm serves must lie within its reach.
+   A design has as many robot arms and mobile robots as the request asks for or its work needs: there is no limit on
+   their number, and they may be different robots. Each is a module of its own with its own `asset`, `by` of a
+   `transfer` names the arm that carries it out, and one arm may hand an item to another at a seat both reach.
    A mobile robot of the list is an `asset` the same way, when the request asks for one or has one: `robot` its id,
    `at` where it waits (`x` and `y` of its middle, `yaw_deg` the way its front faces; it stands on the floor) and
    `stops`, every place it drives to, as `{"name", "x", "y", "yaw_deg"}` of its middle. Where it waits and at every
