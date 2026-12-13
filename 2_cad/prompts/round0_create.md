@@ -7,6 +7,7 @@ Design the device as it will be built and run, not for exact parts in exact plac
 - Jaws, clamps and fingers open at least that allowance wider than the item on each side, close on it over a face and not an edge, and have the stroke for both.
 - A moving part passes an item it does not hold, and every part it does not touch on purpose, at the clearance of the description or more over its whole travel; no travel is planned at a gap of zero.
 - Two parts that move against each other are guided by a bought guide (a rail, a bushing, a bearing) or drawn with running clearance; a fastened part sits on a mounting face, with clearance holes for its screws and room for the tool.
+- What carries is drawn and stiff enough. Every part has an unbroken way through touching parts down to what the module stands on or hangs from; supports stand under the load or on both sides of it, and what hangs out is short and braced. The simulator takes every part as rigid and fixed and shows no support that bends or is missing: for a frame, post, beam or bracket that carries an arm, a moving axis or a heavy device, write into `margins` how far it bends under twice the weight (`at_most` the placing allowance).
 - A made part is drawn as its process makes it (stock sizes, wall thicknesses, inside corners, tool access), and `method` names the process.
 Record for every seat what carries, locates or holds the item there (`fits`), with the room it leaves.
 

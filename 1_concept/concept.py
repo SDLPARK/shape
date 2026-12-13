@@ -1137,13 +1137,16 @@ def overlap(p, q) -> bool:
     return inside(cp, q, 0) or inside(cq, p, 0)
 
 
+def off(v, a, b) -> float:
+    """How far the point `v` lies from the line between `a` and `b`."""
+    ux, uy = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((v[0] - a[0]) * ux + (v[1] - a[1]) * uy) / ((ux * ux + uy * uy) or 1.0)))
+    return math.hypot(v[0] - a[0] - t * ux, v[1] - a[1] - t * uy)
+
+
 def near(p, q, tol: float) -> bool:
     """Two polygons share area or come within `tol` of each other."""
-    def far(v, a, b):
-        ux, uy = b[0] - a[0], b[1] - a[1]
-        t = max(0.0, min(1.0, ((v[0] - a[0]) * ux + (v[1] - a[1]) * uy) / ((ux * ux + uy * uy) or 1.0)))
-        return math.hypot(v[0] - a[0] - t * ux, v[1] - a[1] - t * uy)
-    return overlap(p, q) or any(far(v, a, b) <= tol for x, y in ((p, q), (q, p)) for v in x for a, b in edges(y))
+    return overlap(p, q) or any(off(v, a, b) <= tol for x, y in ((p, q), (q, p)) for v in x for a, b in edges(y))
 
 
 def unheld_solids(d: dict, tol: float = 0.01) -> list[dict]:
@@ -1166,6 +1169,85 @@ def unheld_solids(d: dict, tol: float = 0.01) -> list[dict]:
             o["id"] in held and s["z_m"][0] <= o["z_m"][1] + tol and o["z_m"][0] <= s["z_m"][1] + tol and near(s["outline_m"], o["outline_m"], tol) for o in every)}:
         held |= more
     return [s for s in every if s["id"] not in held]
+
+
+def area(p) -> float:
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in edges(p))) / 2
+
+
+def feet_of(s: dict, every: list[dict], fixed: set, tol: float) -> list[dict] | None:
+    """The solids of the room in which the load on `s` ends: they stand on the floor or on something much wider (a post on a table). Solids side by
+    side and a narrower one below (a post under a beam) carry on. None when the building itself carries one of them (`fixed_to`)."""
+    feet, seen, todo = [], {s["id"]}, [s]
+    while todo:
+        s = todo.pop()
+        low, down = s["z_m"][0], []
+        if s["id"] in fixed:
+            return None
+        for o in every if low > tol else ():
+            if o["id"] == s["id"] or not near(s["outline_m"], o["outline_m"], tol):
+                continue
+            if abs(o["z_m"][1] - low) <= tol:
+                down.append(o)
+            elif min(s["z_m"][1], o["z_m"][1]) - max(low, o["z_m"][0]) > tol and o["id"] not in seen:
+                seen.add(o["id"])
+                todo.append(o)
+        if low <= tol or any(area(o["outline_m"]) >= 4 * area(s["outline_m"]) for o in down):
+            feet.append(s)
+        else:
+            todo += [o for o in down if o["id"] not in seen]
+            seen |= {o["id"] for o in down}
+    return feet
+
+
+def bending(d: dict, known: dict, tol: float = 0.01) -> list[dict]:
+    """How far the base of every arm that a solid of the room carries gives under twice the weight of the arm and its payload. Between its feet the
+    solid is a beam on two supports with the load in the middle; a load outside them bends what hangs out and the posts behind it (the weaker
+    section of the two): F a2 (a/3 + h) / (E I n), with a the overhang, h the height above the feet and n the feet."""
+    every, out = space_solids(d.get("space") or {}), []
+    given = {s["id"]: s for s in (d.get("space") or {}).get("solids") or [] if isinstance(s, dict) and s.get("id")}
+    fixed = {i for i, s in given.items() if isinstance(s.get("fixed_to"), str) and s["fixed_to"].strip()}
+    for m in d.get("modules") or []:
+        a, rb = m.get("asset") or {}, (known or {}).get((m.get("asset") or {}).get("robot")) or {}
+        at = a.get("at") or {}
+        if m.get("outside") or rb.get("kind") == "mobile" or at.get("on") or not all(num(at.get(k)) for k in ("x", "y", "z")):
+            continue
+        hangs = abs((at.get("roll_deg") or 0) % 360 - 180) < 90
+        if not hangs and any(((c.get("at") or {}).get("z") or 0) <= tol for c in m.get("components") or [] if isinstance(c.get("at"), dict)):
+            continue  # the module stands on the floor itself
+        pt = (at["x"], at["y"])
+        on = [(s["z_m"][0] - at["z"] if hangs else at["z"] - s["z_m"][1], s) for s in every if inside(pt, s["outline_m"], 1e-6)]
+        on = min(((gap, s["id"], s) for gap, s in on if gap >= -0.03), default=None)
+        feet = sorted(feet_of(on[2], every, fixed, tol) or [], key=lambda f: f["id"]) if on else []
+        if not feet or on[2] in feet:  # nothing of the room carries it, or a block that stands on the floor itself
+            continue
+        pts = sorted({tuple(v) for f in feet for v in f["outline_m"]})
+        ring = convex(pts)
+        free = 0.0 if inside(pt, ring, 1e-6) else min(off(pt, p, q) for p, q in edges(ring))
+        high = max(0.0, at["z"] - min(f["z_m"][0] for f in feet))
+        span = max(max(p[k] for p in pts) - min(p[k] for p in pts) for k in (0, 1))
+        kg = sum(float(rb.get(k) or 0) for k in ("mass_kg", "payload_kg"))
+        row = {"module": m["id"], "solid": on[1], "hangs": hangs, "free_m": free, "high_m": high, "span_m": span, "feet": [f["id"] for f in feet], "kg": kg}
+        stiff = {i: x["e_gpa"] * x["i_cm4"] * 10 for i, x in ((i, given[i].get("section")) for i in (on[1], *row["feet"]))
+                 if isinstance(x, dict) and all(num(x.get(k)) and x[k] > 0 for k in ("i_cm4", "e_gpa"))}  # N m2
+        if kg and on[1] in stiff:
+            ei, load = min(stiff.values()) if free else stiff[on[1]], 2 * kg * 9.81
+            row["mm"] = 1000 * (load * free ** 2 * (free / 3 + high) / (ei * len(feet)) if free else load * span ** 3 / (48 * ei))
+        out.append(row)
+    return out
+
+
+def convex(pts: list) -> list:
+    """The convex hull of points sorted by x and y."""
+    half = []
+    for way in (pts, pts[::-1]):
+        h = []
+        for p in way:
+            while len(h) > 1 and (h[-1][0] - h[-2][0]) * (p[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0]) <= 0:
+                h.pop()
+            h.append(p)
+        half += h[:-1]
+    return half
 
 
 def within(p, outer) -> bool:
@@ -1624,6 +1706,18 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             + ": give its legs or its frame as solids of their own (`size_m`, `at`, `top_m` at its underside, no `depth_m`), or say in `fixed_to` which "
               "wall or ceiling carries it, or make it a module when it is to be built" if loose else
             f"the {len(room)} fixed things of the room (`space.solids`) are carried down to the floor", kind="geometry")
+        for b in bending(d, known or {}) if not loose else ():
+            sec, hung = next(s for s in sp["solids"] if s.get("id") == b["solid"]).get("section") or {}, b["free_m"] > 0
+            where = (f"the arm of {b['module']} {'hangs from' if b['hangs'] else 'stands on'} {b['solid']}, " +
+                     (f"{b['free_m'] * 1000:.0f} mm outside its supports ({', '.join(b['feet'])}) and {b['high_m'] * 1000:.0f} mm above their feet" if hung
+                      else f"between its supports ({', '.join(b['feet'])}, {b['span_m'] * 1000:.0f} mm apart)"))
+            better = " Put supports on both sides of the load, brace or tie it back, or take a stiffer section" if hung else " Take a stiffer section or supports nearer to the load"
+            add("unknown" if not b["kg"] else "fail" if "mm" not in b or b["mm"] > placing(d) else "pass",
+                f"{where}; how far it bends is not shown: " + ("the list of robots gives no weight of this arm" if not b["kg"] else
+                                                                f"give the `section` of {b['solid']} (`what`, `i_cm4`, `e_gpa`)") if "mm" not in b else
+                f"{where}: with {sec.get('what') or 'its section'} it gives about {b['mm']:.2g} mm under twice the weight of the arm and its payload "
+                f"({b['kg']:g} kg), {'more than' if b['mm'] > placing(d) else 'within'} the {placing(d):g} mm of `placing_mm` (an estimate: one beam, rigid "
+                f"joints; the simulation takes it as rigid)." + (better + "." if b["mm"] > placing(d) else ""), module=b["module"], kind="sum")
     # items and their seats
     items, spots = {x["id"]: x for x in d.get("items") or []}, seats(d)
     bad = [f"no seat holds {i}" for i in items if not any(s["item"] == i for s in spots.values())]

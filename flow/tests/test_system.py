@@ -288,6 +288,27 @@ hung = [[x["id"] for x in C.unheld_solids({"space": {"solids": v}, "modules": m}
 check("concept: nothing of the room hangs in the air: a table top without legs and the frame on it are named, and none when a leg reaches the "
       "floor, when the design says what carries it or when a module that stands on the floor is under it; a module on the table does not carry it",
       hung == [["T1", "F1", "F2"], [], [], [], ["T1"], []], hung)
+def over(solids, at, **arm):
+    return C.bending({"space": {"solids": solids}, "modules": [{"id": "M01", "asset": {"robot": "a", "at": at}, "components": []}]},
+                     {"a": {"kind": "arm", "mass_kg": 30, "payload_kg": 10, **arm}})
+TUBE = {"what": "80 x 80 x 5 mm steel tube", "i_cm4": 141, "e_gpa": 210}
+TABLE = [{**TOP, "section": {"what": "25 mm plate", "i_cm4": 104, "e_gpa": 70}}, *({**LEG, "id": f"L{i}", "at": {"x": x, "y": y}}
+                                                                                     for i, (x, y) in enumerate(((0.55, 0.65), (1.45, 0.65), (0.55, 1.35), (1.45, 1.35))))]
+GATE = [{"id": i, "name": i, "size_m": [0.08, 0.08], "at": {"x": x, "y": 1.3}, "top_m": 1.8, "depth_m": 0.9} for i, x in (("P1", 0.6), ("P2", 1.4))]
+BAR = {"id": "B", "name": "bar", "size_m": [0.9, 0.08], "at": {"x": 1.0, "y": 1.3}, "top_m": 1.88, "depth_m": 0.08, "section": TUBE}
+ARMS = [{**BAR, "id": i, "size_m": [0.08, 0.6], "at": {"x": x, "y": 1.0}} for i, x in (("A1", 0.6), ("A2", 1.4))]
+under, out_ = {"x": 1.0, "y": 1.3, "z": 1.8, "roll_deg": 180}, {"x": 1.0, "y": 0.7, "z": 1.8, "roll_deg": 180}
+FRONT = {**BAR, "id": "B2", "at": {"x": 1.0, "y": 0.7}}
+mid, hung_out = over([*TABLE, *GATE, BAR], under), over([*TABLE, *GATE, *ARMS, BAR, FRONT], out_)
+two = over([*TABLE, *GATE, *({**g, "id": g["id"] + "f", "at": {**g["at"], "y": 0.7}} for g in GATE), *ARMS, BAR, FRONT], out_)
+check("concept: how far what carries an arm bends: between its posts as a beam on two supports, outside them with the posts behind it; posts on "
+      "both sides make it stiff again; an arm on a table rests on its legs; nothing is said without a section, of what the building carries and "
+      "of a block that stands on the floor",
+      [(r["solid"], r["feet"]) for r in mid + hung_out] == [("B", ["P1", "P2"]), ("B2", ["P1", "P2"])] and mid[0]["free_m"] == 0
+      and abs(hung_out[0]["free_m"] - 0.56) < 1e-6 and abs(hung_out[0]["mm"] - 1000 * 784.8 * 0.56 ** 2 * (0.56 / 3 + 0.9) / (2.1e11 * 1.41e-6 * 2)) < 1e-6
+      and abs(mid[0]["mm"] - 1000 * 784.8 * 0.88 ** 3 / (48 * 2.1e11 * 1.41e-6)) < 1e-6 and two[0]["free_m"] == 0 and two[0]["mm"] < 0.2 * hung_out[0]["mm"]
+      and over(TABLE, {"x": 1.0, "y": 1.0, "z": 0.95})[0]["feet"] == ["L0", "L1", "L2", "L3"] and "mm" not in over([*TABLE, *GATE, {**BAR, "section": None}], under)[0]
+      and over([{**BAR, "fixed_to": "the ceiling"}], under) == [] and over([{**TOP, "depth_m": None}], {"x": 1.0, "y": 1.0, "z": 0.9}) == [], (mid, hung_out, two))
 sol = SY.room_solids(ROOM, C)
 V, F = (np.asarray(sol[0]["mesh"][k]) for k in ("vertices", "faces"))
 edges = {}
