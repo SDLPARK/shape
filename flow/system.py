@@ -890,12 +890,12 @@ def fixed_bodies(mod: dict) -> list:
     return [name for name in mod["bodies"] if still(name)]
 
 
-FASTENING_G = 200  # a bought part up to this mass inside a solid of the room is a screw or an anchor in its hole
+SMALL_G = 200  # a part up to this mass inside a solid of the room is a screw, an anchor or a bush in its hole
 
 
 def solids_clear(mods: dict, solids: list, drawn=None) -> list[dict]:
     """Of every module, the deepest a body at home reaches into a solid of the room: [{module, body, solid, depth_mm, at_m}]. `drawn(module)` gives the
-    parts of its CAD; the screws and anchors that hold it on the solid are left out."""
+    parts of its CAD; screws, anchors and bushes that pass through the solid are left out."""
     import numpy as np
     out = []
     for mid, mod in mods.items():
@@ -923,22 +923,21 @@ SMALL_M = 0.03  # a part that reaches less than this into the way of an arm is c
 
 
 def drawn_parts(p: Path, mid: str) -> list:
-    """The parts of a module's CAD as boxes in the frame of its CAD: [(name, lo, hi, it is a small bought part such as a screw)]."""
+    """The parts of a module's CAD as boxes in the frame of its CAD: [(name, lo, hi, it is a small part such as a screw)]."""
     import numpy as np
     try:
         md = next(p.glob(f"modules/{mid}_*")) / RI.read_json(p / "project.json")["model"]
-        rows = [(x["name"], *np.asarray(x["box_m"], float), x.get("source") == "buy" and 0 < (x.get("mass_g") or 0) <= FASTENING_G) for x in RI.read_json(md / "work" / "trace.json").get("parts") or [] if x.get("name") and x.get("box_m")]
+        rows = [(x["name"], *np.asarray(x["box_m"], float), 0 < (x.get("mass_g") or 0) <= SMALL_G) for x in RI.read_json(md / "work" / "trace.json").get("parts") or [] if x.get("name") and x.get("box_m")]
     except (StopIteration, OSError, ValueError, KeyError, TypeError):
         return []
     return [x for x in rows if len(x[1]) == len(x[2]) == 3]
 
 
-def what_it_touches(p: Path, mods: dict, arm: dict, base, got: dict, parts: list, kept: dict) -> list[dict]:
-    """The parts the shown motion of an arm runs into, the most touched first: [{module, body, part, link, deep_mm, from_mm, to_mm}]."""
+def what_it_touches(p: Path, mods: dict, met: dict, kept: dict) -> list[dict]:
+    """The parts a motion of an arm runs into (REACH.touching), the most touched first: [{module, body, part, link, deep_mm, from_mm, to_mm}]."""
     import numpy as np
-    import reach as REACH
     rows = {}
-    for (name, link), (P, deep) in REACH.touched(arm["model"], base, got["frames"], parts, arm["boxes"]).items():
+    for (name, link), (P, deep) in met.items():
         mid, _, body = name.partition(" ")
         if body not in (mods.get(mid) or {"bodies": {}})["bodies"]:
             mid, body = None, name
@@ -963,8 +962,9 @@ def what_it_touches(p: Path, mods: dict, arm: dict, base, got: dict, parts: list
     return out
 
 
-def touch_words(rows: list) -> str:
-    return "; ".join(f"{x['part'] or x['body']}" + (f" of {x['module']}" if x["module"] else "") + f" by {x['deep_mm']:g} mm ({x['link']} of the arm, at x {x['from_mm'][0]:g} to "
+def touch_words(row: dict) -> str:
+    rows, way = row["touches"], row.get("nearest")
+    return (f"The way that comes closest (the tool turned {way['turn_deg']:g} deg, {way['path']}) runs into " if way else "The motion shown runs into ") + "; ".join(f"{x['part'] or x['body']}" + (f" of {x['module']}" if x["module"] else "") + f" by {x['deep_mm']:g} mm ({x['link']} of the arm, at x {x['from_mm'][0]:g} to "
                      f"{x['to_mm'][0]:g}, y {x['from_mm'][1]:g} to {x['to_mm'][1]:g}, z {x['from_mm'][2]:g} to {x['to_mm'][2]:g} mm in the space)" for x in rows[:5])
 
 
@@ -2096,12 +2096,12 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                        "handover, or when its steps only need the name of an operation the process already has")])
         elif kind == "transfer" and (near := row.get("touches") or []) and len({x["module"] for x in near}) == 1 and near[0]["module"] \
                 and max(x["deep_mm"] for x in near) <= SMALL_M * 1000:
-            add("system", kind, "fail", why + f". The motion shown runs into {touch_words(near)}", ("cad", near[0]["module"]),
+            add("system", kind, "fail", why + f". {touch_words(row)}", ("cad", near[0]["module"]),
                 "the arm passes but for a few millimetres of one module's own parts", "Draw those parts so that the arm passes: lower, slimmer, or with the corner cut back "
                 "there. Keep what they do, and everything the arm does not come near.", check=c["id"], module=near[0]["module"], body=near[0]["body"], item=sel.get("item"),
                 operation=op, row=n, also=[("concept", None, "`concept --reply \"...\"`", "when the parts cannot be drawn smaller: then the layout has to give the arm its way")])
         elif kind == "transfer":
-            why += f". The motion shown runs into {touch_words(row['touches'])}" if row.get("touches") else ""
+            why += f". {touch_words(row)}" if row.get("touches") else ""
             add("system", kind, "fail", why, ("concept", None), "the way of the arm follows from where the modules and the seats stand and how high "
                 "things are, which the concept lays out", "Change the layout, the seat heights or the order of work so that the arm has a free way.",
                 check=c["id"], module=sel.get("module"), body=sel.get("body"), item=sel.get("item"), operation=op, row=n,
@@ -3567,8 +3567,11 @@ def run(p: Path, a=None) -> int:
                             if same not in touches:  # the other samples run the same way
                                 every_ = [x if len(x) == 2 else (x[0], mods[x[0].partition(" ")[0]]["bodies"][x[0].partition(" ")[2]]["points"] @ x[2][:3, :3].T + x[2][:3, 3])
                                           for x in parts]
-                                touches[same] = what_it_touches(p, mods, arm, B, got, every_, cad_parts)
-                            row["touches"] = touches[same]
+                                meets = REACH.touching(every_, arm["boxes"])
+                                near = REACH.nearest(arm["model"], B, move, meets)
+                                touches[same] = {"touches": what_it_touches(p, mods, near[2] if near else meets(arm["model"], B, got["frames"][::4]), cad_parts),
+                                                 **({"nearest": {"turn_deg": near[0], "path": near[1]}} if near else {})}
+                            row.update(touches[same])
                         row["check"] = add_check("transfer", "fail", f"row {row['n']} ({op}, {inst} from seat {src} to seat {dst}): {row['why']}; the motion "
                                                  f"shown is the first of them ({way})" + "".join(f". {blocked_words(x, op)}" for x in blocked),
                                                  row, "path", len(parts), module=mid, body=body, item=inst, where=b_[:3, 3])

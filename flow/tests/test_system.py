@@ -113,8 +113,9 @@ for f_ in ("contract.json", "trace.json"):
 import reach as REACH_  # noqa: E402
 
 arm6 = ARM_.load(json.loads((TOOL.parent / "robots" / "ufactory_xarm6" / "robot.json").read_text(encoding="utf-8")))
-arm_ = {"model": arm6, "boxes": REACH_.link_boxes(TOOL.parent / "robots" / "ufactory_xarm6")}
-got6 = ARM_.plan(arm6, np_.eye(4), [{"item": "I01.1", "shape": "cylinder", "size_m": [0.028, 0.061], "grip": "top", "grip_below_top": 0.015, "from": [0.35, -0.2, 0.05], "to": [0.35, 0.2, 0.05]}])
+box6 = REACH_.link_boxes(TOOL.parent / "robots" / "ufactory_xarm6")
+mv6 = {"item": "I01.1", "shape": "cylinder", "size_m": [0.028, 0.061], "grip": "top", "grip_below_top": 0.015, "from": [0.35, -0.2, 0.05], "to": [0.35, 0.2, 0.05]}
+got6 = ARM_.plan(arm6, np_.eye(4), [mv6])
 tip = max((np_.asarray(ARM_.fk(arm6, f[1:-1], f[-1])["tcp"], float)[:3, 3] for f in got6["frames"]), key=lambda x: -abs(x[1]))  # somewhere on the way across
 bar = np_.array([[tip[0], tip[1], tip[2] + 0.08 + 0.002 * k] for k in range(10)])
 cad_ = TMP / "touch" / "modules" / "M07_rail" / "opus" / "work"
@@ -122,10 +123,18 @@ cad_.mkdir(parents=True)
 RI.write_json(TMP / "touch" / "project.json", {"model": "opus"})
 RI.write_json(cad_ / "trace.json", {"parts": [{"name": "frame", "box_m": [[-1, -1, -1], [2, 2, 2]]}, {"name": "rail", "box_m": [(bar.min(axis=0) - 0.001).tolist(), (bar.max(axis=0) + 0.001).tolist()]}]})
 mods_ = {"M07": {"pose": np_.eye(4).tolist(), "bodies": {"base": {"points": bar}}}}
-met_ = SY.what_it_touches(TMP / "touch", mods_, arm_, np_.eye(4), got6, [("M07 base", bar), ("far away", bar + 5.0)], {})
+meets_ = REACH_.touching([("M07 base", bar), ("far away", bar + 5.0)], box6)
+met_ = SY.what_it_touches(TMP / "touch", mods_, meets_(arm6, np_.eye(4), got6["frames"][::4]), {})
 check("system: of a motion that runs into something the smallest part it meets is named, where, how deep and by which link of the arm; nothing else is",
       len(met_) == 1 and met_[0]["module"] == "M07" and met_[0]["part"] == "rail" and 0 < met_[0]["deep_mm"] < 100 and met_[0]["from_mm"][0] == round(tip[0] * 1000)
-      and "rail of M07 by " in SY.touch_words(met_) and REACH_.touched(arm6, np_.eye(4), got6["frames"], [("far away", bar + 5.0)], arm_["boxes"]) == {}, met_)
+      and SY.touch_words({"touches": met_}).startswith("The motion shown runs into rail of M07 by ")
+      and REACH_.touching([("far away", bar + 5.0)], box6)(arm6, np_.eye(4), got6["frames"][::4]) == {}, met_)
+post_ = np_.array([[0.35 + 0.035 * np_.cos(k), -0.2 + 0.035 * np_.sin(k), z] for k in np_.linspace(0, 6.28, 90) for z in (0.085, 0.09)])  # a ring round the item
+near_ = REACH_.nearest(arm6, np_.eye(4), mv6, REACH_.touching([("M07 base", post_), ("M07 wall", post_ + [0.0, 0.4, 0.0])], box6))
+check("system: of the ways that all run into something the one that does so least is found, with the turn of the tool",
+      near_ is not None and (near_[0] in range(0, 360, 30) and max(float(d.max()) for _, d in near_[2].values())
+                        == min(max(float(d.max()) for _, d in g.values()) for _, _, q in ARM_.ways(arm6, np_.eye(4), mv6)
+                               if (g := REACH_.touching([("M07 base", post_), ("M07 wall", post_ + [0.0, 0.4, 0.0])], box6)(arm6, np_.eye(4), q)))), near_ and near_[:2])
 
 vals = TMP / "set.json"
 RI.write_json(vals, {"values": [{"rule": "limits", "joint": "lift", "answer": [0, 0.05], "text": "more stroke"}, {"rule": "mass", "body": "arm", "answer": 1.2},
@@ -460,7 +469,7 @@ check("system: a module that draws a part where the room already has a solid (it
       [(x["module"], x["body"], x["solid"]) for x in deep] == [("M05", "top", "T1 (table)")] and 18 < deep[0]["depth_mm"] <= 20, deep)
 bolt_ = {"M05": module({"top": slab([0.3, 0.3, 0.85], [0.31, 0.31, 0.9])})}
 named_ = [("anchor", np_.array([0.3, 0.3, 0.85]), np_.array([0.31, 0.31, 0.9]), True)]
-check("system: the screw that holds a module on a solid of the room may stand in it; a part that is no such small bought part may not",
+check("system: the screw that holds a module on a solid of the room may stand in it; a larger part may not",
       SY.solids_clear(bolt_, sol, lambda m: named_) == [] and len(SY.solids_clear(bolt_, sol, lambda m: [(*named_[0][:3], False)])) == 1 and len(SY.solids_clear(bolt_, sol)) == 1)
 
 

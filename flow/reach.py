@@ -281,26 +281,40 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
     return hits
 
 
-def touched(model: dict, base, frames: list, parts: list, boxes: dict, every: int = 4) -> dict:
-    """What the links of an arm run into along a motion: {(name, link): the points of it inside the link and how deep they lie in it (m)}."""
+def touching(parts: list, boxes: dict):
+    """What the links of an arm run into at a row of poses, as a function of (model, base, poses): {(name, link): the points of it inside the link and
+    how deep they lie in it (m)}."""
     from scipy.spatial import cKDTree
     parts = [(n, np.asarray(P, float)) for n, P in parts if len(P)]
-    if not parts:
-        return {}
-    points, label = np.vstack([P for _, P in parts]), np.repeat(np.arange(len(parts)), [len(P) for _, P in parts])
-    B, tree, out = np.asarray(base, float), cKDTree(points), {}
-    for f in frames[::every]:
-        poses = {k: B @ np.asarray(v, float) for k, v in ARM.fk(model, f[1:-1], f[-1]).items()}
-        for link, slabs in boxes.items():
-            T = poses.get(link)
-            for lo, hi in slabs if T is not None else ():
-                near = np.asarray(tree.query_ball_point(T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2), int)
-                X = (points[near] - T[:3, 3]) @ T[:3, :3]
-                deep = np.minimum(X - lo, hi - X).min(axis=1) if len(near) else np.zeros(0)
-                for k in np.unique(label[near[deep > 0]]) if (deep > 0).any() else ():
-                    mine = (deep > 0) & (label[near] == k)
-                    out.setdefault((parts[k][0], link), []).append((points[near[mine]], deep[mine]))
-    return {k: (np.vstack([p for p, _ in v]), np.concatenate([d for _, d in v])) for k, v in out.items()}
+    points = np.vstack([P for _, P in parts]) if parts else np.zeros((0, 3))
+    label, tree = np.repeat(np.arange(len(parts)), [len(P) for _, P in parts]), cKDTree(points)
+
+    def meets(model: dict, base, poses: list) -> dict:
+        B, out = np.asarray(base, float), {}
+        for f in poses:
+            at = {k: B @ np.asarray(v, float) for k, v in ARM.fk(model, f[1:-1], f[-1]).items()}
+            for link, slabs in boxes.items():
+                T = at.get(link)
+                for lo, hi in slabs if T is not None else ():
+                    near = np.asarray(tree.query_ball_point(T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2), int)
+                    X = (points[near] - T[:3, 3]) @ T[:3, :3]
+                    deep = np.minimum(X - lo, hi - X).min(axis=1) if len(near) else np.zeros(0)
+                    for k in np.unique(label[near[deep > 0]]) if (deep > 0).any() else ():
+                        mine = (deep > 0) & (label[near] == k)
+                        out.setdefault((parts[k][0], link), []).append((points[near[mine]], deep[mine]))
+        return {k: (np.vstack([p for p, _ in v]), np.concatenate([d for _, d in v])) for k, v in out.items()}
+    return meets
+
+
+def nearest(model: dict, base, move: dict, meets) -> tuple | None:
+    """Of the plain ways of a move that nothing of the planner lets through, the one that runs least deep into something: (turn, way, what it meets)."""
+    best = None
+    for turn, way, poses in ARM.ways(model, base, move):
+        got = meets(model, base, poses)
+        size = (max((float(d.max()) for _, d in got.values()), default=0.0), sum(len(d) for _, d in got.values()))
+        if got and (best is None or size < best[0]):
+            best = (size, turn, way, got)
+    return best and best[1:]
 
 
 def item_points(shape: str, size_m: list, bottom, R=None) -> np.ndarray:

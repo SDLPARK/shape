@@ -585,6 +585,24 @@ def _over(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, sa, qa, sb, ends: list
     return None
 
 
+def ways(arm: dict, base, m: dict):
+    """The plain ways a move of the gripper could be made, whatever stands around: (turn of the tool, way, the poses with the opening of the fingers)."""
+    Bi, side = np.linalg.inv(np.asarray(base, float)), m.get("grip") == "side"
+    if m.get("grip") in ("suction", "rods"):
+        return
+    size, at, grasp = m["size_m"], m.get("at"), grasp_height(m)
+    arm = {"pad": 0.0, **arm}
+    arm = {**arm, "pad": arm["pad"] if side else top_pad(arm, grasp)}
+    a, wide, near = np.array(m["from"], float), grip_value(arm, min(size[:-1]) + 0.02), _toward(arm, Bi, np.array(m["from"], float))
+    z = max(a[2], m["to"][2], *([at["over"][2]] if at else [])) + size[-1] + 0.12
+    for t in range(0, 360, 90 if at and not side else 30) if m["shape"] == "cylinder" else (0, 90, 180, 270):
+        start = ik(arm, _down(Bi, [a[0], a[1], z], t, side, arm["pad"]), near)
+        down = start and _line(arm, Bi, _straight(np.array([a[0], a[1], z]), a + [0, 0, grasp]), t, start, side)
+        for carry, drop, way in _carries(arm, Bi, m, t, _hand(t, grasp, side, arm["pad"]), grasp, z, start, side) if down else ():
+            qs = [*down[::2], down[-1], *(q for name, part in carry if name != "hold" for q in [*part[::3], part[-1]]), *drop[::2], drop[-1]]
+            yield t, way, [[0.0, *q, wide] for q in qs]
+
+
 def _entries(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, p: np.ndarray, turn: float, grip: float, m: dict, G, seed: list):
     at = ik(arm, _down(Bi, p, turn, False, arm["pad"]), seed)
     if at is None or (hits and _met(arm, B, hits, at, grip, m, G)):
