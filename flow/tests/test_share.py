@@ -169,6 +169,8 @@ deep_, _ = hide(json.dumps({"a": json.dumps({"b": json.dumps(inner)}), "t": "/ho
 got_ = json.loads(deep_)
 xml, _ = hide("<r><user>x</user><uri>/home/bob12/a.stl</uri></r>", "x.urdf")
 code, seen_ = hide("import os\nbob = 1\np = '/home/bob12/x.py'\nq = \"D:\\\\lab\\\\\"\nr = {'/root/joint1': '/Data/v1', 'u': '/users/me'}\n", "x.py")
+two, _ = hide(json.dumps({"/home/a1/x.step": 1, "/home/b1/x.step": 2, "again": {"/home/b1/x.step": 3}}), "x.json")
+line, _ = hide("s = 'a\\n/home/bob12/x.py\\nC:\\\\Users\\\\mine\\\\y.py\\nnext words'\n", "x.py")
 broken, told_ = hide('{"a": 1}\n', "x.json")
 asset, _ = hide("@/backup/bob12/geo.usda@ @C:/lab/x/geo.usda@", "x.usda")
 check("save: hiding never breaks what it changes: the strings of a JSON text are read and written again at every depth, the words after a path and after "
@@ -177,7 +179,8 @@ check("save: hiding never breaks what it changes: the strings of a JSON text are
                                                  "e": 'File "<folder>/x.py", line 3\nnext <email>', "u": inner["u"]}
       and got_["t"] == "<folder>/plan.md says that it needs 3 vials." and '"n": 1.5' in deep_ and xml == "<r><user>x</user><uri>[folder]/a.stl</uri></r>"
       and code == "import os\nbob = 1\np = '<folder>/x.py'\nq = \"<folder>\\\\\"\nr = {'/root/joint1': '/Data/v1', 'u': '/users/me'}\n"
-      and asset == "@<folder>/geo.usda@ @<folder>/geo.usda@" and broken == '{"a": 1}\n' and not seen_.found, (deep_, xml, code, asset, seen_.found))
+      and json.loads(two) == {"<folder>/x.step": 1, "<folder>/x.step (2)": 2, "again": {"<folder>/x.step (2)": 3}}
+      and line == "s = 'a\\n<folder>/x.py\\n<folder>/y.py\\nnext words'\n" and asset == "@<folder>/geo.usda@ @<folder>/geo.usda@" and broken == '{"a": 1}\n' and not seen_.found, (deep_, xml, code, asset, two, line, seen_.found))
 
 kept = (got / "project.json").read_bytes()
 words = io.StringIO()

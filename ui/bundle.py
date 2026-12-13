@@ -68,22 +68,23 @@ EMAIL = re.compile(rb"(?:(?<![A-Za-z0-9._%+\\-])|(?<=\\[nrt]))[A-Za-z0-9._%+-]{2
 _SEG = rb"[^\s\\/\"'`<>|*?:;,@(){}\[\]]+"
 _MID, _NAMED = _SEG + rb"(?: " + _SEG + rb"){0,3}", rb"(?:(?: " + _SEG + rb"){0,3} [^\s\\/\"'`<>|*?:;,@(){}\[\]]*\.[A-Za-z0-9]{1,5}(?=\\*[\"']|\Z))?"
 _LAST = _SEG + _NAMED
-_OPEN = rb"(?<![^\s\"'`=(\[>@])"
+_OPEN = rb"(?:(?<![^\s\"'`=(\[>@])|(?<=\\[nrt]))"  # after a line end that is written out (\n), too
+_LETTER = rb"(?:(?<![A-Za-z0-9])|(?<=\\[nrt]))"
 _NOT = rb"(?!(?i:windows|program ?files|programdata)(?![A-Za-z0-9]))"
 _TOKENS = b"".join(b"(?<!<" + x + b">)" for x in (b"home", b"repo", b"project", b"folder", b"user", b"email"))
-HERE = (re.compile(rb"(?<![A-Za-z0-9])[A-Za-z]:(?P<s>\\{2,8}|\\(?=" + _MID + rb"[\\/]))(?!\\)" + _NOT + rb"(?:" + _MID + rb"(?:(?P=s)(?!\\)|/(?!/)))*" + _LAST),
+HERE = (re.compile(_LETTER + rb"[A-Za-z]:(?P<s>\\{2,8}|\\(?=" + _MID + rb"[\\/]))(?!\\)" + _NOT + rb"(?:" + _MID + rb"(?:(?P=s)(?!\\)|/(?!/)))*" + _LAST),
         re.compile(rb"(?:" + _OPEN + rb"|(?<=file:///)|(?<=file://))[A-Za-z](?::|%3A)/(?!/)" + _NOT + rb"(?:" + _MID + rb"/)*[^\s\\/\"'`<>|*?:;,@(){}\[\]]{2,}" + _NAMED),
-        re.compile(_OPEN + rb"(?P<s>\\{1,4})(?P=s)(?!\\)[A-Za-z0-9][A-Za-z0-9._$-]{1,60}(?P=s)(?!\\)(?:" + _MID + rb"(?:(?P=s)(?!\\)|/(?!/)))*" + _LAST),
+        re.compile(rb"(?<![^\s\"'`=(\[@])(?P<s>\\{1,4})(?P=s)(?!\\)[A-Za-z0-9][A-Za-z0-9._$-]{1,60}(?P=s)(?!\\)(?:" + _MID + rb"(?:(?P=s)(?!\\)|/(?!/)))*" + _LAST),
         re.compile(rb"(?<![^\s\"'`=(])//[A-Za-z][A-Za-z0-9_-]{1,60}/(?:" + _MID + rb"/)+" + _LAST),
-        re.compile(rb"(?:(?<=file://)|(?<![\w.\-/<\\~$})\]*])" + _TOKENS + rb")(?:/[a-z]|/export|/private|/host)?/(?:(?:home[0-9]*|Users|backup[0-9]*|scratch[0-9]*|Volumes)/|"
+        re.compile(rb"(?:(?<=file://)|(?<=\\[nrt])|(?<![\w.\-/<\\~$})\]*])" + _TOKENS + rb")(?:/[a-z]|/export|/private|/host)?/(?:(?:home[0-9]*|Users|backup[0-9]*|scratch[0-9]*|Volumes)/|"
                    rb"(?:data[0-9]*|mnt|work[0-9]*|nfs[0-9]*|srv|media|gpfs[0-9]*|lustre[0-9]*)/" + _MID + rb"/)(?:" + _MID + rb"/)*" + _LAST),
         re.compile(rb"<home>(?P<s>\\{1,8}|/)(?!\\)(?:" + _MID + rb"(?:(?P=s)(?!\\)|/(?!/)))*" + _LAST))  # what is left of a path of this computer
 LOGIN = re.compile(rb"(?<![\w.%+-])[A-Za-z_][\w.-]{0,31}@(?:(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![\w.])|[A-Za-z][\w-]*(?:\.[\w-]+)*(?=:[/~]))")
 OWNED = re.compile(rb"(?i)(?:home[0-9]*|users|backup[0-9]*|scratch[0-9]*)")
 HERE_SIGNS = (b"/home", b"/users", b"/backup", b"/data", b"/mnt/", b"/scratch", b"/work", b"/nfs", b"/srv/", b"/media/", b"/volumes/", b"/gpfs", b"/lustre",
               b":\\", b":/", b"%3a/", b"\\\\", b"//", b"<home>", b"@")
-LEFT = re.compile(rb"(?:(?<![A-Za-z0-9])[A-Za-z]:)?(?<![\w./+%-])\\{1,4}(?i:users)\\{1,4}[A-Za-z0-9._-]+|(?<![A-Za-z0-9])[A-Za-z]:/(?i:users)/[A-Za-z0-9._-]+|(?<![A-Za-z0-9])[A-Za-z]:\\{1,4}" + _NOT
-                  + rb"[^\s\\/:*?\"'<>|,;]{2,60}\\{1,4}[^\s\\/:*?\"'<>|,;]{1,60}|(?<![\w./+%-])/(?:Users|home\d*|mnt|backup\d*|Volumes|scratch\d*)/[A-Za-z0-9._-]+")
+LEFT = re.compile(rb"(?:" + _LETTER + rb"[A-Za-z]:)?(?<![\w./+%-])\\{1,4}(?i:users)\\{1,4}[A-Za-z0-9._-]+|" + _LETTER + rb"[A-Za-z]:(?:/(?i:users)/[A-Za-z0-9._-]+|\\{1,4}" + _NOT
+                  + rb"[^\s\\/:*?\"'<>|,;]{2,60}\\{1,4}[^\s\\/:*?\"'<>|,;]{1,60})|(?:(?<=\\[nrt])|(?<![\w./+%-]))/(?:Users|home\d*|mnt|backup\d*|Volumes|scratch\d*)/[A-Za-z0-9._-]+")
 MARKS = rb"home|repo|project|folder|user|email|computer"
 TAGGED = {".urdf", ".xml", ".xacro", ".dae", ".sdf", ".svg", ".html", ".htm"}  # here <folder> would be a tag: [folder]
 STRING = re.compile(rb'"(?:[^"\\]|\\.)*"', re.S)
@@ -166,6 +167,7 @@ class Cleaner:
 
     def __init__(self, rules, words, wipe=(), emails=True, accounts=None):
         self.rules, self.words, self.wipe, self.emails, self.accounts, self.found, self.hid, self.names = rules, words, wipe, emails, accounts, {}, {}, set()
+        self.keys = {}  # a key of a JSON text after the hiding -> what was there: two of them stay two
 
     def hide(self, what: str, n: int) -> None:
         if n:
@@ -238,11 +240,15 @@ class Cleaner:
             was = json.loads(m.group(), strict=False)
             raw = was.encode("utf-8", "surrogatepass")
             now = (self.strings(raw) if was.lstrip()[:1] in ("{", "[") and reads(raw, ".json") else self.plain(raw)).decode("utf-8", "surrogatepass")
+            if now != was and data[m.end():m.end() + 9].lstrip()[:1] == b":":
+                said = self.keys.setdefault(now, [])
+                said += [was] if was not in said else []
+                now += f" ({said.index(was) + 1})" if said.index(was) else ""
             return m.group() if now == was else json.dumps(now, ensure_ascii=m.group().isascii()).encode("utf-8")
         return STRING.sub(one, data)
 
     def text(self, data: bytes, where: str) -> bytes:
-        was, kind = data, PurePosixPath(where).suffix.lower()
+        was, kind, self.keys = data, PurePosixPath(where).suffix.lower(), {}
         if kind in TAGGED:
             data = re.sub(rb"<(/?(?:" + MARKS + rb"))>", b"\x01\\1\x02", data)
         for rx, to in (*self.rules, *self.wipe):
