@@ -40,7 +40,7 @@ SHA = re.compile(r"[0-9a-f]{64}")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")
 RESERVED = re.compile(r"(?i)(con|prn|aux|nul|conin\$|conout\$|com[\d\u00b9\u00b2\u00b3]|lpt[\d\u00b9\u00b2\u00b3])(\..*)?")
 KEY = re.compile(rb"(?<![A-Za-z0-9])(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|glpat-[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{24,}"
-                 rb"|npm_[A-Za-z0-9]{30,}|ctx7sk-[A-Za-z0-9-]{16,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abprs]-[0-9A-Za-z-]{20,}"
+                 rb"|npm_[A-Za-z0-9]{30,}|ctx7sk-[A-Za-z0-9-]{16,}|sdll_[a-z2-9]{40}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abprs]-[0-9A-Za-z-]{20,}"
                  rb"|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}|https://hooks\.slack\.com/[A-Za-z0-9/]{20,}|-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----)")
 SECRET = re.compile(rb"(?i)(?:authorization[\"']?\s{0,3}:\s{0,3}[\"']?(?:bearer|basic)\s{1,3}[A-Za-z0-9._~+/=-]{8,}|://[^\s/:@\"'<>]{1,64}:[^\s/@\"'<>]{3,64}@"
                     rb"|(?:password|passwd|secret|api[_-]?key|access[_-]?key|auth[_-]?token)[\"']?\s{0,3}[=:]\s{0,3}[\"']?(?=[^\s\"',}]{0,80}\d)[^\s\"',}<]{8,})")
@@ -192,7 +192,7 @@ def make_card(root: Path, title: str, summary: str, files: int, raw: int, third_
     stages = {k: v.get("status") for k, v in (index.get("stages") or {}).items() if isinstance(v, dict)}
     modules = [{"id": m.get("id"), "name": m.get("name"), "role": m.get("role")} for m in index.get("modules") or [] if isinstance(m, dict)]
     return {"format": FORMAT, "name": index.get("name") or root.name, "title": title or index.get("name") or root.name, "summary": summary,
-            "shape_version": str(index.get("schema") or ""), "shape_commit": (index.get("code") or {}).get("commit"),
+            "shape_commit": (index.get("code") or {}).get("commit"),
             "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "stage": {k: stages.get(k) or "none" for k in ("concept", "cad", "sim", "system")}, "modules": modules,
             "counts": {"modules": len(modules), "files": files}, "bundle_bytes_raw": raw, "third_party": third_party}
