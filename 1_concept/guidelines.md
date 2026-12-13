@@ -109,7 +109,8 @@ that this was done before any module existed.
  "space": {"outline_m": [[0, 0], [2.0, 0], [2.0, 1.0], [0, 1.0]], "height_m": 1.2,
            "blocked": [{"outline_m": [[...]], "note": "..."}], "surface": "...",
            "solids": [{"id": "T1", "name": "<a table top, a beam>", "outline_m": [[...]] | "size_m": [w, d], "at": {"x": 0, "y": 0, "yaw_deg": 0},
-                       "top_m": 0.9, "depth_m": 0.04, "note": "..."}]},
+                       "top_m": 0.9, "depth_m": 0.04, "fixed_to": "<only when a wall or the ceiling carries it>", "note": "..."},
+                      {"id": "T1L1", "name": "<a leg of T1>", "size_m": [0.06, 0.06], "at": {"x": 0.1, "y": 0.1}, "top_m": 0.86}]},
  "power_plan": {"peak_w": 0, "basis": "..."},
  "unlisted_robots": [{"name": "<a robot the request names that reference/ROBOTS.md does not list>", "kind": "arm" | "mobile",
                       "quote": "<the words of the request>"}],
@@ -335,7 +336,13 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    place), say in the `requires` of both on which side of the border each part ends, with the sizes both need.
    The fixed things of the room that the modules stand on or hang from, and that are not drawn by a module (a given
    table, the beam of an overhead frame), are `space.solids`: an outline (or `size_m` [w, d] about `at`), `top_m` and
-   `depth_m` (to the floor when not given). The system draws them, puts them into Isaac Sim as fixed colliders and
+   `depth_m` (to the floor when not given). Nothing of the room hangs in the air: a table is its top and its legs or
+   its frame, each leg a solid of its own from the floor to the underside of the top, and a beam has the posts that
+   carry it; only what a wall or the ceiling carries says so in `fixed_to`. Where the request does not say where the
+   legs are, put them at the corners, clear of what stands under the table, and say in `note` that they are estimated.
+   The checker fails a solid that nothing carries down to the floor (Isaac Sim would not show it: a fixed collider
+   does not fall). A table or a frame that is to be built for this system is a module, not a solid. The system draws
+   them, puts them into Isaac Sim as fixed colliders and
    checks the modules and the arms against them; every body of a module that no joint moves must rest on the floor,
    on such a solid or on another body, and every arm's base on a drawn part of its module or on such a solid.
    Leave room for whoever carries items to reach the hand-over place, and no more empty room than that.
