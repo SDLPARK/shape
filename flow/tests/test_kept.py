@@ -124,6 +124,38 @@ def main() -> int:
           say("new", "answer1", child=True, by="autopilot") == "submit" and say("answer1", "chat2", child=True, by="autopilot") == "proceed"
           and {say("new", "answer1", child=True, by=None), say("new", "answer1", child=True, by="kim"), say("new", "answer1", by="autopilot"),
                say("answer1", "answer1", child=True, by="autopilot"), say("new", "done", child=True, by="autopilot")} == {None})
+
+    def made_by(by, child=True, breaks=None):
+        """The steps the stage takes for one module, its sessions played by a list of states."""
+        states, ran, kept_ = {"now": "prep1"}, [], {}
+        after = {"prep1": "answer1", "answer1": "answer2", "answer2": "chat2", "chat2": "done"}
+
+        def module_run(p, mdir, model, words, lane):
+            ran.append((states["now"], [w for w in words if w in ("--submit", "--proceed", "--retry")]))
+            if states["now"] == breaks:
+                return 1
+            states["now"] = after[states["now"]]
+            return 0
+        stubs = {"facts": lambda p: {"model": "opus"}, "pick": lambda p, m: [tmp / "M01_a"], "module_state": lambda *a: states["now"], "given_cad": lambda m: False,
+                 "seen": lambda *a: {"n": len(ran)}, "module_run": module_run, "decide": lambda p, stage, mid, what, *a: kept_.setdefault("said", []).append(what),
+                 "stands": lambda *a: {}, "apply_plan": lambda *a: "none"}
+        was = {k: getattr(FLOW, k) for k in stubs}
+        was_table, FLOW.AF.record_table = FLOW.AF.record_table, lambda *a: None
+        try:
+            for k, v in stubs.items():
+                setattr(FLOW, k, v)
+            rc = FLOW.sim(tmp, argparse.Namespace(module="M01", by=by, child=child, submit=False, reply=None, proceed=False, retry=False, restart=False, lane=None, note=None,
+                                                  set=None, confirm=False, rebuild=False, photo_revise=None))
+        finally:
+            for k, v in was.items():
+                setattr(FLOW, k, v)
+            FLOW.AF.record_table = was_table
+        return rc, ran, kept_.get("said", [])
+    alone, person, broken = made_by("autopilot"), made_by(None), made_by("autopilot", breaks="answer2")
+    check("the stage itself: without a person it goes from the first session to the finished model in one go, each answer and the acceptance on the "
+          "record; with a person it stops at the questions; a session that fails ends it there",
+          alone == (0, [("prep1", []), ("answer1", ["--submit"]), ("answer2", ["--submit"]), ("chat2", ["--proceed"])], ["submit", "submit", "accept"])
+          and person == (0, [("prep1", [])], []) and broken[0] == 1 and broken[1][-1] == ("answer2", ["--submit"]) and len(broken[1]) == 3, (alone, person, broken))
     shutil.rmtree(tmp, ignore_errors=True)
     print(json.dumps({"passed": sum(ok), "total": len(ok)}))
     return 0 if all(ok) else 1
