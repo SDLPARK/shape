@@ -413,6 +413,26 @@ check("fix: after the CAD is accepted again the model takes over the range and t
       and [x["to"] for x in rows9["motions"]["answer"]] == [0.095, 0.0, 0.07] and len(note9["took"]) == 2 and note9["round"] == "roundm1"
       and len(note9["left"]) == 2 and "steps of lift in O03" in note9["left"][0] and "a person gave this value" in note9["left"][1]
       and any("not taken over" in x for x in said9) and AF.record_table(md, "tester", said9.append) is None, (rows9, note9))
+def drive9(newton, held, n):
+    """What the model takes over when the record changes the drive of the lift from 20 N to `newton` and the model holds `held`."""
+    was, now_ = copy.deepcopy(t9), copy.deepcopy(t9)
+    was["explain"]["motions"][0]["drive"], now_["explain"]["motions"][0]["drive"] = {"force_n": 20.0}, {"force_n": newton}
+    there, c = RI.read_json(W / "trace.json"), RI.read_json(W / "contract.json")
+    RI.write_json(W / "trace.json", now_)
+    RI.write_json(md / "logs" / f"reopen_f{n}.json", {"round": f"f{n}", "record": AF.viewed(was)})
+    RI.write_json(W / "contract.json", {**c, "joints": [{**c["joints"][0], "limits": {**c["joints"][0]["limits"], "effort": held}}]})
+    t = AF.record_table(md, "tester", lambda x: None)
+    got = [(r["rule"], r["joints"], r["answer"]) for r in RI.read_json(t)["answers"] if r["rule"] == "effort_velocity"] if t else []
+    left = RI.read_json(t).get("left") if t else RI.read_json(md / "logs" / f"reopen_f{n}.json")["taken_over"]["left"]
+    (md / "logs" / f"reopen_f{n}.json").unlink()
+    RI.write_json(W / "trace.json", there)
+    RI.write_json(W / "contract.json", c)
+    return got, [x for x in left if x.startswith("drive")]
+
+
+d9 = [drive9(35.0, 20.0, 7), drive9(35.0, 50.0, 8), drive9(20.0, 20.0, 9)]
+check("fix: the force of a drive the record changed goes into the model where it still held the old one; a value changed in stage 3 stays and is named",
+      d9 == [([("effort_velocity", ["lift_z"], [35.0, None])], []), ([], ["drive of lift_z: the record now says 35, the model holds 50.0"]), ([], [])], d9)
 RI.write_json(md / "logs" / "reopen_f2.json", {"round": "f2", "record": AF.viewed(t9)})
 check("fix: a fix that leaves the motions of the record as they were gives the model nothing to take over",
       AF.record_table(md, "person", said9.append) is None and RI.read_json(md / "logs" / "reopen_f2.json")["taken_over"]["took"] == [])

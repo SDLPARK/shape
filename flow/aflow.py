@@ -1217,6 +1217,16 @@ def record_table(md: Path, by: str, log) -> Path | None:
             held[j] = rng
         else:
             left.append(f"limits of {j}: the record now says {rng}, the model holds [{lim.get('lower')}, {lim.get('upper')}]")
+    for name, new in (now.get("drives") or {}).items():
+        old, j = (before.get("drives") or {}).get(name), name if name in joints else by_ref.get(name)
+        has = None if j is None else (joints[j].get("limits") or {}).get("effort")
+        if old is None or near(new, old) or j is None or joints[j].get("mimic") or near(has, new):
+            continue
+        if near(has, old):
+            rows.append({"rule": "effort_velocity", "joints": [j], "answer": [new, None], "text": f"the record of the CAD changed the drive in {note.get('round')}"})
+            took.append(f"drive of {j}: {old:g} to {new:g}")
+        else:
+            left.append(f"drive of {j}: the record now says {new:g}, the model holds {has}")
     change = {}
     for n, (to, _, motion, op) in now["steps"].items():
         old = (before.get("steps") or {}).get(n)
@@ -1555,7 +1565,10 @@ VIEWED = "trace_view.json"
 
 def viewed(t: dict) -> dict:
     ex = t.get("explain") if isinstance(t.get("explain"), dict) else {}
-    return {"motions": {str(m.get("name")): [m.get("range"), (m.get("cad") or {}).get("range")]
+    force = {str(m.get("name")): m["drive"].get("torque_nm" if m.get("unit") == "rad" else "force_n") for m in ex.get("motions") or []
+             if isinstance(m, dict) and isinstance(m.get("drive"), dict)}
+    force = {k: v for k, v in force.items() if isinstance(v, (int, float)) and v > 0}
+    return {**({"drives": force} if force else {}), "motions": {str(m.get("name")): [m.get("range"), (m.get("cad") or {}).get("range")]
                         for m in ex.get("motions") or [] if isinstance(m, dict) and isinstance(m.get("cad"), dict)},
             "steps": {str(s.get("n")): [s.get("to"), s.get("to_cad"), s.get("motion"), s.get("operation")]
                       for s in ex.get("steps") or [] if isinstance(s, dict) and "to_cad" in s}}
