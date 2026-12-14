@@ -171,6 +171,21 @@ check("pad faces: the plan says when they close on something that stands on the 
       and abs(span_top[0] - 0.036) < 1e-9 and abs(span_top[1] - 0.066) < 1e-9 and abs(span_side[0] - 0.041) < 1e-9 and abs(span_side[1] - 0.061) < 1e-9
       and "close on I04.1 (29 mm wide, 14 of their 30 mm)" in ARM.pads_words(wide_) and "9 mm above the top of the item: 6 of their 30 mm" in ARM.pads_words(low_)
       and ARM.pads_words(None) == "", (wide_, slim_, low_, span_top, span_side))
+LONG = {"item": "I07.1", "shape": "box", "size_m": [0.04, 0.115, 0.03], "grip": "side", "grip_below_top": 0.012, "from": [0.4, 0.0, 0.2], "to": [0.45, 0.1, 0.2]}
+long_, short_ = ARM.side_pad(arm, LONG), ARM.side_pad(arm, {**LONG, "size_m": [0.03, 0.02, 0.03]})
+got_ = ARM.plan(arm, np.eye(4), [LONG])
+tcp_ = at_time(arm, got_, got_["holds"][0]["t0"])["tcp"] if got_["holds"] else np.eye(4)
+check("a grip from the side: the middle of the pads on the middle of a short item; a box so long that its end would reach the linkage is held by that "
+      "end, as far in as the fingers are deep",
+      short_ == arm["pad"] and abs(0.115 / 2 + long_ - arm["depth_m"]) < 1e-12 and arm["depth_m"] > 0 and not got_["problems"]
+      and abs(abs((tcp_[:3, 3] - LONG["from"]) @ tcp_[:3, 2]) - abs(long_)) < 1e-3, (long_, short_, arm["depth_m"], got_["problems"]))
+T_ = ARM._down(np.eye(4), [0.35, 0.1, 0.3], 0, True, arm["pad"])
+seed_ = ARM.ik(arm, T_, ARM._toward(arm, np.eye(4), [0.35, 0.1, 0.3]))
+ways_ = list(ARM._postures(arm, T_, seed_, True))
+check("a blocked move from the side is tried in the other postures of the arm too: each puts the tool at the same place, the plain one comes first, "
+      "and a move that is not blocked is planned in that one alone",
+      list(ARM._postures(arm, T_, seed_, False)) == [seed_] and ways_[0] == seed_ and len(ways_) > 2
+      and all(np.abs(np.array(ARM.fk(arm, q)["tcp"]) - T_).max() < 2e-2 for q in ways_) and ways_ == list(ARM._postures(arm, T_, seed_, True)), len(ways_))
 fast_ = ARM.pads_on(arm, STACK, [0.028, 0.061], [["I04.1", 0.029, 0.051, 0.014, True]])
 only_ = ARM.pads_on(arm, {**STACK, "size_m": [0.028, 0.105], "grip_below_top": 0.015}, [0.028, 0.061], [["I04.1", 0.029, 0.061, 0.044, True]])
 check("pad faces: a wider rider the design says is locked on the item is passed, not closed on (the two are one body for the gripper), with how "

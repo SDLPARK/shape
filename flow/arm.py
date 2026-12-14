@@ -165,6 +165,7 @@ def load(robot: dict, point: str | None = None) -> dict | None:
             "drive": tool.get("drive"), "open": tool.get("open", 0.0), "closed": tool.get("closed", 0.0),
             "opening_m": [(tool.get("opening_mm") or {}).get(s, 0.0) / 1000 for s in ("at_open", "at_closed")],
             "holds": by_child["tcp"]["parent"], "pads": pads, "pad": float(pads.get("above_grasp") or 0.0) / 2000,
+            "depth_m": float((_room(robot).get("fingers") or {}).get("above_grasp") or 0.0) / 1000,
             "tip": 0.0 if point else float((_room(robot).get("fingers") or {}).get("below_grasp") or 0.0) / 1000,
             "jump": 0.2 if point else 0.1,
             **({"suction_arm": load(robot, "suction")} if not point and tool.get("suction") else {}),
@@ -269,6 +270,13 @@ def top_pad(arm: dict, grasp: float) -> float:
     return min(arm.get("pad") or 0.0, max(0.0, grasp - (arm.get("tip") or 0.0)))
 
 
+def side_pad(arm: dict, m: dict) -> float:
+    """How far before its TCP the tool has the middle of an item taken from the side: the middle of its pads, and, when a box is so long that its end
+    would reach the linkage behind the fingers, only as far as the fingers are deep (the box is held by its end)."""
+    half, pad = max(m["size_m"][:-1]) / 2, arm.get("pad") or 0.0
+    return pad if m["shape"] != "box" or not pad or not arm.get("depth_m") else min(pad, arm["depth_m"] - half)
+
+
 def pad_span(arm: dict, m: dict) -> tuple[float, float] | None:
     pads, grip = arm.get("pads") or {}, m.get("grip") or "top"
     if grip not in ("top", "side") or not pads.get("above_grasp"):
@@ -322,6 +330,20 @@ def _down(Bi: np.ndarray, p, turn_deg: float, side: bool = False, pad: float = 0
     if side:
         return Bi @ np.array([[0, s, c, p[0] + pad * c], [0, -c, s, p[1] + pad * s], [1, 0, 0, p[2]], [0, 0, 0, 1]])
     return Bi @ np.array([[c, s, 0, p[0]], [s, -c, 0, p[1]], [0, 0, -1, p[2] - pad], [0, 0, 0, 1]])
+
+
+def _postures(arm: dict, target, near: list, others: bool):
+    """The seed of the plain way, and, where that one meets something, the other ways the arm can hold its tool there, the nearest first."""
+    yield near
+    if not others:
+        return
+    rng, found = np.random.default_rng(0), []
+    lo, hi = np.maximum(arm["lower"], -math.pi), np.minimum(arm["upper"], math.pi)
+    for _ in range(80):
+        q = ik(arm, target, rng.uniform(lo, hi).tolist(), 1)
+        if q and not any(np.abs((np.subtract(q, x) + math.pi) % (2 * math.pi) - math.pi).max() < 0.05 for x in found):
+            found.append(q)
+    yield from sorted(found, key=lambda q: float(np.abs(np.subtract(q, near)).sum()))
 
 
 def _toward(arm: dict, Bi: np.ndarray, p) -> list:
@@ -592,7 +614,7 @@ def ways(arm: dict, base, m: dict):
         return
     size, at, grasp = m["size_m"], m.get("at"), grasp_height(m)
     arm = {"pad": 0.0, **arm}
-    arm = {**arm, "pad": arm["pad"] if side else top_pad(arm, grasp)}
+    arm = {**arm, "pad": side_pad(arm, m) if side else top_pad(arm, grasp)}
     a, wide, near = np.array(m["from"], float), grip_value(arm, min(size[:-1]) + 0.02), _toward(arm, Bi, np.array(m["from"], float))
     z = max(a[2], m["to"][2], *([at["over"][2]] if at else [])) + size[-1] + 0.12
     for t in range(0, 360, 90 if at and not side else 30) if m["shape"] == "cylinder" else (0, 90, 180, 270):
@@ -766,7 +788,7 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
         return {**bare, **({"meets": met[0], "meets_at": met[1], "meets_all": [list(met)]} if met else {})}
     B, wide, shown, tried, seen = np.linalg.inv(Bi), grip_value(arm, min(size[:-1]) + 0.02), None, 0, {}
     grasp = grasp_height(m)
-    arm = {**arm, "pad": arm["pad"] if side else top_pad(arm, grasp)}  # the place of the grasp point in the tool, for this move
+    arm = {**arm, "pad": side_pad(arm, m) if side else top_pad(arm, grasp)}  # the place of the grasp point in the tool, for this move
     turns = range(0, 360, 90 if at and not side else 30) if m["shape"] == "cylinder" else [
         t for t in (0, 90, 180, 270) if size[0] == size[1] or (t % 180 == 90) == (size[0] < size[1])]
     pick, place, near = a + [0, 0, grasp], b + [0, 0, grasp + 0.001], _toward(arm, Bi, a)
@@ -779,39 +801,41 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
     heights = [*np.arange(z0, low - 1e-9, -0.01)]
     if hits and clear_z is None:
         heights = [z0, *(z0 + 0.05 * k for k in range(1, 5)), *heights[1:]]
-    for z in heights:
-        over_a, best = np.array([a[0], a[1], z]), None
-        for t in turns:
-            G = _hand(t, grasp, side, arm["pad"])
-            start = ik(arm, _down(Bi, over_a, t, side, arm["pad"]), near)
-            down = start and _line(arm, Bi, _straight(over_a, pick), t, start, side)
-            if not down:
-                continue
-            at_pick = _first(arm, B, hits, [*down[::2], down[-1]], wide, m, G)
-            for carry, drop, way in _carries(arm, Bi, m, t, G, grasp, z, start, side):  # the first way that meets nothing
-                found = (at_pick, "on the way down to the item") if at_pick else next(
-                    ((w, WHERE[name]) for name, qs in carry if name != "hold"
-                     for w in [_first(arm, B, hits, [*qs[::5 if name == "across" else 2], qs[-1]], wide, m, G)] if w), None)
-                found = found or next(((w, "on the way down to its place")
-                                       for w in [_first(arm, B, hits, [*drop[::2], drop[-1]], wide, m, G)] if w), None)
-                got = {"turn": t, "z": float(z), "way": way, "down": down, "carry": carry, "drop": drop}
-                if found:
-                    shown, tried = shown or {**got, "meets": found[0], "meets_at": found[1]}, tried + 1
-                    seen.setdefault(found, None)
-                    if at_pick or tried >= TRIES:
-                        break  # the other ways start with the same way down
+    for near in _postures(arm, _down(Bi, [*a[:2], z0], turns[0], side, arm["pad"]), near, bool(hits and side and not at)):
+        tried = 0
+        for z in heights:
+            over_a, best = np.array([a[0], a[1], z]), None
+            for t in turns:
+                G = _hand(t, grasp, side, arm["pad"])
+                start = ik(arm, _down(Bi, over_a, t, side, arm["pad"]), near)
+                down = start and _line(arm, Bi, _straight(over_a, pick), t, start, side)
+                if not down:
                     continue
-                cost = sum(np.abs(np.diff(s, axis=0)).sum()
-                           for s in ([q0, start], down, down, drop, drop, *(qs for name, qs in carry if name != "hold")))
-                if best is None or cost < best[0]:
-                    best = (cost, got)
-                break
+                at_pick = _first(arm, B, hits, [*down[::2], down[-1]], wide, m, G)
+                for carry, drop, way in _carries(arm, Bi, m, t, G, grasp, z, start, side):  # the first way that meets nothing
+                    found = (at_pick, "on the way down to the item") if at_pick else next(
+                        ((w, WHERE[name]) for name, qs in carry if name != "hold"
+                         for w in [_first(arm, B, hits, [*qs[::5 if name == "across" else 2], qs[-1]], wide, m, G)] if w), None)
+                    found = found or next(((w, "on the way down to its place")
+                                           for w in [_first(arm, B, hits, [*drop[::2], drop[-1]], wide, m, G)] if w), None)
+                    got = {"turn": t, "z": float(z), "way": way, "down": down, "carry": carry, "drop": drop}
+                    if found:
+                        shown, tried = shown or {**got, "meets": found[0], "meets_at": found[1]}, tried + 1
+                        seen.setdefault(found, None)
+                        if at_pick or tried >= TRIES:
+                            break  # the other ways start with the same way down
+                        continue
+                    cost = sum(np.abs(np.diff(s, axis=0)).sum()
+                               for s in ([q0, start], down, down, drop, drop, *(qs for name, qs in carry if name != "hold")))
+                    if best is None or cost < best[0]:
+                        best = (cost, got)
+                    break
+                if tried >= TRIES:
+                    break
+            if best:
+                return best[1]
             if tried >= TRIES:
                 break
-        if best:
-            return best[1]
-        if tried >= TRIES:
-            break
     if hits and not side and not at:
         free = _free_move(arm, Bi, m, q0, clear_z, hits, grasp, wide)
         if free:
