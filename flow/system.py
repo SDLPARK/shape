@@ -3083,6 +3083,8 @@ def run(p: Path, a=None) -> int:
             stated = REACH.link_boxes(FLOW.ROBOTS / r["asset"]["robot"], gid)
             if mine:
                 stated |= {n: [(np.asarray(lo, float), np.asarray(hi, float)) for lo, hi in v] for n, v in REACH.slabs(Path(), mine["kinematics"]["meshes"]).items()}
+            if stated:
+                model["still"] = REACH.still_boxes(place_, robot, model, stated)
             arms[r["id"]] = {"model": model, "pose": r["asset"]["pose"], "robot": robot, "on": r["asset"].get("on"),
                              "boxes": {**stated, **{k: v for k, v in boxes.items() if stated.get(k, v)}} if boxes else stated,
                              **({"own": {"id": gid, "folder": out / "tools" / gid if mine else None,

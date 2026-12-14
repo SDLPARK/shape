@@ -89,6 +89,14 @@ def slabs(folder: Path, meshes: dict, skip=()) -> dict:
     return out
 
 
+def still_boxes(folder: Path, robot: dict, arm: dict, boxes: dict) -> dict:
+    """The boxes of what `unboxed` leaves out, for the tool and the item in it, which must not touch them either; not of a link the tool is in at home."""
+    P = ARM.fk(arm, arm["home"], arm["open"])
+    P = {k: np.asarray(v, float) for k, v in P.items()}
+    out = slabs(folder, {k: m for k, m in (robot["kinematics"].get("meshes") or {}).items() if k in unboxed(arm)})
+    return {k: v for k, v in out.items() if not tester([], boxes, depth=arm["depth"], still={k: v})(P, None, {})}
+
+
 NOTE = (f"as boxes in each link's own frame (metres), measured on the maker's meshes: each mesh cut into {SLABS} slices along its longest "
         "side, each slice's box 1 mm larger all round")
 
@@ -204,8 +212,8 @@ def inner_height(h: float, top: float = 0.001, bottom: float = 0.002) -> tuple[f
     return bottom * k, h - top * k
 
 
-def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | None = None):
-    """The test arm.plan asks along a move."""
+def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | None = None, still: dict | None = None):
+    """The test arm.plan asks along a move. `still`: boxes of links that only the tool and the item are tested against."""
     from scipy.spatial import cKDTree
     parts = [(n, P) for n, P in parts if len(P)]
     names = [n for n, _ in parts]
@@ -213,13 +221,15 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
     label = np.repeat(np.arange(len(parts)), [len(P) for _, P in parts]) if parts else np.zeros(0, int)
     tree = cKDTree(points) if len(points) else None
     corners = np.array([[i, j, k] for i in (0, 1) for j in (0, 1) for k in (0, 1)], float)
-    depth = {k: v for k, v in (depth or {}).items() if boxes.get(k)}
-    pairs = [(a, b) for a in depth for b in depth if depth[a] - depth[b] >= 3]
+    still = still or {}
+    whole = {**boxes, **still}
+    depth = {k: v for k, v in (depth or {}).items() if whole.get(k)}
+    pairs = [(a, b) for a in depth for b in depth if depth[a] - depth[b] >= 3 and (b not in still or depth[a] == max(depth.values()))]
     held = [b for b in depth if max(depth.values()) - depth[b] >= 3]
-    ball, sets = {}, {k: (np.array([lo for lo, _ in boxes[k]], float), np.array([hi for _, hi in boxes[k]], float)) for k in depth}
+    ball, sets = {}, {k: (np.array([lo for lo, _ in whole[k]], float), np.array([hi for _, hi in whole[k]], float)) for k in depth}
     for k in depth:
-        c = np.mean([(lo + hi) / 2 for lo, hi in boxes[k]], axis=0)
-        ball[k] = (c, max(float(np.linalg.norm(np.maximum(np.abs(lo - c), np.abs(hi - c)))) for lo, hi in boxes[k]))
+        c = np.mean([np.add(lo, hi) / 2 for lo, hi in whole[k]], axis=0)
+        ball[k] = (c, max(float(np.linalg.norm(np.maximum(np.abs(lo - c), np.abs(hi - c)))) for lo, hi in whole[k]))
 
     def own(poses, item, m):
         mid = {k: poses[k][:3, :3] @ c + poses[k][:3, 3] for k, (c, _) in ball.items()}
@@ -387,7 +397,7 @@ def with_joints(arm: dict, base, move: dict, work):
 
 def _plan_one(job: tuple) -> dict:
     model, base, move, parts, boxes = job
-    got = with_joints(model, base, move, lambda: ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0, depth=model["depth"])))
+    got = with_joints(model, base, move, lambda: ARM.plan(model, base, [move], hits=tester(parts, boxes, 0.0, model["depth"], model.get("still"))))
     mv = (got["moves"] or [{}])[0]
     return ({"status": "fail", "reason": got["problems"][0].split(": ", 1)[-1]} if got["problems"] else
             {"status": "fail", "meets": mv["meets"], "turn_deg": mv.get("turn_deg"), "reason": ARM.met_words(mv)} if mv.get("meets") else
@@ -420,7 +430,7 @@ def _row(job: tuple) -> dict:
     if not boxes:
         return ARM.plan(arm, base, [move])
     parts = [x if len(x) == 2 else (x[0], _FIXED[x[1]] if x[2] is None else _FIXED[x[1]] @ x[2][:3, :3].T + x[2][:3, 3]) for g in groups for x in g]
-    return with_joints(arm, base, move, lambda: ARM.plan(arm, base, [move], hits=tester(parts, boxes, floor=0.0, depth=arm["depth"])))
+    return with_joints(arm, base, move, lambda: ARM.plan(arm, base, [move], hits=tester(parts, boxes, 0.0, arm["depth"], arm.get("still"))))
 
 
 class Ahead:

@@ -657,5 +657,12 @@ check("arms: in a job with several arms each hold is read on the link of its own
       and _c2["rows"][0]["why"].startswith("the arm of M07 stood off the frames") and "the arm of M07 was drawn and not simulated" in _c2["rows"][1]["why"]
       and _c2["arm_physics"] == {"M04": "on", "M07": "not used: no joint joint_1 in the USD"}, (_h2, _c2))
 
+lims_ = {"orbit (u)": {"parent": "base", "child": "cup__orbit", "mimic": None}, "orbit (v)": {"parent": "cup__orbit", "child": "cup", "mimic": None},
+         "jaw": {"parent": "base", "child": "front", "mimic": None}, "jaw_b": {"parent": "base", "child": "back", "mimic": {"joint": "jaw"}},
+         "lid": {"parent": "cup", "child": "lid", "mimic": None}}
+check("links that do not push on each other: a follower and its leader, and what an orbit carries and what stands round it; an item lighter than 10 g "
+      "is simulated with 10 g, since two pads creep into a lighter one",
+      IM.apart_links(lims_) == [("back", "front"), ("base", "cup")] and IM.GRASP["min_mass_kg"] == 0.01, IM.apart_links(lims_))
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)

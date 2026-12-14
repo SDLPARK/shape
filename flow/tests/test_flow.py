@@ -3155,6 +3155,19 @@ check("system: the arm is tested against itself: a link three joints or more fur
       and own6({"upper": at6(0), "fore": at6(0.3), "hand": at6(0.5)}, at6(0.5), v6) is None
       and own6({"upper": at6(0), "fore": at6(0.3), "hand": at6(0.1004, 0.05)}, None, v6) is None
       and REACH.tester([], bx6)({"upper": at6(0), "fore": at6(0.3), "hand": at6(0.05, 0.05)}, None, v6) is None)
+low6 = REACH.tester([], bx6, depth={"base": 0, "upper": 1, "fore": 3, "hand": 4}, still={"base": [([0.0] * 3, [0.1] * 3)]})
+clear6 = {"upper": at6(0.5), "fore": at6(0.7), "hand": at6(0.9)}
+check("system: what an arm stands on is tested against its tool and the item in it, not against its other links, the bodies around or the bench",
+      low6({"base": at6(0), **clear6}, None, v6) is None and low6({"base": at6(0), **clear6}, at6(0.05, 0.02), v6) == "the arm's own base"
+      and low6({"base": at6(0), **clear6, "hand": at6(0.05, 0.05)}, None, v6) == "the arm's own base"
+      and low6({"base": at6(0), **clear6, "fore": at6(0.05)}, None, v6) is None
+      and REACH.tester([("M01 plate", np.zeros((1, 3)) + 0.05)], bx6, 0.0, {"base": 0, "hand": 4}, {"base": [([0.0] * 3, [0.1] * 3)]})(
+          {"base": at6(0, -0.01), **clear6}, None, v6) is None)
+side6 = lambda turn, deg, far=0.03, rise=0.002, **kw: ARM._brushes(  # noqa: E731
+    {**arm6, "pad": 0.0}, {"size_m": [0.028, 0.033], **kw}, turn, np.array([math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0.0]), far, rise)
+check("arm plan: the open fingers leave an item sideways only past it: along their faces, or less than the room between them and the item",
+      side6(75, 120) and side6(0, 90) and not side6(0, 0) and not side6(0, 180) and not side6(90, 90) and not side6(0, 90, far=0.008)
+      and not side6(0, 90, rise=0.04) and not side6(0, 90, grip="suction"))
 plays6 = [{"joint": "lid", "to": 0.2, "start_s": 0.0, "operation": "O01"}, {"joint": "lid", "to": 0.1, "after": 0, "operation": "O02", "wait_s": 1.0,
                                                                             "wave": {"amplitude": 0.01, "frequency_hz": 5.0, "seconds": 3.0}},
           {"joint": "ghost", "to": 0.1, "after": 1, "operation": "O02"}]

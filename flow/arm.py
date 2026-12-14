@@ -603,6 +603,19 @@ def ways(arm: dict, base, m: dict):
             yield t, way, [[0.0, *q, wide] for q in qs]
 
 
+def _brushes(arm: dict, m: dict, turn: float, u: np.ndarray, far: float, rise: float) -> bool:
+    """Whether the open fingers would touch the item that stands at its place while they go `far` (m) along u, `rise` over where they hold it:
+    they are 20 mm further apart than it is wide, and close along the y axis of the tool."""
+    size, span = m["size_m"], pad_span(arm, m)
+    if m.get("grip") in ("suction", "rods") or (span[0] if span else 0.0) + rise >= size[-1]:
+        return False
+    width, pads = min(size[:-1]), arm.get("pads") or {}
+    room = max(0.0, min(0.02, max(arm["opening_m"]) - width)) / 2 - 0.001
+    t, reach = math.radians(turn), max(size[:-1]) / 2 + float(pads.get("across") or 20.0) / 2000
+    along, past = abs(u[0] * math.sin(t) - u[1] * math.cos(t)), abs(u[0] * math.cos(t) + u[1] * math.sin(t))
+    return far * along > room and room * past < reach * along
+
+
 def _entries(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, p: np.ndarray, turn: float, grip: float, m: dict, G, seed: list):
     at = ik(arm, _down(Bi, p, turn, False, arm["pad"]), seed)
     if at is None or (hits and _met(arm, B, hits, at, grip, m, G)):
@@ -625,7 +638,9 @@ def _entries(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, p: np.ndarray, turn
             break  # a higher rise passes this one
         for deg in range(0, 360, 30):
             u, pt, q = np.array([math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0.0]), p + [0, 0, rise], low[-1]
-            for _ in range(round(REACH_IN / SLIDE)):
+            for k in range(round(REACH_IN / SLIDE)):
+                if _brushes(arm, m, turn, u, (k + 1) * SLIDE, rise):
+                    break
                 out = free(_straight(pt, pt + SLIDE * u), q)
                 if not out:
                     break
