@@ -340,6 +340,11 @@ def set_downs(carries: list, steps: list) -> list:
     return out
 
 
+def pressed(step: dict, move: dict) -> bool:
+    """A joint without a drive that something in the scene has to press. The operator's hand is not in the scene: what it moves is moved."""
+    return bool(move.get("passive")) and not (step.get("kind") == "act" and step.get("by") == "operator")
+
+
 def no_contact(checks: list) -> list:
     seen = {}
     for c in checks:
@@ -2956,10 +2961,10 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
                    "start_s": round(s["start_s"] + m["start_s"], 2), "seconds": m["seconds"], "module": m["module"], "row": s["n"],
                    **({"operation": s["operation"]} if s.get("operation") else {}),
                    **({"turn_of": m["turn_of"]} if m.get("turn_of") is not None else {})}
-                  for s in steps for m in s.get("moves") or [] if "to" in m and not m.get("passive") and (m["module"], m.get("joint")) in owner],
+                  for s in steps for m in s.get("moves") or [] if "to" in m and not pressed(s, m) and (m["module"], m.get("joint")) in owner],
         "joint_expect": [{"urdf": owner[(m["module"], m["joint"])], "joint": m["joint"], "to": m["to"], "t0": round(s["start_s"], 2),
                           "t1": round(s["start_s"] + s["seconds"], 2), "module": m["module"], "row": s["n"], **({"operation": s["operation"]} if s.get("operation") else {})}
-                         for s in steps for m in s.get("moves") or [] if m.get("passive") and (m["module"], m.get("joint")) in owner],
+                         for s in steps for m in s.get("moves") or [] if pressed(s, m) and (m["module"], m.get("joint")) in owner],
         "waves": [{"urdf": owner[(w["module"], w["joint"])], **w}
                   for w in more.get("waves") or [] if (w["module"], w["joint"]) in owner],
         "attach": fixed, "sets": more.get("sets") or [], "expect": more.get("expect") or [],

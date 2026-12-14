@@ -11,6 +11,7 @@ from pathlib import Path
 
 TOOL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOL))
+import arm as ARM  # noqa: E402
 import run as FLOW  # noqa: E402
 
 TMP = Path(tempfile.mkdtemp(prefix="cadtwin_concept_test_")).resolve()
@@ -627,6 +628,21 @@ check("a gripper of the person's own given as a STEP goes the way of a given CAD
       and gj["module_id"] == "M04" and len(gj["step_sha256"]) == 64 and not (gs / "modules" / "M05_x").exists(), gj)
 
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
+def grasps(size, below, rider=None):
+    """Where the fingers take an item of this height, in mm above its foot: alone, or with something standing on it."""
+    def change(d):
+        d["items"][0].update(shape="box", size_mm=[60, 40, size], **({"grip_below_top_mm": below} if below else {}),
+                             **({"seats": [{"id": "S09", "name": "on it", "item": "I02", "at_mm": [0, 0, size], "filled": True}]} if rider else {}))
+        if rider:
+            d["items"].append({"id": "I02", "name": "vial", "shape": "cylinder", "size_mm": [20, rider]})
+    g = CT.walk(mobile(change))["geo"][0]
+    return round(ARM.grasp_height(g) * 1000, 6)
+
+
+check("the height of a grip goes by the item itself, whatever stands on it: so far below its own top, the middle of an item too low for that",
+      [grasps(50, 12), grasps(50, 12, 33), grasps(24, 12), grasps(24, 12, 44), grasps(20, None), grasps(20, None, 44)] == [38, 38, 12, 12, 10, 10],
+      [grasps(50, 12), grasps(50, 12, 33), grasps(24, 12), grasps(24, 12, 44), grasps(20, None), grasps(20, None, 44)])
+
 if all(ok):
     shutil.rmtree(TMP, ignore_errors=True)
 else:

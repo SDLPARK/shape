@@ -262,7 +262,7 @@ def grip_value(arm: dict, width_m: float) -> float:
 
 def grasp_height(m: dict) -> float:
     below, h = m.get("grip_below_top") or 0.015, m["size_m"][-1]
-    return h - below if h > 2 * below else h / 2
+    return h - below if h > below else h / 2
 
 
 def top_pad(arm: dict, grasp: float) -> float:

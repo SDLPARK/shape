@@ -664,5 +664,16 @@ check("links that do not push on each other: a follower and its leader, and what
       "is simulated with 10 g, since two pads creep into a lighter one",
       IM.apart_links(lims_) == [("back", "front"), ("base", "cup")] and IM.GRASP["min_mass_kg"] == 0.01, IM.apart_links(lims_))
 
+_gp, _hs = IM.GRASP, [{"item": "I12.1", "t0": 20.0, "t1": 30.0}, {"item": "I01.1", "t0": 2.0, "t1": 10.0}]
+_plan = IM.pad_plan(_gp, _hs, {"I01.1": 0.02, "I12.1": 0.15})
+_rows = [{"item": "I07.1", "to": {"item": "I05.1"}, "t0": 0.0, "t1": 5.0}, {"item": "I02.1", "to": {"item": "I01.1", "locked": True}, "t0": 0.0, "t1": 5.0},
+         {"item": "I04.1", "to": {"urdf": "M02", "link": "nest"}, "t0": 0.0, "t1": 5.0}, {"item": "I07.1", "to": {"item": "I05.1"}, "t0": 9.0, "t1": None}]
+_late = IM.until_gripped(_rows, [{"item": i, "t0": 5.0, "t1": 8.0} for i in ("I07.1", "I02.1", "I04.1")])
+check("a grip: each pad presses with ten times the weight of the item, 5 N at least, set between two holds; what lies loose on another item stays "
+      "with it until the fingers have closed, what is locked on it or stands in a module is free at once as before",
+      [round(k * _gp["stall_m"], 2) for _, k in _plan] == [5.0, 14.71] and _plan[0][0] < 0 and _plan[1][0] == 15.0
+      and IM.pad_stiffness(_gp, 5.0) == _gp["stiffness_n_m"] and IM.pad_stiffness(_gp, None) == 6250.0
+      and [x["t1"] for x in _late] == [5.0 + IM.CLOSE_S, 5.0, 5.0, None], (_plan, _late))
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)

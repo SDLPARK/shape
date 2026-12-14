@@ -319,6 +319,10 @@ downs = SY.set_downs([{"row": 7, "item": "I01.1", "by": {"module": "M01"}, "t0":
 check("isaac: an item that is handed on within the row (lifted by a module, then taken by the cup) is looked at where the last carry of the row sets it "
       "down, not also where the first one let go of it; a carry of a later row does not hide it",
       downs == [{"row": 7, "item": "I01.1", "t": 77.0, "pose": [[2]]}, {"row": 8, "item": "I01.1", "t": 82.0, "pose": [[3]]}], downs)
+check("a joint without a drive has to be pressed by something in the scene, except where the design says that the operator does it by hand",
+      [SY.pressed(s, m) for s, m in (({"kind": "act", "by": None}, {"passive": True}), ({"kind": "act", "by": "operator"}, {"passive": True}),
+                                     ({"kind": "transfer", "by": "operator"}, {"passive": True}), ({"kind": "act", "by": None}, {}))]
+      == [True, False, True, False])
 pairs = SY.no_contact([{"check": "clearance", "status": "unknown", "works_on": "I02.1", "select": {"module": "M01", "body": "jaw", "item": "I01.1"}},
                        {"check": "clearance", "status": "unknown", "works_on": "I02.1", "select": {"module": "M01", "body": "jaw", "item": "I01.1"}},
                        {"check": "clearance", "status": "fail", "select": {"module": "M01", "body": "arm", "item": "I01.2"}}])

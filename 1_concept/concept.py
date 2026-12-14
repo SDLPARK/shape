@@ -1391,7 +1391,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
             if not why:
                 if by is not None and by.get("asset"):
                     x, p, q = items[what], xyz(src), xyz(dst)
-                    own, high = item_box(x)[2], top(inst)
+                    own, high, below = item_box(x)[2], top(inst), (x.get("grip_below_top_mm") or 15) / 1000
                     over = xyz(aim) if aim else None
                     b0, ride = by["asset"]["at"], by["asset"]["at"].get("on")
                     base = {**b0, **dict(zip("xyz", turned(home[ride], stand[ride], (b0["x"], b0["y"], b0.get("z") or 0)), strict=True)),
@@ -1400,7 +1400,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
                     geo.append({"n": r["n"], "by": by["id"], "item": inst, "kind": what, "shape": x["shape"],
                                 **({"base": base} if base else {}), **({"moved": away} if away else {}),
                                 "size_m": [*(v / 1000 for v in x["size_mm"][:-1]), high], "grip": o.get("grip") or "top",
-                                "grip_below_top": high - own + (x.get("grip_below_top_mm") or 15) / 1000,
+                                "grip_below_top": high - own + (below if own > 2 * below else own / 2),
                                 "from_seat": src, "to_seat": dst, "from": list(p), "to": list(q),
                                 "at": {"over": [over[0], over[1], over[2] + (top(on(aim)) if on(aim) else 0)],
                                        "above": (o["at"].get("above_mm") or 0) / 1000, "tilt_deg": o["at"].get("tilt_deg") or 0,
