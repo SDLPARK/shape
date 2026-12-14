@@ -23,6 +23,7 @@ import tempfile
 import warnings
 import zipfile
 import zlib
+from itertools import islice
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -74,8 +75,8 @@ _NOT = rb"(?!(?i:windows|program ?files|programdata)(?![A-Za-z0-9]))"
 _TOKENS = b"".join(b"(?<!<" + x + b">)" for x in (b"home", b"repo", b"project", b"folder", b"user", b"email"))
 HERE = (re.compile(_LETTER + rb"[A-Za-z]:(?P<s>\\{2,8}|\\(?=" + _MID + rb"[\\/]))(?!\\)" + _NOT + rb"(?:" + _MID + rb"(?:(?P=s)(?!\\)|/(?!/)))*" + _LAST),
         re.compile(rb"(?:" + _OPEN + rb"|(?<=file:///)|(?<=file://))[A-Za-z](?::|%3A)/(?!/)" + _NOT + rb"(?:" + _MID + rb"/)*[^\s\\/\"'`<>|*?:;,@(){}\[\]]{2,}" + _NAMED),
-        re.compile(rb"(?<![^\s\"'`=(\[@])(?P<s>\\{1,4})(?P=s)(?!\\)[A-Za-z0-9][A-Za-z0-9._$-]{1,60}(?P=s)(?!\\)(?:" + _MID + rb"(?:(?P=s)(?!\\)|/(?!/)))*" + _LAST),
-        re.compile(rb"(?<![^\s\"'`=(])//[A-Za-z][A-Za-z0-9_-]{1,60}/(?:" + _MID + rb"/)+" + _LAST),
+        re.compile(rb"(?<![^\s\"'`=(\[@;])(?P<s>\\{1,4})(?P=s)(?!\\)[A-Za-z0-9][A-Za-z0-9._$-]{1,60}(?P=s)(?!\\)(?:" + _MID + rb"(?:(?P=s)(?!\\)|/(?!/)))*" + _LAST),
+        re.compile(rb"(?<![^\s\"'`=(;])//[A-Za-z][A-Za-z0-9_-]{1,60}/(?:" + _MID + rb"/)+" + _LAST),
         re.compile(rb"(?:(?<=file://)|(?<=\\[nrt])|(?<![\w.\-/<\\~$})\]*])" + _TOKENS + rb")(?:/[a-z]|/export|/private|/host)?/(?:(?:home[0-9]*|Users|backup[0-9]*|scratch[0-9]*|Volumes)/|"
                    rb"(?:data[0-9]*|mnt|work[0-9]*|nfs[0-9]*|srv|media|gpfs[0-9]*|lustre[0-9]*)/" + _MID + rb"/)(?:" + _MID + rb"/)*" + _LAST),
         re.compile(rb"<home>(?P<s>\\{1,8}|/)(?!\\)(?:" + _MID + rb"(?:(?P=s)(?!\\)|/(?!/)))*" + _LAST))  # what is left of a path of this computer
@@ -113,62 +114,123 @@ def path_rx(path: Path) -> re.Pattern:
     return re.compile((head + SEP.join(re.escape(x) for x in parts[1:]) + r"(?![\w-])").encode(), re.I)
 
 
-def said_in(data: bytes) -> bytes:
-    """What a picture or a film says beside its pixels (its text, EXIF, XMP and profile); all of it where it cannot be taken apart."""
-    def unpacked(b: bytes) -> bytes:
-        for m in re.finditer(rb"\x78[\x01\x5e\x9c\xda]", b[:400]) if sum(map(len, out)) < 4 * WORDS_MOST else ():  # however much it would swell to
-            try:
-                return b + b"\n" + zlib.decompressobj().decompress(b[m.start():], WORDS_MOST)
-            except zlib.error:
-                pass
-        return b
+KIND = re.compile(rb"[\x20-\x7e\xa9]{4}")
+STILLS = re.compile(rb"hei[cxms]|hev[cxms]|mif1|msf1|avi[fs]")  # HEIC and AVIF keep their EXIF among the pixels
 
-    out, i, n = [], 0, len(data)
-    try:
-        if data[:8] == b"\x89PNG\r\n\x1a\n":
-            i = 8
-            while i < n and data[i + 4:i + 8] != b"IEND":
-                size, kind = int.from_bytes(data[i:i + 4], "big"), data[i + 4:i + 8]
-                if not re.fullmatch(rb"[A-Za-z]{4}", kind):
-                    return data
-                if kind not in (b"IDAT", b"fdAT"):
-                    out.append(unpacked(data[i + 8:i + 8 + size]) if kind in (b"zTXt", b"iTXt") else data[i + 8:i + 8 + size])
-                i += 12 + size
-            out.append(data[i:])
-        elif data[:2] == b"\xff\xd8":
-            i = 2
-            while data[i + 1] != 0xDA:
-                if data[i] != 0xFF:
-                    return data
-                size = int.from_bytes(data[i + 2:i + 4], "big") if data[i + 1] != 0xFF else -1
-                if 0xE0 <= data[i + 1] <= 0xEF or data[i + 1] == 0xFE:
+
+def said_in(data: bytes) -> tuple[bytes, bool]:
+    """What a picture or a film says beside its pixels (text, EXIF, XMP, profile), and whether all of it was looked at. From where it cannot be
+    taken apart on, it is taken whole."""
+    out, i, n, room, seen = [], 0, len(data), 4 * WORDS_MOST, True
+
+    def unpack(b: bytes) -> None:
+        nonlocal room, seen
+        d = zlib.decompressobj()
+        try:
+            got = d.decompress(b, min(WORDS_MOST, room)) if room > 0 else b""
+        except zlib.error:
+            got = b""
+        out.append(got)
+        room -= len(got)
+        seen = seen and d.eof
+
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        i, kind = 8, b""
+        while i < n and kind != b"IEND":
+            size, kind = int.from_bytes(data[i:i + 4], "big"), data[i + 4:i + 8]
+            if i + 12 + size > n or not KIND.fullmatch(kind):
+                break
+            b = data[i + 8:i + 8 + size] if kind not in (b"IDAT", b"fdAT") else b""
+            i += 12 + size
+            if b:
+                out.append(b)
+            if kind in (b"zTXt", b"iCCP"):
+                unpack(b.partition(b"\0")[2][1:])
+            elif kind == b"iTXt" and b.partition(b"\0")[2][:1] == b"\1":
+                unpack(b.partition(b"\0")[2][2:].split(b"\0", 2)[-1])
+    elif data[:2] == b"\xff\xd8":
+        while data[i:i + 2] == b"\xff\xd8":  # a phone may put one picture behind another
+            i += 2
+            while data[i:i + 1] == b"\xff" and data[i + 1:i + 2] != b"\xd9" and i + 1 < n:
+                mark = data[i + 1]
+                if mark == 0xFF or mark == 1 or 0xD0 <= mark <= 0xD7:
+                    i += 1 if mark == 0xFF else 2
+                    continue
+                size = int.from_bytes(data[i + 2:i + 4], "big")
+                if size < 2 or i + 2 + size > n:
+                    break
+                if 0xE0 <= mark <= 0xEF or mark == 0xFE:
                     out.append(data[i + 4:i + 2 + size])
                 i += 2 + size
-            out.append(data[data.rfind(b"\xff\xd9"):] if b"\xff\xd9" in data[i:] else b"")
-        elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-            i = 12
-            while i < n:
-                size, kind = int.from_bytes(data[i + 4:i + 8], "little"), data[i:i + 4]
-                if kind not in (b"VP8 ", b"VP8L", b"ALPH", b"ANMF"):
-                    out.append(data[i + 8:i + 8 + size])
-                i += 8 + size + size % 2
-        elif data[4:8] == b"ftyp":
-            while i < n:
-                size, kind, head = int.from_bytes(data[i:i + 4], "big"), data[i + 4:i + 8], 8
-                if size == 1:
-                    size, head = int.from_bytes(data[i + 8:i + 16], "big"), 16
-                size = size or n - i
-                if size < head:
-                    return data
-                if kind != b"mdat":
-                    out.append(data[i + head:i + size])
-                i += size
-        else:
-            return data
-    except IndexError:
-        return data
+                if mark == 0xDA:
+                    after = AFTER_SCAN.search(data, i)
+                    i = after.start() if after else n
+            if data[i:i + 2] != b"\xff\xd9":
+                break
+            i += 2
+    elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        i, end = 12, 8 + int.from_bytes(data[4:8], "little")
+        while i < min(n, end):
+            size, kind = int.from_bytes(data[i + 4:i + 8], "little"), data[i:i + 4]
+            if i + 8 + size > n or not KIND.fullmatch(kind):
+                break
+            if size and kind not in (b"VP8 ", b"VP8L", b"ALPH", b"ANMF"):
+                out.append(data[i + 8:i + 8 + size])
+            i += 8 + size + size % 2
+    elif data[4:8] == b"ftyp" and not STILLS.search(data[8:min(256, int.from_bytes(data[:4], "big"))]):
+        while i < n:
+            size, kind, head = int.from_bytes(data[i:i + 4], "big"), data[i + 4:i + 8], 8
+            if size == 1:
+                size, head = int.from_bytes(data[i + 8:i + 16], "big"), 16
+            size = size or n - i
+            if size < head or i + size > n or not KIND.fullmatch(kind):
+                break
+            if size > head and kind != b"mdat":
+                out.append(data[i + head:i + size])
+            i += size
+    out.append(data[i:])
     said = b"\n".join(out)
-    return said + b"\n" + said.replace(b"\0", b"")  # EXIF may write two bytes a letter
+    return b"\n".join([said, *(x.replace(b"\0", b"") for x in WIDE.findall(said))]), seen
+
+
+AFTER_SCAN = re.compile(rb"\xff[^\x00\xd0-\xd7\xff]")
+WIDE = re.compile(rb"(?:[\x20-\x7e]\0){4,}")  # EXIF may write two bytes a letter
+XMP_PLACE = re.compile(rb"(<[\w.-]{1,30}:GPS[A-Za-z]{1,30}>|\s[\w.-]{1,30}:GPS[A-Za-z]{1,30}\s{0,9}=\s{0,9}[\"'])([^<\"']{1,200})")  # not behind a closing tag
+SIZES = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8}  # the bytes of a number in EXIF, by its type
+
+
+def is_picture(data: bytes, where: str) -> bool:
+    return PurePosixPath(where).suffix.lower() in PICTURES or data[4:8] == b"ftyp" or data[:4] == b"RIFF" and data[8:12] == b"WEBP" \
+        or data.startswith((b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"II*\0", b"MM\0*"))
+
+
+def without_place(data: bytes) -> bytes:
+    """The same picture without where it was taken: these numbers are written over in place, nothing else changes."""
+    b = bytearray(XMP_PLACE.sub(lambda m: m[1] + b"0" * len(m[2]), data))
+    for m in islice(re.finditer(rb"II\*\0|MM\0\*", data), 50):
+        t, order = m.start(), "little" if m.group()[:1] == b"I" else "big"
+
+        def num(at: int, k: int) -> int:
+            return int.from_bytes(b[t + at:t + at + k], order)
+
+        def rows(at: int) -> list:  # tag, type, count and place of each entry of a table
+            return [(num(e, 2), num(e + 2, 2), num(e + 4, 4), e) for e in range(at + 2, at + 2 + 12 * num(at, 2), 12)] if 8 <= at and num(at, 2) <= 300 else []
+        for tag, _, _, e in rows(num(4, 4)):
+            table = num(e + 8, 4) if tag == 0x8825 else 0
+            for _, kind, count, g in rows(table) if t + table + 2 < len(b) else ():
+                size, far = SIZES.get(kind, 0) * count, t + num(g + 8, 4)
+                if 4 < size <= 4096 and far + size <= len(b):
+                    b[far:far + size] = bytes(size)
+                if t + g + 12 <= len(b):
+                    b[t + g:t + g + 12] = bytes(12)
+            if table and t + table + 2 < len(b):
+                b[t + table:t + table + 2] = bytes(2)
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and b != data:
+        i = 8
+        while i + 12 <= len(b) and (end := i + 8 + int.from_bytes(b[i:i + 4], "big")) + 4 <= len(b):
+            b[end:end + 4] = zlib.crc32(b[i + 4:end]).to_bytes(4, "big") if b[i:end] != data[i:end] else b[end:end + 4]
+            i = end + 4
+    return bytes(b)
 
 
 def left_out_because(rel: str, folder: bool) -> str | None:
@@ -314,7 +376,8 @@ class Cleaner:
         if self.to_hide(data):
             script = re.match(rb"window\.[\w.]+ ?= ?(?=[{\[])", data) if kind == ".js" else None
             body = data[script.end():].rstrip().rstrip(b";") if script else data
-            data = self.strings(data) if (kind in (".json", ".jsonl") or script) and reads(body, ".json" if script else kind) else self.plain(data)
+            data = self.strings(data) if (kind in (".json", ".jsonl") or script) and reads(body, ".json" if script else kind) else \
+                b",".join(self.plain(x) for x in data.split(b",")) if kind == ".csv" else self.plain(data)
         if kind in TAGGED:
             data = re.sub(rb"\x01(/?(?:" + MARKS + rb"))\x02", rb"<\1>", re.sub(rb"<(" + MARKS + rb")>", rb"[\1]", data))
         if data != was and kind in (".json", ".jsonl", ".py", *TAGGED) and reads(was, kind) and not reads(data, kind):
@@ -344,10 +407,18 @@ class Cleaner:
         user = Path.home().name.encode("utf-16-le")
         if len(user) > 6 and user in data:
             binary.append(Path.home().name.encode())
-        picture = PurePosixPath(where).suffix.lower() in PICTURES
-        said = said_in(data) if picture else data  # a few letters come up by chance among the pixels
+        picture, was = is_picture(data, where), data
+        if picture:
+            data = without_place(data)
+            self.hide("places where a picture was taken", int(data != was))
+        said, seen = said_in(data) if picture else (data, True)  # a few letters come up by chance among the pixels
+        if not seen:
+            self.note("file whose inside was not looked at (picture)", [], where)
+            self.found["file whose inside was not looked at (picture)"]["count"] += 1
+        if picture and (b"\xa9xyz" in said or b"location.ISO6709" in said or any(m[2].strip(b"0") for m in XMP_PLACE.finditer(said))):
+            binary.append(b"the place where it was taken")
         for w, rx in self.words:
-            if rx.search(said):
+            if rx.search(said) or picture and any(w.encode(x) in said for x in ("utf-16-le", "utf-16-be")):
                 binary.append(w.encode("utf-8"))
         binary += list(dict.fromkeys(m.group()[:60] for rx in (LEFT, EMAIL)[:1 + picture] for m in rx.finditer(said)))[:20]
         if binary:

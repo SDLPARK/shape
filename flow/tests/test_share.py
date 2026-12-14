@@ -188,10 +188,14 @@ cell = lambda kind, b: len(b).to_bytes(4, "big") + kind + b + b"crc4"
 riff = lambda kind, b: kind + len(b).to_bytes(4, "little") + b + b"\0" * (len(b) % 2)
 png = lambda *more: b"\x89PNG\r\n\x1a\n" + cell(b"IHDR", b"\0" * 13) + b"".join(more) + cell(b"IDAT", chance) + cell(b"IEND", b"")
 jpg = lambda b: b"\xff\xd8\xff\xe1" + (len(b) + 2).to_bytes(2, "big") + b + b"\xff\xda\0\2" + chance + b"\xff\xd9"
-webp = lambda *more: b"RIFF" + b"\0" * 4 + b"WEBP" + riff(b"VP8 ", chance) + b"".join(more)
+webp = lambda *more: riff(b"RIFF", b"WEBP" + riff(b"VP8 ", chance) + b"".join(more))
 mp4 = lambda b: b"".join((len(x) + 8).to_bytes(4, "big") + k + x for k, x in ((b"ftyp", b"isom"), (b"mdat", chance), (b"moov", b + b"\0")))
 loud = {"a.png": png(cell(b"tEXt", b"Source\0" + secret)), "b.png": png(cell(b"zTXt", b"Source\0\0" + zlib.compress(secret))), "c.jpg": jpg(b"Exif\0\0" + secret),
         "d.jpg": jpg(b"Exif\0\0" + secret.decode().encode("utf-16-le")), "e.webp": webp(riff(b"EXIF", secret)), "f.mp4": mp4(secret), "g.png": b"no picture\0" + secret,
+        "i.jpg": jpg(b"Exif\0\0") + jpg(b"Exif\0\0" + secret), "j.jpg": jpg(b"Exif\0\0")[:-2] + jpg(b"")[2:6] + jpg(b"Exif\0\0" + secret)[6:],
+        "k.webp": webp() + secret, "l.mp4": mp4(b"") + secret, "m.jpg": cell(b"ftyp", b"heic")[:-4] + (len(secret) + 8).to_bytes(4, "big") + b"mdat" + secret,
+        "n.png": png(cell(b"zTXt", b"Source\0\0" + (lambda z: z.compress(secret) + z.flush())(zlib.compressobj(9, zlib.DEFLATED, 9)))),
+        "o.mp4": mp4(b"udta\xa9xyz\0\x12+36.37+127.36/"), "p.png": png(cell(b"iTXt", b"x\0\1\0\0\0" + zlib.compress(b'<x exif:GPSLatitude="36,22N"/>'))),
         "h.png": png(cell(b"iTXt", b"XML:com.adobe.xmp\0\0\0\0\0by bob@lab.example.org"))}
 quiet = {"a.png": png(cell(b"tEXt", b"Software\0Matplotlib")), "c.jpg": jpg(b"Exif\0\0"), "e.webp": webp(), "f.mp4": mp4(b"")}
 
@@ -201,8 +205,24 @@ def noted(name, data):
     return c.clean(data, name) == data and bool(c.found)
 
 
+exif = lambda lat, at: (b"Exif\0\0MM\0*\0\0\0\x08\0\2\1\x12\0\3\0\0\0\1\0\6\0\0\x88\x25\0\4\0\0\0\1\0\0\0\x26\0\0\0\0"  # noqa: E731
+                        + at + lat + b"\0\0\0\0Artist")
+here, gone = (exif(b"\0\2\0\5\0\0\0\1\0\0\0\x38" + b"\0" * 4 + b"36.22567", b"\0\1"), exif(b"\0" * 24, b"\0\0"))
+xmp = b'<x exif:GPSLatitude="%s" tiff:Orientation="6"><exif:GPSLongitude>%s</exif:GPSLongitude>'
+real = lambda b: len(b).to_bytes(4, "big") + b"eXIf" + b + zlib.crc32(b"eXIf" + b).to_bytes(4, "big")  # noqa: E731
+placed = {"a.jpg": (jpg(here), jpg(gone)), "b.png": (png(real(here)), png(real(gone))), "c.webp": (webp(riff(b"EXIF", here)), webp(riff(b"EXIF", gone))),
+          "d.jpg": (jpg(xmp % (b"36,22.2N", b"127")), jpg(xmp % (b"0" * 8, b"000"))), "e.heic": (cell(b"ftyp", b"heic")[:-4] + here, cell(b"ftyp", b"heic")[:-4] + gone)}
+
+
+def place_gone(name, data, want):
+    c = B.Cleaner([], [])
+    return c.clean(data, name) == want and c.hid == {"places where a picture was taken": 1} and not c.found and c.clean(want, name) == want
+
+
+check("pack: where a picture was taken is written over in the copy, in place; how it is turned and all else stays",
+      all(place_gone(n, *x) for n, x in placed.items()), [n for n, x in placed.items() if not place_gone(n, *x)])
 bomb = cell(b"zTXt", b"a\0\0" + zlib.compress(b"\0" * (40 * 1024 ** 2)))
-check("pack: what is packed in a picture is opened only so far", len(B.said_in(png(*[bomb] * 12))) < 60 * 1024 ** 2)
+check("pack: what is packed in a picture is opened only so far, and one that was not looked at to its end is named", not B.said_in(png(*[bomb] * 12))[1] and B.said_in(loud["b.png"])[1])
 check("pack: a folder or an email in what a picture says about itself is told; bytes of its pixels that look like one are not",
       all(noted(*x) for x in loud.items()) and not any(noted(*x) for x in quiet.items()), ([x for x in loud if not noted(x, loud[x])], [x for x in quiet if noted(x, quiet[x])]))
 
