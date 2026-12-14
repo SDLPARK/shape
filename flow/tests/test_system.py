@@ -475,6 +475,32 @@ check("system: the screw that holds a module on a solid of the room may stand in
 
 import arm as ARM  # noqa: E402
 
+# the shape files of a robot in the Isaac job: the parts of a Collada file stand where the URDF puts them, however the reader scales
+DAE = """<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1"><asset><unit name="meter" meter="1"/><up_axis>Z_UP</up_axis></asset>
+<library_geometries><geometry id="g"><mesh><source id="p"><float_array id="pa" count="9">0 0 0 100 0 0 0 100 0</float_array></source><source id="n"><float_array
+ id="na" count="3">0 0 1</float_array></source><vertices id="v"><input semantic="POSITION" source="#p"/></vertices></mesh></geometry></library_geometries>
+<library_visual_scenes><visual_scene id="s"><node id="a"><matrix>1 0 0 %s 0 1 0 0 0 0 1 400 0 0 0 1</matrix><instance_geometry url="#g"/></node></visual_scene>
+</library_visual_scenes></COLLADA>"""
+
+
+def mesh_of(shift, scale, name="m.dae"):
+    import xml.etree.ElementTree as ET
+    src, m = TMP / name, ET.fromstring(f'<mesh filename="x" {scale}/>')
+    src.write_text(DAE.replace("400", "0") % 0 if shift is None else DAE % shift, encoding="utf-8")
+    out = TMP / "job_mesh" / name
+    out = out.with_name(SY.job_mesh(m, src, out))
+    R = ET.parse(out).getroot()
+    q = lambda t: [float(x) for x in next(e for e in R.iter() if e.tag.endswith(t[0]) and e.get("id") == t[1]).text.split()]  # noqa: E731
+    return out.read_bytes() == src.read_bytes(), m.get("scale"), q(("float_array", "pa")), q(("float_array", "na")), q(("matrix", None))
+
+
+MM = 'scale="0.001 0.001 0.001"'
+check("isaac job: a Collada file in millimetres whose parts are shifted in it is written in metres with scale 1, the shifts with the points and not "
+      "the normals; one without a shift, one the URDF does not scale and one scaled unevenly are copied as they are",
+      mesh_of(50, MM) == (False, "1 1 1", [0, 0, 0, 0.1, 0, 0, 0, 0.1, 0], [0, 0, 1], [1, 0, 0, 0.05, 0, 1, 0, 0, 0, 0, 1, 0.4, 0, 0, 0, 1])
+      and mesh_of(None, MM)[:2] == (True, "0.001 0.001 0.001") and mesh_of(50, "")[:2] == (True, None) and mesh_of(50, 'scale="1 1 2"')[:2] == (True, "1 1 2"),
+      [mesh_of(50, MM), mesh_of(None, MM)[:2], mesh_of(50, "")[:2]])
+
 up_, hung_ = np.asarray(ARM.base_pose({"x": 1.0, "y": 2.0, "z": 0.5, "yaw_deg": 90})), np.asarray(ARM.base_pose({"x": 1.0, "y": 2.0, "z": 2.2, "yaw_deg": 90, "roll_deg": 180}))
 asset_ = SY.asset_of({"asset": {"robot": "x", "at": {"x": 1.0, "y": 2.0, "z": 2.2, "yaw_deg": 0, "roll_deg": 180}}}, {})
 check("an arm's base from `at`: turned about the vertical by yaw_deg; with roll_deg 180 it hangs from the face at z (its z axis down); "

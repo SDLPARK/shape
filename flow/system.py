@@ -2691,6 +2691,30 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list) -> tuple[dict |
                                               **({"opening_mm": o} if o else {})}, "kinematics": kt}, gap
 
 
+def job_mesh(m, src: Path, dst: Path) -> str:
+    """Copies the mesh a URDF names (element m) to dst, and returns its name there. A Collada file whose parts are shifted in it and which the
+    URDF scales is written in metres, scale 1: Isaac's converter scales the points of such a file, not the shifts, and the shapes of a link
+    then stand far away from it."""
+    import xml.etree.ElementTree as ET
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    by = {float(x) for x in (m.get("scale") or "1").split()}
+    if src.suffix.lower() == ".dae" and len(by) == 1 and by != {1.0}:
+        tree, k = ET.parse(src), by.pop()
+        ns = tree.getroot().tag[:-len("COLLADA")]
+        shifts = [(e, (3, 7, 11) if e.tag == ns + "matrix" else (0, 1, 2)) for n in tree.iter(ns + "node") for e in n if e.tag in (ns + "matrix", ns + "translate")]
+        if any(abs(float(e.text.split()[i])) > 1e-9 for e, at in shifts for i in at):
+            points = {i.get("source")[1:] for i in tree.iter(ns + "input") if i.get("semantic") == "POSITION"}
+            for e, at in [*shifts, *((x.find(ns + "float_array"), None) for x in tree.iter(ns + "source") if x.get("id") in points)]:
+                e.text = " ".join(f"{float(x) * k:.9g}" if at is None or i in at else x for i, x in enumerate(e.text.split()))
+            ET.register_namespace("", ns.strip("{}"))
+            dst = dst.with_name(dst.stem + "_m.dae")
+            tree.write(dst, encoding="utf-8", xml_declaration=True)
+            m.set("scale", "1 1 1")
+            return dst.name
+    shutil.copy2(src, dst)
+    return dst.name
+
+
 def job_urdf(folder: Path, r: dict, job: Path, dst: Path, top: Path | None = None, root: str | None = None, names: set | None = None) -> str:
     """A maker's URDF for the Isaac job at `dst`, for a robot without a local Isaac USD: links, joints and materials only, its meshes copied
     under dst's folder. A link or joint whose name is not in `names` but whose <folder>_<name> is takes that name, as the kinematics of a
@@ -2727,9 +2751,7 @@ def job_urdf(folder: Path, r: dict, job: Path, dst: Path, top: Path | None = Non
             if m is not None and not rel:
                 link.remove(v)
             elif m is not None:
-                (dst.parent / rel).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(folder / rel, dst.parent / rel)
-                m.set("filename", rel)
+                m.set("filename", rel[:rel.rfind("/") + 1] + job_mesh(m, folder / rel, dst.parent / rel))
     dst.parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(R).write(dst, encoding="utf-8", xml_declaration=True)
     return dst.relative_to(job).as_posix()
@@ -2769,9 +2791,8 @@ def mobile_urdf(robot: dict, folder: Path, job: Path, dst: Path, asset: dict, fl
             if m is not None and not rel:
                 link.remove(v)
             elif m is not None:
-                (job / "robots" / folder.name / rel).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(folder / rel, job / "robots" / folder.name / rel)
-                m.set("filename", os.path.relpath(job / "robots" / folder.name / rel, dst.parent).replace("\\", "/"))
+                to = job / "robots" / folder.name / rel
+                m.set("filename", os.path.relpath(to.with_name(job_mesh(m, folder / rel, to)), dst.parent).replace("\\", "/"))
     for j in R.findall("joint"):
         if j.get("type") != "fixed":
             j.set("type", "fixed")
