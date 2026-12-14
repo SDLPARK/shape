@@ -1,6 +1,7 @@
 """A robot arm its maker provides, moved from the `kinematics` of its robot.json."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -36,13 +37,24 @@ def base_pose(at: dict) -> list:
     return (T.round(12) + 0.0).tolist()
 
 
+_ONE, _CROSS, _UP, _SIX = np.eye(4), {}, np.array([0.0, 0.0, 1.0]).tobytes(), 1e-6 * np.eye(6)
+
+
 def _motion(axis: np.ndarray, kind: str, value: float) -> np.ndarray:
     """The 4x4 motion of a joint at a value."""
-    T = np.eye(4)
+    T = _ONE.copy()
     if kind == "prismatic":
         T[:3, 3] = axis * value
     elif kind != "fixed":
-        K = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+        key = axis.tobytes()
+        if key == _UP:  # about z the sum below comes to these four numbers
+            s = math.sin(value)
+            T[0, 0] = T[1, 1] = 1.0 - (1 - math.cos(value))
+            T[0, 1], T[1, 0] = -s, s
+            return T
+        K = _CROSS.get(key)
+        if K is None:
+            K = _CROSS[key] = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
         T[:3, :3] += math.sin(value) * K + (1 - math.cos(value)) * K @ K
     return T
 
@@ -176,37 +188,65 @@ def fk(arm: dict, q, grip=None) -> dict[str, list]:
 
 def _miss(arm: dict, target: np.ndarray, q) -> tuple:
     """How far the TCP is from the target at joint values q (position, then rotation vector), and the Jacobian."""
-    T, axes, at = np.eye(4), [], []
-    for (origin, axis, kind), value in zip(arm["chain"], q, strict=True):
+    chain, turns = arm["chain"], arm["turns"]
+    T, n = _ONE, len(chain)
+    a, at = np.empty((3, n)), np.empty((3, n))
+    for i, ((origin, axis, kind), value) in enumerate(zip(chain, q, strict=True)):
         T = T @ origin
-        axes.append(T[:3, :3] @ axis)
-        at.append(T[:3, 3])
+        a[:, i] = T[:3, :3] @ axis
+        at[:, i] = T[:3, 3]
         T = T @ _motion(axis, kind, value)
     T = T @ arm["end"]
-    a, d, turns = np.array(axes).T, (T[:3, 3] - np.array(at)).T, arm["turns"]
-    cross = np.array([a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0]])
+    p = T[:3, 3]
+    d = p[:, None] - at
+    a0, a1, a2 = a
+    d0, d1, d2 = d
+    J = np.empty((6, n))
+    J[0], J[1], J[2] = a1 * d2 - a2 * d1, a2 * d0 - a0 * d2, a0 * d1 - a1 * d0
+    if not turns.all():
+        J[:3] = np.where(turns, J[:3], a)
+    J[3:] = a * turns
     E = target[:3, :3] @ T[:3, :3].T
-    w = np.array([E[2, 1] - E[1, 2], E[0, 2] - E[2, 0], E[1, 0] - E[0, 1]]) / 2
-    s, c = np.linalg.norm(w), (np.trace(E) - 1) / 2
+    (e00, e01, e02), (e10, e11, e12), (e20, e21, e22) = E.tolist()
+    w = np.array([e21 - e12, e02 - e20, e10 - e01]) / 2
+    s, c = math.sqrt(w.dot(w)), (e00 + e11 + e22 - 1) / 2
     if s > 1e-9:
         w *= math.atan2(s, c) / s
     elif c < 0:  # half a turn: E + 1 = 2 x axis x axis
         w = (E + np.eye(3))[:, np.argmax(np.diag(E))]
         w *= math.pi / np.linalg.norm(w)
-    return np.concatenate([target[:3, 3] - T[:3, 3], w]), np.vstack([np.where(turns, cross, a), a * turns])
+    e = np.empty(6)
+    e[:3] = target[:3, 3] - p
+    e[3:] = w
+    return e, J
+
+
+KNOWN = None  # what ik gave before, where a caller keeps it: {the hash of what it was asked: joint values or None}
 
 
 def ik(arm: dict, target, seed, tries: int = 4) -> list | None:
+    if KNOWN is None:
+        return _ik(arm, target, seed, tries)
+    key = hashlib.blake2b(b"".join(np.asarray(x, float).tobytes() for x in (arm["end"], target, seed)) + bytes([tries]), digest_size=16).digest()
+    if key not in KNOWN:
+        KNOWN[key] = _ik(arm, target, seed, tries)
+    got = KNOWN[key]
+    return got and list(got)
+
+
+def _ik(arm: dict, target, seed, tries: int) -> list | None:
     target, lo, hi = np.asarray(target, float), arm["lower"], arm["upper"]
-    rng = np.random.default_rng(0)
+    rng = None
     for n in range(tries):
-        q = np.clip(np.asarray(seed, float) + (rng.uniform(-1, 1, len(lo)) if n else 0), lo, hi)
+        if n and rng is None:
+            rng = np.random.default_rng(0)
+        q = np.minimum(np.maximum(np.asarray(seed, float) + (rng.uniform(-1, 1, len(lo)) if n else 0), lo), hi)
         for _ in range(60):
             e, J = _miss(arm, target, q)
             if e @ e < 1e-16:
                 return q.tolist()
-            dq = J.T @ np.linalg.solve(J @ J.T + 1e-6 * np.eye(6), e)
-            q = np.clip(q + dq * min(1, 0.5 / np.abs(dq).max()), lo, hi)
+            dq = J.T @ np.linalg.solve(J @ J.T + _SIX, e)
+            q = np.minimum(np.maximum(q + dq * min(1, 0.5 / np.abs(dq).max()), lo), hi)
         e = _miss(arm, target, q)[0]
         if np.linalg.norm(e[:3]) <= 5e-4 and np.linalg.norm(e[3:]) <= math.radians(0.5):
             return q.tolist()
@@ -545,6 +585,37 @@ def _over(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, sa, qa, sb, ends: list
     return None
 
 
+def ways(arm: dict, base, m: dict):
+    """The plain ways a move of the gripper could be made, whatever stands around: (turn of the tool, way, the poses with the opening of the fingers)."""
+    Bi, side = np.linalg.inv(np.asarray(base, float)), m.get("grip") == "side"
+    if m.get("grip") in ("suction", "rods"):
+        return
+    size, at, grasp = m["size_m"], m.get("at"), grasp_height(m)
+    arm = {"pad": 0.0, **arm}
+    arm = {**arm, "pad": arm["pad"] if side else top_pad(arm, grasp)}
+    a, wide, near = np.array(m["from"], float), grip_value(arm, min(size[:-1]) + 0.02), _toward(arm, Bi, np.array(m["from"], float))
+    z = max(a[2], m["to"][2], *([at["over"][2]] if at else [])) + size[-1] + 0.12
+    for t in range(0, 360, 90 if at and not side else 30) if m["shape"] == "cylinder" else (0, 90, 180, 270):
+        start = ik(arm, _down(Bi, [a[0], a[1], z], t, side, arm["pad"]), near)
+        down = start and _line(arm, Bi, _straight(np.array([a[0], a[1], z]), a + [0, 0, grasp]), t, start, side)
+        for carry, drop, way in _carries(arm, Bi, m, t, _hand(t, grasp, side, arm["pad"]), grasp, z, start, side) if down else ():
+            qs = [*down[::2], down[-1], *(q for name, part in carry if name != "hold" for q in [*part[::3], part[-1]]), *drop[::2], drop[-1]]
+            yield t, way, [[0.0, *q, wide] for q in qs]
+
+
+def _brushes(arm: dict, m: dict, turn: float, u: np.ndarray, far: float, rise: float) -> bool:
+    """Whether the open fingers would touch the item that stands at its place while they go `far` (m) along u, `rise` over where they hold it:
+    they are 20 mm further apart than it is wide, and close along the y axis of the tool."""
+    size, span = m["size_m"], pad_span(arm, m)
+    if m.get("grip") in ("suction", "rods") or (span[0] if span else 0.0) + rise >= size[-1]:
+        return False
+    width, pads = min(size[:-1]), arm.get("pads") or {}
+    room = max(0.0, min(0.02, max(arm["opening_m"]) - width)) / 2 - 0.001
+    t, reach = math.radians(turn), max(size[:-1]) / 2 + float(pads.get("across") or 20.0) / 2000
+    along, past = abs(u[0] * math.sin(t) - u[1] * math.cos(t)), abs(u[0] * math.cos(t) + u[1] * math.sin(t))
+    return far * along > room and room * past < reach * along
+
+
 def _entries(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, p: np.ndarray, turn: float, grip: float, m: dict, G, seed: list):
     at = ik(arm, _down(Bi, p, turn, False, arm["pad"]), seed)
     if at is None or (hits and _met(arm, B, hits, at, grip, m, G)):
@@ -567,7 +638,9 @@ def _entries(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, p: np.ndarray, turn
             break  # a higher rise passes this one
         for deg in range(0, 360, 30):
             u, pt, q = np.array([math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0.0]), p + [0, 0, rise], low[-1]
-            for _ in range(round(REACH_IN / SLIDE)):
+            for k in range(round(REACH_IN / SLIDE)):
+                if _brushes(arm, m, turn, u, (k + 1) * SLIDE, rise):
+                    break
                 out = free(_straight(pt, pt + SLIDE * u), q)
                 if not out:
                     break

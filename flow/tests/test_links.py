@@ -1,4 +1,4 @@
-import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off"); _os.environ.setdefault("SHAPE_KEPT", "off")
 import copy
 import json
 import sys

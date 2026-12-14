@@ -1,14 +1,17 @@
 """A project saved as one .shape file and opened again: what goes in, what a bad file does, and that an opened one is for looking only."""
 import contextlib
+import hashlib
 import http.client
 import importlib.util
 import io
 import json
+import lzma
 import shutil
 import sys
 import tempfile
 import threading
 import zipfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,27 +35,52 @@ def write(p, text):
 
 mine = TMP / "projects" / "lab"
 write(mine / "project.json", json.dumps({"name": "lab", "schema": "s", "running": {"stage": "cad", "pid": 1}, "stages": {
-    "concept": {"status": "done"}, "cad": {"status": "running"}}, "modules": [{"id": "M01", "name": "a", "cad": {"status": "running"}}], "todos": []}))
+    "concept": {"status": "done"}, "cad": {"status": "running"}, "system": {"status": "done", "isaac": {"status": "running", "note": "x"}}}, "modules": [{"id": "M01", "name": "a", "cad": {"status": "running"}}], "todos": []}))
 write(mine / "concept" / "design.json", json.dumps({"made_in": str(mine / "concept"), "by": "a.person@example.org", "home": str(Path.home() / "x")}))
 write(mine / "modules" / "M01_a" / "opus" / "part.step", "ISO-10303-21; same")
 write(mine / "modules" / "M01_a" / "opus" / "copy.step", "ISO-10303-21; same")
 write(mine / "modules" / "M01_a" / "opus" / "reference" / "big.step", "left out")
 write(mine / "modules" / "M01_a" / "opus" / "page.html", "<script>alert(1)</script>")
 write(mine / "_old" / "x.json", "{}")
+write(mine / "modules" / "M01_a" / "opus" / "work" / "review_build_0_old_1213" / "x.json", "{}")
+write(mine / "CLAUDE.md", "do this")
+(mine / "system").mkdir()
+with zipfile.ZipFile(mine / "system" / "assets.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    z.write(mine / "modules" / "M01_a" / "opus" / "part.step", "M01/part.step")
+    z.writestr("only_here.bin", b"\0\1\2")
+with zipfile.ZipFile(mine / "input.docx", "w") as z:
+    z.writestr("docProps/core.xml", "<dc:creator>A. Person</dc:creator>")
 write(mine / "autopilot.json", '{"on": true}')
 before = {p: p.read_bytes() for p in mine.rglob("*") if p.is_file()}
+write(mine / "modules" / "M01_a" / "opus" / "logs" / "r_run.json", '{"result": {"round_cost_usd": 1.25, "n": 3}, "cost_usd": 7}')
+write(mine / "modules" / "M01_a" / "opus" / "logs" / "run.log", "Session ended, this round cost $1.25\nReview: 1 of 2 released, 0.31 USD (x.json)")
+B.pack(mine, TMP / "free.shape", costs=False)
+free, log = B.unpack(TMP / "free.shape", TMP / "free") / "modules" / "M01_a" / "opus" / "logs", "Session ended, this round cost -\nReview: 1 of 2 released (x.json)"
+check("save: what the sessions cost can be left out: the numbers are gone from the records and the logs, the rest stays; the project keeps them",
+      json.loads((free / "r_run.json").read_text(encoding="utf-8")) == {"result": {"round_cost_usd": None, "n": 3}, "cost_usd": None}
+      and (free / "run.log").read_text(encoding="utf-8") == log and "1.25" in (mine / "modules" / "M01_a" / "opus" / "logs" / "run.log").read_text(encoding="utf-8"))
+shutil.rmtree(mine / "modules" / "M01_a" / "opus" / "logs")
 made = B.pack(mine, TMP / "lab.shape", "My lab", "for a friend", ["Person", "nobody"])
 names = zipfile.ZipFile(TMP / "lab.shape").namelist()
-check("save: the project goes into one file, the same content once, without old folders, the library and the autopilot; the project itself is as it was",
-      made["files"] == 5 and sum(n.startswith("blobs/") for n in names) == 4 and before == {p: p.read_bytes() for p in mine.rglob("*") if p.is_file()}, (made, names))
+check("save: the project goes into one file, the same content once, without old folders, the library, the autopilot and words for agents; what a person "
+      "may have written lies on its own, the rest in packs; the project itself is as it was",
+      made["files"] == 7 and sum(n.startswith("blobs/") for n in names) == 3 and sum(n.startswith("packs/") for n in names) == 2 and before == {p: p.read_bytes() for p in mine.rglob("*") if p.is_file()}, (made, names))
 seen = {x["what"]: x for x in made["look"]}
-check("save: it says what to look at before sending: an email address and a name from the list; the paths of this computer are replaced, so none is left",
-      seen.get("email", {}).get("count") == 1 and "word Person" in seen and "word nobody" not in seen and "home path" not in seen, seen)
+shown_ = B.pack(mine, TMP / "shown.shape", words=["Person"], emails=False)
+check("save: email addresses are hidden, or shown among what to look at when they are to stay; a name from the list is found; the paths of this "
+      "computer are replaced, so none is left",
+      made["hidden"].get("email addresses") == 1 and "email" not in seen and {x["what"] for x in shown_["look"]} >= {"email", "word Person"} and "word Person" + B.INSIDE in seen and "word nobody" not in seen and "home path" not in seen
+      and seen["author's name" + B.INSIDE]["examples"] == ["A. Person"], seen)
 got = B.unpack(TMP / "lab.shape", TMP / "projects", shown="sent.shape")
 index, design = (json.loads((got / f).read_text(encoding="utf-8")) for f in ("project.json", "concept/design.json"))
+with zipfile.ZipFile(got / "system" / "assets.zip") as a, zipfile.ZipFile(mine / "system" / "assets.zip") as b:
+    same = [(i.filename, i.date_time, a.read(i)) for i in a.infolist()] == [(i.filename, i.date_time, b.read(i)) for i in b.infolist()]
+check("open: the archive of the assets, which the file holds as a list of its members, is there again with the same members; the rest is byte for byte",
+      same and not (got / "CLAUDE.md").exists() and not (got / ".members").exists()
+      and all((got / f).read_bytes() == (mine / f).read_bytes() for f in ("input.docx", "modules/M01_a/opus/part.step", "modules/M01_a/opus/copy.step")))
 check("open: a new folder beside the one that is there, nothing of the sender's running, the sender's paths gone, and a note that it was received",
-      got.name == "lab_2" and "running" not in index and index["stages"]["cad"]["status"] == "idle" and index["modules"][0]["cad"]["status"] == "idle"
-      and design["made_in"] == "<project>\\concept".replace("\\", design["made_in"][9]) and design["home"].startswith("<home>")
+      got.name == "lab_2" and "running" not in index and index["stages"]["cad"]["status"] == "idle" and index["stages"]["system"]["isaac"]["status"] == "idle" and index["modules"][0]["cad"]["status"] == "idle"
+      and design["made_in"] == "<project>\\concept".replace("\\", design["made_in"][9]) and design["home"].startswith("<folder>")
       and json.loads((got / B.RECEIVED).read_text(encoding="utf-8"))["file"] == "sent.shape", (got.name, index, design))
 
 
@@ -79,10 +107,132 @@ def first(doc):
 
 said = [bad(lambda p, d: first(d).update(path=x)) for x in ("../out.json", "C:/x.json", "a/../../b", "/etc/x", "received.json", "modules/M01_a/opus/reference/x", "con")]
 said += [bad(lambda p, d: p.update({f"blobs/{first(d)['sha256']}": b"x" * first(d)["size"]})), bad(lambda p, d: p.update({"evil.exe": b"x"})),
+         bad(lambda p, d: p.update({"packs/0.xz": p["packs/0.xz"] + b"x"})), bad(lambda p, d: p.update({"packs/0.xz": p["packs/0.xz"][:-8]})),
+         bad(lambda p, d: p.update({"packs/0.xz": lzma.compress(b"x" * sum(b[1] for b in d["packs"][0]["blobs"]))})),
+         bad(lambda p, d: p.update({"packs/0.xz": lzma.compress(lzma.decompress(p["packs/0.xz"]) + b"x")})),
+         bad(lambda p, d: d["zips"][0]["members"][0].__setitem__(3, [1970, 1, 1, 0, 0, 0])), bad(lambda p, d: d["zips"][0]["members"][0].__setitem__(3, [2026, 13, 1, 0, 0, 0])),
+         bad(lambda p, d: p.update({"packs/0.xz": lzma.compress(lzma.decompress(p["packs/0.xz"]), filters=[{"id": lzma.FILTER_LZMA2, "preset": 1, "dict_size": 200 * 1024 ** 2}])})),
+         bad(lambda p, d: d["packs"][0].update(size=1)), bad(lambda p, d: d["zips"][0]["members"][0].__setitem__(0, "../x")),
+         bad(lambda p, d: d["zips"][0].update(path="project.json")), bad(lambda p, d: d["packs"].pop()),
          bad(lambda p, d: d.update(format=9)), bad(lambda p, d: d["files"].append(dict(first(d))))]
 check("open: a path out of the folder, a name that is no file name, a changed content, a member that does not belong, an unknown format and a file named "
       "twice are refused, and nothing of them stays",
       all(said) and sorted(x.name for x in (TMP / "projects").iterdir()) == ["lab", "lab_2"] and not (TMP / "out.json").exists(), said)
+
+one = {"format": 1, "files": [{"path": "project.json", "sha256": hashlib.sha256(b'{"name": "old"}').hexdigest(), "size": 15}], "left_out": []}
+with zipfile.ZipFile(TMP / "one.shape", "w") as z:
+    z.writestr("manifest.json", json.dumps(one))
+    z.writestr("card.json", json.dumps({"format": 1, "name": "old"}))
+    z.writestr(f"blobs/{one['files'][0]['sha256']}", b'{"name": "old"}')
+was = B.unpack(TMP / "one.shape", TMP / "projects")
+with zipfile.ZipFile(TMP / "odd.shape", "w", zipfile.ZIP_LZMA) as z:
+    z.writestr("manifest.json", json.dumps(one))
+    z.writestr("card.json", "{}")
+try:
+    odd = B.unpack(TMP / "odd.shape", TMP / "projects")
+except B.BAD as e:
+    odd = str(e)
+check("open: a member compressed in another way than the two in use is refused", "not used here" in str(odd), odd)
+hint = {"format": 1, "files": [*one["files"], {"path": "CLAUDE.md", "sha256": hashlib.sha256(b"do this").hexdigest(), "size": 7}], "left_out": []}
+with zipfile.ZipFile(TMP / "hint.shape", "w") as z:
+    z.writestr("manifest.json", json.dumps(hint))
+    z.writestr("card.json", json.dumps({"format": 1, "name": "hint"}))
+    z.writestr(f"blobs/{one['files'][0]['sha256']}", b'{"name": "old"}')
+    z.writestr(f"blobs/{hint['files'][1]['sha256']}", b"do this")
+told = B.unpack(TMP / "hint.shape", TMP / "projects")
+check("open: words for agents stay in the file, and the project says so", not (told / "CLAUDE.md").exists()
+      and json.loads((told / B.RECEIVED).read_text(encoding="utf-8"))["not_opened"] == ["CLAUDE.md"])
+shutil.rmtree(told)
+check("open: a file of the first format opens as before", was.name == "old" and (was / "project.json").read_bytes() == b'{"name": "old"}')
+shutil.rmtree(was)
+
+far = TMP / "projects" / "far"
+write(far / "project.json", json.dumps({"name": "far", "ran": "/backup/labuser77_sim/job/usd/base.usda", "who": "labuser77 ran it", "web": "https://example.org/data/x.html"}))
+write(far / "usd" / "base.usda", '#usda 1.0\n( subLayers = [@/backup/labuser77/isaac/geo.usda@] )\nrel x = </root/joints/j1>\n')
+write(far / "logs" / "labuser77.log", "D:\\jobs\\kim\\a.step then /usr/bin/python and C:\\Program Files\\x.exe, temp in C:\nnext")
+write(far / "_old" / "labuser77" / "x", "")
+hid = B.pack(far, TMP / "far.shape")
+back = B.unpack(TMP / "far.shape", TMP / "out")
+text = "".join(p.read_text(encoding="utf-8") for p in back.rglob("*") if p.is_file() and p.name != B.RECEIVED)
+names = zipfile.ZipFile(TMP / "far.shape").read("manifest.json").decode() + " ".join(str(p) for p in back.rglob("*"))
+check("save: folders of other computers are hidden too, and an account seen in one is hidden wherever it stands, in text, in names of files and in what "
+      "was left out; paths that are nobody's, prim paths and addresses of the web stay",
+      "labuser77" not in text + names and "backup" not in text and "kim" not in text and hid["accounts"] >= 1 and hid["hidden"]["folders"] == 3
+      and "@<folder>/geo.usda@" in text and "</root/joints/j1>" in text and "https://example.org/data/x.html" in text and "/usr/bin/python" in text
+      and "C:\\Program Files\\x.exe" in text and "temp in C:\nnext" in text and "<user> ran it" in text, (hid, text))
+shutil.rmtree(far)
+
+def hide(text, name):
+    c = B.Cleaner([(B.path_rx(Path("C:/Users/mine")), b"<home>")], [])
+    return c.clean(text.encode("utf-8"), name).decode("utf-8"), c
+inner = {"p": "C:\\Users\\bob12\\x.py", "q": ["/home/bob12/a b.usd", "D:\\lab\\folder\\"], "e": 'File "D:\\lab\\x.py", line 3\nnext bob@x.org', "u": "\u00e9 \U0001f600"}
+deep_, _ = hide(json.dumps({"a": json.dumps({"b": json.dumps(inner)}), "t": "/home/bob12/plan.md says that it needs 3 vials.", "n": 1.50}), "x.json")
+got_ = json.loads(deep_)
+xml, _ = hide("<r><user>x</user><uri>/home/bob12/a.stl</uri></r>", "x.urdf")
+code, seen_ = hide("import os\nbob = 1\np = '/home/bob12/x.py'\nq = \"D:\\\\lab\\\\\"\nr = {'/root/joint1': '/Data/v1', 'u': '/users/me'}\n", "x.py")
+two, _ = hide(json.dumps({"/home/a1/x.step": 1, "/home/b1/x.step": 2, "again": {"/home/b1/x.step": 3}}), "x.json")
+line, _ = hide("s = 'a\\n/home/bob12/x.py\\nC:\\\\Users\\\\mine\\\\y.py\\nnext words'\n", "x.py")
+broken, told_ = hide('{"a": 1}\n', "x.json")
+asset, _ = hide("@/backup/bob12/geo.usda@ @C:/lab/x/geo.usda@;D:/bob12/y.usda;/home/bob12/z.usda", "x.usda")
+check("save: hiding never breaks what it changes: the strings of a JSON text are read and written again at every depth, the words after a path and after "
+      "a line end stay, a tag stays a tag, a script can still be run; prim paths and the routes of a page are nobody's folders",
+      json.loads(json.loads(got_["a"])["b"]) == {"p": "<folder>/x.py", "q": ["<folder>/a b.usd", "<folder>\\"],
+                                                 "e": 'File "<folder>/x.py", line 3\nnext <email>', "u": inner["u"]}
+      and got_["t"] == "<folder>/plan.md says that it needs 3 vials." and '"n": 1.5' in deep_ and xml == "<r><user>x</user><uri>[folder]/a.stl</uri></r>"
+      and code == "import os\nbob = 1\np = '<folder>/x.py'\nq = \"<folder>\\\\\"\nr = {'/root/joint1': '/Data/v1', 'u': '/users/me'}\n"
+      and json.loads(two) == {"<folder>/x.step": 1, "<folder>/x.step (2)": 2, "again": {"<folder>/x.step (2)": 3}}
+      and line == "s = 'a\\n<folder>/x.py\\n<folder>/y.py\\nnext words'\n" and asset == "@<folder>/geo.usda@ @<folder>/geo.usda@;<folder>/y.usda;<folder>/z.usda" and broken == '{"a": 1}\n' and not seen_.found, (deep_, xml, code, asset, two, line, seen_.found))
+
+secret, chance = rb"C:\Users\bob12\lab\x.png", b"\0\1q:\\ab\\cd\0"
+cell = lambda kind, b: len(b).to_bytes(4, "big") + kind + b + b"crc4"
+riff = lambda kind, b: kind + len(b).to_bytes(4, "little") + b + b"\0" * (len(b) % 2)
+png = lambda *more: b"\x89PNG\r\n\x1a\n" + cell(b"IHDR", b"\0" * 13) + b"".join(more) + cell(b"IDAT", chance) + cell(b"IEND", b"")
+jpg = lambda b: b"\xff\xd8\xff\xe1" + (len(b) + 2).to_bytes(2, "big") + b + b"\xff\xda\0\2" + chance + b"\xff\xd9"
+webp = lambda *more: riff(b"RIFF", b"WEBP" + riff(b"VP8 ", chance) + b"".join(more))
+mp4 = lambda b: b"".join((len(x) + 8).to_bytes(4, "big") + k + x for k, x in ((b"ftyp", b"isom"), (b"mdat", chance), (b"moov", b + b"\0")))
+loud = {"a.png": png(cell(b"tEXt", b"Source\0" + secret)), "b.png": png(cell(b"zTXt", b"Source\0\0" + zlib.compress(secret))), "c.jpg": jpg(b"Exif\0\0" + secret),
+        "d.jpg": jpg(b"Exif\0\0" + secret.decode().encode("utf-16-le")), "e.webp": webp(riff(b"EXIF", secret)), "f.mp4": mp4(secret), "g.png": b"no picture\0" + secret,
+        "i.jpg": jpg(b"Exif\0\0") + jpg(b"Exif\0\0" + secret), "j.jpg": jpg(b"Exif\0\0")[:-2] + jpg(b"")[2:6] + jpg(b"Exif\0\0" + secret)[6:],
+        "k.webp": webp() + secret, "l.mp4": mp4(b"") + secret, "m.jpg": cell(b"ftyp", b"heic")[:-4] + (len(secret) + 8).to_bytes(4, "big") + b"mdat" + secret,
+        "n.png": png(cell(b"zTXt", b"Source\0\0" + (lambda z: z.compress(secret) + z.flush())(zlib.compressobj(9, zlib.DEFLATED, 9)))),
+        "o.mp4": mp4(b"udta\xa9xyz\0\x12\x15\xc7+36.37+127.36/"), "q.mp4": mp4(b"udta\xa9xyz\0\x12\x15\xc7+00.00+127.36/"),
+        "r.mp4": mp4(b"udtaloci" + b"\0" * 8 + b"\0\x7f\5\1\0\x24\4\1"), "p.png": png(cell(b"iTXt", b"x\0\1\0\0\0" + zlib.compress(b'<x exif:GPSLatitude="36,22N"/>'))),
+        "h.png": png(cell(b"iTXt", b"XML:com.adobe.xmp\0\0\0\0\0by bob@lab.example.org"))}
+quiet = {"a.png": png(cell(b"tEXt", b"Software\0Matplotlib")), "c.jpg": jpg(b"Exif\0\0"), "e.webp": webp(), "f.mp4": mp4(b""),
+         "o.mp4": mp4(b"udta\xa9xyz\0\x12\x15\xc7+00.0000+000.0000/"), "r.mp4": mp4(b"udtaloci" + b"\0" * 20)}
+
+
+def noted(name, data):
+    c = B.Cleaner([], [])
+    return c.clean(data, name) == data and bool(c.found)
+
+
+exif = lambda lat, at: (b"Exif\0\0MM\0*\0\0\0\x08\0\2\1\x12\0\3\0\0\0\1\0\6\0\0\x88\x25\0\4\0\0\0\1\0\0\0\x26\0\0\0\0"  # noqa: E731
+                        + at + lat + b"\0\0\0\0Artist")
+here, gone = (exif(b"\0\2\0\5\0\0\0\1\0\0\0\x38" + b"\0" * 4 + b"36.22567", b"\0\1"), exif(b"\0" * 24, b"\0\0"))
+xmp = b'<x exif:GPSLatitude="%s" tiff:Orientation="6"><exif:GPSLongitude>%s</exif:GPSLongitude>'
+real = lambda b: len(b).to_bytes(4, "big") + b"eXIf" + b + zlib.crc32(b"eXIf" + b).to_bytes(4, "big")  # noqa: E731
+placed = {"a.jpg": (jpg(here), jpg(gone)), "b.png": (png(real(here)), png(real(gone))), "c.webp": (webp(riff(b"EXIF", here)), webp(riff(b"EXIF", gone))),
+          "d.jpg": (jpg(xmp % (b"36,22.2N", b"127")), jpg(xmp % (b"0" * 8, b"000"))), "e.heic": (cell(b"ftyp", b"heic")[:-4] + here, cell(b"ftyp", b"heic")[:-4] + gone)}
+
+
+def place_gone(name, data, want):
+    c = B.Cleaner([], [])
+    return c.clean(data, name) == want and c.hid == {"places where a picture was taken": 1} and not c.found and c.clean(want, name) == want
+
+
+check("pack: where a picture was taken is written over in the copy, in place; how it is turned and all else stays",
+      all(place_gone(n, *x) for n, x in placed.items()), [n for n, x in placed.items() if not place_gone(n, *x)])
+word = io.BytesIO()
+with zipfile.ZipFile(word, "w") as z_:
+    z_.writestr("word/media/image1.jpeg", placed["a.jpg"][0])
+told_ = B.Cleaner([], [])
+check("pack: a picture in a file that stays as it is, and says where it was taken, is told",
+      told_.clean(word.getvalue(), "a.docx") == word.getvalue() and [x["examples"] for x in told_.found.values()] == [["word/media/image1.jpeg"]], told_.found)
+bomb = cell(b"zTXt", b"a\0\0" + zlib.compress(b"\0" * (40 * 1024 ** 2)))
+check("pack: what is packed in a picture is opened only so far, and one that was not looked at to its end is named", not B.said_in(png(*[bomb] * 12))[1] and B.said_in(loud["b.png"])[1])
+check("pack: a folder or an email in what a picture says about itself is told; bytes of its pixels that look like one are not",
+      all(noted(*x) for x in loud.items()) and not any(noted(*x) for x in quiet.items()), ([x for x in loud if not noted(x, loud[x])], [x for x in quiet if noted(x, quiet[x])]))
 
 kept = (got / "project.json").read_bytes()
 words = io.StringIO()
@@ -130,7 +280,7 @@ two = ask("POST", "/api/p/lab/bundle", json.dumps({"id": one["id"]}))
 again = ask("POST", "/api/p/lab/bundle", b"{}")[1]
 saved = ask("POST", "/api/p/lab/bundle", json.dumps({"id": again["id"], "save": True}))[1]
 check("viewer: saving shows what goes in first; cancel leaves nothing, save puts the file into Downloads",
-      one["files"] == 5 and two[0] == 200 and B.check(Path(saved["file"]))["files"] == 5 and Path(saved["file"]).parent == TMP / "Downloads"
+      one["files"] == 7 and two[0] == 200 and B.check(Path(saved["file"]))["files"] == 7 and Path(saved["file"]).parent == TMP / "Downloads"
       and not list(APP.CFG.incoming.iterdir()), (one, two, saved))
 server.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)

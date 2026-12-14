@@ -266,7 +266,7 @@ def concept_files(md: Path) -> bool:
     g = md / "guidelines.md"
     old = RI.sha256(g) if g.exists() else None
     shutil.copy2(STAGE1 / "concept.py", md / "tools" / "concept.py")
-    for name in ("reach.py", "arm.py"):
+    for name in ("reach.py", "arm.py", "keep.py"):
         shutil.copy2(TOOL / name, md / "tools" / name)
     shutil.copy2(STAGE1 / "guidelines.md", g)
     (md / "reference").mkdir(exist_ok=True)
@@ -602,10 +602,11 @@ def seats_of(d: dict, mid: str) -> list[dict]:
     C = concept_tool()
     items = {x["id"]: x for x in d.get("items") or []}
     tall, gap = (d.get("process") or {}).get("seats") or {}, (d.get("clearances") or {}).get("passing_mm")
+    hands = {k: {"closing": r["closing"] or ["x", "y"], "fingers": r["fingers"], "body": r["body"]} for k, r in (d.get("rooms") or {}).items() if "closing" in r}
     return [{"id": k, "item": s["item"], "shape": items[s["item"]]["shape"], "size_mm": items[s["item"]]["size_mm"],
              "at_mm": [round(1000 * s[a], 2) for a in "xyz"],
              **({x: tall[k][x] for x in ("stack_mm", "riders")} if (tall.get(k) or {}).get("stack_mm") else {}),
-             **({"clearance_mm": gap} if isinstance(gap, (int, float)) else {}), "fit_mm": C.placing(d)}
+             **({"clearance_mm": gap} if isinstance(gap, (int, float)) else {}), "fit_mm": C.placing(d), **({"hand": hands[k]} if k in hands else {})}
             for k, s in C.seats(d).items() if s["module"] == mid]
 
 
@@ -658,6 +659,35 @@ def tool_step(md: Path, mdir: Path, m: dict) -> None:
                                          "step_file": f.name, "step_sha256": RI.sha256(f), "question_cap": 0})
 
 
+def grown(md: Path, m: dict) -> None:
+    """A module whose envelope changed its size has another middle without having moved: its parts tell how far it went."""
+    f = md / "work" / "drawn_at.json"
+    try:
+        was = RI.read_json(f)
+        at, new = was["parts"], {c["id"]: c["at"] for c in m.get("components") or [] if c.get("id") and isinstance(c.get("at"), dict)}
+        if was.get("size_m") == m.get("size_m") or (was["place"].get("yaw_deg") or 0) != (m["place"].get("yaw_deg") or 0) or not set(at) & set(new):
+            return
+        went = [sorted(new[i][k] - at[i][n] for i in at if i in new) for n, k in enumerate("xy")]
+        dx, dy = (w[len(w) // 2] if len(w) % 2 else min(w[len(w) // 2 - 1:len(w) // 2 + 1], key=abs) for w in went)
+        RI.write_json(f, {**was, "place": {**was["place"], "x": round(m["place"]["x"] - dx, 6), "y": round(m["place"]["y"] - dy, 6)}, "size_m": m.get("size_m")})
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+
+
+def turned_before(md: Path) -> bool:
+    try:
+        return bool(RI.read_json(md / "work" / "drawn_at.json")["place"].get("yaw_deg"))
+    except (OSError, ValueError, KeyError, AttributeError):
+        return False
+
+
+def checked_again(dirs: list[Path]) -> None:
+    """The CADs that stay are held against the concept as it is now, a few at a time."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(AF.concept_again, dirs))
+
+
 def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
     md, model = p / "concept", facts(p)["model"]
     d = design(p)
@@ -669,7 +699,9 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
     if tw:
         plan_guard(p, d)
     need = {f"{m['id']}_{m['name']}": m for m in d["modules"] if m.get("needs_cad")}
-    again, kept, C, aside = [], [], concept_tool(), {}
+    again, kept, changed, C, aside = [], [], [], concept_tool(), {}
+    if a is not None and who(a) == UNATTENDED:  # nobody is there to choose: every CAD stays and is brought to what changed
+        keep = {RI.module_id(m) for m in modules(p)}
     for mdir in modules(p):
         if mdir.name not in need:
             RI.move_aside(mdir, p / "_old" / f"{mdir.name}_{AF.stamp()}")
@@ -686,7 +718,12 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                 RI.move_aside(mdir / model, mdir / "_old" / aside[mdir.name])
                 again.append(mdir.name)
         (mdir / "text").mkdir(parents=True, exist_ok=True)
+        if text.exists() and text.read_bytes() != new and not own and not (mdir / "text" / AF.DESCRIBED).exists():
+            facts_ = RI.module_facts(mdir)
+            RI.write_json(mdir / "text" / AF.DESCRIBED, {"text": text.read_text(encoding="utf-8"), **{k: facts_[k] for k in ("envelope_mm", "yaw_deg") if k in facts_}})
         text.write_bytes(new)
+        if (mdir / model).exists():
+            grown(mdir / model, m)
         was = RI.module_info(mdir).read_bytes() if RI.module_info(mdir).exists() else None
         ops, loops = times_of(d, m["id"])
         given = [{"id": c["id"], "name": c.get("name"), **{k: c["provided_by"].get(k) for k in ("robot", "part", "tool")}}
@@ -695,6 +732,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              **{k: v for k, v in RI.module_facts(mdir).items() if k not in ("cad_tool", "steps")},
                                              **({"steps": m["steps"]} if tw and m.get("steps") else {}),
                                              "envelope_mm": envelope(m), "seats": seats_of(d, m["id"]),
+                                             **({"yaw_deg": turn} if (turn := (m.get("place") or {}).get("yaw_deg") or 0) or turned_before(mdir / model) else {}),
                                              "static": bool(m.get("static")), "web": facts(p).get("web") is not False,
                                              "question_cap": 0,
                                              "motions": [{k: mo.get(k) for k in ("name", "type", "axis", "range", "radius_mm")} for mo in m.get("motions") or []],
@@ -710,7 +748,8 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              "asset": {**m["asset"], "name": robots().get(m["asset"]["robot"], {}).get("name")} if m.get("asset") else None,
                                              **({"tool": m["tool"]} if m.get("role") == "tool" else {})})
         if mdir.name not in again and not own and (mdir.name in kept or (was is not None and was != RI.module_info(mdir).read_bytes())):
-            AF.concept_again(mdir / model)
+            changed.append(mdir / model)
+    checked_again(changed)
     reference(p)
     if (p / "system").exists():
         import motion as MOTION
@@ -775,7 +814,9 @@ def concept_keep(p: Path, keep: set, a, log) -> int:
             name, old = back[k]
             RI.move_aside(old, p / "modules" / name / model)
             names.append(name)
-            AF.concept_again(p / "modules" / name / model)
+        checked_again([p / "modules" / n / model for n in names])
+        for k in sorted(keep):
+            name = back[k][0]
             if plans(facts(p)) and (r := apply_plan(p, p / "modules" / name, model, a, log)):
                 went[k] = r
     finally:
@@ -1127,6 +1168,9 @@ def person(a) -> list[str]:
         + (["--by", a.by] if getattr(a, "by", None) and getattr(a, "submit", False) else [])
 
 
+UNATTENDED = "autopilot"
+
+
 def who(a) -> str:
     return (getattr(a, "by", None) or "").strip() or "person"
 
@@ -1277,7 +1321,8 @@ def drawn_at(p: Path, mdir: Path, model: str) -> None:
     note = mdir / model / "work" / "drawn_at.json"
     m = next((x for x in (design(p) or {}).get("modules") or [] if x.get("id") == RI.module_id(mdir)), None)
     if m and m.get("place") and note.parent.is_dir() and not note.exists():
-        RI.write_json(note, {"place": m["place"], "size_m": m.get("size_m"), "time": RI.now()})
+        RI.write_json(note, {"place": m["place"], "size_m": m.get("size_m"), "time": RI.now(), "parts": {
+            c["id"]: [c["at"]["x"], c["at"]["y"]] for c in m.get("components") or [] if c.get("id") and isinstance(c.get("at"), dict) and "x" in c["at"] and "y" in c["at"]}})
 
 
 def cad(p: Path, a) -> int:
@@ -1340,8 +1385,10 @@ def cad(p: Path, a) -> int:
                                     person(a) if st == "chat0" else ["--prepare", *(["--retry"] if a.retry else [])]),
                  *(["--photo-revise", "yes"] if given_cad(mdir) else [])]
         told = mdir / model / "work" / AF.ASKED
-        if a.reply and told.parent.is_dir() and (asked_here := asked_now(p, "cad", RI.module_id(mdir))):
+        if a.reply and told.parent.is_dir() and (asked_here := "\n\n".join(x for x in (AF.changed_words(mdir), asked_now(p, "cad", RI.module_id(mdir))) if x)):
             told.write_text(asked_here, encoding="utf-8")
+        if st in ("new", "failed0"):  # drawn from the description as it is
+            (mdir / "text" / AF.DESCRIBED).unlink(missing_ok=True)
         r = module_run(p, mdir, model, extra, a.lane)
         told.unlink(missing_ok=True)
         rc |= r
@@ -1353,6 +1400,8 @@ def cad(p: Path, a) -> int:
                 took = "applied" if after not in CAD_STATES else "failed"
             else:
                 took = "failed" if r or after != "chat0" or session_failed(mdir / model, t0, ("chat0",)) else "applied" if now != was else "no_change"
+            if (what, took) == ("accept", "applied"):
+                (mdir / "text" / AF.DESCRIBED).unlink(missing_ok=True)
             decide(p, "cad", RI.module_id(mdir), what, a, now, was, took, {"requirements": stands(p, RI.module_id(mdir))} if (what, took) == ("accept", "applied") else None)
             if took != "applied":
                 print(f"{mdir.name}: the {'acceptance' if what == 'accept' else 'change'} " + ("did not go through (see the log of the module)." if took == "failed" else
@@ -1477,7 +1526,17 @@ def sim(p: Path, a) -> int:
                     AF.took_over(mdir / model, table, print)
                 rc |= r
             rc |= apply_plan(p, mdir, model, a, print) == "failed"
+        if step := None if rc else goes_on(st, after, a):
+            rc |= sim(p, argparse.Namespace(**{**vars(a), "submit": step == "submit", "proceed": step == "proceed", "retry": False, "restart": False}))
     return rc
+
+
+def goes_on(st: str, after: str, a) -> str | None:
+    """What the page would press next for a module when no person is there: done now, the module does not wait until all the others are ready,
+    and its session is still in the cache."""
+    if after == st or not getattr(a, "child", False) or who(a) != UNATTENDED:
+        return None
+    return "submit" if after.startswith("answer") else "proceed" if after == "chat2" else None
 
 
 def last_said(log: Path, n: int = 4) -> list:
@@ -2503,6 +2562,8 @@ def main() -> int:
                              + " (they did not fit: " + "; ".join(f"{x['module']}: {x['why']}" for x in left["refused"][:6])
                              + "), so the system would play nothing for them. Reply to the plan (concept --reply \"...\") or set the steps "
                              "(sim M --set), then run system.")
+        if cmd == "concept" and who(a) == UNATTENDED:
+            RI.CACHE_TTL = "1h"
         if cmd == "input":
             rc = add_input(p, a)
         elif cmd in ("pause", "resume"):

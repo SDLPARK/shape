@@ -1,17 +1,22 @@
 """Does a planned motion of a robot arm run into something?"""
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import math
 import os
+import pickle
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
 
 sys.path[:0] = [x for x in (str(Path(__file__).resolve().parent),) if x not in sys.path]
 import arm as ARM  # noqa: E402
+import keep as KEEP  # noqa: E402
 
 GRID, SLABS, POCKET = 0.006, 8, 0.004
 
@@ -82,6 +87,14 @@ def slabs(folder: Path, meshes: dict, skip=()) -> dict:
         parts = [S[(S[:, i] >= a) & (S[:, i] <= b)] for a, b in zip(cuts[:-1], cuts[1:], strict=True)]
         out[link] = [[(s.min(axis=0) - 0.001).round(5).tolist(), (s.max(axis=0) + 0.001).round(5).tolist()] for s in parts if len(s)]
     return out
+
+
+def still_boxes(folder: Path, robot: dict, arm: dict, boxes: dict) -> dict:
+    """The boxes of what `unboxed` leaves out, for the tool and the item in it, which must not touch them either; not of a link the tool is in at home."""
+    P = ARM.fk(arm, arm["home"], arm["open"])
+    P = {k: np.asarray(v, float) for k, v in P.items()}
+    out = slabs(folder, {k: m for k, m in (robot["kinematics"].get("meshes") or {}).items() if k in unboxed(arm)})
+    return {k: v for k, v in out.items() if not tester([], boxes, depth=arm["depth"], still={k: v})(P, None, {})}
 
 
 NOTE = (f"as boxes in each link's own frame (metres), measured on the maker's meshes: each mesh cut into {SLABS} slices along its longest "
@@ -169,13 +182,38 @@ def _boxes_meet(Ta, la, ha, Tb, lb, hb) -> bool:
     return True
 
 
+SURE = 1e-9  # m: nearer than this to touching, the single test decides
+
+
+def _any_meet(Ta, A: tuple, Tb, B: tuple) -> bool:
+    """Whether any box of the set A (lo, hi: one row per box, in the frame Ta) reaches into one of the set B: what _boxes_meet says of the pairs,
+    worked out for all of them at once."""
+    (la, ha), (lb, hb), Ra, Rb = A, B, Ta[:3, :3], Tb[:3, :3]
+    R = Ra.T @ Rb
+    Q, ea, eb = np.abs(R) + 1e-9, (ha - la) / 2, (hb - lb) / 2
+    t = ((((lb + hb) / 2) @ Rb.T + Tb[:3, 3])[None] - (((la + ha) / 2) @ Ra.T + Ta[:3, 3])[:, None]) @ Ra
+    apart = np.maximum((np.abs(t) - ea[:, None] - (eb @ Q.T)[None]).max(axis=-1), (np.abs(t @ R) - (ea @ Q)[:, None] - eb[None]).max(axis=-1))
+    i, j = np.nonzero(apart <= SURE)
+    if not len(i):
+        return False
+    apart, t, ea, eb = apart[i, j], t[i, j].T, ea[i].T, eb[j].T
+    for x in range(3):
+        y, z = (x + 1) % 3, (x + 2) % 3
+        for n in range(3):
+            u, v = (n + 1) % 3, (n + 2) % 3
+            apart = np.maximum(apart, np.abs(t[z] * R[y, n] - t[y] * R[z, n]) - (ea[y] * Q[z, n] + ea[z] * Q[y, n] + eb[u] * Q[x, v] + eb[v] * Q[x, u]))
+    if (apart < -SURE).any():
+        return True
+    return any(_boxes_meet(Ta, la[i[k]], ha[i[k]], Tb, lb[j[k]], hb[j[k]]) for k in np.flatnonzero(apart <= SURE))
+
+
 def inner_height(h: float, top: float = 0.001, bottom: float = 0.002) -> tuple[float, float]:
     k = min(1.0, h / (2 * (top + bottom))) if h > 0 else 0.0
     return bottom * k, h - top * k
 
 
-def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | None = None):
-    """The test arm.plan asks along a move."""
+def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | None = None, still: dict | None = None):
+    """The test arm.plan asks along a move. `still`: boxes of links that only the tool and the item are tested against."""
     from scipy.spatial import cKDTree
     parts = [(n, P) for n, P in parts if len(P)]
     names = [n for n, _ in parts]
@@ -183,19 +221,20 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
     label = np.repeat(np.arange(len(parts)), [len(P) for _, P in parts]) if parts else np.zeros(0, int)
     tree = cKDTree(points) if len(points) else None
     corners = np.array([[i, j, k] for i in (0, 1) for j in (0, 1) for k in (0, 1)], float)
-    depth = {k: v for k, v in (depth or {}).items() if boxes.get(k)}
-    pairs = [(a, b) for a in depth for b in depth if depth[a] - depth[b] >= 3]
+    still = still or {}
+    whole = {**boxes, **still}
+    depth = {k: v for k, v in (depth or {}).items() if whole.get(k)}
+    pairs = [(a, b) for a in depth for b in depth if depth[a] - depth[b] >= 3 and (b not in still or depth[a] == max(depth.values()))]
     held = [b for b in depth if max(depth.values()) - depth[b] >= 3]
-    ball = {}
+    ball, sets = {}, {k: (np.array([lo for lo, _ in whole[k]], float), np.array([hi for _, hi in whole[k]], float)) for k in depth}
     for k in depth:
-        c = np.mean([(lo + hi) / 2 for lo, hi in boxes[k]], axis=0)
-        ball[k] = (c, max(float(np.linalg.norm(np.maximum(np.abs(lo - c), np.abs(hi - c)))) for lo, hi in boxes[k]))
+        c = np.mean([np.add(lo, hi) / 2 for lo, hi in whole[k]], axis=0)
+        ball[k] = (c, max(float(np.linalg.norm(np.maximum(np.abs(lo - c), np.abs(hi - c)))) for lo, hi in whole[k]))
 
     def own(poses, item, m):
         mid = {k: poses[k][:3, :3] @ c + poses[k][:3, 3] for k, (c, _) in ball.items()}
         for a, b in pairs:
-            if np.linalg.norm(mid[a] - mid[b]) < ball[a][1] + ball[b][1] and any(
-                    _boxes_meet(poses[a], la, ha, poses[b], lb, hb) for la, ha in boxes[a] for lb, hb in boxes[b]):
+            if np.linalg.norm(mid[a] - mid[b]) < ball[a][1] + ball[b][1] and _any_meet(poses[a], sets[a], poses[b], sets[b]):
                 return f"the arm's own {b}"
         if item is None or not held:
             return None
@@ -204,20 +243,35 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
         lo, hi = np.array([0.001 - s[0] / 2, 0.001 - s[-2] / 2, z0]), np.array([s[0] / 2 - 0.001, s[-2] / 2 - 0.001, z1])
         c, r = T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2
         return next((f"the arm's own {b}" for b in held if np.linalg.norm(c - mid[b]) < r + ball[b][1]
-                     and any(_boxes_meet(T, lo, hi, poses[b], lb, hb) for lb, hb in boxes[b])), None)
+                     and _any_meet(T, (lo[None], hi[None]), poses[b], sets[b])), None)
+
+    flat = [(link, lo, hi) for link, slabs in boxes.items() for lo, hi in slabs]
+    of = [(link, k, k + len(slabs)) for k, (link, slabs) in zip(np.cumsum([0, *map(len, boxes.values())]).tolist(), boxes.items(), strict=False) if len(slabs)]
+    half = np.array([(hi - lo) / 2 for _, lo, hi in flat]).reshape(-1, 3)
+    middle = np.array([(lo + hi) / 2 for _, lo, hi in flat]).reshape(-1, 3)
+    wide = np.linalg.norm(half, axis=1) + 1e-6
+
+    def worth(poses) -> np.ndarray:
+        """The slabs that have a point near them or come near the floor; the others cannot meet anything."""
+        C, low = np.empty_like(middle), np.empty(len(flat))
+        for link, a, b in of:
+            T = poses[link]
+            C[a:b] = middle[a:b] @ T[:3, :3].T + T[:3, 3]
+            low[a:b] = C[a:b, 2] - half[a:b] @ np.abs(T[2, :3])
+        close = tree.query_ball_point(C, wide, return_length=True) > 0 if tree else np.zeros(len(flat), bool)
+        return np.flatnonzero(close | (low < floor)) if floor is not None else np.flatnonzero(close)
 
     def outside(poses, item, m):
-        for link, slabs in boxes.items():
+        for link, lo, hi in [flat[i] for i in worth(poses)] if flat else ():
             T = poses[link]
-            for lo, hi in slabs:
-                if floor is not None and ((lo + (hi - lo) * corners) @ T[:3, :3].T + T[:3, 3])[:, 2].min() < floor - 0.001:
-                    return "the bench"
-                near = tree.query_ball_point(T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2) if tree else []
-                if near:
-                    X = (points[near] - T[:3, 3]) @ T[:3, :3]
-                    inside = np.all((X > lo) & (X < hi), axis=1)
-                    if inside.any():
-                        return names[label[near][inside][0]]
+            if floor is not None and ((lo + (hi - lo) * corners) @ T[:3, :3].T + T[:3, 3])[:, 2].min() < floor - 0.001:
+                return "the bench"
+            near = tree.query_ball_point(T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2) if tree else []
+            if near:
+                X = (points[near] - T[:3, 3]) @ T[:3, :3]
+                inside = np.all((X > lo) & (X < hi), axis=1)
+                if inside.any():
+                    return names[label[near][inside][0]]
         if item is None or tree is None:
             return None
         s, item = m["size_m"], np.asarray(item, float)
@@ -235,6 +289,42 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
         return outside(poses, item, m) or own(poses, item, m)
 
     return hits
+
+
+def touching(parts: list, boxes: dict):
+    """What the links of an arm run into at a row of poses, as a function of (model, base, poses): {(name, link): the points of it inside the link and
+    how deep they lie in it (m)}."""
+    from scipy.spatial import cKDTree
+    parts = [(n, np.asarray(P, float)) for n, P in parts if len(P)]
+    points = np.vstack([P for _, P in parts]) if parts else np.zeros((0, 3))
+    label, tree = np.repeat(np.arange(len(parts)), [len(P) for _, P in parts]), cKDTree(points)
+
+    def meets(model: dict, base, poses: list) -> dict:
+        B, out = np.asarray(base, float), {}
+        for f in poses:
+            at = {k: B @ np.asarray(v, float) for k, v in ARM.fk(model, f[1:-1], f[-1]).items()}
+            for link, slabs in boxes.items():
+                T = at.get(link)
+                for lo, hi in slabs if T is not None else ():
+                    near = np.asarray(tree.query_ball_point(T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2), int)
+                    X = (points[near] - T[:3, 3]) @ T[:3, :3]
+                    deep = np.minimum(X - lo, hi - X).min(axis=1) if len(near) else np.zeros(0)
+                    for k in np.unique(label[near[deep > 0]]) if (deep > 0).any() else ():
+                        mine = (deep > 0) & (label[near] == k)
+                        out.setdefault((parts[k][0], link), []).append((points[near[mine]], deep[mine]))
+        return {k: (np.vstack([p for p, _ in v]), np.concatenate([d for _, d in v])) for k, v in out.items()}
+    return meets
+
+
+def nearest(model: dict, base, move: dict, meets) -> tuple | None:
+    """Of the plain ways of a move that nothing of the planner lets through, the one that runs least deep into something: (turn, way, what it meets)."""
+    best = None
+    for turn, way, poses in ARM.ways(model, base, move):
+        got = meets(model, base, poses)
+        size = (max((float(d.max()) for _, d in got.values()), default=0.0), sum(len(d) for _, d in got.values()))
+        if got and (best is None or size < best[0]):
+            best = (size, turn, way, got)
+    return best and best[1:]
 
 
 def item_points(shape: str, size_m: list, bottom, R=None) -> np.ndarray:
@@ -289,9 +379,25 @@ def carried(obstacles: list, moved: dict) -> list:
     return out
 
 
+def with_joints(arm: dict, base, move: dict, work):
+    """work(), with the joint values the solver found for this move of this arm before: they do not depend on what stands around, so a layout in which
+    something else has moved needs only what it asks anew."""
+    if KEEP.off():
+        return work()
+    key, t = KEEP.mark(Path(ARM.__file__), arm, np.asarray(base, float), move), time.monotonic()
+    there, known = KEEP.find("joints", key)
+    ARM.KNOWN, n = known if there else {}, len(known) if there else 0
+    try:
+        return work()
+    finally:
+        known, ARM.KNOWN = ARM.KNOWN, None
+        if len(known) > n and time.monotonic() - t > 1 and len(known) < 400_000:
+            KEEP.store("joints", key, known)
+
+
 def _plan_one(job: tuple) -> dict:
     model, base, move, parts, boxes = job
-    got = ARM.plan(model, base, [move], hits=tester(parts, boxes, floor=0.0, depth=model["depth"]))
+    got = with_joints(model, base, move, lambda: ARM.plan(model, base, [move], hits=tester(parts, boxes, 0.0, model["depth"], model.get("still"))))
     mv = (got["moves"] or [{}])[0]
     return ({"status": "fail", "reason": got["problems"][0].split(": ", 1)[-1]} if got["problems"] else
             {"status": "fail", "meets": mv["meets"], "turn_deg": mv.get("turn_deg"), "reason": ARM.met_words(mv)} if mv.get("meets") else
@@ -309,6 +415,91 @@ def _plan_all(jobs: dict) -> dict:
         except Exception:  # noqa: BLE001
             pass
     return {k: _plan_one(jobs[k]) for k in keys}
+
+
+_FIXED: dict = {}
+
+
+def _fixed(path: str) -> None:
+    with open(path, "rb") as f:
+        _FIXED.update(pickle.load(f))
+
+
+def _row(job: tuple) -> dict:
+    arm, base, move, boxes, *groups = job
+    if not boxes:
+        return ARM.plan(arm, base, [move])
+    parts = [x if len(x) == 2 else (x[0], _FIXED[x[1]] if x[2] is None else _FIXED[x[1]] @ x[2][:3, :3].T + x[2][:3, 3]) for g in groups for x in g]
+    return with_joints(arm, base, move, lambda: ARM.plan(arm, base, [move], hits=tester(parts, boxes, 0.0, arm["depth"], arm.get("still"))))
+
+
+class Ahead:
+    """The motions of the rows of a batch. Each starts and ends with the arm at rest, so it does not depend on the one before: the rows are gone
+    through once to collect what has to be planned (`collect`), that is planned on several cores, and then they are played with the results. A
+    motion that was not foreseen is planned when it is needed, so the result is the one of planning them one after the other."""
+
+    def __init__(self, fixed: dict):
+        _FIXED.clear()
+        _FIXED.update(fixed)  # key -> points that keep their shape: the bodies of the modules (in their own frames) and the solids of the room
+        self.marks, self.jobs, self.got, self.collect = {}, {}, {}, False
+        self.code = KEEP.mark(Path(__file__), Path(ARM.__file__))
+
+    def plan(self, arm: dict, base: list, move: dict, boxes: dict, *groups: list) -> dict:
+        """The motion of one row through what stands around: rows (name, points), or (name, key of fixed points, pose or None)."""
+        told = []
+        for x in (x for g in groups for x in g):
+            if len(x) == 3 and x[1] not in self.marks:
+                self.marks[x[1]] = KEEP.mark(_FIXED[x[1]])
+            told += [x[0], np.asarray(x[1])] if len(x) == 2 else [[x[0], self.marks[x[1]], x[2]]]
+        key = KEEP.mark(self.code, arm, base, move, {k: [[lo, hi] for lo, hi in v] for k, v in boxes.items()}, *told)
+        job = (arm, base, move, boxes, *groups)
+        if self.collect:
+            self.jobs[key] = job
+            return {"problems": ["ahead: not planned yet"], "moves": [], "holds": [], "frames": []}
+        if key not in self.got:
+            there, got = (False, None) if KEEP.off() else KEEP.find("motion", key)
+            self.got[key] = got if there else _row(job)
+            if not there and not KEEP.off():
+                KEEP.store("motion", key, self.got[key])
+        return copy.deepcopy(self.got[key])
+
+    def run(self) -> None:
+        """Plan what was collected and is not kept from an earlier run."""
+        self.collect = False
+        for key in list(self.jobs):
+            there, got = (False, None) if KEEP.off() else KEEP.find("motion", key)
+            if there:
+                self.got[key] = got
+                del self.jobs[key]
+        workers = min(_workers(), len(self.jobs))
+        if workers < 2:
+            return
+        with tempfile.TemporaryDirectory(prefix="shape_plan_") as tmp:
+            f = Path(tmp) / "fixed.pickle"
+            with open(f, "wb") as s:
+                pickle.dump(_FIXED, s, protocol=pickle.HIGHEST_PROTOCOL)
+            try:
+                from concurrent.futures import ProcessPoolExecutor
+                with ProcessPoolExecutor(workers, initializer=_fixed, initargs=(str(f),)) as pool:
+                    for key, got in zip(self.jobs, pool.map(_row, self.jobs.values()), strict=True):
+                        self.got[key] = got
+                        if not KEEP.off():
+                            KEEP.store("motion", key, got)
+            except Exception:  # noqa: BLE001  no processes to be had, or no memory for them: the rows are planned as they come
+                pass
+        self.jobs.clear()
+
+
+def _workers() -> int:
+    """How many motions are planned at once: the cores but two, and no more than the free memory carries."""
+    if said := os.environ.get("SHAPE_PLAN_WORKERS"):
+        return int(said)
+    try:
+        import psutil
+        room = int(psutil.virtual_memory().available / 1.5e9) - 1
+    except ImportError:
+        room = 4
+    return max(1, min((os.cpu_count() or 2) - 2, room))
 
 
 def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) -> dict:

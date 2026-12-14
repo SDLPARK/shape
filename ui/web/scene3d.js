@@ -188,6 +188,11 @@
     }
 
     setSpace(space) {
+      const around = (size, at) => { // the outline of a thing given by its size about a place, as a leg or a post is in design.json
+        if (!size || !at) return null;
+        const w = (at.yaw_deg || 0) * Math.PI / 180, c = Math.cos(w), n = Math.sin(w), x = size[0] / 2, y = size[1] / 2;
+        return [[-x, -y], [x, -y], [x, y], [-x, y]].map((p) => [at.x + p[0] * c - p[1] * n, at.y + p[0] * n + p[1] * c]);
+      };
       while (this.floor.children.length) this.floor.remove(this.floor.children[0]);
       if (!space || !space.outline_m) return;
       const plate = (outline, colour, z) => {
@@ -202,8 +207,9 @@
       (space.blocked || []).forEach((b) => plate(b.outline_m, BLOCKED, -0.001));
       (space.solids || []).forEach((s) => {  // the fixed things of the room (a table, a beam), from z_m[0] up to z_m[1]
         const z = s.z_m || (typeof s.top_m === "number" ? [s.depth_m ? s.top_m - s.depth_m : 0, s.top_m] : null);
-        if (!s.outline_m || !z) return;
-        const shape = new THREE.Shape(s.outline_m.map((p) => new THREE.Vector2(p[0], p[1])));
+        const ring = s.outline_m || around(s.size_m, s.at);
+        if (!ring || !z) return;
+        const shape = new THREE.Shape(ring.map((p) => new THREE.Vector2(p[0], p[1])));
         const geo = new THREE.ExtrudeGeometry(shape, { depth: z[1] - z[0], bevelEnabled: false });
         const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: SOLID, roughness: 0.9, metalness: 0.0, transparent: true, opacity: 0.55 }));
         mesh.position.z = z[0];

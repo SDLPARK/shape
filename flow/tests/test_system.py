@@ -1,4 +1,4 @@
-import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off")
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off"); _os.environ.setdefault("SHAPE_KEPT", "off")
 import argparse
 import json
 import shutil
@@ -31,14 +31,110 @@ check("system: a CAD drawn for one place stands at the new place, shifted by the
       and SY.moved(now, None, box, size) == SY.pose(now, box, size)
       and [round(v, 6) for v in (lambda M: [M[0][0], M[0][1], M[0][3], M[1][3]])(SY.moved({"x": 0.5, "y": 0.5, "yaw_deg": 90}, was, box, size))]
       == [0.0, -1.0, 1.165, -0.5], P)
+reach_ = [[-0.2, 0.465, 0.0], [1.15, 0.865, 0.2]]  # a cable runs 1 m out of the module: the middle of the whole lies far from its place
+check("system: a CAD drawn in its place stays there when a line reaches far out of the module; one drawn somewhere else is still brought there",
+      SY.pose(was, reach_, size) == SY.I4 and SY.moved(was, was, reach_, size) == SY.I4 and round(SY.moved(now, was, reach_, size)[1][3], 6) == -0.04
+      and round(SY.pose({"x": 3.0, "y": 0.665}, reach_, size)[0][3], 6) == round(3.0 - 0.475, 6) and SY.pose(was, [[-0.2, 0.0, 0.0], [0.2, 0.3, 0.2]], size) != SY.I4)
+
+import numpy as np_  # noqa: E402
+
+import arm as ARM_  # noqa: E402
 
 md = TMP / "M01_box" / "opus"
 (md / "work").mkdir(parents=True)
 RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
-none = AF.drawn_shift(md)
+none = AF.as_drawn(md, 0, 0), AF.envelope_drawn(md), AF.moved_words(md)
 RI.write_json(md / "work" / "drawn_at.json", {"place": was})
 check("stage 2: what the concept says in the coordinates of the space is taken to the place the CAD was drawn for before it is checked",
-      none == (0.0, 0.0) and AF.drawn_shift(md) == (0.0, 40.0) and AF.seats_drawn(md)[0]["at_mm"] == [932.5, 620.0, 141], AF.seats_drawn(md))
+      none == ((0.0, 0.0), [300, 400, 250, 1000, 625], "") and AF.envelope_drawn(md) == [300, 400, 250, 1000, 665]
+      and AF.seats_drawn(md)[0]["at_mm"] == [932.5, 620.0, 141] and "stood at x 1000 mm, y 665 mm and stands now at x 1000 mm, y 625 mm. " in AF.moved_words(md),
+      (none, AF.seats_drawn(md), AF.moved_words(md)))
+flat = {"schema": "x", "envelope_mm": [400, 300, 250, 2000, 1000], "yaw_deg": 90, "seats": [{"id": "S1", "item": "I01", "size_mm": [10, 20, 5], "at_mm": [2100, 1000, 141]}]}
+RI.write_json(md.parent / "module.json", flat)
+turned = AF.seats_drawn(md)[0], AF.envelope_drawn(md), AF.moved_words(md)
+back = np_.asarray(SY.moved({"x": 2.0, "y": 1.0, "yaw_deg": 90}, was, box, size)) @ [*(v / 1000 for v in turned[0]["at_mm"]), 1.0]
+check("stage 2: a module that was turned: its seats and its envelope are turned back into the frame of its CAD, the way the system stage turns the CAD, "
+      "and the agent is told",
+      turned[0]["at_mm"] == [1000.0, 565.0, 141] and turned[0]["size_mm"] == [20, 10, 5] and turned[1] == [300, 400, 250, 1000.0, 665.0]
+      and "turned 90 deg" in turned[2] and [round(v, 6) for v in back[:3]] == [2.1, 1.0, 0.141], (turned, back))
+RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
+
+OLD_ = """Purpose
+holds a vial
+
+Main components (a bought one is a candidate until the CAD stage fixes maker and part number)
+- C01 riser: box 200 x 200 x 50 mm, the centre of its bottom at x 1000, y 665, z 900 mm in the space
+- C02 post: cylinder diameter 30 x 40 mm, the centre of its bottom at x 1020, y 665, z 900 mm in the space
+
+Neighbours (read only)
+- M02 stand: envelope x 2771 to 3219 mm, 231 mm away on the -x side
+
+Size and place
+Envelope 300 x 400 x 250 mm. Solid of the room T1 (table): outline (0, 0) m
+
+Assumptions
+- none
+"""
+def told_(text, env):
+    (md.parent / "text").mkdir(exist_ok=True)
+    (md.parent / "text" / RI.TEXT_FILE).write_text(text, encoding="utf-8")
+    RI.write_json(md.parent / "module.json", {"envelope_mm": env})
+    return AF.changed_since(md.parent)
+RI.write_json(md.parent / "text" / AF.DESCRIBED, {"text": OLD_, "envelope_mm": [300, 400, 250, 1000, 665]})
+moved_ = OLD_.replace("x 1000,", "x 1060,").replace("x 1020,", "x 1080,").replace("231 mm", "171 mm").replace("outline (0, 0) m", "outline (0, 0) m, a leg").replace("- none", "- it was moved")
+higher = moved_.replace("200 x 200 x 50", "200 x 200 x 350")
+got_ = told_(OLD_, [300, 400, 250, 1000, 665]), told_(moved_, [300, 400, 250, 1060, 665]), told_(higher, [300, 400, 250, 1060, 665]), told_(moved_, [300, 400, 250, 1000, 665])
+check("concept: of a changed description a CAD is told only the lines it is drawn from that say something new: not what stands around it, not the room, not "
+      "its own places when the module moved as a whole",
+      got_[0] == [] and got_[1] == [] and [x[:9] for x in got_[2]] == ["- - C01 r", "+ - C01 r"] and "350" in got_[2][1] and len(got_[3]) == 4
+      and "smallest change" in AF.changed_words(md.parent), got_)
+(md.parent / "text" / AF.DESCRIBED).unlink()
+grew = []
+for parts_, size_ in (({"C01": [1.0, 0.6], "C02": [1.1, 0.6], "C03": [0.9, 0.6]}, [0.3, 0.4, 0.25]), ({"C01": [1.0, 0.6], "C02": [1.1, 0.6], "C03": [0.9, 0.6]}, [0.4, 0.4, 0.25])):
+    RI.write_json(md / "work" / "drawn_at.json", {"place": {"x": 1.0, "y": 0.6, "yaw_deg": 0}, "size_m": [0.3, 0.4, 0.25], "parts": parts_})
+    FLOW.grown(md, {"place": {"x": 1.05, "y": 0.6}, "size_m": size_, "components": [{"id": "C01", "at": {"x": 1.0, "y": 0.6}}, {"id": "C02", "at": {"x": 1.23, "y": 0.52}},
+                                                                                     {"id": "C03", "at": {"x": 0.9, "y": 0.6}}]})
+    grew.append(RI.read_json(md / "work" / "drawn_at.json")["place"]["x"])
+check("concept: a module that only grew has not moved: its middle is another one and its parts stay where they are", grew == [1.0, 1.05], grew)
+RI.write_json(md / "work" / "drawn_at.json", {"place": was})
+RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
+
+def led(axis, cad=None):
+    RI.write_json(md / "work" / "trace.json", {"explain": {"motions": [{"name": "holder slide", "axis": axis, **({"cad": {"axis": cad}} if cad else {})}]}})
+    return AF.record_turns(md)
+RI.write_json(md / "work" / "contract.json", {"joints": [{"name": "holder_slide", "axis": [0, 1, 0]}]})
+turns_ = led([0, 1, 0]), led([0, -1, 0]), led([-1, 0, 0]), led([0, 1, 0], [-1, 0, 0]), led("along y")
+led([-1, 0, 0])
+check("stage 3: when the changed CAD leads a motion along another line than the joint of the model, the model is made again; the same line, either way round, is kept",
+      turns_[0] == turns_[1] == turns_[4] == [] and len(turns_[2]) == len(turns_[3]) == 1 and AF.carry_over(md, lambda x: None) is False, turns_)
+for f_ in ("contract.json", "trace.json"):
+    (md / "work" / f_).unlink()
+
+import reach as REACH_  # noqa: E402
+
+arm6 = ARM_.load(json.loads((TOOL.parent / "robots" / "ufactory_xarm6" / "robot.json").read_text(encoding="utf-8")))
+box6 = REACH_.link_boxes(TOOL.parent / "robots" / "ufactory_xarm6")
+mv6 = {"item": "I01.1", "shape": "cylinder", "size_m": [0.028, 0.061], "grip": "top", "grip_below_top": 0.015, "from": [0.35, -0.2, 0.05], "to": [0.35, 0.2, 0.05]}
+got6 = ARM_.plan(arm6, np_.eye(4), [mv6])
+tip = max((np_.asarray(ARM_.fk(arm6, f[1:-1], f[-1])["tcp"], float)[:3, 3] for f in got6["frames"]), key=lambda x: -abs(x[1]))  # somewhere on the way across
+bar = np_.array([[tip[0], tip[1], tip[2] + 0.08 + 0.002 * k] for k in range(10)])
+cad_ = TMP / "touch" / "modules" / "M07_rail" / "opus" / "work"
+cad_.mkdir(parents=True)
+RI.write_json(TMP / "touch" / "project.json", {"model": "opus"})
+RI.write_json(cad_ / "trace.json", {"parts": [{"name": "frame", "box_m": [[-1, -1, -1], [2, 2, 2]]}, {"name": "rail", "box_m": [(bar.min(axis=0) - 0.001).tolist(), (bar.max(axis=0) + 0.001).tolist()]}]})
+mods_ = {"M07": {"pose": np_.eye(4).tolist(), "bodies": {"base": {"points": bar}}}}
+meets_ = REACH_.touching([("M07 base", bar), ("far away", bar + 5.0)], box6)
+met_ = SY.what_it_touches(TMP / "touch", mods_, meets_(arm6, np_.eye(4), got6["frames"][::4]), {})
+check("system: of a motion that runs into something the smallest part it meets is named, where, how deep and by which link of the arm; nothing else is",
+      len(met_) == 1 and met_[0]["module"] == "M07" and met_[0]["part"] == "rail" and 0 < met_[0]["deep_mm"] < 100 and met_[0]["from_mm"][0] == round(tip[0] * 1000)
+      and SY.touch_words({"touches": met_}).startswith("The motion shown runs into rail of M07 by ")
+      and REACH_.touching([("far away", bar + 5.0)], box6)(arm6, np_.eye(4), got6["frames"][::4]) == {}, met_)
+post_ = np_.array([[0.35 + 0.035 * np_.cos(k), -0.2 + 0.035 * np_.sin(k), z] for k in np_.linspace(0, 6.28, 90) for z in (0.085, 0.09)])  # a ring round the item
+near_ = REACH_.nearest(arm6, np_.eye(4), mv6, REACH_.touching([("M07 base", post_), ("M07 wall", post_ + [0.0, 0.4, 0.0])], box6))
+check("system: of the ways that all run into something the one that does so least is found, with the turn of the tool",
+      near_ is not None and (near_[0] in range(0, 360, 30) and max(float(d.max()) for _, d in near_[2].values())
+                        == min(max(float(d.max()) for _, d in g.values()) for _, _, q in ARM_.ways(arm6, np_.eye(4), mv6)
+                               if (g := REACH_.touching([("M07 base", post_), ("M07 wall", post_ + [0.0, 0.4, 0.0])], box6)(arm6, np_.eye(4), q)))), near_ and near_[:2])
 
 vals = TMP / "set.json"
 RI.write_json(vals, {"values": [{"rule": "limits", "joint": "lift", "answer": [0, 0.05], "text": "more stroke"}, {"rule": "mass", "body": "arm", "answer": 1.2},
@@ -288,6 +384,34 @@ hung = [[x["id"] for x in C.unheld_solids({"space": {"solids": v}, "modules": m}
 check("concept: nothing of the room hangs in the air: a table top without legs and the frame on it are named, and none when a leg reaches the "
       "floor, when the design says what carries it or when a module that stands on the floor is under it; a module on the table does not carry it",
       hung == [["T1", "F1", "F2"], [], [], [], ["T1"], []], hung)
+def over(solids, at, **arm):
+    return C.bending({"space": {"solids": solids}, "modules": [{"id": "M01", "asset": {"robot": "a", "at": at}, "components": []}]},
+                     {"a": {"kind": "arm", "mass_kg": 30, "payload_kg": 10, **arm}})
+TUBE = {"what": "80 x 80 x 5 mm steel tube", "i_cm4": 141, "e_gpa": 210}
+TABLE = [{**TOP, "section": {"what": "25 mm plate", "i_cm4": 104, "e_gpa": 70}}, *({**LEG, "id": f"L{i}", "at": {"x": x, "y": y}}
+                                                                                     for i, (x, y) in enumerate(((0.55, 0.65), (1.45, 0.65), (0.55, 1.35), (1.45, 1.35))))]
+GATE = [{"id": i, "name": i, "size_m": [0.08, 0.08], "at": {"x": x, "y": 1.3}, "top_m": 1.8, "depth_m": 0.9} for i, x in (("P1", 0.6), ("P2", 1.4))]
+BAR = {"id": "B", "name": "bar", "size_m": [0.9, 0.08], "at": {"x": 1.0, "y": 1.3}, "top_m": 1.88, "depth_m": 0.08, "section": TUBE}
+ARMS = [{**BAR, "id": i, "size_m": [0.08, 0.6], "at": {"x": x, "y": 1.0}} for i, x in (("A1", 0.6), ("A2", 1.4))]
+under, out_ = {"x": 1.0, "y": 1.3, "z": 1.8, "roll_deg": 180}, {"x": 1.0, "y": 0.7, "z": 1.8, "roll_deg": 180}
+FRONT = {**BAR, "id": "B2", "at": {"x": 1.0, "y": 0.7}}
+mid, hung_out = over([*TABLE, *GATE, BAR], under), over([*TABLE, *GATE, *ARMS, BAR, FRONT], out_)
+two = over([*TABLE, *GATE, *({**g, "id": g["id"] + "f", "at": {**g["at"], "y": 0.7}} for g in GATE), *ARMS, BAR, FRONT], out_)
+check("concept: how far what carries an arm bends: between its posts as a beam on two supports, outside them with the posts behind it; posts on "
+      "both sides make it stiff again; an arm on a table rests on its legs; nothing is said without a section, of what the building carries and "
+      "of a block that stands on the floor",
+      [(r["solid"], r["feet"]) for r in mid + hung_out] == [("B", ["P1", "P2"]), ("B2", ["P1", "P2"])] and mid[0]["free_m"] == 0
+      and abs(hung_out[0]["free_m"] - 0.56) < 1e-6 and abs(hung_out[0]["mm"] - 1000 * 784.8 * 0.56 ** 2 * (0.56 / 3 + 0.9) / (2.1e11 * 1.41e-6 * 2)) < 1e-6
+      and abs(mid[0]["mm"] - 1000 * 784.8 * 0.88 ** 3 / (48 * 2.1e11 * 1.41e-6)) < 1e-6 and two[0]["free_m"] == 0 and two[0]["mm"] < 0.2 * hung_out[0]["mm"]
+      and over(TABLE, {"x": 1.0, "y": 1.0, "z": 0.95})[0]["feet"] == ["L0", "L1", "L2", "L3"] and "mm" not in over([*TABLE, *GATE, {**BAR, "section": None}], under)[0]
+      and over([{**BAR, "fixed_to": "the ceiling"}], under) == [] and over([{**TOP, "depth_m": None}], {"x": 1.0, "y": 1.0, "z": 0.9}) == [], (mid, hung_out, two))
+plain_ = {"schema": "system_design.v1", "requirements": [], "evidence": [], "links": [], "operations": [], "connections": [], "workflow": [], "items": [], "functions": [],
+          "space": {"outline_m": [[0, 0], [4, 0], [4, 2], [0, 2]], "height_m": 2.3, "solids": [TOP, {**LEG, "id": "FAR", "name": "a leg far away", "at": {"x": 3.8, "y": 1.9}}]},
+          "modules": [{"id": i, "name": "m", "title": "a module", "kind": "automated", "role": "station", "needs_cad": True, "components": [], "motions": [], "seats": [],
+                       "size_m": [0.3, 0.3, 0.2], "place": {"x": x, "y": 1.0, "yaw_deg": 0}} for i, x in (("M01", 1.0), ("M02", 1.4))]}
+said_ = C.description(plain_, plain_["modules"][0])
+check("concept: the description of a module names the fixed things of the room that stand near it, not every one of the room, and its neighbours",
+      "Solid of the room T1 (table)" in said_ and "FAR" not in said_ and "M02 a module: envelope x 1250 to 1550 mm" in said_, said_[-1500:])
 sol = SY.room_solids(ROOM, C)
 V, F = (np.asarray(sol[0]["mesh"][k]) for k in ("vertices", "faces"))
 edges = {}
@@ -343,9 +467,39 @@ deep = SY.solids_clear({**mods, "M05": module({"top": slab([0.2, 0.2, 0.85], [0.
 check("system: a module that draws a part where the room already has a solid (its own table top inside the given one) is named with the solid "
       "and how deep it goes; one that stands on it is not",
       [(x["module"], x["body"], x["solid"]) for x in deep] == [("M05", "top", "T1 (table)")] and 18 < deep[0]["depth_mm"] <= 20, deep)
+bolt_ = {"M05": module({"top": slab([0.3, 0.3, 0.85], [0.31, 0.31, 0.9])})}
+named_ = [("anchor", np_.array([0.3, 0.3, 0.85]), np_.array([0.31, 0.31, 0.9]), True)]
+check("system: the screw that holds a module on a solid of the room may stand in it; a larger part may not",
+      SY.solids_clear(bolt_, sol, lambda m: named_) == [] and len(SY.solids_clear(bolt_, sol, lambda m: [(*named_[0][:3], False)])) == 1 and len(SY.solids_clear(bolt_, sol)) == 1)
 
 
 import arm as ARM  # noqa: E402
+
+# the shape files of a robot in the Isaac job: the parts of a Collada file stand where the URDF puts them, however the reader scales
+DAE = """<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1"><asset><unit name="meter" meter="1"/><up_axis>Z_UP</up_axis></asset>
+<library_geometries><geometry id="g"><mesh><source id="p"><float_array id="pa" count="9">0 0 0 100 0 0 0 100 0</float_array></source><source id="n"><float_array
+ id="na" count="3">0 0 1</float_array></source><vertices id="v"><input semantic="POSITION" source="#p"/></vertices></mesh></geometry></library_geometries>
+<library_visual_scenes><visual_scene id="s"><node id="a"><matrix>1 0 0 %s 0 1 0 0 0 0 1 400 0 0 0 1</matrix><instance_geometry url="#g"/></node></visual_scene>
+</library_visual_scenes></COLLADA>"""
+
+
+def mesh_of(shift, scale, name="m.dae"):
+    import xml.etree.ElementTree as ET
+    src, m = TMP / name, ET.fromstring(f'<mesh filename="x" {scale}/>')
+    src.write_text(DAE.replace("400", "0") % 0 if shift is None else DAE % shift, encoding="utf-8")
+    out = TMP / "job_mesh" / name
+    out = out.with_name(SY.job_mesh(m, src, out))
+    R = ET.parse(out).getroot()
+    q = lambda t: [float(x) for x in next(e for e in R.iter() if e.tag.endswith(t[0]) and e.get("id") == t[1]).text.split()]  # noqa: E731
+    return out.read_bytes() == src.read_bytes(), m.get("scale"), q(("float_array", "pa")), q(("float_array", "na")), q(("matrix", None))
+
+
+MM = 'scale="0.001 0.001 0.001"'
+check("isaac job: a Collada file in millimetres whose parts are shifted in it is written in metres with scale 1, the shifts with the points and not "
+      "the normals; one without a shift, one the URDF does not scale and one scaled unevenly are copied as they are",
+      mesh_of(50, MM) == (False, "1 1 1", [0, 0, 0, 0.1, 0, 0, 0, 0.1, 0], [0, 0, 1], [1, 0, 0, 0.05, 0, 1, 0, 0, 0, 0, 1, 0.4, 0, 0, 0, 1])
+      and mesh_of(None, MM)[:2] == (True, "0.001 0.001 0.001") and mesh_of(50, "")[:2] == (True, None) and mesh_of(50, 'scale="1 1 2"')[:2] == (True, "1 1 2"),
+      [mesh_of(50, MM), mesh_of(None, MM)[:2], mesh_of(50, "")[:2]])
 
 up_, hung_ = np.asarray(ARM.base_pose({"x": 1.0, "y": 2.0, "z": 0.5, "yaw_deg": 90})), np.asarray(ARM.base_pose({"x": 1.0, "y": 2.0, "z": 2.2, "yaw_deg": 90, "roll_deg": 180}))
 asset_ = SY.asset_of({"asset": {"robot": "x", "at": {"x": 1.0, "y": 2.0, "z": 2.2, "yaw_deg": 0, "roll_deg": 180}}}, {})

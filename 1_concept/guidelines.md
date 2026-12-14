@@ -109,7 +109,8 @@ that this was done before any module existed.
  "space": {"outline_m": [[0, 0], [2.0, 0], [2.0, 1.0], [0, 1.0]], "height_m": 1.2,
            "blocked": [{"outline_m": [[...]], "note": "..."}], "surface": "...",
            "solids": [{"id": "T1", "name": "<a table top, a beam>", "outline_m": [[...]] | "size_m": [w, d], "at": {"x": 0, "y": 0, "yaw_deg": 0},
-                       "top_m": 0.9, "depth_m": 0.04, "fixed_to": "<only when a wall or the ceiling carries it>", "note": "..."},
+                       "top_m": 0.9, "depth_m": 0.04, "fixed_to": "<only when a wall or the ceiling carries it>",
+                       "section": {"what": "80 x 80 x 5 mm steel tube", "i_cm4": 141, "e_gpa": 210}, "note": "..."},
                       {"id": "T1L1", "name": "<a leg of T1>", "size_m": [0.06, 0.06], "at": {"x": 0.1, "y": 0.1}, "top_m": 0.86}]},
  "power_plan": {"peak_w": 0, "basis": "..."},
  "unlisted_robots": [{"name": "<a robot the request names that reference/ROBOTS.md does not list>", "kind": "arm" | "mobile",
@@ -345,6 +346,16 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    them, puts them into Isaac Sim as fixed colliders and
    checks the modules and the arms against them; every body of a module that no joint moves must rest on the floor,
    on such a solid or on another body, and every arm's base on a drawn part of its module or on such a solid.
+   Design everything that carries for its load, drawn by a module or not: a table, a frame, a stand, a bracket. The
+   simulation takes every part as rigid and fixed, so it shows no support that bends, tips or is missing; the design
+   must not have one. Every load has an unbroken way through drawn parts down to the floor, the wall or the ceiling.
+   Supports stand under the load or on both sides of it, not in one line behind it; what has to hang out hangs out as
+   little as the work allows and is braced or tied back. Count the weight twice for what moves: an arm weighs several
+   times its payload and pulls hardest stretched out, the more so when it hangs from above. A solid an arm stands on or
+   hangs from gives its `section`: what it is, the second moment of area about its weak way (`i_cm4`) and the stiffness
+   of its material (`e_gpa`), as it has it or as you choose it. The checker works out from it how far the base of the
+   arm gives and fails more than `placing_mm`. A frame a module draws is designed the same way: say in its `requires`
+   what it carries and how little it may give.
    Leave room for whoever carries items to reach the hand-over place, and no more empty room than that.
 8. `power_w`: the most the module draws while it works. `cost`: a range in the currency of the budget with its
    basis (a quoted part, a price class, an estimate). An item the budget does not cover is
