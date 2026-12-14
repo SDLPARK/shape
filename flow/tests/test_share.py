@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import zipfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -181,6 +182,26 @@ check("save: hiding never breaks what it changes: the strings of a JSON text are
       and code == "import os\nbob = 1\np = '<folder>/x.py'\nq = \"<folder>\\\\\"\nr = {'/root/joint1': '/Data/v1', 'u': '/users/me'}\n"
       and json.loads(two) == {"<folder>/x.step": 1, "<folder>/x.step (2)": 2, "again": {"<folder>/x.step (2)": 3}}
       and line == "s = 'a\\n<folder>/x.py\\n<folder>/y.py\\nnext words'\n" and asset == "@<folder>/geo.usda@ @<folder>/geo.usda@;<folder>/y.usda;<folder>/z.usda" and broken == '{"a": 1}\n' and not seen_.found, (deep_, xml, code, asset, two, line, seen_.found))
+
+secret, chance = rb"C:\Users\bob12\lab\x.png", b"\0\1q:\\ab\\cd\0"
+cell = lambda kind, b: len(b).to_bytes(4, "big") + kind + b + b"crc4"
+riff = lambda kind, b: kind + len(b).to_bytes(4, "little") + b + b"\0" * (len(b) % 2)
+png = lambda *more: b"\x89PNG\r\n\x1a\n" + cell(b"IHDR", b"\0" * 13) + b"".join(more) + cell(b"IDAT", chance) + cell(b"IEND", b"")
+jpg = lambda b: b"\xff\xd8\xff\xe1" + (len(b) + 2).to_bytes(2, "big") + b + b"\xff\xda\0\2" + chance + b"\xff\xd9"
+webp = lambda *more: b"RIFF" + b"\0" * 4 + b"WEBP" + riff(b"VP8 ", chance) + b"".join(more)
+mp4 = lambda b: b"".join((len(x) + 8).to_bytes(4, "big") + k + x for k, x in ((b"ftyp", b"isom"), (b"mdat", chance), (b"moov", b + b"\0")))
+loud = {"a.png": png(cell(b"tEXt", b"Source\0" + secret)), "b.png": png(cell(b"zTXt", b"Source\0\0" + zlib.compress(secret))), "c.jpg": jpg(b"Exif\0\0" + secret),
+        "d.jpg": jpg(b"Exif\0\0" + secret.decode().encode("utf-16-le")), "e.webp": webp(riff(b"EXIF", secret)), "f.mp4": mp4(secret), "g.png": b"no picture\0" + secret}
+quiet = {"a.png": png(cell(b"tEXt", b"Software\0Matplotlib")), "c.jpg": jpg(b"Exif\0\0"), "e.webp": webp(), "f.mp4": mp4(b"")}
+
+
+def noted(name, data):
+    c = B.Cleaner([], [])
+    return c.clean(data, name) == data and bool(c.found)
+
+
+check("pack: a folder in what a picture says about itself is told; bytes of its pixels that look like one are not",
+      all(noted(*x) for x in loud.items()) and not any(noted(*x) for x in quiet.items()), ([x for x in loud if not noted(x, loud[x])], [x for x in quiet if noted(x, quiet[x])]))
 
 kept = (got / "project.json").read_bytes()
 words = io.StringIO()

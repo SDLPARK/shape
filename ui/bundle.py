@@ -113,6 +113,64 @@ def path_rx(path: Path) -> re.Pattern:
     return re.compile((head + SEP.join(re.escape(x) for x in parts[1:]) + r"(?![\w-])").encode(), re.I)
 
 
+def said_in(data: bytes) -> bytes:
+    """What a picture or a film says beside its pixels (its text, EXIF, XMP and profile); all of it where it cannot be taken apart."""
+    def unpacked(b: bytes) -> bytes:
+        for i in {m.start() for m in re.finditer(rb"\x78[\x01\x5e\x9c\xda]", b[:400])}:
+            try:
+                b += b"\n" + zlib.decompressobj().decompress(b[i:], WORDS_MOST)
+            except zlib.error:
+                pass
+        return b
+
+    out, i, n = [], 0, len(data)
+    try:
+        if data[:8] == b"\x89PNG\r\n\x1a\n":
+            i = 8
+            while i < n and data[i + 4:i + 8] != b"IEND":
+                size, kind = int.from_bytes(data[i:i + 4], "big"), data[i + 4:i + 8]
+                if not re.fullmatch(rb"[A-Za-z]{4}", kind):
+                    return data
+                if kind not in (b"IDAT", b"fdAT"):
+                    out.append(unpacked(data[i + 8:i + 8 + size]) if kind in (b"zTXt", b"iTXt") else data[i + 8:i + 8 + size])
+                i += 12 + size
+            out.append(data[i:])
+        elif data[:2] == b"\xff\xd8":
+            i = 2
+            while data[i + 1] != 0xDA:
+                if data[i] != 0xFF:
+                    return data
+                size = int.from_bytes(data[i + 2:i + 4], "big") if data[i + 1] != 0xFF else -1
+                if 0xE0 <= data[i + 1] <= 0xEF or data[i + 1] == 0xFE:
+                    out.append(data[i + 4:i + 2 + size])
+                i += 2 + size
+            out.append(data[data.rfind(b"\xff\xd9"):] if b"\xff\xd9" in data[i:] else b"")
+        elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            i = 12
+            while i < n:
+                size, kind = int.from_bytes(data[i + 4:i + 8], "little"), data[i:i + 4]
+                if kind not in (b"VP8 ", b"VP8L", b"ALPH", b"ANMF"):
+                    out.append(data[i + 8:i + 8 + size])
+                i += 8 + size + size % 2
+        elif data[4:8] == b"ftyp":
+            while i < n:
+                size, kind, head = int.from_bytes(data[i:i + 4], "big"), data[i + 4:i + 8], 8
+                if size == 1:
+                    size, head = int.from_bytes(data[i + 8:i + 16], "big"), 16
+                size = size or n - i
+                if size < head:
+                    return data
+                if kind != b"mdat":
+                    out.append(data[i + head:i + size])
+                i += size
+        else:
+            return data
+    except IndexError:
+        return data
+    said = b"\n".join(out)
+    return said + b"\n" + said.replace(b"\0", b"")  # EXIF may write two bytes a letter
+
+
 def left_out_because(rel: str, folder: bool) -> str | None:
     """Why a path never belongs in a bundle. pack leaves it out, open refuses it."""
     parts = rel.lower().split("/")
@@ -286,10 +344,11 @@ class Cleaner:
         user = Path.home().name.encode("utf-16-le")
         if len(user) > 6 and user in data:
             binary.append(Path.home().name.encode())
-        for w, rx in self.words if PurePosixPath(where).suffix.lower() not in PICTURES else ():  # four letters come up by chance in a picture or a film
-            if rx.search(data):
+        said = said_in(data) if PurePosixPath(where).suffix.lower() in PICTURES else data  # a few letters come up by chance among the pixels
+        for w, rx in self.words:
+            if rx.search(said):
                 binary.append(w.encode("utf-8"))
-        binary += [m.group()[:60] for m in LEFT.finditer(data)][:20] if PurePosixPath(where).suffix.lower() not in PICTURES else []
+        binary += list(dict.fromkeys(m.group()[:60] for m in LEFT.finditer(said)))[:20]
         if binary:
             self.note("found in a file that is not text and stays as it is", binary, where)
         return data
