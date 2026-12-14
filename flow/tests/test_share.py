@@ -191,7 +191,8 @@ jpg = lambda b: b"\xff\xd8\xff\xe1" + (len(b) + 2).to_bytes(2, "big") + b + b"\x
 webp = lambda *more: b"RIFF" + b"\0" * 4 + b"WEBP" + riff(b"VP8 ", chance) + b"".join(more)
 mp4 = lambda b: b"".join((len(x) + 8).to_bytes(4, "big") + k + x for k, x in ((b"ftyp", b"isom"), (b"mdat", chance), (b"moov", b + b"\0")))
 loud = {"a.png": png(cell(b"tEXt", b"Source\0" + secret)), "b.png": png(cell(b"zTXt", b"Source\0\0" + zlib.compress(secret))), "c.jpg": jpg(b"Exif\0\0" + secret),
-        "d.jpg": jpg(b"Exif\0\0" + secret.decode().encode("utf-16-le")), "e.webp": webp(riff(b"EXIF", secret)), "f.mp4": mp4(secret), "g.png": b"no picture\0" + secret}
+        "d.jpg": jpg(b"Exif\0\0" + secret.decode().encode("utf-16-le")), "e.webp": webp(riff(b"EXIF", secret)), "f.mp4": mp4(secret), "g.png": b"no picture\0" + secret,
+        "h.png": png(cell(b"iTXt", b"XML:com.adobe.xmp\0\0\0\0\0by bob@lab.example.org"))}
 quiet = {"a.png": png(cell(b"tEXt", b"Software\0Matplotlib")), "c.jpg": jpg(b"Exif\0\0"), "e.webp": webp(), "f.mp4": mp4(b"")}
 
 
@@ -200,7 +201,9 @@ def noted(name, data):
     return c.clean(data, name) == data and bool(c.found)
 
 
-check("pack: a folder in what a picture says about itself is told; bytes of its pixels that look like one are not",
+bomb = cell(b"zTXt", b"a\0\0" + zlib.compress(b"\0" * (40 * 1024 ** 2)))
+check("pack: what is packed in a picture is opened only so far", len(B.said_in(png(*[bomb] * 12))) < 60 * 1024 ** 2)
+check("pack: a folder or an email in what a picture says about itself is told; bytes of its pixels that look like one are not",
       all(noted(*x) for x in loud.items()) and not any(noted(*x) for x in quiet.items()), ([x for x in loud if not noted(x, loud[x])], [x for x in quiet if noted(x, quiet[x])]))
 
 kept = (got / "project.json").read_bytes()

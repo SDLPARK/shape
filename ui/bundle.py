@@ -116,9 +116,9 @@ def path_rx(path: Path) -> re.Pattern:
 def said_in(data: bytes) -> bytes:
     """What a picture or a film says beside its pixels (its text, EXIF, XMP and profile); all of it where it cannot be taken apart."""
     def unpacked(b: bytes) -> bytes:
-        for i in {m.start() for m in re.finditer(rb"\x78[\x01\x5e\x9c\xda]", b[:400])}:
+        for m in re.finditer(rb"\x78[\x01\x5e\x9c\xda]", b[:400]) if sum(map(len, out)) < 4 * WORDS_MOST else ():  # however much it would swell to
             try:
-                b += b"\n" + zlib.decompressobj().decompress(b[i:], WORDS_MOST)
+                return b + b"\n" + zlib.decompressobj().decompress(b[m.start():], WORDS_MOST)
             except zlib.error:
                 pass
         return b
@@ -344,11 +344,12 @@ class Cleaner:
         user = Path.home().name.encode("utf-16-le")
         if len(user) > 6 and user in data:
             binary.append(Path.home().name.encode())
-        said = said_in(data) if PurePosixPath(where).suffix.lower() in PICTURES else data  # a few letters come up by chance among the pixels
+        picture = PurePosixPath(where).suffix.lower() in PICTURES
+        said = said_in(data) if picture else data  # a few letters come up by chance among the pixels
         for w, rx in self.words:
             if rx.search(said):
                 binary.append(w.encode("utf-8"))
-        binary += list(dict.fromkeys(m.group()[:60] for m in LEFT.finditer(said)))[:20]
+        binary += list(dict.fromkeys(m.group()[:60] for rx in (LEFT, EMAIL)[:1 + picture] for m in rx.finditer(said)))[:20]
         if binary:
             self.note("found in a file that is not text and stays as it is", binary, where)
         return data
