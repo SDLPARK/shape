@@ -195,7 +195,10 @@ def said_in(data: bytes) -> tuple[bytes, bool]:
 
 AFTER_SCAN = re.compile(rb"\xff[^\x00\xd0-\xd7\xff]")
 WIDE = re.compile(rb"(?:[\x20-\x7e]\0){4,}")  # EXIF may write two bytes a letter
-XMP_PLACE = re.compile(rb"(<[\w.-]{1,30}:GPS[A-Za-z]{1,30}>|\s[\w.-]{1,30}:GPS[A-Za-z]{1,30}\s{0,9}=\s{0,9}[\"'])([^<\"']{1,200})")  # not behind a closing tag
+XMP_PLACE = re.compile(rb"(<[\w.-]{1,30}:G(?:PS|ps)[A-Za-z]{1,30}>|\s[\w.-]{1,30}:G(?:PS|ps)[A-Za-z]{1,30}\s{0,9}=\s{0,9}[\"'])([^<\"']{1,200})")  # not behind a closing tag
+FILM_PLACE = re.compile(rb"\xa9xyz....[+-][0-9.]{0,12}[1-9]|\xa9xyz....[+-][0.]{1,12}[+-][0-9.]{0,12}[1-9]|location\.ISO6709"
+                        rb"|loci.{6}[^\0]{0,200}\0.(?!\0{8}).{8}", re.S)  # 0, 0 is what a phone writes that may not say where it is
+CELL = re.compile(rb"[^,\r\n]*[\\/@][^,\r\n]*")
 SIZES = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8}  # the bytes of a number in EXIF, by its type
 
 
@@ -205,7 +208,9 @@ def is_picture(data: bytes, where: str) -> bool:
 
 
 def without_place(data: bytes) -> bytes:
-    """The same picture without where it was taken: these numbers are written over in place, nothing else changes."""
+    """The same picture without where it was taken: these numbers are written over in place, nothing else changes. A film stays as it is."""
+    if data[4:8] == b"ftyp" and not STILLS.search(data[8:256]):
+        return data
     b = bytearray(XMP_PLACE.sub(lambda m: m[1] + b"0" * len(m[2]), data))
     for m in islice(re.finditer(rb"II\*\0|MM\0\*", data), 50):
         t, order = m.start(), "little" if m.group()[:1] == b"I" else "big"
@@ -377,7 +382,7 @@ class Cleaner:
             script = re.match(rb"window\.[\w.]+ ?= ?(?=[{\[])", data) if kind == ".js" else None
             body = data[script.end():].rstrip().rstrip(b";") if script else data
             data = self.strings(data) if (kind in (".json", ".jsonl") or script) and reads(body, ".json" if script else kind) else \
-                b",".join(self.plain(x) for x in data.split(b",")) if kind == ".csv" else self.plain(data)
+                self.plain(CELL.sub(lambda m: self.plain(m[0]), data) if kind == ".csv" else data)
         if kind in TAGGED:
             data = re.sub(rb"\x01(/?(?:" + MARKS + rb"))\x02", rb"<\1>", re.sub(rb"<(" + MARKS + rb")>", rb"[\1]", data))
         if data != was and kind in (".json", ".jsonl", ".py", *TAGGED) and reads(was, kind) and not reads(data, kind):
@@ -415,7 +420,7 @@ class Cleaner:
         if not seen:
             self.note("file whose inside was not looked at (picture)", [], where)
             self.found["file whose inside was not looked at (picture)"]["count"] += 1
-        if picture and (b"\xa9xyz" in said or b"location.ISO6709" in said or any(m[2].strip(b"0") for m in XMP_PLACE.finditer(said))):
+        if picture and (FILM_PLACE.search(said) or any(m[2].strip(b"0") for m in XMP_PLACE.finditer(said))):
             binary.append(b"the place where it was taken")
         for w, rx in self.words:
             if rx.search(said) or picture and any(w.encode(x) in said for x in ("utf-16-le", "utf-16-be")):
@@ -450,7 +455,10 @@ class Cleaner:
                 continue
             if x[:2] in (b"\xff\xfe", b"\xfe\xff"):
                 x = x.decode("utf-16", "replace").encode("utf-8")
-            self.look(x, where, INSIDE)
+            picture = is_picture(x, name)
+            self.look(said_in(x)[0] if picture else x, where, INSIDE)
+            if picture and without_place(x) != x:
+                self.note("place where a picture was taken" + INSIDE, [name[3:].encode("utf-8")], where)
             if hits := [m.group(1) for m in AUTHOR.finditer(x)]:
                 self.note("author's name" + INSIDE, hits, where)
 
@@ -697,7 +705,7 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
             z.writestr("manifest.json", json.dumps({"format": FORMAT, "files": files, "zips": zips, "packs": listed, "left_out": [
                 {**x, "path": user.sub("<user>", plain_name(x["path"]))} for x in left_out]}, ensure_ascii=False, separators=(",", ":")))
             if thumb:
-                z.write(thumb, "thumb" + thumb.suffix.lower(), zipfile.ZIP_STORED)
+                z.writestr("thumb" + thumb.suffix.lower(), without_place(thumb.read_bytes()), zipfile.ZIP_STORED)
             for d, data in texts:
                 z.writestr(zipfile.ZipInfo(f"blobs/{d}", (2026, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
             for n, x in enumerate(listed):

@@ -195,9 +195,11 @@ loud = {"a.png": png(cell(b"tEXt", b"Source\0" + secret)), "b.png": png(cell(b"z
         "i.jpg": jpg(b"Exif\0\0") + jpg(b"Exif\0\0" + secret), "j.jpg": jpg(b"Exif\0\0")[:-2] + jpg(b"")[2:6] + jpg(b"Exif\0\0" + secret)[6:],
         "k.webp": webp() + secret, "l.mp4": mp4(b"") + secret, "m.jpg": cell(b"ftyp", b"heic")[:-4] + (len(secret) + 8).to_bytes(4, "big") + b"mdat" + secret,
         "n.png": png(cell(b"zTXt", b"Source\0\0" + (lambda z: z.compress(secret) + z.flush())(zlib.compressobj(9, zlib.DEFLATED, 9)))),
-        "o.mp4": mp4(b"udta\xa9xyz\0\x12+36.37+127.36/"), "p.png": png(cell(b"iTXt", b"x\0\1\0\0\0" + zlib.compress(b'<x exif:GPSLatitude="36,22N"/>'))),
+        "o.mp4": mp4(b"udta\xa9xyz\0\x12\x15\xc7+36.37+127.36/"), "q.mp4": mp4(b"udta\xa9xyz\0\x12\x15\xc7+00.00+127.36/"),
+        "r.mp4": mp4(b"udtaloci" + b"\0" * 8 + b"\0\x7f\5\1\0\x24\4\1"), "p.png": png(cell(b"iTXt", b"x\0\1\0\0\0" + zlib.compress(b'<x exif:GPSLatitude="36,22N"/>'))),
         "h.png": png(cell(b"iTXt", b"XML:com.adobe.xmp\0\0\0\0\0by bob@lab.example.org"))}
-quiet = {"a.png": png(cell(b"tEXt", b"Software\0Matplotlib")), "c.jpg": jpg(b"Exif\0\0"), "e.webp": webp(), "f.mp4": mp4(b"")}
+quiet = {"a.png": png(cell(b"tEXt", b"Software\0Matplotlib")), "c.jpg": jpg(b"Exif\0\0"), "e.webp": webp(), "f.mp4": mp4(b""),
+         "o.mp4": mp4(b"udta\xa9xyz\0\x12\x15\xc7+00.0000+000.0000/"), "r.mp4": mp4(b"udtaloci" + b"\0" * 20)}
 
 
 def noted(name, data):
@@ -221,6 +223,12 @@ def place_gone(name, data, want):
 
 check("pack: where a picture was taken is written over in the copy, in place; how it is turned and all else stays",
       all(place_gone(n, *x) for n, x in placed.items()), [n for n, x in placed.items() if not place_gone(n, *x)])
+word = io.BytesIO()
+with zipfile.ZipFile(word, "w") as z_:
+    z_.writestr("word/media/image1.jpeg", placed["a.jpg"][0])
+told_ = B.Cleaner([], [])
+check("pack: a picture in a file that stays as it is, and says where it was taken, is told",
+      told_.clean(word.getvalue(), "a.docx") == word.getvalue() and [x["examples"] for x in told_.found.values()] == [["word/media/image1.jpeg"]], told_.found)
 bomb = cell(b"zTXt", b"a\0\0" + zlib.compress(b"\0" * (40 * 1024 ** 2)))
 check("pack: what is packed in a picture is opened only so far, and one that was not looked at to its end is named", not B.said_in(png(*[bomb] * 12))[1] and B.said_in(loud["b.png"])[1])
 check("pack: a folder or an email in what a picture says about itself is told; bytes of its pixels that look like one are not",
