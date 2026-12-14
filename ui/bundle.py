@@ -238,6 +238,10 @@ def without_place(data: bytes) -> bytes:
     return bytes(b)
 
 
+def says_place(said: bytes) -> bool:
+    return bool(FILM_PLACE.search(said)) or any(m[2].strip(b"0") for m in XMP_PLACE.finditer(said))
+
+
 def left_out_because(rel: str, folder: bool) -> str | None:
     """Why a path never belongs in a bundle. pack leaves it out, open refuses it."""
     parts = rel.lower().split("/")
@@ -420,7 +424,7 @@ class Cleaner:
         if not seen:
             self.note("file whose inside was not looked at (picture)", [], where)
             self.found["file whose inside was not looked at (picture)"]["count"] += 1
-        if picture and (FILM_PLACE.search(said) or any(m[2].strip(b"0") for m in XMP_PLACE.finditer(said))):
+        if picture and says_place(said):
             binary.append(b"the place where it was taken")
         for w, rx in self.words:
             if rx.search(said) or picture and any(w.encode(x) in said for x in ("utf-16-le", "utf-16-be")):
@@ -456,8 +460,11 @@ class Cleaner:
             if x[:2] in (b"\xff\xfe", b"\xfe\xff"):
                 x = x.decode("utf-16", "replace").encode("utf-8")
             picture = is_picture(x, name)
-            self.look(said_in(x)[0] if picture else x, where, INSIDE)
-            if picture and without_place(x) != x:
+            said, seen = said_in(x) if picture else (x, True)
+            self.look(said, where, INSIDE)
+            if not seen:
+                self.note("file whose inside was not looked at (picture)", [name[3:].encode("utf-8")], where)
+            if picture and (without_place(x) != x or says_place(said)):
                 self.note("place where a picture was taken" + INSIDE, [name[3:].encode("utf-8")], where)
             if hits := [m.group(1) for m in AUTHOR.finditer(x)]:
                 self.note("author's name" + INSIDE, hits, where)
