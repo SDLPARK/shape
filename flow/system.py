@@ -354,6 +354,25 @@ def no_contact(checks: list) -> list:
     return list(seen.values())
 
 
+STOPS = "it stops on the item and pushes it with at most that; whether that holds is judged in Isaac Sim"
+ENTERS = "it takes this item and reaches into it there: the item's simple shape has no opening for it, so the two do not touch in Isaac Sim"
+
+
+def reaching_in(steps: list, carries: list, checks: list) -> list:
+    """A body that reaches into the item it also carries (a hook, a bayonet tip) goes into an opening the item's simple shape does not have."""
+    by = {(c["by"].get("module"), c["by"].get("body"), c["item"]) for c in carries}
+    seen, reasons = {}, {c["id"]: c for c in checks}
+    for s in steps:
+        for x in s.get("presses") or []:
+            if (x["module"], x["body"], x["item"]) in by:
+                seen.setdefault((x["module"], x["body"], x["item"]), {"module": x["module"], "body": x["body"], "item": x["item"], "takes": True})
+                c = reasons.get(s.get("check"))
+                if c:
+                    head, mark, tail = str(c["reason"]).partition(f"{x['body']} presses {x['item']} from ")
+                    c["reason"] = head + mark + tail.replace(STOPS, ENTERS, 1)
+    return list(seen.values())
+
+
 def seat_room(p: Path, rows: list, mods: dict, reports: dict, spots: dict, kinds: dict, on: dict) -> tuple[list, int]:
     import numpy as np
     out, looked = [], 0
@@ -1351,8 +1370,11 @@ def report(p: Path, version: str | None) -> dict | None:
             if r.get("stopped"):
                 failed.append({"what": f"{name}: the run", "level": "dynamic", "kind": "run", "entry": name, "t": plan_s(r["stopped"].get("t")),
                                "why": f"the run stopped at {r['stopped'].get('t')} s, before the plan ended: {r['stopped'].get('why')}"})
+            takes = {(x.get("urdf"), x.get("link"), x.get("item")) for x in e.get("apart") or [] if x.get("takes")}
             skipped += [{"what": f"{name}: contact of {x.get('link')} with {x.get('item')}",
-                         "why": "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives "
+                         "why": "not simulated: the body takes this item and reaches into it, and the simple shape the simulator gives the item "
+                                "has no opening for it" if (x.get("urdf"), x.get("link"), x.get("item")) in takes else
+                                "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives "
                                 "the item cannot say whether they meet (the replay lists the same pair as not decided)"}
                         for x in r.get("apart") or []]
             if not holds and not moved and not K:
@@ -2968,7 +2990,7 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
         "waves": [{"urdf": owner[(w["module"], w["joint"])], **w}
                   for w in more.get("waves") or [] if (w["module"], w["joint"]) in owner],
         "attach": fixed, "sets": more.get("sets") or [], "expect": more.get("expect") or [],
-        "apart": [{"urdf": bodies[(x["module"], x["body"])], "link": x["body"], "item": x["item"]}
+        "apart": [{"urdf": bodies[(x["module"], x["body"])], "link": x["body"], "item": x["item"], **({"takes": True} if x.get("takes") else {})}
                   for x in more.get("apart") or [] if (x["module"], x["body"]) in bodies],
         "seconds": more.get("seconds"), "left_out": list(left)})
     note = runner_update(p)
@@ -3891,8 +3913,7 @@ def run(p: Path, a=None) -> int:
                         if presses:
                             row["presses"] = [{"item": it, "module": who, "body": body, "limit": f, "t": round(t + when, 2)}
                                               for (it, body), (when, f) in sorted(presses.items(), key=lambda kv: kv[1][0])]
-                        pressing = "; ".join(f"{body} presses {it} from {when:.1f} s in (the model limits its joint to {f}: it stops on the item "
-                                             "and pushes it with at most that; whether that holds is judged in Isaac Sim)"
+                        pressing = "; ".join(f"{body} presses {it} from {when:.1f} s in (the model limits its joint to {f}: {STOPS})"
                                              for (it, body), (when, f) in sorted(presses.items(), key=lambda kv: kv[1][0]))
                         row["check"] = add_check("operation", "pass", f"row {row['n']} ({op}): {len(row['moves'])} moves of {who} ({names or 'nothing moves'})"
                                                  + over + (f"; {pressing}" if pressing else "")
@@ -3968,6 +3989,7 @@ def run(p: Path, a=None) -> int:
                     attach[-1]["t1"] = t1
                 else:
                     attach.append({"item": inst, "to": to, "t0": m["t"], "t1": t1, "at": m["pose"]})
+    reached = reaching_in(steps, carries, checks)
     flow_doc = {
         "schema": "cadtwin.workflow.v3", "time": RI.now(), "seconds": round(t, 2), "samples": W["samples"],
         "note": "one batch, row by row. Joint values in metres or radians as in the packages; a move starts at its row's start_s plus its own "
@@ -4010,7 +4032,7 @@ def run(p: Path, a=None) -> int:
                        "row": s["n"], **({"operation": s["operation"]} if s.get("operation") else {})}
                       for s in steps for m in s["moves"] if m.get("wave") and m.get("joint")],
             "attach": attach, "sets": [{"item": c["item"], "t": c["t0"], "pose": c["pose"]} for c in carries if c["by"].get("set")],
-            "expect": set_downs(carries, steps), "apart": no_contact(checks), "seconds": round(t, 2),
+            "expect": set_downs(carries, steps), "apart": no_contact(checks) + reached, "seconds": round(t, 2),
             **({"solids": [{"name": x["id"], "title": x["name"], **x["mesh"]} for x in room]} if room else {})}
     job_items = [{**i, "shape": kinds[i["type"]]["shape"], "size_m": [v / 1000 for v in kinds[i["type"]]["size_mm"]],
                   "mass_kg": (kinds[i["type"]].get("mass_g") or 0) / 1000,

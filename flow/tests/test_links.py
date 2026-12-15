@@ -329,6 +329,14 @@ pairs = SY.no_contact([{"check": "clearance", "status": "unknown", "works_on": "
 check("isaac: the contact of a body with the item under the one it works on is left out of the simulation, once for each pair; a body that "
       "passes an item too closely is not such a pair",
       pairs == [{"module": "M01", "body": "jaw", "item": "I01.1"}], pairs)
+said = [{"id": "S1", "reason": f"rod presses I07.1 from 8.0 s in (the model limits its joint to 5 N m: {SY.STOPS}); probe presses I03.1 from 9.0 s in ({SY.STOPS})"}]
+inside = SY.reaching_in([{"check": "S1", "presses": [{"item": "I07.1", "module": "M13", "body": "rod"}, {"item": "I03.1", "module": "M06", "body": "probe"}]},
+                         {"check": "S2", "presses": [{"item": "I07.1", "module": "M13", "body": "rod"}]}],
+                        [{"item": "I07.1", "by": {"module": "M13", "body": "rod"}}, {"item": "I03.1", "by": {"arm": "M01", "body": "hand"}}], said)
+check("isaac: a hook that reaches into the item it also carries does not touch the item's simple shape, which has no opening for it, and the replay "
+      "says so; what reaches into an item that something else carries still presses it",
+      inside == [{"module": "M13", "body": "rod", "item": "I07.1", "takes": True}] and said[0]["reason"].count(SY.ENTERS) == 1
+      and said[0]["reason"].endswith(f"probe presses I03.1 from 9.0 s in ({SY.STOPS})"), (inside, said))
 RI.write_json(p / "system" / "isaac" / "results" / "motion_report.json", {"status": "complete", "of": {"system": "v1"}, "entries": {"system": {
     "status": "complete", "apart": [{"urdf": "M01_base", "link": "jaw", "item": "I01.1"}], "drives": {"moves": [{"reached": True}]}}}})
 left = [x for x in SY.report(p, "v1")["skipped"] if "contact of jaw with I01.1" in x["what"]]
