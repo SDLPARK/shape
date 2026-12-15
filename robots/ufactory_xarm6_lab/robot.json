@@ -22,6 +22,7 @@
   "usd": "Ufactory/xarm6/xarm6.usd",
   "usd_local": "usd"
  },
+ "xacro_args": "robot_type:=xarm dof:=6 add_gripper:=true",
  "tools": [
   {
    "name": "ALBATROSS lab tool (xArm Gripper, finger rods, vacuum cup)",
