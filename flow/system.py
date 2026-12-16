@@ -166,6 +166,64 @@ def arm_page(robot: dict, arm: dict, folder: Path) -> tuple:
     return ({"bodies": bodies, "joints": joints} if bodies else None), boxes
 
 
+tool_parts = ARM.tool_parts  # what a design fixes to a robot's tool (arm.py)
+
+
+def tool_words(d: dict, mid: str) -> str:
+    """Added to the words of an arm that finds no motion: a made component of its module that is fixed to the tool
+    (gripper, finger, tool in its kind, role or name) but states no `tool_part`, so that the tools cannot use it."""
+    if tool_parts(d, mid):
+        return ""
+    lost = [f"{c.get('id')} {c.get('name')}" for m in d.get("modules") or [] if m.get("id") == mid for c in m.get("components") or []
+            if c.get("source") == "make" and any(w in f"{c.get('kind')} {c.get('role')} {c.get('name')}".lower() for w in ("gripper", "finger", "tool"))]
+    return (f". The design draws {', '.join(lost)} for the tool of {mid} but states no `tool_part` for it (pad_offset_mm, pads, below_grasp_mm, "
+            "boxes in the frame of the finger link): the planner and the simulator take the maker's tool until it does") if lost else ""
+
+
+def tool_ghosts(p: Path, row: dict, report: dict, d: dict) -> dict:
+    """{body: (origin, hulls)} of the collision pieces in the package of module `row` that are parts the design fixes to
+    the tool of its arm: drawn in the module's CAD, they would stand in the way of the tool that carries them."""
+    import numpy as np
+    import reach as REACH
+    boxes = [(np.array(b["lo_mm"], float) / 1000, np.array(b["hi_mm"], float) / 1000) for b in (tool_parts(d, row["id"]) or {}).get("boxes") or []]
+    if not boxes or not row.get("package"):
+        return {}
+    pkg, out = p / row["package"], {}
+    named = drawn_tool_parts(pkg, d, row["id"])
+    for body, files in urdf_meshes(pkg, "collision").items():
+        o = ((report.get("bodies") or {}).get(body) or {}).get("frame_origin_world_m")
+        if o is None:
+            continue
+        mine = named.get(body)
+        got = ([h for f, part in zip(files, mine, strict=True) if part and (h := hull(pkg, f))] if mine is not None
+               else REACH.tool_pieces([hull(pkg, f) for f in files], boxes))
+        if got:
+            out[body] = (np.asarray(o, float), got)
+    return out
+
+
+def drawn_tool_parts(pkg: Path, d: dict, mid: str) -> dict:
+    """{body: [whether each collision piece of the body, in the URDF's order, is a CAD part of a component that the design
+    fixes to the tool]}, for a package whose pieces are one convex hull per CAD part (`convex_hull_per_leaf`, the parts
+    in the order of grouping.json) and whose CAD record (work/trace.json next to the result) names each part's component.
+    A body left out: its pieces cannot be told apart this way, and the sizes decide (`reach.tool_pieces`)."""
+    comps = {c.get("id") for m in d.get("modules") or [] if m.get("id") == mid for c in m.get("components") or [] if c.get("tool_part")}
+    try:
+        report = RI.read_json(pkg / "report.json")
+        groups = RI.read_json(pkg / "grouping.json").get("bodies") or []
+        trace = RI.read_json(pkg.parents[1] / "work" / "trace.json")
+    except (OSError, ValueError):
+        return {}
+    of = {str(x.get("name")): x.get("component") for x in trace.get("parts") or [] if isinstance(x, dict)}
+    meshes, out = urdf_meshes(pkg, "collision"), {}
+    for g in groups:
+        body, parts = g.get("name"), [str(x).split("/", 1)[-1] for x in g.get("parts") or []]
+        b = (report.get("bodies") or {}).get(body) or {}
+        if comps and b.get("collision_method") == "convex_hull_per_leaf" and parts and len(meshes.get(body) or []) == len(parts) and all(x in of for x in parts):
+            out[body] = [of[x] in comps for x in parts]
+    return out
+
+
 def tool_boxes(robot: dict, boxes: dict) -> list:
     k = robot.get("kinematics") or {}
     usd = (k.get("usd") or {}).get("links") or {}
@@ -3110,6 +3168,10 @@ def run(p: Path, a=None) -> int:
             stated = REACH.link_boxes(FLOW.ROBOTS / r["asset"]["robot"], gid)
             if mine:
                 stated |= {n: [(np.asarray(lo, float), np.asarray(hi, float)) for lo, hi in v] for n, v in REACH.slabs(Path(), mine["kinematics"]["meshes"]).items()}
+            if part := tool_parts(d, r["id"]):  # the tool as the design builds it
+                robot = ARM.extend(robot, part)
+                model = ARM.load(robot)
+                boxes = {**(boxes or stated), **{ln: [*(boxes or stated).get(ln, []), *bs] for ln, bs in ARM.part_boxes(robot).items()}}
             if stated:
                 model["still"] = REACH.still_boxes(place_, robot, model, stated)
             arms[r["id"]] = {"model": model, "pose": r["asset"]["pose"], "robot": robot, "on": r["asset"].get("on"),
@@ -3235,6 +3297,14 @@ def run(p: Path, a=None) -> int:
         next(r for r in rows if r["id"] == mid)["floor"] = {**mods[mid]["floor"], "joints": {k: v["limits"] for k, v in lim.items()}}
     rest = {mid: frames(mod, mod["zero"]) for mid, mod in mods.items()}
     boxed = REACH.concept_obstacles({"modules": [m for m in d.get("modules") or [] if m["id"] not in mods]})[0]
+    ghosts, clear = {r["id"]: tool_ghosts(p, r, reports[r["id"]], d) for r in rows if r["id"] in mods and r["id"] in arms}, {}
+
+    def clean(mid, name):  # the drawn points of a body, without the parts of the arm's tool that its module draws
+        if (mid, name) not in clear:
+            o, hs = (ghosts.get(mid) or {}).get(name) or (None, [])
+            P = mods[mid]["bodies"][name]["points"]
+            clear[mid, name] = REACH.without_pieces(P - o, hs) + o if hs else P
+        return clear[mid, name]
     sample = (kinds.get((d.get("batch") or {}).get("item")) or {}).get("name") or "sample"
     steps, missing, tracks, frames_, holds, t = [], [], {i["id"]: [] for i in items}, {}, [], 0.0
     carries, open_ = [], {}
@@ -3415,7 +3485,7 @@ def run(p: Path, a=None) -> int:
 
     def standing():
         """Every body of the modules, every item and every solid of the room where they are."""
-        return [*((f"{m} {name}", mods[m]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]) for m in mods for name, M in frames(mods[m], q[m]).items()),
+        return [*((f"{m} {name}", clean(m, name) @ M[:3, :3].T + M[:3, 3]) for m in mods for name, M in frames(mods[m], q[m]).items()),
                 *((f"{i} on seat {at[i]}", REACH.item_points(kinds[i.split(".")[0]]["shape"], size(i), T[:3, 3], T[:3, :3])) for i in at for T in [item_pose(i)]),
                 *fixed_room]
     top = (d.get("space") or {}).get("height_m")
@@ -3498,7 +3568,7 @@ def run(p: Path, a=None) -> int:
         if not arm["boxes"]:
             continue
         P = {k: arm_base(arm, q) @ np.asarray(v, float) for k, v in ARM.fk(arm["model"], *arm_q[mid]).items()}
-        parts = [(f"{m} {name}", mods[m]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]) for m in mods if m != arm.get("on")
+        parts = [(f"{m} {name}", clean(m, name) @ M[:3, :3].T + M[:3, 3]) for m in mods if m != arm.get("on")
                  for name, M in frames(mods[m], q[m]).items()]
         others = arms_now(mid)
         met = REACH.tester([*parts, *others], arm["boxes"], floor=0.0, depth=arm["model"]["depth"])(P, None, {})
@@ -3515,7 +3585,7 @@ def run(p: Path, a=None) -> int:
                                  + (f"; it waits folded, its tool down ({arm['rest']['why']})" if arm.get("rest") else ""),
                        "scope": "poses", "checked": len(parts) + n_others, "select": {"module": mid}, "at_m": None})
     touches, cad_parts = {}, {}
-    planner = REACH.Ahead({**{f"{mid} {name}": b["points"] for mid, mod in mods.items() for name, b in mod["bodies"].items()}, **{n: X for n, X in fixed_room}})
+    planner = REACH.Ahead({**{f"{mid} {name}": clean(mid, name) for mid, mod in mods.items() for name in mod["bodies"]}, **{n: X for n, X in fixed_room}})
     played = [steps, missing, tracks, frames_, holds, carries, open_, on_rider, checks, at, held, q, arm_q]
     many = sum(1 for r in W["rows"] if r["kind"] != "act" and r["by"] in arms and r["n"] in geo) >= 6
     for planner.collect in ((True, False) if many else (False,)):  # once to see what the arms have to do, once with their motions
@@ -3570,7 +3640,7 @@ def run(p: Path, a=None) -> int:
                 parts = [*parts, *more, *fixed_room, *arms_now(who)]
                 if got["problems"]:
                     row["seconds"] = span(CARRY_S)
-                    lost(f"the arm finds no motion: {got['problems'][0].split(': ', 1)[-1]}", "arm")
+                    lost(f"the arm finds no motion: {got['problems'][0].split(': ', 1)[-1]}{tool_words(d, who)}", "arm")
                     jump()
                 else:
                     mv, hold = got["moves"][0], got["holds"][0]
@@ -3615,7 +3685,7 @@ def run(p: Path, a=None) -> int:
                         if not planner.collect:
                             same = (op, inst.split(".")[0], mv["meets"])
                             if same not in touches:  # the other samples run the same way
-                                every_ = [x if len(x) == 2 else (x[0], mods[x[0].partition(" ")[0]]["bodies"][x[0].partition(" ")[2]]["points"] @ x[2][:3, :3].T + x[2][:3, 3])
+                                every_ = [x if len(x) == 2 else (x[0], clean(*x[0].split(" ", 1)) @ x[2][:3, :3].T + x[2][:3, 3])
                                           for x in parts]
                                 meets = REACH.touching(every_, arm["boxes"])
                                 near = REACH.nearest(arm["model"], B, move, meets)

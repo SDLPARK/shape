@@ -1838,6 +1838,10 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                 + (f"; out of reach: {', '.join(out_of)}" if out_of else ""), None, m["id"], kind="geometry")
             wide = {g["kind"]: min(item_box(items[g["kind"]])[:2]) * 1000 for g in mine}
             tool = next((x for x in rb.get("tools") or [] if isinstance(x.get("opening_mm"), list)), None)
+            off = next((float(c["tool_part"].get("pad_offset_mm") or 0) for c in reversed(m.get("components") or [])
+                        if isinstance(c.get("tool_part"), dict) and c["tool_part"].get("pad_offset_mm") is not None), 0.0)
+            if tool and off:  # parts the design fixes to the tool move each pad face out by `pad_offset_mm` (flow/arm.py extend)
+                tool = {**tool, "name": f"{tool.get('name')} with the design's tool parts", "opening_mm": [v + 2 * off for v in tool["opening_mm"]]}
             over = sorted(i for i, v in wide.items() if tool and not tool["opening_mm"][0] <= v <= tool["opening_mm"][1])
             add("unknown" if not tool else "fail" if over else "pass",
                 (f"the opening of {own_entry(own)['name']}, the gripper of {name}, is open" if own else f"the list names no gripper with its opening for {name}") if not tool else

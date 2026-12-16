@@ -1,6 +1,7 @@
 """A robot arm its maker provides, moved from the `kinematics` of its robot.json."""
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import math
@@ -124,6 +125,43 @@ def robot_of(robots, asset: dict | None) -> dict:
     robot = json.loads(f.read_text(encoding="utf-8")) if asset and f.is_file() else {}
     gid = (asset or {}).get("gripper")
     return with_tool(robot, gripper(robots, gid)) if robot and gid and gid != robot.get("gripper") else robot
+
+
+def extend(robot: dict, parts: dict | None) -> dict:
+    """The robot with the parts a design fixes to its tool (finger extenders, longer pads), so that the planner and the
+    simulator take the tool as built. `parts`, in mm in the tool's own frames: `pad_offset_mm`, how much further out each
+    pad face stands from the maker's at the same drive (the opening grows by twice that); `pads` ({above_grasp, across})
+    and `below_grasp_mm` (finger tips beyond the TCP) when they change; `boxes` [{link, lo_mm, hi_mm}], the collision
+    bodies of the parts in the frame of the finger link that carries them. The robot itself is not changed."""
+    if not parts or not (robot.get("kinematics") or {}).get("tool"):
+        return robot
+    out = copy.deepcopy(robot)
+    tool, off = out["kinematics"]["tool"], float(parts.get("pad_offset_mm") or 0.0)
+    if tool.get("opening_mm"):
+        tool["opening_mm"] = {s: v + 2 * off for s, v in tool["opening_mm"].items()}
+    room = _room(out)
+    if parts.get("pads"):
+        room["pads"] = {**(room.get("pads") or {}), **parts["pads"]}
+    if parts.get("below_grasp_mm") is not None and room:
+        room["fingers"] = {**(room.get("fingers") or {}), "below_grasp": parts["below_grasp_mm"]}
+    tool["finger_boxes"] = {}
+    for b in parts.get("boxes") or []:
+        tool["finger_boxes"].setdefault(b["link"], []).append([[v / 1000 for v in b["lo_mm"]], [v / 1000 for v in b["hi_mm"]]])
+    return out
+
+
+def tool_parts(d: dict, mid: str) -> dict | None:
+    """What the components of module `mid` of design `d` that are fixed to its robot's tool state (`tool_part`, see
+    `extend`); None when it draws none. Pad and tip values: the last component that states them wins; boxes add up."""
+    got = [c["tool_part"] for m in d.get("modules") or [] if m.get("id") == mid for c in m.get("components") or []
+           if isinstance(c.get("tool_part"), dict)]
+    return {**{k: v for x in got for k, v in x.items()}, "boxes": [b for x in got for b in x.get("boxes") or []]} if got else None
+
+
+def part_boxes(robot: dict) -> dict:
+    """The collision boxes `extend` put on the finger links of the robot: {link: [(low, high) corners in m, as arrays]}."""
+    return {ln: [(np.array(lo, float), np.array(hi, float)) for lo, hi in bs]
+            for ln, bs in ((robot.get("kinematics") or {}).get("tool") or {}).get("finger_boxes", {}).items()}
 
 
 def load(robot: dict, point: str | None = None) -> dict | None:

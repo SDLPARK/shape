@@ -3513,9 +3513,11 @@ pg = TMP / "project_grip"
 shutil.copytree(pa / "pkg", pg / "pkg")
 
 
-def grip_run(**tool):
+def grip_run(parts=None, **tool):
     dg = json.loads(json.dumps(dj))
     dg["modules"][1]["asset"]["gripper"] = "M04"
+    if parts:
+        dg["modules"][1].setdefault("components", []).append({"id": "C09", "name": "finger pads", "source": "make", "kind": "gripper pad", "tool_part": parts})
     dg["modules"].append({"id": "M04", "name": "my_gripper", "title": "two-finger gripper", "kind": "new", "needs_cad": False, "role": "tool", "requirements": [],
                           "motions": [{"name": "fingers", "type": "prismatic"}],
                           "tool": {"opening_mm": [0, 40], "grasp_mm": 80, "closes": "fingers", "step": None, "urdf": "grip.urdf", **tool}})
@@ -3560,6 +3562,13 @@ check("system: when the person did not give a value the arm needs of their gripp
       [(s["operation"], s["state"]) for s in so][1:3] == [("O02", "open"), ("O03", "open")] and "arm" not in wo
       and co[so[1]["check"]]["status"] == "unknown" and "the distance from its mounting face to its grasp line" in so[1]["why"]
       and "two-finger gripper (M04), the person's own gripper" in so[1]["why"], [(s["operation"], s["state"], s["why"]) for s in so])
+wt, _ = grip_run({"pad_offset_mm": 3, "boxes": [{"link": "M04_left", "lo_mm": [-5, -10, 10], "hi_mm": [5, 10, 60]}]})
+kt = RI.read_json(pg / "system" / "isaac" / "job" / "job.json")["entries"][-1].get("arm", {}).get("kinematics", {}).get("tool", {})
+check("system: the parts the design fixes to the arm's tool (`tool_part` of a component of the arm's module) go with the tool of each arm: its "
+      "opening grows by twice the pad offset, their boxes ride on the finger link in the Isaac job, and the arm still carries out its rows",
+      [(s["operation"], s["state"]) for s in wt["steps"]][:4] == [(s["operation"], s["state"]) for s in wg["steps"]][:4]
+      and kt.get("opening_mm") == {"at_open": 46.0, "at_closed": 6.0} and kt.get("finger_boxes") == {"M04_left": [[[-0.005, -0.01, 0.01], [0.005, 0.01, 0.06]]]}
+      and "finger_boxes" not in kg, ([(s["operation"], s["state"], s["why"]) for s in wt["steps"]], kt.get("opening_mm"), kt.get("finger_boxes")))
 ws = SY.drive_ways({"x": 2.0, "y": 1.0, "yaw_deg": 0}, {"name": "dock", "x": 0.75, "y": 0.45, "yaw_deg": 180}, {"floor_x": -1.25, "floor_y": -0.55, "floor_yaw": math.pi},
                    SY.floor_joints({"outline_m": [[0, 0], [3.0, 0], [3.0, 1.5], [0, 1.5]]}, {"x": 2.0, "y": 1.0}),
                    [{"name": "dock", "x": 0.75, "y": 0.45, "yaw_deg": 180}])

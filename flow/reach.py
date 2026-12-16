@@ -349,6 +349,25 @@ def without_pockets(P: np.ndarray, seats: list, radius: float) -> np.ndarray:
     return P
 
 
+def tool_pieces(hulls: list, boxes: list, slack: float = 0.004) -> list:
+    """Of the convex hulls (lo, hi, planes) of a module's collision pieces, those that are a part the design fixes to the
+    tool: a piece whose sides, sorted, are no longer than the sides of one of `boxes` ((lo, hi) in m, the bodies of
+    `tool_part`) by more than `slack`, and at least half as long. The CAD of the arm's module may draw such a part where it
+    stood when drawn, but the tool carries its own copy: the drawn one is not in the way."""
+    want = [np.sort(np.asarray(hi, float) - np.asarray(lo, float)) for lo, hi in boxes]
+    return [h for h in hulls if h is not None and any(np.all(np.sort(h[1] - h[0]) <= w + slack) and np.all(np.sort(h[1] - h[0]) >= w / 2) for w in want)]
+
+
+def without_pieces(P: np.ndarray, hulls: list, grow: float = 0.003) -> np.ndarray:
+    """The points of P that are not in a hull (lo, hi, planes as of scipy's ConvexHull) or within `grow` of it."""
+    keep = np.ones(len(P), bool)
+    for lo, hi, eq in hulls:
+        near = np.flatnonzero(np.all((P > lo - grow) & (P < hi + grow), axis=1))
+        if len(near):
+            keep[near[(P[near] @ eq[:, :3].T + eq[:, 3]).max(1) < grow]] = False
+    return P[keep]
+
+
 def in_the_way(obstacles: list, r: dict) -> tuple[list, list]:
     seats, parts, away = [r["from"], r["to"]], [], []
     radius = max(r["size_m"][:-1]) / 2 + POCKET
@@ -529,6 +548,7 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
                 robot = ARM.robot_of(robots, a)
             except (OSError, ValueError):
                 robot = {}
+            robot = ARM.extend(robot, ARM.tool_parts(d, r["by"]))  # the tool as the design builds it
             arms[r["by"]] = (ARM.load(robot) if robot.get("kinematics") else None, link_boxes(Path(robots) / a["robot"], a.get("gripper")))
         (model, boxes), at = arms[r["by"]], r.get("base") or a["at"]
         w = math.radians(at.get("yaw_deg") or 0)
@@ -545,7 +565,7 @@ def plan_concept(d: dict, moves: list, robots: Path, cache: Path | None = None) 
         away.update(gone)
         move = {k: r[k] for k in ("item", "shape", "size_m", "from", "to", "grip", "grip_below_top", "at") if r.get(k) is not None}
         key = hashlib.sha256(json.dumps([{**a, "at": at}, move, [(n, len(P), P.sum(axis=0).round(4).tolist()) for n, P in parts], model["depth"],
-                                         *([rests[r["by"]]] if rests[r["by"]] else [])],
+                                         *([rests[r["by"]]] if rests[r["by"]] else []), *([tp] if (tp := ARM.tool_parts(d, r["by"])) else [])],
                                         sort_keys=True, default=str).encode()).hexdigest()[:20]
         if key not in known and key not in jobs:
             jobs[key] = (model, base, move, parts, boxes)
