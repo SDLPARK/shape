@@ -186,17 +186,19 @@ def tool_ghosts(p: Path, row: dict, report: dict, d: dict) -> dict:
     import numpy as np
     import reach as REACH
     boxes = [(np.array(b["lo_mm"], float) / 1000, np.array(b["hi_mm"], float) / 1000) for b in (tool_parts(d, row["id"]) or {}).get("boxes") or []]
-    if not boxes or not row.get("package"):
+    if not row.get("package"):
         return {}
     pkg, out = p / row["package"], {}
     named = drawn_tool_parts(pkg, d, row["id"])
+    if not boxes and not named:
+        return {}
     for body, files in urdf_meshes(pkg, "collision").items():
         o = ((report.get("bodies") or {}).get(body) or {}).get("frame_origin_world_m")
         if o is None:
             continue
         mine = named.get(body)
         got = ([h for f, part in zip(files, mine, strict=True) if part and (h := hull(pkg, f))] if mine is not None
-               else REACH.tool_pieces([hull(pkg, f) for f in files], boxes))
+               else REACH.tool_pieces([hull(pkg, f) for f in files], boxes) if boxes else [])
         if got:
             out[body] = (np.asarray(o, float), got)
     return out
@@ -205,8 +207,9 @@ def tool_ghosts(p: Path, row: dict, report: dict, d: dict) -> dict:
 def drawn_tool_parts(pkg: Path, d: dict, mid: str) -> dict:
     """{body: [whether each collision piece of the body, in the URDF's order, is a CAD part of a component that the design
     fixes to the tool]}, for a package whose pieces are one convex hull per CAD part (`convex_hull_per_leaf`, the parts
-    in the order of grouping.json) and whose CAD record (work/trace.json next to the result) names each part's component.
-    A body left out: its pieces cannot be told apart this way, and the sizes decide (`reach.tool_pieces`)."""
+    in the order of grouping.json) and whose CAD record (work/trace.json next to the result) names each part's component;
+    a body made only of such parts, whatever its pieces. A body left out: its pieces cannot be told apart this way, and the
+    sizes decide (`reach.tool_pieces`)."""
     comps = {c.get("id") for m in d.get("modules") or [] if m.get("id") == mid for c in m.get("components") or [] if c.get("tool_part")}
     try:
         report = RI.read_json(pkg / "report.json")
@@ -218,8 +221,12 @@ def drawn_tool_parts(pkg: Path, d: dict, mid: str) -> dict:
     meshes, out = urdf_meshes(pkg, "collision"), {}
     for g in groups:
         body, parts = g.get("name"), [str(x).split("/", 1)[-1] for x in g.get("parts") or []]
-        b = (report.get("bodies") or {}).get(body) or {}
-        if comps and b.get("collision_method") == "convex_hull_per_leaf" and parts and len(meshes.get(body) or []) == len(parts) and all(x in of for x in parts):
+        b, n = (report.get("bodies") or {}).get(body) or {}, len(meshes.get(body) or [])
+        if not (comps and parts and n and all(x in of for x in parts)):
+            continue
+        if all(of[x] in comps for x in parts):
+            out[body] = [True] * n
+        elif b.get("collision_method") == "convex_hull_per_leaf" and n == len(parts):
             out[body] = [of[x] in comps for x in parts]
     return out
 
@@ -3050,6 +3057,8 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
         "attach": fixed, "sets": more.get("sets") or [], "expect": more.get("expect") or [],
         "apart": [{"urdf": bodies[(x["module"], x["body"])], "link": x["body"], "item": x["item"], **({"takes": True} if x.get("takes") else {})}
                   for x in more.get("apart") or [] if (x["module"], x["body"]) in bodies],
+        **({"tool_ghosts": [{"urdf": bodies[(x["module"], x["body"])], "link": x["body"]} for x in more["tool_ghosts"] if (x["module"], x["body"]) in bodies]}
+           if (more or {}).get("tool_ghosts") else {}),
         "seconds": more.get("seconds"), "left_out": list(left)})
     note = runner_update(p)
     job["of"] = {**(of or {}), "runner": code_version(runner_of(p)), "job": hashlib.sha256(json.dumps(job["entries"], sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]}
@@ -4098,11 +4107,13 @@ def run(p: Path, a=None) -> int:
         done = sum(s["state"] == "shown" for s in steps)
     left = [f"row {s['n']} ({s['operation']}): the orbit of {m.get('body')} (the model has no joint for it)" for s in steps for m in s["moves"] if m.get("orbit")] \
         + [f"row {s['n']} ({s['operation']}): nothing in the assets carries it out" for s in steps if s["state"] == "missing"]
+    whole = [{"module": r["id"], "body": b} for r in rows if r["id"] in mods and r["id"] in arms and r.get("package")
+             for b, f in drawn_tool_parts(p / r["package"], d, r["id"]).items() if all(f)]  # drawn on their module, carried by the tool
     more = {"waves": [{"module": m["module"], "joint": m["joint"], **m["wave"], "start_s": round(s["start_s"] + m["start_s"], 3), "seconds": m["seconds"],
                        "row": s["n"], **({"operation": s["operation"]} if s.get("operation") else {})}
                       for s in steps for m in s["moves"] if m.get("wave") and m.get("joint")],
             "attach": attach, "sets": [{"item": c["item"], "t": c["t0"], "pose": c["pose"]} for c in carries if c["by"].get("set")],
-            "expect": set_downs(carries, steps), "apart": no_contact(checks) + reached, "seconds": round(t, 2),
+            "expect": set_downs(carries, steps), "apart": no_contact(checks) + reached, "seconds": round(t, 2), **({"tool_ghosts": whole} if whole else {}),
             **({"solids": [{"name": x["id"], "title": x["name"], **x["mesh"]} for x in room]} if room else {})}
     job_items = [{**i, "shape": kinds[i["type"]]["shape"], "size_m": [v / 1000 for v in kinds[i["type"]]["size_mm"]],
                   "mass_kg": (kinds[i["type"]].get("mass_g") or 0) / 1000,

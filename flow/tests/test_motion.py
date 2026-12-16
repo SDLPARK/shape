@@ -553,5 +553,28 @@ check("system: the drawn tool parts are told by the CAD record (one collision pi
       and by_size == {} and list(by_size2) == ["base"] and len(by_size2["base"][1]) == 1 and no_part == {},
       (by_record, by_size, by_size2))
 
+with tempfile.TemporaryDirectory() as tmp_:
+    proj_ = Path(tmp_)
+    pkg_ = proj_ / "modules" / "M01_arm" / "model" / "result" / "package"
+    (pkg_ / "meshes").mkdir(parents=True)
+    for n_, b_ in {"bracket": [[0.1, 0.1, 0.4], [0.12, 0.11, 0.45]], "pad": [[0.1, 0.11, 0.4], [0.12, 0.115, 0.41]], "deck": [[0.0, 0.0, 0.0], [0.3, 0.3, 0.01]],
+                   "pin": [[0.2, 0.2, 0.01], [0.21, 0.21, 0.03]]}.items():
+        trimesh.creation.box(bounds=b_).export(pkg_ / "meshes" / f"{n_}.stl")
+    (pkg_ / "m01.urdf").write_text('<robot name="m01">' + "".join(f'<link name="{ln_}">' + "".join(f'<collision><geometry><mesh filename="meshes/{n_}.stl"/></geometry></collision>' for n_ in ms_)
+                                                               + "</link>" for ln_, ms_ in (("finger", ("bracket", "pad")), ("base", ("deck", "pin")))) + "</robot>", encoding="utf-8")
+    rep_ = {"bodies": {b_: {"frame_origin_world_m": [0.0, 0.0, 0.0], "collision_method": "convex_decomposition"} for b_ in ("finger", "base")}}
+    (pkg_ / "report.json").write_text(json.dumps(rep_), encoding="utf-8")
+    (pkg_ / "grouping.json").write_text(json.dumps({"bodies": [{"name": "finger", "parts": ["asm/Finger bracket", "asm/Finger pad"]},
+                                                              {"name": "base", "parts": ["asm/Deck", "asm/Pin"]}]}), encoding="utf-8")
+    (pkg_.parents[1] / "work").mkdir()
+    (pkg_.parents[1] / "work" / "trace.json").write_text(json.dumps({"parts": [{"name": "Finger bracket", "component": "C03"}, {"name": "Finger pad", "component": "C03"},
+                                                                                {"name": "Deck", "component": "C01"}, {"name": "Pin", "component": "C03"}]}), encoding="utf-8")
+    no_boxes = {"modules": [{"id": "M01", "components": [{"id": "C03", "tool_part": {"pad_offset_mm": 15, "pads": {"above_grasp": 6, "across": 20}}}]}]}
+    named_ = SY.drawn_tool_parts(pkg_, no_boxes, "M01")
+    ghosts_ = SY.tool_ghosts(proj_, {"id": "M01", "package": pkg_.relative_to(proj_).as_posix()}, rep_, no_boxes)
+check("system: a body made only of parts of a `tool_part` component is a drawn tool part as a whole, whatever its collision pieces, and without "
+      "`boxes` too; a body that mixes them with other parts, without one piece per part, is not told apart",
+      named_ == {"finger": [True, True]} and list(ghosts_) == ["finger"] and len(ghosts_["finger"][1]) == 2, (named_, ghosts_))
+
 print(f"\n{sum(ok)} of {len(ok)} checks passed")
 sys.exit(0 if all(ok) else 1)
