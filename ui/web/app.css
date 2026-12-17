@@ -321,6 +321,7 @@ dialog.wide{width:min(720px,calc(100vw - 32px))}
 dialog::backdrop{background:rgba(16,20,24,.28)}
 dialog form{display:grid;gap:12px}
 dialog h3{font-size:15px;letter-spacing:-.01em}
+.parts-out{max-height:220px;overflow:auto;gap:6px}.parts-out .row{align-items:flex-start}.parts-out+select{width:100%}
 .err{color:var(--red)}
 
 

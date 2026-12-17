@@ -588,9 +588,11 @@ class Handler(BaseHTTPRequestHandler):
             return {"file": str(dest)}
         made = uuid.uuid4()
         words = [w.strip() for w in str(data.get("words") or "").split(",") if w.strip()][:20]
+        given = data.get("private")  # the parts left out as boxes, as the person chose them; none given: those that may not be shared
+        private = [{k: str(x.get(k) or "")[:120] for k in ("module", "model", "part")} for x in given[:5000] if isinstance(x, dict)] if isinstance(given, list) else None
         return {"id": str(made), **BUNDLE.pack(root, CFG.incoming / f"{made.hex}.pack", " ".join(str(data.get("title") or "").split())[:200],
                                                str(data.get("summary") or "").strip()[:4000], words, [CFG.runner.parent.parent],
-                                               costs=data.get("costs") is not False, emails=data.get("emails") is not False)}
+                                               costs=data.get("costs") is not False, emails=data.get("emails") is not False, private=private)}
 
     def get(self, parts: list[str], query: dict) -> None:
         if not parts:
@@ -619,6 +621,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(JOB.state())
         if parts == ["api", "robots"]:
             return self.json({"robots": list_robots(), "docs": DOCS_ROBOTS})
+        if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "parts":  # for the save screen: the parts, and which may not be shared
+            root = project_dir(parts[2])
+            if not (root / "project.json").is_file():
+                return self.fail(404, "no such project")
+            return self.json({"parts": BUNDLE.project_parts(root)})
         if len(parts) == 3 and parts[:2] == ["api", "p"]:
             root = project_dir(parts[2])
             index = root / "project.json"

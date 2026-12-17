@@ -68,7 +68,7 @@ A call runs what it can and stops where the person is needed; `status` shows the
   input/workflow.md            the request: the workflow, the space, the budget, the power, environment and safety (a twin: the description of the device)
   input/files/                 optional attachments (a sketch or a photo of the space, the video)
   input/video/                 the frames and contact sheets of the video, frames.json (made by flow/video.py)
-  input/vendor/                CAD files a person downloaded for bought parts (the `to_get` column of bom.csv); every CAD session sees them in its input/vendor/ and uses them as they are; a .shape file leaves them out, as every vendor folder
+  input/vendor/                CAD files a person downloaded for bought parts (the `to_get` column of bom.csv); every CAD session sees them in its input/vendor/ and uses them as they are; a .shape file leaves them out, as every vendor folder, and draws each part whose `share` is false as a box of its outer size
   concept/                     stage 1 (a twin: the plan; reference/modules.json lists the modules and their models)
     design.json                the one state of the concept: requirements, modules, links, layout, checks
     system.md                  written from design.json: the whole system on one page

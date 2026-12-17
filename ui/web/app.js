@@ -616,7 +616,30 @@
     const title = h("input", { type: "text", value: project, maxlength: 200 }), summary = h("textarea", { rows: 3, maxlength: 4000 });
     const words = h("input", { type: "text", placeholder: "e.g. your institute, a partner, a person" }), error = h("p", { class: "err" });
     const body = h("div", { class: "stack" }), costs = h("input", { type: "checkbox" }), emails = h("input", { type: "checkbox", checked: true });
-    let id = null;
+    const outs = h("div", { class: "stack", hidden: true });
+    let id = null, parts = null;
+    api("GET", "/api/p/" + encodeURIComponent(project) + "/parts").then((r) => { // the parts that may not be shared, ticked; the person adds or takes away
+      parts = (r.parts || []).map((p) => Object.assign({}, p, { on: !!p.auto, shown: !!p.auto }));
+      const list = h("div", { class: "stack parts-out" }), add = h("select", { "aria-label": "Add a part" });
+      const draw = () => {
+        list.textContent = "";
+        add.textContent = "";
+        add.appendChild(h("option", { value: "", text: "Add a part …" }));
+        const shown = parts.filter((p) => p.shown);
+        if (!shown.length) list.appendChild(h("p", { class: "sub", text: "None: no part is marked as not for sharing." }));
+        shown.forEach((p) => {
+          const tick = h("input", { type: "checkbox", checked: p.on, onchange: () => { p.on = tick.checked; } });
+          list.appendChild(h("label", { class: "row" }, tick, h("span", { class: "grow" }, h("span", { text: p.id + " · " + p.name }),
+            h("div", { class: "sub", text: join([p.maker, p.why || "added by you"]) }))));
+        });
+        parts.forEach((p, n) => { if (!p.shown) add.appendChild(h("option", { value: String(n), text: p.id + " · " + p.name })); });
+        add.hidden = !parts.some((p) => !p.shown);
+      };
+      add.addEventListener("change", () => { const p = parts[+add.value]; if (add.value && p) { p.shown = p.on = true; draw(); } });
+      draw();
+      outs.append(h("b", { text: "Parts left out" }), h("p", { class: "sub", text: "They stay on this computer. A box of the same size stands in for each, so the layout and the motion still show." }), list, add);
+      outs.hidden = !parts.length;
+    }).catch(() => {});
     dialog.textContent = "";
     dialog.className = "";
     dialog.onclose = () => { dialog.onclose = null; if (id) api("POST", at, { id: id }).catch(() => {}); };
@@ -624,7 +647,7 @@
     const form = h("form", {}, h("h3", { text: "Save as .shape" }), h("label", { class: "stack" }, "Title", title), h("label", { class: "stack" }, "Summary (optional)", summary),
       h("label", { class: "stack" }, "Names to look for before you send it (optional)", words),
       h("label", { class: "row" }, emails, h("span", { text: "Hide email addresses" })),
-      h("label", { class: "row" }, costs, h("span", { text: "Leave out what it cost to make (questions and answers stay)" })), error,
+      h("label", { class: "row" }, costs, h("span", { text: "Leave out what it cost to make (questions and answers stay)" })), outs, error,
       h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { type: "button", text: "Cancel", onclick: () => dialog.close() }), check));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -633,15 +656,20 @@
       error.textContent = "";
       const slow = setTimeout(() => { check.textContent = "Packing … a large project takes a few minutes"; }, 8000);
       try {
-        const r = await api("POST", at, { title: title.value, summary: summary.value, words: words.value, costs: !costs.checked, emails: emails.checked });
+        const r = await api("POST", at, { title: title.value, summary: summary.value, words: words.value, costs: !costs.checked, emails: emails.checked,
+          private: parts ? parts.filter((p) => p.on).map((p) => ({ module: p.module, model: p.model, part: p.part })) : undefined });
         id = r.id;
         if (!dialog.open) { api("POST", at, { id: id }).catch(() => {}); return; }
-        const word = { "made again or old": "folders that are old or made again", "third party": "folders with files that others made", "log or local setting": "logs and settings of this computer", link: "links", hidden: "hidden files", "read by agents or the desktop by itself": "files that agents or the desktop read by themselves" };
+        const word = { "made again or old": "folders that are old or made again", "third party": "folders with files that others made", "log or local setting": "logs and settings of this computer", link: "links", hidden: "hidden files", "read by agents or the desktop by itself": "files that agents or the desktop read by themselves",
+          "holds a part that may not be shared": "files with parts that may not be shared", "holds a part that may not be shared, which could not be told apart in it": "pages in which such a part could not be replaced" };
         const out = Object.keys(r.left_out).map((k) => r.left_out[k] + " " + (word[k] || k));
         body.textContent = "";
         body.appendChild(h("h3", { text: "Save as .shape" }));
         body.appendChild(h("p", { text: r.files + " files, " + mb(r.raw) + ", " + mb(r.size) + " as one file." }));
         if (out.length) body.appendChild(h("p", { class: "sub", text: "Left out: " + out.join(", ") + "." }));
+        const boxed = r.private || [];
+        if (boxed.length) body.appendChild(h("p", { text: (boxed.length === 1 ? "1 part is" : boxed.length + " parts are") + " a box in the file: "
+          + boxed.slice(0, 6).map((p) => p.name).join(", ") + (boxed.length > 6 ? ", …" : "") + "." }));
         const hid = Object.keys(r.hidden).map((k) => r.hidden[k] + " " + k).concat(r.accounts ? ["the names of " + r.accounts + " account" + (r.accounts > 1 ? "s" : "")] : []);
         if (hid.length) body.appendChild(h("p", { text: "Hidden in the file: " + hid.join(", ") + ". Your project stays as it is." }));
         body.appendChild(r.look.length ? h("div", { class: "stack" }, h("b", { text: "Look at these before you send it" }), r.look.map((x) => h("div", {},
