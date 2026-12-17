@@ -303,6 +303,11 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    names its motion in `motion` and gives where it stands at the far end of that motion in `end` (a slide, a lift),
    or, when it swings or tilts, the box that holds it over the whole motion in `sweep`. This rough layout is what the
    person sees: use the space well, and leave no part as a nameless box.
+   A device that is bought or already in the laboratory is not one closed box either: take from its product page, or
+   from the material the request gives, its own parts that move, open or connect (lids, doors, a split case, end caps
+   or flanges, rails, valves, gas, vacuum and liquid ports, the controller), list them as its components, each that
+   moves with its motion, and let the operations use them as the device is used (opened before it is loaded, closed
+   and purged after).
    `control`: true for a power or control part (a power supply, a motor driver, a controller, a relay, a breaker,
    an emergency-stop relay). Such parts stand together in one module of role `utility`, the shared control cabinet,
    not in every module. A control part that must stay in its module (a driver built into a bought device, a sensor

@@ -70,7 +70,7 @@ SCOPE = ["as drawn: every pair of solids for overlap, every part for contact wit
          "that meets least, against every part no motion moves",
          "not looked at: the places between those of a motion, two motions away from the drawn pose at once, a motion of type other, "
          "cables and hoses that bend, strength, the tolerances of made parts and how a part is made"]
-MODELS = ("official", "generated", "library", "designed")  # where the shape of a part comes from
+MODELS = ("official", "supplied", "library", "generated", "designed")  # where the shape of a part comes from
 OVERLAP_MM3, OVERLAP_SHARE = 1.0, 0.005
 UP = {"+Z": ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "-Z": ((1, 0, 0), (0, -1, 0), (0, 0, -1)),
       "+Y": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "-Y": ((1, 0, 0), (0, 0, 1), (0, -1, 0)),
@@ -744,7 +744,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                       ("motion_overlaps", "places where a moving part meets a part that stays, somewhere along its motion"),
                       ("motion_outside_envelope", "moving parts that leave the module's envelope along their motion"),
                       ("bought_without_source", "bought parts without maker, part number, page or the kind of their model"),
-                      ("official_without_terms", "maker's models used without the terms that allow it"),
+                      ("official_without_terms", "maker's models used without their terms named"),
                       ("generated_without_confirmed_size", "models drawn from a data sheet without the sizes taken from it"),
                       ("routes_with_unknown_end", "routes that name a part the trace does not have, or no port"),
                       ("lines_in_the_air", "cables and hoses with a stretch that hangs in the air (no plate, frame, wall, duct, carrier "

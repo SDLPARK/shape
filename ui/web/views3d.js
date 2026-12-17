@@ -16,8 +16,9 @@
   };
   const no3d = () => h("div", { class: "empty", text: "three.js was not found: start the UI with --assets <folder of three.min.js>." });
   const hex = (kind) => parseInt((A.KINDS[kind] || "#6b7280").slice(1), 16);
-  const MODEL = { official: ["maker's CAD", "The maker's own CAD, used under its licence."],
-    generated: ["drawn from data", "An unofficial simplified model, drawn from the published dimensions."],
+  const MODEL = { official: ["maker's CAD", "The maker's own CAD file, used as it is."],
+    supplied: ["person's file", "A CAD file the person put into input/vendor/ for this part, used as it is."],
+    generated: ["drawn after the product", "An unofficial model drawn after the product page, as close to the product as its sizes, drawings and photos show."],
     library: ["CAD library", "A model of the reference CAD library."], designed: ["designed here", "A part designed for this module."] };
   const SEEN = "Problem the person saw in the simulation: ", ASKED = " Fix asked for by the person: ";
   const LEFT = " How to fix it is left to you: make the change that removes it.";
@@ -576,7 +577,10 @@
               p.method ? [h("dt", { text: "Made by" }), h("dd", { text: p.method })] : null,
               p.simplified ? [h("dt", { text: "Not drawn" }), h("dd", { text: p.simplified })] : null,
               p.mass_g != null ? [h("dt", { text: "Mass" }), h("dd", { class: "num", text: p.mass_g + " g" })] : null,
-              model ? [h("dt", { text: "Model" }), h("dd", {}, model[1], p.terms ? h("div", { class: "note sub", text: p.terms }) : null)] : null,
+              model ? [h("dt", { text: "Model" }), h("dd", {}, model[1], p.terms ? h("div", { class: "note sub", text: p.terms }) : null,
+                p.share === false ? h("div", { class: "note sub", text: "Not for sharing: its terms do not let the file be passed on." }) : null)] : null,
+              p.get && p.get.url ? [h("dt", { text: "To get" }), h("dd", {}, h("a", { href: p.get.url, target: "_blank", rel: "noopener", text: "maker's CAD" }),
+                h("div", { class: "note sub", text: (p.get.why ? p.get.why + " " : "") + "Download it into input/vendor/ of the project; the next CAD round uses it." }))] : null,
               list("Sizes", p.confirmed, "source"), list("Guessed", p.estimated, "estimate"),
               (p.evidence || []).length ? [h("dt", { text: "Sources" }), h("dd", { class: "row wrap" }, p.evidence.map(source))] : null,
               p.reference ? [h("dt", { text: "Looked at" }), h("dd", { text: p.reference })] : null,
@@ -705,8 +709,8 @@
                 name(o.part), h("span", { class: "sub num", text: o.by_mm != null ? far(o.by_mm) : "" }));
             }),
             ids("bought, no source", check.bought_without_source, "A bought part without maker, part number, page or the kind of its model", true),
-            ids("maker's model, no terms", check.official_without_terms, "A maker's CAD model used without the terms that allow it", true),
-            ids("drawn from a data sheet, no size taken", check.generated_without_confirmed_size, "A simplified model without the sizes taken from the data sheet", true),
+            ids("maker's model, no terms", check.official_without_terms, "A maker's CAD model used without its terms named", true),
+            ids("drawn from a data sheet, no size taken", check.generated_without_confirmed_size, "A model drawn after the product without the sizes taken from its page", true),
             ids("route with an open end", check.routes_with_unknown_end, "A wire or hose that names a part the CAD does not have, or no port"),
             ids("motion without parts", check.motions_with_unknown_part, "A motion of the explanation that names no part of the CAD"),
             ids("motion not explained", check.motions_not_explained, "A motion of the description that How it works leaves out"),

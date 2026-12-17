@@ -501,7 +501,30 @@ def base_kept(md: Path, log=None) -> None:
                 "(the code loads it and never writes it).")
 
 
+SUPPLIED = Path("input") / "vendor"  # CAD files a person put into <project>/input/vendor/ for bought parts (`"model": "supplied"`)
+
+
+def supplied(md: Path) -> None:
+    """The files of <project>/input/vendor/ in input/vendor/ of the CAD session (linked where it can be), as they are now."""
+    src, dst = (md.parents[2] if len(md.parents) > 2 else md) / SUPPLIED, md / SUPPLIED
+    have = {q.relative_to(src): q for q in src.rglob("*") if q.is_file()} if src.is_dir() else {}
+    for q in [q for q in dst.rglob("*") if q.is_file()] if dst.is_dir() else []:
+        if q.relative_to(dst) not in have:
+            q.unlink(missing_ok=True)
+    for r, q in have.items():
+        t = dst / r
+        if t.is_file() and (t.stat().st_size, t.stat().st_mtime_ns) == (q.stat().st_size, q.stat().st_mtime_ns):
+            continue
+        t.parent.mkdir(parents=True, exist_ok=True)
+        t.unlink(missing_ok=True)
+        try:
+            RI.os.link(q, t)
+        except OSError:
+            shutil.copy2(q, t)
+
+
 def cad_ready(md: Path) -> None:
+    supplied(md)
     (md / "tools").mkdir(exist_ok=True)
     shutil.copy2(CADKIT, md / "tools" / CADKIT.name)
     W = md / "work"
@@ -1552,7 +1575,44 @@ PARTS = "parts_data.js"
 UP = {"+Z": ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "-Z": ((1, 0, 0), (0, -1, 0), (0, 0, -1)),
       "+Y": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "-Y": ((1, 0, 0), (0, 0, 1), (0, -1, 0)),
       "+X": ((0, 0, -1), (0, 1, 0), (1, 0, 0)), "-X": ((0, 0, 1), (0, 1, 0), (-1, 0, 0))}
-BOM = ("id", "name", "source", "function", "maker", "product", "part_number", "model", "terms", "url", "method", "requirements", "reason", "reference")
+BOM = ("id", "name", "source", "function", "maker", "product", "part_number", "model", "terms", "url", "method", "requirements", "reason", "reference",
+       "quantity", "pieces", "to_get", "share")
+BOM_FIRST = ("id", "name", "function", "reason")  # what the row of a product drawn as several pieces takes from its first piece
+
+
+def bom_rows(parts: list) -> list[list]:
+    """One row per bought product: its CAD pieces (the same maker and part number, or product and component without a number) together,
+    `quantity` the units of it (the pieces of one unit name it in `piece_of`); one row per other part."""
+    word = lambda v: " ".join(str(v).lower().split()) if v is not None else ""  # noqa: E731
+
+    def uniq(values) -> str:
+        out = {}
+        for v in values:
+            for x in v if isinstance(v, list) else [v]:
+                if word(x):
+                    out.setdefault(word(x), str(x).strip())
+        return "; ".join(out.values())
+    groups, at = [], {}
+    for p in (x for x in parts if isinstance(x, dict)):
+        n, product = word(p.get("part_number")), word(p.get("product"))
+        key = (("number", word(p.get("maker")), n) if n else ("product", word(p.get("maker")), product, str(p.get("component"))))\
+            if p.get("source") == "buy" and (n or product) else None
+        if key in at:
+            at[key].append(p)
+            continue
+        groups.append([p])
+        if key:
+            at[key] = groups[-1]
+    rows = []
+    for g in groups:
+        row = [("; ".join(map(str, g[0].get(k))) if isinstance(g[0].get(k), list) else "" if g[0].get(k) is None else g[0][k])
+               if len(g) == 1 or k in BOM_FIRST else uniq(p.get(k) for p in g) for k in BOM[:-4]]
+        if len(g) > 1:
+            row[1] = g[0].get("product") or row[1]
+        rows.append(row + [len({("of", str(p["piece_of"])) if p.get("piece_of") else ("id", str(p.get("id"))) for p in g}),
+                           "; ".join(str(p.get("id")) for p in g), uniq(p["get"].get("url") for p in g if isinstance(p.get("get"), dict)),
+                           "no" if any(p.get("share") is False for p in g) else "yes" if all(p.get("share") is True for p in g) else ""])
+    return rows
 
 
 def turned(R, v, scale: float = 1.0) -> list:
@@ -1692,10 +1752,7 @@ def trace_finish(md: Path) -> None:
     with open(md / "bom.csv", "w", newline="", encoding="utf-8-sig") as out:
         w = csv.writer(out)
         w.writerow(BOM)
-        for part in t["parts"]:
-            if isinstance(part, dict):
-                w.writerow(["; ".join(map(str, v)) if isinstance(v, list) else ("" if v is None else v)
-                            for v in (part.get(k) for k in BOM)])
+        w.writerows(bom_rows(t["parts"]))
 
 
 BASES = ("source", "estimate", "open")

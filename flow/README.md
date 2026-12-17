@@ -68,6 +68,7 @@ A call runs what it can and stops where the person is needed; `status` shows the
   input/workflow.md            the request: the workflow, the space, the budget, the power, environment and safety (a twin: the description of the device)
   input/files/                 optional attachments (a sketch or a photo of the space, the video)
   input/video/                 the frames and contact sheets of the video, frames.json (made by flow/video.py)
+  input/vendor/                CAD files a person downloaded for bought parts (the `to_get` column of bom.csv); every CAD session sees them in its input/vendor/ and uses them as they are; a .shape file leaves them out, as every vendor folder
   concept/                     stage 1 (a twin: the plan; reference/modules.json lists the modules and their models)
     design.json                the one state of the concept: requirements, modules, links, layout, checks
     system.md                  written from design.json: the whole system on one page
@@ -76,7 +77,7 @@ A call runs what it can and stops where the person is needed; `status` shows the
   modules/M01_<name>/          one folder per module that needs CAD (a module folder of run_interview.py)
     text/description.txt       the description of stage 1, or the person's own
     <model>/round0/            stage 2: review page of the CAD
-    <model>/<name>_revised.step, bom.csv, work/trace.json
+    <model>/<name>_revised.step, bom.csv (one row per bought product, with quantity and its CAD pieces), work/trace.json
     <model>/round1, round1_1, round2/   stage 3: questionnaires and review pages
     <model>/result/package/    stage 3: URDF files, meshes, scene.json, report.json, the review page
     <model>/result/review_record.json   stage 3: what was proposed, what the person looked at and changed
