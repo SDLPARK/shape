@@ -557,6 +557,7 @@ dialog.lib-thanks{width:min(560px,calc(100vw - 32px))}
 .chat-alert.first{animation:bang 1.1s ease-in-out infinite}
 .chat-alert.inline{position:static;display:inline-block;flex:none;vertical-align:-3px;margin-left:6px;box-shadow:none}
 @keyframes bang{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.12;transform:scale(.82)}}
+@keyframes bangsoft{0%,100%{opacity:1}50%{opacity:.12}}
 @keyframes ring{0%{opacity:.9;transform:scale(.92)}100%{opacity:0;transform:scale(1.35)}}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 #chat{position:fixed;right:16px;top:54px;z-index:41;width:min(400px,calc(100vw - 32px));height:min(660px,calc(100vh - 70px));
@@ -668,6 +669,6 @@ input[role=switch]:checked::after{transform:translateX(16px)}
 .tour-nav button.on{background:var(--blue-soft);color:#1d4ed8;font-weight:700}
 @media (max-width:1000px){.tour-page{grid-template-columns:1fr;grid-template-rows:minmax(180px,1fr) auto;gap:18px;padding:18px;overflow:auto}
   .tour-text h2{font-size:24px}.tour-nav button span{display:none}.tour-nav button:not(:has(i))::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}}
-@media (prefers-reduced-motion:reduce){.tour-page.swap figure,.tour-page.swap .tour-text,input[role=switch],input[role=switch]::after{animation:none;transition:none}#chat-btn .cubie,.chat-alert.new,.chat-alert.first,.chat-point,#chat-toast{animation:none}.cubie.hand{transition:none}}
+@media (prefers-reduced-motion:reduce){.tour-page.swap figure,.tour-page.swap .tour-text,input[role=switch],input[role=switch]::after{animation:none;transition:none}#chat-btn .cubie,.chat-point,#chat-toast{animation:none}.chat-alert.new,.chat-alert.first{animation-name:bangsoft}.cubie.hand{transition:none}}
 .film-bar{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;padding:8px 14px;background:var(--panel,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(15,23,42,.14)}
 .film-bar .dot.rec{width:10px;height:10px;border-radius:50%;background:#e11d48;animation:ring 1.4s ease-in-out infinite}
