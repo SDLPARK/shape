@@ -143,6 +143,12 @@ def count(done: int, total: int) -> None:
     note(done=done, total=total)
 
 
+def told(field: str):
+    """What this process says now under `field` (None when it says nothing)."""
+    with _LOCK:
+        return (_NOW["doc"] or {}).get(field)
+
+
 def done() -> None:
     """This process does nothing more that the page should show."""
     with _LOCK:

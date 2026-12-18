@@ -428,7 +428,7 @@
     node.title = "This computer: memory in use of the total, free memory and CPU load. A step waits until " + m.need_gb + " GB is free (at most 30 min)"
       + (low(m) ? ": close other programs." : ".");
   }
-  function phaseWords(x) { return x.what + (x.total ? " (" + (x.done || 0) + " of " + x.total + ")" : ""); }
+  function phaseWords(x) { return x.what + (x.total ? " (" + (x.done || 0) + " of " + x.total + (x.unit ? " " + x.unit : "") + ")" : ""); }
   function sessionWords(s) {
     const L = S.live || {}, quiet = s.quiet_s || 0, busy = s.busy ? s.busy.what + ": " + s.busy.min + " min, CPU " + s.busy.cpu + "%" : null;
     return { line: join([span(s.elapsed_s) || "0 s", "last activity " + ago(quiet), (quiet >= 60 && busy) || (s.steps || []).slice(-1)[0]]),

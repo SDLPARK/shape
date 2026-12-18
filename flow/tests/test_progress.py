@@ -179,6 +179,24 @@ finally:
 check("memory: a 16 GB machine with 5 GB free starts at once; with too little free memory the wait ends after its time with one warning line",
       short_of == 1.0 and enough == 5.0 and len(lines) == 1 and "Going on with little free memory" in lines[0] and "2.4 GB wanted" in lines[0], lines)
 
+import keep as KEEP  # noqa: E402
+home = KEEP.HOME
+KEEP.HOME = TMP / "kept"
+try:
+    LIVE.say("Building the system: replaying the workflow with the arm motions", root)
+    KEEP.find("motion", "a")
+    KEEP.find("motion", "b")
+    KEEP.store("motion", "a", {"frames": []})
+    KEEP.find("motion", "a")
+    KEEP.store("joints", "j", {})
+    counted = {k: LIVE.told(k) for k in ("done", "total", "unit")}
+    LIVE.done()
+finally:
+    KEEP.HOME = home
+check("planning: the arm motions looked for and those kept or planned are counted for the page, in a file the system's tools version does "
+      "not hash", counted == {"done": 1, "total": 2, "unit": "arm motions"} and "keep.py" not in (TOOL / "system.py").read_text(encoding="utf-8")
+      .split("TOOLS = ", 1)[1].split("\n\n", 1)[0], counted)
+
 spec = importlib.util.spec_from_file_location("shape_app", TOOL.parent / "ui" / "app.py")
 APP = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(APP)
