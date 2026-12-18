@@ -176,19 +176,24 @@ class Log:
 
 def wait_free(log: Log) -> float:
     f, total = memory_gb()
-    need, t0 = LIVE.need_gb(total), time.time()
+    need, at = LIVE.need_gb(total), getattr(log, "path", None)
     if f >= need:
         return f
     def words() -> str:
         return f"Waiting for free memory: {f:.1f} of {total:.0f} GB free, needs {need} GB. Close other programs."
-    with LIVE.doing(words(), getattr(log, "path", None)):
+    quiet = 0.0  # the wait counts only while no other agent session of the project runs: one that does gives its memory back when it ends
+    with LIVE.doing(words(), at):
         while f < need:
-            if time.time() - t0 >= FREE_WAIT_S:
+            busy = LIVE.others_working(at)
+            if not busy and quiet >= FREE_WAIT_S:
                 log(f"Going on with little free memory ({f} of {total:.0f} GB free, {need} GB wanted): it may run slowly.")
                 break
             LIVE.note(what=words())
-            log(f"Free memory {f} GB: waiting until {need} GB is free (checked every 2 minutes, for at most {FREE_WAIT_S // 60} minutes).")
+            log(f"Free memory {f} GB: waiting until {need} GB is free (checked every 2 minutes, for at most {FREE_WAIT_S // 60} minutes "
+                f"while no other module of this project runs{'; one runs now' if busy else ''}).")
+            t0 = time.time()
             time.sleep(120)
+            quiet += 0.0 if busy else time.time() - t0
             f = free_gb()
     return f
 

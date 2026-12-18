@@ -27,7 +27,7 @@
 
 Step by step: [install guide](https://shape-docs.shape-docs.workers.dev/install). The [command line](https://shape-docs.shape-docs.workers.dev/cli) and [Isaac Sim runs](https://shape-docs.shape-docs.workers.dev/isaac) are in the documentation.
 
-**Computer:** Windows or macOS with 16 GB of memory at least and 32 GB recommended (on 16 GB, set *Modules at once* to 2 or 3 when CAD starts), about 4 GB of disk for SHAPE and its Python plus 2 to 11 GB per project, and an internet connection for Claude Code or Codex. Isaac Sim tests are optional and run on a separate NVIDIA RTX machine. We run SHAPE on a 6-core PC with 40 GB.
+**Computer:** Windows or macOS with 16 GB of memory at least and 32 GB recommended (CAD works on about one module per 8 GB at once, at most six; *Modules at once* changes it), about 4 GB of disk for SHAPE and its Python plus 2 to 11 GB per project, and an internet connection for Claude Code or Codex. Isaac Sim tests are optional and run on a separate NVIDIA RTX machine. We run SHAPE on a 6-core PC with 40 GB.
 
 ## Citation
 

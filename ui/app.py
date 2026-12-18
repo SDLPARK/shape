@@ -220,10 +220,12 @@ def autopilot(root: Path) -> dict:
 
 
 def default_parallel() -> int:
+    L = flow_live()
+    machine_n = L.default_parallel() if L else 6
     try:
-        return max(1, int(read_json(CFG.runner.with_name("paths.json")).get("parallel") or 6))
+        return max(1, int(read_json(CFG.runner.with_name("paths.json")).get("parallel") or machine_n))
     except (OSError, ValueError, AttributeError):
-        return 6
+        return machine_n
 
 
 def is_example(d: Path) -> bool:

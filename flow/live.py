@@ -32,6 +32,25 @@ def need_gb(total_gb: float) -> float:
     return round(min(FREE_GB, max(FREE_LEAST, FREE_SHARE * total_gb)), 1)
 
 
+def parallel_for(total_gb: float) -> int:
+    """Modules worked on side by side when the person has not said how many: one per 8 GB of memory, at most 6."""
+    return max(1, min(6, round(total_gb / 8)))
+
+
+def default_parallel() -> int:
+    try:
+        import psutil
+        return parallel_for(psutil.virtual_memory().total / 2 ** 30)
+    except Exception:  # noqa: BLE001
+        return 6
+
+
+def others_working(at) -> bool:
+    """Whether another live flow process of the project that holds `at` runs an agent session now: its memory comes back when it ends."""
+    root = project_of(at) if at else None
+    return bool(root) and any(d.get("pid") != os.getpid() and isinstance(d.get("session"), dict) for d in running(root))
+
+
 def stalled(quiet_min: float, cpu_s: float | None) -> bool:
     """An agent session hangs when its record has not grown for STALL_MIN minutes and the programs it started used less than BUSY_CPU_S
     seconds of CPU in the last STALL_MIN minutes. Where the CPU cannot be read at all, the record alone decides."""

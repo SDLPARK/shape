@@ -179,6 +179,35 @@ finally:
 check("memory: a 16 GB machine with 5 GB free starts at once; with too little free memory the wait ends after its time with one warning line",
       short_of == 1.0 and enough == 5.0 and len(lines) == 1 and "Going on with little free memory" in lines[0] and "2.4 GB wanted" in lines[0], lines)
 
+check("modules at once: about one per 8 GB of memory when the person has not said, at least one and at most six",
+      [LIVE.parallel_for(g) for g in (4, 7.8, 15.9, 31.8, 39.8, 64)] == [1, 1, 2, 4, 5, 6])
+
+busy = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+try:
+    (root / "logs" / "now").mkdir(parents=True, exist_ok=True)
+    other = root / "logs" / "now" / f"{busy.pid}.json"
+    doc = {"pid": busy.pid, "started": psutil.Process(busy.pid).create_time(), "what": "Drawing the CAD of M02", "since": time.time()}
+    other.write_text(json.dumps(doc), encoding="utf-8")
+    idle_other = LIVE.others_working(root / "modules" / "M01_a" / "logs" / "run.log")
+    other.write_text(json.dumps({**doc, "session": {"started": time.time(), "record": None}}), encoding="utf-8")
+    session_other = LIVE.others_working(root / "modules" / "M01_a" / "logs" / "run.log")
+    seen, said = iter([True, True, False]), []
+    real_others, real_sleep = LIVE.others_working, RI.time.sleep
+    LIVE.others_working, RI.time.sleep = (lambda at: next(seen)), (lambda s: None)
+    RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S = (lambda: (1.0, 16.0)), (lambda: 1.0), 0
+    try:
+        RI.wait_free(said.append)
+    finally:
+        LIVE.others_working, RI.time.sleep = real_others, real_sleep
+        RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S = real_mem, real_free, 1800
+    other.unlink(missing_ok=True)
+finally:
+    busy.kill()
+check("memory: a module waits on while another module of the project runs an agent session (its memory comes back) and goes on only "
+      "after its time with none running",
+      not idle_other and session_other and len(said) == 3 and "one runs now" in said[0] and "one runs now" in said[1]
+      and "Going on with little free memory" in said[2], said)
+
 import keep as KEEP  # noqa: E402
 home = KEEP.HOME
 KEEP.HOME = TMP / "kept"
