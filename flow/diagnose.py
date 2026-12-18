@@ -602,7 +602,8 @@ def run(p: Path, model: str, log=print) -> dict | None:
                            files="\n".join(f"- {f}" for f in ev["files"]))
     n = len(list(home.glob("session_*.json"))) + 1
     log(f"Diagnosis of {len(ev['findings'])} findings of the Isaac Sim run by a new {model} session, at most {CAP_USD:g} USD, no time limit")
-    text, cost, err = ask(p, model, prompt, home / f"session_{n}.json")
+    with RI.LIVE.doing(f"Diagnosing {len(ev['findings'])} findings of the Isaac Sim run: an agent looks for their causes", p):
+        text, cost, err = ask(p, model, prompt, home / f"session_{n}.json")
     entries = parse(p, text, ev, mods, given)
     out = {"schema": SCHEMA, "time": RI.now(), "of": ev["of"], "model": RI.MODELS.get(model), "cost_usd": cost, "error": err, "session": f"session_{n}.json",
            "note": None if ev["run"]["video"] else ev["run"]["note"], "evidence": "evidence.json", "entries": entries,

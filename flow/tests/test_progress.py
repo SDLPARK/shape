@@ -1,0 +1,196 @@
+"""What runs now: the free memory a step waits for, the guard that stops an agent session that hangs (and not one whose programs work),
+the steps of a session read from its record, the status files the flow keeps for the viewer, and what the viewer sends of them."""
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import psutil
+
+TOOL = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOL))
+import aflow as AF  # noqa: E402
+import live as LIVE  # noqa: E402
+import run_interview as RI  # noqa: E402
+
+TMP = Path(tempfile.mkdtemp(prefix="shape_progress_")).resolve()
+ok = []
+
+
+def check(name, cond, extra=""):
+    ok.append(bool(cond))
+    print(("PASS " if cond else "FAIL ") + name + (f"  [{extra}]" if extra and not cond else ""))
+
+
+def tree_kill(p):
+    for q in [*psutil.Process(p.pid).children(recursive=True), psutil.Process(p.pid)]:
+        with contextlib.suppress(psutil.Error):
+            q.kill()
+    p.wait()
+
+
+check("memory: a step waits for 7 GB on a large machine, for 30 % of the memory on a small one, and never for less than 2 GB",
+      [LIVE.need_gb(x) for x in (64, 40, 16, 8, 4)] == [7.0, 7.0, 4.8, 2.4, 2.0], [LIVE.need_gb(x) for x in (64, 40, 16, 8, 4)])
+cases = [((89.9, 0.0), False), ((90, 0.0), True), ((120, 59.9), True), ((120, 60.0), False), ((600, 5000.0), False), ((95, None), True), ((10, None), False)]
+check("guard: a session stops only when its record has not grown for 90 min and its programs used under 60 s of CPU in that time; "
+      "where the CPU cannot be read, the record alone decides", all(LIVE.stalled(*a) is b for a, b in cases), [(a, LIVE.stalled(*a)) for a, _ in cases])
+
+root = TMP / "lab x" / "proj"
+(root / "concept" / "logs").mkdir(parents=True)
+(root / "project.json").write_text("{}")
+p_ = root.as_posix()
+bash = "/" + p_[0].lower() + p_[2:] if p_[1:2] == ":" else p_
+EVENTS = [{"type": "system", "subtype": "init", "tools": []},
+          {"type": "assistant", "message": {"content": [{"type": "text", "text": "\n  I read the request first.\nThen the guidelines."}]}},
+          {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash",
+                                                         "input": {"command": f'"C:/Program Files/Py thon/python.exe" {p_}/concept/tools/concept.py check'}}]}},
+          {"type": "user", "message": {"content": [{"type": "tool_result", "content": "ok"}]}},
+          {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Write", "input": {"file_path": str(root / "concept" / "design.json"), "content": "{}"}}]}},
+          {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "mcp__cadtwin-rigid__inventory",
+                                                         "input": {"step_path": f"{bash}/modules/M01_a/opus/x.step"}}]}},
+          {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Read", "input": {"file_path": "/usr/share/doc/readme.txt"}}]}},
+          {"type": "result", "result": "done"}]
+WANT = ["I read the request first.", "Bash: python.exe concept/tools/concept.py check", "Write: concept/design.json",
+        "cadtwin-rigid inventory: modules/M01_a/opus/x.step", "Read: readme.txt"]
+got = LIVE.activity(EVENTS, root)
+check("activity: each tool call with its target, or the first line of a message; paths in the project from the project folder, other paths "
+      "by their last part", got == WANT, got)
+CX_EVENTS = [{"type": "thread.started", "thread_id": "t"},
+             {"type": "item.started", "item": {"id": "i1", "type": "command_execution", "command": "python tools/concept.py check"}},
+             {"type": "item.completed", "item": {"id": "i1", "type": "command_execution", "command": "python tools/concept.py check", "exit_code": 0}},
+             {"type": "item.completed", "item": {"id": "i2", "type": "file_change", "changes": [{"path": str(root / "concept" / "design.json"), "kind": "update"}]}},
+             {"type": "item.completed", "item": {"id": "i3", "type": "agent_message", "text": "The concept is ready."}}]
+got_cx = LIVE.activity(CX_EVENTS, root)
+long = LIVE.short("Bash: " + "x" * 300)
+check("activity: a Codex record reads the same (a command once, though it starts and ends); a line is cut at 120 characters",
+      got_cx == ["Bash: python tools/concept.py check", "Edit: concept/design.json", "The concept is ready."] and len(long) == 120 and long.endswith("…"), (got_cx, len(long)))
+
+rec = root / "concept" / "logs" / "concept_stream.jsonl"
+big = {"type": "user", "message": {"content": [{"type": "tool_result", "content": "y" * 100000}]}}
+rec.write_text("\n".join(json.dumps(e) for e in [big, *EVENTS]) + "\n", encoding="utf-8")
+rec2 = TMP / "late_big.jsonl"
+rec2.write_text("\n".join(json.dumps(e) for e in [*EVENTS, big]) + "\n", encoding="utf-8")
+t1, t2 = LIVE.tail(rec), LIVE.tail(rec2)
+check("tail: the steps come from the last bytes of the record only; when its last event is longer than that, a longer tail is read",
+      LIVE.activity(t1, root) == WANT and len(t1) == len(EVENTS) and t2 and t2[-1]["type"] == "user", (len(t1), len(t2)))
+
+now_dir, mine = root / "logs" / "now", root / "logs" / "now" / f"{os.getpid()}.json"
+now_dir.mkdir(parents=True)
+(now_dir / "999999.json").write_text(json.dumps({"pid": 999999, "started": 1.0}))
+LIVE.say("Designing the concept from the request", root / "concept")
+first = json.loads(mine.read_text(encoding="utf-8"))
+with LIVE.doing("Drawing the CAD of M01", root / "modules" / "M01_arm" / "opus"):
+    time.sleep(1.05)
+    LIVE.count(3, 87)
+    inner = LIVE.running(root)
+after = LIVE.running(root)
+check("status: each flow process writes logs/now/<pid>.json (the files of ended processes are swept away); a phase says what, for which "
+      "module and how far, and the phase before comes back when it ends",
+      not (now_dir / "999999.json").exists() and first["what"] == "Designing the concept from the request" and first["module"] is None
+      and [(x["what"], x["module"], x.get("done"), x.get("total")) for x in inner] == [("Drawing the CAD of M01", "M01", 3, 87)]
+      and [(x["what"], x["module"], x.get("done")) for x in after] == [("Designing the concept from the request", None, None)], (first, inner, after))
+
+with LIVE.doing(None, root / "concept"):
+    watch = LIVE.Watch(os.getpid(), rec, "concept")
+    s = LIVE.running(root)[0]
+watch.close()
+gone_after = LIVE.running(root)[0]
+check("status: an agent session shows its record, elapsed time, the seconds since the record grew and its last steps, under the sentence of "
+      "the phase it runs in; when it ends it is no longer shown",
+      s["what"] == "Designing the concept from the request" and s["session"]["tag"] == "concept"
+      and s["session"]["record"] == "concept/logs/concept_stream.jsonl" and s["session"]["steps"] == WANT[-LIVE.STEPS:]
+      and s["session"]["elapsed_s"] < 5 and s["session"]["quiet_s"] < 60 and "session" not in gone_after, (s, gone_after))
+LIVE.done()
+check("status: a process that is done leaves no file; a file of a process that ended, or of a new process with the same number, does not count",
+      not mine.exists() and LIVE.running(root) == [] and LIVE.alive({"pid": os.getpid(), "started": LIVE._STARTED})
+      and not LIVE.alive({"pid": os.getpid(), "started": 5.0}) and not LIVE.alive({"pid": 999999}))
+
+was = LIVE.STALL_MIN, LIVE.CPU_POLL_S, LIVE.BUSY_CPU_S, RI.PAUSE_POLL_S
+LIVE.STALL_MIN, LIVE.CPU_POLL_S, LIVE.BUSY_CPU_S, RI.PAUSE_POLL_S = 0.03, 0.3, 0.5, 0.5
+BUSY = "import time\nt = time.time()\nwhile time.time() - t < 4: pass"
+procs = {k: subprocess.Popen([sys.executable, "-c", f"import subprocess, sys; subprocess.run([sys.executable, '-c', {code!r}])"])
+         for k, code in (("busy", BUSY), ("idle", "import time; time.sleep(4)"))}
+quiet_rec = TMP / "quiet.jsonl"
+quiet_rec.write_text("{}\n")
+watches = {k: LIVE.Watch(p.pid, quiet_rec, k) for k, p in procs.items()}
+said, t0 = {"busy": [], "idle": []}, time.time()
+try:
+    while time.time() - t0 < 2.8:
+        for k, w in watches.items():
+            said[k].append(w.stalled())
+        time.sleep(0.3)
+finally:
+    for p in procs.values():
+        tree_kill(p)
+busy = watches["busy"].busy or {}
+check("guard: with the record quiet, a session whose program works is not stopped and the page names the program, its minutes and its CPU; "
+      "one whose programs sleep is stopped once the CPU readings cover the whole stretch",
+      not any(said["busy"]) and said["idle"][-1] and not said["idle"][0] and busy.get("cpu", 0) >= 40 and "python" in busy.get("what", "")
+      and (watches["busy"].window() or 0) > 0.5, (said, watches["busy"].busy, watches["busy"].window(), watches["idle"].window()))
+
+CODE = TOOL.parent / "3_sim"
+RI.CODE, RI.LOCKS, RI.PAUSE = CODE, TMP / "locks", TMP / "PAUSE.json"
+RI.USAGE, RI.USAGE_SEEN = TMP / "USAGE.json", TMP / "usage_seen.json"
+RI.FORBIDDEN_PLACES, RI.FORBIDDEN_WORDS = [], []
+md = root / "modules" / "M02_rig" / "opus"
+(md / "logs").mkdir(parents=True)
+fake = TMP / "fake_claude.py"
+fake.write_text("import json, subprocess, sys, time\n"
+                "print(json.dumps({'type': 'system', 'subtype': 'init', 'tools': [], 'mcp_servers': [], 'model': 'fixture'}), flush=True)\n"
+                "if sys.argv[1] == 'busy':\n"
+                "    subprocess.run([sys.executable, '-c', 'import time\\nt = time.time()\\nwhile time.time() - t < 3: pass'])\n"
+                "else:\n    time.sleep(60)\n")
+real_cmd, metas = RI.session_cmd, {}
+try:
+    for mode in ("idle", "busy"):
+        RI.session_cmd = lambda *a, mode=mode, **k: [sys.executable, str(fake), mode]
+        t = time.time()
+        with contextlib.redirect_stdout(io.StringIO()):
+            metas[mode] = (RI.run_session(md, "M02", "opus", 0, "p", f"sid-{mode}", False, RI.Log(md), tag=f"round0_{mode}"), time.time() - t)
+finally:
+    RI.session_cmd = real_cmd
+    LIVE.STALL_MIN, LIVE.CPU_POLL_S, LIVE.BUSY_CPU_S, RI.PAUSE_POLL_S = was
+(mi, ti), (mb, tb) = metas["idle"], metas["busy"]
+logged = (md / "logs" / "run.log").read_text(encoding="utf-8")
+check("guard in the flow: a session that writes nothing while its programs are idle is stopped, recorded as stalled (minutes, record size, CPU) "
+      "and logged with the way on (--retry); a session whose program works runs to its end",
+      mi.get("stalled") and set(mi["stalled"]) == {"minutes", "record_kb", "cpu_s"} and "stalled" in mi["problems"] and mi["exit"] != 0 and ti < 20
+      and "wrote nothing for" in logged and "--retry" in logged and "stalled" not in mb and mb["exit"] == 0 and "stalled" not in mb["problems"]
+      and not mine.exists(), (mi.get("stalled"), mi.get("problems"), mi.get("exit"), ti, mb.get("exit"), mb.get("problems"), tb))
+RI.write_json(md / "logs" / "session.json", {"session_id": "sid-idle", "last_tag": "round0_idle"})
+check("guard in the flow: the to-do of a stopped CAD session says why it stopped and offers to go on",
+      AF.at_limit(md) == "stall" and "wrote nothing for 90 min" in AF.limit_text("stall"), AF.at_limit(md))
+
+real_mem, real_free, lines = RI.memory_gb, RI.free_gb, []
+RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S = (lambda: (1.0, 8.0)), (lambda: 1.0), 0
+try:
+    short_of = RI.wait_free(lines.append)
+    RI.memory_gb = lambda: (5.0, 16.0)
+    enough = RI.wait_free(lines.append)
+finally:
+    RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S = real_mem, real_free, 1800
+check("memory: a 16 GB machine with 5 GB free starts at once; with too little free memory the wait ends after its time with one warning line",
+      short_of == 1.0 and enough == 5.0 and len(lines) == 1 and "Going on with little free memory" in lines[0] and "2.4 GB wanted" in lines[0], lines)
+
+spec = importlib.util.spec_from_file_location("shape_app", TOOL.parent / "ui" / "app.py")
+APP = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(APP)
+APP.CFG.runner = TOOL / "run.py"
+LIVE.say("Building the system: placing the modules", root)
+shown, m = APP.live_of(root), APP.machine()
+LIVE.done()
+check("viewer: the project's poll carries what runs (with the limits the page names) and the memory and CPU of this computer, with the free "
+      "memory a step waits for",
+      [x["what"] for x in shown["running"]] == ["Building the system: placing the modules"] and shown["stall_min"] == 90 and shown["quiet_min"] == 15
+      and set(m) == {"total_gb", "used_gb", "free_gb", "need_gb", "cpu"} and m["need_gb"] == LIVE.need_gb(m["total_gb"]), (shown, m))
+
+shutil.rmtree(TMP, ignore_errors=True)
+print(json.dumps({"passed": sum(ok), "total": len(ok)}))
+sys.exit(0 if all(ok) else 1)

@@ -566,8 +566,9 @@ def cad_built(md: Path, tag: str, log) -> bool | None:
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
         try:
-            r = subprocess.run([str(agent_python(md)), str(BUILD)], cwd=md, env={**RI.clean_env(), "CADKIT_DIR": str(out), "CADKIT_OWN_STEP": str(step)},
-                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800, stdin=subprocess.DEVNULL)
+            with RI.LIVE.doing(f"Running the CAD code of {RI.module_id(md.parent)} to check that it makes the STEP the session left", md):
+                r = subprocess.run([str(agent_python(md)), str(BUILD)], cwd=md, env={**RI.clean_env(), "CADKIT_DIR": str(out), "CADKIT_OWN_STEP": str(step)},
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800, stdin=subprocess.DEVNULL)
             said, rc = f"{r.stdout[-6000:]}\n--- stderr ---\n{r.stderr[-6000:]}", r.returncode
         except (OSError, subprocess.TimeoutExpired) as e:
             said, rc = f"{type(e).__name__}: {e}", 1
@@ -831,7 +832,8 @@ MORE0 = ("Your session reached a limit or was stopped before the work was finish
 
 def limit_text(lim: str) -> str:
     return {"turns": "stopped at its turn limit", "cost": "stopped at its cost limit",
-            "usage": "stopped at the usage limit of the plan", "stop": "was cut off (stopped by hand, or its process was lost)"}[lim]
+            "usage": "stopped at the usage limit of the plan", "stop": "was cut off (stopped by hand, or its process was lost)",
+            "stall": f"wrote nothing for {RI.LIVE.STALL_MIN} min while its programs were idle, and was stopped"}[lim]
 
 
 def at_limit(md: Path) -> str | None:
@@ -843,7 +845,7 @@ def at_limit(md: Path) -> str | None:
     sub = res.get("subtype")
     cut = bool(r.get("interrupted") or r.get("exit")) and not res.get("num_turns") and sub in (None, "success")
     lim = ("turns" if sub == "error_max_turns" else "cost" if sub == "error_max_budget_usd"
-           else "usage" if r.get("usage_limit") else "stop" if cut else None)
+           else "usage" if r.get("usage_limit") else "stall" if r.get("stalled") else "stop" if cut else None)
     return lim if session(md).get("session_id") else None
 
 

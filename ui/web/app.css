@@ -315,6 +315,21 @@ table.scopes{width:auto;align-self:flex-start}
   border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(16,20,24,.16);display:flex;flex-direction:column;z-index:5}
 #log header{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-bottom:1px solid var(--line)}
 #log pre{margin:0;padding:10px 12px;overflow:auto;font:12px/1.5 var(--mono);white-space:pre-wrap}
+#monitor{position:fixed;left:16px;bottom:16px;width:min(520px,calc(100vw - 32px));max-height:60vh;background:var(--panel);
+  border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(16,20,24,.16);display:flex;flex-direction:column;z-index:5}
+#monitor header{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-bottom:1px solid var(--line)}
+#monitor-body{padding:10px 12px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.mon-item{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mon-steps{margin:2px 0 0;padding-left:18px;font:12px/1.5 var(--mono);color:var(--sub)}
+.mon-steps li{overflow-wrap:anywhere}
+#machine{font-size:12px;white-space:nowrap}
+.live-warn{color:var(--orange)}
+#machine.live-warn,.live-line .live-warn{font-weight:600}
+.live-line{font-size:12.5px;color:var(--sub);max-width:640px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.live-line .row{justify-content:center}
+.live-line:empty{display:none}
+.list .live-line{align-items:flex-start;max-width:none;padding-left:16px}.list .live-line .row{justify-content:flex-start}
+.list .live-line button{padding:0 6px}
 dialog{border:1px solid var(--line);border-radius:12px;padding:18px;width:min(440px,calc(100vw - 32px));
   box-shadow:0 24px 60px rgba(16,20,24,.22)}
 dialog.wide{width:min(720px,calc(100vw - 32px))}
@@ -326,7 +341,7 @@ dialog h3{font-size:15px;letter-spacing:-.01em}
 
 
 .figure body{grid-template-rows:minmax(0,1fr)}
-.figure #top,.figure #rail,.figure .extra,.figure .v-cad .box>footer{display:none}
+.figure #top,.figure #rail,.figure .extra,.figure .v-cad .box>footer,.figure #monitor{display:none}
 
 @media (max-width:1100px){
   html,body{height:auto}

@@ -5,6 +5,7 @@ r"""SHAPE UI: a local web page over project folders.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import mimetypes
 import os
@@ -77,6 +78,30 @@ r = subprocess.run([str(py), "-c", "import cadtwin.rigid.server"], capture_outpu
 if r.returncode:
     sys.exit(f"{py}: {(r.stderr.strip().splitlines() or ['cannot import cadtwin.rigid.server'])[-1]}")
 """
+
+
+LIVE: dict = {}
+
+
+def flow_live():
+    """flow/live.py beside the runner: what runs in a project now, and this computer's memory and CPU (None without it)."""
+    if "m" not in LIVE:
+        try:
+            spec = importlib.util.spec_from_file_location("shape_live", CFG.runner.with_name("live.py"))
+            LIVE["m"] = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(LIVE["m"])
+        except (OSError, ImportError, AttributeError):
+            LIVE["m"] = None
+    return LIVE["m"]
+
+
+def machine() -> dict | None:
+    return flow_live().machine() if flow_live() else None
+
+
+def live_of(root: Path) -> dict | None:
+    L = flow_live()
+    return {"running": L.running(root), "stall_min": L.STALL_MIN, "quiet_min": L.QUIET_MIN} if L else None
 
 
 def tool_server_fault() -> str:
@@ -615,7 +640,7 @@ class Handler(BaseHTTPRequestHandler):
             apart = received(project_dir(parts[1])) and path.suffix.lower() != ".pdf"  # a page of a received project runs nothing
             return self.file(path, {"Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff"} if apart else None)
         if parts == ["api", "projects"]:
-            return self.json({"projects": list_projects(), "job": JOB.state(), "parallel": default_parallel(),
+            return self.json({"projects": list_projects(), "job": JOB.state(), "parallel": default_parallel(), "machine": machine(),
                               "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
@@ -635,7 +660,8 @@ class Handler(BaseHTTPRequestHandler):
             if "fresh" in query and not CFG.read_only and not came:
                 fresh_status(root)
             return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root),
-                              "received": came, "autopilot": None if came else autopilot(root)})
+                              "received": came, "autopilot": None if came else autopilot(root), "machine": machine(),
+                              "live": None if came else live_of(root)})
         self.fail(404, "not found")
 
     def change(self, method: str, parts: list[str], query: dict) -> None:

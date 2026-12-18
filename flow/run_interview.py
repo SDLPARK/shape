@@ -26,6 +26,7 @@ import aflow as AF  # noqa: E402
 import api_cost as AC  # noqa: E402
 import ask as ASK  # noqa: E402
 import codex_harness as CX  # noqa: E402
+import live as LIVE  # noqa: E402
 from kill_audit import audit as kill_audit  # noqa: E402
 if os.name == "nt":
     from memcap import MemCap  # noqa: E402
@@ -54,7 +55,7 @@ LIMITS = {"max_turns": 120, "budget_usd": 15.0,
           "max_turns_cad": 600, "budget_usd_cad": 40.0,
           "max_turns_fix": 150, "budget_usd_fix": 15.0,
           "max_turns_concept": 300, "budget_usd_concept": 30.0}
-FREE_GB, MEM_CAP_GB, COACD_WORKERS = 7.0, 10.0, "3"
+FREE_GB, FREE_WAIT_S, MEM_CAP_GB, COACD_WORKERS = LIVE.FREE_GB, 1800, 10.0, "3"
 BUILD_SLOTS, POLL_S = 2, 20
 LANES = 16
 PARTS = ("kinematics", "dynamics")
@@ -100,10 +101,12 @@ def write_json(p: Path, data) -> None:
     os.replace(tmp, p)
 
 
-def free_gb() -> float:
+def memory_gb() -> tuple[float, float]:
+    """Free and total memory of this computer, GB."""
     if os.name != "nt":
         import psutil
-        return round(psutil.virtual_memory().available / 2 ** 30, 2)
+        m = psutil.virtual_memory()
+        return round(m.available / 2 ** 30, 2), round(m.total / 2 ** 30, 2)
     class MS(ctypes.Structure):
         _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), ("ullTotalPhys", ctypes.c_ulonglong),
                     ("ullAvailPhys", ctypes.c_ulonglong), ("ullTotalPageFile", ctypes.c_ulonglong),
@@ -112,7 +115,11 @@ def free_gb() -> float:
     m = MS()
     m.dwLength = ctypes.sizeof(MS)
     ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
-    return round(m.ullAvailPhys / 2 ** 30, 2)
+    return round(m.ullAvailPhys / 2 ** 30, 2), round(m.ullTotalPhys / 2 ** 30, 2)
+
+
+def free_gb() -> float:
+    return memory_gb()[0]
 
 
 def below_normal() -> None:
@@ -168,9 +175,21 @@ class Log:
 
 
 def wait_free(log: Log) -> float:
-    while (f := free_gb()) < FREE_GB:
-        log(f"Free memory {f} GB: waiting until {FREE_GB:.0f} GB is free (checked every 2 minutes).")
-        time.sleep(120)
+    f, total = memory_gb()
+    need, t0 = LIVE.need_gb(total), time.time()
+    if f >= need:
+        return f
+    def words() -> str:
+        return f"Waiting for free memory: {f:.1f} of {total:.0f} GB free, needs {need} GB. Close other programs."
+    with LIVE.doing(words(), getattr(log, "path", None)):
+        while f < need:
+            if time.time() - t0 >= FREE_WAIT_S:
+                log(f"Going on with little free memory ({f} of {total:.0f} GB free, {need} GB wanted): it may run slowly.")
+                break
+            LIVE.note(what=words())
+            log(f"Free memory {f} GB: waiting until {need} GB is free (checked every 2 minutes, for at most {FREE_WAIT_S // 60} minutes).")
+            time.sleep(120)
+            f = free_gb()
     return f
 
 
@@ -564,8 +583,8 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     stream = L / f"{tg}_stream.jsonl"
     raw = L / f"{tg}_codex.jsonl" if harness == "codex" else stream
     log(f"Agent session started: {tg}, model {model_id}, session {sid or '(new Codex thread)'} (free memory {meta['mem_free_gb_start']} GB)")
-    t0, idle, pauses, interrupted = time.time(), 0.0, 0, False
-    with open(raw, "w", encoding="utf-8") as out, open(L / f"{tg}_stderr.txt", "w", encoding="utf-8") as err:
+    t0, idle, pauses, interrupted, stall = time.time(), 0.0, 0, False, None
+    with LIVE.doing(None, md), open(raw, "w", encoding="utf-8") as out, open(L / f"{tg}_stderr.txt", "w", encoding="utf-8") as err:
         def start(c: list, words: str) -> subprocess.Popen:
             q = subprocess.Popen(c, cwd=md, env=clean_env("codex") if harness == "codex" else clean_env(), stdin=subprocess.PIPE, stdout=out,
                                  stderr=err, text=True, encoding="utf-8")
@@ -588,6 +607,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
         p = start(cmd, prompt)
         meta["claude_pid" if harness == "claude" else "codex_pid"] = p.pid
         rule, watch, said, read, stopped = usage_rule() if harness == "claude" else None, UsageWatch(raw), t0, t0, None
+        alive = LIVE.Watch(p.pid, raw, tg, harness)
         try:
             while True:
                 try:
@@ -599,15 +619,18 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
                         print(f"  running {(said - t0 - idle) / 60:.0f} min (record {raw.stat().st_size // 1024} KB)", flush=True)
                     if rule and time.time() - read >= USAGE_POLL_S:
                         read, stopped = time.time(), usage_over(watch.read(), rule["stop_at"])
-                    if stopped:
+                    if stopped or alive.stalled():
+                        stall = None if stopped else alive.said()
                         kill_tree(p.pid)
                         p.wait()
                         break
                     if pause_asked(md):
                         kill_tree(p.pid)
                         p.wait()
-                        idle, pauses = idle + wait_pause(md, log, f"the agent session {tg}"), pauses + 1
+                        gap = wait_pause(md, log, f"the agent session {tg}")
+                        idle, pauses = idle + gap, pauses + 1
                         p = start(*go_on())
+                        alive.resumed(p.pid, gap)
         except KeyboardInterrupt:
             interrupted = True
             kill_tree(p.pid)
@@ -617,6 +640,10 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
             if stopped:
                 meta["usage_stop"] = stopped
                 log(f"The session was stopped: {stopped}. Run the same command with --retry after the reset.")
+        if stall:
+            meta["stalled"] = stall
+            log(f"The agent session wrote nothing for {LIVE.STALL_MIN} min while the programs it started were idle, and was stopped: "
+                "run the same step again (--retry).")
     meta.update(wall_sec=round(time.time() - t0 - idle, 1), exit=p.returncode, interrupted=interrupted, end=now(),
                 **({"paused": {"times": pauses, "seconds": round(idle, 1)}} if pauses else {}))
     cx = None
@@ -698,7 +725,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
                 tool_calls=dict(tools), memory=None, result=result,
                 problems=[k for k, v in checks.items() if not v] + (["no_init"] if not init and harness == "claude" else []) +
                 (["contaminated_outside_paths"] if pa["contaminated"] else []) + (["usage_limit"] if limit else []) +
-                (["interrupted"] if interrupted else []))
+                (["interrupted"] if interrupted else []) + (["stalled"] if stall else []))
     write_json(L / f"{tg}_run.json", meta)
     if cx is not None:
         try:
@@ -800,9 +827,12 @@ def build_slot(who: str) -> tuple[RunLock, int]:
 
 
 def build(md: Path, contract: Path, out: Path, label: str, log: Log, extras: dict | None = None) -> dict:
-    slot, n = build_slot(f"{md.parent.name} {md.name} {label}")
+    what = f"the simulation package of {module_id(md.parent)} ({label}): meshes, collision shapes and the review page"
+    with LIVE.doing(f"Waiting for a build slot ({BUILD_SLOTS} builds at a time on this computer) to build {what}", md):
+        slot, n = build_slot(f"{md.parent.name} {md.name} {label}")
     try:
-        return _build(md, contract, out, label, log, extras) | {"build_slot": n}
+        with LIVE.doing(f"Building {what}", md):
+            return _build(md, contract, out, label, log, extras) | {"build_slot": n}
     finally:
         slot.release()
 

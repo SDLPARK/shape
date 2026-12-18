@@ -390,7 +390,7 @@
         blank.textContent = "";
         blank.appendChild(h("div", { class: "stack", style: "align-items:center" },
           h("p", { text: sim.status === "running" ? "The agent is reading the CAD and proposing bodies and joints." : "No simulation model yet." }),
-          A.runButton("sim", m.id, sim.status, "Convert to simulation")));
+          A.runButton("sim", m.id, sim.status, "Convert to simulation"), A.liveLine(m.id)));
         return;
       }
       if (shown === key || !stage3d) return;
@@ -602,7 +602,7 @@
           stateOf(m) === "waiting" ? h("div", { class: "note", style: "color:var(--orange)", text: "needs you" })
             : still(m) ? h("div", { class: "note", text: "nothing moves" })
               : stateOf(m) === "done" && A.unverified(m.sim) ? h("div", { class: "note", title: (m.sim.verdict.open || []).join("\n"), text: "made, not verified" }) : null,
-          (m.sim || {}).stale ? h("div", {}, A.staleChip(m.sim, m.id)) : null)))));
+          (m.sim || {}).stale ? h("div", {}, A.staleChip(m.sim, m.id)) : null, A.liveLine(m.id))))));
       const idle = mods().filter((m) => m.sim.status === "idle" || !m.sim.status);
       const alldone = mods().length && mods().every((m) => m.sim.status === "done");
       list.appendChild(h("footer", {}, idle.length ? h("button", { text: "Convert all", disabled: A.busy(), onclick: () => A.run("sim") }) : null,

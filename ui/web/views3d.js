@@ -518,7 +518,7 @@
             : cad.revise && cad.status === "idle" ? "The CAD came as a file. It can be revised from " + [(cad.revise.photos || []).length
               ? "the photos of the module (" + cad.revise.photos.length + ")" : "", cad.revise.video ? "the video of the set-up" : ""].filter(Boolean).join(" and ") + "."
               : cad.revise && cad.step ? "The CAD came as a file: its parts are not listed with their sources."
-                : cad.status === "done" ? "No trace file for this CAD." : "No CAD yet." }), button)));
+                : cad.status === "done" ? "No trace file for this CAD." : "No CAD yet." }), button, A.liveLine(m.id))));
       } else if (tab === "requirements") {
         const open = openReq;
         const named = {};
@@ -808,7 +808,7 @@
             failing.length ? h("span", { class: "chip", title: "Criteria of the CAD check that fail: " + failing.join(", ") }, A.dot("fail"), failing.length) : null,
             open ? h("span", { class: "chip" }, A.dot("unreviewed"), open) : null, check ? h("span", { class: "chip" }, A.dot("needs_check"), check) : null,
             trace.parts ? h("span", { class: "sub num", text: trace.parts.length + " parts" }) : null,
-            cad.status === "running" ? h("span", { class: "spin" }) : null));
+            cad.status === "running" ? h("span", { class: "spin" }) : null), A.liveLine(m.id));
       });
       const judged = !!M && M.rows.length > 0, all = judged && otab === "requirements";
       right.appendChild(h("header", {}, judged ? h("div", { class: "seg" }, [["modules", "Modules"], ["requirements", "Requirements " + M.rows.length]].map(([k, name]) =>
@@ -934,6 +934,7 @@
         h("p", { text: st.status === "running" ? "Placing the modules and timing the workflow."
           : st.scene ? "The scene is a draft: " + have + " of " + need.length + " modules have their simulation model."
             : ready ? "No workflow replay yet." : "Finish the simulation model of a module first." }),
+        st.status === "running" ? A.liveLine(null) : null,
         st.scene ? h("p", { class: "sub", text: "The workflow replay, the assets and the Isaac Sim question come with the last model." }) : null,
         st.scene ? h("p", { class: "sub" }, "The modules, the arm and the wiring stand in the ", h("a", { href: "#/" + S.name + "/cad", text: "CAD view" }), " already.") : null);
       host.appendChild(h("div", { class: "empty" }, box));
