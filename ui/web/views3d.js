@@ -16,8 +16,9 @@
   };
   const no3d = () => h("div", { class: "empty", text: "three.js was not found: start the UI with --assets <folder of three.min.js>." });
   const hex = (kind) => parseInt((A.KINDS[kind] || "#6b7280").slice(1), 16);
-  const MODEL = { official: ["maker's CAD", "The maker's own CAD, used under its licence."],
-    generated: ["drawn from data", "An unofficial simplified model, drawn from the published dimensions."],
+  const MODEL = { official: ["maker's CAD", "The maker's own CAD file, used as it is."],
+    supplied: ["person's file", "A CAD file the person put into input/vendor/ for this part, used as it is."],
+    generated: ["drawn after the product", "An unofficial model drawn after the product page, as close to the product as its sizes, drawings and photos show."],
     library: ["CAD library", "A model of the reference CAD library."], designed: ["designed here", "A part designed for this module."] };
   const SEEN = "Problem the person saw in the simulation: ", ASKED = " Fix asked for by the person: ";
   const LEFT = " How to fix it is left to you: make the change that removes it.";
@@ -517,7 +518,7 @@
             : cad.revise && cad.status === "idle" ? "The CAD came as a file. It can be revised from " + [(cad.revise.photos || []).length
               ? "the photos of the module (" + cad.revise.photos.length + ")" : "", cad.revise.video ? "the video of the set-up" : ""].filter(Boolean).join(" and ") + "."
               : cad.revise && cad.step ? "The CAD came as a file: its parts are not listed with their sources."
-                : cad.status === "done" ? "No trace file for this CAD." : "No CAD yet." }), button)));
+                : cad.status === "done" ? "No trace file for this CAD." : "No CAD yet." }), button, A.liveLine(m.id))));
       } else if (tab === "requirements") {
         const open = openReq;
         const named = {};
@@ -576,7 +577,11 @@
               p.method ? [h("dt", { text: "Made by" }), h("dd", { text: p.method })] : null,
               p.simplified ? [h("dt", { text: "Not drawn" }), h("dd", { text: p.simplified })] : null,
               p.mass_g != null ? [h("dt", { text: "Mass" }), h("dd", { class: "num", text: p.mass_g + " g" })] : null,
-              model ? [h("dt", { text: "Model" }), h("dd", {}, model[1], p.terms ? h("div", { class: "note sub", text: p.terms }) : null)] : null,
+              model ? [h("dt", { text: "Model" }), h("dd", {}, model[1], p.terms ? h("div", { class: "note sub", text: p.terms }) : null,
+                p.share === false ? h("div", { class: "note sub", text: "Not for sharing: its terms do not let the file be passed on." }) : null,
+                p.shared_as ? h("div", { class: "note sub", text: p.shared_as === "box" ? "In this copy a box of its outer size stands in for it." : "Left out of this copy." }) : null)] : null,
+              p.get && p.get.url ? [h("dt", { text: "To get" }), h("dd", {}, h("a", { href: p.get.url, target: "_blank", rel: "noopener", text: "maker's CAD" }),
+                h("div", { class: "note sub", text: (p.get.why ? p.get.why + " " : "") + "Download it into input/vendor/ of the project; the next CAD round uses it." }))] : null,
               list("Sizes", p.confirmed, "source"), list("Guessed", p.estimated, "estimate"),
               (p.evidence || []).length ? [h("dt", { text: "Sources" }), h("dd", { class: "row wrap" }, p.evidence.map(source))] : null,
               p.reference ? [h("dt", { text: "Looked at" }), h("dd", { text: p.reference })] : null,
@@ -705,8 +710,8 @@
                 name(o.part), h("span", { class: "sub num", text: o.by_mm != null ? far(o.by_mm) : "" }));
             }),
             ids("bought, no source", check.bought_without_source, "A bought part without maker, part number, page or the kind of its model", true),
-            ids("maker's model, no terms", check.official_without_terms, "A maker's CAD model used without the terms that allow it", true),
-            ids("drawn from a data sheet, no size taken", check.generated_without_confirmed_size, "A simplified model without the sizes taken from the data sheet", true),
+            ids("maker's model, no terms", check.official_without_terms, "A maker's CAD model used without its terms named", true),
+            ids("drawn from a data sheet, no size taken", check.generated_without_confirmed_size, "A model drawn after the product without the sizes taken from its page", true),
             ids("route with an open end", check.routes_with_unknown_end, "A wire or hose that names a part the CAD does not have, or no port"),
             ids("motion without parts", check.motions_with_unknown_part, "A motion of the explanation that names no part of the CAD"),
             ids("motion not explained", check.motions_not_explained, "A motion of the description that How it works leaves out"),
@@ -803,7 +808,7 @@
             failing.length ? h("span", { class: "chip", title: "Criteria of the CAD check that fail: " + failing.join(", ") }, A.dot("fail"), failing.length) : null,
             open ? h("span", { class: "chip" }, A.dot("unreviewed"), open) : null, check ? h("span", { class: "chip" }, A.dot("needs_check"), check) : null,
             trace.parts ? h("span", { class: "sub num", text: trace.parts.length + " parts" }) : null,
-            cad.status === "running" ? h("span", { class: "spin" }) : null));
+            cad.status === "running" ? h("span", { class: "spin" }) : null), A.liveLine(m.id));
       });
       const judged = !!M && M.rows.length > 0, all = judged && otab === "requirements";
       right.appendChild(h("header", {}, judged ? h("div", { class: "seg" }, [["modules", "Modules"], ["requirements", "Requirements " + M.rows.length]].map(([k, name]) =>
@@ -929,6 +934,7 @@
         h("p", { text: st.status === "running" ? "Placing the modules and timing the workflow."
           : st.scene ? "The scene is a draft: " + have + " of " + need.length + " modules have their simulation model."
             : ready ? "No workflow replay yet." : "Finish the simulation model of a module first." }),
+        st.status === "running" ? A.liveLine(null) : null,
         st.scene ? h("p", { class: "sub", text: "The workflow replay, the assets and the Isaac Sim question come with the last model." }) : null,
         st.scene ? h("p", { class: "sub" }, "The modules, the arm and the wiring stand in the ", h("a", { href: "#/" + S.name + "/cad", text: "CAD view" }), " already.") : null);
       host.appendChild(h("div", { class: "empty" }, box));

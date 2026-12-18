@@ -1391,7 +1391,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
             if not why:
                 if by is not None and by.get("asset"):
                     x, p, q = items[what], xyz(src), xyz(dst)
-                    own, high = item_box(x)[2], top(inst)
+                    own, high, below = item_box(x)[2], top(inst), (x.get("grip_below_top_mm") or 15) / 1000
                     over = xyz(aim) if aim else None
                     b0, ride = by["asset"]["at"], by["asset"]["at"].get("on")
                     base = {**b0, **dict(zip("xyz", turned(home[ride], stand[ride], (b0["x"], b0["y"], b0.get("z") or 0)), strict=True)),
@@ -1400,7 +1400,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
                     geo.append({"n": r["n"], "by": by["id"], "item": inst, "kind": what, "shape": x["shape"],
                                 **({"base": base} if base else {}), **({"moved": away} if away else {}),
                                 "size_m": [*(v / 1000 for v in x["size_mm"][:-1]), high], "grip": o.get("grip") or "top",
-                                "grip_below_top": high - own + (x.get("grip_below_top_mm") or 15) / 1000,
+                                "grip_below_top": high - own + (below if own > 2 * below else own / 2),
                                 "from_seat": src, "to_seat": dst, "from": list(p), "to": list(q),
                                 "at": {"over": [over[0], over[1], over[2] + (top(on(aim)) if on(aim) else 0)],
                                        "above": (o["at"].get("above_mm") or 0) / 1000, "tilt_deg": o["at"].get("tilt_deg") or 0,
@@ -1838,6 +1838,10 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                 + (f"; out of reach: {', '.join(out_of)}" if out_of else ""), None, m["id"], kind="geometry")
             wide = {g["kind"]: min(item_box(items[g["kind"]])[:2]) * 1000 for g in mine}
             tool = next((x for x in rb.get("tools") or [] if isinstance(x.get("opening_mm"), list)), None)
+            off = next((float(c["tool_part"].get("pad_offset_mm") or 0) for c in reversed(m.get("components") or [])
+                        if isinstance(c.get("tool_part"), dict) and c["tool_part"].get("pad_offset_mm") is not None), 0.0)
+            if tool and off:  # parts the design fixes to the tool move each pad face out by `pad_offset_mm` (flow/arm.py extend)
+                tool = {**tool, "name": f"{tool.get('name')} with the design's tool parts", "opening_mm": [v + 2 * off for v in tool["opening_mm"]]}
             over = sorted(i for i, v in wide.items() if tool and not tool["opening_mm"][0] <= v <= tool["opening_mm"][1])
             add("unknown" if not tool else "fail" if over else "pass",
                 (f"the opening of {own_entry(own)['name']}, the gripper of {name}, is open" if own else f"the list names no gripper with its opening for {name}") if not tool else

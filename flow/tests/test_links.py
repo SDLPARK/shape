@@ -319,12 +319,24 @@ downs = SY.set_downs([{"row": 7, "item": "I01.1", "by": {"module": "M01"}, "t0":
 check("isaac: an item that is handed on within the row (lifted by a module, then taken by the cup) is looked at where the last carry of the row sets it "
       "down, not also where the first one let go of it; a carry of a later row does not hide it",
       downs == [{"row": 7, "item": "I01.1", "t": 77.0, "pose": [[2]]}, {"row": 8, "item": "I01.1", "t": 82.0, "pose": [[3]]}], downs)
+check("a joint without a drive has to be pressed by something in the scene, except where the design says that the operator does it by hand",
+      [SY.pressed(s, m) for s, m in (({"kind": "act", "by": None}, {"passive": True}), ({"kind": "act", "by": "operator"}, {"passive": True}),
+                                     ({"kind": "transfer", "by": "operator"}, {"passive": True}), ({"kind": "act", "by": None}, {}))]
+      == [True, False, True, False])
 pairs = SY.no_contact([{"check": "clearance", "status": "unknown", "works_on": "I02.1", "select": {"module": "M01", "body": "jaw", "item": "I01.1"}},
                        {"check": "clearance", "status": "unknown", "works_on": "I02.1", "select": {"module": "M01", "body": "jaw", "item": "I01.1"}},
                        {"check": "clearance", "status": "fail", "select": {"module": "M01", "body": "arm", "item": "I01.2"}}])
 check("isaac: the contact of a body with the item under the one it works on is left out of the simulation, once for each pair; a body that "
       "passes an item too closely is not such a pair",
       pairs == [{"module": "M01", "body": "jaw", "item": "I01.1"}], pairs)
+said = [{"id": "S1", "reason": f"rod presses I07.1 from 8.0 s in (the model limits its joint to 5 N m: {SY.STOPS}); probe presses I03.1 from 9.0 s in ({SY.STOPS})"}]
+inside = SY.reaching_in([{"check": "S1", "presses": [{"item": "I07.1", "module": "M13", "body": "rod"}, {"item": "I03.1", "module": "M06", "body": "probe"}]},
+                         {"check": "S2", "presses": [{"item": "I07.1", "module": "M13", "body": "rod"}]}],
+                        [{"item": "I07.1", "by": {"module": "M13", "body": "rod"}}, {"item": "I03.1", "by": {"arm": "M01", "body": "hand"}}], said)
+check("isaac: a hook that reaches into the item it also carries does not touch the item's simple shape, which has no opening for it, and the replay "
+      "says so; what reaches into an item that something else carries still presses it",
+      inside == [{"module": "M13", "body": "rod", "item": "I07.1", "takes": True}] and said[0]["reason"].count(SY.ENTERS) == 1
+      and said[0]["reason"].endswith(f"probe presses I03.1 from 9.0 s in ({SY.STOPS})"), (inside, said))
 RI.write_json(p / "system" / "isaac" / "results" / "motion_report.json", {"status": "complete", "of": {"system": "v1"}, "entries": {"system": {
     "status": "complete", "apart": [{"urdf": "M01_base", "link": "jaw", "item": "I01.1"}], "drives": {"moves": [{"reached": True}]}}}})
 left = [x for x in SY.report(p, "v1")["skipped"] if "contact of jaw with I01.1" in x["what"]]
@@ -409,6 +421,26 @@ check("fix: after the CAD is accepted again the model takes over the range and t
       and [x["to"] for x in rows9["motions"]["answer"]] == [0.095, 0.0, 0.07] and len(note9["took"]) == 2 and note9["round"] == "roundm1"
       and len(note9["left"]) == 2 and "steps of lift in O03" in note9["left"][0] and "a person gave this value" in note9["left"][1]
       and any("not taken over" in x for x in said9) and AF.record_table(md, "tester", said9.append) is None, (rows9, note9))
+def drive9(newton, held, n):
+    """What the model takes over when the record changes the drive of the lift from 20 N to `newton` and the model holds `held`."""
+    was, now_ = copy.deepcopy(t9), copy.deepcopy(t9)
+    was["explain"]["motions"][0]["drive"], now_["explain"]["motions"][0]["drive"] = {"force_n": 20.0}, {"force_n": newton}
+    there, c = RI.read_json(W / "trace.json"), RI.read_json(W / "contract.json")
+    RI.write_json(W / "trace.json", now_)
+    RI.write_json(md / "logs" / f"reopen_f{n}.json", {"round": f"f{n}", "record": AF.viewed(was)})
+    RI.write_json(W / "contract.json", {**c, "joints": [{**c["joints"][0], "limits": {**c["joints"][0]["limits"], "effort": held}}]})
+    t = AF.record_table(md, "tester", lambda x: None)
+    got = [(r["rule"], r["joints"], r["answer"]) for r in RI.read_json(t)["answers"] if r["rule"] == "effort_velocity"] if t else []
+    left = RI.read_json(t).get("left") if t else RI.read_json(md / "logs" / f"reopen_f{n}.json")["taken_over"]["left"]
+    (md / "logs" / f"reopen_f{n}.json").unlink()
+    RI.write_json(W / "trace.json", there)
+    RI.write_json(W / "contract.json", c)
+    return got, [x for x in left if x.startswith("drive")]
+
+
+d9 = [drive9(35.0, 20.0, 7), drive9(35.0, 50.0, 8), drive9(20.0, 20.0, 9)]
+check("fix: the force of a drive the record changed goes into the model where it still held the old one; a value changed in stage 3 stays and is named",
+      d9 == [([("effort_velocity", ["lift_z"], [35.0, None])], []), ([], ["drive of lift_z: the record now says 35, the model holds 50.0"]), ([], [])], d9)
 RI.write_json(md / "logs" / "reopen_f2.json", {"round": "f2", "record": AF.viewed(t9)})
 check("fix: a fix that leaves the motions of the record as they were gives the model nothing to take over",
       AF.record_table(md, "person", said9.append) is None and RI.read_json(md / "logs" / "reopen_f2.json")["taken_over"]["took"] == [])

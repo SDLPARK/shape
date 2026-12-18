@@ -20,6 +20,7 @@ sys.path.insert(0, str(TOOL))
 import aflow as AF  # noqa: E402
 import change_requests as REQ  # noqa: E402
 import diagnose as DG  # noqa: E402
+import live as LIVE  # noqa: E402
 import paths as PATHS  # noqa: E402
 import run_interview as RI  # noqa: E402
 import toolfix as TF  # noqa: E402
@@ -232,10 +233,15 @@ def concept_review(p: Path, d: dict, log) -> None:
 
 
 def concept_finish(md: Path, log, by: str = "agent") -> None:
-    ready = md / "READY"
-    if not ready.exists():
+    if not (md / "READY").exists():
         log("Stage 1 did not finish (no READY). To try again: concept --retry")
         return
+    with LIVE.doing("Checking the concept: tracing the items through the workflow, planning the arm motions and adding up cost and power", md):
+        concept_checked(md, log, by)
+
+
+def concept_checked(md: Path, log, by: str) -> None:
+    ready = md / "READY"
     C = concept_tool()
     try:
         d = C.read(md / "design.json")
@@ -1082,6 +1088,8 @@ def fan_out(p: Path, a, cmd: str, mdirs: list) -> int | None:
     flags = [f"--{k}" for k in SIDE if getattr(a, k, False)] + (["--by", a.by] if getattr(a, "by", None) else [])
     todo, live, done, t0 = list(mdirs), {}, {}, time.time()
     print(f"{len(todo)} modules, {min(PARALLEL, len(todo))} at a time, each in its own process (logs\\{cmd}_<module>.log).", flush=True)
+    LIVE.note(what=f"{'Drawing the CAD' if cmd == 'cad' else 'Making the simulation models'} of {len(todo)} modules, "
+                   f"{min(PARALLEL, len(todo))} at a time, each in its own process", done=0, total=len(todo))
     while todo or live:
         while todo and len(live) < PARALLEL:
             k = free_lane({x["lane"] for x in live.values()})
@@ -1109,6 +1117,7 @@ def fan_out(p: Path, a, cmd: str, mdirs: list) -> int | None:
             done[mid] = {"rc": rc, "seconds": round(time.time() - x["start"], 1), "state": module_state(x["mdir"], model), "lane": x["lane"],
                          "from_s": round(x["start"] - t0, 2), "to_s": round(time.time() - t0, 2)}
             del live[mid]
+            LIVE.count(len(done), len(done) + len(live) + len(todo))
             print(f"  {mid} ended after {done[mid]['seconds'] / 60:.1f} min: {'ok' if rc == 0 else f'failed ({rc})'}, now at {done[mid]['state']}", flush=True)
         if live:
             time.sleep(SIDE_POLL_S)
@@ -1389,6 +1398,7 @@ def cad(p: Path, a) -> int:
             told.write_text(asked_here, encoding="utf-8")
         if st in ("new", "failed0"):  # drawn from the description as it is
             (mdir / "text" / AF.DESCRIBED).unlink(missing_ok=True)
+        LIVE.say(f"Drawing the CAD of {RI.module_id(mdir)}", mdir)
         r = module_run(p, mdir, model, extra, a.lane)
         told.unlink(missing_ok=True)
         rc |= r
@@ -1504,6 +1514,7 @@ def sim(p: Path, a) -> int:
                                         (a.proceed and st == "chat2", "accept")) if said]
         was, t0 = seen(p, "sim", mdir) if acts else None, time.time()
         words = ["--correct", a.reply, *(["--note", a.note] if a.note else [])] if corr and st == "done" else person(a)
+        LIVE.say(f"Making the simulation model of {RI.module_id(mdir)}", mdir)
         r = module_run(p, mdir, model, [*words, *(["--retry"] if a.retry else []), *(["--photo-revise", "no"] if st == "new" else [])], a.lane)
         rc |= r
         after, now = module_state(mdir, model), seen(p, "sim", mdir) if acts else None
@@ -2137,8 +2148,9 @@ def isaac(p: Path, a) -> int:
         (home / "results").mkdir(exist_ok=True)
         RI.write_json(home / "state.json", {**state, "answer": "yes", "status": "running", "pid": os.getpid(), "note": "the job runs"})
         try:
-            r = subprocess.run([x.replace("{job}", str(home / "job")).replace("{results}", str(home / "results")) for x in runner],
-                               capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+            with LIVE.doing("Isaac Sim runs the assets: waiting for its result", p):
+                r = subprocess.run([x.replace("{job}", str(home / "job")).replace("{results}", str(home / "results")) for x in runner],
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
             rc, text = r.returncode, f"{r.stdout[-20000:]}\n--- stderr ---\n{r.stderr[-20000:]}"
         except OSError as e:
             rc, text = 1, f"{type(e).__name__}: {e}"
@@ -2472,6 +2484,12 @@ def new(a) -> int:
     return 0
 
 
+DOING = {"concept": "Designing the concept from the request", "cad": "Drawing the CAD of {of}", "sim": "Making the simulation model of {of}",
+         "system": "Building the system: placing the modules, replaying the workflow with the arm motions and packing the assets",
+         "motion": "Writing the motion script of the design again", "isaac": "Testing the assets in Isaac Sim",
+         "diagnose": "Diagnosing the Isaac Sim run", "toolfix": "Fixing the tools that the diagnosis named"}
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(errors="replace")
@@ -2562,6 +2580,9 @@ def main() -> int:
                              + " (they did not fit: " + "; ".join(f"{x['module']}: {x['why']}" for x in left["refused"][:6])
                              + "), so the system would play nothing for them. Reply to the plan (concept --reply \"...\") or set the steps "
                              "(sim M --set), then run system.")
+        if cmd in DOING:
+            LIVE.say("Accepting the concept and writing the descriptions of the modules" if cmd == "concept" and a.proceed else
+                     "Planning what the existing equipment does" if cmd == "concept" and plans(f) else DOING[cmd].format(of=a.module or "the modules"), p)
         if cmd == "concept" and who(a) == UNATTENDED:
             RI.CACHE_TTL = "1h"
         if cmd == "input":
@@ -2596,6 +2617,7 @@ def main() -> int:
         if message:
             print(message)
     finally:
+        LIVE.done()
         f = facts(p)
         if (f.get("running") or {}).get("pid") == os.getpid():
             f.pop("running")

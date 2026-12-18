@@ -11,6 +11,21 @@ NEVER = object()  # an input that cannot be told apart from another: nothing is 
 HOME = Path(__file__).resolve().parents[1] / ".runtime" / "kept" if Path(__file__).resolve().parent.name == "flow" else \
     Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".cache") / "shape" / "kept"  # a copy of this file lies beside the tools of an agent
 ROOM = 2 * 1024 ** 3
+try:
+    import live as LIVE  # the viewer is told how many arm motions are planned; beside an agent's tools there is no viewer
+except ImportError:
+    LIVE = None
+_ASKED, _DONE = set(), set()
+
+
+def tally(name: str, key: str, done: bool) -> None:
+    """Counts the arm motions this process looks for and has (kept or planned now), for the viewer."""
+    if name != "motion" or LIVE is None:
+        return
+    _ASKED.add(key)
+    if done:
+        _DONE.add(key)
+    LIVE.note(done=len(_DONE), total=len(_ASKED), **({} if LIVE.told("unit") else {"unit": "arm motions"}))
 
 
 def mark(*things) -> str:
@@ -38,12 +53,15 @@ def find(name: str, key: str):
         with open(f, "rb") as s:
             got = pickle.load(s)
         os.utime(f)
+        tally(name, key, True)
         return True, got
     except (OSError, EOFError, pickle.UnpicklingError, AttributeError, ImportError, IndexError):
+        tally(name, key, False)
         return False, None
 
 
 def store(name: str, key: str, got) -> None:
+    tally(name, key, True)
     f = HOME / f"{name}_{key}.pickle"
     try:
         HOME.mkdir(parents=True, exist_ok=True)

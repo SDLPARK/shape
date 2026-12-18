@@ -664,5 +664,37 @@ check("links that do not push on each other: a follower and its leader, and what
       "is simulated with 10 g, since two pads creep into a lighter one",
       IM.apart_links(lims_) == [("back", "front"), ("base", "cup")] and IM.GRASP["min_mass_kg"] == 0.01, IM.apart_links(lims_))
 
+_gp, _hs = IM.GRASP, [{"item": "I12.1", "t0": 20.0, "t1": 30.0}, {"item": "I01.1", "t0": 2.0, "t1": 10.0}]
+_plan = IM.pad_plan(_gp, _hs, {"I01.1": 0.02, "I12.1": 0.15})
+_rows = [{"item": "I07.1", "to": {"item": "I05.1"}, "t0": 0.0, "t1": 5.0}, {"item": "I02.1", "to": {"item": "I01.1", "locked": True}, "t0": 0.0, "t1": 5.0},
+         {"item": "I04.1", "to": {"urdf": "M02", "link": "nest"}, "t0": 0.0, "t1": 5.0}, {"item": "I07.1", "to": {"item": "I05.1"}, "t0": 9.0, "t1": None}]
+_late = IM.until_gripped(_rows, [{"item": i, "t0": 5.0, "t1": 8.0} for i in ("I07.1", "I02.1", "I04.1")])
+check("a grip: each pad presses with ten times the weight of the item, 5 N at least, set between two holds; what lies loose on another item stays "
+      "with it until the fingers have closed, what is locked on it or stands in a module is free at once as before",
+      [round(k * _gp["stall_m"], 2) for _, k in _plan] == [5.0, 14.71] and _plan[0][0] < 0 and _plan[1][0] == 15.0
+      and IM.pad_stiffness(_gp, 5.0) == _gp["stiffness_n_m"] and IM.pad_stiffness(_gp, None) == 6250.0
+      and [x["t1"] for x in _late] == [5.0 + IM.CLOSE_S, 5.0, 5.0, None], (_plan, _late))
+
+_ride = [{"item": "I01.1", "to": {"item": "I07.1"}, "t0": 1.0, "t1": None}, {"item": "I02.1", "to": {"item": "I01.1", "locked": True}, "t0": 0.0, "t1": None}]
+_boat = {"I07.1": 0.09, "I01.1": 0.02, "I02.1": 0.003}
+_end = [round(IM.pad_plan({**_gp, "stiffness_n_m": 1e9, "pad_size_m": [0.004, 0.022, 0.038]}, [{"item": "I07.1", "t0": 2.0, "t1": 3.0}], _boat, _ride, b)[0][1]
+              * _gp["stall_m"], 2) for b in (None, lambda h: 0.0, lambda h: 0.038)]
+check("a grip: the weight counts what rides on the item, and an item held by its end is held with more, by how far its middle is from the fingers; "
+      "a grip over the middle keeps its force",
+      _end == [11.09, 11.09, 33.26] and IM.riders(_ride, "I07.1", 0.5) == ["I07.1"] and IM.riders(_ride, "I07.1", 2.0) == ["I07.1", "I01.1", "I02.1"], _end)
+
+_at = lambda x, yaw=0.0: np.array([[np.cos(yaw), -np.sin(yaw), 0, x], [np.sin(yaw), np.cos(yaw), 0, 0], [0, 0, 1, 1.2], [0, 0, 0, 1.0]])
+_dt, _ref, _was, _kept = 1 / 15, None, None, []
+for _k in range(90):  # 0.15 mm/s for 6 s
+    _now = _at((_ref[0, 3] if _ref is not None and _kept and _kept[-1][1] else (_was[0, 3] if _was is not None else 0.0)) - 0.15e-3 * _dt)
+    _ref, _back = IM.stays(_ref, _was, _now, _dt, True)
+    _kept.append((_now[0, 3], _back))
+    _was = _now
+check("an item that touches only what stands still keeps its place while the solver lets it creep; one that slides, tips or is touched by something "
+      "that moves goes where the physics takes it",
+      abs(_kept[-1][0]) < 5e-5 and any(b_ for _, b_ in _kept)
+      and IM.stays(_at(0), _at(0), _at(-2e-4), _dt, True)[1] is False and IM.stays(_at(0), _at(0), _at(0, 0.01), _dt, True)[1] is False
+      and IM.stays(_at(0), _at(0), _at(-3e-5), _dt, False)[1] is False and IM.stays(None, _at(0), _at(-3e-5), _dt, True)[1] is False, _kept[-3:])
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)

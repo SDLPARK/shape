@@ -69,10 +69,27 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
         RI.check_usage()
         cmd = [str(RI.CLAUDE_BIN), "-p", "--model", model_id, "--setting-sources", "", "--strict-mcp-config",
                "--tools", ",".join(TOOLS), "--allowedTools", " ".join(TOOLS), "--permission-prompts", "none", "--disable-slash-commands",
-               "--max-turns", str(turns), "--max-budget-usd", str(cap), "--session-id", str(uuid.uuid4()), "--output-format", "json"]
-        r = subprocess.run(cmd, input=prompt.encode("utf-8"), capture_output=True, env=RI.clean_env(), cwd=str(project))
-        doc = json.loads(r.stdout.decode("utf-8", "replace") or "{}")
-        return doc.get("result"), doc.get("total_cost_usd"), None if r.returncode == 0 else f"claude exit {r.returncode}"
+               "--max-turns", str(turns), "--max-budget-usd", str(cap), "--session-id", str(uuid.uuid4()), "--output-format", "stream-json", "--verbose"]
+        out = rec.with_name(f"{rec.stem}_stream.jsonl")
+        with open(out, "w", encoding="utf-8") as fh:
+            q = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=fh, stderr=subprocess.DEVNULL, env=RI.clean_env(), cwd=str(project))
+            q.stdin.write(prompt.encode("utf-8"))
+            q.stdin.close()
+            seen = RI.LIVE.Watch(q.pid, out, rec.stem)
+            try:
+                while True:
+                    try:
+                        q.wait(timeout=RI.PAUSE_POLL_S)
+                        break
+                    except subprocess.TimeoutExpired:
+                        if seen.stalled():
+                            RI.kill_tree(q.pid)
+                            q.wait()
+                            return None, None, f"the session wrote nothing for {RI.LIVE.STALL_MIN} min while its programs were idle, and was stopped"
+            finally:
+                seen.close()
+        doc = next((e for e in reversed(RI.records(out)) if e.get("type") == "result"), {})
+        return doc.get("result"), doc.get("total_cost_usd"), None if q.returncode == 0 else f"claude exit {q.returncode}"
     except (OSError, ValueError) as e:
         return None, None, f"{type(e).__name__}: {e}"
 
@@ -97,7 +114,8 @@ def review(project: Path, stage: str, scope: str, model: str, failed: list[dict]
                                checks="\n".join(f"- {c['id']} ({c.get('rule') or 'rule'}): {c.get('reason')}" for c in parts[n]),
                                files="\n".join(f"- {f}" for f in files) or "- (none named)")
         return _ask(project, model, prompt, rec if len(parts) == 1 else rec.with_name(f"{rec.stem}_{n}{rec.suffix}"))
-    with ThreadPoolExecutor(max_workers=min(len(parts), AT_ONCE)) as pool:  # each part is a session of its own that only reads
+    with RI.LIVE.doing(f"Reviewing {len(failed)} failed {stage} checks with an agent, to tell real faults from intended ones", project), \
+            ThreadPoolExecutor(max_workers=min(len(parts), AT_ONCE)) as pool:  # each part is a session of its own that only reads
         said = list(pool.map(ask, range(len(parts))))
     for part, (text, cost, err) in zip(parts, said, strict=True):
         verdicts.update(_parse(text or "", {str(c["id"]) for c in part}))

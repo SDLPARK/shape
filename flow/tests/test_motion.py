@@ -171,6 +171,21 @@ check("pad faces: the plan says when they close on something that stands on the 
       and abs(span_top[0] - 0.036) < 1e-9 and abs(span_top[1] - 0.066) < 1e-9 and abs(span_side[0] - 0.041) < 1e-9 and abs(span_side[1] - 0.061) < 1e-9
       and "close on I04.1 (29 mm wide, 14 of their 30 mm)" in ARM.pads_words(wide_) and "9 mm above the top of the item: 6 of their 30 mm" in ARM.pads_words(low_)
       and ARM.pads_words(None) == "", (wide_, slim_, low_, span_top, span_side))
+LONG = {"item": "I07.1", "shape": "box", "size_m": [0.04, 0.115, 0.03], "grip": "side", "grip_below_top": 0.012, "from": [0.4, 0.0, 0.2], "to": [0.45, 0.1, 0.2]}
+long_, short_ = ARM.side_pad(arm, LONG), ARM.side_pad(arm, {**LONG, "size_m": [0.03, 0.02, 0.03]})
+got_ = ARM.plan(arm, np.eye(4), [LONG])
+tcp_ = at_time(arm, got_, got_["holds"][0]["t0"])["tcp"] if got_["holds"] else np.eye(4)
+check("a grip from the side: the middle of the pads on the middle of a short item; a box so long that its end would reach the linkage is held by that "
+      "end, as far in as the fingers are deep",
+      short_ == arm["pad"] and abs(0.115 / 2 + long_ - arm["depth_m"]) < 1e-12 and arm["depth_m"] > 0 and not got_["problems"]
+      and abs(abs((tcp_[:3, 3] - LONG["from"]) @ tcp_[:3, 2]) - abs(long_)) < 1e-3, (long_, short_, arm["depth_m"], got_["problems"]))
+T_ = ARM._down(np.eye(4), [0.35, 0.1, 0.3], 0, True, arm["pad"])
+seed_ = ARM.ik(arm, T_, ARM._toward(arm, np.eye(4), [0.35, 0.1, 0.3]))
+ways_ = list(ARM._postures(arm, T_, seed_, True))
+check("a blocked move from the side is tried in the other postures of the arm too: each puts the tool at the same place, the plain one comes first, "
+      "and a move that is not blocked is planned in that one alone",
+      list(ARM._postures(arm, T_, seed_, False)) == [seed_] and ways_[0] == seed_ and len(ways_) > 2
+      and all(np.abs(np.array(ARM.fk(arm, q)["tcp"]) - T_).max() < 2e-2 for q in ways_) and ways_ == list(ARM._postures(arm, T_, seed_, True)), len(ways_))
 fast_ = ARM.pads_on(arm, STACK, [0.028, 0.061], [["I04.1", 0.029, 0.051, 0.014, True]])
 only_ = ARM.pads_on(arm, {**STACK, "size_m": [0.028, 0.105], "grip_below_top": 0.015}, [0.028, 0.061], [["I04.1", 0.029, 0.061, 0.044, True]])
 check("pad faces: a wider rider the design says is locked on the item is passed, not closed on (the two are one body for the gripper), with how "
@@ -458,6 +473,108 @@ check("runner: an entry with several arms tests each along its own frames, from 
       and [IM.arm_tag(two, a) for a in two["arms"]] == ["M04/", "M07/"] and [IM.hold_label(two, h) for h in two["holds"]] == [f"arm:M04/{GB_}", f"arm:M07/{GB_}"]
       and IM.plantest(two)["problems"] == [] and IM.plantest({**two, "holds": [{**two["holds"][0], "arm": "M99_x6"}]})["problems"] == ["hold of I06.1: no arm M99_x6"],
       (other["problems"], s_two.get("problems"), {k: (v["grips"], v["holds"]) for k, v in (s_two.get("arms") or {}).items()}))
+
+EXT = {"pad_offset_mm": 22, "pads": {"above_grasp": 40, "across": 20}, "below_grasp_mm": 30,
+       "boxes": [{"link": "left_finger", "lo_mm": [-10, 0, 10], "hi_mm": [10, 20, 100]}, {"link": "right_finger", "lo_mm": [-10, -20, 10], "hi_mm": [10, 0, 100]}]}
+PLATE_ = {"item": "I01.1", "shape": "box", "size_m": [0.1278, 0.0855, 0.02], "from": [0.35, 0.10, 0.0], "to": [0.30, -0.20, 0.0]}
+R_EXT = ARM.extend(ROBOT, EXT)
+wide = ARM.load(R_EXT)
+made = ARM.plan(wide, np.eye(4), [PLATE_])
+kin_w = {**R_EXT["kinematics"], "tool": {**R_EXT["kinematics"]["tool"], "pads_mm": arm["pads"]}}
+kin_b = {**ROBOT["kinematics"], "tool": {**ROBOT["kinematics"]["tool"], "pads_mm": arm["pads"]}}
+ia, ib = (IM.arm_model({"kinematics": k, "joints": [*arm["names"], arm["drive"]], "frames": [[0.0, *arm["home"], 0.0]], "pose_m": np.eye(4).tolist()})
+          for k in (kin_b, kin_w))
+shift = {f: float(np.linalg.norm(ib["pads"][f][:3, 3] - ia["pads"][f][:3, 3])) for f in ia["pads"]}
+check("tool parts: what the design fixes to the tool (`tool_part` of a component: pad offset, pads, finger tip, boxes on the finger links) is taken by "
+      "the planner as built: the opening grows by twice the offset, the drive closes further on the same item, the pads and tips are the part's, the "
+      "bodies are collision boxes of the finger links, and the 85.5 mm plate is planned; the robot's own record is not changed. The runner's pads "
+      "stand that much further out from the fingers",
+      abs(wide["opening_m"][0] - 0.1329) < 1e-9 and abs(wide["opening_m"][1] - 0.0456) < 1e-9 and wide["pad"] == 0.02 and wide["tip"] == 0.03
+      and abs(ARM.grip_value(wide, 0.0855) - 0.85 * (0.1329 - 0.0855) / (0.1329 - 0.0456)) < 1e-9
+      and arm["opening_m"][0] == 0.0889 and ROBOT["kinematics"]["tool"]["opening_mm"]["at_open"] == 88.9 and "finger_boxes" not in ROBOT["kinematics"]["tool"]
+      and sorted(ARM.part_boxes(R_EXT)) == ["left_finger", "right_finger"] and ARM.part_boxes(R_EXT)["left_finger"][0][1].tolist() == [0.01, 0.02, 0.1]
+      and ARM.extend(ROBOT, None) is ROBOT and ARM.extend(ROBOT, {}) is ROBOT and made["problems"] == [] and len(made["moves"]) == 1
+      and all(abs(v - 0.022) < 1e-6 for v in shift.values()) and len(shift) == 2,
+      (wide["opening_m"], made["problems"], shift))
+DESIGN = {"modules": [{"id": "M02", "components": [{"id": "C01", "source": "existing", "kind": "robot arm"},
+                                                  {"id": "C03", "name": "Finger extenders", "source": "make", "kind": "gripper finger extension"}]}]}
+STATED = {"modules": [{"id": "M02", "components": [*DESIGN["modules"][0]["components"], {"id": "C04", "tool_part": EXT},
+                                                  {"id": "C05", "tool_part": {"boxes": [{"link": "left_finger", "lo_mm": [0, 0, 0], "hi_mm": [1, 1, 1]}]}}]}]}
+check("tool parts of a design: the module's components state them (`tool_part`, boxes add up); a made part for the tool that states none is named in the "
+      "words of the arm that finds no motion, with what to state, so that it is seen before Isaac Sim; a module without such a part adds nothing",
+      SY.tool_parts(DESIGN, "M02") is None and SY.tool_parts(STATED, "M02")["pad_offset_mm"] == 22 and len(SY.tool_parts(STATED, "M02")["boxes"]) == 3
+      and SY.tool_parts(STATED, "M09") is None and "C03 Finger extenders" in SY.tool_words(DESIGN, "M02") and "tool_part" in SY.tool_words(DESIGN, "M02")
+      and SY.tool_words(STATED, "M02") == "" and SY.tool_words({"modules": [{"id": "M02", "components": [{"id": "C01", "kind": "robot arm"}]}]}, "M02") == "",
+      SY.tool_words(DESIGN, "M02"))
+
+from scipy.spatial import ConvexHull  # noqa: E402
+
+
+def hull_of(lo, hi):
+    V = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])], float)
+    return V.min(0), V.max(0), ConvexHull(V).equations
+
+
+ext, cable, screw = hull_of([0.1, 0.1, 0.4], [0.125, 0.113, 0.434]), hull_of([0.0, 0.0, 0.0], [0.3, 0.01, 0.01]), hull_of([0.2, 0.2, 0.4], [0.204, 0.204, 0.41])
+tool_box = [(np.array([-0.0125, -0.016, 0.071]), np.array([0.0125, -0.003, 0.105]))]
+mine = REACH.tool_pieces([ext, cable, screw, None], tool_box)
+cloud = np.array([[0.11, 0.105, 0.42], [0.1255, 0.105, 0.42], [0.15, 0.105, 0.42], [0.15, 0.005, 0.005]])
+check("system: a part of the tool that the module's CAD draws where it stood (a collision piece the size of a `tool_part` body) is not an obstacle "
+      "for the arm that carries it; a cable, a screw and the points outside it stay",
+      len(mine) == 1 and mine[0] is ext and REACH.without_pieces(cloud, mine).tolist() == cloud[2:].tolist()
+      and REACH.without_pieces(cloud, []).shape == cloud.shape)
+
+import trimesh  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp_:
+    proj_ = Path(tmp_)
+    pkg_ = proj_ / "modules" / "M02_arm" / "model" / "result" / "package"
+    (pkg_ / "meshes").mkdir(parents=True)
+    for n_, b_ in {"ext": [[0.1, 0.1, 0.4], [0.125, 0.113, 0.471]], "cable": [[0.0, 0.0, 0.0], [0.3, 0.01, 0.01]]}.items():
+        trimesh.creation.box(bounds=b_).export(pkg_ / "meshes" / f"{n_}.stl")
+    (pkg_ / "m02.urdf").write_text('<robot name="m02"><link name="base">' + "".join(f'<collision><geometry><mesh filename="meshes/{n_}.stl"/></geometry></collision>'
+                                                                                   for n_ in ("ext", "cable")) + "</link></robot>", encoding="utf-8")
+    rep_ = {"bodies": {"base": {"frame_origin_world_m": [0.0, 0.0, 0.0], "collision_method": "convex_hull_per_leaf"}}}
+    (pkg_ / "report.json").write_text(json.dumps(rep_), encoding="utf-8")
+    (pkg_ / "grouping.json").write_text(json.dumps({"bodies": [{"name": "base", "parts": ["asm/ext", "asm/cable"]}]}), encoding="utf-8")
+    (pkg_.parents[1] / "work").mkdir()
+    (pkg_.parents[1] / "work" / "trace.json").write_text(json.dumps({"parts": [{"name": "ext", "component": "C04"}, {"name": "cable", "component": "C01"}]}),
+                                                         encoding="utf-8")
+    row_ = {"id": "M02", "package": pkg_.relative_to(proj_).as_posix()}
+
+    def part_of(hi_mm):
+        return {"modules": [{"id": "M02", "components": [{"id": "C04", "tool_part": {"boxes": [{"link": "left_finger", "lo_mm": [0, 0, 0], "hi_mm": hi_mm}]}}]}]}
+    by_record = SY.tool_ghosts(proj_, row_, rep_, part_of([25, 13, 34]))
+    (pkg_ / "grouping.json").unlink()
+    by_size, by_size2, no_part = (SY.tool_ghosts(proj_, row_, rep_, x) for x in (part_of([25, 13, 34]), part_of([25, 13, 71]), DESIGN))
+check("system: the drawn tool parts are told by the CAD record (one collision piece per CAD part, in grouping order, of a `tool_part` component), "
+      "the 71 mm extender too, which its 34 mm box does not match; without the record the sizes decide; a module without `tool_part` has none",
+      list(by_record) == ["base"] and len(by_record["base"][1]) == 1 and np.allclose(by_record["base"][1][0][1], [0.125, 0.113, 0.471])
+      and by_size == {} and list(by_size2) == ["base"] and len(by_size2["base"][1]) == 1 and no_part == {},
+      (by_record, by_size, by_size2))
+
+with tempfile.TemporaryDirectory() as tmp_:
+    proj_ = Path(tmp_)
+    pkg_ = proj_ / "modules" / "M01_arm" / "model" / "result" / "package"
+    (pkg_ / "meshes").mkdir(parents=True)
+    for n_, b_ in {"bracket": [[0.1, 0.1, 0.4], [0.12, 0.11, 0.45]], "pad": [[0.1, 0.11, 0.4], [0.12, 0.115, 0.41]], "deck": [[0.0, 0.0, 0.0], [0.3, 0.3, 0.01]],
+                   "pin": [[0.2, 0.2, 0.01], [0.21, 0.21, 0.03]]}.items():
+        trimesh.creation.box(bounds=b_).export(pkg_ / "meshes" / f"{n_}.stl")
+    (pkg_ / "m01.urdf").write_text('<robot name="m01">' + "".join(f'<link name="{ln_}">' + "".join(f'<collision><geometry><mesh filename="meshes/{n_}.stl"/></geometry></collision>' for n_ in ms_)
+                                                               + "</link>" for ln_, ms_ in (("finger", ("bracket", "pad")), ("base", ("deck", "pin")))) + "</robot>", encoding="utf-8")
+    rep_ = {"bodies": {b_: {"frame_origin_world_m": [0.0, 0.0, 0.0], "collision_method": "convex_decomposition"} for b_ in ("finger", "base")}}
+    (pkg_ / "report.json").write_text(json.dumps(rep_), encoding="utf-8")
+    (pkg_ / "grouping.json").write_text(json.dumps({"bodies": [{"name": "finger", "parts": ["asm/Finger bracket", "asm/Finger pad"]},
+                                                              {"name": "base", "parts": ["asm/Deck", "asm/Pin"]}]}), encoding="utf-8")
+    (pkg_.parents[1] / "work").mkdir()
+    (pkg_.parents[1] / "work" / "trace.json").write_text(json.dumps({"parts": [{"name": "Finger bracket", "component": "C03"}, {"name": "Finger pad", "component": "C03"},
+                                                                                {"name": "Deck", "component": "C01"}, {"name": "Pin", "component": "C03"}]}), encoding="utf-8")
+    no_boxes = {"modules": [{"id": "M01", "components": [{"id": "C03", "tool_part": {"pad_offset_mm": 15, "pads": {"above_grasp": 6, "across": 20}}}]}]}
+    named_ = SY.drawn_tool_parts(pkg_, no_boxes, "M01")
+    ghosts_ = SY.tool_ghosts(proj_, {"id": "M01", "package": pkg_.relative_to(proj_).as_posix()}, rep_, no_boxes)
+check("system: a body made only of parts of a `tool_part` component is a drawn tool part as a whole, whatever its collision pieces, and without "
+      "`boxes` too; a body that mixes them with other parts, without one piece per part, is not told apart",
+      named_ == {"finger": [True, True]} and list(ghosts_) == ["finger"] and len(ghosts_["finger"][1]) == 2, (named_, ghosts_))
 
 print(f"\n{sum(ok)} of {len(ok)} checks passed")
 sys.exit(0 if all(ok) else 1)

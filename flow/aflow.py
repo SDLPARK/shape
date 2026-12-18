@@ -501,7 +501,30 @@ def base_kept(md: Path, log=None) -> None:
                 "(the code loads it and never writes it).")
 
 
+SUPPLIED = Path("input") / "vendor"  # CAD files a person put into <project>/input/vendor/ for bought parts (`"model": "supplied"`)
+
+
+def supplied(md: Path) -> None:
+    """The files of <project>/input/vendor/ in input/vendor/ of the CAD session (linked where it can be), as they are now."""
+    src, dst = (md.parents[2] if len(md.parents) > 2 else md) / SUPPLIED, md / SUPPLIED
+    have = {q.relative_to(src): q for q in src.rglob("*") if q.is_file()} if src.is_dir() else {}
+    for q in [q for q in dst.rglob("*") if q.is_file()] if dst.is_dir() else []:
+        if q.relative_to(dst) not in have:
+            q.unlink(missing_ok=True)
+    for r, q in have.items():
+        t = dst / r
+        if t.is_file() and (t.stat().st_size, t.stat().st_mtime_ns) == (q.stat().st_size, q.stat().st_mtime_ns):
+            continue
+        t.parent.mkdir(parents=True, exist_ok=True)
+        t.unlink(missing_ok=True)
+        try:
+            RI.os.link(q, t)
+        except OSError:
+            shutil.copy2(q, t)
+
+
 def cad_ready(md: Path) -> None:
+    supplied(md)
     (md / "tools").mkdir(exist_ok=True)
     shutil.copy2(CADKIT, md / "tools" / CADKIT.name)
     W = md / "work"
@@ -543,8 +566,9 @@ def cad_built(md: Path, tag: str, log) -> bool | None:
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
         try:
-            r = subprocess.run([str(agent_python(md)), str(BUILD)], cwd=md, env={**RI.clean_env(), "CADKIT_DIR": str(out), "CADKIT_OWN_STEP": str(step)},
-                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800, stdin=subprocess.DEVNULL)
+            with RI.LIVE.doing(f"Running the CAD code of {RI.module_id(md.parent)} to check that it makes the STEP the session left", md):
+                r = subprocess.run([str(agent_python(md)), str(BUILD)], cwd=md, env={**RI.clean_env(), "CADKIT_DIR": str(out), "CADKIT_OWN_STEP": str(step)},
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800, stdin=subprocess.DEVNULL)
             said, rc = f"{r.stdout[-6000:]}\n--- stderr ---\n{r.stderr[-6000:]}", r.returncode
         except (OSError, subprocess.TimeoutExpired) as e:
             said, rc = f"{type(e).__name__}: {e}", 1
@@ -808,7 +832,8 @@ MORE0 = ("Your session reached a limit or was stopped before the work was finish
 
 def limit_text(lim: str) -> str:
     return {"turns": "stopped at its turn limit", "cost": "stopped at its cost limit",
-            "usage": "stopped at the usage limit of the plan", "stop": "was cut off (stopped by hand, or its process was lost)"}[lim]
+            "usage": "stopped at the usage limit of the plan", "stop": "was cut off (stopped by hand, or its process was lost)",
+            "stall": f"wrote nothing for {RI.LIVE.STALL_MIN} min while its programs were idle, and was stopped"}[lim]
 
 
 def at_limit(md: Path) -> str | None:
@@ -820,7 +845,7 @@ def at_limit(md: Path) -> str | None:
     sub = res.get("subtype")
     cut = bool(r.get("interrupted") or r.get("exit")) and not res.get("num_turns") and sub in (None, "success")
     lim = ("turns" if sub == "error_max_turns" else "cost" if sub == "error_max_budget_usd"
-           else "usage" if r.get("usage_limit") else "stop" if cut else None)
+           else "usage" if r.get("usage_limit") else "stall" if r.get("stalled") else "stop" if cut else None)
     return lim if session(md).get("session_id") else None
 
 
@@ -1217,6 +1242,16 @@ def record_table(md: Path, by: str, log) -> Path | None:
             held[j] = rng
         else:
             left.append(f"limits of {j}: the record now says {rng}, the model holds [{lim.get('lower')}, {lim.get('upper')}]")
+    for name, new in (now.get("drives") or {}).items():
+        old, j = (before.get("drives") or {}).get(name), name if name in joints else by_ref.get(name)
+        has = None if j is None else (joints[j].get("limits") or {}).get("effort")
+        if old is None or near(new, old) or j is None or joints[j].get("mimic") or near(has, new):
+            continue
+        if near(has, old):
+            rows.append({"rule": "effort_velocity", "joints": [j], "answer": [new, None], "text": f"the record of the CAD changed the drive in {note.get('round')}"})
+            took.append(f"drive of {j}: {old:g} to {new:g}")
+        else:
+            left.append(f"drive of {j}: the record now says {new:g}, the model holds {has}")
     change = {}
     for n, (to, _, motion, op) in now["steps"].items():
         old = (before.get("steps") or {}).get(n)
@@ -1542,7 +1577,44 @@ PARTS = "parts_data.js"
 UP = {"+Z": ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "-Z": ((1, 0, 0), (0, -1, 0), (0, 0, -1)),
       "+Y": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "-Y": ((1, 0, 0), (0, 0, 1), (0, -1, 0)),
       "+X": ((0, 0, -1), (0, 1, 0), (1, 0, 0)), "-X": ((0, 0, 1), (0, 1, 0), (-1, 0, 0))}
-BOM = ("id", "name", "source", "function", "maker", "product", "part_number", "model", "terms", "url", "method", "requirements", "reason", "reference")
+BOM = ("id", "name", "source", "function", "maker", "product", "part_number", "model", "terms", "url", "method", "requirements", "reason", "reference",
+       "quantity", "pieces", "to_get", "share")
+BOM_FIRST = ("id", "name", "function", "reason")  # what the row of a product drawn as several pieces takes from its first piece
+
+
+def bom_rows(parts: list) -> list[list]:
+    """One row per bought product: its CAD pieces (the same maker and part number, or product and component without a number) together,
+    `quantity` the units of it (the pieces of one unit name it in `piece_of`); one row per other part."""
+    word = lambda v: " ".join(str(v).lower().split()) if v is not None else ""  # noqa: E731
+
+    def uniq(values) -> str:
+        out = {}
+        for v in values:
+            for x in v if isinstance(v, list) else [v]:
+                if word(x):
+                    out.setdefault(word(x), str(x).strip())
+        return "; ".join(out.values())
+    groups, at = [], {}
+    for p in (x for x in parts if isinstance(x, dict)):
+        n, product = word(p.get("part_number")), word(p.get("product"))
+        key = (("number", word(p.get("maker")), n) if n else ("product", word(p.get("maker")), product, str(p.get("component"))))\
+            if p.get("source") == "buy" and (n or product) else None
+        if key in at:
+            at[key].append(p)
+            continue
+        groups.append([p])
+        if key:
+            at[key] = groups[-1]
+    rows = []
+    for g in groups:
+        row = [("; ".join(map(str, g[0].get(k))) if isinstance(g[0].get(k), list) else "" if g[0].get(k) is None else g[0][k])
+               if len(g) == 1 or k in BOM_FIRST else uniq(p.get(k) for p in g) for k in BOM[:-4]]
+        if len(g) > 1:
+            row[1] = g[0].get("product") or row[1]
+        rows.append(row + [len({("of", str(p["piece_of"])) if p.get("piece_of") else ("id", str(p.get("id"))) for p in g}),
+                           "; ".join(str(p.get("id")) for p in g), uniq(p["get"].get("url") for p in g if isinstance(p.get("get"), dict)),
+                           "no" if any(p.get("share") is False for p in g) else "yes" if all(p.get("share") is True for p in g) else ""])
+    return rows
 
 
 def turned(R, v, scale: float = 1.0) -> list:
@@ -1555,7 +1627,10 @@ VIEWED = "trace_view.json"
 
 def viewed(t: dict) -> dict:
     ex = t.get("explain") if isinstance(t.get("explain"), dict) else {}
-    return {"motions": {str(m.get("name")): [m.get("range"), (m.get("cad") or {}).get("range")]
+    force = {str(m.get("name")): m["drive"].get("torque_nm" if m.get("unit") == "rad" else "force_n") for m in ex.get("motions") or []
+             if isinstance(m, dict) and isinstance(m.get("drive"), dict)}
+    force = {k: v for k, v in force.items() if isinstance(v, (int, float)) and v > 0}
+    return {**({"drives": force} if force else {}), "motions": {str(m.get("name")): [m.get("range"), (m.get("cad") or {}).get("range")]
                         for m in ex.get("motions") or [] if isinstance(m, dict) and isinstance(m.get("cad"), dict)},
             "steps": {str(s.get("n")): [s.get("to"), s.get("to_cad"), s.get("motion"), s.get("operation")]
                       for s in ex.get("steps") or [] if isinstance(s, dict) and "to_cad" in s}}
@@ -1679,10 +1754,7 @@ def trace_finish(md: Path) -> None:
     with open(md / "bom.csv", "w", newline="", encoding="utf-8-sig") as out:
         w = csv.writer(out)
         w.writerow(BOM)
-        for part in t["parts"]:
-            if isinstance(part, dict):
-                w.writerow(["; ".join(map(str, v)) if isinstance(v, list) else ("" if v is None else v)
-                            for v in (part.get(k) for k in BOM)])
+        w.writerows(bom_rows(t["parts"]))
 
 
 BASES = ("source", "estimate", "open")

@@ -34,6 +34,17 @@ def command(value, name: str) -> Path:
     return folder(value) if value else Path(shutil.which(name + ".exe") or shutil.which(name) or name)
 
 
+def machine_parallel() -> int:
+    """How many modules are worked on side by side when paths.json does not say: as this computer's memory carries (live.py)."""
+    if str(TOOL) not in sys.path:
+        sys.path.insert(0, str(TOOL))
+    try:
+        import live
+        return live.default_parallel()
+    except ImportError:
+        return 6
+
+
 def load(file: Path = FILE) -> dict:
     raw = read(file)
     env = Path(sys.executable).parent.parent
@@ -50,7 +61,7 @@ def load(file: Path = FILE) -> dict:
         "claude_version": raw.get("claude_version"),
         "codex_bin": codex_dir / "bin" / ("codex.exe" if os.name == "nt" else "codex") if codex_dir else command(None, "codex"),
         "codex_version": raw.get("codex_version"),
-        "parallel": max(1, int(raw.get("parallel") or 6)),
+        "parallel": max(1, int(raw.get("parallel") or machine_parallel())),
         "isaac_runner": [str(x) for x in raw["isaac_runner"]] if raw.get("isaac_runner") else None,
         "ffmpeg": folder(raw["ffmpeg"]) if raw.get("ffmpeg") else (Path(shutil.which("ffmpeg")) if shutil.which("ffmpeg") else None),
         "forbidden_places": [folder(p) for p in raw.get("forbidden_places") or []],

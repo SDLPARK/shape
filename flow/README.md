@@ -68,6 +68,7 @@ A call runs what it can and stops where the person is needed; `status` shows the
   input/workflow.md            the request: the workflow, the space, the budget, the power, environment and safety (a twin: the description of the device)
   input/files/                 optional attachments (a sketch or a photo of the space, the video)
   input/video/                 the frames and contact sheets of the video, frames.json (made by flow/video.py)
+  input/vendor/                CAD files a person downloaded for bought parts (the `to_get` column of bom.csv); every CAD session sees them in its input/vendor/ and uses them as they are; a .shape file leaves them out, as every vendor folder, and draws each part whose `share` is false as a box of its outer size
   concept/                     stage 1 (a twin: the plan; reference/modules.json lists the modules and their models)
     design.json                the one state of the concept: requirements, modules, links, layout, checks
     system.md                  written from design.json: the whole system on one page
@@ -76,7 +77,7 @@ A call runs what it can and stops where the person is needed; `status` shows the
   modules/M01_<name>/          one folder per module that needs CAD (a module folder of run_interview.py)
     text/description.txt       the description of stage 1, or the person's own
     <model>/round0/            stage 2: review page of the CAD
-    <model>/<name>_revised.step, bom.csv, work/trace.json
+    <model>/<name>_revised.step, bom.csv (one row per bought product, with quantity and its CAD pieces), work/trace.json
     <model>/round1, round1_1, round2/   stage 3: questionnaires and review pages
     <model>/result/package/    stage 3: URDF files, meshes, scene.json, report.json, the review page
     <model>/result/review_record.json   stage 3: what was proposed, what the person looked at and changed
@@ -156,7 +157,7 @@ ri A01 --model opus             # type a change ("make the jaws 10 mm longer") o
 ri status                       # every module and model
 ```
 
-Without a terminal: `--reply "..."`, `--proceed`, `--note "..."`, `--photo-revise yes|no`, `--retry`, `--restart`, `--lane N` (1 to 16). A session ends after 120 turns or 15 USD (CAD drawing 600 turns or 40 USD, stage 1 300 turns or 30 USD). [answer_guide_en.md](answer_guide_en.md) explains how to answer the questionnaire.
+Without a terminal: `--reply "..."`, `--proceed`, `--note "..."`, `--photo-revise yes|no`, `--retry`, `--restart`, `--lane N` (1 to 16). A session ends after 120 turns or 15 USD (CAD drawing 600 turns or 40 USD, stage 1 300 turns or 30 USD). A session whose record has not grown for 90 min while the programs it started used almost no CPU is stopped, and the step fails so that `--retry` goes on with it; the viewer's Monitor shows what each session and step does now (`flow/live.py`, files in `<project>/logs/now/`). A step waits for free memory (7 GB, or 30 % of a smaller machine's memory, at least 2 GB) for at most 30 min. [answer_guide_en.md](answer_guide_en.md) explains how to answer the questionnaire.
 
 Claude Code runs with `--restricted`, without user settings or memory, and with deny rules for other modules; every session's tool calls are audited afterwards. This detects more than it prevents: keep material the agent must not see off the machine.
 

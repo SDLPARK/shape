@@ -1,11 +1,13 @@
 """Pack a SHAPE project folder into one .shape file, check such a file, or open it as a new project.
 
     python ui/bundle.py pack  <project folder> [--out FILE] [--title T] [--summary S] [--thumb PNG] [--word NAME ...] [--with-third-party]
+                              [--private MODULE:PART ...] [--share MODULE:PART ...]
     python ui/bundle.py check <file.shape>
     python ui/bundle.py open  <file.shape> <folder that holds project folders> [--name NAME]
 
-The project folder is only read; the paths of this computer are replaced in the copies inside the file. A project opened from such a
-file is for looking only (`received.json`).
+The project folder is only read; the paths of this computer are replaced in the copies inside the file. A part that may not be shared (its
+CAD record or BOM says `share` false, or --private names it) stays on this computer: a box of its outer size stands in for it, and check
+says when a file still holds one. A project opened from such a file is for looking only (`received.json`).
 """
 from __future__ import annotations
 
@@ -530,6 +532,394 @@ def make_card(root: Path, title: str, summary: str, files: int, raw: int, third_
             "counts": {"modules": len(modules), "files": files}, "bundle_bytes_raw": raw, "third_party": third_party}
 
 
+# Parts that may not be passed on (a maker's CAD whose terms do not allow it, `"share": false` in the CAD record or the BOM, and what the person
+# names) never leave this computer. In the copy, a module that has one keeps the two files the viewer draws, rebuilt with each such part as a box
+# of its outer size; every other file of it that holds the shape of parts is left out, and so is such a file elsewhere that is not plainly of
+# another module (the Isaac scene, files given for bought parts).
+SHAPES = {".step", ".stp", ".igs", ".iges", ".x_t", ".x_b", ".sat", ".brep", ".brp", ".stl", ".obj", ".mtl", ".ply", ".off", ".3mf", ".glb", ".gltf", ".bin",
+          ".fbx", ".dae", ".3ds", ".wrl", ".vrml", ".usd", ".usda", ".usdc", ".usdz", ".npz", ".npy", ".zip", ".gz", ".7z", ".rar", ".tar", ".xz", ".jt",
+          ".sldprt", ".sldasm", ".ipt", ".iam", ".prt", ".asm", ".par", ".psm", ".catpart", ".catproduct", ".f3d", ".fcstd", ".dxf", ".dwg"}
+DRAWN = re.compile(rb"\s*window\.(CADTWIN_PARTS|CADTWIN_REVIEW)\s*=\s*")
+NOT_SHARED, NOT_TOLD = "holds a part that may not be shared", "holds a part that may not be shared, which could not be told apart in it"
+CUT_M, INSIDE_M = 0.001, 1e-5  # what is cut around a part's box, and how near its box a point is of it
+
+
+def module_keys(index: dict, folders=()) -> dict:
+    """The words that name each module in a path (its id and its folder) -> the module's folder."""
+    out = {}
+    for m in index.get("modules") or [] if isinstance(index, dict) else []:
+        folder = str(m.get("folder") or "").rpartition("/")[2] if isinstance(m, dict) else ""
+        for k in {str(m.get("id") or ""), folder, folder.partition("_")[0]} - {""} if isinstance(m, dict) else ():
+            out.setdefault(k.lower(), folder or str(m.get("id")))
+    for folder in folders:
+        for k in (folder, folder.partition("_")[0]):
+            out.setdefault(k.lower(), folder)
+    return out
+
+
+def owner(rel: str, keys: dict) -> str | None:
+    """The module a path is of: its folder under modules/, or a part of the path that is a module's id or begins with it."""
+    parts = rel.split("/")
+    if parts[0] == "modules" and len(parts) > 2:
+        return parts[1]
+    for x in parts[:-1] + [PurePosixPath(parts[-1]).stem]:
+        x = x.lower()
+        for k, folder in keys.items():
+            if x == k or x.startswith(k + "_"):
+                return folder
+    return None
+
+
+def bom_not_shared(text: str) -> set:
+    """The pieces of the BOM rows whose `share` is no."""
+    import csv
+    out = set()
+    for row in csv.DictReader(io.StringIO(text.lstrip("\ufeff"))):
+        if str(row.get("share") or "").strip().lower() in ("no", "false"):
+            out |= {x.strip() for x in str(row.get("pieces") or row.get("id") or "").split(";") if x.strip()}
+    return out
+
+
+def parts_of(records: dict, index: dict | None = None) -> list[dict]:
+    """Every part of the CAD records {(module folder, model): (trace, bom text)}, and whether it stays on this computer by itself."""
+    ids = {str(m.get("folder") or "").rpartition("/")[2]: str(m.get("id") or "") for m in (index or {}).get("modules") or [] if isinstance(m, dict)}
+    out = []
+    for (mod, model), (trace, bom) in sorted(records.items()):
+        no = bom_not_shared(bom) if bom else set()
+        for p in (trace or {}).get("parts") or [] if isinstance(trace, dict) else []:
+            if not isinstance(p, dict) or not isinstance(p.get("id"), str):
+                continue
+            auto = p.get("share") is False or p["id"] in no
+            out.append({"module": mod, "model": model, "id": ids.get(mod) or mod.partition("_")[0], "part": p["id"], "name": str(p.get("name") or p["id"]),
+                        "maker": str(p.get("maker") or ""), "product": str(p.get("product") or p.get("part_number") or ""), "auto": auto,
+                        "why": (str(p.get("terms") or "") or "its terms do not let the file be passed on") if p.get("share") is False
+                        else "another piece of the same product may not be shared" if auto else "", "box": box_of(p) is not None})
+    return out
+
+
+def box_of(p: dict):
+    b = p.get("box_m") if isinstance(p, dict) else None
+    try:
+        lo, hi = [float(v) for v in b[0]], [float(v) for v in b[1]]
+    except (TypeError, ValueError, IndexError):
+        return None
+    return (lo, hi) if len(lo) == len(hi) == 3 and all(a <= c for a, c in zip(lo, hi)) else None
+
+
+def chosen_of(parts: list, private) -> list:
+    """The parts that stay on this computer: by themselves when `private` is None, else those it names ({module, model, part}; module is a folder or an id)."""
+    if private is None:
+        return [p for p in parts if p["auto"]]
+    want = set()
+    for c in private if isinstance(private, list) else []:
+        if isinstance(c, dict) and c.get("part"):
+            want.add((str(c.get("module") or "").lower(), str(c.get("model") or ""), str(c["part"])))
+    return [p for p in parts if any((m in (p["module"].lower(), p["id"].lower()) and k in ("", p["model"]) and n == p["part"]) for m, k, n in want)]
+
+
+def records_of(root: Path) -> dict:
+    out = {}
+    for t in sorted(root.glob("modules/*/*/work/trace.json")):
+        md = t.parents[1]
+        try:
+            trace = json.loads(t.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        try:
+            bom = (md / "bom.csv").read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeError):
+            bom = ""
+        out[(md.parent.name, md.name)] = (trace, bom)
+    return out
+
+
+def read_index(root: Path, name: str) -> dict:
+    try:
+        x = json.loads((root / name).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    return x if isinstance(x, dict) else {}
+
+
+def project_parts(root: Path) -> list[dict]:
+    """What the save screen lists: every part of the project's CAD records, those that may not be shared marked."""
+    return parts_of(records_of(root), read_index(root, "project.json"))
+
+
+def unpack_mesh(m) -> tuple:
+    from array import array
+    p, i = array("f"), array("H" if m.get("it") == "u16" else "I")
+    if i.itemsize != (2 if m.get("it") == "u16" else 4):
+        i = array("L")
+    p.frombytes(__import__("base64").b64decode(m["p"]))
+    i.frombytes(__import__("base64").b64decode(m["i"]))
+    if sys.byteorder == "big":
+        p.byteswap()
+        i.byteswap()
+    return p, i
+
+
+def pack_mesh(p, i) -> dict:
+    from array import array
+    import base64
+    small = len(p) // 3 < 65536
+    v, f = array("f", p), array("H" if small else "I", i)
+    if sys.byteorder == "big":
+        v.byteswap()
+        f.byteswap()
+    return {"p": base64.b64encode(v.tobytes()).decode("ascii"), "i": base64.b64encode(f.tobytes()).decode("ascii"), "it": "u16" if small else "u32", "n": len(i) // 3}
+
+
+def within(x, y, z, box, by: float) -> bool:
+    lo, hi = box
+    return lo[0] - by < x < hi[0] + by and lo[1] - by < y < hi[1] + by and lo[2] - by < z < hi[2] + by
+
+
+def span(p) -> tuple | None:
+    return ([min(p[j::3]) for j in range(3)], [max(p[j::3]) for j in range(3)]) if len(p) >= 3 else None
+
+
+def volume(box) -> float:
+    return (box[1][0] - box[0][0]) * (box[1][1] - box[0][1]) * (box[1][2] - box[0][2])
+
+
+def cut(mesh, boxes: list) -> tuple:
+    """The mesh without every triangle that has a corner in a box (or just around it), and how many of its points lay in each box."""
+    p, i = unpack_mesh(mesh)
+    n, hits = len(p) // 3, [0] * len(boxes)
+    gone = bytearray(n)
+    for v in range(n):
+        x, y, z = p[3 * v], p[3 * v + 1], p[3 * v + 2]
+        for k, b in enumerate(boxes):
+            if within(x, y, z, b, CUT_M):
+                gone[v] = 1
+                hits[k] += within(x, y, z, b, INSIDE_M)
+    if not any(gone):
+        return mesh, hits
+    new, keep, tris = {}, [], []
+    for t in range(0, len(i) - len(i) % 3, 3):
+        a, b, c = i[t], i[t + 1], i[t + 2]
+        if a < n and b < n and c < n and not (gone[a] or gone[b] or gone[c]):
+            for v in (a, b, c):
+                if v not in new:
+                    new[v] = len(new)
+                    keep += p[3 * v:3 * v + 3]
+                tris.append(new[v])
+    return (pack_mesh(keep, tris) if tris else None), hits
+
+
+def with_box(mesh, box) -> dict:
+    """The mesh and a box: 8 corners, 12 triangles that face out."""
+    (x0, y0, z0), (x1, y1, z1) = box
+    corners = [x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1]
+    faces = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+    if not mesh:
+        return pack_mesh(corners, faces)
+    p, i = unpack_mesh(mesh)
+    n = len(p) // 3
+    return pack_mesh(list(p) + corners, list(i) + [f + n for f in faces])
+
+
+def drawn(data: bytes):
+    """(name of the global, its value) of a page's data script, or None."""
+    m = DRAWN.match(data)
+    if not m:
+        return None
+    try:
+        return m.group(1).decode(), json.loads(data[m.end():].decode("utf-8-sig").strip().rstrip(";"))
+    except (ValueError, UnicodeError):
+        return None
+
+
+def odd_points(value, boxes: list) -> int:
+    """How many points of the meshes of a page's data lie in a box and are no corner of one: a copy keeps none, as it cuts around the boxes."""
+    corners = {(round(b[k & 1][0], 6), round(b[k >> 1 & 1][1], 6), round(b[k >> 2 & 1][2], 6)) for b in boxes for k in range(8)}
+    meshes = [x.get(k) for x in ((value or {}).get("parts") or []) + ((value or {}).get("bodies") or []) if isinstance(x, dict) for k in ("visual", "collision")]
+    n = 0
+    for m in meshes:
+        if not isinstance(m, dict) or "p" not in m:
+            continue
+        try:
+            p, _ = unpack_mesh(m)
+        except (ValueError, TypeError, KeyError):
+            n += 1
+            continue
+        for v in range(len(p) // 3):
+            x, y, z = p[3 * v], p[3 * v + 1], p[3 * v + 2]
+            if any(within(x, y, z, b, INSIDE_M) for b in boxes) and (round(x, 6), round(y, 6), round(z, 6)) not in corners:
+                n += 1
+    return n
+
+
+class Withheld:
+    """Which files of a project hold parts that stay on this computer, and their copies without them."""
+
+    def __init__(self, records: dict, chosen: list, index: dict, scene: dict):
+        self.parts, self.keys = chosen, module_keys(index, sorted({m for m, _ in records}))
+        self.scopes = {}  # modules/<folder>/<model> -> {"boxes": [(lo, hi)], "names": {name: box}, "open": a part without a box}
+        boxes = {(m, k): {p.get("id"): box_of(p) for p in (t or {}).get("parts") or [] if isinstance(p, dict)} for (m, k), (t, _) in records.items()}
+        for p in chosen:
+            s = self.scopes.setdefault(f"modules/{p['module']}/{p['model']}", {"boxes": [], "names": {}, "open": False})
+            b = boxes.get((p["module"], p["model"]), {}).get(p["part"])
+            s["open"] |= b is None
+            if b is not None:
+                s["boxes"].append(b)
+                s["names"].setdefault(p["name"], b)
+        self.modules = {p["module"] for p in chosen} | {p["id"] for p in chosen}
+        used = []
+        for m in index.get("modules") or [] if isinstance(index, dict) else []:
+            for st in ("cad", "sim") if isinstance(m, dict) else ():
+                x = m.get(st) if isinstance(m.get(st), dict) else {}
+                used += [x.get("parts")] + [str(x.get("review") or "").rpartition("/")[0] + "/review_data.js" if x.get("review") else None]
+        used += [x.get("review_data") for x in scene.get("modules") or [] if isinstance(x, dict)] if isinstance(scene, dict) else []
+        self.used = {u for u in used if isinstance(u, str) and u}
+
+    def __bool__(self) -> bool:
+        return bool(self.parts)
+
+    def scope(self, rel: str):
+        return self.scopes.get("/".join(rel.split("/")[:3]))
+
+    def judge(self, rel: str) -> str | None:
+        """None: as it is; "drop": left out; "trace", "drawn" or "zip": a rebuilt copy."""
+        if rel == REBUILT:
+            return "zip"
+        parts, end = rel.split("/"), PurePosixPath(rel).suffix.lower()
+        if parts[0] == "modules" and len(parts) > 2 and parts[1] in self.modules:
+            if end in SHAPES:
+                return "drop"
+            if self.scope(rel) and parts[3:] == ["work", "trace.json"]:
+                return "trace"
+            if end == ".js":
+                return "drawn"
+            return None
+        who = owner(rel, self.keys)
+        return "drop" if end in SHAPES and (who is None or who in self.modules) else None
+
+    def trace(self, rel: str, data: bytes) -> bytes:
+        t = json.loads(data.decode("utf-8-sig"))
+        mod, model = rel.split("/")[1:3]
+        mine = {p["part"] for p in self.parts if (p["module"], p["model"]) == (mod, model)}
+        for p in t.get("parts") or []:
+            if isinstance(p, dict) and p.get("id") in mine:
+                p["shared_as"] = "box" if box_of(p) else "left out"
+        return json.dumps(t, ensure_ascii=False, indent=1).encode("utf-8")
+
+    def drawn(self, rel: str, data: bytes) -> tuple[bytes | None, str]:
+        """A page's data with every part that stays here as a box of its outer size, or None and why it is left out: the copies of pages that
+        are not in use, and a page in which such a part cannot be told apart."""
+        got = drawn(data)
+        if got is None:
+            return data, ""
+        s = self.scope(rel)
+        if not s or rel not in self.used:
+            return None, NOT_SHARED
+        if s["open"]:
+            return None, NOT_TOLD
+        kind, value = got
+        boxes, names = s["boxes"], s["names"]
+        if kind == "CADTWIN_PARTS":
+            hits, named = [0] * len(boxes), set()
+            for p in value.get("parts") or []:
+                if not isinstance(p, dict):
+                    continue
+                if p.get("name") in names:
+                    p["visual"] = with_box(None, names[p["name"]])
+                    named.add(p["name"])
+                elif isinstance(p.get("visual"), dict):
+                    p["visual"], h = cut(p["visual"], boxes)
+                    hits = [a + b for a, b in zip(hits, h)]
+            for name, b in names.items():
+                k = boxes.index(b)
+                if name not in named and not hits[k]:
+                    return None, NOT_TOLD  # not where the CAD record says
+                if name not in named:
+                    value["parts"].append({"name": name, "visual": with_box(None, b)})
+        else:
+            bodies = [b for b in value.get("bodies") or [] if isinstance(b, dict)]
+            extent = [span(unpack_mesh(b["visual"])[0]) if isinstance(b.get("visual"), dict) else None for b in bodies]
+            if not any(extent):
+                return None, NOT_TOLD
+            lo, hi = [min(e[0][j] for e in extent if e) for j in range(3)], [max(e[1][j] for e in extent if e) for j in range(3)]
+            room = 0.005 + 0.01 * sum((b - a) ** 2 for a, b in zip(lo, hi)) ** 0.5
+            if any(b[0][j] < lo[j] - room or b[1][j] > hi[j] + room for b in boxes for j in range(3)):
+                return None, NOT_TOLD  # drawn in another frame, or before the part was where it is
+            hits = []
+            for body in bodies:
+                h = [0] * len(boxes)
+                for k in ("visual", "collision"):
+                    if isinstance(body.get(k), dict):
+                        body[k], got_ = cut(body[k], boxes)
+                        h = [a + b for a, b in zip(h, got_)]
+                hits.append(h)
+            by_name = {}
+            for n, body in enumerate(bodies):
+                for name in body.get("leaf_names") or []:
+                    by_name.setdefault(name, n)
+            for (name, b), k in ((x, boxes.index(x[1])) for x in names.items()):
+                holds = [n for n in range(len(bodies)) if hits[n][k] and extent[n] and all(extent[n][0][j] - CUT_M <= b[0][j] and b[1][j] <= extent[n][1][j] + CUT_M
+                                                                                           for j in range(3))]
+                n = by_name[name] if name in by_name else min(holds, key=lambda n: volume(extent[n])) if holds \
+                    else max(range(len(bodies)), key=lambda n: hits[n][k])  # the body it is in: named, else the least that holds all of it
+                if not hits[n][k]:
+                    return None, NOT_TOLD
+                body = bodies[n]
+                body["visual"] = with_box(body.get("visual"), b)
+                if body.get("collision") is not None:
+                    body["collision"] = with_box(body["collision"], b)
+        return DRAWN.match(data).group().rstrip() + b" " + json.dumps(value, ensure_ascii=False).encode("utf-8") + b";\n", ""
+
+    def rebuilt(self, jobs: list, spool: Path, left_out: list) -> list:
+        """The jobs with the copies of the files that held such a part in place of them, and what was left out of them."""
+        out, made = [], spool / "held"
+        made.mkdir(exist_ok=True)
+        for n, (rel, path) in enumerate(jobs):
+            how = self.judge(rel)
+            if how not in ("trace", "drawn", "zip"):
+                out.append((rel, path))
+                continue
+            try:
+                data = Path(path).read_bytes()
+            except OSError:
+                out.append((rel, path))  # said when it is read
+                continue
+            why = NOT_TOLD
+            try:
+                if how == "zip":
+                    new, gone = self.zip(data)
+                    left_out += [{"path": f"{rel} > {g}", "reason": NOT_SHARED} for g in gone]
+                elif how == "trace":
+                    new = self.trace(rel, data)
+                else:
+                    new, why = self.drawn(rel, data)
+            except (ValueError, KeyError, TypeError, AttributeError, IndexError, zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError):
+                new = data if how == "trace" else None
+            if new is None:
+                left_out.append({"path": rel, "reason": why})
+            elif new == data:
+                out.append((rel, path))
+            else:
+                (made / str(n)).write_bytes(new)
+                out.append((rel, str(made / str(n))))
+        return out
+
+    def zip(self, data: bytes) -> tuple[bytes, list]:
+        """The archive of the assets without what holds a part that stays here."""
+        out, gone = io.BytesIO(), []
+        with zipfile.ZipFile(io.BytesIO(data)) as z, zipfile.ZipFile(out, "w") as o:
+            for i in z.infolist():
+                who, end = owner(i.filename, self.keys), PurePosixPath(i.filename).suffix.lower()
+                if not i.is_dir() and (end in SHAPES and (who is None or who in self.modules)
+                                       or end == ".js" and who in self.modules and DRAWN.match(z.read(i)[:256])):
+                    gone.append(i.filename)
+                    continue
+                o.writestr(i, z.read(i), i.compress_type)
+        return (out.getvalue() if gone else data), gone
+
+    def card(self) -> list:
+        return [{k: p[k] for k in ("module", "model", "id", "part", "name", "maker", "product")} for p in self.parts]
+
+
 WORK: tuple = ()
 
 
@@ -614,8 +1004,10 @@ def squeeze(digests: list, where: dict, dest: Path, stored: bool) -> tuple[list,
 
 
 def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), repo=(), thumb: Path | None = None, third_party: bool = False,
-         private_only: bool = False, costs: bool = True, emails: bool = True) -> dict:
-    """Write the project into the file `out` (with costs=False without what its sessions cost; with emails the addresses are hidden). Returns how much went in, what was left out and what a person should look at before sending it."""
+         private_only: bool = False, costs: bool = True, emails: bool = True, private: list | None = None) -> dict:
+    """Write the project into the file `out` (with costs=False without what its sessions cost; with emails the addresses are hidden). The parts that may
+    not be shared, or those `private` names ([{module, model, part}]), stay on this computer: boxes of their outer size stand in for them. Returns how much
+    went in, what was left out and what a person should look at before sending it."""
     root, out = root.resolve(), out.resolve()
     if not (root / "project.json").is_file():
         raise ValueError(f"not a SHAPE project (no project.json): {root}")
@@ -632,9 +1024,13 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
     tmp, base = out.with_name(out.name + ".part"), long_path(root) + os.sep
     spool = Path(tempfile.mkdtemp(prefix=".packing_", dir=out.parent))
     try:
-        rows = list(walk(root, third_party))
+        index, records = read_index(root, "project.json"), records_of(root)
+        held = Withheld(records, chosen_of(parts_of(records, index), private), index, read_index(root, "system/scene.json"))
+        rows = [(rel, NOT_SHARED if held and not why and held.judge(rel) == "drop" else why) for rel, why in walk(root, third_party)]
         left_out += [{"path": rel, "reason": why} for rel, why in rows if why]
         jobs, where, sizes, members = [(rel, base + rel.replace("/", os.sep)) for rel, why in rows if not why], {}, {}, []
+        if held:
+            jobs = held.rebuilt(jobs, spool, left_out)
         wipe = [] if costs else COSTS
         got = cleaned(jobs, rules, words, wipe, emails, None, spool)
         names = sorted({n for x in got for n in x[7]}, key=lambda n: (-len(n), n))
@@ -706,11 +1102,14 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
         listed = [{"name": f"packs/{n}.{'bin' if order[n][0] == 'stored' else 'xz'}", "size": sum(b[1] for b in kept), "blobs": kept}
                   for n, (kept, _) in enumerate(packs)]
         card = make_card(root, title, summary, len(files) + len(zips), raw, "private_only" if private_only else "share_only" if third else "none")
+        if held:
+            card["boxed_parts"] = len(held.parts)
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             z.writestr("card.json", cleaner.text(json.dumps(card, ensure_ascii=False, indent=1).encode("utf-8"), "card.json"))
             user = re.compile(rf"(?<![A-Za-z0-9]){re.escape(Path.home().name)}(?![A-Za-z0-9])", re.I)
             z.writestr("manifest.json", json.dumps({"format": FORMAT, "files": files, "zips": zips, "packs": listed, "left_out": [
-                {**x, "path": user.sub("<user>", plain_name(x["path"]))} for x in left_out]}, ensure_ascii=False, separators=(",", ":")))
+                {**x, "path": user.sub("<user>", plain_name(x["path"]))} for x in left_out], **({"private": held.card()} if held else {})},
+                ensure_ascii=False, separators=(",", ":")))
             if thumb:
                 z.writestr("thumb" + thumb.suffix.lower(), without_place(thumb.read_bytes()), zipfile.ZIP_STORED)
             for d, data in texts:
@@ -725,6 +1124,7 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
     for x in left_out:
         reasons[x["reason"]] = reasons.get(x["reason"], 0) + 1
     return {"hidden": cleaner.hid, "accounts": len(names), "files": len(files) + len(zips), "raw": raw, "size": out.stat().st_size, "left_out": reasons, "sharing": card["third_party"],
+            "private": held.card(),
             "look": [{"what": k, "count": f["count"], "files": len(f["files"]), "where": f["files"][:3], "examples": f["examples"]}
                      for k, f in sorted(cleaner.found.items())]}
 
@@ -887,12 +1287,62 @@ def size_of(manifest: dict) -> int:
     return sum(f["size"] for f in manifest["files"]) + sum(m[2] for x in manifest["zips"] for m in x["members"])
 
 
+def looked_at(rel: str) -> bool:
+    """What check reads to see whether a file holds a part that may not be shared."""
+    return rel in ("project.json", "system/scene.json") or rel.startswith("modules/") and (rel.endswith(("/work/trace.json", "/bom.csv")) or rel.lower().endswith(".js"))
+
+
+def not_shared_in(manifest: dict, read: dict) -> list[str]:
+    """The files of a bundle that still hold the shape of a part that may not be shared: of the parts its CAD records mark so, and of those it names."""
+    def text(rel):
+        try:
+            return json.loads(read[rel].decode("utf-8-sig")) if rel in read else {}
+        except (ValueError, UnicodeError):
+            return {}
+    records = {}
+    for rel in read:
+        p = rel.split("/")
+        if len(p) == 5 and p[0] == "modules" and p[3:] == ["work", "trace.json"]:
+            records[(p[1], p[2])] = (text(rel), read.get(f"modules/{p[1]}/{p[2]}/bom.csv", b"").decode("utf-8-sig", "replace"))
+    index = text("project.json")
+    parts = parts_of(records, index if isinstance(index, dict) else {})
+    named = chosen_of(parts, manifest.get("private") if isinstance(manifest.get("private"), list) else [])
+    held = Withheld(records, [p for p in parts if p["auto"] or p in named], index if isinstance(index, dict) else {}, text("system/scene.json"))
+    if not held:
+        return []
+    found = []
+    for f in manifest["files"]:
+        how = held.judge(f["path"])
+        if how in ("drop", "zip"):
+            found.append(f["path"])
+        elif how == "drawn" and (got := drawn(read.get(f["path"], b""))):
+            s = held.scope(f["path"])
+            if not s or s["open"] or odd_points(got[1], s["boxes"]):
+                found.append(f["path"])
+    for x in manifest["zips"]:
+        for m in x["members"]:
+            who, end = owner(m[0], held.keys), PurePosixPath(m[0]).suffix.lower()
+            if end in SHAPES and (who is None or who in held.modules) or end == ".js" and who in held.modules and m[0].endswith("data.js"):
+                found.append(f"{x['path']} > {m[0]}")
+    return found
+
+
 def check(file: Path) -> dict:
     with zipfile.ZipFile(file) as z:
         manifest, card = read_manifest(z, file.stat().st_size)
-    pour(file, manifest, lambda _: None)
+    want, read = {f["sha256"] for f in manifest["files"] if looked_at(f["path"])}, {}
+    tmp = Path(tempfile.mkdtemp(prefix=".checking_"))
+    try:
+        pour(file, manifest, lambda d: str(tmp / d) if d in want else None)
+        for f in manifest["files"]:
+            if f["sha256"] in want:
+                with open(tmp / f["sha256"], "rb") as fh:
+                    head = fh.read(256)
+                    read[f["path"]] = head + fh.read() if not f["path"].lower().endswith(".js") or DRAWN.match(head) else head
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     return {"title": plain(card.get("title")), "files": len(manifest["files"]) + len(manifest["zips"]), "raw": size_of(manifest),
-            "programs": len(programs(manifest))}
+            "programs": len(programs(manifest)), "not_shared": [plain(x) for x in not_shared_in(manifest, read)]}
 
 
 def unpack(file: Path, projects: Path, name: str | None = None, shown: str | None = None) -> Path:
@@ -971,6 +1421,9 @@ def main() -> int:
     p.add_argument("--keep-emails", action="store_true", help="do not hide email addresses")
     p.add_argument("--without-costs", action="store_true", help="leave out what the sessions of the project cost; questions and answers stay")
     p.add_argument("--private-only", action="store_true", help="it holds files that may not be shared at all, for example from 3Dfindit")
+    p.add_argument("--private", action="append", default=[], metavar="MODULE:PART",
+                   help="a part to leave out as a box of its outer size, besides those whose terms do not allow sharing")
+    p.add_argument("--share", action="append", default=[], metavar="MODULE:PART", help="a part marked not for sharing that goes in as it is")
     p = sub.add_parser("check")
     p.add_argument("file", type=Path)
     p = sub.add_parser("open")
@@ -984,12 +1437,22 @@ def main() -> int:
         if a.do == "check":
             r = check(a.file)
             print(f"good: {r['title']}, {r['files']} files, {r['raw'] / 1e6:.1f} MB when opened, {r['programs']} files that are not plain data")
+            if r["not_shared"]:
+                print(f"NOT SHAREABLE: {len(r['not_shared'])} files hold the shape of a part that may not be shared, for example {r['not_shared'][:5]}")
+                return 2
         elif a.do == "open":
             print(unpack(a.file, a.projects, a.name))
         else:
             out = a.out or Path.home() / "Downloads" / f"{a.project.resolve().name}_{datetime.now():%Y%m%d_%H%M}.shape"
-            r = pack(a.project, out, a.title or "", a.summary or "", a.word, a.repo, a.thumb, a.with_third_party, a.private_only, not a.without_costs, not a.keep_emails)
+            named = lambda xs: [{"module": m, "part": n} for m, _, n in (x.partition(":") for x in xs)]  # noqa: E731
+            given, kept = chosen_of(project_parts(a.project.resolve()), named(a.share)), named(a.private)
+            private = [{k: p[k] for k in ("module", "model", "part")} for p in project_parts(a.project.resolve()) if p["auto"] and p not in given] + kept \
+                if a.private or a.share else None
+            r = pack(a.project, out, a.title or "", a.summary or "", a.word, a.repo, a.thumb, a.with_third_party, a.private_only, not a.without_costs, not a.keep_emails,
+                     private)
             print(f"{out}\n{r['files']} files, {r['raw'] / 1e6:.1f} MB -> {r['size'] / 1e6:.1f} MB\nleft out: {r['left_out']}\nsharing: {r['sharing']}\nhidden: {r['hidden']}, accounts {r['accounts']}")
+            for x in r["private"]:
+                print(f"BOX {x['id']} {x['part']} {x['name']}" + (f" ({x['maker']})" if x["maker"] else "") + ": a box of its outer size stands in for it")
             for x in r["look"]:
                 print(f"LOOK {x['what']}: {x['count']} in {x['files']} files, for example {x['where']} {x['examples']}")
         return 0

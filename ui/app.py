@@ -5,6 +5,7 @@ r"""SHAPE UI: a local web page over project folders.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import mimetypes
 import os
@@ -77,6 +78,30 @@ r = subprocess.run([str(py), "-c", "import cadtwin.rigid.server"], capture_outpu
 if r.returncode:
     sys.exit(f"{py}: {(r.stderr.strip().splitlines() or ['cannot import cadtwin.rigid.server'])[-1]}")
 """
+
+
+LIVE: dict = {}
+
+
+def flow_live():
+    """flow/live.py beside the runner: what runs in a project now, and this computer's memory and CPU (None without it)."""
+    if "m" not in LIVE:
+        try:
+            spec = importlib.util.spec_from_file_location("shape_live", CFG.runner.with_name("live.py"))
+            LIVE["m"] = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(LIVE["m"])
+        except (OSError, ImportError, AttributeError):
+            LIVE["m"] = None
+    return LIVE["m"]
+
+
+def machine() -> dict | None:
+    return flow_live().machine() if flow_live() else None
+
+
+def live_of(root: Path) -> dict | None:
+    L = flow_live()
+    return {"running": L.running(root), "stall_min": L.STALL_MIN, "quiet_min": L.QUIET_MIN} if L else None
 
 
 def tool_server_fault() -> str:
@@ -195,10 +220,12 @@ def autopilot(root: Path) -> dict:
 
 
 def default_parallel() -> int:
+    L = flow_live()
+    machine_n = L.default_parallel() if L else 6
     try:
-        return max(1, int(read_json(CFG.runner.with_name("paths.json")).get("parallel") or 6))
+        return max(1, int(read_json(CFG.runner.with_name("paths.json")).get("parallel") or machine_n))
     except (OSError, ValueError, AttributeError):
-        return 6
+        return machine_n
 
 
 def is_example(d: Path) -> bool:
@@ -588,9 +615,11 @@ class Handler(BaseHTTPRequestHandler):
             return {"file": str(dest)}
         made = uuid.uuid4()
         words = [w.strip() for w in str(data.get("words") or "").split(",") if w.strip()][:20]
+        given = data.get("private")  # the parts left out as boxes, as the person chose them; none given: those that may not be shared
+        private = [{k: str(x.get(k) or "")[:120] for k in ("module", "model", "part")} for x in given[:5000] if isinstance(x, dict)] if isinstance(given, list) else None
         return {"id": str(made), **BUNDLE.pack(root, CFG.incoming / f"{made.hex}.pack", " ".join(str(data.get("title") or "").split())[:200],
                                                str(data.get("summary") or "").strip()[:4000], words, [CFG.runner.parent.parent],
-                                               costs=data.get("costs") is not False, emails=data.get("emails") is not False)}
+                                               costs=data.get("costs") is not False, emails=data.get("emails") is not False, private=private)}
 
     def get(self, parts: list[str], query: dict) -> None:
         if not parts:
@@ -613,12 +642,17 @@ class Handler(BaseHTTPRequestHandler):
             apart = received(project_dir(parts[1])) and path.suffix.lower() != ".pdf"  # a page of a received project runs nothing
             return self.file(path, {"Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff"} if apart else None)
         if parts == ["api", "projects"]:
-            return self.json({"projects": list_projects(), "job": JOB.state(), "parallel": default_parallel(),
+            return self.json({"projects": list_projects(), "job": JOB.state(), "parallel": default_parallel(), "machine": machine(),
                               "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
         if parts == ["api", "robots"]:
             return self.json({"robots": list_robots(), "docs": DOCS_ROBOTS})
+        if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "parts":  # for the save screen: the parts, and which may not be shared
+            root = project_dir(parts[2])
+            if not (root / "project.json").is_file():
+                return self.fail(404, "no such project")
+            return self.json({"parts": BUNDLE.project_parts(root)})
         if len(parts) == 3 and parts[:2] == ["api", "p"]:
             root = project_dir(parts[2])
             index = root / "project.json"
@@ -628,7 +662,8 @@ class Handler(BaseHTTPRequestHandler):
             if "fresh" in query and not CFG.read_only and not came:
                 fresh_status(root)
             return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root),
-                              "received": came, "autopilot": None if came else autopilot(root)})
+                              "received": came, "autopilot": None if came else autopilot(root), "machine": machine(),
+                              "live": None if came else live_of(root)})
         self.fail(404, "not found")
 
     def change(self, method: str, parts: list[str], query: dict) -> None:

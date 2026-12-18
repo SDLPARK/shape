@@ -36,7 +36,8 @@
   const BASIS = { source: "from a source", estimate: "estimated by the system", open: "not known yet",
     calculated: "worked out from other values", assumed: "assumed: no source and nothing to work it out from" };
   const secs = (v) => (v >= 3600 ? Math.floor(v / 3600) + " h " + Math.round(v % 3600 / 60) + " min" : v >= 120 ? Math.round(v / 6) / 10 + " min" : Math.round(v * 10) / 10 + " s");
-  const S = { list: [], name: null, P: null, input: null, job: null, view: null, module: null, flow: true, stamp: "", query: {}, auto: null, parallel: 6 };
+  const S = { list: [], name: null, P: null, input: null, job: null, view: null, module: null, flow: true, stamp: "", query: {}, auto: null, parallel: 6,
+    machine: null, live: null };
   const views = {};
   let mounted = null, timer = null, stale = false, polls = 0;
 
@@ -407,7 +408,75 @@
       node.classList.remove("err");
       node.textContent = S.flow ? totals() : "flow/run.py not found";
     }
+    drawMachine();
+    document.querySelectorAll(".live-line").forEach(fillLive);
+    if (!$("monitor").hidden) drawMonitor();
     if (!$("log").hidden) renderLog();
+  }
+  const ago = (s) => (s < 60 ? "just now" : span(s) + " ago");
+  const low = (m) => m.free_gb < m.need_gb;
+  function machineText(m, long) {
+    return long ? "Memory " + m.used_gb + " of " + m.total_gb + " GB in use, " + m.free_gb + " GB free · CPU " + m.cpu + "%"
+      : "Memory " + m.used_gb + "/" + m.total_gb + " GB · " + m.free_gb + " free · CPU " + m.cpu + "%";
+  }
+  function drawMachine() {
+    const node = $("machine"), m = S.machine;
+    node.hidden = !m;
+    if (!m) return;
+    node.textContent = machineText(m);
+    node.classList.toggle("live-warn", low(m));
+    node.title = "This computer: memory in use of the total, free memory and CPU load. A step waits until " + m.need_gb + " GB is free (at most 30 min)"
+      + (low(m) ? ": close other programs." : ".");
+  }
+  function phaseWords(x) { return x.what + (x.total ? " (" + (x.done || 0) + " of " + x.total + (x.unit ? " " + x.unit : "") + ")" : ""); }
+  function sessionWords(s) {
+    const L = S.live || {}, quiet = s.quiet_s || 0, busy = s.busy ? s.busy.what + ": " + s.busy.min + " min, CPU " + s.busy.cpu + "%" : null;
+    return { line: join([span(s.elapsed_s) || "0 s", "last activity " + ago(quiet), (quiet >= 60 && busy) || (s.steps || []).slice(-1)[0]]),
+      busy: busy, warn: quiet < (L.quiet_min || 15) * 60 ? null : busy ? "No new step for " + span(quiet) + "; a program it started is working, so the session goes on."
+        : "No activity for " + span(quiet) + "; the session stops itself after " + (L.stall_min || 90) + " min." };
+  }
+  function liveOf(moduleId) {
+    const rows = (S.live || {}).running || [];
+    return rows.filter((x) => (moduleId ? x.module === moduleId : !x.module))[0] || (moduleId ? null : rows[0]) || null;
+  }
+  function liveLine(moduleId) {
+    const node = h("div", { class: "live-line" });
+    node.dataset.module = moduleId || "";
+    fillLive(node);
+    return node;
+  }
+  function fillLive(node) {
+    const x = liveOf(node.dataset.module || null), said = x && x.session ? sessionWords(x.session) : null;
+    node.textContent = "";
+    if (!x) return;
+    node.appendChild(h("div", { class: "row wrap" }, h("span", { text: said ? said.line : join([phaseWords(x), span(x.age_s)]) }),
+      h("button", { class: "ghost", text: "Monitor", onclick: (e) => { e.stopPropagation(); showMonitor(true); } })));
+    if (said && said.warn) node.appendChild(h("div", { class: "live-warn", text: said.warn }));
+  }
+  function showMonitor(on) {
+    $("monitor").hidden = !on;
+    localStorage.setItem("shape.monitor", on ? "1" : "");
+    if (on) drawMonitor();
+  }
+  function drawMonitor() {
+    const body = $("monitor-body"), rows = (S.live || {}).running || [], m = S.machine, j = S.job || {};
+    body.textContent = "";
+    if (m) body.appendChild(h("div", { class: "row wrap" + (low(m) ? " live-warn" : "") }, h("b", { text: "This computer" }), h("span", { class: "num", text: machineText(m, true) })));
+    rows.forEach((x) => {
+      const s = x.session, said = s ? sessionWords(s) : null;
+      body.appendChild(h("div", { class: "mon-item" },
+        h("div", { class: "row" }, h("span", { class: "spin" }), x.module ? chip(x.module, "id") : null, h("span", { class: "grow", text: phaseWords(x) }),
+          h("span", { class: "sub num", text: span(x.age_s) })),
+        s ? h("div", { class: "sub", text: "Agent session " + (s.tag || "") + ": " + join([span(s.elapsed_s) || "0 s", "last activity " + ago(s.quiet_s || 0)]) }) : null,
+        said && said.busy ? h("div", { class: "sub", text: "Running " + said.busy }) : null,
+        said && said.warn ? h("div", { class: "live-warn", text: said.warn }) : null,
+        s && (s.steps || []).length ? h("ul", { class: "mon-steps" }, s.steps.slice().reverse().map((t) => h("li", { text: t }))) : null));
+    });
+    if (!rows.length) {
+      const here = (j.running && j.project === S.name) || !!(S.P && S.P.running);
+      const last = here ? (j.tail || []).filter((t) => t.trim() && t.trim()[0] !== "{").slice(-1)[0] : null;
+      body.appendChild(h("p", { class: "sub", text: here ? "The flow is working" + (last ? ": " + last.trim() : ".") : S.name ? "Nothing runs in this project now." : "No project is open." }));
+    }
   }
   let logFile = null;
   function showLog(rel) {
@@ -526,6 +595,7 @@
     S.remove = data.remove;
     S.share = !!data.share;
     S.parallel = data.parallel || 6;
+    S.machine = data.machine || null;
   }
   async function refresh() {
     if (!S.name) { await loadList(); renderTop(); return; }
@@ -540,6 +610,8 @@
     S.example = !!data.example;
     S.received = data.received || null;
     S.auto = data.autopilot || null;
+    S.machine = data.machine || null;
+    S.live = data.live || null;
     const stamp = stampOf();
     const changed = stamp !== S.stamp;
     S.stamp = stamp;
@@ -565,6 +637,7 @@
   }
   async function open(name, view, moduleId) {
     S.name = name;
+    S.live = null;
     S.P = null;
     S.example = false;
     S.received = null;
@@ -574,6 +647,7 @@
       try {
         const data = await api("GET", "/api/p/" + name + "?fresh");
         S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null;
+        S.machine = data.machine || null; S.live = data.live || null;
         S.stamp = stampOf();
       } catch (e) { notify(e.message); S.name = null; }
     }
@@ -616,7 +690,30 @@
     const title = h("input", { type: "text", value: project, maxlength: 200 }), summary = h("textarea", { rows: 3, maxlength: 4000 });
     const words = h("input", { type: "text", placeholder: "e.g. your institute, a partner, a person" }), error = h("p", { class: "err" });
     const body = h("div", { class: "stack" }), costs = h("input", { type: "checkbox" }), emails = h("input", { type: "checkbox", checked: true });
-    let id = null;
+    const outs = h("div", { class: "stack", hidden: true });
+    let id = null, parts = null;
+    api("GET", "/api/p/" + encodeURIComponent(project) + "/parts").then((r) => { // the parts that may not be shared, ticked; the person adds or takes away
+      parts = (r.parts || []).map((p) => Object.assign({}, p, { on: !!p.auto, shown: !!p.auto }));
+      const list = h("div", { class: "stack parts-out" }), add = h("select", { "aria-label": "Add a part" });
+      const draw = () => {
+        list.textContent = "";
+        add.textContent = "";
+        add.appendChild(h("option", { value: "", text: "Add a part …" }));
+        const shown = parts.filter((p) => p.shown);
+        if (!shown.length) list.appendChild(h("p", { class: "sub", text: "None: no part is marked as not for sharing." }));
+        shown.forEach((p) => {
+          const tick = h("input", { type: "checkbox", checked: p.on, onchange: () => { p.on = tick.checked; } });
+          list.appendChild(h("label", { class: "row" }, tick, h("span", { class: "grow" }, h("span", { text: p.id + " · " + p.name }),
+            h("div", { class: "sub", text: join([p.maker, p.why || "added by you"]) }))));
+        });
+        parts.forEach((p, n) => { if (!p.shown) add.appendChild(h("option", { value: String(n), text: p.id + " · " + p.name })); });
+        add.hidden = !parts.some((p) => !p.shown);
+      };
+      add.addEventListener("change", () => { const p = parts[+add.value]; if (add.value && p) { p.shown = p.on = true; draw(); } });
+      draw();
+      outs.append(h("b", { text: "Parts left out" }), h("p", { class: "sub", text: "They stay on this computer. A box of the same size stands in for each, so the layout and the motion still show." }), list, add);
+      outs.hidden = !parts.length;
+    }).catch(() => {});
     dialog.textContent = "";
     dialog.className = "";
     dialog.onclose = () => { dialog.onclose = null; if (id) api("POST", at, { id: id }).catch(() => {}); };
@@ -624,7 +721,7 @@
     const form = h("form", {}, h("h3", { text: "Save as .shape" }), h("label", { class: "stack" }, "Title", title), h("label", { class: "stack" }, "Summary (optional)", summary),
       h("label", { class: "stack" }, "Names to look for before you send it (optional)", words),
       h("label", { class: "row" }, emails, h("span", { text: "Hide email addresses" })),
-      h("label", { class: "row" }, costs, h("span", { text: "Leave out what it cost to make (questions and answers stay)" })), error,
+      h("label", { class: "row" }, costs, h("span", { text: "Leave out what it cost to make (questions and answers stay)" })), outs, error,
       h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { type: "button", text: "Cancel", onclick: () => dialog.close() }), check));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -633,15 +730,20 @@
       error.textContent = "";
       const slow = setTimeout(() => { check.textContent = "Packing … a large project takes a few minutes"; }, 8000);
       try {
-        const r = await api("POST", at, { title: title.value, summary: summary.value, words: words.value, costs: !costs.checked, emails: emails.checked });
+        const r = await api("POST", at, { title: title.value, summary: summary.value, words: words.value, costs: !costs.checked, emails: emails.checked,
+          private: parts ? parts.filter((p) => p.on).map((p) => ({ module: p.module, model: p.model, part: p.part })) : undefined });
         id = r.id;
         if (!dialog.open) { api("POST", at, { id: id }).catch(() => {}); return; }
-        const word = { "made again or old": "folders that are old or made again", "third party": "folders with files that others made", "log or local setting": "logs and settings of this computer", link: "links", hidden: "hidden files", "read by agents or the desktop by itself": "files that agents or the desktop read by themselves" };
+        const word = { "made again or old": "folders that are old or made again", "third party": "folders with files that others made", "log or local setting": "logs and settings of this computer", link: "links", hidden: "hidden files", "read by agents or the desktop by itself": "files that agents or the desktop read by themselves",
+          "holds a part that may not be shared": "files with parts that may not be shared", "holds a part that may not be shared, which could not be told apart in it": "pages in which such a part could not be replaced" };
         const out = Object.keys(r.left_out).map((k) => r.left_out[k] + " " + (word[k] || k));
         body.textContent = "";
         body.appendChild(h("h3", { text: "Save as .shape" }));
         body.appendChild(h("p", { text: r.files + " files, " + mb(r.raw) + ", " + mb(r.size) + " as one file." }));
         if (out.length) body.appendChild(h("p", { class: "sub", text: "Left out: " + out.join(", ") + "." }));
+        const boxed = r.private || [];
+        if (boxed.length) body.appendChild(h("p", { text: (boxed.length === 1 ? "1 part is" : boxed.length + " parts are") + " a box in the file: "
+          + boxed.slice(0, 6).map((p) => p.name).join(", ") + (boxed.length > 6 ? ", …" : "") + "." }));
         const hid = Object.keys(r.hidden).map((k) => r.hidden[k] + " " + k).concat(r.accounts ? ["the names of " + r.accounts + " account" + (r.accounts > 1 ? "s" : "")] : []);
         if (hid.length) body.appendChild(h("p", { text: "Hidden in the file: " + hid.join(", ") + ". Your project stays as it is." }));
         body.appendChild(r.look.length ? h("div", { class: "stack" }, h("b", { text: "Look at these before you send it" }), r.look.map((x) => h("div", {},
@@ -902,7 +1004,7 @@
       host.appendChild(h("div", { class: "empty" }, h("div", { class: "stack", style: "align-items:center" },
         h("p", { text: st.status === "running" ? (plans() ? "The agent is planning what the equipment does." : "The agent is designing the concept.")
           : plans() ? "No plan yet: the agent reads the CAD, the video and the description, and plans what the equipment does." : inputDone() ? "No concept yet." : "Fill in the input first." }),
-        st.status === "running" ? h("span", { class: "spin" }) : plans() ? runButton("concept", null, st.status, "Plan the existing set-up")
+        st.status === "running" ? [h("span", { class: "spin" }), liveLine(null)] : plans() ? runButton("concept", null, st.status, "Plan the existing set-up")
           : inputDone() ? runButton("concept", null, st.status, "Design the concept") : h("button", { text: "Go to the input", onclick: () => go("input") }),
         todoBar("concept"))));
       return {};
@@ -1297,7 +1399,8 @@
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
     join: join, span: span, money: money, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
-    run: run, go: go, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready } });
+    run: run, go: go, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
+    liveLine: liveLine, showMonitor: showMonitor } });
 
   document.addEventListener("DOMContentLoaded", async () => {
     $("project").addEventListener("change", (e) => open(e.target.value));
@@ -1309,6 +1412,9 @@
     $("library").addEventListener("click", () => go(S.view === "library" ? suggest() : "library", null));
     $("job").addEventListener("click", () => { logFile = null; $("log").hidden = !$("log").hidden; renderLog(); });
     $("log-close").addEventListener("click", () => { $("log").hidden = true; logFile = null; });
+    $("monitor-open").addEventListener("click", () => showMonitor($("monitor").hidden));
+    $("monitor-close").addEventListener("click", () => showMonitor(false));
+    if (localStorage.getItem("shape.monitor")) $("monitor").hidden = false;
     $("stop").addEventListener("click", () => api("POST", "/api/stop").then(refresh));
     $("pause").addEventListener("click", () => api("POST", "/api/p/" + encodeURIComponent(S.name) + "/" + (S.P && S.P.running && S.P.running.paused ? "resume" : "pause"))
       .then(refresh).catch((e) => notify(e.message)));
