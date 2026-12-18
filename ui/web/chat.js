@@ -60,7 +60,7 @@
     box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
     box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight + 2, 120) + "px"; });
     gear = h("button", { class: "ghost", title: w("settings"), "aria-label": w("settings"), text: "⚙", onclick: () => (setupOn ? show(view) : settings()) });
-    const stepPick = h("input", { type: "file", multiple: true, accept: ".step,.stp", hidden: true, onchange: () => { steps(stepPick.files); stepPick.value = ""; } });
+    const stepPick = h("input", { type: "file", multiple: true, hidden: true, onchange: () => { steps(stepPick.files); stepPick.value = ""; } });
     clip = h("button", { type: "button", class: "ghost clip", title: w("attach"), "aria-label": w("attach"), text: "+", onclick: () => stepPick.click() });
     panel = h("section", { id: "chat", hidden: true, "aria-label": w("name") },
       h("header", {}, cubie("small"), h("b", { class: "grow", text: w("name") }), gear,
@@ -764,11 +764,13 @@
         if (!(await A().run(r.do.stage, r.do.module, r.do.args))) say(w("actFailed"), { thread: t.id, warn: true });
         return;
       }
+      if (r.files && s.input) { s.input = Object.assign({}, s.input, { files: r.files }); if (s.view === "input") A().mount(); }
       const wrote = write && ((r.fields && Object.keys(r.fields).length) || (r.library || []).length) ? await fill(r.fields || {}, r.library || [], models_) : null;
-      const put = r.boxes && Object.keys(r.boxes).length ? type(r.boxes, typed) : null, did_ = [wrote, put].filter((x) => x && !x.warn);
+      const added = write && (r.steps || []).length ? await shelve(r.steps) : null;
+      const put = r.boxes && Object.keys(r.boxes).length ? type(r.boxes, typed) : null, did_ = [wrote, added, put].filter((x) => x && !x.warn);
       say(r.answer, { thread: t.id, note: did_.map((x) => x.text).join(" ") || undefined, actions: [].concat.apply([], did_.map((x) => x.actions || [])),
         acts: r.go && !did_.length ? [{ do: "go", stage: r.go.view, module: r.go.module }] : [], cost: r.cost_usd, detail: how === "explain" || how === "interview" ? null : r.answer });
-      if (wrote && wrote.warn) say(wrote.text, { thread: t.id, warn: true });
+      [wrote, added].forEach((x) => { if (x && x.warn) say(x.text, { thread: t.id, warn: true }); });
       if (how !== "interview" && text) remember(t, how === "explain" ? w("moreAsk") : text, r.answer);
     } catch (e) {
       unsay(wait, t);
@@ -843,12 +845,49 @@
       say(w("undone"), { thread: MAIN });
     } catch (e) { say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
   }
+  // A STEP file among the files of the request that is a model to use as it is: the helper moves it into the CAD library and the models of this project.
+  async function shelve(names) {
+    const s = S(), done = [];
+    if (!editable() || !U.library.editable()) return null;
+    try {
+      for (const name of names) {
+        const got = await fetch(A().fileUrl("input/files/" + name));
+        if (!got.ok) continue;
+        const item = await U.library.upload(new File([await got.blob()], name));
+        shelf = null;
+        await U.library.pick(item);
+        if (name !== item.id + ".step") s.input = await A().api("DELETE", "/api/p/" + enc(s.name) + "/file?name=" + enc(name));
+        done.push(item.name);
+      }
+    } catch (e) { return { text: w("error", { why: e.message }), warn: true }; }
+    if (!done.length) return null;
+    if (s.view === "input" || s.view === "library") A().mount();
+    return { text: done.map((n) => w("stepAdded", { name: n })).join(" "), actions: [{ label: w("q_library"), fn: () => A().go("library", null) }] };
+  }
+  // Any other file given to the helper is a file of the request while the request can still be changed: the helper reads it and fills the request in from it.
+  async function attach(files) {
+    const s = S(), names = files.map((f) => f.name).join(", ");
+    you(names, MAIN);
+    if (!s.P || s.example || s.received) return say(w("fileNoProject"), { thread: MAIN });
+    if (!editable()) return say(w("fileLate"), { thread: MAIN });
+    const wait = say(w("stepAdding", { file: names }), { thread: MAIN, temp: true });
+    wait.node.querySelector(".bubble").prepend(h("span", { class: "spin" }));
+    try {
+      for (const f of files) s.input = await A().api("POST", "/api/p/" + enc(s.name) + "/file?name=" + enc(f.name), f);
+      unsay(wait);
+      if (s.view === "input") A().mount();
+      say(w("fileAdded", { file: names }), { thread: MAIN, actions: [{ label: w("fileRead"), once: true, fn: () => { you(w("fileReadAsk"), MAIN); helper(w("fileReadAsk"), "ask"); } }] });
+    } catch (e) {
+      unsay(wait);
+      say(w("error", { why: e.message }), { thread: MAIN, warn: true });
+    }
+  }
   // A STEP file given to the helper is a model of the person's own: it goes into the CAD library and, while the request can still be changed, into the models of this project.
   async function steps(files) {
-    const list = [].filter.call(files || [], (f) => /\.(step|stp)$/i.test(f.name));
+    const all = [].slice.call(files || []), list = all.filter((f) => /\.(step|stp)$/i.test(f.name)), rest = all.filter((f) => list.indexOf(f) < 0);
     if (!cfg.lang || !cfg.model || !U.library) return;
     if (view !== "talk" || setupOn) show("talk");
-    if (!list.length) return say(w("stepOnly"), { thread: MAIN });
+    if (rest.length) await attach(rest);
     for (const f of list) {
       you(f.name, MAIN);
       const wait = say(w("stepAdding", { file: f.name }), { thread: MAIN, temp: true });

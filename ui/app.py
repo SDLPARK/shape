@@ -97,6 +97,18 @@ def flow_live():
     return LIVE["m"]
 
 
+def unpacked(root: Path) -> list:
+    """flow/attached.py beside the runner: an archive among the files of the request becomes its files."""
+    if "a" not in LIVE:
+        try:
+            spec = importlib.util.spec_from_file_location("shape_attached", CFG.runner.with_name("attached.py"))
+            LIVE["a"] = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(LIVE["a"])
+        except (OSError, ImportError, AttributeError):
+            LIVE["a"] = None
+    return LIVE["a"].unpack(root / "input" / "files") if LIVE["a"] else []
+
+
 def flow_models():
     """flow/models.py beside the runner: the models an agent and the helper can run on."""
     if "models" not in LIVE:
@@ -971,8 +983,10 @@ class Handler(BaseHTTPRequestHandler):
             write_input(root, json.loads(self.body()))
             return self.json(read_input(root))
         if method == "POST" and what == "file":
-            write_atomic(root / "input" / "files" / picked_name(query), self.body(MAX_UPLOAD))
-            return self.json(read_input(root))
+            name = picked_name(query)
+            write_atomic(root / "input" / "files" / name, self.body(MAX_UPLOAD))
+            got = unpacked(root) if name.lower().endswith(".zip") else []
+            return self.json({**read_input(root), "unpacked": got})
         if method == "DELETE" and what == "file":
             target = root / "input" / "files" / picked_name(query)
             if target.is_file():

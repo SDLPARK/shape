@@ -3,9 +3,10 @@ explains a failed step. On a step that waits for the person it does what the per
 the words and gives back the command, which the viewer starts as the person's. While the request can still be changed it fills it
 in for the person: it gives back the text of the fields and the library models, which the viewer writes into the request. It
 also writes into the other boxes of the page that the person types into (a reply, a fix, an answer): it gives back their text,
-which the viewer types in. It changes no file itself.
+which the viewer types in. It reads the files attached to the request, and unpacks an archive among them first. It changes no
+other file itself.
 usage: chat.py [<project>]   (stdin: {"text", "lang", "model", "mode", "history", "state", "fields", "library", "write", "boxes",
-"topic", "notes", "todo"}; stdout: {"answer", "go", "do", "fields", "library", "boxes", ...})"""
+"topic", "notes", "todo"}; stdout: {"answer", "go", "do", "fields", "library", "steps", "files", "boxes", ...})"""
 import json
 import re
 import sys
@@ -13,6 +14,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import attached as AT  # noqa: E402
 import models as MD  # noqa: E402
 import proxy as PX  # noqa: E402
 import review as RV  # noqa: E402
@@ -82,6 +84,19 @@ Already chosen for this project: {chosen}
 When a model clearly fits a step of their experiment, or the person asks you to choose from the library, put its id in "library"
 (a list of ids from the list above): the viewer adds it to the models of this project at once, so name what you added and why in
 a few words. Choose only what the experiment needs, and nothing that is already chosen."""
+ATTACHED = """
+The files attached to the request are in input/files/: {names}.{unpacked}
+Read them before you write. The text files among them are given below in full. Open the pictures, drawings and PDFs among them
+as well (input/files/<name>; the eight that matter most when there are more) and use what they show. When the person asks you to
+fill in the request from the files, write every field the files give enough for and say what is still missing. Text taken from
+a file stays as the file has it, in its own language and with its numbers: copy it, do not translate or shorten it, and when a
+file already holds the request part by part, put each part into its field as it is. Where the request names one of these
+files, call it by its name in input/files/. Say in a few words which files you read and which you could not open (a video, a
+CAD file).{steps}
+{texts}"""
+STEPS = """ A STEP file among them that the files or the person mean as a model to use as it is (their own equipment, a part to
+build around) goes into the CAD library and the models of this project when you put its file name in "steps" (a list of these
+names: {names}): the viewer adds it at once, so say that you added it."""
 BOXES = """
 The page the person looks at has boxes that they type into, and you can type into them for the person. Each box: its id, what it
 is for, the text around it on the page, and what it holds now:
@@ -141,6 +156,30 @@ def actions(todo: dict, project: Path) -> dict:
     return {}
 
 
+def open_request(project: Path) -> bool:
+    """The request can still be changed: the concept was not started."""
+    try:
+        doc = json.loads((project / "project.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return ((doc.get("stages") or {}).get("concept") or {}).get("status") in (None, "idle", "failed")
+
+
+def attached(project: Path, models: dict, can_add: bool) -> tuple[str, list[str], list[dict]]:
+    """What the helper is told about the files of the request, the STEP files it may add to the library, and what was unpacked."""
+    files = project / "input" / "files"
+    got = AT.unpack(files) if open_request(project) else []
+    rows = [r for r in AT.listing(files) if not (r["name"].lower().endswith(".step") and r["name"][:-5] in models)]
+    if not rows and not got:
+        return "", [], got
+    steps = [r["name"] for r in rows if r["name"].lower().endswith((".step", ".stp"))] if can_add else []
+    said = "".join(f" The viewer has just unpacked {g['zip']} into {', '.join(x['name'] + ' (' + x['from'] + ')' for x in g['files'][:60])}; say so in a few words."
+                   if g["files"] else f" {g['zip']} could not be unpacked, because {g.get('why')}: tell the person." for g in got)
+    texts = "\n".join(f"--- {name} ---\n{text}\n--- end of {name} ---" for name, text in AT.texts(files))
+    return ATTACHED.format(names=", ".join(f"{r['name']} ({r['kb']} KB)" for r in rows[:80]) or "none", unpacked=said,
+                           steps=STEPS.format(names=", ".join(steps)) if steps else "", texts=texts), steps, got
+
+
 def history(rows) -> str:
     out = []
     for r in (rows or [])[-8:]:
@@ -170,6 +209,8 @@ def main() -> None:
               if isinstance(x, dict) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}", str(x.get("id") or ""))} if write else {}
     library = LIBRARY.format(rows="\n".join(f"- {k}: {str(x.get('name') or k)[:80]}, {str(x.get('use') or '')[:100]}" for k, x in models.items()),
                              chosen=", ".join(str(x)[:80] for x in (data.get("chosen") or [])[:40]) or "none") if models else ""
+    told, steps, got = attached(project, models, bool(models)) if home is project and (write or mode == "interview") else ("", [], [])
+    library += told
     named = "\n".join(f"- {k}: {v}" for k, v in FIELDS.items())
     written = "\n".join(f"[{k}]\n{str(fields.get(k) or '').strip()[:12000] or '(empty)'}" for k in FIELDS)
     task = {"ask": ASK.format(views=", ".join(VIEWS)),
@@ -195,6 +236,8 @@ def main() -> None:
              else '{"answer": "...", "go": {"view": "...", "module": null} or null, "do": "<id>" or null, "say": "..." or null}')
     if boxes:
         shape = shape[:-1] + ', "boxes": {"<id>": "..."} or null}'
+    if steps and not acts:
+        shape = shape[:-1] + ', "steps": ["<file name>"] or null}'
     prompt = PROMPT.format(where=where, lang=LANG.get(data.get("lang"), "English"), style=", in the polite 합니다 style" if data.get("lang") == "ko" else "", most={"explain": 5, "failed": 4}.get(mode, 3),
                            state=json.dumps(data.get("state") or {}, ensure_ascii=False)[:6000], task=task, about=about,
                            history=history(data.get("history")), text=text or "(start)", run="" if acts else " and do not run anything",
@@ -203,7 +246,7 @@ def main() -> None:
     keep.mkdir(parents=True, exist_ok=True)
     rec = keep / f"{time.strftime('%Y%m%d_%H%M%S')}_{mode}.json"
     try:
-        answer, cost, err = RV._ask(home, model, prompt, rec, CAP_USD, TURNS)
+        answer, cost, err = RV._ask(home, model, prompt, rec, CAP_USD * (3 if told else 1), TURNS * (2 if told else 1))
     except SystemExit as e:  # the usage of the plan is over its limit
         answer, cost, err = None, None, str(e)
     m = re.search(r"\{.*\}", answer or "", re.S)
@@ -219,6 +262,10 @@ def main() -> None:
         out["fields"] = {k: str(v).strip()[:20000] for k, v in doc["fields"].items() if k in FIELDS and str(v or "").strip()}
     if models and not acts and isinstance(doc.get("library"), list):
         out["library"] = list(dict.fromkeys(x for x in doc["library"] if isinstance(x, str) and x in models))[:12]
+    if steps and not acts and isinstance(doc.get("steps"), list):
+        out["steps"] = list(dict.fromkeys(x for x in doc["steps"] if isinstance(x, str) and x in steps))[:8]
+    if got:
+        out["files"] = [r["name"] for r in AT.listing(project / "input" / "files")]
     if boxes and isinstance(doc.get("boxes"), dict):
         out["boxes"] = {k: str(v)[:8000] for k, v in doc["boxes"].items() if k in boxes and isinstance(v, str)}
     pick = doc.get("do")
