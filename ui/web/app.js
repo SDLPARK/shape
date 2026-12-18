@@ -377,7 +377,7 @@
   function renderTop() {
     const select = $("project");
     select.textContent = "";
-    if (!S.list.length) select.appendChild(h("option", { text: "No project", value: "" }));
+    if (!S.list.length || !S.name) select.appendChild(h("option", { text: S.list.length ? "Pick a project" : "No project", value: "" }));
     S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: p.name + (p.todo && !p.example && !p.received ? "  •" : "") })));
     select.value = S.name || "";
     const tag = $("example");
@@ -560,6 +560,7 @@
     return out;
   }
   function ready() { document.documentElement.dataset.ready = S.view; }
+  const unmet = () => !localStorage.getItem("shape.chat.seen");
   function mount() {
     if (mounted && mounted.dispose) mounted.dispose();
     mounted = null;
@@ -570,6 +571,7 @@
     host.textContent = "";
     host.className = "";
     if (!S.P && S.view !== "library") {
+      if (unmet()) { host.className = "blank"; return; }
       host.appendChild(h("div", { class: "empty" }, h("div", { class: "stack", style: "align-items:center;gap:16px" },
         h("p", { text: S.list.length ? "Pick a project above, or start a new one." : "What would you like to do?" }), startCards(newProject))));
       return;
@@ -1424,7 +1426,7 @@
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
     join: join, span: span, money: money, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
-    run: run, go: go, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
+    run: run, go: go, mount: mount, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
     liveLine: liveLine, showMonitor: showMonitor } });
 
   document.addEventListener("DOMContentLoaded", async () => {
@@ -1449,7 +1451,7 @@
     const hash = location.hash.replace(/^#\/?/, "").split("?");
     const parts = hash[0].split("/").filter(Boolean).map(decodeURIComponent);
     new URLSearchParams(hash[1] || "").forEach((v, k) => { S.query[k] = v; });
-    const first = S.list.some((p) => p.name === parts[0]) ? parts[0] : (S.list[0] || {}).name || null;
+    const first = S.list.some((p) => p.name === parts[0]) ? parts[0] : !parts[0] && unmet() ? null : (S.list[0] || {}).name || null;
     open(first, parts[1], parts[2]);
     if (S.query.new) newProject(S.query.new);
   });

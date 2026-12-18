@@ -78,7 +78,7 @@
   function toggle(on, to) {
     panel.hidden = !on;
     hideToast();
-    if (!on) return;
+    if (!on) return redraw();
     localStorage.setItem(SEEN, "1");
     drawBang();
     if (!cfg.lang || !cfg.model) return first();
@@ -129,7 +129,13 @@
     }
   }
   // The "!" beside the helper: it blinks about ten times when an alert comes, then stays until every alert has been opened.
-  function drawBang() { bang.hidden = !(unread() || !localStorage.getItem(SEEN)); }
+  // Before the helper has ever been opened it blinks on, and a viewer with no project open stays blank.
+  function drawBang() {
+    const unmet = !localStorage.getItem(SEEN);
+    bang.hidden = !(unread() || unmet);
+    bang.classList.toggle("first", unmet);
+  }
+  const redraw = () => { const a = A(); if (!a.S.P && a.S.view !== "library") a.mount(); };
   function flash() {
     fresh = Date.now();
     bang.classList.remove("new");
@@ -319,6 +325,7 @@
     hello(true);
     show("talk");
     box.focus();
+    redraw();
   }
 
   // ---- settings: language, model, desktop notice ----
