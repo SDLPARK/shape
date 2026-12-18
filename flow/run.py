@@ -139,6 +139,19 @@ def spent(L: Path, tags) -> tuple[float, float | None]:
     return round(sec, 1), round(cost, 4) if any_cost else None
 
 
+def agents(L: Path, tags) -> list[str]:
+    seen = []
+    for f in sorted(L.glob("*_run.json"), key=lambda f: f.stat().st_mtime) if L.is_dir() else []:
+        try:
+            r = RI.read_json(f)
+        except (OSError, ValueError):
+            continue
+        m = r.get("model_id")
+        if m and "_failed_" not in f.name and tags(str(r.get("tag") or "")) and m not in seen:
+            seen.append(m)
+    return seen
+
+
 def is_cad_tag(tag: str) -> bool:
     return tag.startswith(("round0", "chat0"))
 
@@ -161,7 +174,7 @@ def concept_session(md: Path, name: str, model: str, n: int, prompt: str, tag: s
     if not resume and RI.HARNESS[model] == "claude":
         sid = str(uuid.uuid4())
     meta = RI.run_session(md, name, model, n, prompt, sid, resume, log, tag=tag, prev_tag=s.get("last_tag"))
-    if not resume:
+    if not resume or meta.get("handover"):
         s["session_id"] = meta.get("session_id") or sid
     s["last_tag"] = tag
     RI.write_json(md / "logs" / "session.json", s)
@@ -1085,7 +1098,8 @@ def fan_out(p: Path, a, cmd: str, mdirs: list) -> int | None:
         return None
     model, logs = facts(p)["model"], p / "logs"
     logs.mkdir(exist_ok=True)
-    flags = [f"--{k}" for k in SIDE if getattr(a, k, False)] + (["--by", a.by] if getattr(a, "by", None) else [])
+    flags = [f"--{k}" for k in SIDE if getattr(a, k, False)] + (["--by", a.by] if getattr(a, "by", None) else []) \
+        + (["--by-model", a.by_model] if getattr(a, "by", None) and getattr(a, "by_model", None) else [])
     todo, live, done, t0 = list(mdirs), {}, {}, time.time()
     print(f"{len(todo)} modules, {min(PARALLEL, len(todo))} at a time, each in its own process (logs\\{cmd}_<module>.log).", flush=True)
     LIVE.note(what=f"{'Drawing the CAD' if cmd == 'cad' else 'Making the simulation models'} of {len(todo)} modules, "
@@ -1206,7 +1220,8 @@ def pause(p: Path, a, on: bool) -> int:
 def decide(p: Path, stage: str, module: str | None, action: str, a, of: dict | None = None, was: dict | None = None,
            result: str = "applied", more: dict | None = None) -> None:
     with open(p / "decisions.jsonl", "a", encoding="utf-8") as f:
-        f.write(json.dumps({"time": RI.now(), "stage": stage, "module": module, "action": action, "by": who(a), **({"from": was} if was else {}),
+        f.write(json.dumps({"time": RI.now(), "stage": stage, "module": module, "action": action, "by": who(a),
+                            **({"by_model": a.by_model} if getattr(a, "by_model", None) and who(a) != "person" else {}), **({"from": was} if was else {}),
                             **({"of": of} if of else {}), "result": result, **{k: v for k, v in (more or {}).items() if v},
                             **({"problem": a.problem} if getattr(a, "problem", None) else {}),
                             **({"diagnosis": DG.sent(p, a.diagnosis, a.reply)} if action == "reply" and getattr(a, "diagnosis", None) else {})},
@@ -1571,7 +1586,7 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
     sec, cost = spent(L, is_cad_tag)
     c = {"status": cs, "step": rel(p, step), "bom": rel(p, md / "bom.csv"), "trace": rel(p, md / "work" / "trace.json"), "check": rel(p, md / "work" / "cad_check.json"),
          "parts": rel(p, md / "work" / AF.PARTS), "fetched": rel(p, md / FETCHED),
-         "review": rel(p, md / "round0" / "review" / "review.html"), "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost}
+         "review": rel(p, md / "round0" / "review" / "review.html"), "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "agents": agents(L, is_cad_tag)}
     if cs == "failed":
         c["said"] = last_said(L / "run.log")
     try:
@@ -1660,7 +1675,7 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
          "review": rel(p, pkg / "review" / "review.html") or (rel(p, pages[-1]) if pages else None),
          "package": rel(p, pkg), "report": rel(p, pkg / "report.json"), "video": rel(p, md / "result" / "isaac" / "motion.mp4"),
          "record": rel(p, md / "result" / "review_record.json"),
-         "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost}
+         "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "agents": agents(L, lambda tag: not is_cad_tag(tag))}
     if ss == "failed":
         s["said"] = last_said(L / "run.log")
     try:
@@ -1778,7 +1793,7 @@ def status(p: Path) -> dict:
     c = {"status": "done" if skipped else {"new": "idle", "ready": "waiting", "done": "done", "failed": "failed"}[cst],
          "design": rel(p, md / "design.json"), "system": rel(p, md / "system.md"), "log": rel(p, md / "logs" / "run.log"),
          "fetched": rel(p, md / FETCHED),
-         "seconds": sec, "cost_usd": cost, **({"skipped": True} if skipped else {})}
+         "seconds": sec, "cost_usd": cost, "agents": agents(md / "logs", lambda tag: True), **({"skipped": True} if skipped else {})}
     iv, used = given(p / "input"), given(md / "input")
     c |= {"version": ver(md / "design.json"), "from": {"input": used}, "stale": bool(iv and used and iv != used)}
     marks = [x for x in (d or {}).get("checks") or [] if isinstance(x, dict)]
@@ -2469,11 +2484,11 @@ def new(a) -> int:
             RI.write_json(RI.module_info(mdir), {"create_from": "text", "question_cap": 0})
         reference(p)
     said = put_input(p, getattr(a, "video", None), told, a.photos if len(mods) > 1 else (), getattr(a, "view", None), getattr(a, "files", None))
-    RI.write_json(p / "project.json", {"schema": SCHEMA, "name": p.name, "model": a.model or MODEL, "entry": entry, "created": RI.now(),
+    RI.write_json(p / "project.json", {"schema": SCHEMA, "name": p.name, "model": RI.MD.key_of(RI.MODELS[a.model or MODEL]), "entry": entry, "created": RI.now(),
                                        "goal": a.goal or ("twin" if entry in ("cad", "photos") else "build"), "web": not a.no_web,
                                        "code": {"commit": RI.code_commit(RI.CODE), "tool_sha256": RI.sha256(Path(__file__))}})
     status(p)
-    model = a.model or MODEL
+    model = facts(p)["model"]
     fix = [RI.module_id(m) for m in modules(p) if revisable(p, m, model)] if mods else []
     nxt = {"workflow": "write input\\workflow.md if it is not there, then: concept", "description": "cad", "photos": "cad",
            "cad": f"cad (round 0 revises the CAD of {', '.join(fix)} from its photos and the video of the set-up), then sim" if fix else "sim"}[entry]
@@ -2499,7 +2514,7 @@ def main() -> int:
     ap.add_argument("first", help="'new', or the project folder")
     ap.add_argument("second", help="with new: the project folder; else: status | concept | cad | sim | system | motion | isaac | input | pause | resume")
     ap.add_argument("module", nargs="?", help="cad, sim: one module (M01); without it every module. input: the module the photos or the description are of")
-    ap.add_argument("--model", choices=sorted(RI.MODELS), help=f"new: the model of this project (default {MODEL})")
+    ap.add_argument("--model", choices=RI.MODELS, help=f"new: the model of this project (default {MODEL})")
     ap.add_argument("--workflow", help="new: the written request; copied to input\\workflow.md")
     ap.add_argument("--description", help="new: start at stage 2 with one module description; beside --step or --photos (and with `input`): the "
                                           "written description of the existing device, for its plan (input\\workflow.md)")
@@ -2526,6 +2541,7 @@ def main() -> int:
     ap.add_argument("--rebuild", action="store_true", help="sim, a finished model: build the package again with the tool as it is now")
     ap.add_argument("--by", help="who makes this decision when it is not the person (a run without a person): recorded in decisions.jsonl, "
                                  "and answers sent with it count as not looked at")
+    ap.add_argument("--by-model", help="with --by: the model that decided in the person's place (the helper of the viewer); kept in decisions.jsonl")
     ap.add_argument("--scenario", nargs="+", metavar="REPEAT=ROUNDS", help="system: replay the batch with another outcome of its repeats "
                     "(X01=3: the condition of X01 is met in round 3; X01=never), written to system/scenarios beside the result")
     ap.add_argument("--yes", action="store_true", help="isaac: test the finished assets in Isaac Sim")
@@ -2561,6 +2577,7 @@ def main() -> int:
     if cmd not in ("status", "concept", "cad", "sim", "system", "motion", "isaac", "diagnose", "toolfix", "input", "pause", "resume"):
         raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, motion, isaac, diagnose, toolfix, input, pause or resume.")
     f = facts(p)
+    RI.MD.bind(p, f.get("model") or MODEL)
     if is_received(p) and cmd != "status":
         raise SystemExit(f"{p.name} came in a .shape file: it is for looking only, so nothing in it runs here.")
     rc, message = 0, ""

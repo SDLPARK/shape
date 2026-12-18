@@ -27,6 +27,8 @@ from urllib.parse import parse_qs, unquote, urlsplit
 UI = Path(__file__).resolve().parent
 sys.path[:0] = [x for x in (str(UI),) if x not in sys.path]
 import bundle as BUNDLE  # noqa: E402
+import report as REPORT  # noqa: E402
+import summary as SUMMARY  # noqa: E402
 
 WEB = UI / "web"
 LIBRARY = UI.parent / "2_cad" / "library"
@@ -34,7 +36,6 @@ COMMUNITY = LIBRARY / "community"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")
 FILE_NAME = re.compile(r"[^\\/:*?\"<>|\x00-\x1f]{1,120}")
 STAGES = ("concept", "cad", "sim", "system", "motion", "isaac", "diagnose")
-MODELS = ("opus", "sonnet", "gpt")
 ENTRIES = {"workflow": None, "description": "--description", "cad": "--step", "photos": "--photos"}
 OPTIONS = ("--reply", "--proceed", "--note", "--retry", "--restart", "--yes", "--no", "--submit", "--select", "--problem", "--confirm", "--keep",
            "--diagnosis", "--dismiss", "--full-replay")
@@ -95,8 +96,79 @@ def flow_live():
     return LIVE["m"]
 
 
+def flow_models():
+    """flow/models.py beside the runner: the models an agent and the helper can run on."""
+    if "models" not in LIVE:
+        spec = importlib.util.spec_from_file_location("shape_models", CFG.runner.with_name("models.py"))
+        LIVE["models"] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(LIVE["models"])
+    return LIVE["models"]
+
+
 def machine() -> dict | None:
     return flow_live().machine() if flow_live() else None
+
+
+def agent_of(root: Path) -> dict:
+    """The project's key (its module folders are named by it), the model on it now, and the change of agent.json if there is one."""
+    M, key = flow_models(), (read_json(root / "project.json") or {}).get("model") or "opus"
+    chosen = M.chosen(root)
+    return {"key": key, "id": M.resolve(chosen.get("model"), bound=False) or M.resolve(key, bound=False), "chosen": chosen or None}
+
+
+def set_agent(root: Path, model: str) -> dict:
+    M = flow_models()
+    if not M.valid(model):
+        raise ValueError("unknown model")
+    was = agent_of(root)
+    new = M.resolve(model, bound=False)
+    if new == was["id"]:
+        return was
+    doc = {"model": new, "from": was["id"], "time": datetime.now().astimezone().isoformat(timespec="seconds"), "by": CFG.by or "person"}
+    write_atomic(root / "agent.json", json.dumps(doc).encode("utf-8"))
+    with open(root / "decisions.jsonl", "a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"time": doc["time"], "stage": None, "module": None, "action": "agent", "by": doc["by"], "from": was["id"],
+                             "to": new, "result": "applied"}) + "\n")
+    return agent_of(root)
+
+
+def git(*args, timeout: int = 30) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(UI.parent), *args], capture_output=True, timeout=timeout,
+                          **(POPEN | {"env": {**POPEN["env"], "GIT_TERMINAL_PROMPT": "0"}}))
+
+
+def new_version() -> dict:
+    """Whether GitHub holds a newer SHAPE than this copy, and what changed (git fetch; nothing here changes)."""
+    head = git("rev-parse", "--short", "HEAD")
+    if head.returncode:
+        return {"checked": False, "said": "not a git copy"}
+    try:
+        got = git("fetch", "--quiet", "origin", "main", timeout=60)
+    except subprocess.TimeoutExpired:
+        return {"checked": False, "said": "GitHub did not answer"}
+    if got.returncode:
+        return {"checked": False, "said": "GitHub could not be reached"}
+    behind = git("rev-list", "--count", "HEAD..FETCH_HEAD").stdout.strip()
+    return {"checked": True, "head": head.stdout.strip(), "behind": int(behind or 0),
+            "new": git("log", "--format=%s", "-8", "HEAD..FETCH_HEAD").stdout.strip().splitlines(),
+            "how": ["git pull", "git submodule update --init"]}
+
+
+def doctor() -> dict:
+    done = subprocess.run([CFG.python, str(CFG.runner.with_name("doctor.py")), "--json"], capture_output=True, timeout=120, **POPEN)
+    try:
+        return json.loads((done.stdout.strip().splitlines() or ["{}"])[-1])
+    except ValueError:
+        return {"checks": [{"key": "python", "ok": False, "said": (done.stderr or "the check did not run").strip()[-300:]}]}
+
+
+def helper(root: Path | None, data: dict) -> dict:
+    done = subprocess.run([CFG.python, str(CFG.runner.with_name("chat.py")), *([str(root)] if root else [])],
+                          input=json.dumps(data, ensure_ascii=False), capture_output=True, timeout=600, **(POPEN | {"stdin": None}))
+    try:
+        return json.loads((done.stdout.strip().splitlines() or ["{}"])[-1])
+    except ValueError:
+        return {"error": "the helper gave no answer: " + (done.stderr or "")[-300:]}
 
 
 def live_of(root: Path) -> dict | None:
@@ -135,7 +207,8 @@ class Job:
                     pass
             return {**self.info, "running": running, "exit": exit_code, "result": result, "tail": lines[-120:]}
 
-    def start(self, project: Path, stage: str, module: str | None, extra: list[str], by: str | None = None, parallel: int | None = None) -> dict:
+    def start(self, project: Path, stage: str, module: str | None, extra: list[str], by: str | None = None, parallel: int | None = None,
+              by_model: str | None = None) -> dict:
         with self.lock:
             if self.proc is not None and self.proc.poll() is None:
                 raise RuntimeError("another command is running")
@@ -144,7 +217,8 @@ class Job:
                 i = extra.index("--reply")
                 words, extra = extra[i + 1], extra[:i] + ["--reply-stdin"] + extra[i + 2:]
             by = CFG.by or by
-            cmd = [CFG.python, str(CFG.runner), str(project), stage] + ([module] if module else []) + extra + (["--by", by] if by else []) + ["--lane", str(CFG.lane), "--json"]
+            cmd = [CFG.python, str(CFG.runner), str(project), stage] + ([module] if module else []) + extra + (["--by", by] if by else []) \
+                + (["--by-model", by_model] if by and by_model else []) + ["--lane", str(CFG.lane), "--json"]
             self.lines.clear()
             opts = POPEN | ({"env": {**POPEN["env"], "SHAPE_PARALLEL": str(parallel)}} if parallel else {})
             self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **(opts | {"stdin": subprocess.PIPE} if words is not None else opts))
@@ -263,6 +337,62 @@ def list_projects() -> list[dict]:
     return out
 
 
+def estimate() -> dict:
+    """What the steps took in the finished projects of this computer: the median time and cost of the concept, of one module's CAD
+    and simulation model, and of the system, with how many projects and modules it comes from."""
+    seen: dict = {k: {"s": [], "usd": []} for k in ("concept", "cad", "sim", "system")}
+    used, counts = 0, {"cad": [], "sim": []}
+    for d in CFG.projects.iterdir() if CFG.projects.is_dir() else []:
+        doc = read_json(d / "project.json") if NAME.fullmatch(d.name) and (d / "project.json").is_file() else None
+        if not isinstance(doc, dict) or received(d):
+            continue
+        before = sum(len(v["s"]) for v in seen.values())
+        stages = doc.get("stages") or {}
+        for k in ("concept", "system"):
+            st = stages.get(k) or {}
+            if st.get("status") == "done" and st.get("seconds"):
+                seen[k]["s"].append(st["seconds"])
+                if st.get("cost_usd"):
+                    seen[k]["usd"].append(st["cost_usd"])
+        for m in doc.get("modules") or []:
+            for k in ("cad", "sim"):
+                st = m.get(k) or {}
+                if st.get("status") == "done" and st.get("seconds"):
+                    seen[k]["s"].append(st["seconds"])
+                    if st.get("cost_usd"):
+                        seen[k]["usd"].append(st["cost_usd"])
+        if sum(len(v["s"]) for v in seen.values()) > before:
+            used += 1
+            mods = doc.get("modules") or []
+            counts["cad"].append(sum(1 for m in mods if m.get("needs_cad")))
+            counts["sim"].append(len(mods))
+    mid = lambda v: sorted(v)[len(v) // 2] if v else None  # noqa: E731
+    return {"projects": used, "parallel": default_parallel(), "modules": {k: mid(v) for k, v in counts.items()},
+            "steps": {k: {"seconds": mid(v["s"]), "cost_usd": mid(v["usd"]), "n": len(v["s"])} for k, v in seen.items()}}
+
+
+def find_parts(words: str) -> list[dict]:
+    """Lines of the CAD library's list that hold every word asked for: the catalog of whole devices first, then single parts."""
+    keys = [w for w in re.split(r"[\s,]+", words.lower()) if len(w) > 1][:6]
+    index = LIBRARY / "LIBRARY.md"
+    if not keys or not index.is_file():
+        return []
+    out = []
+    for line in index.read_text(encoding="utf-8", errors="replace").splitlines():
+        cells = [c.strip() for c in line.split(" | ")]
+        if len(cells) < 4 or not any(c.endswith((".step", ".stp")) for c in cells) or not all(k in line.lower() for k in keys):
+            continue
+        path = next(c for c in cells if c.endswith((".step", ".stp")))
+        if any(r["path"] == path for r in out):
+            continue
+        name, what = (cells[0], cells[1]) if cells[2] == path else (Path(path).stem.replace("_", " "), cells[1])
+        size = next((c for c in cells if re.fullmatch(r"[\d.]+ x [\d.]+ x [\d.]+", c)), "")
+        out.append({"name": name, "what": what, "path": path, "size_mm": size})
+        if len(out) >= 12:
+            break
+    return out
+
+
 def list_robots() -> list[dict]:
     out = []
     for f in sorted((CFG.runner.parent.parent / "robots").glob("*/robot.json")):
@@ -309,7 +439,7 @@ def new_project(data: dict) -> dict:
     model, entry, goal = data.get("model"), data.get("entry") or "workflow", data.get("goal")
     if root.exists():
         raise ValueError("a project of this name exists")
-    if model not in MODELS or entry not in ENTRIES or goal not in (None, "build", "twin"):
+    if not flow_models().valid(model) or entry not in ENTRIES or goal not in (None, "build", "twin"):
         raise ValueError("bad model, entry or goal")
     cmd = [CFG.python, str(CFG.runner), "new", str(root), "--model", model] + (["--goal", goal] if goal else [])
     if ENTRIES[entry]:
@@ -646,6 +776,14 @@ class Handler(BaseHTTPRequestHandler):
                               "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
+        if parts == ["api", "models"]:
+            return self.json(flow_models().listing(force="refresh" in query))
+        if parts == ["api", "doctor"]:
+            return self.json(doctor())
+        if parts == ["api", "estimate"]:
+            return self.json(estimate())
+        if parts == ["api", "find"]:
+            return self.json({"parts": find_parts(query.get("q") or "")})
         if parts == ["api", "robots"]:
             return self.json({"robots": list_robots(), "docs": DOCS_ROBOTS})
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "parts":  # for the save screen: the parts, and which may not be shared
@@ -653,6 +791,11 @@ class Handler(BaseHTTPRequestHandler):
             if not (root / "project.json").is_file():
                 return self.fail(404, "no such project")
             return self.json({"parts": BUNDLE.project_parts(root)})
+        if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "summary":
+            root = project_dir(parts[2])
+            if not (root / "project.json").is_file():
+                return self.fail(404, "no such project")
+            return self.send(200, SUMMARY.page(root).encode("utf-8"), "text/html; charset=utf-8")
         if len(parts) == 3 and parts[:2] == ["api", "p"]:
             root = project_dir(parts[2])
             index = root / "project.json"
@@ -663,7 +806,7 @@ class Handler(BaseHTTPRequestHandler):
                 fresh_status(root)
             return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root),
                               "received": came, "autopilot": None if came else autopilot(root), "machine": machine(),
-                              "live": None if came else live_of(root)})
+                              "live": None if came else live_of(root), "agent": agent_of(root)})
         self.fail(404, "not found")
 
     def change(self, method: str, parts: list[str], query: dict) -> None:
@@ -682,6 +825,10 @@ class Handler(BaseHTTPRequestHandler):
             name = picked_name(query)
             write_atomic(CFG.incoming / name, self.body(MAX_UPLOAD))
             return self.json({"file": name})
+        if method == "POST" and parts == ["api", "version"]:
+            return self.json(new_version())
+        if method == "POST" and parts == ["api", "chat"]:
+            return self.json(helper(None, json.loads(self.body() or b"{}")))
         if method == "POST" and parts == ["api", "stop"]:
             JOB.stop()
             return self.json(JOB.state())
@@ -719,6 +866,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.fail(404, "no such project")
         if method == "POST" and what == "bundle":
             return self.json(self.save_bundle(root, json.loads(self.body() or b"{}")))
+        if method == "POST" and what == "chat":
+            return self.json(helper(root, json.loads(self.body() or b"{}")))
+        if method == "POST" and what == "report":
+            data = json.loads(self.body() or b"{}")
+            return self.json(REPORT.make(root, downloads(), bool(data.get("request")), {"job": JOB.state(), "doctor": doctor(), "machine": machine(),
+                                                                                      "agent": agent_of(root), "viewer": data.get("state")}))
         if received(root):
             return self.fail(403, "This project came in a file: it is for looking only.")
         if method == "POST" and what in ("pause", "resume"):
@@ -729,16 +882,22 @@ class Handler(BaseHTTPRequestHandler):
         if method == "PUT" and what == "autopilot":
             data = json.loads(self.body() or b"{}")
             doc = {"on": bool(data.get("on")), "cycles": max(0, min(int(data.get("cycles", 3)), 20)), "used": max(0, int(data.get("used", 0))),
+                   **({"model": data["model"]} if flow_models().valid(data.get("model")) else {}),
+                   **({"cap_usd": round(float(data["cap_usd"]), 2)} if isinstance(data.get("cap_usd"), (int, float)) and data["cap_usd"] > 0 else {}),
                    **({"why": str(data["why"])[:400], "time": datetime.now().astimezone().isoformat(timespec="seconds")} if data.get("why") and not data.get("on") else {})}
             write_atomic(root / "autopilot.json", json.dumps(doc).encode("utf-8"))
             return self.json(doc)
         if method == "POST" and what == "proxy":
-            done = subprocess.run([CFG.python, str(CFG.runner.with_name("proxy.py")), str(root)], input=self.body().decode("utf-8"),
+            helper_model = autopilot(root).get("model")
+            done = subprocess.run([CFG.python, str(CFG.runner.with_name("proxy.py")), str(root),
+                                   *(["--model", helper_model] if flow_models().valid(helper_model) else [])], input=self.body().decode("utf-8"),
                                   capture_output=True, timeout=900, **(POPEN | {"stdin": None}))
             try:
                 return self.json(json.loads((done.stdout.strip().splitlines() or ["{}"])[-1]))
             except ValueError:
                 return self.fail(500, "the stand-in gave no answer: " + done.stderr[-300:])
+        if method == "PUT" and what == "agent":
+            return self.json(set_agent(root, str(json.loads(self.body() or b"{}").get("model") or "")))
         if method == "PUT" and what == "input":
             write_input(root, json.loads(self.body()))
             return self.json(read_input(root))
@@ -783,7 +942,8 @@ class Handler(BaseHTTPRequestHandler):
             if n is not None and not (isinstance(n, int) and 1 <= n <= 16):
                 return self.fail(400, "parallel is a whole number from 1 to 16")
             try:
-                return self.json(JOB.start(root, stage, module, extra, AUTO if data.get("auto") else None, n))
+                return self.json(JOB.start(root, stage, module, extra, AUTO if data.get("auto") else None, n,
+                                           autopilot(root).get("model") if data.get("auto") else None))
             except RuntimeError as e:
                 return self.fail(409, str(e))
         self.fail(404, "not found")

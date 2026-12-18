@@ -31,7 +31,6 @@
   const STAGES = [["input", "Input"], ["concept", "Concept"], ["cad", "CAD"], ["sim", "Simulation"], ["system", "System"]];
   const REQUIRED = ["workflow", "space", "budget", "power", "safety"];
   const STATE_WORD = { idle: "", running: "running", waiting: "needs you", done: "done", failed: "failed", made: "made, not verified" };
-  const MODELS = { opus: "Claude Opus 5.5", sonnet: "Claude Sonnet 5.5", gpt: "GPT Sol 6.1" };
   const KINDS = { power: "#e8590c", signal: "#7c3aed", air: "#0d9488", vacuum: "#64748b", liquid: "#0284c7", dust: "#a16207" };
   const BASIS = { source: "from a source", estimate: "estimated by the system", open: "not known yet",
     calculated: "worked out from other values", assumed: "assumed: no source and nothing to work it out from" };
@@ -135,11 +134,12 @@
     const slot = h("span", {}), word = { accept: "accepted", fix: "fixed", submit: "sent", isaac_yes: "Isaac test asked for", isaac_no: "Isaac test declined" };
     decisions().then((rows) => {
       const d = rows.filter((x) => x.stage === stageKey && (x.module || null) === (moduleId || null) && (actions || ["accept", "fix", "submit"]).indexOf(x.action) >= 0).pop();
-      if (d && d.by && d.by !== "person") slot.replaceWith(chip((word[d.action] || d.action) + " by " + d.by + " in the person's place", "stale",
+      if (d && d.by && d.by !== "person") slot.replaceWith(chip((word[d.action] || d.action) + " by " + d.by + (d.by_model ? " (" + d.by_model + ")" : "") + " in the person's place", "stale",
         { title: "No person did this. " + when(d.time) }));
     });
     return slot;
   }
+  const agentChip = (x) => ((x || {}).agents || []).length ? chip(x.agents.join(" → "), "", { title: x.agents.length > 1 ? "The agent was changed during the work. Models are listed in the order they were used." : "Agent model used to create this" }) : null;
   function tally(rec) {
     const rows = ((rec && (rec.questions || (Array.isArray(rec) ? rec : []))) || []).filter((x) => x && typeof x === "object");
     const set = rows.filter((x) => x.changed || x.answered_by === "person"), looked = rows.filter((x) => set.indexOf(x) < 0 && x.seen);
@@ -224,6 +224,11 @@
     return !!t.request && t.stage === "concept" && ["cad", "sim"].some((k) => applies(k) && stage(k).status !== "done");
   }
   function plain(text) { return String(text || "").replace(/\s*\(--[a-z-]+[^)]*\)/g, ""); }
+  function spent() {
+    let cost = 0;
+    [stage("concept")].concat(modules().reduce((all, m) => all.concat([m.cad, m.sim]), [])).forEach((x) => { if (x && x.cost_usd != null) cost += x.cost_usd; });
+    return cost;
+  }
   function totals() {
     let seconds = 0, cost = 0, priced = false;
     const add = (x) => { if (!x) return; seconds += x.seconds || 0; if (x.cost_usd != null) { cost += x.cost_usd; priced = true; } };
@@ -283,6 +288,9 @@
     });
   }
   async function setAuto(change) {
+    let helper = null;
+    try { helper = JSON.parse(localStorage.getItem("shape.chat") || "{}").model || null; } catch (e) { helper = null; }
+    if (change.on && helper && !change.model) change = Object.assign({}, change, { model: helper });
     try {
       S.auto = await api("PUT", "/api/p/" + S.name + "/autopilot", Object.assign({ on: false, cycles: 3, used: 0 }, S.auto || {}, change));
     } catch (e) { notify(e.message); }
@@ -612,6 +620,7 @@
     S.auto = data.autopilot || null;
     S.machine = data.machine || null;
     S.live = data.live || null;
+    S.agent = data.agent || null;
     const stamp = stampOf();
     const changed = stamp !== S.stamp;
     S.stamp = stamp;
@@ -647,7 +656,7 @@
       try {
         const data = await api("GET", "/api/p/" + name + "?fresh");
         S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null;
-        S.machine = data.machine || null; S.live = data.live || null;
+        S.machine = data.machine || null; S.live = data.live || null; S.agent = data.agent || null;
         S.stamp = stampOf();
       } catch (e) { notify(e.message); S.name = null; }
     }
@@ -793,7 +802,18 @@
     }
     const twin = goal === "twin";
     const name = h("input", { type: "text", placeholder: "letters, digits, _ and -", required: true, pattern: "[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}" });
-    const model = h("select", {}, Object.keys(MODELS).map((m) => h("option", { value: m, text: MODELS[m] })));
+    const model = h("select", { "aria-label": "Agent" }, h("option", { value: "claude-opus-5-5", text: "Claude Opus 5.5" }));
+    const modelNote = h("small", { class: "sub", text: "Larger models are more accurate but take longer and cost more. Choose a model that suits the size of your project." });
+    api("GET", "/api/models").then((r) => {
+      model.textContent = "";
+      ["Anthropic", "OpenAI"].forEach((maker) => {
+        const rows = (r.models || []).filter((x) => x.maker === maker);
+        if (!rows.length) return;
+        model.appendChild(h("optgroup", { label: maker === "Anthropic" ? "Claude (Claude Code)" : "OpenAI (Codex)" }, rows.map((x) =>
+          h("option", { value: x.id, text: x.name + (x.recommended ? " (Recommended)" : "") + (x.price && x.price[0] != null ? "  $" + x.price[0] + " / $" + x.price[1] : "") }))));
+      });
+      model.value = "claude-opus-5-5";
+    }).catch(() => {});
     const moduleName = h("input", { type: "text", placeholder: twin ? "name of the equipment, e.g. vial_inverter" : "module name, e.g. vial_inverter",
       pattern: "[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}" });
     const pick = h("input", { type: "file", accept: twin ? ".step,.stp" : ".txt,.md" });
@@ -853,7 +873,7 @@
       h("div", { class: "field" }, h("label", { text: "Project name" }), name),
       h("div", { class: "field" }, h("label", { text: twin ? "What you have" : "Start from" }), seg),
       extra,
-      h("div", { class: "field" }, h("label", { text: "Agent" }), model),
+      h("div", { class: "field" }, h("label", { text: "Agent" }), model, modelNote),
       twin ? h("p", { class: "sub", text: "The result is a set of simulation assets for a digital twin. It is not connected to the live equipment." }) : null,
       error,
       h("div", { class: "row" }, h("button", { type: "button", class: "ghost", text: "‹ Back", onclick: () => newProject() }), h("span", { class: "grow" }),
@@ -957,8 +977,10 @@
       const a = S.auto || { on: false, cycles: 3 };
       const on = h("input", { type: "checkbox", checked: !!a.on, onchange: () => setAuto({ on: on.checked, used: on.checked && !a.on ? 0 : a.used || 0 }) });
       const rounds = h("input", { type: "number", min: 0, max: 20, value: a.cycles, "aria-label": "Fix rounds", onchange: () => setAuto({ cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))) }) });
-      return h("span", { class: "autopilot", title: "On: every step goes on without you, accepting what the agents propose, up to this many rounds of fixes. Keep this page open." },
-        h("label", {}, on, "Autopilot"), rounds, h("span", { class: "sub", text: "rounds" }));
+      const cap = h("input", { type: "number", min: 0, step: 10, value: a.cap_usd || "", placeholder: "none", style: "width:72px", "aria-label": "Cost cap in US dollars",
+        onchange: () => setAuto({ cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null }) });
+      return h("span", { class: "autopilot", title: "Autopilot runs each step automatically and accepts the agents' proposals. It stops when it reaches the revision limit or the total project cost reaches the cap. Keep this page open." },
+        h("label", {}, on, "Autopilot"), rounds, h("span", { class: "sub", text: "rounds, cost cap $" }), cap);
     }
     start.addEventListener("click", async () => {
       const st = stage("concept").status || "idle";
@@ -1340,7 +1362,7 @@
       const near = zoom && D.modules.filter((m) => m.id === picked.module)[0];
       left.appendChild(h("header", { class: "wrap" }, near ? h("div", { class: "crumbs" }, h("button", { class: "ghost", text: "Layout", onclick: () => { zoom = false; draw(); } }),
         h("span", { class: "sub", text: "›" }), h("span", { text: near.id + " " + (near.title || near.name) })) : h("h2", { text: "Layout" }),
-        staleChip(st), near ? null : standChip("concept"), h("span", { class: "grow" }),
+        staleChip(st), near ? null : standChip("concept"), near ? null : agentChip(st), h("span", { class: "grow" }),
         t.cost ? chip(amount(t.cost.low) + "–" + amount(t.cost.high) + (t.cost.limit != null ? " / " + amount(t.cost.limit) : "") +
           (t.cost.unit ? " " + t.cost.unit : ""), "num", { title: "cost, low to high" + (t.cost.limit != null ? ", of the budget" : "") }) : null,
         t.cost && (t.cost.unpriced || []).length ? chip(t.cost.unpriced.length + " unpriced", "", { title: t.cost.unpriced.join(", ") }) : null,
@@ -1397,7 +1419,7 @@
 
   window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
-    join: join, span: span, money: money, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, tally: tally, openValues: openValues,
+    join: join, span: span, money: money, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
     run: run, go: go, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
     liveLine: liveLine, showMonitor: showMonitor } });

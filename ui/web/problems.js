@@ -301,7 +301,7 @@
           x.how ? h("div", { class: "note" }, rich(x.how)) : null)))) : null,
           sent.length ? h("div", { class: "sectn" }, h("h2", { text: "Sent for it" }), h("div", { class: "sub", text: "It stays in this list until the system is made again and no longer finds it." }),
             h("table", { class: "t tight" }, h("tbody", {}, sent.map((x) => h("tr", {},
-            h("td", { class: "sub", style: "white-space:nowrap", text: A.when(x.time) }), h("td", { text: x.by || "" }), h("td", { text: A.join([SHORT[x.stage] || x.stage, x.module]) }), h("td", { text: x.action || "" })))))) : null) : null);
+            h("td", { class: "sub", style: "white-space:nowrap", text: A.when(x.time) }), h("td", { text: (x.by || "") + (x.by_model ? " (" + x.by_model + ")" : "") }), h("td", { text: A.join([SHORT[x.stage] || x.stage, x.module]) }), h("td", { text: x.action || "" })))))) : null) : null);
     }
     function reveal() { const x = node.querySelector("li.prob.on"); if (x && x.scrollIntoView) x.scrollIntoView({ block: "nearest" }); }
     const wordsOf = (p) => String(idOf(p) in words ? words[idOf(p)] : fixOf(p).text || "").trim();
