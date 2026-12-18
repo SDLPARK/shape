@@ -11,7 +11,8 @@
   const LABELS = { proceed: ["Accept"], reply: ["Send"], review: ["Accept as it is", "Send"], resume: ["Resume"], again: ["Try again"], takeback: ["Take back"],
     keep: ["Keep the CAD"], revise: ["Revise"], answers: ["Submit", "Review"], checks: ["Send", "Look"], isaac: ["Yes, test", "Test in Isaac Sim"] };
   const KEPT = ["who", "text", "items", "note", "detail", "warn", "cost", "acts", "slot", "alert", "sent"];
-  let cfg = read(), models = null, panel = null, tabs = null, list = null, boxes = null, box = null, btn = null, bang = null, toast = null;
+  const GUESS = (navigator.language || "").slice(0, 2) === "ko" ? "ko" : "en";
+  let cfg = read(), models = null, panel = null, gear = null, tabs = null, list = null, boxes = null, box = null, btn = null, bang = null, toast = null;
   let mode = "ask", asking = false, view = "talk", setupOn = false, toastTimer = 0, fresh = 0;
   let talk = { id: MAIN, msgs: [] }, news = { name: null, threads: [], notes: [], said: {} };
   let was = {}, low = 0, estimate = null, estimateAt = 0;
@@ -19,7 +20,7 @@
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
   function keep() { localStorage.setItem(KEY, JSON.stringify(cfg)); }
   function w(k, v) {
-    const s = (W[cfg.lang || "en"] || W.en)[k] || W.en[k] || k;
+    const s = (W[cfg.lang || GUESS] || W.en)[k] || W.en[k] || k;
     const say = (n) => { const t = v[n] != null ? String(v[n]) : ""; return n === "why" ? t.charAt(0).toUpperCase() + t.slice(1) : t; };
     return v ? s.replace(/\{(\w+)\}/g, (m, n) => say(n)) : s;
   }
@@ -54,9 +55,9 @@
     box = h("textarea", { rows: 1, placeholder: w("placeholder"), "aria-label": w("placeholder") });
     box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
     box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight + 2, 120) + "px"; });
+    gear = h("button", { class: "ghost", title: w("settings"), "aria-label": w("settings"), text: "⚙", onclick: () => (setupOn ? show(view) : settings()) });
     panel = h("section", { id: "chat", hidden: true, "aria-label": w("name") },
-      h("header", {}, cubie("small"), h("b", { class: "grow", text: w("name") }),
-        h("button", { class: "ghost", title: w("settings"), "aria-label": w("settings"), text: "⚙", onclick: () => setup(true) }),
+      h("header", {}, cubie("small"), h("b", { class: "grow", text: w("name") }), gear,
         h("button", { class: "ghost", "aria-label": w("close"), text: "×", onclick: () => toggle(false) })),
       tabs, list, boxes,
       h("footer", {}, box, h("button", { class: "primary", text: w("send"), onclick: send })));
@@ -69,6 +70,7 @@
   }
   function relabel() {
     btn.title = btn.ariaLabel = w("open");
+    gear.title = gear.ariaLabel = w("settings");
     box.placeholder = here() === MAIN ? w("placeholder") : w("threadHint");
     panel.querySelector("header b").textContent = w("name");
     panel.querySelector("footer .primary").textContent = w("send");
@@ -79,7 +81,7 @@
     if (!on) return;
     localStorage.setItem(SEEN, "1");
     drawBang();
-    if (!cfg.lang || !cfg.model) return setup(false);
+    if (!cfg.lang || !cfg.model) return first();
     if (!talk.msgs.length) hello();
     const lit = news.threads.filter((t) => t.unread);
     show(to || (lit.length === 1 ? lit[0].id : lit.length ? "news" : view));
@@ -96,6 +98,8 @@
     if (v !== "talk" && v !== "news" && !byId(v)) v = "talk";
     view = v;
     setupOn = false;
+    panel.classList.remove("setup");
+    gear.hidden = false;
     tabs.hidden = false;
     list.textContent = "";
     if (v === "news") drawNews();
@@ -207,71 +211,151 @@
     return null;
   }
   function you(text, tid) { return say(text, { who: "person", thread: tid }); }
-  function hello() {
-    say(w("hello") + "\n\n" + w("intro1") + "\n\n" + w("intro2") + "\n\n" + w("intro3"), { thread: MAIN, actions: [{ label: w("q_library"), fn: () => A().go("library", null) }] });
-    say(w("intro4"), { thread: MAIN });
+  const more = () => [{ label: w("tourOpen"), fn: () => tour() }, { label: w("q_library"), fn: () => A().go("library", null) }];
+  function hello(ready) {
+    say(w(ready ? "ready" : "hello") + "\n\n" + w("intro4"), { thread: MAIN, actions: more() });
   }
 
-  // ---- "What is SHAPE?": a large window with the steps, each with a picture of the viewer ----
-  const TOUR = ["1_request", "2_concept", "3_cad", "4_sim", "5_system"];
+  // ---- the introduction: a large window, one page for each stage with a picture of the viewer ----
+  const TOUR = [["0_lab"], ["1_request", "Input"], ["2_concept", "Concept"], ["3_cad", "CAD"], ["4_sim", "Simulation"], ["5_system", "System"], ["6_helper"]];
   function tour() {
-    const old = document.getElementById("shape-tour");
-    if (old) old.remove();
-    const close = () => { pane.remove(); document.removeEventListener("keydown", esc); };
-    const esc = (e) => { if (e.key === "Escape") close(); };
-    const pane = h("div", { id: "shape-tour", role: "dialog", "aria-modal": "true", "aria-label": w("tourTitle") },
-      h("div", { class: "tour-card" },
-        h("header", {}, cubie(), h("h1", { text: w("tourTitle") }), h("span", { class: "grow" }),
-          h("button", { class: "ghost", "aria-label": w("close"), text: "×", onclick: () => close() })),
-        h("p", { class: "tour-lead", text: w("tourLead") }),
-        h("ol", { class: "tour-steps" }, TOUR.map((k, i) => h("li", {},
-          h("img", { src: "/web/intro/" + k + ".jpg", alt: w("tour" + (i + 1) + "t") }),
-          h("b", { text: i + 1 + ". " + w("tour" + (i + 1) + "t") }), h("p", { text: w("tour" + (i + 1)) })))),
-        h("p", { class: "tour-you", text: w("tourYou") }),
-        h("div", { class: "row wrap" }, h("span", { class: "sub grow", text: w("tourHelp") }),
-          h("button", { text: w("q_library"), onclick: () => { close(); A().go("library", null); } }),
-          h("button", { class: "primary", text: w("tourGo"), onclick: () => close() }))));
-    pane.addEventListener("click", (e) => { if (e.target === pane) close(); });
-    document.addEventListener("keydown", esc);
-    document.body.appendChild(pane);
-    pane.querySelector(".primary").focus();
+    const old = document.getElementById("shape-tour"), end = TOUR.length - 1;
+    if (old) old.dispatchEvent(new Event("leave"));
+    return new Promise((done) => {
+      let at = 0;
+      const src = (i) => "/web/intro/" + TOUR[i][0] + (i === end ? "_" + (cfg.lang || GUESS) : "") + ".jpg";
+      const img = h("img", { alt: "" }), text = h("div", { class: "tour-text" }), count = h("span", { class: "sub count" });
+      const page = h("div", { class: "tour-page" }, h("figure", {}, img), text);
+      const dots = h("nav", { class: "tour-nav" }, TOUR.map((p, i) => h("button", { type: "button", onclick: () => go(i) },
+        i && i < end ? h("i", { text: i }) : null, h("span", { text: w("tour" + i + (i && i < end ? "t" : "s")) }))));
+      const skip = h("button", { type: "button", class: "ghost", text: w("tourSkip"), onclick: () => leave() });
+      const prev = h("button", { type: "button", text: w("tourPrev"), onclick: () => go(at - 1) });
+      const next = h("button", { type: "button", class: "primary", onclick: () => (at === end ? leave() : go(at + 1)) });
+      const pane = h("div", { id: "shape-tour", role: "dialog", "aria-modal": "true", "aria-label": w("tourTitle") },
+        h("div", { class: "tour-card" },
+          h("header", {}, cubie(), h("b", { text: w("tourTitle") }), count, h("span", { class: "grow" }),
+            h("button", { type: "button", class: "ghost", "aria-label": w("close"), text: "×", onclick: () => leave() })),
+          page, h("footer", {}, skip, dots, prev, next)));
+      const key = (e) => { if (e.key === "Escape") leave(); else if (e.key === "ArrowRight") go(at + 1); else if (e.key === "ArrowLeft") go(at - 1); };
+      function leave() { pane.remove(); document.removeEventListener("keydown", key); done(); }
+      function go(i) {
+        at = Math.max(0, Math.min(end, i));
+        const stage = at > 0 && at < end;
+        img.src = src(at);
+        img.alt = w("tour" + at + "t");
+        text.textContent = "";
+        text.appendChild(h("div", { class: "tour-kick" }, h("span", { text: stage ? w("tourStep", { n: at }) : w("tour" + at + "s") }),
+          stage ? h("span", { class: "tour-tab", text: w("tourTab", { tab: TOUR[at][1] }) }) : null));
+        text.appendChild(h("h2", { text: w("tour" + at + "t") }));
+        text.appendChild(h("p", { text: w("tour" + at + "a") }));
+        text.appendChild(stage ? h("div", { class: "tour-do" }, h("b", { text: w("tourDo") }), h("p", { text: w("tour" + at + "b") })) : h("p", { text: w("tour" + at + "b") }));
+        count.textContent = at + 1 + " / " + TOUR.length;
+        dots.querySelectorAll("button").forEach((b, n) => { b.classList.toggle("on", n === at); b.classList.toggle("seen", n < at); });
+        prev.hidden = at === 0;
+        skip.hidden = at === end;
+        next.textContent = w(at === end ? "tourGo" : "tourNext");
+        page.classList.remove("swap");
+        void page.offsetWidth;
+        page.classList.add("swap");
+      }
+      TOUR.forEach((p, i) => { new Image().src = src(i); });
+      pane.addEventListener("leave", leave);
+      pane.addEventListener("click", (e) => { if (e.target === pane) leave(); });
+      document.addEventListener("keydown", key);
+      document.body.appendChild(pane);
+      go(0);
+      next.focus();
+    });
   }
 
-  // ---- first use: language and model ----
-  async function setup(again) {
+  // ---- first use: one question at a time (language, whether SHAPE is new, model, desktop notice) ----
+  const bubble = (who, kids) => { list.appendChild(h("div", { class: "msg " + who }, who === "bot" ? cubie("tiny") : null, h("div", { class: "bubble" }, kids))); scroll(); };
+  function question(step, text, extra, choices) {
+    return new Promise((done) => {
+      const tail = h("div", { class: "stack" }, extra, h("div", { class: "choices" }, choices.map(([label, value, primary]) => h("button", { type: "button", class: primary ? "primary" : "", text: label,
+        onclick: () => { const v = typeof value === "function" ? value() : { label: label, value: value }; tail.remove(); bubble("person", h("p", { text: v.label })); done(v.value); } }))));
+      bubble("bot", [h("small", { class: "sub step", text: step + " / 4" }), lines(text), tail]);
+    });
+  }
+  let firstRun = 0;
+  async function first() {
+    const run = ++firstRun;
     if (!models) models = await A().api("GET", "/api/models").catch(() => ({ models: [] }));
+    if (run !== firstRun) return;
     setupOn = true;
+    panel.classList.add("setup");
+    gear.hidden = true;
     tabs.hidden = true;
     list.textContent = "";
     boxes.textContent = "";
-    const lang = cfg.lang || ((navigator.language || "").slice(0, 2) === "ko" ? "ko" : "en");
-    if (!cfg.lang) { cfg.lang = lang; relabel(); }
-    const langs = h("div", { class: "seg" }, [["en", "English"], ["ko", "한국어"]].map(([k, t]) =>
-      h("button", { type: "button", class: k === lang ? "on" : "", text: t, onclick: () => { cfg.lang = k; keep(); relabel(); setup(again); } })));
-    const pick = modelSelect(cfg.model);
-    const note = h("label", { class: "row" }, h("input", { type: "checkbox", checked: !!cfg.notify }), h("span", { text: w("notifyAsk") }));
-    list.appendChild(h("div", { class: "msg bot" }, cubie("tiny"), h("div", { class: "bubble stack" },
-      h("p", { text: again ? w("settings") : w("hello") }),
-      again ? null : h("b", { text: w("usedAsk") }),
-      again ? null : h("div", { class: "seg" }, [["usedYes", false], ["usedNo", true]].map(([k, show]) => h("button", { type: "button", text: w(k),
-        onclick: (e) => { e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); if (show) tour(); } }))),
-      h("b", { text: w("pickLang") }), langs,
-      h("b", { text: w("pickModel") }), pick, h("small", { class: "sub", text: w("modelNote") }),
-      note,
-      h("div", { class: "acts" }, h("button", { class: "primary", text: w("start"), onclick: async () => {
-        cfg.lang = cfg.lang || lang;
-        cfg.model = pick.value;
-        cfg.notify = note.querySelector("input").checked;
-        keep();
-        relabel();
-        if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
-        if (S().auto && S().auto.on) A().setAuto({ model: cfg.model });
-        talk.msgs = [];
-        news.threads.forEach((t) => t.msgs.forEach((m) => { delete m.node; }));
-        setupOn = false;
-        hello();
-        show("talk");
-      } })))));
+    if (!cfg.lang) {
+      const two = GUESS === "ko" ? ["ko", "en"] : ["en", "ko"], names = { ko: "한국어", en: "English" };
+      cfg.lang = await question(1, two.map((k) => W[k].firstLang).join("\n"), null, two.map((k) => [names[k], k]));
+      keep();
+      relabel();
+    }
+    if (cfg.used == null) {
+      cfg.used = await question(2, w("usedAsk"), null, [[w("usedYes"), true], [w("usedNo"), false]]);
+      keep();
+      if (!cfg.used) {
+        bubble("bot", lines(w("tourOffer")));
+        await new Promise((r) => setTimeout(r, 600));
+        await tour();
+      }
+    }
+    if (!cfg.model) {
+      const pick = modelSelect(null);
+      cfg.model = await question(3, w("pickModel"), [pick, h("small", { class: "sub", text: w("firstModelNote") })],
+        [[w("useModel"), () => ({ label: nameOf(pick.value), value: pick.value }), true]]);
+      keep();
+      if (S().auto && S().auto.on) A().setAuto({ model: cfg.model });
+    }
+    if (cfg.notify == null) {
+      cfg.notify = await question(4, w("firstNotify"), null, [[w("notifyYes"), true, true], [w("notifyNo"), false]]);
+      keep();
+      if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+    }
+    talk.msgs = [];
+    hello(true);
+    show("talk");
+    box.focus();
+  }
+
+  // ---- settings: language, model, desktop notice ----
+  function settings() {
+    if (!cfg.lang || !cfg.model) return first();
+    setupOn = true;
+    panel.classList.add("setup");
+    list.textContent = "";
+    boxes.textContent = "";
+    tabs.hidden = false;
+    tabs.textContent = "";
+    tabs.appendChild(h("button", { type: "button", class: "ghost", text: "← " + w("tabTalk"), onclick: () => show("talk") }));
+    tabs.appendChild(h("b", { class: "ell", text: w("settings") }));
+    let lang = cfg.lang;
+    const langs = h("div", { class: "seg" }, [["ko", "한국어"], ["en", "English"]].map(([k, t]) => h("button", { type: "button", class: k === lang ? "on" : "", text: t,
+      onclick: (e) => { lang = k; langs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); } })));
+    const pick = modelSelect(cfg.model), note = h("input", { type: "checkbox", role: "switch", checked: !!cfg.notify });
+    const row = (name, ctl, hint) => h("div", { class: "set-row" }, h("b", { text: name }), ctl, hint ? h("small", { text: hint }) : null);
+    list.appendChild(h("div", { class: "chat-set" },
+      row(w("setLang"), langs),
+      row(w("setModel"), pick, w("modelNote")),
+      h("label", { class: "set-row line" }, h("span", {}, h("b", { text: w("setNotify") }), h("small", { text: w("setNotifyNote") })), note),
+      h("button", { type: "button", class: "set-row line set-link", onclick: () => tour() }, h("b", { text: w("tourOpen") }), h("span", { class: "sub", text: "›" })),
+      h("div", { class: "set-acts" }, h("button", { type: "button", text: w("cancel"), onclick: () => show(view) }),
+        h("button", { type: "button", class: "primary", text: w("save"), onclick: () => {
+          const changed = lang !== cfg.lang || pick.value !== cfg.model;
+          cfg.lang = lang;
+          cfg.model = pick.value;
+          cfg.notify = note.checked;
+          keep();
+          relabel();
+          if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+          if (S().auto && S().auto.on) A().setAuto({ model: cfg.model });
+          news.threads.forEach((t) => t.msgs.forEach((m) => { delete m.node; }));
+          show("talk");
+          if (changed) say(w("saved", { model: nameOf(cfg.model) }), { thread: MAIN });
+        } }))));
   }
   function modelSelect(value, only) {
     const rows = (models && models.models || []).filter((r) => !only || only(r)), pick = h("select", { "aria-label": w("pickModel") });
@@ -335,7 +419,7 @@
     helper(detail, "explain", tid);
   }
   const ask = {
-    what: () => { tour(); say(w("intro1") + "\n\n" + w("intro2") + "\n\n" + w("intro3"), { actions: [{ label: w("tourTitle"), fn: tour }] }); },
+    what: () => { tour(); say(w("intro1"), { actions: more() }); },
     where() {
       const s = S();
       if (!s.P) return say(w("noProject"));
@@ -568,7 +652,7 @@
   }
   async function helper(text, kind, tid) {
     const s = S(), t = byId(tid || here()) || talk;
-    if (!cfg.model) return setup(false);
+    if (!cfg.model) return first();
     if (asking) return;
     asking = true;
     const how = kind || (t === talk ? mode : "ask");
