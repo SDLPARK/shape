@@ -2,7 +2,8 @@
 
 Each flow process keeps one small file, <project>/logs/now/<pid>.json: one sentence on what it does and what for, how far it is, and while
 an agent session runs, where the session's record is and what the programs it started do. The viewer reads these files and the tail of
-the record. An agent session whose record does not grow for STALL_MIN minutes while the programs it started stay idle is stopped.
+the record. An agent session whose record does not grow for STALL_MIN minutes while the programs it started stay idle is stopped, and a
+worker of a process pool that does not end once all its work is done is ended (`mind_pools`).
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from pathlib import Path
 FREE_GB, FREE_SHARE, FREE_LEAST = 7.0, 0.3, 2.0
 STALL_MIN, BUSY_CPU_S, QUIET_MIN, CPU_POLL_S, BUSY_PCT = 90, 60.0, 15, 30, 10
 TAIL, WIDE, STEPS = 1 << 16, 120, 6
+POOL_QUIET_S = 60.0
 TARGET = {"Bash": "command", "Read": "file_path", "Write": "file_path", "Edit": "file_path", "MultiEdit": "file_path",
           "NotebookEdit": "notebook_path", "Glob": "pattern", "Grep": "pattern", "WebFetch": "url", "WebSearch": "query"}
 _NOW: dict = {"file": None, "root": None, "doc": None, "wrote": 0.0}
@@ -417,4 +419,43 @@ def machine() -> dict | None:
             "cpu": round(_CPU["v"])}
 
 
+def mind_pools() -> None:
+    """A pool that shuts down waits for its workers. Once all its work is done, workers still there after POOL_QUIET_S seconds are ended:
+    one was seen waiting for ever on the lock of the pool's queue with all the arm motions planned, and the step waited with it."""
+    import sys
+    from concurrent.futures import process
+
+    plain = process.ProcessPoolExecutor.shutdown
+    if getattr(plain, "minded", False):
+        return
+
+    def shutdown(self, wait=True, *, cancel_futures=False):
+        thread, procs, work = self._executor_manager_thread, dict(self._processes or {}), self._pending_work_items
+        if not wait or thread is None:
+            return plain(self, wait, cancel_futures=cancel_futures)
+        over = threading.Event()
+
+        def mind():
+            quiet = 0.0
+            while not over.wait(1.0):
+                quiet = 0.0 if work else quiet + 1.0
+                if quiet >= POOL_QUIET_S:
+                    for p in procs.values():
+                        if p.is_alive():
+                            print(f"A worker of a process pool (pid {p.pid}) did not end {POOL_QUIET_S:.0f} s after all its work was done; "
+                                  "it is ended.", file=sys.stderr, flush=True)
+                            p.terminate()
+                    return
+
+        threading.Thread(target=mind, name="mind_pool", daemon=True).start()
+        try:
+            return plain(self, wait, cancel_futures=cancel_futures)
+        finally:
+            over.set()
+
+    shutdown.minded = True
+    process.ProcessPoolExecutor.shutdown = shutdown
+
+
 _STARTED = _born()
+mind_pools()

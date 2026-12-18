@@ -226,6 +226,29 @@ check("planning: the arm motions looked for and those kept or planned are counte
       "not hash", counted == {"done": 1, "total": 2, "unit": "arm motions"} and "keep.py" not in (TOOL / "system.py").read_text(encoding="utf-8")
       .split("TOOLS = ", 1)[1].split("\n\n", 1)[0], counted)
 
+(TMP / "linger.py").write_text(f"""import sys, threading
+sys.path.insert(0, {str(TOOL)!r})
+import live
+from concurrent.futures import ProcessPoolExecutor
+
+def linger(x):
+    threading.Thread(target=threading.Event().wait).start()
+    return x
+
+if __name__ == "__main__":
+    live.POOL_QUIET_S = 2
+    with ProcessPoolExecutor(1) as pool:
+        print(list(pool.map(linger, [7])))
+""", encoding="utf-8")
+p, t = subprocess.Popen([sys.executable, str(TMP / "linger.py")], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True), time.time()
+try:
+    out, err = p.communicate(timeout=120)
+except subprocess.TimeoutExpired:
+    tree_kill(p)
+    out, err = "", "still waiting after 120 s"
+check("pool: a worker that does not end after all its work is done is ended, and the step goes on with the results",
+      p.returncode == 0 and out.strip() == "[7]" and "did not end" in err, (p.returncode, out, err[-300:], round(time.time() - t)))
+
 spec = importlib.util.spec_from_file_location("shape_app", TOOL.parent / "ui" / "app.py")
 APP = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(APP)
