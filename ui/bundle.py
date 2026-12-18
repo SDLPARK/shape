@@ -5,9 +5,10 @@
     python ui/bundle.py check <file.shape>
     python ui/bundle.py open  <file.shape> <folder that holds project folders> [--name NAME]
 
-The project folder is only read; the paths of this computer are replaced in the copies inside the file. A part that may not be shared (its
-CAD record or BOM says `share` false, or --private names it) stays on this computer: a box of its outer size stands in for it, and check
-says when a file still holds one. A project opened from such a file is for looking only (`received.json`).
+The project folder is only read; the paths of this computer are replaced in the copies inside the file. A part that may not be shared (a
+maker's or a given model whose CAD record does not say `share` true, a record or BOM that says `share` false or no, or one --private names)
+stays on this computer: a box of its outer size stands in for it, and check says when a file still holds one. A project opened from such a
+file is for looking only (`received.json`).
 """
 from __future__ import annotations
 
@@ -532,10 +533,10 @@ def make_card(root: Path, title: str, summary: str, files: int, raw: int, third_
             "counts": {"modules": len(modules), "files": files}, "bundle_bytes_raw": raw, "third_party": third_party}
 
 
-# Parts that may not be passed on (a maker's CAD whose terms do not allow it, `"share": false` in the CAD record or the BOM, and what the person
-# names) never leave this computer. In the copy, a module that has one keeps the two files the viewer draws, rebuilt with each such part as a box
-# of its outer size; every other file of it that holds the shape of parts is left out, and so is such a file elsewhere that is not plainly of
-# another module (the Isaac scene, files given for bought parts).
+# Parts that may not be passed on (a maker's or a given model whose CAD record does not say `"share": true`, `"share": false` or "no" in the CAD
+# record or the BOM, and what the person names) never leave this computer. In the copy, a module that has one keeps the two files the viewer
+# draws, rebuilt with each such part as a box of its outer size; every other file of it that holds the shape of parts is left out, and so is
+# such a file elsewhere that is not plainly of another module (the Isaac scene, files given for bought parts).
 SHAPES = {".step", ".stp", ".igs", ".iges", ".x_t", ".x_b", ".sat", ".brep", ".brp", ".stl", ".obj", ".mtl", ".ply", ".off", ".3mf", ".glb", ".gltf", ".bin",
           ".fbx", ".dae", ".3ds", ".wrl", ".vrml", ".usd", ".usda", ".usdc", ".usdz", ".npz", ".npy", ".zip", ".gz", ".7z", ".rar", ".tar", ".xz", ".jt",
           ".sldprt", ".sldasm", ".ipt", ".iam", ".prt", ".asm", ".par", ".psm", ".catpart", ".catproduct", ".f3d", ".fcstd", ".dxf", ".dwg"}
@@ -571,13 +572,25 @@ def owner(rel: str, keys: dict) -> str | None:
 
 
 def bom_not_shared(text: str) -> set:
-    """The pieces of the BOM rows whose `share` is no."""
+    """The pieces of the BOM rows whose `share` is no (lines may end in CR alone, as old Mac spreadsheets write them)."""
     import csv
     out = set()
-    for row in csv.DictReader(io.StringIO(text.lstrip("\ufeff"))):
-        if str(row.get("share") or "").strip().lower() in ("no", "false"):
-            out |= {x.strip() for x in str(row.get("pieces") or row.get("id") or "").split(";") if x.strip()}
+    try:
+        for row in csv.DictReader(io.StringIO(text.lstrip("\ufeff"), newline=None)):
+            if str(row.get("share") or "").strip().lower() in ("no", "false"):
+                out |= {x.strip() for x in str(row.get("pieces") or row.get("id") or "").split(";") if x.strip()}
+    except csv.Error as e:
+        raise ValueError(f"a BOM cannot be read: {e}") from None
     return out
+
+
+def kept_back(p: dict) -> bool:
+    """Whether a part of a CAD record stays on this computer by itself: its record says `share` false (or "false", "no"), or it is a maker's
+    or a given model whose record does not say `share` true."""
+    said = p.get("share")
+    if said is True:
+        return False
+    return said is False or str(said).strip().lower() in ("false", "no") or p.get("model") in ("official", "supplied")
 
 
 def parts_of(records: dict, index: dict | None = None) -> list[dict]:
@@ -589,11 +602,13 @@ def parts_of(records: dict, index: dict | None = None) -> list[dict]:
         for p in (trace or {}).get("parts") or [] if isinstance(trace, dict) else []:
             if not isinstance(p, dict) or not isinstance(p.get("id"), str):
                 continue
-            auto = p.get("share") is False or p["id"] in no
+            own = kept_back(p)
+            auto = own or p["id"] in no
             out.append({"module": mod, "model": model, "id": ids.get(mod) or mod.partition("_")[0], "part": p["id"], "name": str(p.get("name") or p["id"]),
                         "maker": str(p.get("maker") or ""), "product": str(p.get("product") or p.get("part_number") or ""), "auto": auto,
                         "why": (str(p.get("terms") or "") or "its terms do not let the file be passed on") if p.get("share") is False
-                        else "another piece of the same product may not be shared" if auto else "", "box": box_of(p) is not None})
+                        else "its record does not say it may be shared" if own else "another piece of the same product may not be shared" if auto else "",
+                        "box": box_of(p) is not None})
     return out
 
 
@@ -1297,7 +1312,7 @@ def not_shared_in(manifest: dict, read: dict) -> list[str]:
     def text(rel):
         try:
             return json.loads(read[rel].decode("utf-8-sig")) if rel in read else {}
-        except (ValueError, UnicodeError):
+        except (ValueError, UnicodeError, RecursionError):
             return {}
     records = {}
     for rel in read:
