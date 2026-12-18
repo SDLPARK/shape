@@ -106,6 +106,7 @@
       this.overlay = document.createElement("div");
       this.overlay.className = "overlay";
       host.appendChild(this.overlay);
+      if (window.SHAPE_UI && window.SHAPE_UI.film && window.SHAPE_UI.app) host.appendChild(window.SHAPE_UI.film.shot(this));
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(36, 1, 0.001, 1000);
       this.camera.up.set(0, 0, 1);
@@ -662,6 +663,7 @@
         });
       });
       this.renderer.render(this.scene, this.camera);
+      if (this.afterRender) this.afterRender();
       const w = this.host.clientWidth, h = this.host.clientHeight;
       const taken = [];
       (this.pins || []).forEach((pin) => {

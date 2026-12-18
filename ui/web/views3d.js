@@ -432,7 +432,7 @@
       right.appendChild(h("header", { class: "wrap" }, h("div", { class: "seg" }, tabs.map(([k, name]) =>
         h("button", { class: tab === k ? "on" : "", text: name, onclick: () => { tab = k; sel = {}; choose({}); } }))),
         h("span", { class: "grow" }), h("span", { class: "row extra" },
-          h("span", { class: "sub num", text: A.join([A.span(cad.seconds), A.money(cad.cost_usd)]) }),
+          A.agentChip(cad), h("span", { class: "sub num", text: A.join([A.span(cad.seconds), A.money(cad.cost_usd)]) }),
           cad.log ? h("button", { class: "ghost", text: "log", onclick: () => A.showLog(cad.log) }) : null,
           cad.review ? h("a", { href: A.fileUrl(cad.review), target: "_blank", rel: "noopener", text: "page" }) : null,
           cad.bom ? h("a", { href: A.fileUrl(cad.bom), target: "_blank", rel: "noopener", text: "BOM" }) : null,
@@ -964,7 +964,10 @@
     const skip = h("button", { type: "button", style: "display:none", text: ">>",
       onclick: () => { const s = idleAt(); if (s) { pinned = null; t = s[1] - 0.3; last = 0; show(); } } });
     const left = h("section", { class: "box" }, h("div", { class: "body", style: "display:flex;padding:8px" }, view),
-      h("div", { class: "player" }, play, slider, clock, speed, skip, canReport() ? h("button", { text: "Report a problem", onclick: reportProblem }) : null));
+      h("div", { class: "player" }, play, slider, clock, speed, skip, U.film ? U.film.button({ stage: () => stage3d, total: () => replay && replay.total, rate: () => rate,
+        title: () => S.name, caption: () => caption.textContent.split("  ·  ")[0], clock: () => clock.textContent, idle: () => idleAt(), playing: () => playing,
+        seek: (x) => { setPlaying(false); pinned = null; t = x; show(); }, jump: (x) => { t = x; last = 0; }, play: () => setPlaying(true), pause: () => setPlaying(false) }) : null,
+        canReport() ? h("button", { text: "Report a problem", onclick: reportProblem }) : null));
     let replay = null, t = 0, playing = false, last = 0, at = -1, checks = [], tab = S.query.tab || "workflow", check = S.query.check || null;
     let wf = {}, pinned = null;
     let M = null;

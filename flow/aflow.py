@@ -707,7 +707,7 @@ def run(md: Path, mdir: Path, model: str, n: int, prompt: str, tag: str, log) ->
     meta = RI.run_session(md, mdir.name, model, n, prompt, sid, resume, log, tag=tag, prev_tag=last_tag(md))
     tidy(md, log)
     s = session(md)
-    if not resume:
+    if not resume or meta.get("handover"):
         s["session_id"] = meta.get("session_id") or sid
     s["last_tag"] = tag
     RI.write_json(md / "logs" / "session.json", s)

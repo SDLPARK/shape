@@ -620,7 +620,7 @@
       const sim = Object.assign({}, m.sim || {}, todo && todo.kind === "answers" ? todo.files || {} : {});
       head.appendChild(h("b", { text: m.id + " " + H.titleOf(m, design) }));
       if (sim.round) head.appendChild(A.chip("round " + sim.round));
-      [A.staleChip(sim, m.id), h("span", { class: "grow" }), h("span", { class: "sub num", text: A.join([A.span(sim.seconds), A.money(sim.cost_usd)]) }),
+      [A.staleChip(sim, m.id), h("span", { class: "grow" }), A.agentChip(sim), h("span", { class: "sub num", text: A.join([A.span(sim.seconds), A.money(sim.cost_usd)]) }),
         sim.log ? h("button", { class: "ghost", text: "log", onclick: () => A.showLog(sim.log) }) : null,
         stage3d ? h("button", { class: "chip" + (collision ? " on" : ""), type: "button", text: "Collision", "aria-pressed": String(collision), title: "The collision shapes, as orange lines",
           onclick: () => { collision = !collision; stage3d.showCollision(collision); draw(); } }) : null,

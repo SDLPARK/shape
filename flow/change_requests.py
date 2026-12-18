@@ -165,7 +165,7 @@ def todos(p: Path) -> list:
         return None if not now.get("concept") else r["from"] if now.get("of") and not now.get("from") else r.get("of")
 
     return [{"kind": "review", "stage": "concept" if not (r.get("now") or {}).get("concept") else "cad",
-             "module": next_module(r), "request": r["key"],
+             "module": next_module(r), "request": r["key"], "from": r["from"], "of": r.get("of"),
              "text": f"A change one module asks of another is open ({r['key']}): {words(r)} What was accepted for "
                      f"{' and '.join(m for m in (r['from'], r.get('of')) if m)} and for that connection stands on a design that is asked to change: "
                      "change the concept (concept --reply), then the modules (cad M --reply), and run system again. Where the design already "

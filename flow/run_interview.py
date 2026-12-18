@@ -27,6 +27,7 @@ import api_cost as AC  # noqa: E402
 import ask as ASK  # noqa: E402
 import codex_harness as CX  # noqa: E402
 import live as LIVE  # noqa: E402
+import models as MD  # noqa: E402
 from kill_audit import audit as kill_audit  # noqa: E402
 if os.name == "nt":
     from memcap import MemCap  # noqa: E402
@@ -43,8 +44,9 @@ AGENT_ENV = CFG["agent_env"]
 CLAUDE_BIN = CFG["claude_bin"]
 CLI_VERSION = CFG["claude_version"]
 LOCKS, PAUSE = TOOL, TOOL / "PAUSE.json"
-MODELS = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5", "gpt": "gpt-6.1-sol"}
-HARNESS = {"opus": "claude", "sonnet": "claude", "gpt": "codex"}
+MODELS, HARNESS = MD.MODELS, MD.HARNESS  # a short name (opus, sonnet, gpt) or any model id; agent.json of the project may change it
+HANDOVER = ("Another agent did the work in this folder until now, and its conversation is not with you. What it made is in the files: "
+            "read them first to learn where the work stands, then do what this message asks.\n\n")
 EFFORT = "high"
 MCP_START_S = 120
 BASE_TOOLS = ["Bash", "Edit", "Glob", "Grep", "Read", "Write"]
@@ -557,7 +559,15 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
         check_usage()
     fetch_tool(md, tg)
     wait_pause(md, log, f"before the agent session {tg}")
-    harness = HARNESS[model]
+    harness, handover = HARNESS[model], None
+    if resume:
+        before = L / f"{prev_tag or f'round{rnd - 1}'}_run.json"
+        was = read_json(before).get("model_id") if before.is_file() else None
+        if was and was != MODELS[model]:  # the agent was changed: a new session reads the folder instead of the old conversation
+            handover, resume = was, False
+            sid = str(uuid.uuid4()) if harness == "claude" else None
+            prompt = HANDOVER + prompt
+            log(f"The agent changed from {was} to {MODELS[model]}: a new session starts and reads what was made.")
     python = CX.python_exe(CX.AGENT_ENV_CODEX if harness == "codex" else AGENT_ENV)
     prompt = python_again(prompt, resume, told_python(L, prev_tag or f"round{rnd - 1}"), python)
     if harness == "codex":
@@ -571,7 +581,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     (L / f"{tg}_prompt.txt").write_bytes(prompt.encode("utf-8"))
     model_id = MODELS[model]
     meta = {"module": mid, "model": model, "model_id": model_id, "harness": harness, "round": rnd, "tag": tg, "session_id": sid,
-            "resume": resume, "effort": CX.CODEX_EFFORT if harness == "codex" else EFFORT, "cmd": shown_cmd, "python": python,
+            "resume": resume, **({"handover": {"from": handover}} if handover else {}), "effort": CX.CODEX_EFFORT if harness == "codex" else EFFORT, "cmd": shown_cmd, "python": python,
             "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
             "code_snapshot": {"path": str(CODE), "commit": code_commit(CODE)},
             "tool_sha256": tool_hashes(),
@@ -1341,7 +1351,7 @@ def _main() -> int:
         pass
     ap = argparse.ArgumentParser(description="cadtwin interview harness (the next step of one module and model per call)")
     ap.add_argument("target", help="module id (A01 ...) or 'status'")
-    ap.add_argument("--model", choices=sorted(MODELS))
+    ap.add_argument("--model", choices=MODELS)
     ap.add_argument("--root", type=Path, help="the folder that holds the module folders (default: the current folder)")
     ap.add_argument("--note", help="the one-line note for notes.txt (otherwise the tool asks)")
     ap.add_argument("--retry", action="store_true", help="run the last failed step again")

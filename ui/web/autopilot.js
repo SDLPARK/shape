@@ -75,6 +75,7 @@
     const a = U.app, S = a.S, dialog = document.getElementById("dialog");
     if (S.name !== project) { project = S.name; tried = {}; seen = {}; }
     if (!S.name || !S.P || !S.auto || !S.auto.on || a.busy() || (dialog && dialog.open)) return;
+    if (S.auto.cap_usd && a.spent() >= S.auto.cap_usd) return stop("project spending (" + a.money(a.spent()) + ") has reached the cap of " + a.money(S.auto.cap_usd) + ".");
     const j = S.job || {};
     if (j.project === S.name && j.by === "autopilot" && j.exit && j.since !== failedSince && !(j.stage === "cad" || j.stage === "sim")) {
       failedSince = j.since;
