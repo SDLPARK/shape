@@ -5,6 +5,7 @@ import os
 import re
 from pathlib import Path
 
+import models as MD
 from paths import CFG
 
 CODEX_BIN = CFG["codex_bin"]
@@ -52,9 +53,23 @@ def config_overrides(py: Path, code: Path, state_dir: Path, workers: str, web: b
     return [x for k in kv for x in ("-c", k)] + [x for f in FEATURES_OFF for x in ("--disable", f)]
 
 
+def provider_overrides(model_id: str) -> list[str]:
+    """A model of models.local.json: its own OpenAI-compatible server (the Responses API, the only one Codex speaks)."""
+    pv = MD.provider(model_id)
+    if not pv:
+        return []
+    table = {"name": str(pv.get("name") or model_id), "base_url": str(pv["base_url"]), "wire_api": "responses",
+             **({"env_key": str(pv["env_key"])} if pv.get("env_key") else {})}
+    kv = ['model_provider="shape_local"', "model_providers.shape_local={" + ", ".join(f"{k} = {toml_str(v)}" for k, v in table.items()) + "}"]
+    kv += [f"{k}={int(pv[k])}" for k in ("model_context_window", "model_auto_compact_token_limit") if isinstance(pv.get(k), int)]
+    return [x for k in kv for x in ("-c", k)]
+
+
 def session_cmd(md: Path, model_id: str, thread_id: str | None, last_msg: Path, images: list | tuple = (), **cfg) -> list[str]:
+    if MD.provider(model_id):
+        cfg["web"] = False
     common = [*(x for im in images for x in ("--image", str(im))), "--json", "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules", "-m", model_id,
-              "-o", str(last_msg), *config_overrides(**cfg)]
+              "-o", str(last_msg), *config_overrides(**cfg), *provider_overrides(model_id)]
     if thread_id:
         return [str(CODEX_BIN), "exec", "-C", str(md), "resume", *common, thread_id, "-"]
     return [str(CODEX_BIN), "exec", "-C", str(md), *common, "-"]

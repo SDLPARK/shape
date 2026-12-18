@@ -806,11 +806,14 @@
     const modelNote = h("small", { class: "sub", text: "Larger models are more accurate but take longer and cost more. Choose a model that suits the size of your project." });
     api("GET", "/api/models").then((r) => {
       model.textContent = "";
-      ["Anthropic", "OpenAI"].forEach((maker) => {
+      const makers = ["Anthropic", "OpenAI"].concat((r.models || []).filter((x) => x.local).map((x) => x.maker));
+      makers.filter((m, i) => makers.indexOf(m) === i).forEach((maker) => {
         const rows = (r.models || []).filter((x) => x.maker === maker);
         if (!rows.length) return;
-        model.appendChild(h("optgroup", { label: maker === "Anthropic" ? "Claude (Claude Code)" : "OpenAI (Codex)" }, rows.map((x) =>
-          h("option", { value: x.id, text: x.name + (x.recommended ? " (Recommended)" : "") + (x.price && x.price[0] != null ? "  $" + x.price[0] + " / $" + x.price[1] : "") }))));
+        const label = maker === "Anthropic" ? "Claude (Claude Code)" : maker === "OpenAI" ? "OpenAI (Codex)" : maker + " (Codex)";
+        model.appendChild(h("optgroup", { label }, rows.map((x) =>
+          h("option", { value: x.id, text: x.name + (x.recommended ? " (Recommended)" : "") + (x.local ? (x.elsewhere ? "  runs on another machine" : "")
+            : x.price && x.price[0] != null ? "  $" + x.price[0] + " / $" + x.price[1] : "") }))));
       });
       model.value = "claude-opus-5-5";
     }).catch(() => {});

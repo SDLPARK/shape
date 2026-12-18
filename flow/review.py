@@ -63,7 +63,7 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
         if harness == "codex":
             last = rec.with_suffix(".answer.txt")
             cmd = [str(CX.CODEX_BIN), "exec", "-C", str(project), "--sandbox", "read-only", "--skip-git-repo-check", "--ignore-user-config",
-                   "--ignore-rules", "-m", model_id, "-o", str(last), "-"]
+                   "--ignore-rules", "-m", model_id, "-o", str(last), *CX.provider_overrides(model_id), "-"]
             r = subprocess.run(cmd, input=prompt.encode("utf-8"), capture_output=True, env=RI.clean_env("codex"), cwd=str(project))
             return (last.read_text(encoding="utf-8") if last.is_file() else None), None, None if r.returncode == 0 else f"codex exit {r.returncode}"
         RI.check_usage()

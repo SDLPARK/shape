@@ -3,7 +3,14 @@
 The list is refreshed once a day: the OpenAI models from the Codex CLI's own list (~/.codex/models_cache.json) and the public
 catalog models.dev, the Claude models from models.dev. When neither can be read, the list written here is used.
 A project keeps the key it was made with (its module folders are named by it); <project>/agent.json can put another model on
-that key from the next agent session on (a change of the agent in the middle of the work)."""
+that key from the next agent session on (a change of the agent in the middle of the work).
+
+flow/models.local.json (of this machine only, not in the repository) adds models that the Codex CLI reaches at an
+OpenAI-compatible address (a model server of one's own):
+    {"models": [{"id": "qwen3-coder-30b", "name": "...", "maker": "...", "about": "...",
+                 "provider": {"base_url": "http://127.0.0.1:8080/v1", "env_key": "MY_KEY", "model_context_window": 131072},
+                 "runner": ["python", "my_runner.py", "{project}", "{args}"]}]}
+`runner` (optional): the stages of a project on that model run through this command instead of here (flow/run.py)."""
 from __future__ import annotations
 
 import json
@@ -39,14 +46,51 @@ BUILT_IN = [  # id, name, released, $ per million tokens in, out
     ("gpt-5.6-luna", "GPT-5.6 Luna", "2026-07-09", None, None)]
 _LOCK = threading.Lock()
 _BOUND: dict = {}
+LOCAL = Path(__file__).resolve().parent / "models.local.json"
+LOCAL_ID = re.compile(r"[a-z0-9][a-z0-9._-]{1,63}")
+_LOCAL: dict = {"stamp": None, "rows": {}, "error": None}
+
+
+def local() -> dict:
+    """The models of models.local.json by id; read again when the file changes. A row needs an id that is no other model's
+    and a provider with a base_url."""
+    try:
+        st = LOCAL.stat()
+        stamp = (str(LOCAL), st.st_mtime_ns, st.st_size)
+    except OSError:
+        _LOCAL.update(stamp=None, rows={}, error=None)
+        return {}
+    if stamp != _LOCAL["stamp"]:
+        rows, err = {}, None
+        try:
+            doc = json.loads(LOCAL.read_text(encoding="utf-8"))
+            for m in doc.get("models") or []:
+                i = str(m.get("id") or "")
+                if not LOCAL_ID.fullmatch(i) or ID.fullmatch(i) or i in ALIASES or not str((m.get("provider") or {}).get("base_url") or ""):
+                    err = f"{LOCAL.name}: the model {i or '(no id)'} is left out (an id of its own and provider.base_url are needed)"
+                    continue
+                rows[i] = m
+        except (OSError, ValueError, AttributeError, TypeError) as e:
+            rows, err = {}, f"{LOCAL.name} could not be read: {e}"
+        _LOCAL.update(stamp=stamp, rows=rows, error=err)
+    return _LOCAL["rows"]
+
+
+def provider(model_id: str) -> dict | None:
+    return (local().get(model_id) or {}).get("provider")
+
+
+def runner(model_id: str) -> list[str] | None:
+    r = (local().get(model_id) or {}).get("runner")
+    return [str(x) for x in r] if isinstance(r, list) and r else None
 
 
 def valid(key) -> bool:
-    return isinstance(key, str) and (key in ALIASES or bool(ID.fullmatch(key)))
+    return isinstance(key, str) and (key in ALIASES or bool(ID.fullmatch(key)) or key in local())
 
 
 def harness(model_id: str) -> str:
-    return "codex" if model_id.startswith("gpt-") else "claude"
+    return "codex" if model_id.startswith("gpt-") or model_id in local() else "claude"
 
 
 def family(model_id: str) -> str:
@@ -210,7 +254,13 @@ def listing(force: bool = False) -> dict:
             top[r["family"]] = r
     for r in rows:
         r["recommended"] = top.get(r["family"]) is r
-    return {"models": rows, "aliases": ALIASES, "checked": kept.get("checked"), "source": kept.get("source") or ["built in"]}
+    for i, m in local().items():
+        price = m.get("price") if isinstance(m.get("price"), list) and len(m["price"]) == 2 else [0, 0]
+        rows.append({"id": i, "name": str(m.get("name") or i), "maker": str(m.get("maker") or "Local"), "harness": "codex", "family": i,
+                     "released": m.get("released"), "price": price, "about": str(m.get("about") or ""), "recommended": False,
+                     "local": True, "elsewhere": bool(runner(i))})
+    return {"models": rows, "aliases": ALIASES, "checked": kept.get("checked"), "source": kept.get("source") or ["built in"],
+            **({"local_error": _LOCAL["error"]} if _LOCAL["error"] else {})}
 
 
 if __name__ == "__main__":

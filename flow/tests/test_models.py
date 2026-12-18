@@ -56,6 +56,31 @@ check("the newest Opus, Sonnet, Sol and Astra are recommended", top == ["claude-
 check("the models built in stay in the list", any(r["id"] == "claude-haiku-4-5" for r in L["models"]))
 check("Claude models come before OpenAI models, newest first", [r["maker"] for r in L["models"]].index("OpenAI") > 0
       and L["models"][0]["id"] == "claude-opus-9")
+check("without models.local.json no local model is listed", not any(r.get("local") for r in L["models"]))
+
+keep_local = M.LOCAL
+M.LOCAL = p / "models.local.json"
+M.LOCAL.write_text(json.dumps({"models": [
+    {"id": "qwen3-coder-30b", "name": "Qwen3 Coder 30B", "maker": "Lab", "provider": {"base_url": "http://127.0.0.1:8080/v1",
+     "env_key": "SHAPE_LAB_KEY", "model_context_window": 65536}, "runner": ["py", "away.py", "{project}", "{args}"]},
+    {"id": "own-server", "provider": {"base_url": "http://127.0.0.1:9000/v1"}},
+    {"id": "claude-opus-9", "provider": {"base_url": "http://x/v1"}}, {"id": "no-provider"}]}), encoding="utf-8")
+L = M.listing()
+local = {r["id"]: r for r in L["models"] if r.get("local")}
+check("models.local.json adds its models after the others", sorted(local) == ["own-server", "qwen3-coder-30b"]
+      and L["models"][-1]["local"] and local["qwen3-coder-30b"]["maker"] == "Lab" and local["own-server"]["maker"] == "Local")
+check("an id of another model or a row without a provider is left out, and said so", "local_error" in L and "claude-opus-9" not in local)
+check("a local model is a key, runs on the Codex CLI and costs nothing here", M.MODELS["qwen3-coder-30b"] == "qwen3-coder-30b"
+      and M.HARNESS["qwen3-coder-30b"] == "codex" and local["own-server"]["price"] == [0, 0])
+check("a runner sends the stages elsewhere; a model without one runs here", local["qwen3-coder-30b"]["elsewhere"]
+      and M.runner("qwen3-coder-30b") == ["py", "away.py", "{project}", "{args}"] and M.runner("own-server") is None
+      and not local["own-server"]["elsewhere"])
+check("its provider is given to the Codex CLI", M.provider("qwen3-coder-30b")["base_url"] == "http://127.0.0.1:8080/v1" and M.provider("opus") is None)
+M.LOCAL.write_text("{bad json", encoding="utf-8")
+check("a broken models.local.json adds nothing and says why", not M.valid("own-server") and "could not be read" in (M.listing().get("local_error") or ""))
+M.LOCAL.unlink()
+check("without the file the local models are gone again", not M.valid("qwen3-coder-30b") and M.HARNESS.get("qwen3-coder-30b") is None)
+M.LOCAL = keep_local
 M.CACHE = keep
 print(json.dumps({"passed": passed, "total": total}))
 sys.exit(0 if passed == total else 1)

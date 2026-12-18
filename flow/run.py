@@ -2505,6 +2505,28 @@ DOING = {"concept": "Designing the concept from the request", "cad": "Drawing th
          "diagnose": "Diagnosing the Isaac Sim run", "toolfix": "Fixing the tools that the diagnosis named"}
 
 
+ELSEWHERE = ("concept", "cad", "sim", "system", "motion")
+
+
+def run_elsewhere(p: Path, f: dict, cmd: str, a) -> int | None:
+    """A project whose model has a runner (flow/models.local.json) runs this stage through it, on another machine: the runner
+    gets the project folder and the words of this call, runs `run.py` there and puts what the stage made back into the folder.
+    None: the stage runs here."""
+    model_id = RI.MODELS[f.get("model") or MODEL]
+    away = None if cmd not in ELSEWHERE or a.child or os.environ.get("SHAPE_RUNNER_HERE") else RI.MD.runner(model_id)
+    if not away:
+        return None
+    words = [x for x in sys.argv[2:] if x != "--json"]
+    line = [y for x in away for y in (words if x == "{args}" else [x.replace("{project}", str(p))])]
+    try:
+        with LIVE.doing(f"{DOING[cmd].format(of=a.module or 'the modules')} on another machine ({model_id}): waiting for it", p):
+            r = subprocess.run(line, input=(a.reply or "") if a.reply_stdin else None, stdin=None if a.reply_stdin else subprocess.DEVNULL,
+                               text=True, encoding="utf-8", errors="replace")
+    except OSError as e:
+        raise SystemExit(f"The runner of {model_id} could not start ({type(e).__name__}: {e}); see runner in flow/models.local.json") from None
+    return r.returncode
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(errors="replace")
@@ -2602,7 +2624,10 @@ def main() -> int:
                      "Planning what the existing equipment does" if cmd == "concept" and plans(f) else DOING[cmd].format(of=a.module or "the modules"), p)
         if cmd == "concept" and who(a) == UNATTENDED:
             RI.CACHE_TTL = "1h"
-        if cmd == "input":
+        away = run_elsewhere(p, f, cmd, a)
+        if away is not None:
+            rc = away
+        elif cmd == "input":
             rc = add_input(p, a)
         elif cmd in ("pause", "resume"):
             rc = pause(p, a, cmd == "pause")
@@ -2623,9 +2648,9 @@ def main() -> int:
             rc = diagnose(p, a)
         elif cmd == "toolfix":
             rc = toolfix(p, a)
-        if rc == 0 and cmd == "concept" and a.retry and not a.child and plan_again(p, a):
+        if away is None and rc == 0 and cmd == "concept" and a.retry and not a.child and plan_again(p, a):
             rc = 1
-        if (rc == 0 or (cmd in ("cad", "sim") and not a.module)) and not a.child and (cmd in ("cad", "sim") or (cmd == "concept" and a.proceed)):
+        if away is None and (rc == 0 or (cmd in ("cad", "sim") and not a.module)) and not a.child and (cmd in ("cad", "sim") or (cmd == "concept" and a.proceed)):
             if cmd == "sim" and plan_again(p, a):
                 rc = 1
             refresh(p)
