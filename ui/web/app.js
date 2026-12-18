@@ -872,6 +872,7 @@
         dialog.close();
         await loadList();
         open(made.name);
+        if (window.SHAPE_UI.chat) window.SHAPE_UI.chat.made(made.name, body.entry);
       } catch (err) { error.textContent = err.message; }
     } },
       h("h3", { text: twin ? "Turn an existing SDL into simulation assets" : "Build a new SDL" }),

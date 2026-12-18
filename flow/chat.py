@@ -1,8 +1,11 @@
 """The helper of the viewer: it answers the person's questions about SHAPE and the project, helps to write the request, and
 explains a failed step. On a step that waits for the person it does what the person tells it, as they would on the page: it writes
-the words and gives back the command, which the viewer starts as the person's. It changes no file itself.
-usage: chat.py [<project>]   (stdin: {"text", "lang", "model", "mode", "history", "state", "fields", "topic", "notes", "todo"};
-stdout: {"answer", "go", "do", ...})"""
+the words and gives back the command, which the viewer starts as the person's. While the request can still be changed it fills it
+in for the person: it gives back the text of the fields and the library models, which the viewer writes into the request. It
+also writes into the other boxes of the page that the person types into (a reply, a fix, an answer): it gives back their text,
+which the viewer types in. It changes no file itself.
+usage: chat.py [<project>]   (stdin: {"text", "lang", "model", "mode", "history", "state", "fields", "library", "write", "boxes",
+"topic", "notes", "todo"}; stdout: {"answer", "go", "do", "fields", "library", "boxes", ...})"""
 import json
 import re
 import sys
@@ -59,8 +62,36 @@ Help the person write the request for a new laboratory. The request has these fi
 What they wrote so far:
 {written}
 Ask one short question at a time about what is missing or unclear, the most important first, and say why it matters in a few
-words. When the fields hold enough to start, put the full text of every field you would change in "fields", keeping the
-person's own words where they wrote them, and say that they can take it into the request."""
+words. Each time the person tells you something that belongs in the request, put the full new text of every field it changes in
+"fields", in the language the person writes in and keeping their own words where they wrote them: the viewer writes it into the
+request at once, so say in a few words which fields you filled in. Never tell the person to copy or paste text.{library}"""
+WRITE = """
+The request of this project can still be changed, and you can fill it in for the person. Its fields:
+{fields}
+What they hold now:
+{written}
+When the person asks you to write, fill in, complete or change the request (the description of the experiment, the space, the
+budget and so on), put the full new text of every field you change in "fields", in the language the person writes in and keeping
+their own words where they wrote them: the viewer writes it into the request at once, so say in a few words which fields you filled in. Never say that you cannot
+write into the request, and never tell the person to copy or paste text. When what they told you is too thin to write a field,
+ask for it in one short question.{library}"""
+LIBRARY = """
+The CAD library has ready-made models of equipment (id: name, what it does):
+{rows}
+Already chosen for this project: {chosen}
+When a model clearly fits a step of their experiment, or the person asks you to choose from the library, put its id in "library"
+(a list of ids from the list above): the viewer adds it to the models of this project at once, so name what you added and why in
+a few words. Choose only what the experiment needs, and nothing that is already chosen."""
+BOXES = """
+The page the person looks at has boxes that they type into, and you can type into them for the person. Each box: its id, what it
+is for, the text around it on the page, and what it holds now:
+{boxes}
+When the person asks you to write, answer, fill in or change one of them (for example "write that fix for me", "answer these for
+me", "make it shorter"), put the full new text of each such box in "boxes" ({{"<id>": "<text>"}}): the viewer types it into the
+box at once, and the person reads it and presses the button of the page. Write it as the person would to the agent that reads
+it: complete and specific, built from this conversation and the files of the project, in the language the person writes in. Then
+say in one sentence what you typed and where. Leave alone the boxes they did not ask about, and never say that you cannot type
+into the page.{send}"""
 EXPLAIN = """
 The person pressed "Explain more" on what the helper said. Explain it more fully in plain words: what happened, why, and what
 the person can do on the page. Here the details the short answer left out belong in the answer. The text they asked about is below
@@ -86,7 +117,9 @@ SIMPLE = {"proceed": ("go on to the next step", None, ["--proceed"]), "resume": 
           "again": ("make the simulation model again", "sim", []), "takeback": ("make the simulation model again from where it stopped", "sim", ["--retry"])}
 SHAPES = {"ask": '{"answer": "...", "go": {"view": "...", "module": null} or null}', "failed": '{"answer": "...", "go": null}',
           "explain": '{"answer": "...", "go": {"view": "...", "module": null} or null}',
-          "interview": '{"answer": "...", "fields": {"workflow": "...", "...": "..."} or null}'}
+          "interview": '{"answer": "...", "fields": {"workflow": "...", "...": "..."} or null, "library": ["<id>"] or null}',
+          "write": '{"answer": "...", "go": {"view": "...", "module": null} or null, "fields": {"workflow": "...", "...": "..."} or null, '
+                   '"library": ["<id>"] or null}'}
 
 
 def actions(todo: dict, project: Path) -> dict:
@@ -119,7 +152,7 @@ def history(rows) -> str:
 def main() -> None:
     project = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
     data = json.loads(sys.stdin.buffer.read().decode("utf-8") or "{}")
-    model, mode = data.get("model"), data.get("mode") if data.get("mode") in SHAPES else "ask"
+    model, mode = data.get("model"), data.get("mode") if data.get("mode") in ("ask", "failed", "explain", "interview") else "ask"
     if not MD.valid(model):
         print(json.dumps({"error": "choose a model for the helper first"}))
         return
@@ -132,10 +165,16 @@ def main() -> None:
              if home is project else "No project is open. The current folder is SHAPE itself: README.md, flow/README.md, "
              "2_cad/library/LIBRARY.md (the CAD library) and robots/ROBOTS.md (the robots).")
     fields = data.get("fields") if isinstance(data.get("fields"), dict) else {}
+    write = home is project and bool(data.get("write")) and mode in ("ask", "interview")
+    models = {str(x["id"]): x for x in (data.get("library") if isinstance(data.get("library"), list) else [])[:300]
+              if isinstance(x, dict) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}", str(x.get("id") or ""))} if write else {}
+    library = LIBRARY.format(rows="\n".join(f"- {k}: {str(x.get('name') or k)[:80]}, {str(x.get('use') or '')[:100]}" for k, x in models.items()),
+                             chosen=", ".join(str(x)[:80] for x in (data.get("chosen") or [])[:40]) or "none") if models else ""
+    named = "\n".join(f"- {k}: {v}" for k, v in FIELDS.items())
+    written = "\n".join(f"[{k}]\n{str(fields.get(k) or '').strip()[:12000] or '(empty)'}" for k in FIELDS)
     task = {"ask": ASK.format(views=", ".join(VIEWS)),
             "failed": FAILED.format(log=re.sub(r"[^\w./\\-]", "", str(data.get("log") or "logs/"))[:200]), "explain": EXPLAIN,
-            "interview": INTERVIEW.format(fields="\n".join(f"- {k}: {v}" for k, v in FIELDS.items()),
-                                          written="\n".join(f"[{k}]\n{str(fields.get(k) or '').strip()[:3000] or '(empty)'}" for k in FIELDS))}[mode]
+            "interview": INTERVIEW.format(fields=named, written=written, library=library)}[mode]
     topic = str(data.get("topic") or "").strip()[:2000]
     notes = [str(n).strip()[:500] for n in (data.get("notes") or []) if str(n).strip()][:8] if isinstance(data.get("notes"), list) else []
     about = (ABOUT.format(topic=topic) if topic else "") + (NOTES.format(notes="\n".join("- " + n for n in notes)) if notes else "")
@@ -144,10 +183,22 @@ def main() -> None:
     if acts:
         task += ACT.format(where=" ".join(str(x) for x in (todo["stage"], todo["module"], todo["kind"]) if x), text=str(todo["text"] or "")[:1500],
                            acts="\n".join(f'- "{k}": {v[0]}' + (" (needs words)" if v[3] is None else "") for k, v in acts.items()))
+    elif write and mode == "ask":
+        task += WRITE.format(fields=named, written=written, library=library)
+    boxes = {str(b["id"]): b for b in (data.get("boxes") if isinstance(data.get("boxes"), list) else [])[:30]
+             if isinstance(b, dict) and re.fullmatch(r"b\d{1,2}", str(b.get("id") or ""))} if mode == "ask" and home is project else {}
+    if boxes:
+        task += BOXES.format(boxes="\n".join(f"- {k}: {str(b.get('label') or 'no label')[:120]} | around it: {str(b.get('near') or '')[:240]} | now: "
+                                             f"{json.dumps(str(b.get('text') or '')[:3000], ensure_ascii=False)}" for k, b in boxes.items()),
+                             send=' When they tell you to send it or to do the step itself, use "do" as above.' if acts else "")
+    shape = (SHAPES["write" if write and mode == "ask" else mode] if not acts
+             else '{"answer": "...", "go": {"view": "...", "module": null} or null, "do": "<id>" or null, "say": "..." or null}')
+    if boxes:
+        shape = shape[:-1] + ', "boxes": {"<id>": "..."} or null}'
     prompt = PROMPT.format(where=where, lang=LANG.get(data.get("lang"), "English"), style=", in the polite 합니다 style" if data.get("lang") == "ko" else "", most={"explain": 5, "failed": 4}.get(mode, 3),
                            state=json.dumps(data.get("state") or {}, ensure_ascii=False)[:6000], task=task, about=about,
                            history=history(data.get("history")), text=text or "(start)", run="" if acts else " and do not run anything",
-                           shape=SHAPES[mode] if not acts else '{"answer": "...", "go": {"view": "...", "module": null} or null, "do": "<id>" or null, "say": "..." or null}')
+                           shape=shape)
     keep = ROOT / ".runtime" / "chat"
     keep.mkdir(parents=True, exist_ok=True)
     rec = keep / f"{time.strftime('%Y%m%d_%H%M%S')}_{mode}.json"
@@ -164,8 +215,12 @@ def main() -> None:
     go = doc.get("go") if isinstance(doc.get("go"), dict) else None
     if go and go.get("view") in VIEWS:
         out["go"] = {"view": go["view"], "module": go["module"] if re.fullmatch(r"M\d{2}", str(go.get("module") or "")) else None}
-    if mode == "interview" and isinstance(doc.get("fields"), dict):
-        out["fields"] = {k: str(v).strip()[:8000] for k, v in doc["fields"].items() if k in FIELDS and str(v or "").strip()}
+    if (mode == "interview" or write) and not acts and isinstance(doc.get("fields"), dict):
+        out["fields"] = {k: str(v).strip()[:20000] for k, v in doc["fields"].items() if k in FIELDS and str(v or "").strip()}
+    if models and not acts and isinstance(doc.get("library"), list):
+        out["library"] = list(dict.fromkeys(x for x in doc["library"] if isinstance(x, str) and x in models))[:12]
+    if boxes and isinstance(doc.get("boxes"), dict):
+        out["boxes"] = {k: str(v)[:8000] for k, v in doc["boxes"].items() if k in boxes and isinstance(v, str)}
     pick = doc.get("do")
     if out["answer"] and isinstance(pick, str) and pick in acts:
         what, stage, module, args = acts[pick]

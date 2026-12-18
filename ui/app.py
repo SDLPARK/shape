@@ -31,6 +31,7 @@ import report as REPORT  # noqa: E402
 import summary as SUMMARY  # noqa: E402
 
 WEB = UI / "web"
+MEDIA = UI.parent / "docs" / "media"  # the overview video, which the tutorial of the helper plays
 LIBRARY = UI.parent / "2_cad" / "library"
 COMMUNITY = LIBRARY / "community"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")
@@ -291,6 +292,50 @@ def autopilot(root: Path) -> dict:
         return {"on": False, "cycles": 3, "used": 0, **read_json(root / "autopilot.json")}
     except (OSError, ValueError):
         return {"on": False, "cycles": 3, "used": 0}
+
+
+GET_FILE = "to_get.json"  # <project>/to_get.json: what the person decided about the maker's CAD files that only a person can download
+VENDOR = Path("input") / "vendor"
+GET_KEY = re.compile(r"M\d{2}:[A-Za-z0-9_\-]{1,24}")
+
+
+def get_doc(root: Path) -> dict:
+    try:
+        doc = read_json(root / GET_FILE)
+    except (OSError, ValueError):
+        doc = {}
+    doc = doc if isinstance(doc, dict) else {}
+    return {"files": doc["files"] if isinstance(doc.get("files"), dict) else {}, **{k: [x for x in doc.get(k) or [] if isinstance(x, str)]
+                                                                                    if isinstance(doc.get(k), list) else [] for k in ("similar", "use", "sent")}}
+
+
+def to_get(root: Path) -> dict:
+    """The bought parts whose maker's CAD only a person can download (`get` in the record of the part), and what was decided about each:
+    open, added (the person put the file into input/vendor/), queued (they said to use it), sent (the CAD agent was told to use it) or
+    similar (the drawn shape stays)."""
+    doc, out = get_doc(root), []
+    for m in read_json(root / "project.json").get("modules") or []:
+        cad = m.get("cad") or {}
+        if cad.get("status") != "done" or not cad.get("trace"):
+            continue
+        try:
+            parts = read_json(inside(root, cad["trace"])).get("parts") or []
+        except (OSError, ValueError, AttributeError):
+            continue
+        for p in parts:
+            get = p.get("get") if isinstance(p, dict) else None
+            if not isinstance(get, dict) or not isinstance(p.get("id"), str) or not GET_KEY.fullmatch(f"{m.get('id')}:{p['id']}"):
+                continue
+            key, url = f"{m['id']}:{p['id']}", str(get.get("url") or "")
+            file = doc["files"].get(key)
+            file = file if isinstance(file, str) and (root / VENDOR / file).is_file() else None
+            out.append({"key": key, "module": m["id"], "part": p["id"], "name": str(p.get("name") or p["id"])[:120], "maker": str(p.get("maker") or "")[:80],
+                        "product": str(p.get("product") or p.get("part_number") or "")[:120], "url": url if re.match(r"https?://", url) else None,
+                        "why": str(get.get("why") or "")[:300], "file": file,
+                        "state": "sent" if key in doc["sent"] else "similar" if key in doc["similar"] else "open" if not file
+                        else "queued" if key in doc["use"] else "added",
+                        "late": (m.get("sim") or {}).get("status") not in (None, "idle")})
+    return {"parts": out, "folder": VENDOR.as_posix()}
 
 
 def default_parallel() -> int:
@@ -758,6 +803,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(inside(WEB, "/".join(parts[1:])))
         if parts[0] == "vendor" and len(parts) == 2:
             return self.file(inside(CFG.assets, parts[1]))
+        if parts[0] == "media" and len(parts) == 2:
+            return self.file(inside(MEDIA, parts[1]))
         if parts[0] in ("library", "community") and len(parts) == 3 and NAME.fullmatch(parts[1]):
             return self.file(inside((CFG.library if parts[0] == "library" else COMMUNITY) / parts[1], parts[2]))
         if parts == ["api", "library"]:
@@ -791,6 +838,11 @@ class Handler(BaseHTTPRequestHandler):
             if not (root / "project.json").is_file():
                 return self.fail(404, "no such project")
             return self.json({"parts": BUNDLE.project_parts(root)})
+        if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "get":  # the maker's CAD files a person has to download
+            root = project_dir(parts[2])
+            if not (root / "project.json").is_file():
+                return self.fail(404, "no such project")
+            return self.json(to_get(root))
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "summary":
             root = project_dir(parts[2])
             if not (root / "project.json").is_file():
@@ -896,6 +948,23 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(json.loads((done.stdout.strip().splitlines() or ["{}"])[-1]))
             except ValueError:
                 return self.fail(500, "the stand-in gave no answer: " + done.stderr[-300:])
+        if method == "POST" and what == "vendor":  # a maker's CAD file the person downloaded, for one part: the next CAD round of the module uses it
+            self.close_connection = True  # what is left of a refused file is not read
+            key, name = str(query.get("key") or ""), picked_name(query)
+            if key not in {p["key"] for p in to_get(root)["parts"]} or not name.lower().endswith((".step", ".stp")):
+                raise ValueError("a STEP file for a part of the list is needed")
+            name = (key.replace(":", "_") + "_" + name)[:120]
+            write_atomic(root / VENDOR / name, self.body(MAX_UPLOAD))
+            doc = get_doc(root)
+            doc["files"][key] = name
+            write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+            return self.json(to_get(root))
+        if method == "PUT" and what == "get":
+            data, doc = json.loads(self.body() or b"{}"), get_doc(root)
+            for k in ("similar", "use", "sent"):
+                doc[k] = sorted(set(doc[k]) | {x for x in data.get(k) or [] if isinstance(x, str) and GET_KEY.fullmatch(x)})
+            write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+            return self.json(to_get(root))
         if method == "PUT" and what == "agent":
             return self.json(set_agent(root, str(json.loads(self.body() or b"{}").get("model") or "")))
         if method == "PUT" and what == "input":

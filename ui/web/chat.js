@@ -4,7 +4,9 @@
   // questions, help with the request and the reason of a failure go to a model (flow/chat.py). What needs the person (a step
   // waits, fails or stalls, memory runs low, autopilot stops) comes as an alert. Each alert is its own short conversation; what is
   // said in one is passed on to the others, and a related alert shows it, so every conversation knows what was decided elsewhere.
-  const U = window.SHAPE_UI, KEY = "shape.chat", SEEN = "shape.chat.seen", NEWS = "shape.chat.news.", MAIN = "main";
+  const U = window.SHAPE_UI, KEY = "shape.chat", SEEN = "shape.chat.seen", MADE = "shape.chat.made", GREET = "shape.chat.greet", NEXT = "shape.chat.next", NEWS = "shape.chat.news.", MAIN = "main";
+  const FIELD = { workflow: "Workflow", parts: "Parts", space: "Space", budget: "Budget", power: "Power", safety: "Environment and safety", optional: "Optional" };
+  const FILM = "/media/shape.mp4", FILM_WEB = "https://shape-docs.shape-docs.workers.dev/media/shape.mp4";
   const W = window.SHAPE_CHAT_WORDS;
   const ST = ["concept", "cad", "sim", "system"];
   const LINE = /(?:^|\n)[ \t]*Files:[ \t]*([^\n]*)\s*$/;
@@ -12,10 +14,12 @@
     keep: ["Keep the CAD"], revise: ["Revise"], answers: ["Submit", "Review"], checks: ["Send", "Look"], isaac: ["Yes, test", "Test in Isaac Sim"] };
   const KEPT = ["who", "text", "items", "note", "detail", "warn", "cost", "acts", "slot", "alert", "sent"];
   const GUESS = (navigator.language || "").slice(0, 2) === "ko" ? "ko" : "en";
-  let cfg = read(), models = null, panel = null, gear = null, tabs = null, list = null, boxes = null, box = null, btn = null, bang = null, toast = null;
+  let cfg = read(), models = null, panel = null, gear = null, clip = null, tabs = null, list = null, boxes = null, box = null, btn = null, bang = null, toast = null;
   let mode = "ask", asking = false, view = "talk", setupOn = false, toastTimer = 0, fresh = 0;
   let talk = { id: MAIN, msgs: [] }, news = { name: null, threads: [], notes: [], said: {} };
-  let was = {}, low = 0, estimate = null, estimateAt = 0;
+  let was = {}, low = 0, estimate = null, estimateAt = 0, shelf = null;
+  let gets = { name: "", sig: "", at: 0, parts: [], tries: {} }, getting = null, sending = false;
+  const enc = encodeURIComponent;
 
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
   function keep() { localStorage.setItem(KEY, JSON.stringify(cfg)); }
@@ -56,11 +60,16 @@
     box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
     box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight + 2, 120) + "px"; });
     gear = h("button", { class: "ghost", title: w("settings"), "aria-label": w("settings"), text: "⚙", onclick: () => (setupOn ? show(view) : settings()) });
+    const stepPick = h("input", { type: "file", multiple: true, accept: ".step,.stp", hidden: true, onchange: () => { steps(stepPick.files); stepPick.value = ""; } });
+    clip = h("button", { type: "button", class: "ghost clip", title: w("attach"), "aria-label": w("attach"), text: "+", onclick: () => stepPick.click() });
     panel = h("section", { id: "chat", hidden: true, "aria-label": w("name") },
       h("header", {}, cubie("small"), h("b", { class: "grow", text: w("name") }), gear,
         h("button", { class: "ghost", "aria-label": w("close"), text: "×", onclick: () => toggle(false) })),
       tabs, list, boxes,
-      h("footer", {}, box, h("button", { class: "primary", text: w("send"), onclick: send })));
+      h("footer", {}, clip, stepPick, box, h("button", { class: "primary", text: w("send"), onclick: send })));
+    panel.addEventListener("dragover", (e) => { if ([].indexOf.call(e.dataTransfer.types || [], "Files") >= 0) { e.preventDefault(); panel.classList.add("over"); } });
+    panel.addEventListener("dragleave", (e) => { if (!panel.contains(e.relatedTarget)) panel.classList.remove("over"); });
+    panel.addEventListener("drop", (e) => { e.preventDefault(); panel.classList.remove("over"); if (!setupOn) steps(e.dataTransfer.files); });
     toast = h("div", { id: "chat-toast", hidden: true, role: "status" });
     document.body.appendChild(panel);
     document.body.appendChild(toast);
@@ -71,6 +80,7 @@
   function relabel() {
     btn.title = btn.ariaLabel = w("open");
     gear.title = gear.ariaLabel = w("settings");
+    clip.title = clip.ariaLabel = w("attach");
     box.placeholder = here() === MAIN ? w("placeholder") : w("threadHint");
     panel.querySelector("header b").textContent = w("name");
     panel.querySelector("footer .primary").textContent = w("send");
@@ -82,9 +92,10 @@
     localStorage.setItem(SEEN, "1");
     drawBang();
     if (!cfg.lang || !cfg.model) return first();
+    const greeted = greet();
     if (!talk.msgs.length) hello();
     const lit = news.threads.filter((t) => t.unread);
-    show(to || (lit.length === 1 ? lit[0].id : lit.length ? "news" : view));
+    show(greeted ? "talk" : to || (lit.length === 1 ? lit[0].id : lit.length ? "news" : view));
     box.focus();
   }
   function scroll() { list.scrollTop = list.scrollHeight; }
@@ -130,10 +141,13 @@
   }
   // The "!" beside the helper: it blinks about ten times when an alert comes, then stays until every alert has been opened.
   // Before the helper has ever been opened it blinks on, and a viewer with no project open stays blank.
+  // The first project made here brings it back the same way, and a file only the person can get turns it red until they decide.
+  const due = () => { const v = localStorage.getItem(NEXT) || ""; return v.indexOf("due:") === 0 ? v.slice(4) : null; };
   function drawBang() {
-    const unmet = !localStorage.getItem(SEEN);
-    bang.hidden = !(unread() || unmet);
+    const unmet = !localStorage.getItem(SEEN) || !!localStorage.getItem(GREET) || due() !== null, red = news.threads.some((t) => t.kind === "get" && !t.done) || (gets.name === (S() || {}).name && getOpen().length > 0);
+    bang.hidden = !(unread() || unmet || red);
     bang.classList.toggle("first", unmet);
+    bang.classList.toggle("red", red);
   }
   const redraw = () => { const a = A(); if (!a.S.P && a.S.view !== "library") a.mount(); };
   function flash() {
@@ -149,7 +163,7 @@
       onclick: () => { news.threads.forEach((t) => { t.unread = false; }); save(); show("news"); } })));
     news.threads.forEach((t) => list.appendChild(h("button", { type: "button", class: "news" + (t.unread ? " unread" : "") + (t.done ? " done" : "") + (t.warn ? " warn" : ""),
       onclick: () => show(t.id) }, t.unread ? mark() : h("span", { class: "dot" }),
-      h("span", { class: "news-text" }, h("b", { text: t.title }), h("small", { text: t.done ? w("resolved") : t.sub || "" })),
+      h("span", { class: "news-text" }, h("b", {}, t.title, t.by ? h("i", { class: "by", text: w("autoTitle") }) : null), h("small", { text: t.by ? t.sub : t.done ? w("resolved") : t.sub || "" })),
       h("small", { class: "sub", text: clock(t.time) }))));
   }
 
@@ -214,6 +228,8 @@
     if (a.do === "failed") return { label: w("q_failed"), fn: () => { you(w("q_failed"), tid); helper(w("q_failed"), "failed", tid); } };
     if (a.do === "open") return byId(a.id) ? { label: w("openNews"), fn: () => show(a.id) } : null;
     if (a.do === "update") return { label: w("q_update"), fn: () => { show("talk"); you(w("q_update")); ask.update(); } };
+    if (a.do === "gets") return { label: w("getOpen"), primary: true, fn: () => getDialog() };
+    if (a.do === "similar") return { label: w("getSimilar"), fn: () => getDecide(false) };
     return null;
   }
   function you(text, tid) { return say(text, { who: "person", thread: tid }); }
@@ -222,18 +238,23 @@
     say(w(ready ? "ready" : "hello") + "\n\n" + w("intro4"), { thread: MAIN, actions: more() });
   }
 
-  // ---- the introduction: a large window, one page for each stage with a picture of the viewer ----
-  const TOUR = [["0_lab"], ["1_request", "Input"], ["2_concept", "Concept"], ["3_cad", "CAD"], ["4_sim", "Simulation"], ["5_system", "System"], ["6_helper"]];
+  // ---- the tutorial: a large window, one page for each step with a picture of the viewer; the first page plays the overview video ----
+  const TOUR = [["intro"], ["new"], ["request", 1], ["library"], ["concept"], ["cad"], ["sim"], ["system"], ["auto", 1], ["save"], ["helper", 1]];
+  const has = (k) => !!((W[cfg.lang || GUESS] || {})[k] || W.en[k]);
+  // [New] in a phrase is a button or a tab of the viewer.
+  const rich = (text) => String(text).split(/\[([^\]]+)\]/).map((x, i) => (i % 2 ? h("b", { class: "ui", text: x }) : x));
   function tour() {
     const old = document.getElementById("shape-tour"), end = TOUR.length - 1;
     if (old) old.dispatchEvent(new Event("leave"));
     return new Promise((done) => {
       let at = 0;
-      const src = (i) => "/web/intro/" + TOUR[i][0] + (i === end ? "_" + (cfg.lang || GUESS) : "") + ".jpg";
-      const img = h("img", { alt: "" }), text = h("div", { class: "tour-text" }), count = h("span", { class: "sub count" });
-      const page = h("div", { class: "tour-page" }, h("figure", {}, img), text);
+      const src = (i) => "/web/intro/" + TOUR[i][0] + (TOUR[i][1] ? "_" + (cfg.lang || GUESS) : "") + ".jpg";
+      const img = h("img", { alt: "" }), film = h("video", { controls: true, playsinline: true, preload: "metadata", poster: "/media/shape_thumb.jpg", src: FILM });
+      film.addEventListener("error", () => { if (film.getAttribute("src") !== FILM_WEB) film.src = FILM_WEB; });
+      const fig = h("figure", {}), text = h("div", { class: "tour-text" }), count = h("span", { class: "sub count" });
+      const page = h("div", { class: "tour-page" }, fig, text);
       const dots = h("nav", { class: "tour-nav" }, TOUR.map((p, i) => h("button", { type: "button", onclick: () => go(i) },
-        i && i < end ? h("i", { text: i }) : null, h("span", { text: w("tour" + i + (i && i < end ? "t" : "s")) }))));
+        i && i < end ? h("i", { text: i }) : null, h("span", { text: w("tu_" + p[0] + "_s") }))));
       const skip = h("button", { type: "button", class: "ghost", text: w("tourSkip"), onclick: () => leave() });
       const prev = h("button", { type: "button", text: w("tourPrev"), onclick: () => go(at - 1) });
       const next = h("button", { type: "button", class: "primary", onclick: () => (at === end ? leave() : go(at + 1)) });
@@ -243,18 +264,24 @@
             h("button", { type: "button", class: "ghost", "aria-label": w("close"), text: "×", onclick: () => leave() })),
           page, h("footer", {}, skip, dots, prev, next)));
       const key = (e) => { if (e.key === "Escape") leave(); else if (e.key === "ArrowRight") go(at + 1); else if (e.key === "ArrowLeft") go(at - 1); };
-      function leave() { pane.remove(); document.removeEventListener("keydown", key); done(); }
+      function leave() { film.pause(); pane.remove(); document.removeEventListener("keydown", key); done(); }
       function go(i) {
         at = Math.max(0, Math.min(end, i));
-        const stage = at > 0 && at < end;
-        img.src = src(at);
-        img.alt = w("tour" + at + "t");
+        const p = "tu_" + TOUR[at][0] + "_", inner = h("div", { class: "tour-in" });
+        if (at) film.pause();
+        if ((at ? img : film).parentNode !== fig) { fig.textContent = ""; fig.appendChild(at ? img : film); }
+        if (at) { img.src = src(at); img.alt = w(p + "t"); } else film.play().catch(() => { film.muted = true; film.play().catch(() => {}); });
+        if (at && at < end || has(p + "w")) inner.appendChild(h("div", { class: "tour-kick" }, at && at < end ? h("span", { text: w("tourStep", { n: at, of: end - 1 }) }) : null,
+          has(p + "w") ? h("span", { class: "tour-tab", text: w(p + "w") }) : null));
+        inner.appendChild(h("h2", { text: w(p + "t") }));
+        inner.appendChild(h("p", {}, rich(w(p + "a"))));
+        if (has(p + "b")) inner.appendChild(h("p", {}, rich(w(p + "b"))));
+        const steps_ = [1, 2, 3, 4, 5].filter((n) => has(p + n));
+        if (steps_.length) inner.appendChild(h("ol", { class: "tour-steps" }, steps_.map((n) => h("li", {}, h("span", {}, rich(w(p + n)))))));
+        if (has(p + "tip")) inner.appendChild(h("div", { class: "tour-tip" }, cubie(), h("div", {}, h("b", { text: w(p + "tipt") }), h("p", {}, rich(w(p + "tip"))))));
         text.textContent = "";
-        text.appendChild(h("div", { class: "tour-kick" }, h("span", { text: stage ? w("tourStep", { n: at }) : w("tour" + at + "s") }),
-          stage ? h("span", { class: "tour-tab", text: w("tourTab", { tab: TOUR[at][1] }) }) : null));
-        text.appendChild(h("h2", { text: w("tour" + at + "t") }));
-        text.appendChild(h("p", { text: w("tour" + at + "a") }));
-        text.appendChild(stage ? h("div", { class: "tour-do" }, h("b", { text: w("tourDo") }), h("p", { text: w("tour" + at + "b") })) : h("p", { text: w("tour" + at + "b") }));
+        text.appendChild(inner);
+        text.scrollTop = 0;
         count.textContent = at + 1 + " / " + TOUR.length;
         dots.querySelectorAll("button").forEach((b, n) => { b.classList.toggle("on", n === at); b.classList.toggle("seen", n < at); });
         prev.hidden = at === 0;
@@ -264,7 +291,7 @@
         void page.offsetWidth;
         page.classList.add("swap");
       }
-      TOUR.forEach((p, i) => { new Image().src = src(i); });
+      TOUR.forEach((p, i) => { if (i) new Image().src = src(i); });
       pane.addEventListener("leave", leave);
       pane.addEventListener("click", (e) => { if (e.target === pane) leave(); });
       document.addEventListener("keydown", key);
@@ -272,6 +299,57 @@
       go(0);
       next.focus();
     });
+  }
+
+  // ---- the first project made in this browser: the "!" blinks on again, and the helper says what to write and how it can do it with the person ----
+  function made(name, entry) {
+    if (localStorage.getItem(MADE)) return;
+    localStorage.setItem(MADE, "1");
+    localStorage.setItem(GREET, JSON.stringify({ name: name, entry: entry || "workflow" }));
+    drawBang();
+    if (!panel.hidden && !setupOn) return void (greet() && show("talk"));
+    if (panel.hidden) showToast({ id: "talk", title: w("welTitle"), sub: w("welSub") }, 20000);
+  }
+  function greet() {
+    let g = null;
+    try { g = JSON.parse(localStorage.getItem(GREET) || "null"); } catch (e) { g = null; }
+    if (!cfg.lang || !cfg.model) return false;
+    if (due() !== null && due() === S().name) {  // the request is written already: the welcome about writing it is not said
+      localStorage.setItem(NEXT, "1");
+      localStorage.removeItem(GREET);
+      whatNext();
+      return true;
+    }
+    if (!g) return false;
+    localStorage.removeItem(GREET);
+    const pts = (k, n) => w(k, { name: g.name }) + "\n" + Array.from({ length: n }, (x, i) => (i + 1) + ". " + w(k + (i + 1))).join("\n");
+    if (g.entry !== "workflow") say(pts("welTwin", 3), { thread: MAIN });
+    else {
+      say(pts("welHi", 3), { thread: MAIN, actions: [{ label: w("showMe"), fn: () => A().go("input") }] });
+      say(w("welLib"), { thread: MAIN, actions: [{ label: w("q_library"), fn: () => A().go("library", null) }] });
+      say(w("welOffer"), { thread: MAIN, actions: [{ label: w("welWrite"), primary: true, once: true, fn: () => { you(w("q_write"), MAIN); ask.write(); } }, { label: w("tourOpen"), fn: () => tour() }] });
+    }
+    return true;
+  }
+  // Once the request is written, and before the concept: the "!" blinks again, and the helper says what the three steps ahead do and
+  // that autopilot can take them for the person.
+  function nextDue() {
+    const s = S(), a = A();
+    if (!s.P || s.example || s.received) return;
+    if (due() !== null && due() !== s.name) localStorage.removeItem(NEXT);  // it was due in another project: this one is looked at afresh
+    if (localStorage.getItem(NEXT)) return;
+    const f = (s.input || {}).fields || {}, bare = (k) => String(f[k] || "").replace(LINE, "").trim();
+    const written = (s.P.entry || "workflow") === "workflow" && (a.stage("concept").status || "idle") === "idle" && ["workflow", "space", "budget", "power", "safety"].every(bare);
+    if (!written && !s.P.running && !(s.job || {}).running) return;
+    localStorage.setItem(NEXT, "due:" + s.name);
+    if (!panel.hidden && !setupOn && view === "talk") greet();
+    else if (panel.hidden) showToast({ id: "talk", title: w("nextTitle"), sub: w("nextSub") }, 20000);
+    drawBang();
+  }
+  function whatNext() {
+    say(w("next") + "\n" + [1, 2, 3].map((n) => n + ". " + w("next" + n)).join("\n"), { thread: MAIN });
+    say(w("nextAuto"), { thread: MAIN, actions: [{ label: w("q_auto"), primary: true, fn: () => { you(w("q_auto"), MAIN); ask.auto(); } },
+      { label: w("showMe"), fn: () => { A().go("input"); setTimeout(() => { const el = document.querySelector("#view .autopilot"); if (el) glide(el); }, 500); } }] });
   }
 
   // ---- first use: one question at a time (language, whether SHAPE is new, model, desktop notice) ----
@@ -322,7 +400,7 @@
       if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
     }
     talk.msgs = [];
-    hello(true);
+    if (!greet()) hello(true);
     show("talk");
     box.focus();
     redraw();
@@ -667,8 +745,14 @@
     wait.node.querySelector(".bubble").prepend(h("span", { class: "spin" }));
     try {
       const at = s.P && !s.example && !s.received ? "/api/p/" + encodeURIComponent(s.name) + "/chat" : "/api/chat", td = how === "ask" && at !== "/api/chat" ? todoOf(t) : null;
+      const write = at !== "/api/chat" && (how === "ask" || how === "interview") && editable() && !!U.library;
+      const models_ = write && U.library.editable() ? await (shelf = shelf || U.library.items().catch(() => [])) : [];
+      const bare = {}, typed = at !== "/api/chat" && how === "ask" ? pageBoxes() : [];
+      if (write) Object.keys(FIELD).forEach((k) => { bare[k] = U.library.rest(((s.input || {}).fields || {})[k]); });
       const r = await A().api("POST", at, { text: text, lang: cfg.lang, model: cfg.model, mode: how, log: logOf(), state: state(),
-        fields: how === "interview" ? (s.input || {}).fields : undefined,
+        fields: write ? bare : how === "interview" ? (s.input || {}).fields : undefined, write: write || undefined,
+        library: models_.length ? models_.map((x) => ({ id: x.id, name: x.name, use: x.use || "" })) : undefined, chosen: models_.length ? U.library.picks() : undefined,
+        boxes: typed.length ? typed.map((b) => ({ id: b.id, label: b.label, near: b.near, text: b.text })) : undefined,
         history: t.msgs.filter((m) => m.text && !m.alert && !m.temp && m.slot !== "related").slice(-10).map((m) => ({ who: m.who, text: m.text })),
         topic: t === talk ? undefined : topicOf(t), notes: notesFor(t),
         todo: td ? { kind: td.kind, stage: td.stage, module: td.module, request: td.request, plan: td.plan, text: td.text } : undefined });
@@ -680,28 +764,108 @@
         if (!(await A().run(r.do.stage, r.do.module, r.do.args))) say(w("actFailed"), { thread: t.id, warn: true });
         return;
       }
-      const take_ = r.fields && Object.keys(r.fields).length ? [{ label: w("take"), primary: true, once: true, fn: () => take(r.fields) }] : [];
-      say(r.answer, { thread: t.id, actions: take_, acts: r.go ? [{ do: "go", stage: r.go.view, module: r.go.module }] : [], cost: r.cost_usd,
-        detail: how === "explain" || how === "interview" ? null : r.answer });
+      const wrote = write && ((r.fields && Object.keys(r.fields).length) || (r.library || []).length) ? await fill(r.fields || {}, r.library || [], models_) : null;
+      const put = r.boxes && Object.keys(r.boxes).length ? type(r.boxes, typed) : null, did_ = [wrote, put].filter((x) => x && !x.warn);
+      say(r.answer, { thread: t.id, note: did_.map((x) => x.text).join(" ") || undefined, actions: [].concat.apply([], did_.map((x) => x.actions || [])),
+        acts: r.go && !did_.length ? [{ do: "go", stage: r.go.view, module: r.go.module }] : [], cost: r.cost_usd, detail: how === "explain" || how === "interview" ? null : r.answer });
+      if (wrote && wrote.warn) say(wrote.text, { thread: t.id, warn: true });
       if (how !== "interview" && text) remember(t, how === "explain" ? w("moreAsk") : text, r.answer);
     } catch (e) {
       unsay(wait, t);
       say(w("error", { why: e.message }), { thread: t.id, warn: true });
     } finally { asking = false; }
   }
-  async function take(fields) {
-    const s = S();
-    if (!editable()) return say(w("writeClosed"), { thread: MAIN });
-    const now = Object.assign({}, (s.input || {}).fields || {});
-    Object.keys(fields).forEach((k) => {
-      const m = LINE.exec(now[k] || "");
-      now[k] = fields[k].trimEnd() + (m ? "\n\nFiles: " + m[1] : "");
+  // The boxes of the page that a person types into (a reply to an agent, a fix, an answer): the helper writes into them for the person,
+  // who reads the text there and presses the button of the page. The request and the library have their own way above.
+  function pageBoxes() {
+    const s = S(), host = document.getElementById("view");
+    if (!s.P || s.example || s.received || s.view === "input" || s.view === "library") return [];
+    return [].filter.call(host.querySelectorAll("textarea, input[type=text]"), (el) => !el.readOnly && !el.disabled && el.offsetParent).slice(0, 30).map((el, i) => {
+      const near = el.closest("li, tr, .field, .card, form, .stack") || el.parentNode;
+      return { id: "b" + (i + 1), el: el, label: (el.getAttribute("aria-label") || el.placeholder || "").slice(0, 120),
+        near: near.textContent.replace(/\s+/g, " ").trim().slice(0, 240), text: el.value.slice(0, 3000) };
+    });
+  }
+  function setBox(el, text) {
+    el.value = text;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function type(texts, asked) {
+    const now = pageBoxes(), done = [];
+    asked.forEach((b) => {
+      const el = b.el.isConnected ? b.el : (now.filter((x) => x.id === b.id && x.label === b.label)[0] || {}).el;
+      if (typeof texts[b.id] !== "string" || !el || el.readOnly || el.disabled) return;
+      done.push({ el: el, before: el.value });
+      setBox(el, texts[b.id]);
+    });
+    if (!done.length) return { text: w("typedGone") };
+    const show = () => {
+      done[0].el.scrollIntoView({ block: "center", behavior: "smooth" });
+      done.forEach((d) => { d.el.classList.add("chat-point"); setTimeout(() => d.el.classList.remove("chat-point"), 6000); });
+    };
+    show();
+    return { text: w("typed"), actions: [{ label: w("showMe"), fn: show },
+      { label: w("undo"), once: true, fn: () => { done.forEach((d) => { if (d.el.isConnected) setBox(d.el, d.before); }); say(w("typedUndone"), { thread: here() }); } }] };
+  }
+  // What the helper wrote goes into the request at once, and the models it chose into the models of this project; one press puts the request back.
+  async function fill(fields, ids, items) {
+    const s = S(), before = Object.assign({}, (s.input || {}).fields || {}), now = Object.assign({}, before), done = [], long = [], names = [];
+    const had = ((s.input || {}).files || []).slice();
+    if (!editable()) return { text: w("writeClosed") };
+    Object.keys(fields).filter((k) => FIELD[k]).forEach((k) => {
+      if ((before[k] || "").length > 11000) return long.push(k);
+      const next = U.library.keep(before[k] || "", fields[k]);
+      if (next !== (before[k] || "")) { now[k] = next; done.push(k); }
     });
     try {
-      s.input = await A().api("PUT", "/api/p/" + encodeURIComponent(s.name) + "/input", now);
-      A().go("input");
-      say(w("taken"), { thread: MAIN });
+      if (done.length) s.input = await A().api("PUT", "/api/p/" + enc(s.name) + "/input", now);
+      for (const id of ids) {
+        const item = items.filter((x) => x.id === id)[0];
+        if (!item || !U.library.editable() || U.library.picks().indexOf(item.name) >= 0) continue;
+        await U.library.pick(item);
+        names.push(item.name);
+      }
+    } catch (e) { return { text: w("error", { why: e.message }), warn: true }; }
+    if (!done.length && !names.length && !long.length) return null;
+    if (s.view === "input" || s.view === "library") A().mount();
+    const what = (keys) => keys.map((k) => FIELD[k]).join(", ");
+    return { text: [done.length ? w("filled", { what: what(done) }) : "", names.length ? w("picked", { names: names.join(", ") }) : "", long.length ? w("filledLong", { what: what(long) }) : ""].filter(Boolean).join(" "),
+      actions: done.length || names.length ? [{ label: w("showMe"), fn: () => A().go(done.length ? "input" : "library", null) }, { label: w("undo"), once: true, fn: () => undo(before, had) }] : [] };
+  }
+  async function undo(before, had) {
+    const s = S();
+    if (!editable()) return say(w("writeClosed"), { thread: MAIN });
+    try {
+      s.input = await A().api("PUT", "/api/p/" + enc(s.name) + "/input", before);
+      for (const name of (s.input.files || []).filter((n) => had.indexOf(n) < 0)) s.input = await A().api("DELETE", "/api/p/" + enc(s.name) + "/file?name=" + enc(name));
+      if (s.view === "input" || s.view === "library") A().mount();
+      say(w("undone"), { thread: MAIN });
     } catch (e) { say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
+  }
+  // A STEP file given to the helper is a model of the person's own: it goes into the CAD library and, while the request can still be changed, into the models of this project.
+  async function steps(files) {
+    const list = [].filter.call(files || [], (f) => /\.(step|stp)$/i.test(f.name));
+    if (!cfg.lang || !cfg.model || !U.library) return;
+    if (view !== "talk" || setupOn) show("talk");
+    if (!list.length) return say(w("stepOnly"), { thread: MAIN });
+    for (const f of list) {
+      you(f.name, MAIN);
+      const wait = say(w("stepAdding", { file: f.name }), { thread: MAIN, temp: true });
+      wait.node.querySelector(".bubble").prepend(h("span", { class: "spin" }));
+      try {
+        const item = await U.library.upload(f), use = editable() && U.library.editable();
+        shelf = null;
+        if (use) await U.library.pick(item);
+        unsay(wait);
+        if (S().view === "input" || S().view === "library") A().mount();
+        say(w(use ? "stepAdded" : S().P && !S().example && !S().received ? "stepKept" : "stepShelf", { name: item.name }), { thread: MAIN,
+          actions: [{ label: w("q_library"), fn: () => A().go("library", null) }].concat(!use && getOpen().length ? [{ label: w("getOpen"), fn: () => getDialog() }] : []) });
+      } catch (e) {
+        unsay(wait);
+        say(w("error", { why: e.message }), { thread: MAIN, warn: true });
+      }
+    }
   }
   function send() {
     const text = box.value.trim();
@@ -741,6 +905,97 @@
     el.classList.add("chat-point");
     if (el.tagName === "TEXTAREA") setTimeout(() => el.focus(), 700);
     setTimeout(() => { el.classList.remove("chat-point"); hand.remove(); }, 6000);
+  }
+
+  // ---- the maker's CAD files that only a person can download ----
+  // Once the CAD of a module is done the helper asks for them, the "!" turns red, and autopilot waits before the simulation models:
+  // the person adds the files, which go to the CAD agent of the module, or keeps the drawn shapes.
+  const getOpen = () => (gets.name === S().name ? gets.parts.filter((p) => !p.late && ["open", "added", "queued"].indexOf(p.state) >= 0) : []);
+  const getThread = () => news.threads.filter((t) => t.kind === "get" && !t.done)[0] || null;
+  function setGets(r, sig) {
+    gets = { name: S().name, sig: sig || gets.sig, at: Date.now(), parts: (r && r.parts) || [], tries: gets.name === S().name ? gets.tries : {} };
+  }
+  function getLoad() {
+    const s = S(), a = A(), name = s.name;
+    if (!s.P || s.example || s.received) return Promise.resolve();
+    const sig = name + "|" + a.modules().map((m) => [m.id, (m.cad || {}).status, (m.cad || {}).seconds].join(":")).join(",");
+    if (gets.name === name && gets.sig === sig && (!getOpen().length || Date.now() - gets.at < 30000)) return Promise.resolve();
+    if (!a.modules().some((m) => (m.cad || {}).status === "done")) { setGets(null, sig); return Promise.resolve(); }
+    if (!getting) getting = a.api("GET", "/api/p/" + enc(name) + "/get").then((r) => { if (S().name === name) setGets(r, sig); }, () => null).then(() => { getting = null; });
+    return getting;
+  }
+  function getWatch() {
+    getLoad().then(() => {
+      const s = S(), open = getOpen(), todo = open.filter((p) => p.state !== "queued"), t = getThread();
+      if (!s.P || gets.name !== s.name) return;
+      if (todo.length) notify({ said: "get:" + todo.map((p) => p.key).join(","), key: "get", kind: "get", warn: true, title: w("getTitle"), sub: w("getSub", { n: todo.length }),
+        stage: "cad", mods: todo.map((p) => p.module).filter((x, i, all) => all.indexOf(x) === i), text: w("getText", { n: todo.length }),
+        items: [w("getDo1"), w("getDo2")].concat((s.auto || {}).on ? [w("getWait")] : []), acts: [{ do: "gets" }, { do: "similar" }] });
+      else if (t && !open.length) resolve(t);
+      drawBang();
+      getSend();
+    });
+  }
+  // Autopilot asks this before it starts the simulation models.
+  async function holds() {
+    const s = S();
+    if (!s.P || s.example || s.received) return false;
+    await getLoad();
+    drawBang();
+    return getOpen().length > 0;
+  }
+  function getDialog() {
+    const dialog = document.getElementById("dialog"), name = S().name;
+    const draw = () => {
+      const open = getOpen().filter((p) => p.state !== "queued");
+      dialog.textContent = "";
+      dialog.className = "get-list";
+      const rows = open.map((p) => {
+        const pick = h("input", { type: "file", accept: ".step,.stp", hidden: true, onchange: async () => {
+          if (!pick.files[0]) return;
+          try { setGets(await A().api("POST", "/api/p/" + enc(name) + "/vendor?key=" + enc(p.key) + "&name=" + enc(pick.files[0].name), pick.files[0])); } catch (e) { A().notify(e.message); }
+          draw();
+        } });
+        return h("tr", {}, h("td", {}, h("b", { text: p.module + " " + p.part }), h("div", { text: p.name }), h("small", { class: "sub", text: [p.maker, p.product].filter(Boolean).join(" ") })),
+          h("td", {}, p.url ? h("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", text: w("getPage") + " \u2197" }) : null, p.why ? h("small", { class: "sub", text: p.why }) : null),
+          h("td", {}, p.file ? h("small", { class: "get-ok", text: p.file }) : null, h("button", { type: "button", text: w(p.file ? "getChange" : "getAdd"), onclick: () => pick.click() }), pick));
+      });
+      dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: w("getTitle") }), h("p", { class: "sub", text: w("getNote") }),
+        h("div", { class: "get-rows" }, open.length ? h("table", {}, h("tbody", {}, rows)) : h("p", { class: "sub", text: w("getNone") })),
+        h("div", { class: "row" }, h("button", { type: "button", text: w("close"), onclick: () => dialog.close() }), h("span", { class: "grow" }),
+          open.length ? h("button", { type: "button", text: w("getSimilar"), onclick: () => { dialog.close(); getDecide(false); } }) : null,
+          open.length ? h("button", { type: "button", class: "primary", disabled: !open.some((p) => p.file), text: w("getUse"), onclick: () => { dialog.close(); getDecide(true); } }) : null)));
+    };
+    draw();
+    if (!dialog.open) dialog.showModal();
+  }
+  async function getDecide(use) {
+    const name = S().name, open = getOpen().filter((p) => p.state !== "queued"), mine = use ? open.filter((p) => p.file) : [], rest = open.filter((p) => mine.indexOf(p) < 0);
+    if (!open.length) return;
+    try { setGets(await A().api("PUT", "/api/p/" + enc(name) + "/get", { use: mine.map((p) => p.key), similar: rest.map((p) => p.key) })); }
+    catch (e) { return say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
+    const t = getThread() || talk;
+    say([mine.length ? w("getQueued", { n: mine.length }) : "", rest.length ? w("getKept", { n: rest.length }) : ""].filter(Boolean).join(" "), { thread: t.id });
+    if (!getOpen().length && t !== talk) resolve(t);
+    drawBang();
+    getSend();
+  }
+  // The files the person said to use go to the CAD agent of their module, one module at a time, when nothing else runs.
+  async function getSend() {
+    const a = A(), name = S().name, queued = getOpen().filter((p) => p.state === "queued");
+    if (sending || !queued.length || a.busy() || (S().P && S().P.running)) return;
+    const mod = queued[0].module, mine = queued.filter((p) => p.module === mod);
+    if ((gets.tries[mod] || 0) >= 3) return;
+    sending = true;
+    try {
+      const words = "The maker's CAD files for these bought parts are now in input/vendor/: " + mine.map((p) => p.part + " " + p.name
+        + ([p.maker, p.product].filter(Boolean).length ? " (" + [p.maker, p.product].filter(Boolean).join(" ") + ")" : "") + ": " + p.file).join("; ") + ". Use each file as it is as the model of that part.";
+      if (await a.run("cad", mod, ["--reply", words])) {
+        const r = await a.api("PUT", "/api/p/" + enc(name) + "/get", { sent: mine.map((p) => p.key) });
+        if (S().name === name) setGets(r);
+        say(w("getSent", { n: mine.length, m: mod }), { thread: (getThread() || talk).id });
+      } else if ((gets.tries[mod] = (gets.tries[mod] || 0) + 1) === 3) say(w("getFailed", { m: mod }), { thread: (getThread() || talk).id, warn: true });
+    } catch (e) { gets.tries[mod] = 3; say(w("error", { why: e.message }), { thread: MAIN, warn: true }); } finally { sending = false; }
   }
 
   // ---- alerts: one conversation each, kept per project in this browser ----
@@ -787,6 +1042,34 @@
       try { new Notification("SHAPE", { body: t.title + ": " + (t.sub || "") }); } catch (e) { /* the page goes on without it */ }
     }
   }
+  // What autopilot did for the person is kept among the alerts as settled: opening one shows what waited and how autopilot settled it.
+  const DID = { "--proceed": "proceed", "--confirm": "confirm", "--retry": "retry", "--submit": "submit", "--keep": "keep", "--yes": "yes", "--no": "no" };
+  function did(x) {
+    const s = S(), t0 = x.todo, args = x.args || [], words = args[0] === "--reply" ? String(args[1] || "") : "";
+    if (!cfg.lang || !cfg.model || !s.P || news.name !== s.name) return;
+    const how = x.fixes ? w("didFixes", { n: x.fixes, round: x.round, of: x.of })
+      : w("did_" + (words ? "reply" : t0 && ["revise", "again", "takeback"].indexOf(t0.kind) >= 0 ? (t0.kind === "revise" ? "revise" : "again") : DID[args[0]] || "run"));
+    const stage = x.fixes ? "system" : (t0 ? t0.stage : x.stage) || null, module = t0 ? t0.module : x.module;
+    const title = stageWord(stage || "") + (module ? " " + module : ""), key = t0 ? "todo:" + todoKey(t0) : null;
+    let t = news.threads.filter((y) => !y.done && (key ? y.key === key : !x.fixes && y.kind === "failed" && y.stage === stage && (!module || !(y.mods || []).length || y.mods.indexOf(module) >= 0)))[0];
+    if (!t) {
+      t = { id: "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: "did:" + Date.now().toString(36), kind: "did", msgs: [], said: "", title: title,
+        stage: stage, mods: t0 ? [t0.module, t0.from, t0.of].filter((m, i, all) => m && all.indexOf(m) === i) : module ? [module] : [], warn: false };
+      news.threads = [t].concat(news.threads);
+      say(x.fixes ? w("didWasFixes", { n: x.fixes }) : t0 ? w("didWas", { what: title }) : w("alertFailed", { what: title }),
+        { thread: t.id, slot: "card", items: t0 ? brief(t0).filter(Boolean) : [], detail: t0 ? title + ": " + plain(t0.text) : null, alert: true });
+    }
+    Object.assign(t, { by: "autopilot", sub: how, time: Date.now(), done: true, unread: false });
+    if (t.kind === "todo") delete news.said[t.said];
+    say(how, { thread: t.id, slot: "end", sent: words || undefined });
+    while (news.threads.length > 20) {
+      const gone = news.threads.filter((y) => y.done).pop() || news.threads[news.threads.length - 1];
+      news.threads = news.threads.filter((y) => y !== gone);
+    }
+    save();
+    if (!panel.hidden && !setupOn) { if (view === "news") show("news"); else drawTabs(); }
+    drawBang();
+  }
   function resolve(t) {
     if (t.done) return;
     t.done = true;
@@ -796,7 +1079,7 @@
     remember(t, "", w("resolved"));
     if (!panel.hidden && !setupOn && view === "news") show("news");
     else if (!panel.hidden && !setupOn) drawTabs();
-    drawBadge();
+    drawBang();
   }
   // What was said in one conversation goes to all of them: the model reads it, and a related alert shows it in one line.
   function remember(t, q, a) {
@@ -807,23 +1090,25 @@
       say(w("relatedNews", { title: t.title }) + "\n" + short(n.a, 120), { thread: x.id, slot: "related", acts: [{ do: "open", id: t.id }] }));
     save();
   }
-  function showToast(t) {
+  function showToast(t, ms) {
     toast.textContent = "";
     toast.className = t.warn ? "warn" : "";
     toast.append(cubie("tiny"), h("button", { type: "button", class: "toast-body", onclick: () => toggle(true, t.id) }, h("b", { text: t.title }), h("small", { text: t.sub || "" })),
       h("button", { type: "button", class: "ghost", "aria-label": w("close"), text: "×", onclick: hideToast }));
     toast.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideToast, 9000);
+    toastTimer = setTimeout(hideToast, ms || 9000);
   }
   function hideToast() { if (toast) toast.hidden = true; }
   function watch() {
     const s = S();
     if (!s || !panel || !cfg.lang || !cfg.model) return;
     if (!s.P) { was = {}; return; }
-    if (news.name !== s.name) { load(s.name); if (!panel.hidden && !setupOn) show(view); drawBadge(); }
+    if (news.name !== s.name) { load(s.name); if (!panel.hidden && !setupOn) show(view); drawBang(); }
     if (was.project !== s.name) { was = { project: s.name, st: {} }; ST.forEach((k) => { was.st[k] = A().stage(k).status; }); return; }
     if (s.example || s.received) return;
+    nextDue();
+    getWatch();
     const a = s.auto || {}, j = s.job || {}, idle = !a.on && !(s.P.running) && !j.running;
     const todos = idle ? A().todos().filter((t) => !A().held(t)) : [];
     ST.forEach((k) => {
@@ -891,5 +1176,5 @@
     setInterval(watch, 3000);
     setTimeout(daily, 20000);
   });
-  U.chat = { say: say, point: point, open: (to) => toggle(true, to), ask: ask, notify: notify, alerts: () => news.threads, tour: tour };
+  U.chat = { say: say, point: point, open: (to) => toggle(true, to), ask: ask, notify: notify, alerts: () => news.threads, tour: tour, made: made, holds: holds, files: getDialog, did: did };
 })();
