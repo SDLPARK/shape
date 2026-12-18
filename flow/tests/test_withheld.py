@@ -66,16 +66,19 @@ REVIEW = {"schema": "cadtwin_review.v1", "joints": [{"name": "slide", "type": "p
 BOM = "id,name,quantity,pieces,share\nP01,Base plate,1,P01,\nP02,MGN12 rail,1,P02; P03,no\n"  # the carriage is a piece of the rail's row
 
 
-def project(p, private=True):
+def project(p, share="kept", cr=False):
+    """share: "kept" as PARTS says; otherwise the `share` the bought parts' records carry (None: left out), with no BOM row marked no."""
     rig, free = p / "modules" / "M01_rig" / "opus", p / "modules" / "M02_free" / "opus"
     write(p / "project.json", json.dumps({"name": p.name, "stages": {}, "modules": [
         {"id": "M01", "name": "rig", "folder": "modules/M01_rig", "cad": {"trace": "modules/M01_rig/opus/work/trace.json", "parts": "modules/M01_rig/opus/work/parts_data.js",
                                                                       "review": "modules/M01_rig/opus/round0/review/review.html"},
          "sim": {"review": "modules/M01_rig/opus/result/package/review/review.html", "package": "modules/M01_rig/opus/result/package"}},
         {"id": "M02", "name": "free", "folder": "modules/M02_free", "cad": {"parts": "modules/M02_free/opus/work/parts_data.js"}}]}))
-    parts = [dict(x) for x in PARTS] if private else [{k: v for k, v in x.items() if k != "share"} for x in PARTS]
+    parts = [dict(x) for x in PARTS] if share == "kept" else [
+        {**{k: v for k, v in x.items() if k != "share"}, **({"share": share} if share is not None and x["source"] == "buy" else {})} for x in PARTS]
+    bom = BOM if share == "kept" else BOM.replace(",no\n", ",yes\n" if share is True else ",\n")
     write(rig / "work" / "trace.json", json.dumps({"schema": "trace", "parts": parts}, indent=1))
-    write(rig / "bom.csv", BOM if private else BOM.replace(",no\n", ",yes\n"))
+    write(rig / "bom.csv", bom.replace("\n", "\r") if cr else bom)
     write(rig / "work" / "parts_data.js", js("CADTWIN_PARTS", {"schema": "cadtwin.parts.v1", "parts": [
         {"name": "Base plate", "visual": _mesh(*plate)}, {"name": "Rail", "visual": _mesh(*rail)}, {"name": "Carriage", "visual": _mesh(*carriage)}]}))
     for page in ("result/package/review", "round0/review", "work/review_build_0/package/contract/review"):
@@ -181,13 +184,34 @@ names3 = {f["path"] for f in doc3["files"]}
 check("save: with the files of others kept, the CAD given or fetched for a bought part still stays here; its data sheet goes in",
       "input/vendor/mgn12.pdf" in names3 and not {"input/vendor/mgn12.step", rig + "work/vendor/mgn12.step"} & names3 and B.check(TMP / "third.shape")["not_shared"] == [], names3)
 
-open_ = project(TMP / "projects" / "open", private=False)
+open_ = project(TMP / "projects" / "open", share=True)
 plain = B.pack(open_, TMP / "open.shape")
 doc4, card4 = manifest(TMP / "open.shape")
-# the manifest of this project as the packer of 7b852e2 makes it, before parts were held back
-check("save: a project without such parts is packed exactly as before: the same manifest, nothing named or boxed",
-      hashlib.sha256(json.dumps(doc4, sort_keys=True).encode()).hexdigest() == "6e108295ae11f17cbcc97de4aa79b95ca940f1fcf4f760836649aa29601a8b87" and "boxed_parts" not in card4 and plain["private"] == []
+# the manifest of this project as the packer of e8be116 makes it, before a maker's part needed `share` true to go in
+check("save: a project whose maker's parts say share true is packed exactly as before: the same manifest, nothing named or boxed",
+      hashlib.sha256(json.dumps(doc4, sort_keys=True).encode()).hexdigest() == "87bcb68f132c17ec9045197c41ab5c2ddd7ce6c6bea2465549112bd05ad5f228" and "boxed_parts" not in card4 and plain["private"] == []
       and B.check(TMP / "open.shape")["not_shared"] == [], hashlib.sha256(json.dumps(doc4, sort_keys=True).encode()).hexdigest())
+
+check("share: a part stays here when its record says share false (or the word false or no), or when it is a maker's or a given model whose record "
+      "does not say share true",
+      [B.kept_back(p) for p in ({"model": "official"}, {"model": "official", "share": "false"}, {"model": "supplied", "share": "yes"}, {"model": "official", "share": True},
+                                {"model": "designed"}, {"model": "library", "share": "no"}, {"model": "generated", "share": False}, {"model": "supplied", "share": True})]
+      == [True, True, True, False, False, True, True, False])
+seen_ = []
+for name, said in (("bare", None), ("words", "false")):
+    B.pack(project(TMP / "projects" / name, share=said), TMP / f"{name}.shape")
+    B.pack(TMP / "projects" / name, TMP / f"{name}_all.shape", private=[])
+    trace_ = json.loads((B.unpack(TMP / f"{name}.shape", TMP / "opened") / rig / "work/trace.json").read_text(encoding="utf-8"))
+    seen_.append(([p.get("shared_as") for p in trace_["parts"]], B.check(TMP / f"{name}.shape")["not_shared"], bool(B.check(TMP / f"{name}_all.shape")["not_shared"])))
+check("save: a maker's part whose record leaves share out, or writes it as the word false, is boxed like one marked false (no BOM row marks it); "
+      "check finds nothing left of it, and names a file that kept it", seen_ == [([None, "box", "box"], [], True)] * 2, seen_)
+B.pack(project(TMP / "projects" / "cr", cr=True), TMP / "cr.shape")
+doc5, _ = manifest(TMP / "cr.shape")
+check("save and check: a BOM whose lines end in CR alone, as old Mac spreadsheets write them, is read like any other and check does not stop",
+      B.bom_not_shared(BOM.replace("\n", "\r")) == {"P02", "P03"} and [(x["id"], x["part"]) for x in doc5["private"]] == [("M01", "P02"), ("M01", "P03")]
+      and B.check(TMP / "cr.shape")["not_shared"] == [], doc5.get("private"))
+check("check: a record nested too deep to read counts as one that cannot be read, and the check goes on",
+      B.not_shared_in({"files": [], "zips": []}, {"project.json": b"[" * 200000, "modules/M01_rig/opus/work/trace.json": b"[" * 200000}) == [])
 
 spec = importlib.util.spec_from_file_location("shape_app", ROOT / "ui" / "app.py")
 APP = importlib.util.module_from_spec(spec)
