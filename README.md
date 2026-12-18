@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1fc071"></a>
+  <a href="LICENSE"><img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-1fc071"></a>
   <a href="https://shape-docs.shape-docs.workers.dev/install"><img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776ab"></a>
   <a href="https://shape-docs.shape-docs.workers.dev/install"><img alt="Runs on Windows and macOS" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-3fb911"></a>
   <a href="https://shape-docs.shape-docs.workers.dev/install"><img alt="Agents: Claude Code or Codex CLI" src="https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex-f7df1e"></a>
@@ -35,7 +35,7 @@ S. Park, H.-G. Lee, Y. Oh, J. Han and D.-H. Seo, SHAPE: An Agentic Framework for
 
 ## License
 
-MIT ([LICENSE](LICENSE)). Third-party files keep their own licences. Robot makers' files and the STEP files of the CAD library are not included (`robots/ROBOTS.md`, `2_cad/library/LIBRARY.md`); the example carries the xArm 6 meshes under their BSD licence (`projects/example/NOTICE.md`).
+PolyForm Noncommercial 1.0.0 ([LICENSE](LICENSE)): free for research, teaching and other noncommercial use. Commercial use needs a separate licence: write to 13park@kaist.ac.kr. Releases up to the tag `paper-submission` stay under the MIT licence they came with. Third-party files keep their own licences. Robot makers' files and the STEP files of the CAD library are not included (`robots/ROBOTS.md`, `2_cad/library/LIBRARY.md`); the example carries the xArm 6 meshes under their BSD licence (`projects/example/NOTICE.md`).
 
 <p align="center">
   <img src="docs/images/getting_started.png" width="100%" alt="Getting started: design your SDL with SHAPE, your way, using equipment you already have or ideas and models from the CAD library. For robot arms and mobile robots, see Documentation &gt; Robots; choose your robots and run the simulation with them. Community and feedback: help improve SHAPE by sharing CAD models of modules you have tested with the SHAPE community (Documentation &gt; Share modules). For questions or feedback, email 13park@kaist.ac.kr.">
