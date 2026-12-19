@@ -58,9 +58,10 @@ def _parse(text: str, ids: set) -> dict:
 
 
 def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD, turns: int = TURNS,
-         dirs: tuple = ()) -> tuple[str | None, float | None, str | None]:
-    """One session that only reads, in `project`; `dirs` are folders outside it that it may read as well."""
-    model_id, harness = RI.MODELS[model], RI.HARNESS[model]
+         dirs: tuple = (), tools: list | None = None, deny: tuple = ()) -> tuple[str | None, float | None, str | None]:
+    """One session that only reads, in `project`; `dirs` are folders outside it that it may read as well. `tools` are its tools in place
+    of the reading ones, and `deny` the permission rules that are refused (a site its web tools may not open)."""
+    model_id, harness, tools = RI.MODELS[model], RI.HARNESS[model], TOOLS if tools is None else tools
     try:
         if harness == "codex":
             last = rec.with_suffix(".answer.txt")
@@ -70,7 +71,8 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
             return (last.read_text(encoding="utf-8") if last.is_file() else None), None, None if r.returncode == 0 else f"codex exit {r.returncode}"
         RI.check_usage()
         cmd = [str(RI.CLAUDE_BIN), "-p", "--model", model_id, "--setting-sources", "", "--strict-mcp-config",
-               "--tools", ",".join(TOOLS), "--allowedTools", " ".join(TOOLS), "--permission-prompts", "none", "--disable-slash-commands",
+               "--tools", ",".join(tools), "--allowedTools", " ".join(tools), *(("--disallowedTools", *deny) if deny else ()),
+               "--permission-prompts", "none", "--disable-slash-commands",
                *(x for d in dirs for x in ("--add-dir", str(d))),
                "--max-turns", str(turns), "--max-budget-usd", str(cap), "--session-id", str(uuid.uuid4()), "--output-format", "stream-json", "--verbose"]
         out = rec.with_name(f"{rec.stem}_stream.jsonl")

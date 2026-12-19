@@ -10,6 +10,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import zipfile
 import zlib
 from pathlib import Path
@@ -317,6 +318,60 @@ check("viewer: a maker's file can still be given once the simulation of the modu
       "and a file given again goes to the CAD agent again", steps == [[("open", True, None)], [("similar", True, None)], [("similar", True, "M01_P05_motor.step")],
       [("queued", True, "M01_P05_motor.step")], [("sent", True, "M01_P05_motor.step")], [("queued", True, "M01_P05_motor.step")], [("similar", True, "M01_P05_motor.step")]]
       and (late / "input" / "vendor" / "M01_P05_motor.step").read_bytes() == b"ISO-10303-21;", steps)
+kit, bought = APP.CFG.projects / "kit", lambda i, maker, number, **k: {"id": i, "name": number, "maker": maker, "part_number": number,
+                                                                    "get": {"url": f"https://{maker.lower()}.example/{number}", "why": "login", **k}}
+write(kit / "project.json", json.dumps({"name": "kit", "schema": "s", "stages": {"cad": {"status": "done"}}, "modules": [
+    {"id": m, "name": "a", "cad": {"status": "done", "trace": f"modules/{m}_a/trace.json"}, "sim": {"status": "idle"}} for m in ("M01", "M02")], "todos": []}))
+write(kit / "modules" / "M01_a" / "trace.json", json.dumps({"explain": {"motions": [{"id": "slide", "parts": ["P02", "X"]}]}, "parts": [
+    bought("P01", "HIWIN", "MGN12H"), {**bought("P02", "HIWIN", "MGN12H"), "piece_of": "P01"}, bought("P03", "Festo", "DSNU-12"),
+    bought("P04", "Zimmer", "GEP2016"), bought("P05", "Odd", "X-1"), bought("P06", "KNF", "N84", at="maker")]}))
+write(kit / "modules" / "M02_a" / "trace.json", json.dumps({"parts": [bought("P01", "Hiwin", "MGN12H")]}))
+rows = lambda r: {g: [p for p in r[1]["parts"] if p["group"] == g] for g in dict.fromkeys(p["group"] for p in r[1]["parts"])}
+first = rows(ask("GET", "/api/p/kit/get"))
+check("viewer: the pieces a CAD agent drew of one bought product, in every module, are one product of the list, and the product that moves "
+      "with a motion of its module is the one the person is asked for", {g: (len(p), p[0]["core"]) for g, p in first.items()} ==
+      {"hiwin|mgn12h": (3, True), "festo|dsnu-12": (1, False), "zimmer|gep2016": (1, False), "odd|x-1": (1, False), "knf|n84": (1, False)}, first)
+
+
+def packed(names):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for n in names:
+            z.writestr(n, "ISO-10303-21;")
+    return b.getvalue()
+
+
+write(TMP / "Downloads" / "MGN12H_R200.step", "ISO-10303-21;")
+(TMP / "Downloads" / "dsnu.zip").write_bytes(packed(["cad/DSNU-12.stp", "readme.txt"]))
+(TMP / "Downloads" / "two.zip").write_bytes(packed(["a.step", "b.step"]))
+new = [x["name"] for x in ask("GET", "/api/downloads?since=1")[1]["files"]]
+taken = rows(ask("POST", "/api/p/kit/vendor?key=M02:P01&name=MGN12H_R200.step&from=downloads"))
+inner = rows(ask("POST", "/api/p/kit/vendor?key=M01:P03&name=dsnu.zip&from=downloads"))
+both = ask("POST", "/api/p/kit/vendor?key=M01:P04&name=two.zip&from=downloads")
+used = rows(ask("PUT", "/api/p/kit/get", json.dumps({"use": ["M01:P01"]})))
+check("viewer: a maker's file is taken from the Downloads folder for every piece of its product, a zip gives the one STEP file in it, a zip "
+      "with two is refused, and the word to use the file holds for all pieces", {"MGN12H_R200.step", "dsnu.zip", "two.zip"} <= set(new)
+      and [(p["state"], p["file"]) for p in taken["hiwin|mgn12h"]] == [("added", "hiwin_mgn12h_MGN12H_R200.step")] * 3
+      and inner["festo|dsnu-12"][0]["file"] == "festo_dsnu_12_DSNU-12.stp" and both[0] == 400 and not inner["zimmer|gep2016"][0]["file"]
+      and [p["state"] for p in used["hiwin|mgn12h"]] == ["queued"] * 3 and (kit / "input" / "vendor" / "festo_dsnu_12_DSNU-12.stp").is_file(), (new, taken, both))
+asked = []
+APP.CADPAGE.ASK = lambda folder, model, prompt, rec, cap, turns: (asked.append(prompt), (json.dumps({
+    "p1": {"at": "maker", "url": "https://hiwin.example/cad/mgn", "opened": False, "note": "CAD tab, login"}, "p2": {"at": "none", "url": None, "note": "no CAD on the site"},
+    "p3": {"at": "3dfindit", "url": "https://elsewhere.example", "note": "catalogue"}, "p4": {"at": "maker", "url": "javascript:alert(1)", "note": ""}}), 0.0, None))[1]
+ask("POST", "/api/p/kit/pages", json.dumps({"groups": list(first), "lang": "ko"}))
+for _ in range(100):
+    found = rows(ask("GET", "/api/p/kit/get"))
+    if not any(p[0]["page"] == "finding" for p in found.values()):
+        break
+    time.sleep(0.05)
+ask("POST", "/api/p/kit/pages", json.dumps({"groups": ["hiwin|mgn12h", "knf|n84"]}))
+check("viewer: each product leads to the page where its maker's CAD is downloaded: the one an agent with only the web tools found on the maker's site, "
+      "a 3Dfindit search where the catalogue is there, a word that none was found, and the page the CAD agent noted when it said which it is; a "
+      "page the agent could not open says so, an address that is none is not shown, and no product is looked up twice", {g: (p[0]["page"], p[0]["link"]) for g, p in found.items()} ==
+      {"hiwin|mgn12h": ("maker", "https://hiwin.example/cad/mgn"), "festo|dsnu-12": ("none", None), "zimmer|gep2016": ("3dfindit", "https://www.3dfindit.com/en/search?q=Zimmer%20GEP2016"),
+       "odd|x-1": ("failed", None), "knf|n84": ("maker", "https://knf.example/N84")} and found["hiwin|mgn12h"][2]["note"] == "CAD tab, login" and [p[0]["unseen"] for p in found.values()] == [True, False, False, False, False]
+      and len(asked) == 1 and "MGN12H" in asked[0] and "Korean" in asked[0] and "N84" not in asked[0]
+      and {"WebFetch(domain:3dfindit.com)", "WebFetch(domain:*.partcommunity.com)"} <= set(APP.CADPAGE.DENY) and APP.CADPAGE.WEB == ["WebSearch", "WebFetch"], (found, asked))
 server.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))

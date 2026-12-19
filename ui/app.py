@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import io
 import json
 import mimetypes
 import os
@@ -18,7 +19,9 @@ import threading
 import time
 import uuid
 import webbrowser
+import zipfile
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -27,6 +30,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 UI = Path(__file__).resolve().parent
 sys.path[:0] = [x for x in (str(UI),) if x not in sys.path]
 import bundle as BUNDLE  # noqa: E402
+import cadpage as CADPAGE  # noqa: E402
 import placeholder as PLACEHOLDER  # noqa: E402
 import report as REPORT  # noqa: E402
 import summary as SUMMARY  # noqa: E402
@@ -341,6 +345,9 @@ def autopilot(root: Path) -> dict:
 GET_FILE = "to_get.json"  # <project>/to_get.json: what the person decided about the maker's CAD files that only a person can download
 VENDOR = Path("input") / "vendor"
 GET_KEY = re.compile(r"M\d{2}:[A-Za-z0-9_\-]{1,24}")
+GET_LOCK = threading.Lock()  # to_get.json is written for the person and by the lookup of the download pages
+FINDING: dict = {}  # project folder -> {product: "finding" or "failed"}: the lookup of its download page, in this run of the viewer
+FIND_MOST, FIND_AT_ONCE = 40, 2
 
 
 def get_doc(root: Path) -> dict:
@@ -349,37 +356,133 @@ def get_doc(root: Path) -> dict:
     except (OSError, ValueError):
         doc = {}
     doc = doc if isinstance(doc, dict) else {}
-    return {"files": doc["files"] if isinstance(doc.get("files"), dict) else {}, **{k: [x for x in doc.get(k) or [] if isinstance(x, str)]
+    return {"files": doc["files"] if isinstance(doc.get("files"), dict) else {}, "pages": doc["pages"] if isinstance(doc.get("pages"), dict) else {}, **{k: [x for x in doc.get(k) or [] if isinstance(x, str)]
                                                                                     if isinstance(doc.get(k), list) else [] for k in ("similar", "use", "sent")}}
+
+
+def product_of(p: dict) -> str | None:
+    """The bought product a part of a CAD record is a piece of, as the parts list rows them (flow/aflow.py bom_rows): the same maker and
+    part number, or the same maker, product and component where there is no number."""
+    word = lambda v: " ".join(str(v).lower().split()) if v is not None else ""  # noqa: E731
+    n, product = word(p.get("part_number")), word(p.get("product"))
+    return "|".join([word(p.get("maker")), n] if n else [word(p.get("maker")), product, str(p.get("component"))]) if n or product else None
 
 
 def to_get(root: Path) -> dict:
     """The bought parts whose maker's CAD only a person can download (`get` in the record of the part), and what was decided about each:
     open, added (the person put the file into input/vendor/), queued (they said to use it), sent (the CAD agent was told to use it) or
-    similar (the drawn shape stays)."""
-    doc, out = get_doc(root), []
+    similar (the drawn shape stays). `group` names the product a part is a piece of: one file is for all of its pieces, in every module.
+    `core`: a piece of the product moves with a motion of its module, so the maker's shape matters to what the module does.
+    `page` says where its CAD is downloaded, with the address in `link`: on the maker's site ("maker"), by a 3Dfindit search ("3dfindit"),
+    nowhere that was found ("none"); "finding" while it is looked up, "failed" when the lookup gave nothing, None before one. `unseen`:
+    the site kept the agent out, so the address is what a search showed. `url` is the page the CAD agent noted for the part."""
+    doc, out, core, finding = get_doc(root), [], set(), FINDING.get(str(root), {})
     for m in read_json(root / "project.json").get("modules") or []:
         cad = m.get("cad") or {}
         if cad.get("status") != "done" or not cad.get("trace"):
             continue
         try:
-            parts = read_json(inside(root, cad["trace"])).get("parts") or []
+            trace = read_json(inside(root, cad["trace"]))
+            parts = trace.get("parts") or []
         except (OSError, ValueError, AttributeError):
             continue
+        explain = trace.get("explain") if isinstance(trace.get("explain"), dict) else {}
+        moving = {i for mo in explain.get("motions") or [] if isinstance(mo, dict) for i in mo.get("parts") or [] if isinstance(i, str)}
         for p in parts:
             get = p.get("get") if isinstance(p, dict) else None
             if not isinstance(get, dict) or not isinstance(p.get("id"), str) or not GET_KEY.fullmatch(f"{m.get('id')}:{p['id']}"):
                 continue
             key, url = f"{m['id']}:{p['id']}", str(get.get("url") or "")
-            file = doc["files"].get(key)
+            group = product_of(p) or key
+            core |= {group} if p["id"] in moving else set()
+            file = doc["files"].get(group) or doc["files"].get(key)
             file = file if isinstance(file, str) and (root / VENDOR / file).is_file() else None
-            out.append({"key": key, "module": m["id"], "part": p["id"], "name": str(p.get("name") or p["id"])[:120], "maker": str(p.get("maker") or "")[:80],
-                        "product": str(p.get("product") or p.get("part_number") or "")[:120], "url": url if re.match(r"https?://", url) else None,
+            url, maker, number = url if CADPAGE.address(url) else None, str(p.get("maker") or "")[:80], str(p.get("part_number") or "")[:120]
+            page = {"at": get["at"], "url": url} if url and get.get("at") in CADPAGE.AT[:2] else doc["pages"].get(group)
+            page = page if isinstance(page, dict) and page.get("at") in CADPAGE.AT else {}
+            out.append({"key": key, "module": m["id"], "part": p["id"], "name": str(p.get("name") or p["id"])[:120], "maker": maker,
+                        "product": str(p.get("product") or p.get("part_number") or "")[:120], "number": number,
+                        "group": group, "unit": str(p.get("piece_of") or p["id"])[:80], "url": url,
+                        "page": page.get("at") or finding.get(group), "note": str(page.get("note") or "")[:200], "unseen": page.get("unseen") is True,
+                        "link": CADPAGE.search_3d(maker, number or str(p.get("product") or "")[:120]) if page.get("at") == "3dfindit"
+                        else CADPAGE.address(page.get("url")) if page.get("at") == "maker" else None,
                         "why": str(get.get("why") or "")[:300], "file": file,
                         "state": "sent" if key in doc["sent"] else "similar" if key in doc["similar"] else "open" if not file
                         else "queued" if key in doc["use"] else "added",
                         "late": (m.get("sim") or {}).get("status") not in (None, "idle")})
-    return {"parts": out, "folder": VENDOR.as_posix()}
+    told = {p["group"] for p in out if p["state"] in ("queued", "sent")}  # a product whose file the person said to use: a piece that comes later uses it too
+    return {"parts": [dict(p, core=p["group"] in core, state="queued" if p["state"] == "added" and p["group"] in told else p["state"]) for p in out],
+            "folder": VENDOR.as_posix()}
+
+
+def find_pages(root: Path, groups: list, lang: str) -> dict:
+    """Starts the lookup of the page where the CAD of these products is downloaded (CADPAGE.find), a few sessions side by side. What a
+    session finds goes into to_get.json; a product it did not answer for is "failed" until it is asked for again."""
+    state, rows = FINDING.setdefault(str(root), {}), {}
+    for p in to_get(root)["parts"]:
+        if p["group"] in groups and p["page"] in (None, "failed") and len(rows) < FIND_MOST:
+            rows.setdefault(p["group"], {"maker": p["maker"], "part_number": p["number"], "product": p["product"], "page": p["url"], "said": p["why"]})
+    state.update({g: "finding" for g in rows})
+    model, todo = str((read_json(root / "project.json") or {}).get("model") or "opus"), list(rows)
+
+    def one(chunk: list) -> None:
+        ids = {f"p{i}": g for i, g in enumerate(chunk, 1)}
+        try:
+            out = CADPAGE.find([{"id": i, **rows[g]} for i, g in ids.items()], model, lang)
+            got = out["pages"]
+            with GET_LOCK:
+                doc = get_doc(root)
+                doc["pages"].update({ids[i]: page for i, page in got.items()})
+                write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+                (root / "logs").mkdir(exist_ok=True)
+                with open(root / "logs" / "cad_pages.jsonl", "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"time": datetime.now().isoformat(timespec="seconds"), "products": chunk, "found": {ids[i]: x["at"] for i, x in got.items()},
+                                        "model": model, "cost_usd": out["cost_usd"], "error": out["error"]}, ensure_ascii=False) + "\n")
+        except (OSError, ValueError):
+            got = {}
+        for i, g in ids.items():
+            state.pop(g) if i in got else state.update({g: "failed"})
+
+    def work() -> None:
+        with ThreadPoolExecutor(FIND_AT_ONCE) as pool:
+            list(pool.map(one, [todo[i:i + CADPAGE.CHUNK] for i in range(0, len(todo), CADPAGE.CHUNK)]))
+    if todo:
+        threading.Thread(target=work, daemon=True).start()
+    return to_get(root)
+
+
+GOT = (".step", ".stp", ".zip")  # what a maker's download is: a STEP file, or a zip with one inside
+
+
+def new_downloads(since: float) -> dict:
+    """The files in the person's Downloads folder that can be a maker's CAD and came after `since` (a `now` this gave before). A file a
+    browser is still writing has another ending, so it is not among them."""
+    now, files = time.time(), []
+    try:
+        for f in downloads().iterdir() if since else []:
+            at = max(f.stat().st_mtime, f.stat().st_ctime) if f.suffix.lower() in GOT and f.is_file() else 0
+            if at >= since and FILE_NAME.fullmatch(f.name):
+                files.append({"name": f.name, "at": at})
+        folder = str(downloads()) if downloads().is_dir() else None
+    except OSError:
+        folder = None
+    return {"folder": folder, "now": now, "files": sorted(files, key=lambda x: x["at"])}
+
+
+def step_of(name: str, data: bytes) -> tuple[str, bytes]:
+    """The STEP file of a maker's download: the file itself, or the one STEP file of a zip."""
+    if name.lower().endswith(".zip"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                inner = [i for i in z.infolist() if i.filename.lower().endswith(GOT[:2]) and not i.is_dir()]
+                if len(inner) != 1:
+                    raise ValueError(f"{name} holds {len(inner)} STEP files: add the one of this part")
+                name, data = Path(inner[0].filename).name, z.open(inner[0]).read(MAX_UPLOAD + 1)
+        except (zipfile.BadZipFile, RuntimeError):
+            raise ValueError(f"{name} cannot be opened as a zip") from None
+    if not name.lower().endswith(GOT[:2]) or not FILE_NAME.fullmatch(name) or len(data) > MAX_UPLOAD:
+        raise ValueError(f"a STEP file of at most {MAX_UPLOAD // 1024 ** 2} MB is needed")
+    return name, data
 
 
 def default_parallel() -> int:
@@ -921,6 +1024,8 @@ class Handler(BaseHTTPRequestHandler):
             if not (root / "project.json").is_file():
                 return self.fail(404, "no such project")
             return self.json(to_get(root))
+        if parts == ["api", "downloads"]:  # a maker's file the person just downloaded: the list of files to get takes it from there
+            return self.json(new_downloads(float(query.get("since") or 0)))
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "summary":
             root = project_dir(parts[2])
             if not (root / "project.json").is_file():
@@ -1038,27 +1143,37 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(json.loads((done.stdout.strip().splitlines() or ["{}"])[-1]))
             except ValueError:
                 return self.fail(500, "the stand-in gave no answer: " + done.stderr[-300:])
-        if method == "POST" and what == "vendor":  # a maker's CAD file the person downloaded, for one part: the next CAD round of the module uses it
+        if method == "POST" and what == "vendor":  # a maker's CAD file the person downloaded, for the product of one part: the next CAD round uses it
             self.close_connection = True  # what is left of a refused file is not read
             key, name = str(query.get("key") or ""), picked_name(query)
-            if key not in {p["key"] for p in to_get(root)["parts"]} or not name.lower().endswith((".step", ".stp")):
+            group = next((p["group"] for p in to_get(root)["parts"] if p["key"] == key), None)
+            if not group or not name.lower().endswith(GOT):
                 raise ValueError("a STEP file for a part of the list is needed")
-            name = (key.replace(":", "_") + "_" + name)[:120]
-            write_atomic(root / VENDOR / name, self.body(MAX_UPLOAD))
-            doc = get_doc(root)
-            doc["files"][key] = name
-            write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+            if query.get("from") == "downloads" and (downloads() / name).stat().st_size > MAX_UPLOAD:
+                raise ValueError("request too large")
+            name, data = step_of(name, (downloads() / name).read_bytes() if query.get("from") == "downloads" else self.body(MAX_UPLOAD))
+            name = re.sub(r"[^A-Za-z0-9]+", "_", group).strip("_")[:40] + "_" + Path(name).stem[:70] + Path(name).suffix.lower()
+            write_atomic(root / VENDOR / name, data)
+            with GET_LOCK:
+                doc = get_doc(root)
+                doc["files"][group] = name
+                write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
             return self.json(to_get(root))
         if method == "PUT" and what == "get":
-            data, doc = json.loads(self.body() or b"{}"), get_doc(root)
+            data = json.loads(self.body() or b"{}")
             new = {k: {x for x in data.get(k) or [] if isinstance(x, str) and GET_KEY.fullmatch(x)} for k in ("similar", "use", "sent")}
             # The later word wins: a part the person now gives the maker's file for no longer keeps its drawn shape, and the other way round.
             # A file given again for a part the CAD agent was told about goes to the agent again.
-            doc["similar"] = sorted((set(doc["similar"]) | new["similar"]) - new["use"])
-            doc["use"] = sorted((set(doc["use"]) | new["use"]) - new["similar"])
-            doc["sent"] = sorted((set(doc["sent"]) | new["sent"]) - (new["use"] - new["sent"]))
-            write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+            with GET_LOCK:
+                doc = get_doc(root)
+                doc["similar"] = sorted((set(doc["similar"]) | new["similar"]) - new["use"])
+                doc["use"] = sorted((set(doc["use"]) | new["use"]) - new["similar"])
+                doc["sent"] = sorted((set(doc["sent"]) | new["sent"]) - (new["use"] - new["sent"]))
+                write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
             return self.json(to_get(root))
+        if method == "POST" and what == "pages":  # look up where the maker's CAD of these products is downloaded
+            data = json.loads(self.body() or b"{}")
+            return self.json(find_pages(root, [g for g in data.get("groups") or [] if isinstance(g, str)], "ko" if data.get("lang") == "ko" else "en"))
         if method == "PUT" and what == "agent":
             return self.json(set_agent(root, str(json.loads(self.body() or b"{}").get("model") or "")))
         if method == "PUT" and what == "input":

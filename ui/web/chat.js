@@ -18,7 +18,7 @@
   let mode = "ask", asking = false, view = "talk", setupOn = false, toastTimer = 0, fresh = 0;
   let talk = { id: MAIN, msgs: [] }, news = { name: null, threads: [], notes: [], said: {} };
   let was = {}, low = 0, estimate = null, estimateAt = 0, shelf = null;
-  let gets = { name: "", sig: "", at: 0, parts: [], tries: {} }, getting = null, sending = false;
+  let gets = { name: "", sig: "", at: 0, parts: [], rows: [], tries: {}, asked: {} }, getting = null, sending = false;
   let tray = null, shots = [];  // the pictures that wait to go with the next message
   const SHOT = "/api/chat/picture", SHOTS = 4, SHOT_MAX = 10 * 1024 * 1024, isShot = (f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type);
   const enc = encodeURIComponent;
@@ -215,7 +215,7 @@
   // The first project made here brings it back the same way, and a file only the person can get turns it red until they decide.
   const due = () => { const v = localStorage.getItem(NEXT) || ""; return v.indexOf("due:") === 0 ? v.slice(4) : null; };
   function drawBang() {
-    const unmet = !localStorage.getItem(SEEN) || !!localStorage.getItem(GREET) || due() !== null, red = news.threads.some((t) => t.kind === "get" && !t.done) || (gets.name === (S() || {}).name && getOpen().length > 0);
+    const unmet = !localStorage.getItem(SEEN) || !!localStorage.getItem(GREET) || due() !== null, red = news.threads.some((t) => t.kind === "get" && !t.done) || (gets.name === (S() || {}).name && getHeld().length > 0);
     bang.hidden = !(unread() || unmet || red);
     bang.classList.toggle("first", unmet);
     bang.classList.toggle("red", red);
@@ -303,7 +303,7 @@
     if (a.do === "open") return byId(a.id) ? { label: w("openNews"), fn: () => show(a.id) } : null;
     if (a.do === "update") return { label: w("q_update"), fn: () => { show("talk"); you(w("q_update")); ask.update(); } };
     if (a.do === "gets") return { label: w("getOpen"), primary: true, fn: () => getDialog() };
-    if (a.do === "similar") return { label: w("getSimilar"), fn: () => getDecide(false) };
+    if (a.do === "getgo" || a.do === "similar") return { label: w("getGo"), fn: () => getDecide() };
     return null;
   }
   function you(text, tid, pics) { return say(text, { who: "person", thread: tid, pics: pics && pics.length ? pics : undefined }); }
@@ -1062,34 +1062,72 @@
 
   // ---- the maker's CAD files that only a person can download ----
   // Once the CAD of a module is done the helper asks for them, the "!" turns red, and autopilot waits before the simulation models:
-  // the person adds the files, which go to the CAD agent of the module, or keeps the drawn shapes.
-  const getOpen = () => (gets.name === S().name ? gets.parts.filter((p) => !p.late && ["open", "added", "queued"].indexOf(p.state) >= 0) : []);
-  // Every part a maker's file can still be given for: also a part whose module is past the CAD, and one whose drawn shape was kept. The person
-  // may get a file late, so these stay in the list; only the parts of getOpen make autopilot wait.
-  const getAll = () => (gets.name === S().name ? gets.parts.filter((p) => ["open", "added", "queued", "similar"].indexOf(p.state) >= 0) : []);
-  const getNow = (p) => !p.late && p.state !== "similar";
+  // the person adds the files they want and says to go on. A file goes to the CAD agent of its modules; what has none keeps its drawn shape.
+  // The list has one row for each bought product: its file is for every piece a CAD agent drew of it, in every module. The helper asks
+  // only for a product that moves with a motion of its module (`core`); for the others a file can be added, and nothing waits for one.
+  // Each row leads to the page where the maker's CAD of the product is downloaded (`page`, `link`): an agent looks it up on the web, for
+  // the products the helper asks for as soon as they are listed, for the others when the person says so. Where none was found the row says so.
+  function getRows(parts) {
+    const at = {}, rows = [];
+    parts.filter((p) => p.state !== "sent").forEach((p) => {
+      const r = at[p.group] || (rows[rows.length] = at[p.group] = { id: p.group, maker: p.maker, number: p.number, product: p.product, url: p.url, page: p.page, link: p.link, note: p.note, unseen: p.unseen, why: p.why, core: p.core, file: p.file, parts: [] });
+      r.parts.push(p);
+    });
+    rows.forEach((r) => {
+      const has = (s) => r.parts.some((p) => p.state === s), units = {};
+      r.state = has("queued") ? "queued" : has("added") ? "added" : has("open") ? "open" : "similar";
+      r.now = r.parts.some((p) => !p.late && p.state !== "similar");
+      r.late = r.parts.every((p) => p.late);
+      r.keys = r.parts.map((p) => p.key);
+      r.parts.forEach((p) => { (units[p.module] = units[p.module] || {})[p.unit] = 1; });
+      r.where = Object.keys(units).map((m) => m + " \u00d7 " + Object.keys(units[m]).length).join(", ");
+      r.title = [r.maker, r.number || r.product].filter(Boolean).join(" ") || r.parts[0].name;
+    });
+    return rows;
+  }
+  // Every product a maker's file can still be given for: also one whose module is past the CAD, and one whose drawn shape was kept. The person
+  // may get a file late, so these stay in the list.
+  const getAll = () => (gets.name === S().name ? gets.rows : []);
+  const getOpen = () => getAll().filter((r) => r.now);
+  // What autopilot waits for: a product that moves and has no word yet, and a file that was added and waits for the word or for the CAD agent.
+  // A product no maker's CAD was found for is not waited for: there is nothing the person can get.
+  const getHeld = () => getOpen().filter((r) => (r.core && r.page !== "none") || r.file);
+  const getBlind = (rows) => rows.filter((r) => !r.page || r.page === "failed");
   const runNow = () => { const s = S(), r = s.job && s.job.running ? s.job : s.P && s.P.running; return r || null; };
   const getThread = () => news.threads.filter((t) => t.kind === "get" && !t.done)[0] || null;
   function setGets(r, sig) {
-    gets = { name: S().name, sig: sig || gets.sig, at: Date.now(), parts: (r && r.parts) || [], tries: gets.name === S().name ? gets.tries : {} };
+    const parts = (r && r.parts) || [];
+    gets = { name: S().name, sig: sig || gets.sig, at: Date.now(), parts: parts, rows: getRows(parts), tries: gets.name === S().name ? gets.tries : {},
+      asked: gets.name === S().name ? gets.asked : {} };
   }
   function getLoad() {
     const s = S(), a = A(), name = s.name;
     if (!s.P || s.example || s.received) return Promise.resolve();
     const sig = name + "|" + a.modules().map((m) => [m.id, (m.cad || {}).status, (m.cad || {}).seconds].join(":")).join(",");
-    if (gets.name === name && gets.sig === sig && (!getOpen().length || Date.now() - gets.at < 30000)) return Promise.resolve();
+    if (gets.name === name && gets.sig === sig && (!getOpen().length || Date.now() - gets.at < (getAll().some((r) => r.page === "finding") ? 4000 : 30000))) return Promise.resolve();
     if (!a.modules().some((m) => (m.cad || {}).status === "done")) { setGets(null, sig); return Promise.resolve(); }
     if (!getting) getting = a.api("GET", "/api/p/" + enc(name) + "/get").then((r) => { if (S().name === name) setGets(r, sig); }, () => null).then(() => { getting = null; });
     return getting;
   }
+  async function getFind(rows) {
+    const name = S().name;
+    rows.forEach((r) => { gets.asked[r.id] = 1; });
+    try { const r = await A().api("POST", "/api/p/" + enc(name) + "/pages", { groups: rows.map((r) => r.id), lang: cfg.lang || GUESS }); if (S().name === name) setGets(r); }
+    catch (e) { /* the rows keep the pages they have */ }
+  }
   function getWatch() {
     getLoad().then(() => {
-      const s = S(), open = getOpen(), todo = open.filter((p) => p.state !== "queued"), t = getThread();
+      const s = S(), todo = getHeld().filter((r) => r.state !== "queued"), t = getThread(), on = !!(s.auto || {}).on;
       if (!s.P || gets.name !== s.name) return;
-      if (todo.length) notify({ said: "get:" + todo.map((p) => p.key).join(","), key: "get", kind: "get", warn: true, title: w("getTitle"), sub: w("getSub", { n: todo.length }),
-        stage: "cad", mods: todo.map((p) => p.module).filter((x, i, all) => all.indexOf(x) === i), text: w("getText", { n: todo.length }),
-        items: [w("getDo1"), w("getDo2")].concat((s.auto || {}).on ? [w("getWait")] : []), acts: [{ do: "gets" }, { do: "similar" }] });
-      else if (t && !open.length) resolve(t);
+      const blind = todo.filter((r) => r.core && !r.page && !r.file && !gets.asked[r.id]);
+      if (blind.length) getFind(blind);
+      if (todo.length) notify({ said: "get:" + todo.map((r) => r.id).join(","), key: "get", kind: "get", warn: true, title: w("getTitle"), sub: w("getSub", { n: todo.length }),
+        stage: "cad", mods: todo.reduce((all, r) => all.concat(r.parts.map((p) => p.module)), []).filter((x, i, all) => all.indexOf(x) === i), text: w("getText", { n: todo.length }),
+        items: [w("getDo1"), w("getDo2")].concat(on ? [w("getWait")] : []), acts: [{ do: "gets" }, { do: "getgo" }] });
+      else if (t && !getHeld().length) resolve(t);
+      // Autopilot turned on while the helper still asks: that is the person's word to go on with the files that are there.
+      if (on && was.on === false && todo.length) getDecide();
+      was.on = on;
       drawBang();
       getSend();
     });
@@ -1100,56 +1138,118 @@
     if (!s.P || s.example || s.received) return false;
     await getLoad();
     drawBang();
-    return getOpen().length > 0;
+    return getHeld().length > 0;
   }
-  // With `give` (a file the person handed over in the chat) the list is for choosing the part that file is for.
+  // The product a downloaded file is for: the one whose number the file name carries, in the longest run of its pieces ("N 84.3 DC-B"
+  // in "N84.3_MI.step"). Two that fit as well as each other leave it open.
+  function getMatch(file, rows) {
+    const name = file.replace(/\.[a-z]+$/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const fit = (r) => {
+      const t = String(r.number || r.product).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      let most = 0;
+      for (let i = 0; i < t.length; i++) for (let j = i + 1; j <= t.length; j++) {
+        const x = t.slice(i, j).join("");
+        if (x.length >= 4 && /\d/.test(x) && (name.indexOf(x) >= 0 || (name.length >= 4 && x.indexOf(name) >= 0))) most = Math.max(most, Math.min(x.length, name.length));
+      }
+      return most;
+    };
+    const best = rows.map((r) => [fit(r), r]).filter((x) => x[0]).sort((a, b) => b[0] - a[0]);
+    return best.length && (best.length === 1 || best[0][0] > best[1][0]) ? best[0][1] : null;
+  }
+  // With `give` (a file the person handed over in the chat) the list is for choosing the product that file is for.
   function getDialog(give) {
-    const dialog = document.getElementById("dialog"), name = S().name, MOST_ROWS = 40;
-    let q = "";
+    const dialog = document.getElementById("dialog"), name = S().name, MOST_ROWS = 40, took = {};
+    let q = "", wait = null, since = 0, folder = null, loose = "", more = false, busy = false, shut = false;
+    // `f` is a file the person picked or dropped, or the name of one in their Downloads folder.
+    const put = async (r, f) => {
+      try {
+        setGets(await A().api("POST", "/api/p/" + enc(name) + "/vendor?key=" + enc(r.keys[0]) + "&name=" + enc(f.name || f) + (f.name ? "" : "&from=downloads"), f.name ? f : undefined));
+        wait = wait === r.id ? null : wait;
+      } catch (e) { A().notify(e.message); }
+    };
+    // Several files at once: each goes to the product whose number its name carries, else to the one whose page the person opened last.
+    const place = async (files) => {
+      for (const f of files) {
+        const rows = getAll().filter((r) => r.state !== "queued"), r = getMatch(f.name || f, rows) || rows.filter((x) => x.id === wait)[0];
+        if (r) await put(r, f); else loose = f.name || f;
+      }
+      draw();
+    };
+    const row = (r) => {
+      const opened = () => { wait = r.id; setTimeout(draw, 0); };
+      const to = (href, k) => h("a", { href: href, target: "_blank", rel: "noopener noreferrer", text: w(k) + " \u2197", onclick: opened, onauxclick: opened });
+      const pick = h("input", { type: "file", accept: ".step,.stp,.zip", hidden: true, onchange: async () => { if (pick.files[0]) { await put(r, pick.files[0]); draw(); } } });
+      const mark = wait === r.id ? w("getWaiting") : r.state === "similar" ? w("getKeptRow") : r.late ? w("getLateRow") : "";
+      return h("tr", { title: r.why || null }, h("td", {}, h("b", { text: r.number || r.product || r.parts[0].name }), r.core ? h("span", { class: "get-core", text: w("getCore") }) : null,
+          r.number && r.product ? h("div", { text: r.product }) : null, h("small", { class: "sub", text: r.where })),
+        h("td", {}, r.link ? to(r.link, r.page === "maker" ? "getCad" : "get3d") : null, r.page === "none" ? h("b", { class: "get-none", text: w("getNoCad") }) : null,
+          r.page === "finding" ? h("small", { class: "sub", text: w("getFinding") }) : null, r.note ? h("small", { class: "sub", text: r.note }) : null, r.unseen ? h("small", { class: "sub", text: w("getUnseen") }) : null,
+          r.url && !r.link ? to(r.url, "getPage") : null, mark ? h("small", { class: "sub", text: mark }) : null),
+        h("td", {}, r.file ? h("small", { class: "get-ok", text: r.file }) : null,
+          give ? h("button", { type: "button", class: "primary", text: w("getPick"), onclick: () => { dialog.close(); getGive(r, give); } })
+            : h("button", { type: "button", text: w(r.file ? "getChange" : "getAdd"), onclick: () => pick.click() }), pick));
+    };
+    // The products of one maker stand together under its name: one site to visit for all of them.
+    const table = (rows) => h("table", {}, h("tbody", {}, rows.map((r) => r.maker).filter((m, i, all) => all.indexOf(m) === i).map((m) =>
+      [h("tr", { class: "get-maker" }, h("th", { colspan: 3, text: m || w("getNoMaker") }))].concat(rows.filter((r) => r.maker === m).map(row)))));
+    const finder = (rows) => (give || !getBlind(rows).length ? null : h("button", { type: "button", class: "get-pages", text: w("getFind", { n: getBlind(rows).length }),
+      onclick: async () => { await getFind(getBlind(rows)); draw(); } }));
     const draw = () => {
-      const all = getAll().filter((p) => p.state !== "queued").sort((a, b) => getNow(b) - getNow(a)), open = all.filter(getNow);
-      const hit = all.filter((p) => !q || [p.module, p.part, p.name, p.maker, p.product].join(" ").toLowerCase().indexOf(q) >= 0);
+      if (shut) return;
+      const all = getAll().filter((r) => r.state !== "queued").sort((a, b) => (b.now - a.now) || (b.core - a.core)), open = all.filter((r) => r.now);
+      const hit = all.filter((r) => !q || [r.maker, r.number, r.product, r.where].concat(r.parts.map((p) => p.name)).join(" ").toLowerCase().indexOf(q) >= 0);
+      const shown = hit.slice(0, MOST_ROWS), top = shown.filter((r) => r.core), rest = shown.filter((r) => !r.core), files = all.filter((r) => r.file).length;
       const find = all.length > 8 ? h("input", { type: "search", class: "get-find", placeholder: w("getSearch"), "aria-label": w("getSearch"), value: q,
         oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); const box = dialog.querySelector(".get-find"); box.focus(); box.setSelectionRange(box.value.length, box.value.length); } }) : null;
       dialog.textContent = "";
       dialog.className = "get-list";
-      const rows = hit.slice(0, MOST_ROWS).map((p) => {
-        const pick = h("input", { type: "file", accept: ".step,.stp", hidden: true, onchange: async () => {
-          if (!pick.files[0]) return;
-          try { setGets(await A().api("POST", "/api/p/" + enc(name) + "/vendor?key=" + enc(p.key) + "&name=" + enc(pick.files[0].name), pick.files[0])); } catch (e) { A().notify(e.message); }
-          draw();
-        } });
-        const mark = p.state === "similar" ? w("getKeptRow") : p.late ? w("getLateRow") : "";
-        return h("tr", {}, h("td", {}, h("b", { text: p.module + " " + p.part }), h("div", { text: p.name }), h("small", { class: "sub", text: [p.maker, p.product].filter(Boolean).join(" ") })),
-          h("td", {}, p.url ? h("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", text: w("getPage") + " \u2197" }) : null, p.why ? h("small", { class: "sub", text: p.why }) : null,
-            mark ? h("small", { class: "sub", text: mark }) : null),
-          h("td", {}, p.file ? h("small", { class: "get-ok", text: p.file }) : null,
-            give ? h("button", { type: "button", class: "primary", text: w("getPick"), onclick: () => { dialog.close(); getGive(p, give); } })
-              : h("button", { type: "button", text: w(p.file ? "getChange" : "getAdd"), onclick: () => pick.click() }), pick));
-      });
-      dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: give ? w("getPickTitle", { file: give.name }) : w("getTitle") }), give ? null : h("p", { class: "sub", text: w("getNote") }), find,
-        h("div", { class: "get-rows" }, hit.length ? h("table", {}, h("tbody", {}, rows)) : h("p", { class: "sub", text: w("getNone") })),
+      dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: give ? w("getPickTitle", { file: give.name }) : w("getTitle") }), give ? null : h("p", { class: "sub", text: w("getNote") }),
+        give ? null : h("p", { class: "get-drop" }, w("getDrop"), folder ? " " + w("getFolder", { folder: folder }) : "", loose ? h("b", { text: " " + w("getLoose", { file: loose }) }) : null), find,
+        h("div", { class: "get-rows" }, !hit.length ? h("p", { class: "sub", text: w("getNone") }) : null,
+          top.length ? h("p", { class: "get-part" }, h("b", { text: w("getCore") + " " + top.length }), h("small", { class: "sub", text: w("getCoreNote") })) : null, finder(top), top.length ? table(top) : null,
+          rest.length ? h("details", { class: "get-more", open: more || !!q || !!give || !top.length, ontoggle: (e) => { more = e.target.open; } },
+            h("summary", {}, h("b", { text: w("getOptional") + " " + rest.length }), h("small", { class: "sub", text: w("getOptionalNote") })), finder(rest), table(rest)) : null),
         hit.length > MOST_ROWS ? h("small", { class: "sub", text: w("getMoreRows", { n: hit.length - MOST_ROWS }) }) : null,
-        h("div", { class: "row" }, h("button", { type: "button", text: w("close"), onclick: () => dialog.close() }), h("span", { class: "grow" }),
-          open.length && !give ? h("button", { type: "button", text: w("getSimilar"), onclick: () => { dialog.close(); getDecide(false); } }) : null,
-          all.length && !give ? h("button", { type: "button", class: "primary", disabled: !all.some((p) => p.file), text: w("getUse"), onclick: () => { dialog.close(); getDecide(true); } }) : null)));
+        h("div", { class: "row" }, h("button", { type: "button", text: w("close"), onclick: () => dialog.close() }),
+          h("small", { class: "sub grow get-plan", text: give || !(open.length || files) ? "" : files ? w("getPlan", { n: files }) : w("getPlanNone") }),
+          give || !(open.length || files) ? null : h("button", { type: "button", class: "primary", text: w(open.length ? "getGo" : "getUse"), onclick: () => { dialog.close(); getDecide(); } }))));
     };
+    // While the list is open, a maker's file that comes into the person's Downloads folder is taken from there.
+    const poll = async () => {
+      if (busy || give) return;
+      busy = true;
+      try {
+        const r = await A().api("GET", "/api/downloads?since=" + since), fresh = r.files.filter((f) => !took[f.name + f.at]);
+        fresh.forEach((f) => { took[f.name + f.at] = 1; });
+        if (!since) { since = r.now; folder = r.folder; draw(); }
+        if (fresh.length && dialog.open) await place(fresh.map((f) => f.name));
+        if (getAll().some((x) => x.page === "finding")) { const was = gets.at; await getLoad(); if (gets.at !== was) draw(); }
+      } catch (e) { /* the list works without the folder */ } finally { busy = false; }
+    };
+    const over = (e) => { if (!give && [].indexOf.call(e.dataTransfer.types || [], "Files") >= 0) e.preventDefault(); };
+    const drop = (e) => { if (!give && e.dataTransfer.files.length) { e.preventDefault(); place([].slice.call(e.dataTransfer.files)); } };
+    const timer = setInterval(poll, 2000);
+    dialog.addEventListener("dragover", over);
+    dialog.addEventListener("drop", drop);
+    dialog.addEventListener("close", () => { shut = true; clearInterval(timer); dialog.removeEventListener("dragover", over); dialog.removeEventListener("drop", drop); }, { once: true });
     draw();
+    poll();
     if (!dialog.open) dialog.showModal();
   }
-  // `only` names the parts to use (a file given in the chat); `sure` is set once the person said to stop the run for it.
-  async function getDecide(use, only, sure) {
-    const name = S().name, pool = getAll().filter((p) => p.state !== "queued"), r = runNow();
-    const mine = use ? pool.filter((p) => p.file && (!only || only.indexOf(p.key) >= 0)) : [];
-    const rest = only ? [] : pool.filter((p) => mine.indexOf(p) < 0 && getNow(p));
+  // The person's word to go on: a product that has a file uses it, the others keep their drawn shapes.
+  // `only` names the products to use (a file given in the chat); `sure` is set once the person said to stop the run for it.
+  async function getDecide(only, sure) {
+    const name = S().name, pool = getAll().filter((r) => r.state !== "queued"), r = runNow();
+    const mine = pool.filter((x) => x.file && (!only || only.indexOf(x.id) >= 0));
+    const rest = only ? [] : pool.filter((x) => mine.indexOf(x) < 0 && x.now), keys = (rows) => rows.reduce((all, x) => all.concat(x.keys), []);
     if (!mine.length && !rest.length) return;
     // A stage after the CAD is running: the CAD agent cannot start until that run stops, and what the run makes would be of the old CAD.
     if (mine.length && r && ["concept", "cad"].indexOf(r.stage) < 0 && !sure) return getAsk(only || null, r);
-    try { setGets(await A().api("PUT", "/api/p/" + enc(name) + "/get", { use: mine.map((p) => p.key), similar: rest.map((p) => p.key) })); }
+    try { setGets(await A().api("PUT", "/api/p/" + enc(name) + "/get", { use: keys(mine), similar: keys(rest) })); }
     catch (e) { return say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
     const t = getThread() || talk;
     say([mine.length ? w("getQueued", { n: mine.length }) : "", rest.length ? w("getKept", { n: rest.length }) : ""].filter(Boolean).join(" "), { thread: only ? MAIN : t.id });
-    if (!getOpen().length && t !== talk) resolve(t);
+    if (!getHeld().length && t !== talk) resolve(t);
     drawBang();
     getSend();
   }
@@ -1161,47 +1261,47 @@
         off();
         const s = S(), auto = !!(s.auto || {}).on;
         // A run that was started elsewhere (a terminal, another viewer) is not this viewer's to stop: the file waits until that run ends.
-        if (!(s.job && s.job.running && s.job.project === s.name)) { say(w("getStopNot"), { thread: t.id, warn: true }); return getDecide(true, only, true); }
+        if (!(s.job && s.job.running && s.job.project === s.name)) { say(w("getStopNot"), { thread: t.id, warn: true }); return getDecide(only, true); }
         try {
           if (auto) await A().setAuto({ on: false, why: "stopped to redo the CAD with the maker's file" });
           await A().api("POST", "/api/stop");
         } catch (e) { return say(w("error", { why: e.message }), { thread: t.id, warn: true }); }
         say(w("getStopping") + (auto ? " " + w("getAutoOff") : ""), { thread: t.id });
-        getDecide(true, only, true);
+        getDecide(only, true);
       } },
       { label: w("getStopNo"), fn: () => { off(); say(w("getHeldBack"), { thread: t.id }); } }] });
   }
-  // A STEP file given in the chat once the request is settled may be the maker's file of a bought part: the helper asks before it treats
-  // the file as a model of the person's own. The parts whose maker, product or name the file name carries are offered first.
+  // A STEP file given in the chat once the request is settled may be the maker's file of a bought product: the helper asks before it treats
+  // the file as a model of the person's own. The products whose maker, number or name the file name carries are offered first.
   function getOffer(f) {
-    const low = f.name.toLowerCase(), hits = (p) => [p.product, p.name, p.maker].join(" ").toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length >= 4 && low.indexOf(x) >= 0).length;
-    const near = getAll().map((p) => [hits(p), p]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 4).map((x) => x[1]);
+    const low = f.name.toLowerCase(), hits = (r) => [r.number, r.product, r.maker].join(" ").toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length >= 4 && low.indexOf(x) >= 0).length;
+    const near = getAll().map((r) => [hits(r), r]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 4).map((x) => x[1]);
     const off = () => m.node.querySelectorAll(".acts button").forEach((b) => { b.disabled = true; });
     you(f.name, MAIN);
     const m = say(w(near.length ? "getFor" : "getForAny", { file: f.name }), { thread: MAIN, temp: true,
-      actions: near.map((p) => ({ label: p.module + " " + p.name, fn: () => { off(); getGive(p, f); } })).concat([
+      actions: near.map((r) => ({ label: r.title, fn: () => { off(); getGive(r, f); } })).concat([
         { label: w("getOther"), fn: () => { off(); getDialog(f); } }, { label: w("getToLibrary"), fn: () => { off(); shelve1(f, true); } }]) });
   }
-  async function getGive(p, f) {
-    try { setGets(await A().api("POST", "/api/p/" + enc(S().name) + "/vendor?key=" + enc(p.key) + "&name=" + enc(f.name), f)); }
+  async function getGive(r, f) {
+    try { setGets(await A().api("POST", "/api/p/" + enc(S().name) + "/vendor?key=" + enc(r.keys[0]) + "&name=" + enc(f.name), f)); }
     catch (e) { return say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
-    say(w("getStored", { file: f.name, part: p.module + " " + p.name }), { thread: MAIN });
-    getDecide(true, [p.key]);
+    say(w("getStored", { file: f.name, part: r.title }), { thread: MAIN });
+    getDecide([r.id]);
   }
   // The files the person said to use go to the CAD agent of their module, one module at a time, when nothing else runs.
   async function getSend() {
-    const a = A(), name = S().name, queued = getAll().filter((p) => p.state === "queued");
+    const a = A(), name = S().name, queued = gets.name === name ? gets.parts.filter((p) => p.state === "queued") : [];
     if (sending || !queued.length || a.busy() || (S().P && S().P.running)) return;
-    const mod = queued[0].module, mine = queued.filter((p) => p.module === mod);
+    const mod = queued[0].module, mine = queued.filter((p) => p.module === mod), rows = getRows(mine);
     if ((gets.tries[mod] || 0) >= 3) return;
     sending = true;
     try {
-      const words = "The maker's CAD files for these bought parts are now in input/vendor/: " + mine.map((p) => p.part + " " + p.name
-        + ([p.maker, p.product].filter(Boolean).length ? " (" + [p.maker, p.product].filter(Boolean).join(" ") + ")" : "") + ": " + p.file).join("; ") + ". Use each file as it is as the model of that part.";
+      const words = "The maker's CAD files for these bought products are now in input/vendor/: " + rows.map((r) => r.title + " (drawn as " + r.parts.map((p) => p.part).join(", ")
+        + "): " + r.file).join("; ") + ". Use each file as it is as the model of that product, in place of the parts drawn for it.";
       if (await a.run("cad", mod, ["--reply", words])) {
         const r = await a.api("PUT", "/api/p/" + enc(name) + "/get", { sent: mine.map((p) => p.key) });
         if (S().name === name) setGets(r);
-        say(w("getSent", { n: mine.length, m: mod }), { thread: (getThread() || talk).id });
+        say(w("getSent", { n: rows.length, m: mod }), { thread: (getThread() || talk).id });
       } else if ((gets.tries[mod] = (gets.tries[mod] || 0) + 1) === 3) say(w("getFailed", { m: mod }), { thread: (getThread() || talk).id, warn: true });
     } catch (e) { gets.tries[mod] = 3; say(w("error", { why: e.message }), { thread: MAIN, warn: true }); } finally { sending = false; }
   }
