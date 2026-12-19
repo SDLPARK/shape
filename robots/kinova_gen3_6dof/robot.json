@@ -170,7 +170,7 @@
  "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
  "kinematics": {
   "base": "world",
-  "flange": "bracelet_link",
+  "flange": "end_effector_link",
   "joints": [
    {
     "name": "base_joint",
@@ -337,6 +337,22 @@
     "upper": null,
     "velocity": 1.2218,
     "effort": 9.0
+   },
+   {
+    "name": "end_effector",
+    "type": "fixed",
+    "parent": "bracelet_link",
+    "child": "end_effector_link",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.0615250000000001
+    ],
+    "rpy": [
+     3.14159265358979,
+     1.09937075168372e-32,
+     3.14159265358979
+    ]
    }
   ],
   "meshes": {
@@ -475,6 +491,17 @@
    0.0,
    0.0
   ],
+  "initial": {
+   "q": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "basis": "urdf/kinova_gen3_6dof.urdf: initial_value of ros2_control"
+  },
   "source": "Read from urdf/kinova_gen3_6dof.urdf by robots/add_robot.py (xacro urdf/kortex_description/robots/kinova.urdf.xacro with arm:=gen3 dof:=6). Units m, rad; each joint origin is the child frame in the parent frame; the axis is in the child frame.",
   "tool": {
    "name": "Robotiq 2F-85",
@@ -708,7 +735,7 @@
     "at_closed": 0.16
    },
    "mount": {
-    "parent": "bracelet_link",
+    "parent": "end_effector_link",
     "child": "robotiq_85_base_link",
     "xyz": [
      0.0,

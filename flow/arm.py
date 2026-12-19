@@ -399,8 +399,11 @@ def _sides(arm: dict, Bi: np.ndarray, p) -> list:
 
 
 def _seed(arm: dict, Bi: np.ndarray, p, poses: list) -> list | None:
-    """The first of `_sides` from which the arm reaches one of `poses`; None when it reaches none of them from either."""
-    return next((s for s in _sides(arm, Bi, p) if any(ik(arm, T, s) for T in poses)), None)
+    """The first of `_sides` from which the arm reaches one of `poses`. Where it reaches none from either, the pose that twice the tries find
+    for one of them, to start from there; None when those find none."""
+    sides = _sides(arm, Bi, p)
+    return next((s for s in sides if any(ik(arm, T, s) for T in poses)), None) or next(
+        (q for s in sides for T in poses for q in [ik(arm, T, s, 8)] if q), None)
 
 
 def _straight(p0: np.ndarray, p1: np.ndarray) -> list:

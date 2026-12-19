@@ -18,7 +18,9 @@ description leaves out), flange_link (the arm link the description puts it on)}.
 What a robot.json can add for its description: more "description files" sources after the first (packages the description includes
 from other repositories, each fetched into urdf/_deps/<repository>); xacro_args (a value may be $(find <package>)/<file>, as a launch
 file passes it); macro {name, args} (a file that only defines the robot's macro, called once); chain {base, flange, dof} (the one arm a
-robot of two arms is described by, and its joints). Its notes say where each value comes from.
+robot of two arms is described by, and its joints; or the flange link where the description's own frame turns z into the arm); chain.face
+{xyz, rpy, basis} (the mounting face in the flange link's frame, measured on the maker's mesh, where the description has no frame on it
+with z leaving the arm). Its notes say where each value comes from.
 
 A xacro file needs the xacro package: uv pip install --python <the flow's python> xacro
 """
@@ -40,7 +42,7 @@ ROBOTS = Path(__file__).resolve().parent
 TOOLS = ROBOTS / "_tools"
 sys.path[:0] = [x for x in (str(ROBOTS.parent / "flow"),) if x not in sys.path]
 MESH = (".stl", ".obj", ".dae", ".ply", ".glb")
-FLANGE = re.compile(r"(^|_)(tool0|flange|link_eef|ee_link|eef|end_effector)$")
+FLANGE = re.compile(r"(^|_)(tool0|flange|link_eef|ee_link|eef|end_effector(_link)?)$")
 NOT_ARM = re.compile(r"finger|knuckle|gripper|hand|jaw|pad|wheel|caster", re.I)
 
 
@@ -341,6 +343,10 @@ def build(rid: str) -> str:
     links = {x.get("name"): x for x in root.findall("link")}
     rows = [joint_row(j) for j in path]
     meshes = {n: m for n in [base, *(j["child"] for j in rows)] if (m := visual(links[n], folder, urdf, pk))}
+    if r.get("kind") != "mobile" and hint.get("face"):
+        rows.append({"name": "flange_face_fixed", "type": "fixed", "parent": flange, "child": "flange_face",
+                     "xyz": [float(v) for v in hint["face"]["xyz"]], "rpy": [float(v) for v in hint["face"]["rpy"]]})
+        flange = "flange_face"
     if r.get("kind") == "mobile":
         every = {n: m for n, x in links.items() if (m := visual(x, folder, urdf, pk))}
         tree = [joint_row(j) for j in root.findall("joint")]
@@ -371,7 +377,27 @@ def build(rid: str) -> str:
         return f"{rid}: the kinematics do not load"
     doc = REACH.measure_boxes(folder)
     return f"{rid}: {len(moving)} joints {base} -> {flange}, {len(meshes)} link meshes, {len(doc['links'])} link boxes" + (
-        f", tool {k['tool']['name']}" if k.get("tool") else ", no tool")
+        f", tool {k['tool']['name']}" if k.get("tool") else ", no tool") + (
+        f"; the z of {flange} points into the arm: give chain.flange or chain.face" if faces_out(r) is False else "")
+
+
+def faces_out(r: dict) -> bool | None:
+    """Whether the flange's z leaves the arm at the home pose: True when it points away from the nearest link origin that is not at the
+    flange, False when it points at it, None when that origin lies to the side (the frames alone do not tell)."""
+    import numpy as np
+
+    import arm as ARM
+    a = ARM.load(r)
+    P = {n: np.asarray(T, float) for n, T in ARM.fk(a, a["home"]).items()}
+    link = r["kinematics"]["flange"]
+    f = P[link]
+    while link in a["by_child"]:
+        link = a["by_child"][link]["parent"]
+        d = f[:3, 3] - P[link][:3, 3]
+        if np.linalg.norm(d) > 0.03:
+            c = float(f[:3, 2] @ d / np.linalg.norm(d))
+            return None if abs(c) < 0.5 else c > 0
+    return None
 
 
 def new(a) -> str:

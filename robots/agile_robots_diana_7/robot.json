@@ -118,10 +118,26 @@
    "note": "robots/diana3, diana7, diana7g2 (Apache-2.0)."
   }
  ],
- "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "chain": {
+  "flange": "diana7_link7",
+  "face": {
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    3.141592653589793,
+    0.0,
+    0.0
+   ],
+   "basis": "the frame of diana7_link7 lies on the mounting face (its mesh fills z 0 to 0.0345, toward diana7_link6) with z into the arm; half a turn about x"
+  }
+ },
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. The mounting face is the frame of diana7_link7 turned half a turn about x: the description has no frame there with z leaving the arm (its diana7_link8 repeats diana7_link7).",
  "kinematics": {
   "base": "base",
-  "flange": "diana7_link7",
+  "flange": "flange_face",
   "joints": [
    {
     "name": "diana7_base_joint",
@@ -313,6 +329,22 @@
     "upper": 3.12413936107,
     "velocity": 3.839724354,
     "effort": 54.0
+   },
+   {
+    "name": "flange_face_fixed",
+    "type": "fixed",
+    "parent": "diana7_link7",
+    "child": "flange_face",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.0
+    ]
    }
   ],
   "meshes": {
@@ -703,7 +735,7 @@
     "at_closed": 0.16
    },
    "mount": {
-    "parent": "diana7_link7",
+    "parent": "flange_face",
     "child": "robotiq_85_base_link",
     "xyz": [
      0.0,

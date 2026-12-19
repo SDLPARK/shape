@@ -3021,6 +3021,53 @@ check("arm plan: a home pose that stands upright has no side of its own: where t
       and ARM._seed(arm6, np.linalg.inv(B6), M6[0]["from"], [ARM._down(np.linalg.inv(B6), np.array(M6[0]["from"]) + [0, 0, ARM.grasp_height(M6[0])], t)
                                                              for t in range(0, 360, 30)]) == ARM._toward(arm6, np.linalg.inv(B6), M6[0]["from"]),
       (pu["problems"], su))
+far = ARM.load(ARM.robot_of(TOOL.parent / "robots", {"robot": "mitsubishi_rv_4fr", "gripper": "schunk_egk_40"}))
+MF = {"item": "I01.1", **VIAL, "from": [0.2572, 0.0772, 0.03], "to": [0.2572, -0.0772, 0.03]}
+far_p = {**far, "pad": ARM.top_pad(far, ARM.grasp_height(MF))}
+at_f = [ARM._down(np.eye(4), np.array(MF["from"]) + [0, 0, ARM.grasp_height(MF)], t, False, far_p["pad"]) for t in range(0, 360, 30)]
+sf, qf, pf = ARM._sides(far_p, np.eye(4), MF["from"]), ARM._seed(far_p, np.eye(4), MF["from"], at_f), ARM.plan(far, np.eye(4), [MF])
+check("arm plan: where the usual tries reach the item from neither side, the arm starts from the pose that twice the tries find for it, and "
+      "the move is planned; a place nothing reaches is still out of reach",
+      [any(ARM.ik(far_p, T, q) for T in at_f) for q in sf] == [False, False] and qf is not None and qf not in sf
+      and any(np.allclose(ARM.fk(far_p, qf)["tcp"], T, atol=1e-3) for T in at_f) and pf["problems"] == [] and len(pf["moves"]) == 1
+      and ARM._seed(far_p, np.eye(4), [3.0, 0.0, 0.03], [ARM._down(np.eye(4), [3.0, 0.0, 0.07], t) for t in range(0, 360, 30)]) is None,
+      (pf["problems"], qf))
+AR = SY.add_robot()
+listed = {f.parent.name: r for f in sorted((TOOL.parent / "robots").glob("*/robot.json")) for r in [RI.read_json(f)]
+          if r.get("kind", "arm") == "arm" and r.get("kinematics")}
+looks = {n: AR.faces_out(r) for n, r in listed.items()}
+dn = listed["agile_robots_diana_7"]["kinematics"]
+check("robot list: no arm's flange has its z into the arm (a gripper would hang back through the wrist); a description with no frame on the "
+      "mounting face gets one from chain.face, as its last fixed joint",
+      len(looks) > 200 and [n for n, v in looks.items() if v is False] == [] and sum(v is True for v in looks.values()) > 180
+      and all(looks[n] is True for n in ("agile_robots_diana_7", "comau_racer7_1_4", "dobot_cr5af", "kinova_gen3_6dof", "kinova_gen3_7dof",
+                                         "kinova_link_6"))
+      and dn["flange"] == "flange_face" and dn["joints"][-1] == {"name": "flange_face_fixed", "type": "fixed", "parent": "diana7_link7",
+                                                                 "child": "flange_face", "xyz": [0.0, 0.0, 0.0], "rpy": [math.pi, 0.0, 0.0]}
+      and dn["tool"]["mount"]["parent"] == "flange_face"
+      and AR.faces_out({**listed["agile_robots_diana_7"], "kinematics": {**dn, "flange": "diana7_link7", "joints": dn["joints"][:-1],
+                                                                          "tool": None}}) is False,
+      [n for n, v in looks.items() if v is False])
+AR.ROBOTS = TMP / "robots_built"
+(AR.ROBOTS / "two" / "urdf").mkdir(parents=True)
+(AR.ROBOTS / "two" / "urdf" / "two.urdf").write_text(
+    '<robot name="two"><link name="base"/><link name="a"/><link name="b"/>' + "".join(
+        f'<joint name="j{n}" type="revolute"><parent link="{p}"/><child link="{c}"/><origin xyz="0 0 {z}"/><axis xyz="{ax}"/>'
+        '<limit lower="-3" upper="3" velocity="1" effort="1"/></joint>' for n, p, c, z, ax in ((1, "base", "a", 0.2, "0 0 1"), (2, "a", "b", 0.3, "0 1 0")))
+    + "</robot>", encoding="utf-8")
+built = []
+for face in (None, {"xyz": [0, 0, 0.1], "rpy": [0, 0, 0], "basis": "test"}, {"xyz": [0, 0, 0.1], "rpy": [math.pi, 0, 0], "basis": "test"}):
+    RI.write_json(AR.ROBOTS / "two" / "robot.json", {"id": "two", "maker": "Maker", "model": "Two", "dof": 2, "files": {"urdf": "urdf/two.urdf"},
+                                                    "tools": [], "gripper": None, **({"chain": {"face": face}} if face else {})})
+    built.append((AR.build("two"), RI.read_json(AR.ROBOTS / "two" / "robot.json")["kinematics"]))
+check("add_robot build: chain.face puts the mounting face behind the description's last link as the flange, and a flange whose z points "
+      "into the arm is said in the answer",
+      built[0][1]["flange"] == "b" and len(built[0][1]["joints"]) == 2 and "into the arm" not in built[0][0]
+      and all(k["flange"] == "flange_face" and k["joints"][-1] == {"name": "flange_face_fixed", "type": "fixed", "parent": "b", "child": "flange_face",
+                                                                  "xyz": [0.0, 0.0, 0.1], "rpy": [float(v) for v in rpy]}
+              for (_, k), rpy in zip(built[1:], ([0, 0, 0], [math.pi, 0, 0])))
+      and "into the arm" not in built[1][0] and built[2][0].endswith("the z of flange_face points into the arm: give chain.flange or chain.face"),
+      [x[0] for x in built])
 x6, pa = rob / "x6", TMP / "project_arm"
 for rel6 in (f"{MESH}/xarm6/visual/link_base.stl", f"{MESH}/gripper/xarm/base_link.stl", "usd/Isaac/Robots/Ufactory/xarm6/xarm6.usd"):
     (x6 / rel6).parent.mkdir(parents=True, exist_ok=True)

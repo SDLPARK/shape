@@ -164,7 +164,7 @@
  "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
  "kinematics": {
   "base": "world",
-  "flange": "wrist_interface_link",
+  "flange": "end_effector_link",
   "joints": [
    {
     "name": "base_joint",
@@ -331,6 +331,22 @@
     "upper": 6.283185307179586,
     "velocity": 5.5851,
     "effort": 100.0
+   },
+   {
+    "name": "end_effector",
+    "type": "fixed",
+    "parent": "wrist_interface_link",
+    "child": "end_effector_link",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.092
+    ],
+    "rpy": [
+     3.141592653589793,
+     0.0,
+     0.0
+    ]
    }
   ],
   "meshes": {
@@ -469,6 +485,17 @@
    0.0,
    0.0
   ],
+  "initial": {
+   "q": [
+    0.0,
+    0.0,
+    1.57,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "basis": "urdf/kinova_link_6.urdf: initial_value of ros2_control"
+  },
   "source": "Read from urdf/kinova_link_6.urdf by robots/add_robot.py (xacro urdf/link6_description/urdf/link6.urdf.xacro with None). Units m, rad; each joint origin is the child frame in the parent frame; the axis is in the child frame.",
   "tool": {
    "name": "Robotiq 2F-85",
@@ -702,7 +729,7 @@
     "at_closed": 0.16
    },
    "mount": {
-    "parent": "wrist_interface_link",
+    "parent": "end_effector_link",
     "child": "robotiq_85_base_link",
     "xyz": [
      0.0,
