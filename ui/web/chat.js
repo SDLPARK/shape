@@ -12,13 +12,15 @@
   const LINE = /(?:^|\n)[ \t]*Files:[ \t]*([^\n]*)\s*$/;
   const LABELS = { proceed: ["Accept"], reply: ["Send"], review: ["Accept as it is", "Send"], resume: ["Resume"], again: ["Try again"], takeback: ["Take back"],
     keep: ["Keep the CAD"], revise: ["Revise"], answers: ["Submit", "Review"], checks: ["Send", "Look"], isaac: ["Yes, test", "Test in Isaac Sim"] };
-  const KEPT = ["who", "text", "items", "note", "detail", "warn", "cost", "acts", "slot", "alert", "sent"];
+  const KEPT = ["who", "text", "items", "note", "detail", "warn", "cost", "acts", "slot", "alert", "sent", "pics"];
   const GUESS = (navigator.language || "").slice(0, 2) === "ko" ? "ko" : "en";
   let cfg = read(), models = null, panel = null, gear = null, clip = null, tabs = null, list = null, boxes = null, box = null, btn = null, bang = null, toast = null;
   let mode = "ask", asking = false, view = "talk", setupOn = false, toastTimer = 0, fresh = 0;
   let talk = { id: MAIN, msgs: [] }, news = { name: null, threads: [], notes: [], said: {} };
   let was = {}, low = 0, estimate = null, estimateAt = 0, shelf = null;
   let gets = { name: "", sig: "", at: 0, parts: [], tries: {} }, getting = null, sending = false;
+  let tray = null, shots = [];  // the pictures that wait to go with the next message
+  const SHOT = "/api/chat/picture", SHOTS = 4, SHOT_MAX = 10 * 1024 * 1024, isShot = (f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type);
   const enc = encodeURIComponent;
 
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
@@ -62,11 +64,22 @@
     gear = h("button", { class: "ghost", title: w("settings"), "aria-label": w("settings"), text: "⚙", onclick: () => (setupOn ? show(view) : settings()) });
     const stepPick = h("input", { type: "file", multiple: true, hidden: true, onchange: () => { steps(stepPick.files); stepPick.value = ""; } });
     clip = h("button", { type: "button", class: "ghost clip", title: w("attach"), "aria-label": w("attach"), text: "+", onclick: () => stepPick.click() });
+    tray = h("div", { class: "chat-tray", hidden: true });
     panel = h("section", { id: "chat", hidden: true, "aria-label": w("name") },
       h("header", {}, cubie("small"), h("b", { class: "grow", text: w("name") }), gear,
         h("button", { class: "ghost", "aria-label": w("close"), text: "×", onclick: () => toggle(false) })),
-      tabs, list, boxes,
-      h("footer", {}, clip, stepPick, box, h("button", { class: "primary", text: w("send"), onclick: send })));
+      tabs, list, boxes, tray,
+      h("footer", {}, clip, stepPick, box, h("button", { class: "primary", text: w("send"), onclick: send })),
+      grip("w"), grip("s"), grip("sw"));
+    size();
+    // A picture on the clipboard (a screenshot) goes with the next message. Copied text that comes with a picture of itself stays text.
+    document.addEventListener("paste", (e) => {
+      const data = e.clipboardData, to = e.target, typing = to && to.closest && to.closest("input, textarea, [contenteditable]");
+      const got = data ? [].slice.call(data.files || []).filter(isShot) : [];
+      if (!got.length || panel.hidden || setupOn || (typing && !panel.contains(to)) || (data.getData("text/plain") || "").trim()) return;
+      e.preventDefault();
+      addShots(got);
+    });
     panel.addEventListener("dragover", (e) => { if ([].indexOf.call(e.dataTransfer.types || [], "Files") >= 0) { e.preventDefault(); panel.classList.add("over"); } });
     panel.addEventListener("dragleave", (e) => { if (!panel.contains(e.relatedTarget)) panel.classList.remove("over"); });
     panel.addEventListener("drop", (e) => { e.preventDefault(); panel.classList.remove("over"); if (!setupOn) steps(e.dataTransfer.files); });
@@ -81,9 +94,67 @@
     btn.title = btn.ariaLabel = w("open");
     gear.title = gear.ariaLabel = w("settings");
     clip.title = clip.ariaLabel = w("attach");
+    panel.querySelectorAll(".chat-grip").forEach((g) => { g.title = w("resize"); });
+    drawTray();
     box.placeholder = here() === MAIN ? w("placeholder") : w("threadHint");
     panel.querySelector("header b").textContent = w("name");
     panel.querySelector("footer .primary").textContent = w("send");
+  }
+  // The person drags the left edge, the bottom edge or the corner between them; the size stays for the next visit.
+  function size() {
+    ["w", "h"].forEach((k) => (cfg[k] ? panel.style.setProperty("--chat-" + k, cfg[k] + "px") : panel.style.removeProperty("--chat-" + k)));
+  }
+  function grip(side) {
+    const g = h("span", { class: "chat-grip " + side, title: w("resize") });
+    g.addEventListener("pointerdown", (e) => {
+      const r = panel.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+      const move = (v) => {
+        if (side !== "s") cfg.w = Math.round(Math.max(320, Math.min(window.innerWidth - 32, r.width + x - v.clientX)));
+        if (side !== "w") cfg.h = Math.round(Math.max(380, Math.min(window.innerHeight - 70, r.height + v.clientY - y)));
+        size();
+      };
+      const end = () => { g.removeEventListener("pointermove", move); panel.classList.remove("sizing"); keep(); scroll(); };
+      e.preventDefault();
+      g.setPointerCapture(e.pointerId);
+      panel.classList.add("sizing");
+      g.addEventListener("pointermove", move);
+      g.addEventListener("pointerup", end, { once: true });
+      g.addEventListener("pointercancel", end, { once: true });
+    });
+    g.addEventListener("dblclick", () => { delete cfg.w; delete cfg.h; size(); keep(); });
+    return g;
+  }
+  function shot(name) {
+    const a = h("a", { href: SHOT + "/" + name, target: "_blank", rel: "noopener" }, h("img", { src: SHOT + "/" + name, alt: w("picture"), loading: "lazy" }));
+    a.firstChild.addEventListener("error", () => a.replaceWith(h("small", { class: "sub", text: w("pictureGone") })));
+    return a;
+  }
+  function drawTray() {
+    tray.replaceChildren(...shots.map((it) => h("span", { class: "shot" + (it.name ? "" : " busy") }, h("img", { src: it.url, alt: w("picture") }),
+      h("button", { type: "button", title: w("pictureRemove"), "aria-label": w("pictureRemove"), text: "×", onclick: () => dropShot(it) }))));
+    tray.hidden = !shots.length;
+  }
+  function dropShot(it) {
+    shots = shots.filter((x) => x !== it);
+    URL.revokeObjectURL(it.url);
+    drawTray();
+  }
+  async function addShots(files) {
+    for (const f of files) {
+      if (shots.length >= SHOTS) { say(w("pictureMany", { n: SHOTS }), { warn: true, temp: true }); break; }
+      if (f.size > SHOT_MAX) { say(w("pictureBig"), { warn: true, temp: true }); continue; }
+      const it = { name: null, url: URL.createObjectURL(f) };
+      shots.push(it);
+      drawTray();
+      try {
+        it.name = (await A().api("POST", SHOT, f)).picture;
+        drawTray();
+      } catch (e) {
+        dropShot(it);
+        say(w("error", { why: e.message }), { warn: true, temp: true });
+      }
+    }
+    box.focus();
   }
   function toggle(on, to) {
     panel.hidden = !on;
@@ -207,7 +278,10 @@
     if (m.who === "bot") n.appendChild(cubie("tiny"));
     const body = h("div", { class: "bubble" });
     if (m.who === "bot") lines(m.text).forEach((x) => body.appendChild(x));
-    else body.appendChild(h("p", { text: m.text }));
+    else {
+      if (m.pics && m.pics.length) body.appendChild(h("div", { class: "pics" }, m.pics.map(shot)));
+      if (m.text) body.appendChild(h("p", { text: m.text }));
+    }
     if (m.items && m.items.length) body.appendChild(h("ol", { class: "pts" }, m.items.slice(0, MOST).map((r) => h("li", {}, r))));
     if (m.items && m.items.length > MOST) body.appendChild(h("small", { class: "sub", text: w("andMore", { n: m.items.length - MOST }) }));
     if (m.note) body.appendChild(h("small", { class: "sub", text: m.note }));
@@ -232,7 +306,7 @@
     if (a.do === "similar") return { label: w("getSimilar"), fn: () => getDecide(false) };
     return null;
   }
-  function you(text, tid) { return say(text, { who: "person", thread: tid }); }
+  function you(text, tid, pics) { return say(text, { who: "person", thread: tid, pics: pics && pics.length ? pics : undefined }); }
   const more = () => [{ label: w("tourOpen"), fn: () => tour() }, { label: w("q_library"), fn: () => A().go("library", null) }];
   function hello(ready) {
     say(w(ready ? "ready" : "hello") + "\n\n" + w("intro4"), { thread: MAIN, actions: more() });
@@ -735,7 +809,7 @@
     if (t === talk) return all.length === 1 ? all[0] : null;
     return all.filter((x) => "todo:" + todoKey(x) === t.key)[0] || null;
   }
-  async function helper(text, kind, tid) {
+  async function helper(text, kind, tid, pics) {
     const s = S(), t = byId(tid || here()) || talk;
     if (!cfg.model) return first();
     if (asking) return;
@@ -753,7 +827,8 @@
         fields: write ? bare : how === "interview" ? (s.input || {}).fields : undefined, write: write || undefined,
         library: models_.length ? models_.map((x) => ({ id: x.id, name: x.name, use: x.use || "" })) : undefined, chosen: models_.length ? U.library.picks() : undefined,
         boxes: typed.length ? typed.map((b) => ({ id: b.id, label: b.label, near: b.near, text: b.text })) : undefined,
-        history: t.msgs.filter((m) => m.text && !m.alert && !m.temp && m.slot !== "related").slice(-10).map((m) => ({ who: m.who, text: m.text })),
+        history: t.msgs.filter((m) => (m.text || m.pics) && !m.alert && !m.temp && m.slot !== "related").slice(-10).map((m) => ({ who: m.who, text: m.text, pics: m.pics })),
+        pictures: pics && pics.length ? pics : undefined,
         topic: t === talk ? undefined : topicOf(t), notes: notesFor(t),
         todo: td ? { kind: td.kind, stage: td.stage, module: td.module, request: td.request, plan: td.plan, text: td.text } : undefined });
       unsay(wait, t);
@@ -886,8 +961,12 @@
   async function steps(files) {
     const all = [].slice.call(files || []), list = all.filter((f) => /\.(step|stp)$/i.test(f.name)), rest = all.filter((f) => list.indexOf(f) < 0);
     if (!cfg.lang || !cfg.model || !U.library) return;
+    // While the request can still be changed a picture is a file of the request. After that it is something to show the helper.
+    const seen = editable() ? [] : rest.filter(isShot), other = rest.filter((f) => seen.indexOf(f) < 0);
+    if (seen.length) addShots(seen);
+    if (!other.length && !list.length) return;
     if (view !== "talk" || setupOn) show("talk");
-    if (rest.length) await attach(rest);
+    if (other.length) await attach(other);
     for (const f of list) {
       you(f.name, MAIN);
       const wait = say(w("stepAdding", { file: f.name }), { thread: MAIN, temp: true });
@@ -907,13 +986,16 @@
     }
   }
   function send() {
-    const text = box.value.trim();
-    if (!text) return;
+    const text = box.value.trim(), pics = shots.map((x) => x.name);
+    if ((!text && !pics.length) || asking || pics.indexOf(null) >= 0) return;
     box.value = "";
     box.style.height = "";
+    shots.forEach((x) => URL.revokeObjectURL(x.url));
+    shots = [];
+    drawTray();
     if (view === "news") show("talk");
-    you(text);
-    helper(text, here() === MAIN ? mode : "ask");
+    you(text, undefined, pics);
+    helper(text, here() === MAIN ? mode : "ask", undefined, pics);
   }
 
   // ---- show the next button ----

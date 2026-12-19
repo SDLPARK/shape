@@ -3,10 +3,10 @@ explains a failed step. On a step that waits for the person it does what the per
 the words and gives back the command, which the viewer starts as the person's. While the request can still be changed it fills it
 in for the person: it gives back the text of the fields and the library models, which the viewer writes into the request. It
 also writes into the other boxes of the page that the person types into (a reply, a fix, an answer): it gives back their text,
-which the viewer types in. It reads the files attached to the request, and unpacks an archive among them first. It changes no
-other file itself.
+which the viewer types in. It reads the files attached to the request, and unpacks an archive among them first. It opens the
+pictures the person put into the chat with a message (a screenshot of the viewer, a photo). It changes no other file itself.
 usage: chat.py [<project>]   (stdin: {"text", "lang", "model", "mode", "history", "state", "fields", "library", "write", "boxes",
-"topic", "notes", "todo"}; stdout: {"answer", "go", "do", "fields", "library", "steps", "files", "boxes", ...})"""
+"topic", "notes", "todo", "pictures"}; stdout: {"answer", "go", "do", "fields", "library", "steps", "files", "boxes", ...})"""
 import json
 import re
 import sys
@@ -107,6 +107,16 @@ box at once, and the person reads it and presses the button of the page. Write i
 it: complete and specific, built from this conversation and the files of the project, in the language the person writes in. Then
 say in one sentence what you typed and where. Leave alone the boxes they did not ask about, and never say that you cannot type
 into the page.{send}"""
+PICTURES = """
+The person put {n} into the chat with this message:
+{now}
+Open {each} with your file reading tool before you answer, and answer about what it shows. A picture of the viewer shows what
+the person sees there: read its words, numbers and marks, and tie them to the state and the files of the project. When a picture
+does not open, say so and ask the person to describe it.{earlier}"""
+EARLIER = """
+Pictures from earlier in this conversation, to open again only when the person asks about them:
+{rows}"""
+SEEN = (".png", ".jpg", ".gif", ".webp")
 EXPLAIN = """
 The person pressed "Explain more" on what the helper said. Explain it more fully in plain words: what happened, why, and what
 the person can do on the page. Here the details the short answer left out belong in the answer. The text they asked about is below
@@ -180,11 +190,32 @@ def attached(project: Path, models: dict, can_add: bool) -> tuple[str, list[str]
                            steps=STEPS.format(names=", ".join(steps)) if steps else "", texts=texts), steps, got
 
 
+def seen(paths) -> list[Path]:
+    """The pictures among these paths that are there to open."""
+    out = [Path(str(p)) for p in (paths if isinstance(paths, list) else [])]
+    return [p for p in out if p.suffix.lower() in SEEN and p.is_file()]
+
+
+def shown(data: dict) -> tuple[str, list[Path]]:
+    """What the helper is told about the pictures of this message and of the messages before it, and the pictures themselves."""
+    now = seen(data.get("pictures"))[:4]
+    rows = [r for r in (data.get("history") or []) if isinstance(r, dict)]
+    old = [p for r in rows[-8:] for p in seen(r.get("pics")) if p not in now][-4:]
+    if not now and not old:
+        return "", []
+    earlier = EARLIER.format(rows="\n".join(f"- {p}" for p in old)) if old else ""
+    if not now:
+        return earlier, old
+    return PICTURES.format(n="a picture" if len(now) == 1 else f"{len(now)} pictures", now="\n".join(f"- {p}" for p in now),
+                           each="it" if len(now) == 1 else "each of them", earlier=earlier), now + old
+
+
 def history(rows) -> str:
     out = []
     for r in (rows or [])[-8:]:
-        if isinstance(r, dict) and r.get("text"):
-            out.append(("Person: " if r.get("who") == "person" else "Helper: ") + str(r["text"])[:1200])
+        if isinstance(r, dict) and (r.get("text") or r.get("pics")):
+            out.append(("Person: " if r.get("who") == "person" else "Helper: ") + (str(r.get("text") or "")[:1200] or "(no words)")
+                       + (" (with a picture)" if r.get("pics") else ""))
     return "\n".join(out) or "(nothing yet)"
 
 
@@ -196,6 +227,9 @@ def main() -> None:
         print(json.dumps({"error": "choose a model for the helper first"}))
         return
     text = str(data.get("text") or "").strip()[:4000]
+    look, pics = shown(data) if mode in ("ask", "interview") else ("", [])
+    if not text and mode == "ask" and seen(data.get("pictures")):
+        text = "(no words: the person sent only the picture. Say what it shows and what they can do about it.)"
     if not text and mode == "ask":
         print(json.dumps({"error": "nothing was asked"}))
         return
@@ -218,7 +252,7 @@ def main() -> None:
             "interview": INTERVIEW.format(fields=named, written=written, library=library)}[mode]
     topic = str(data.get("topic") or "").strip()[:2000]
     notes = [str(n).strip()[:500] for n in (data.get("notes") or []) if str(n).strip()][:8] if isinstance(data.get("notes"), list) else []
-    about = (ABOUT.format(topic=topic) if topic else "") + (NOTES.format(notes="\n".join("- " + n for n in notes)) if notes else "")
+    about = (ABOUT.format(topic=topic) if topic else "") + (NOTES.format(notes="\n".join("- " + n for n in notes)) if notes else "") + look
     todo = {k: data["todo"].get(k) for k in ("kind", "stage", "module", "request", "plan", "text")} if isinstance(data.get("todo"), dict) else {}
     acts = actions(todo, project) if mode == "ask" and todo.get("kind") and home is project else {}
     if acts:
@@ -246,7 +280,8 @@ def main() -> None:
     keep.mkdir(parents=True, exist_ok=True)
     rec = keep / f"{time.strftime('%Y%m%d_%H%M%S')}_{mode}.json"
     try:
-        answer, cost, err = RV._ask(home, model, prompt, rec, CAP_USD * (3 if told else 1), TURNS * (2 if told else 1))
+        answer, cost, err = RV._ask(home, model, prompt, rec, CAP_USD * (3 if told else 1), TURNS * (2 if told or pics else 1),
+                                    tuple(dict.fromkeys(p.parent for p in pics)))
     except SystemExit as e:  # the usage of the plan is over its limit
         answer, cost, err = None, None, str(e)
     m = re.search(r"\{.*\}", answer or "", re.S)

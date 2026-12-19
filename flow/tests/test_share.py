@@ -282,6 +282,18 @@ saved = ask("POST", "/api/p/lab/bundle", json.dumps({"id": again["id"], "save": 
 check("viewer: saving shows what goes in first; cancel leaves nothing, save puts the file into Downloads",
       one["files"] == 7 and two[0] == 200 and B.check(Path(saved["file"]))["files"] == 7 and Path(saved["file"]).parent == TMP / "Downloads"
       and not list(APP.CFG.incoming.iterdir()), (one, two, saved))
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 40
+kept_pic = ask("POST", "/api/chat/picture", PNG)
+pic = kept_pic[1].get("picture", "") if kept_pic[0] == 200 else ""
+shown_pic = ask("GET", "/api/chat/picture/" + pic)
+check("viewer: a picture given to the helper in the chat is kept under a name of the viewer's own and shown back; a file that is not a picture "
+      "is refused, and so is a name that is not one of those",
+      APP.PICTURE.fullmatch(pic) and shown_pic[0] == 200 and shown_pic[1] == PNG and shown_pic[2].get("Content-Type") == "image/png"
+      and ask("POST", "/api/chat/picture", b"<svg onload=1>")[0] == 400 and ask("GET", "/api/chat/picture/..%2Fproject.json")[0] == 404
+      and [p.name for p in (APP.CFG.incoming / "pictures").iterdir()] == [pic], (kept_pic[:2], shown_pic[0]))
+check("viewer: the helper is handed the kept pictures of a message as paths, and nothing for a name it does not keep",
+      APP.pictures([pic, "../../project.json", "0" * 32 + ".png", 7]) == [str(APP.CFG.incoming / "pictures" / pic)] and APP.pictures("x") == []
+      and [APP.picture_kind(b) for b in (b"\xff\xd8\xff\xe0", b"GIF89a..", b"RIFF0000WEBPVP8 ", b"BM0000", b"")] == ["jpg", "gif", "webp", None, None])
 server.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))

@@ -47,10 +47,12 @@ SECTIONS = (("workflow", "workflow", "## 1. Experimental workflow (required)"),
             ("safety", "safety", "## 5. Environment and safety constraints (required)"),
             ("parts", "parts", "## 6. Parts handled (optional)"), ("optional", "optional", "## Optional inputs"))
 MAX_UPLOAD = 50 * 1024 * 1024
+MAX_PICTURE = 10 * 1024 * 1024
+PICTURE = re.compile(r"[0-9a-f]{32}\.(?:png|jpg|gif|webp)")  # a picture the person gave the helper in the chat, under the name it is kept by
 MAX_BUNDLE = 8 * 1024 ** 3
 TYPES = {".js": "text/javascript", ".json": "application/json", ".md": "text/markdown", ".txt": "text/plain",
          ".html": "text/html", ".css": "text/css", ".urdf": "text/xml", ".mp4": "video/mp4", ".svg": "image/svg+xml",
-         ".csv": "text/csv", ".log": "text/plain"}
+         ".csv": "text/csv", ".log": "text/plain", ".webp": "image/webp"}
 TEXT = ("text/", "application/json")
 DOCS_ROBOTS = "https://shape-docs.shape-docs.workers.dev/robots.html"
 LONG = 8000  # longer words of --reply go to the runner on stdin
@@ -176,7 +178,35 @@ def doctor() -> dict:
         return {"checks": [{"key": "python", "ok": False, "said": (done.stderr or "the check did not run").strip()[-300:]}]}
 
 
+def picture_kind(data: bytes) -> str | None:
+    """What kind of picture the bytes are, by how they begin: one the helper's agent can open, or None."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif"
+    return "webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else None
+
+
+def keep_picture(data: bytes) -> str:
+    kind = picture_kind(data)
+    if not kind:
+        raise ValueError("not a picture the helper can open (PNG, JPEG, GIF or WebP)")
+    name = f"{uuid.uuid4().hex}.{kind}"
+    write_atomic(CFG.incoming / "pictures" / name, data)
+    return name
+
+
+def pictures(names) -> list[str]:
+    """The kept pictures of these names that are still there, as the paths the helper's agent opens."""
+    return [str(CFG.incoming / "pictures" / n) for n in (names if isinstance(names, list) else [])[:8]
+            if isinstance(n, str) and PICTURE.fullmatch(n) and (CFG.incoming / "pictures" / n).is_file()]
+
+
 def helper(root: Path | None, data: dict) -> dict:
+    data = dict(data, pictures=pictures(data.get("pictures")),
+                history=[dict(r, pics=pictures(r.get("pics"))) for r in data.get("history") or [] if isinstance(r, dict)])
     done = subprocess.run([CFG.python, str(CFG.runner.with_name("chat.py")), *([str(root)] if root else [])],
                           input=json.dumps(data, ensure_ascii=False), capture_output=True, timeout=600, **(POPEN | {"stdin": None}))
     try:
@@ -839,6 +869,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(inside(CFG.assets, parts[1]))
         if parts[0] == "media" and len(parts) == 2:
             return self.file(inside(MEDIA, parts[1]))
+        if len(parts) == 4 and parts[:3] == ["api", "chat", "picture"] and PICTURE.fullmatch(parts[3]):
+            return self.file(CFG.incoming / "pictures" / parts[3], {"X-Content-Type-Options": "nosniff"})
         if parts[0] in ("library", "community") and len(parts) == 3 and NAME.fullmatch(parts[1]):
             return self.file(inside((CFG.library if parts[0] == "library" else COMMUNITY) / parts[1], parts[2]))
         if parts == ["api", "library"]:
@@ -918,6 +950,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"file": name})
         if method == "POST" and parts == ["api", "version"]:
             return self.json(new_version())
+        if method == "POST" and parts == ["api", "chat", "picture"]:
+            return self.json({"picture": keep_picture(self.body(MAX_PICTURE))})
         if method == "POST" and parts == ["api", "chat"]:
             return self.json(helper(None, json.loads(self.body() or b"{}")))
         if method == "POST" and parts == ["api", "stop"]:

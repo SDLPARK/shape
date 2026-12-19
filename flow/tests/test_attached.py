@@ -8,6 +8,7 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOL))
 import attached as AT  # noqa: E402
+import chat as CH  # noqa: E402
 
 ok = []
 
@@ -55,6 +56,18 @@ def main() -> int:
           and len(list(files.glob("*request*"))) == 1, again)
     info = zipfile.ZipInfo("메모.txt".encode("cp949").decode("cp437"))
     check("a name written in the local code page of an archive made on Windows is read as the person wrote it", AT.written(info) == "메모.txt", AT.written(info))
+    a, b = tmp / "a.png", tmp / "b.jpg"
+    a.write_bytes(b"x")
+    b.write_bytes(b"y")
+    told, pics = CH.shown({"pictures": [str(a), str(tmp / "gone.png"), str(files / "note.txt")],
+                           "history": [{"who": "person", "text": "", "pics": [str(b)]}, {"who": "person", "text": "this", "pics": [str(a)]}]})
+    check("the helper is told to open the pictures of this message, and the earlier ones of the talk only when asked; a picture that is gone "
+          "or a file that is no picture is not named",
+          pics == [a, b] and "a picture into the chat" in told and f"- {a}" in told and "gone.png" not in told and "note.txt" not in told
+          and told.index(str(a)) < told.index("earlier in this conversation") < told.index(str(b)), told)
+    check("a message with only a picture stays in the talk the helper reads, and a talk with no picture tells it nothing more",
+          CH.history([{"who": "person", "text": "", "pics": [str(b)]}, {"who": "bot", "text": "It shows the rack."}])
+          == "Person: (no words) (with a picture)\nHelper: It shows the rack." and CH.shown({"history": [{"who": "person", "text": "hi"}]}) == ("", []))
     shutil.rmtree(tmp, ignore_errors=True)
     print(json.dumps({"passed": sum(ok), "total": len(ok)}))
     return 0 if all(ok) else 1

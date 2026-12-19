@@ -57,7 +57,9 @@ def _parse(text: str, ids: set) -> dict:
     return out
 
 
-def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD, turns: int = TURNS) -> tuple[str | None, float | None, str | None]:
+def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD, turns: int = TURNS,
+         dirs: tuple = ()) -> tuple[str | None, float | None, str | None]:
+    """One session that only reads, in `project`; `dirs` are folders outside it that it may read as well."""
     model_id, harness = RI.MODELS[model], RI.HARNESS[model]
     try:
         if harness == "codex":
@@ -69,6 +71,7 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
         RI.check_usage()
         cmd = [str(RI.CLAUDE_BIN), "-p", "--model", model_id, "--setting-sources", "", "--strict-mcp-config",
                "--tools", ",".join(TOOLS), "--allowedTools", " ".join(TOOLS), "--permission-prompts", "none", "--disable-slash-commands",
+               *(x for d in dirs for x in ("--add-dir", str(d))),
                "--max-turns", str(turns), "--max-budget-usd", str(cap), "--session-id", str(uuid.uuid4()), "--output-format", "stream-json", "--verbose"]
         out = rec.with_name(f"{rec.stem}_stream.jsonl")
         with open(out, "w", encoding="utf-8") as fh:
