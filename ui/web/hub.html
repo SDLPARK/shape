@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHAPE</title>
+<style>
+:root{--ink:#101418;--sub:#6b7280;--line:#e3e6eb;--soft:#f5f6f8;--panel:#fff;--blue:#2563eb;--blue-soft:#e8effd;--green:#16a34a;--orange:#ea580c;
+  --sans:"Pretendard","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Malgun Gothic",sans-serif;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--soft);color:var(--ink);font:13.5px/1.45 var(--sans)}
+button,input{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 12px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--soft)}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.primary:hover{background:#1d54d1}
+header{display:flex;align-items:baseline;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header b{font-size:15px;letter-spacing:-.02em}
+header span,.lead,.sub{color:var(--sub)}
+main{max-width:980px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:20px;letter-spacing:-.02em;margin:0 0 4px}
+.lead{margin:0 0 20px;max-width:64ch}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card h2{font-size:15px;margin:0;display:flex;align-items:center;gap:8px;min-width:0}
+.card h2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.num{flex:none;min-width:24px;height:24px;border-radius:7px;background:var(--blue-soft);color:var(--blue);font-weight:700;display:grid;place-items:center;font-size:12.5px;padding:0 6px}
+.state{margin-left:auto;flex:none;font-size:12px;font-weight:600;color:var(--sub)}
+.state.on{color:var(--green)}
+.state.busy{color:var(--orange)}
+.path{font:12px/1.4 var(--mono);color:var(--sub);overflow-wrap:anywhere;margin:0}
+.card p{margin:0}
+.row{display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:4px}
+.row code{margin-left:auto;font:12px var(--mono);color:var(--sub)}
+.warn{color:var(--orange)}
+form{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;grid-template-columns:minmax(120px,1fr) minmax(200px,3fr) auto;gap:8px 10px;align-items:end}
+form h2{grid-column:1/-1;font-size:14px;margin:0}
+form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub)}
+form input{border:1px solid var(--line);border-radius:7px;padding:6px 9px;color:var(--ink);min-width:0}
+form small{grid-column:1/-1;color:var(--sub)}
+#note{min-height:20px;margin:14px 0 0}
+@media (max-width:640px){form{grid-template-columns:1fr}}
+</style>
+</head><body>
+<header><b>SHAPE</b><span>Workspaces</span></header>
+<main>
+  <h1>Workspaces</h1>
+  <p class="lead">A workspace is a folder of projects with its own viewer. Open one to work in it. Several can run at the same time.</p>
+  <div id="cards"></div>
+  <p id="note" class="warn" role="status"></p>
+  <form id="new">
+    <h2>New workspace</h2>
+    <label>Name<input id="name" maxlength="60" autocomplete="off"></label>
+    <label>Folder for its projects<input id="folder" required autocomplete="off" spellcheck="false"></label>
+    <button class="primary">Add</button>
+    <small>The folder is created if it does not exist yet. Removing a workspace from this list leaves its folder and projects as they are.</small>
+  </form>
+</main>
+<script>
+"use strict";
+const cards = document.getElementById("cards"), note = document.getElementById("note");
+let busy = 0;
+function h(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => {
+    if (v === undefined || v === null || v === false) return;
+    if (k === "text") n.textContent = v;
+    else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), v);
+    else if (k === "disabled") n.disabled = v;
+    else n.setAttribute(k, v);
+  });
+  kids.flat().forEach((c) => c && n.appendChild(c));
+  return n;
+}
+async function api(method, url, body) {
+  const r = await fetch(url, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: body === undefined ? {} : { "Content-Type": "application/json" } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || r.status + " " + r.statusText);
+  return d;
+}
+async function act(text, fn) {
+  busy += 1;
+  note.className = "sub";
+  note.textContent = text;
+  try { await fn(); note.textContent = ""; } catch (e) { note.className = "warn"; note.textContent = e.message; }
+  busy -= 1;
+  draw();
+}
+function card(w) {
+  const where = w.busy ? "A job is running in " + w.project + "." : w.other ? "Another viewer is using this address." : w.count === 1 ? "1 project" : w.count + " projects";
+  return h("section", { class: "card" },
+    h("h2", {}, h("b", { class: "num", text: String(w.id) }), h("span", { text: w.name, title: w.name }),
+      h("b", { class: "state" + (w.busy ? " busy" : w.running ? " on" : ""), text: w.busy ? "Working" : w.running ? "Running" : "Stopped" })),
+    h("p", { class: "path", text: w.projects }),
+    h("p", { class: w.other ? "warn" : "sub", text: where }),
+    h("div", { class: "row" },
+      h("button", { class: "primary", text: "Open", disabled: w.other, onclick: () => act("Starting the viewer of " + w.name + ".", async () => { location.href = (await api("POST", "/api/workspaces/" + w.id + "/open")).url; }) }),
+      w.running && !w.other && w.pid ? h("button", { text: "Stop", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first" : "Close the viewer of this workspace",
+        onclick: () => act("Stopping the viewer of " + w.name + ".", () => api("POST", "/api/workspaces/" + w.id + "/stop", {})) }) : null,
+      !w.running ? h("button", { text: "Remove", title: "Take this workspace off the list. Its folder stays.",
+        onclick: () => act("", () => api("DELETE", "/api/workspaces/" + w.id)) }) : null,
+      h("code", { text: "shape " + w.id, title: "Type this in a terminal to open this workspace directly" })));
+}
+async function draw() {
+  if (busy) return;
+  try {
+    const d = await api("GET", "/api/workspaces");
+    if (!busy) cards.replaceChildren(...d.workspaces.map(card));
+  } catch (e) { note.className = "warn"; note.textContent = e.message; }
+}
+document.getElementById("new").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = document.getElementById("name"), folder = document.getElementById("folder");
+  act("", async () => { await api("POST", "/api/workspaces", { name: name.value, projects: folder.value }); name.value = folder.value = ""; });
+});
+draw();
+setInterval(draw, 5000);
+</script>
+</body></html>

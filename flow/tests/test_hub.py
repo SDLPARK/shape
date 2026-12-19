@@ -1,0 +1,118 @@
+import http.client
+import json
+import shutil
+import socket
+import sys
+import tempfile
+import threading
+import time
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "ui"))
+import shape as SH  # noqa: E402
+
+TMP = Path(tempfile.mkdtemp(prefix="shape_hub_")).resolve()
+SH.HOME = TMP / "home"
+ok = []
+STUB = '''import argparse, json, os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+ap = argparse.ArgumentParser()
+for k in ("--projects", "--port", "--lane", "--hub"):
+    ap.add_argument(k)
+ap.add_argument("--no-browser", action="store_true")
+a = ap.parse_args()
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *x):
+        pass
+    def do_GET(self):
+        b = json.dumps({"running": False} if self.path == "/api/job" else {"projects": a.projects, "pid": os.getpid(), "hub": a.hub}).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+ThreadingHTTPServer(("127.0.0.1", int(a.port)), H).serve_forever()
+'''
+
+
+def check(name, cond, extra=""):
+    ok.append(bool(cond))
+    print(("PASS " if cond else "FAIL ") + name + (f"  [{extra}]" if extra and not cond else ""))
+
+
+def refused(fn):
+    try:
+        fn()
+    except ValueError as e:
+        return str(e)
+    return ""
+
+
+def free() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+stub = TMP / "old"
+(stub / "ui").mkdir(parents=True)
+(stub / "ui" / "app.py").write_text(STUB, encoding="utf-8")
+reg = SH.load()
+first = reg["workspaces"][0]
+check("the first time there is one workspace: the projects folder of this SHAPE, on lane 1",
+      len(reg["workspaces"]) == 1 and first["id"] == 1 and Path(first["projects"]) == ROOT / "projects" and first["lane"] == 1
+      and (SH.HOME / "workspaces.json").is_file(), reg)
+two = SH.add(reg, TMP / "two", " Second   one ", home=stub)
+check("a new workspace gets the next number, and an address and a lane no other has",
+      two["id"] == 2 and two["name"] == "Second one" and two["port"] not in (first["port"], reg["hub"]) and two["lane"] == 2
+      and Path(two["home"]) == stub, two)
+check("a folder that is a workspace already, a path that is not whole, a folder with nothing above it, a taken lane and a folder with no SHAPE "
+      "are refused",
+      "already" in refused(lambda: SH.add(reg, TMP / "two")) and "whole path" in refused(lambda: SH.add(reg, "three"))
+      and "does not exist" in refused(lambda: SH.add(reg, TMP / "no" / "three")) and "address or lane" in refused(lambda: SH.add(reg, TMP / "three", lane=2))
+      and "no SHAPE" in refused(lambda: SH.add(reg, TMP / "three", home=TMP)) and len(reg["workspaces"]) == 2)
+check("a workspace is found by its number or its name", SH.find(reg, "2") is two and SH.find(reg, "second ONE") is two and SH.find(reg, 1) is first
+      and "no workspace" in refused(lambda: SH.find(reg, "9")))
+reg["hub"] = free()
+two["port"] = free()
+SH.save(reg)
+server = ThreadingHTTPServer(("127.0.0.1", 0), SH.Hub)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
+def ask(method, path, body=None, host=None):
+    c = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=120)
+    c.request(method, path, None if body is None else json.dumps(body), {"Host": host} if host else {})
+    r = c.getresponse()
+    data = r.read()
+    return r.status, (json.loads(data) if "json" in r.headers.get("Content-Type", "") else data)
+
+
+page, listed = ask("GET", "/"), ask("GET", "/api/workspaces")[1]["workspaces"]
+check("the first screen: the page, and every workspace with its folder, its address and whether its viewer runs",
+      page[0] == 200 and b"Workspaces" in page[1] and [w["id"] for w in listed] == [1, 2] and listed[1]["running"] is False
+      and listed[1]["url"] == f"http://127.0.0.1:{two['port']}/" and listed[0]["count"] >= 1, listed)
+check("the first screen answers this computer only", ask("GET", "/api/workspaces", host="shape.example")[0] == 403)
+opened = ask("POST", "/api/workspaces/2/open", {})
+now = SH.state(two)
+check("opening a workspace starts its viewer with its folder, its address and the first screen to go back to; opening it again starts no second one",
+      opened[0] == 200 and opened[1]["url"] == f"http://127.0.0.1:{two['port']}/" and now["running"] and not now["other"] and (TMP / "two").is_dir()
+      and SH.get(opened[1]["url"] + "api/where")["hub"] == f"http://127.0.0.1:{reg['hub']}/"
+      and ask("POST", "/api/workspaces/2/open", {})[0] == 200 and SH.state(two)["pid"] == now["pid"], (opened, now))
+check("a workspace whose viewer runs is not taken off the list", ask("DELETE", "/api/workspaces/2")[0] == 400)
+stopped, end = ask("POST", "/api/workspaces/2/stop", {}), time.time() + 15
+while SH.state(two)["running"] and time.time() < end:
+    time.sleep(0.3)
+gone = ask("DELETE", "/api/workspaces/2")
+check("stopping closes the viewer; then the workspace can leave the list, and its folder stays",
+      stopped[0] == 200 and not SH.state(two)["running"] and gone[0] == 200 and [w["id"] for w in SH.load()["workspaces"]] == [1]
+      and (TMP / "two").is_dir(), (stopped, gone))
+made = ask("POST", "/api/workspaces", {"name": "Third", "projects": str(TMP / "three")})
+check("a workspace made on the first screen is kept, and one with no folder is refused",
+      made[0] == 200 and made[1]["id"] == 2 and SH.find(SH.load(), "third")["projects"] == str(TMP / "three")
+      and ask("POST", "/api/workspaces", {"name": "x"})[0] == 400, made)
+server.shutdown()
+shutil.rmtree(TMP, ignore_errors=True)
+print(json.dumps({"passed": sum(ok), "total": len(ok)}))
+sys.exit(0 if all(ok) else 1)

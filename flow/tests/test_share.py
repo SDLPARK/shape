@@ -294,6 +294,16 @@ check("viewer: a picture given to the helper in the chat is kept under a name of
 check("viewer: the helper is handed the kept pictures of a message as paths, and nothing for a name it does not keep",
       APP.pictures([pic, "../../project.json", "0" * 32 + ".png", 7]) == [str(APP.CFG.incoming / "pictures" / pic)] and APP.pictures("x") == []
       and [APP.picture_kind(b) for b in (b"\xff\xd8\xff\xe0", b"GIF89a..", b"RIFF0000WEBPVP8 ", b"BM0000", b"")] == ["jpg", "gif", "webp", None, None])
+kept_at, link = TMP / "elsewhere" / "kept", APP.CFG.projects / "linked"
+kept_at.mkdir(parents=True)
+(kept_at / "project.json").write_text("{}", encoding="utf-8")
+if sys.platform == "win32":
+    __import__("_winapi").CreateJunction(str(kept_at), str(link))
+else:
+    link.symlink_to(kept_at, target_is_directory=True)
+APP.remove_project(link)
+check("viewer: a project that is only linked into the folder leaves by its link, and stays where it is kept",
+      not link.exists() and (kept_at / "project.json").is_file() and not list((APP.CFG.projects / "_deleted").glob("linked*")))
 server.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))

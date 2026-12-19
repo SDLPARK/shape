@@ -606,6 +606,8 @@
     S.flow = data.flow;
     S.remove = data.remove;
     S.share = !!data.share;
+    const brand = document.querySelector("#top .brand");
+    if (data.hub && brand.tagName !== "A") brand.replaceWith(h("a", { class: "brand", href: data.hub, title: "All workspaces", text: "SHAPE" }));
     S.parallel = data.parallel || 6;
     S.machine = data.machine || null;
   }

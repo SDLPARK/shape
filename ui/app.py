@@ -71,6 +71,7 @@ class Config:
     read_only: bool
     lane: int
     by: str | None = None
+    hub: str | None = None  # the first screen that lists the workspaces, when this viewer is one of them
 
 
 CFG = Config()
@@ -521,6 +522,9 @@ def list_robots() -> list[dict]:
 
 
 def remove_project(root: Path) -> str:
+    if root.is_junction() or root.is_symlink():  # a link to a project that is kept elsewhere: the link goes, the project stays where it is
+        os.unlink(root)
+        return str(root)
     dest = CFG.projects / "_deleted" / f"{root.name}_{datetime.now():%Y%m%d_%H%M%S}"
     dest.parent.mkdir(exist_ok=True)
     os.rename(root, dest)
@@ -886,7 +890,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(path, {"Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff"} if apart else None)
         if parts == ["api", "projects"]:
             return self.json({"projects": list_projects(), "job": JOB.state(), "parallel": default_parallel(), "machine": machine(),
-                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only})
+                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only,
+                              "hub": CFG.hub})
+        if parts == ["api", "where"]:
+            return self.json({"projects": str(CFG.projects), "lane": CFG.lane, "read_only": CFG.read_only, "hub": CFG.hub, "pid": os.getpid()})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
         if parts == ["api", "models"]:
@@ -1134,6 +1141,7 @@ def main() -> None:
     ap.add_argument("--lane", type=int, choices=range(1, 17), metavar="1-16", default=1, help="the lane of the flow that the commands run in")
     ap.add_argument("--read-only", action="store_true", help="show the projects; run nothing and write nothing")
     ap.add_argument("--by", help="the page is used by someone in the person's place (a run without a person): every command is recorded with this name")
+    ap.add_argument("--hub", help="address of the first screen that lists the workspaces (ui/shape.py); the name SHAPE at the top leads back there")
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args()
     CFG.projects, CFG.runner, CFG.python, CFG.assets = a.projects.resolve(), a.runner.resolve(), a.python, a.assets.resolve()
@@ -1145,6 +1153,7 @@ def main() -> None:
                  r"(3_sim\.venv\Scripts\python.exe ui\app.py ...), name that interpreter with --python, or add --read-only to look only.")
     CFG.incoming, CFG.read_only, CFG.lane = Path(tempfile.mkdtemp(prefix="shape_ui_")), a.read_only, a.lane
     CFG.by = a.by
+    CFG.hub = a.hub if a.hub and re.fullmatch(r"http://127\.0\.0\.1:\d{2,5}/", a.hub) else None
     if not (CFG.assets / "three.min.js").is_file():
         print(f"three.min.js not found in {CFG.assets}: name its folder with --assets (the 3D views need it)")
     server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
