@@ -3009,6 +3009,18 @@ check("arm plan: a carry round the base can leave the first joint more than half
       and min([z for a, z in b14 if 90 < a < 130], default=0) > 0.46
       and (np.abs(np.diff(F14[:, 1:7], axis=0)) / np.diff(F14[:, 0])[:, None]).max() <= math.radians(60) + 1e-6,
       (p14["moves"], F14[:, 1].min(), [z for a, z in b14 if 90 < a < 130][:3]))
+up = ARM.load(ARM.robot_of(TOOL.parent / "robots", {"robot": "mitsubishi_rv_2fr"}))
+MU = {"item": "I01.1", **VIAL, "from": [0.25, 0.075, 0.03], "to": [0.25, -0.075, 0.03]}
+at_u = [ARM._down(np.eye(4), np.array(MU["from"]) + [0, 0, ARM.grasp_height(MU)], t) for t in range(0, 360, 30)]
+su, pu = ARM._sides(up, np.eye(4), MU["from"]), ARM.plan(up, np.eye(4), [MU])
+check("arm plan: a home pose that stands upright has no side of its own: where the arm does not reach the item from the home pose turned "
+      "toward it, it starts from the same half a turn on; an arm that reaches from the first starts from it as before",
+      su[0] == ARM._toward(up, np.eye(4), MU["from"]) and abs(abs(su[1][0] - su[0][0]) - math.pi) < 1e-9 and su[1][1:] == su[0][1:]
+      and [any(ARM.ik(up, T, q) for T in at_u) for q in su] == [False, True] and ARM._seed(up, np.eye(4), MU["from"], at_u) == su[1]
+      and pu["problems"] == [] and len(pu["moves"]) == 1
+      and ARM._seed(arm6, np.linalg.inv(B6), M6[0]["from"], [ARM._down(np.linalg.inv(B6), np.array(M6[0]["from"]) + [0, 0, ARM.grasp_height(M6[0])], t)
+                                                             for t in range(0, 360, 30)]) == ARM._toward(arm6, np.linalg.inv(B6), M6[0]["from"]),
+      (pu["problems"], su))
 x6, pa = rob / "x6", TMP / "project_arm"
 for rel6 in (f"{MESH}/xarm6/visual/link_base.stl", f"{MESH}/gripper/xarm/base_link.stl", "usd/Isaac/Robots/Ufactory/xarm6/xarm6.usd"):
     (x6 / rel6).parent.mkdir(parents=True, exist_ok=True)

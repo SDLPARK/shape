@@ -391,6 +391,18 @@ def _toward(arm: dict, Bi: np.ndarray, p) -> list:
     return q
 
 
+def _sides(arm: dict, Bi: np.ndarray, p) -> list:
+    """The poses the arm may start from for world point p: `_toward`, then the same half a turn on. A home pose that stands upright has no
+    side of its own, so the second is for the arm that cannot bend toward p from the first."""
+    q = _toward(arm, Bi, p)
+    return [q, [q[0] + (math.pi if q[0] <= 0 else -math.pi), *q[1:]]]
+
+
+def _seed(arm: dict, Bi: np.ndarray, p, poses: list) -> list | None:
+    """The first of `_sides` from which the arm reaches one of `poses`; None when it reaches none of them from either."""
+    return next((s for s in _sides(arm, Bi, p) if any(ik(arm, T, s) for T in poses)), None)
+
+
 def _straight(p0: np.ndarray, p1: np.ndarray) -> list:
     """Points every 10 mm from p0 to p1."""
     n = max(1, math.ceil(np.linalg.norm(p1 - p0) / STEP))
@@ -653,9 +665,11 @@ def ways(arm: dict, base, m: dict):
     size, at, grasp = m["size_m"], m.get("at"), grasp_height(m)
     arm = {"pad": 0.0, **arm}
     arm = {**arm, "pad": side_pad(arm, m) if side else top_pad(arm, grasp)}
-    a, wide, near = np.array(m["from"], float), grip_value(arm, min(size[:-1]) + 0.02), _toward(arm, Bi, np.array(m["from"], float))
+    a, wide = np.array(m["from"], float), grip_value(arm, min(size[:-1]) + 0.02)
     z = max(a[2], m["to"][2], *([at["over"][2]] if at else [])) + size[-1] + 0.12
-    for t in range(0, 360, 90 if at and not side else 30) if m["shape"] == "cylinder" else (0, 90, 180, 270):
+    turns = range(0, 360, 90 if at and not side else 30) if m["shape"] == "cylinder" else (0, 90, 180, 270)
+    near = _seed(arm, Bi, a, [_down(Bi, [a[0], a[1], z], t, side, arm["pad"]) for t in turns]) or _toward(arm, Bi, a)
+    for t in turns:
         start = ik(arm, _down(Bi, [a[0], a[1], z], t, side, arm["pad"]), near)
         down = start and _line(arm, Bi, _straight(np.array([a[0], a[1], z]), a + [0, 0, grasp]), t, start, side)
         for carry, drop, way in _carries(arm, Bi, m, t, _hand(t, grasp, side, arm["pad"]), grasp, z, start, side) if down else ():
@@ -719,8 +733,9 @@ def _free_move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | No
     turns = range(0, 360, 15) if round_ else [t for t in (0, 90, 180, 270) if size[0] == size[1] or (t % 180 == 90) == (size[0] < size[1])]
     z0 = max(a[2], b[2]) + size[-1] + 0.12 if clear_z is None else clear_z
     G = {t: _hand(t, grasp, False, arm["pad"]) for t in turns}
-    ways = {"pick": {t: _entries(arm, Bi, B, hits, pick, t, wide, m, G[t], _toward(arm, Bi, a)) for t in turns},
-            "place": {t: _entries(arm, Bi, B, hits, place, t, wide, m, G[t], _toward(arm, Bi, b)) for t in turns}}
+    sa, sb = (_seed(arm, Bi, w, [_down(Bi, p, t, False, arm["pad"]) for t in turns]) or _toward(arm, Bi, w) for w, p in ((a, pick), (b, place)))
+    ways = {"pick": {t: _entries(arm, Bi, B, hits, pick, t, wide, m, G[t], sa) for t in turns},
+            "place": {t: _entries(arm, Bi, B, hits, place, t, wide, m, G[t], sb) for t in turns}}
     have = {"pick": {t: [] for t in turns}, "place": {t: [] for t in turns}}
 
     def entry(end, t, k):
@@ -829,10 +844,12 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
     arm = {**arm, "pad": side_pad(arm, m) if side else top_pad(arm, grasp)}  # the place of the grasp point in the tool, for this move
     turns = range(0, 360, 90 if at and not side else 30) if m["shape"] == "cylinder" else [
         t for t in (0, 90, 180, 270) if size[0] == size[1] or (t % 180 == 90) == (size[0] < size[1])]
-    pick, place, near = a + [0, 0, grasp], b + [0, 0, grasp + 0.001], _toward(arm, Bi, a)
-    for name, p, seed in (("pick", pick, near), ("place", place, _toward(arm, Bi, b))):
-        if not any(ik(arm, _down(Bi, p, t, side, arm["pad"]), seed) for t in turns):
+    pick, place, near = a + [0, 0, grasp], b + [0, 0, grasp + 0.001], None
+    for name, p, w in (("pick", pick, a), ("place", place, b)):
+        seed = _seed(arm, Bi, w, [_down(Bi, p, t, side, arm["pad"]) for t in turns])
+        if seed is None:
             return f"the {name} is out of reach at grasp height"
+        near = near or seed
     top = max(a[2], b[2], *([at["over"][2]] if at else []))
     z0 = top + size[-1] + 0.12 if clear_z is None else clear_z
     low = min(z0, top + grasp + 0.02)
