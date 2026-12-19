@@ -44,15 +44,15 @@ form small{grid-column:1/-1;color:var(--sub)}
 <header><b>SHAPE</b><span>Workspaces</span></header>
 <main>
   <h1>Workspaces</h1>
-  <p class="lead">A workspace is a folder of projects with its own viewer. Open one to work in it. Several can run at the same time.</p>
+  <p class="lead">Each workspace has its own viewer and a folder for projects. Open a workspace to get started. You can run several at once.</p>
   <div id="cards"></div>
   <p id="note" class="warn" role="status"></p>
   <form id="new">
     <h2>New workspace</h2>
     <label>Name<input id="name" maxlength="60" autocomplete="off"></label>
-    <label>Folder for its projects<input id="folder" required autocomplete="off" spellcheck="false"></label>
+    <label>Projects folder<input id="folder" required autocomplete="off" spellcheck="false"></label>
     <button class="primary">Add</button>
-    <small>The folder is created if it does not exist yet. Removing a workspace from this list leaves its folder and projects as they are.</small>
+    <small>SHAPE creates the folder if it doesn't exist. Removing a workspace from this list leaves its folder and projects unchanged.</small>
   </form>
 </main>
 <script>
@@ -93,12 +93,12 @@ function card(w) {
     h("p", { class: "path", text: w.projects }),
     h("p", { class: w.other ? "warn" : "sub", text: where }),
     h("div", { class: "row" },
-      h("button", { class: "primary", text: "Open", disabled: w.other, onclick: () => act("Starting the viewer of " + w.name + ".", async () => { location.href = (await api("POST", "/api/workspaces/" + w.id + "/open")).url; }) }),
-      w.running && !w.other && w.pid ? h("button", { text: "Stop", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first" : "Close the viewer of this workspace",
-        onclick: () => act("Stopping the viewer of " + w.name + ".", () => api("POST", "/api/workspaces/" + w.id + "/stop", {})) }) : null,
-      !w.running ? h("button", { text: "Remove", title: "Take this workspace off the list. Its folder stays.",
+      h("button", { class: "primary", text: "Open", disabled: w.other, onclick: () => act("Starting the viewer for " + w.name + ".", async () => { location.href = (await api("POST", "/api/workspaces/" + w.id + "/open")).url; }) }),
+      w.running && !w.other && w.pid ? h("button", { text: "Stop", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first." : "Stop the viewer for this workspace.",
+        onclick: () => act("Stopping the viewer for " + w.name + ".", () => api("POST", "/api/workspaces/" + w.id + "/stop", {})) }) : null,
+      !w.running ? h("button", { text: "Remove", title: "Remove this workspace from the list without deleting its folder.",
         onclick: () => act("", () => api("DELETE", "/api/workspaces/" + w.id)) }) : null,
-      h("code", { text: "shape " + w.id, title: "Type this in a terminal to open this workspace directly" })));
+      h("code", { text: "shape " + w.id, title: "Run this command in a terminal to open this workspace directly." })));
 }
 async function draw() {
   if (busy) return;
