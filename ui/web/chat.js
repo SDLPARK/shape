@@ -4,22 +4,29 @@
   // questions, help with the request and the reason of a failure go to a model (flow/chat.py). What needs the person (a step
   // waits, fails or stalls, memory runs low, autopilot stops) comes as an alert. Each alert is its own short conversation; what is
   // said in one is passed on to the others, and a related alert shows it, so every conversation knows what was decided elsewhere.
-  const U = window.SHAPE_UI, KEY = "shape.chat", SEEN = "shape.chat.seen", NEWS = "shape.chat.news.", MAIN = "main";
+  const U = window.SHAPE_UI, KEY = "shape.chat", SEEN = "shape.chat.seen", MADE = "shape.chat.made", GREET = "shape.chat.greet", NEXT = "shape.chat.next", NEWS = "shape.chat.news.", MAIN = "main";
+  const FIELD = { workflow: "Workflow", parts: "Parts", space: "Space", budget: "Budget", power: "Power", safety: "Environment and safety", optional: "Optional" };
+  const FILM = "/media/shape.mp4", FILM_WEB = "https://shape-docs.shape-docs.workers.dev/media/shape.mp4";
   const W = window.SHAPE_CHAT_WORDS;
   const ST = ["concept", "cad", "sim", "system"];
   const LINE = /(?:^|\n)[ \t]*Files:[ \t]*([^\n]*)\s*$/;
-  const LABELS = { proceed: ["Accept"], reply: ["Send"], review: ["Accept as it is", "Send"], resume: ["Resume"], again: ["Try again"], takeback: ["Take back"],
+  const LABELS = { proceed: ["Accept"], reply: ["Send"], review: ["Accept as it is", "Ask for the change", "Send"], resume: ["Resume"], again: ["Try again"], takeback: ["Take back"],
     keep: ["Keep the CAD"], revise: ["Revise"], answers: ["Submit", "Review"], checks: ["Send", "Look"], isaac: ["Yes, test", "Test in Isaac Sim"] };
-  const KEPT = ["who", "text", "items", "note", "detail", "warn", "cost", "acts", "slot", "alert", "sent"];
-  let cfg = read(), models = null, panel = null, tabs = null, list = null, boxes = null, box = null, btn = null, bang = null, toast = null;
+  const KEPT = ["who", "text", "items", "note", "detail", "warn", "cost", "acts", "slot", "alert", "sent", "pics"];
+  const GUESS = (navigator.language || "").slice(0, 2) === "ko" ? "ko" : "en";
+  let cfg = read(), models = null, panel = null, gear = null, clip = null, tabs = null, list = null, boxes = null, box = null, btn = null, bang = null, toast = null;
   let mode = "ask", asking = false, view = "talk", setupOn = false, toastTimer = 0, fresh = 0;
   let talk = { id: MAIN, msgs: [] }, news = { name: null, threads: [], notes: [], said: {} };
-  let was = {}, low = 0, estimate = null, estimateAt = 0;
+  let was = {}, low = 0, estimate = null, estimateAt = 0, shelf = null;
+  let gets = { name: "", sig: "", at: 0, parts: [], tries: {} }, getting = null, sending = false;
+  let tray = null, shots = [];  // the pictures that wait to go with the next message
+  const SHOT = "/api/chat/picture", SHOTS = 4, SHOT_MAX = 10 * 1024 * 1024, isShot = (f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type);
+  const enc = encodeURIComponent;
 
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
   function keep() { localStorage.setItem(KEY, JSON.stringify(cfg)); }
   function w(k, v) {
-    const s = (W[cfg.lang || "en"] || W.en)[k] || W.en[k] || k;
+    const s = (W[cfg.lang || GUESS] || W.en)[k] || W.en[k] || k;
     const say = (n) => { const t = v[n] != null ? String(v[n]) : ""; return n === "why" ? t.charAt(0).toUpperCase() + t.slice(1) : t; };
     return v ? s.replace(/\{(\w+)\}/g, (m, n) => say(n)) : s;
   }
@@ -54,12 +61,28 @@
     box = h("textarea", { rows: 1, placeholder: w("placeholder"), "aria-label": w("placeholder") });
     box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
     box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight + 2, 120) + "px"; });
+    gear = h("button", { class: "ghost", title: w("settings"), "aria-label": w("settings"), text: "⚙", onclick: () => (setupOn ? show(view) : settings()) });
+    const stepPick = h("input", { type: "file", multiple: true, hidden: true, onchange: () => { steps(stepPick.files); stepPick.value = ""; } });
+    clip = h("button", { type: "button", class: "ghost clip", title: w("attach"), "aria-label": w("attach"), text: "+", onclick: () => stepPick.click() });
+    tray = h("div", { class: "chat-tray", hidden: true });
     panel = h("section", { id: "chat", hidden: true, "aria-label": w("name") },
-      h("header", {}, cubie("small"), h("b", { class: "grow", text: w("name") }),
-        h("button", { class: "ghost", title: w("settings"), "aria-label": w("settings"), text: "⚙", onclick: () => setup(true) }),
+      h("header", {}, cubie("small"), h("b", { class: "grow", text: w("name") }), gear,
         h("button", { class: "ghost", "aria-label": w("close"), text: "×", onclick: () => toggle(false) })),
-      tabs, list, boxes,
-      h("footer", {}, box, h("button", { class: "primary", text: w("send"), onclick: send })));
+      tabs, list, boxes, tray,
+      h("footer", {}, clip, stepPick, box, h("button", { class: "primary", text: w("send"), onclick: send })),
+      grip("w"), grip("s"), grip("sw"));
+    size();
+    // A picture on the clipboard (a screenshot) goes with the next message. Copied text that comes with a picture of itself stays text.
+    document.addEventListener("paste", (e) => {
+      const data = e.clipboardData, to = e.target, typing = to && to.closest && to.closest("input, textarea, [contenteditable]");
+      const got = data ? [].slice.call(data.files || []).filter(isShot) : [];
+      if (!got.length || panel.hidden || setupOn || (typing && !panel.contains(to)) || (data.getData("text/plain") || "").trim()) return;
+      e.preventDefault();
+      addShots(got);
+    });
+    panel.addEventListener("dragover", (e) => { if ([].indexOf.call(e.dataTransfer.types || [], "Files") >= 0) { e.preventDefault(); panel.classList.add("over"); } });
+    panel.addEventListener("dragleave", (e) => { if (!panel.contains(e.relatedTarget)) panel.classList.remove("over"); });
+    panel.addEventListener("drop", (e) => { e.preventDefault(); panel.classList.remove("over"); if (!setupOn) steps(e.dataTransfer.files); });
     toast = h("div", { id: "chat-toast", hidden: true, role: "status" });
     document.body.appendChild(panel);
     document.body.appendChild(toast);
@@ -69,20 +92,81 @@
   }
   function relabel() {
     btn.title = btn.ariaLabel = w("open");
+    gear.title = gear.ariaLabel = w("settings");
+    clip.title = clip.ariaLabel = w("attach");
+    panel.querySelectorAll(".chat-grip").forEach((g) => { g.title = w("resize"); });
+    drawTray();
     box.placeholder = here() === MAIN ? w("placeholder") : w("threadHint");
     panel.querySelector("header b").textContent = w("name");
     panel.querySelector("footer .primary").textContent = w("send");
   }
+  // The person drags the left edge, the bottom edge or the corner between them; the size stays for the next visit.
+  function size() {
+    ["w", "h"].forEach((k) => (cfg[k] ? panel.style.setProperty("--chat-" + k, cfg[k] + "px") : panel.style.removeProperty("--chat-" + k)));
+  }
+  function grip(side) {
+    const g = h("span", { class: "chat-grip " + side, title: w("resize") });
+    g.addEventListener("pointerdown", (e) => {
+      const r = panel.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+      const move = (v) => {
+        if (side !== "s") cfg.w = Math.round(Math.max(320, Math.min(window.innerWidth - 32, r.width + x - v.clientX)));
+        if (side !== "w") cfg.h = Math.round(Math.max(380, Math.min(window.innerHeight - 70, r.height + v.clientY - y)));
+        size();
+      };
+      const end = () => { g.removeEventListener("pointermove", move); panel.classList.remove("sizing"); keep(); scroll(); };
+      e.preventDefault();
+      g.setPointerCapture(e.pointerId);
+      panel.classList.add("sizing");
+      g.addEventListener("pointermove", move);
+      g.addEventListener("pointerup", end, { once: true });
+      g.addEventListener("pointercancel", end, { once: true });
+    });
+    g.addEventListener("dblclick", () => { delete cfg.w; delete cfg.h; size(); keep(); });
+    return g;
+  }
+  function shot(name) {
+    const a = h("a", { href: SHOT + "/" + name, target: "_blank", rel: "noopener" }, h("img", { src: SHOT + "/" + name, alt: w("picture"), loading: "lazy" }));
+    a.firstChild.addEventListener("error", () => a.replaceWith(h("small", { class: "sub", text: w("pictureGone") })));
+    return a;
+  }
+  function drawTray() {
+    tray.replaceChildren(...shots.map((it) => h("span", { class: "shot" + (it.name ? "" : " busy") }, h("img", { src: it.url, alt: w("picture") }),
+      h("button", { type: "button", title: w("pictureRemove"), "aria-label": w("pictureRemove"), text: "×", onclick: () => dropShot(it) }))));
+    tray.hidden = !shots.length;
+  }
+  function dropShot(it) {
+    shots = shots.filter((x) => x !== it);
+    URL.revokeObjectURL(it.url);
+    drawTray();
+  }
+  async function addShots(files) {
+    for (const f of files) {
+      if (shots.length >= SHOTS) { say(w("pictureMany", { n: SHOTS }), { warn: true, temp: true }); break; }
+      if (f.size > SHOT_MAX) { say(w("pictureBig"), { warn: true, temp: true }); continue; }
+      const it = { name: null, url: URL.createObjectURL(f) };
+      shots.push(it);
+      drawTray();
+      try {
+        it.name = (await A().api("POST", SHOT, f)).picture;
+        drawTray();
+      } catch (e) {
+        dropShot(it);
+        say(w("error", { why: e.message }), { warn: true, temp: true });
+      }
+    }
+    box.focus();
+  }
   function toggle(on, to) {
     panel.hidden = !on;
     hideToast();
-    if (!on) return;
+    if (!on) return redraw();
     localStorage.setItem(SEEN, "1");
     drawBang();
-    if (!cfg.lang || !cfg.model) return setup(false);
+    if (!cfg.lang || !cfg.model) return first();
+    const greeted = greet();
     if (!talk.msgs.length) hello();
     const lit = news.threads.filter((t) => t.unread);
-    show(to || (lit.length === 1 ? lit[0].id : lit.length ? "news" : view));
+    show(greeted ? "talk" : to || (lit.length === 1 ? lit[0].id : lit.length ? "news" : view));
     box.focus();
   }
   function scroll() { list.scrollTop = list.scrollHeight; }
@@ -96,6 +180,8 @@
     if (v !== "talk" && v !== "news" && !byId(v)) v = "talk";
     view = v;
     setupOn = false;
+    panel.classList.remove("setup");
+    gear.hidden = false;
     tabs.hidden = false;
     list.textContent = "";
     if (v === "news") drawNews();
@@ -125,7 +211,16 @@
     }
   }
   // The "!" beside the helper: it blinks about ten times when an alert comes, then stays until every alert has been opened.
-  function drawBang() { bang.hidden = !(unread() || !localStorage.getItem(SEEN)); }
+  // Before the helper has ever been opened it blinks on, and a viewer with no project open stays blank.
+  // The first project made here brings it back the same way, and a file only the person can get turns it red until they decide.
+  const due = () => { const v = localStorage.getItem(NEXT) || ""; return v.indexOf("due:") === 0 ? v.slice(4) : null; };
+  function drawBang() {
+    const unmet = !localStorage.getItem(SEEN) || !!localStorage.getItem(GREET) || due() !== null, red = news.threads.some((t) => t.kind === "get" && !t.done) || (gets.name === (S() || {}).name && getOpen().length > 0);
+    bang.hidden = !(unread() || unmet || red);
+    bang.classList.toggle("first", unmet);
+    bang.classList.toggle("red", red);
+  }
+  const redraw = () => { const a = A(); if (!a.S.P && a.S.view !== "library") a.mount(); };
   function flash() {
     fresh = Date.now();
     bang.classList.remove("new");
@@ -139,7 +234,7 @@
       onclick: () => { news.threads.forEach((t) => { t.unread = false; }); save(); show("news"); } })));
     news.threads.forEach((t) => list.appendChild(h("button", { type: "button", class: "news" + (t.unread ? " unread" : "") + (t.done ? " done" : "") + (t.warn ? " warn" : ""),
       onclick: () => show(t.id) }, t.unread ? mark() : h("span", { class: "dot" }),
-      h("span", { class: "news-text" }, h("b", { text: t.title }), h("small", { text: t.done ? w("resolved") : t.sub || "" })),
+      h("span", { class: "news-text" }, h("b", {}, t.title, t.by ? h("i", { class: "by", text: w("autoTitle") }) : null), h("small", { text: t.by ? t.sub : t.done ? w("resolved") : t.sub || "" })),
       h("small", { class: "sub", text: clock(t.time) }))));
   }
 
@@ -183,7 +278,10 @@
     if (m.who === "bot") n.appendChild(cubie("tiny"));
     const body = h("div", { class: "bubble" });
     if (m.who === "bot") lines(m.text).forEach((x) => body.appendChild(x));
-    else body.appendChild(h("p", { text: m.text }));
+    else {
+      if (m.pics && m.pics.length) body.appendChild(h("div", { class: "pics" }, m.pics.map(shot)));
+      if (m.text) body.appendChild(h("p", { text: m.text }));
+    }
     if (m.items && m.items.length) body.appendChild(h("ol", { class: "pts" }, m.items.slice(0, MOST).map((r) => h("li", {}, r))));
     if (m.items && m.items.length > MOST) body.appendChild(h("small", { class: "sub", text: w("andMore", { n: m.items.length - MOST }) }));
     if (m.note) body.appendChild(h("small", { class: "sub", text: m.note }));
@@ -204,74 +302,219 @@
     if (a.do === "failed") return { label: w("q_failed"), fn: () => { you(w("q_failed"), tid); helper(w("q_failed"), "failed", tid); } };
     if (a.do === "open") return byId(a.id) ? { label: w("openNews"), fn: () => show(a.id) } : null;
     if (a.do === "update") return { label: w("q_update"), fn: () => { show("talk"); you(w("q_update")); ask.update(); } };
+    if (a.do === "gets") return { label: w("getOpen"), primary: true, fn: () => getDialog() };
+    if (a.do === "similar") return { label: w("getSimilar"), fn: () => getDecide(false) };
     return null;
   }
-  function you(text, tid) { return say(text, { who: "person", thread: tid }); }
-  function hello() {
-    say(w("hello") + "\n\n" + w("intro1") + "\n\n" + w("intro2") + "\n\n" + w("intro3"), { thread: MAIN, actions: [{ label: w("q_library"), fn: () => A().go("library", null) }] });
-    say(w("intro4"), { thread: MAIN });
+  function you(text, tid, pics) { return say(text, { who: "person", thread: tid, pics: pics && pics.length ? pics : undefined }); }
+  const more = () => [{ label: w("tourOpen"), fn: () => tour() }, { label: w("q_library"), fn: () => A().go("library", null) }];
+  function hello(ready) {
+    say(w(ready ? "ready" : "hello") + "\n\n" + w("intro4"), { thread: MAIN, actions: more() });
   }
 
-  // ---- "What is SHAPE?": a large window with the steps, each with a picture of the viewer ----
-  const TOUR = ["1_request", "2_concept", "3_cad", "4_sim", "5_system"];
+  // ---- the tutorial: a large window, one page for each step with a picture of the viewer; the first page plays the overview video ----
+  const TOUR = [["intro"], ["new"], ["request", 1], ["library"], ["concept"], ["cad"], ["sim"], ["system"], ["auto", 1], ["save"], ["helper", 1]];
+  const has = (k) => !!((W[cfg.lang || GUESS] || {})[k] || W.en[k]);
+  // [New] in a phrase is a button or a tab of the viewer.
+  const rich = (text) => String(text).split(/\[([^\]]+)\]/).map((x, i) => (i % 2 ? h("b", { class: "ui", text: x }) : x));
   function tour() {
-    const old = document.getElementById("shape-tour");
-    if (old) old.remove();
-    const close = () => { pane.remove(); document.removeEventListener("keydown", esc); };
-    const esc = (e) => { if (e.key === "Escape") close(); };
-    const pane = h("div", { id: "shape-tour", role: "dialog", "aria-modal": "true", "aria-label": w("tourTitle") },
-      h("div", { class: "tour-card" },
-        h("header", {}, cubie(), h("h1", { text: w("tourTitle") }), h("span", { class: "grow" }),
-          h("button", { class: "ghost", "aria-label": w("close"), text: "×", onclick: () => close() })),
-        h("p", { class: "tour-lead", text: w("tourLead") }),
-        h("ol", { class: "tour-steps" }, TOUR.map((k, i) => h("li", {},
-          h("img", { src: "/web/intro/" + k + ".jpg", alt: w("tour" + (i + 1) + "t") }),
-          h("b", { text: i + 1 + ". " + w("tour" + (i + 1) + "t") }), h("p", { text: w("tour" + (i + 1)) })))),
-        h("p", { class: "tour-you", text: w("tourYou") }),
-        h("div", { class: "row wrap" }, h("span", { class: "sub grow", text: w("tourHelp") }),
-          h("button", { text: w("q_library"), onclick: () => { close(); A().go("library", null); } }),
-          h("button", { class: "primary", text: w("tourGo"), onclick: () => close() }))));
-    pane.addEventListener("click", (e) => { if (e.target === pane) close(); });
-    document.addEventListener("keydown", esc);
-    document.body.appendChild(pane);
-    pane.querySelector(".primary").focus();
+    const old = document.getElementById("shape-tour"), end = TOUR.length - 1;
+    if (old) old.dispatchEvent(new Event("leave"));
+    return new Promise((done) => {
+      let at = 0;
+      const src = (i) => "/web/intro/" + TOUR[i][0] + (TOUR[i][1] ? "_" + (cfg.lang || GUESS) : "") + ".jpg";
+      const img = h("img", { alt: "" }), film = h("video", { controls: true, playsinline: true, preload: "metadata", poster: "/media/shape_thumb.jpg", src: FILM });
+      film.addEventListener("error", () => { if (film.getAttribute("src") !== FILM_WEB) film.src = FILM_WEB; });
+      const fig = h("figure", {}), text = h("div", { class: "tour-text" }), count = h("span", { class: "sub count" });
+      const page = h("div", { class: "tour-page" }, fig, text);
+      const dots = h("nav", { class: "tour-nav" }, TOUR.map((p, i) => h("button", { type: "button", onclick: () => go(i) },
+        i && i < end ? h("i", { text: i }) : null, h("span", { text: w("tu_" + p[0] + "_s") }))));
+      const skip = h("button", { type: "button", class: "ghost", text: w("tourSkip"), onclick: () => leave() });
+      const prev = h("button", { type: "button", text: w("tourPrev"), onclick: () => go(at - 1) });
+      const next = h("button", { type: "button", class: "primary", onclick: () => (at === end ? leave() : go(at + 1)) });
+      const pane = h("div", { id: "shape-tour", role: "dialog", "aria-modal": "true", "aria-label": w("tourTitle") },
+        h("div", { class: "tour-card" },
+          h("header", {}, cubie(), h("b", { text: w("tourTitle") }), count, h("span", { class: "grow" }),
+            h("button", { type: "button", class: "ghost", "aria-label": w("close"), text: "×", onclick: () => leave() })),
+          page, h("footer", {}, skip, dots, prev, next)));
+      const key = (e) => { if (e.key === "Escape") leave(); else if (e.key === "ArrowRight") go(at + 1); else if (e.key === "ArrowLeft") go(at - 1); };
+      function leave() { film.pause(); pane.remove(); document.removeEventListener("keydown", key); done(); }
+      function go(i) {
+        at = Math.max(0, Math.min(end, i));
+        const p = "tu_" + TOUR[at][0] + "_", inner = h("div", { class: "tour-in" });
+        if (at) film.pause();
+        if ((at ? img : film).parentNode !== fig) { fig.textContent = ""; fig.appendChild(at ? img : film); }
+        if (at) { img.src = src(at); img.alt = w(p + "t"); } else film.play().catch(() => { film.muted = true; film.play().catch(() => {}); });
+        if (at && at < end || has(p + "w")) inner.appendChild(h("div", { class: "tour-kick" }, at && at < end ? h("span", { text: w("tourStep", { n: at, of: end - 1 }) }) : null,
+          has(p + "w") ? h("span", { class: "tour-tab", text: w(p + "w") }) : null));
+        inner.appendChild(h("h2", { text: w(p + "t") }));
+        inner.appendChild(h("p", {}, rich(w(p + "a"))));
+        if (has(p + "b")) inner.appendChild(h("p", {}, rich(w(p + "b"))));
+        const steps_ = [1, 2, 3, 4, 5].filter((n) => has(p + n));
+        if (steps_.length) inner.appendChild(h("ol", { class: "tour-steps" }, steps_.map((n) => h("li", {}, h("span", {}, rich(w(p + n)))))));
+        if (has(p + "tip")) inner.appendChild(h("div", { class: "tour-tip" }, cubie(), h("div", {}, h("b", { text: w(p + "tipt") }), h("p", {}, rich(w(p + "tip"))))));
+        text.textContent = "";
+        text.appendChild(inner);
+        text.scrollTop = 0;
+        count.textContent = at + 1 + " / " + TOUR.length;
+        dots.querySelectorAll("button").forEach((b, n) => { b.classList.toggle("on", n === at); b.classList.toggle("seen", n < at); });
+        prev.hidden = at === 0;
+        skip.hidden = at === end;
+        next.textContent = w(at === end ? "tourGo" : "tourNext");
+        page.classList.remove("swap");
+        void page.offsetWidth;
+        page.classList.add("swap");
+      }
+      TOUR.forEach((p, i) => { if (i) new Image().src = src(i); });
+      pane.addEventListener("leave", leave);
+      pane.addEventListener("click", (e) => { if (e.target === pane) leave(); });
+      document.addEventListener("keydown", key);
+      document.body.appendChild(pane);
+      go(0);
+      next.focus();
+    });
   }
 
-  // ---- first use: language and model ----
-  async function setup(again) {
+  // ---- the first project made in this browser: the "!" blinks on again, and the helper says what to write and how it can do it with the person ----
+  function made(name, entry) {
+    if (localStorage.getItem(MADE)) return;
+    localStorage.setItem(MADE, "1");
+    localStorage.setItem(GREET, JSON.stringify({ name: name, entry: entry || "workflow" }));
+    drawBang();
+    if (!panel.hidden && !setupOn) return void (greet() && show("talk"));
+    if (panel.hidden) showToast({ id: "talk", title: w("welTitle"), sub: w("welSub") }, 20000);
+  }
+  function greet() {
+    let g = null;
+    try { g = JSON.parse(localStorage.getItem(GREET) || "null"); } catch (e) { g = null; }
+    if (!cfg.lang || !cfg.model) return false;
+    if (due() !== null && due() === S().name) {  // the request is written already: the welcome about writing it is not said
+      localStorage.setItem(NEXT, "1");
+      localStorage.removeItem(GREET);
+      whatNext();
+      return true;
+    }
+    if (!g) return false;
+    localStorage.removeItem(GREET);
+    const pts = (k, n) => w(k, { name: g.name }) + "\n" + Array.from({ length: n }, (x, i) => (i + 1) + ". " + w(k + (i + 1))).join("\n");
+    if (g.entry !== "workflow") say(pts("welTwin", 3), { thread: MAIN });
+    else {
+      say(pts("welHi", 3), { thread: MAIN, actions: [{ label: w("showMe"), fn: () => A().go("input") }] });
+      say(w("welLib"), { thread: MAIN, actions: [{ label: w("q_library"), fn: () => A().go("library", null) }] });
+      say(w("welOffer"), { thread: MAIN, actions: [{ label: w("welWrite"), primary: true, once: true, fn: () => { you(w("q_write"), MAIN); ask.write(); } }, { label: w("tourOpen"), fn: () => tour() }] });
+    }
+    return true;
+  }
+  // Once the request is written, and before the concept: the "!" blinks again, and the helper says what the three steps ahead do and
+  // that autopilot can take them for the person.
+  function nextDue() {
+    const s = S(), a = A();
+    if (!s.P || s.example || s.received) return;
+    if (due() !== null && due() !== s.name) localStorage.removeItem(NEXT);  // it was due in another project: this one is looked at afresh
+    if (localStorage.getItem(NEXT)) return;
+    const f = (s.input || {}).fields || {}, bare = (k) => String(f[k] || "").replace(LINE, "").trim();
+    const written = (s.P.entry || "workflow") === "workflow" && (a.stage("concept").status || "idle") === "idle" && ["workflow", "space", "budget", "power", "safety"].every(bare);
+    if (!written && !s.P.running && !(s.job || {}).running) return;
+    localStorage.setItem(NEXT, "due:" + s.name);
+    if (!panel.hidden && !setupOn && view === "talk") greet();
+    else if (panel.hidden) showToast({ id: "talk", title: w("nextTitle"), sub: w("nextSub") }, 20000);
+    drawBang();
+  }
+  function whatNext() {
+    say(w("next") + "\n" + [1, 2, 3].map((n) => n + ". " + w("next" + n)).join("\n"), { thread: MAIN });
+    say(w("nextAuto"), { thread: MAIN, actions: [{ label: w("q_auto"), primary: true, fn: () => { you(w("q_auto"), MAIN); ask.auto(); } },
+      { label: w("showMe"), fn: () => { A().go("input"); setTimeout(() => { const el = document.querySelector("#view .autopilot"); if (el) glide(el); }, 500); } }] });
+  }
+
+  // ---- first use: one question at a time (language, whether SHAPE is new, model, desktop notice) ----
+  const bubble = (who, kids) => { list.appendChild(h("div", { class: "msg " + who }, who === "bot" ? cubie("tiny") : null, h("div", { class: "bubble" }, kids))); scroll(); };
+  function question(step, text, extra, choices) {
+    return new Promise((done) => {
+      const tail = h("div", { class: "stack" }, extra, h("div", { class: "choices" }, choices.map(([label, value, primary]) => h("button", { type: "button", class: primary ? "primary" : "", text: label,
+        onclick: () => { const v = typeof value === "function" ? value() : { label: label, value: value }; tail.remove(); bubble("person", h("p", { text: v.label })); done(v.value); } }))));
+      bubble("bot", [h("small", { class: "sub step", text: step + " / 4" }), lines(text), tail]);
+    });
+  }
+  let firstRun = 0;
+  async function first() {
+    const run = ++firstRun;
     if (!models) models = await A().api("GET", "/api/models").catch(() => ({ models: [] }));
+    if (run !== firstRun) return;
     setupOn = true;
+    panel.classList.add("setup");
+    gear.hidden = true;
     tabs.hidden = true;
     list.textContent = "";
     boxes.textContent = "";
-    const lang = cfg.lang || ((navigator.language || "").slice(0, 2) === "ko" ? "ko" : "en");
-    if (!cfg.lang) { cfg.lang = lang; relabel(); }
-    const langs = h("div", { class: "seg" }, [["en", "English"], ["ko", "한국어"]].map(([k, t]) =>
-      h("button", { type: "button", class: k === lang ? "on" : "", text: t, onclick: () => { cfg.lang = k; keep(); relabel(); setup(again); } })));
-    const pick = modelSelect(cfg.model);
-    const note = h("label", { class: "row" }, h("input", { type: "checkbox", checked: !!cfg.notify }), h("span", { text: w("notifyAsk") }));
-    list.appendChild(h("div", { class: "msg bot" }, cubie("tiny"), h("div", { class: "bubble stack" },
-      h("p", { text: again ? w("settings") : w("hello") }),
-      again ? null : h("b", { text: w("usedAsk") }),
-      again ? null : h("div", { class: "seg" }, [["usedYes", false], ["usedNo", true]].map(([k, show]) => h("button", { type: "button", text: w(k),
-        onclick: (e) => { e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); if (show) tour(); } }))),
-      h("b", { text: w("pickLang") }), langs,
-      h("b", { text: w("pickModel") }), pick, h("small", { class: "sub", text: w("modelNote") }),
-      note,
-      h("div", { class: "acts" }, h("button", { class: "primary", text: w("start"), onclick: async () => {
-        cfg.lang = cfg.lang || lang;
-        cfg.model = pick.value;
-        cfg.notify = note.querySelector("input").checked;
-        keep();
-        relabel();
-        if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
-        if (S().auto && S().auto.on) A().setAuto({ model: cfg.model });
-        talk.msgs = [];
-        news.threads.forEach((t) => t.msgs.forEach((m) => { delete m.node; }));
-        setupOn = false;
-        hello();
-        show("talk");
-      } })))));
+    if (!cfg.lang) {
+      const two = GUESS === "ko" ? ["ko", "en"] : ["en", "ko"], names = { ko: "한국어", en: "English" };
+      cfg.lang = await question(1, two.map((k) => W[k].firstLang).join("\n"), null, two.map((k) => [names[k], k]));
+      keep();
+      relabel();
+    }
+    if (cfg.used == null) {
+      cfg.used = await question(2, w("usedAsk"), null, [[w("usedYes"), true], [w("usedNo"), false]]);
+      keep();
+      if (!cfg.used) {
+        bubble("bot", lines(w("tourOffer")));
+        await new Promise((r) => setTimeout(r, 600));
+        await tour();
+      }
+    }
+    if (!cfg.model) {
+      const pick = modelSelect(null);
+      cfg.model = await question(3, w("pickModel"), [pick, h("small", { class: "sub", text: w("firstModelNote") })],
+        [[w("useModel"), () => ({ label: nameOf(pick.value), value: pick.value }), true]]);
+      keep();
+      if (S().auto && S().auto.on) A().setAuto({ model: cfg.model });
+    }
+    if (cfg.notify == null) {
+      cfg.notify = await question(4, w("firstNotify"), null, [[w("notifyYes"), true, true], [w("notifyNo"), false]]);
+      keep();
+      if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+    }
+    talk.msgs = [];
+    if (!greet()) hello(true);
+    show("talk");
+    box.focus();
+    redraw();
+  }
+
+  // ---- settings: language, model, desktop notice ----
+  function settings() {
+    if (!cfg.lang || !cfg.model) return first();
+    setupOn = true;
+    panel.classList.add("setup");
+    list.textContent = "";
+    boxes.textContent = "";
+    tabs.hidden = false;
+    tabs.textContent = "";
+    tabs.appendChild(h("button", { type: "button", class: "ghost", text: "← " + w("tabTalk"), onclick: () => show("talk") }));
+    tabs.appendChild(h("b", { class: "ell", text: w("settings") }));
+    let lang = cfg.lang;
+    const langs = h("div", { class: "seg" }, [["ko", "한국어"], ["en", "English"]].map(([k, t]) => h("button", { type: "button", class: k === lang ? "on" : "", text: t,
+      onclick: (e) => { lang = k; langs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); } })));
+    const pick = modelSelect(cfg.model), note = h("input", { type: "checkbox", role: "switch", checked: !!cfg.notify });
+    const row = (name, ctl, hint) => h("div", { class: "set-row" }, h("b", { text: name }), ctl, hint ? h("small", { text: hint }) : null);
+    list.appendChild(h("div", { class: "chat-set" },
+      row(w("setLang"), langs),
+      row(w("setModel"), pick, w("modelNote")),
+      h("label", { class: "set-row line" }, h("span", {}, h("b", { text: w("setNotify") }), h("small", { text: w("setNotifyNote") })), note),
+      h("button", { type: "button", class: "set-row line set-link", onclick: () => tour() }, h("b", { text: w("tourOpen") }), h("span", { class: "sub", text: "›" })),
+      h("div", { class: "set-acts" }, h("button", { type: "button", text: w("cancel"), onclick: () => show(view) }),
+        h("button", { type: "button", class: "primary", text: w("save"), onclick: () => {
+          const changed = lang !== cfg.lang || pick.value !== cfg.model;
+          cfg.lang = lang;
+          cfg.model = pick.value;
+          cfg.notify = note.checked;
+          keep();
+          relabel();
+          if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+          if (S().auto && S().auto.on) A().setAuto({ model: cfg.model });
+          news.threads.forEach((t) => t.msgs.forEach((m) => { delete m.node; }));
+          show("talk");
+          if (changed) say(w("saved", { model: nameOf(cfg.model) }), { thread: MAIN });
+        } }))));
   }
   function modelSelect(value, only) {
     const rows = (models && models.models || []).filter((r) => !only || only(r)), pick = h("select", { "aria-label": w("pickModel") });
@@ -301,7 +544,7 @@
     const s = S(), has = !!s.P, mine = has && !s.example && !s.received;
     const rows = [["what", ask.what], has && ["where", ask.where], has && ["todo", ask.todo], has && ["time", ask.time], has && ["wrong", ask.wrong],
       mine && editable() && ["write", ask.write], mine && failedNow() && ["failed", ask.failed], has && ["cost", ask.cost], mine && ["auto", ask.auto],
-      mine && ["agent", ask.agent], has && ["summary", ask.summary], has && A().stage("system").status === "done" && ["video", ask.video], has && ["picture", ask.picture], ["find", ask.find], ["check", ask.check], ["update", ask.update], mine && ["report", ask.report]].filter(Boolean);
+      mine && ["agent", ask.agent], mine && getAll().length && ["gets", () => getDialog()], has && ["summary", ask.summary], has && A().stage("system").status === "done" && ["video", ask.video], has && ["picture", ask.picture], ["find", ask.find], ["check", ask.check], ["update", ask.update], mine && ["report", ask.report]].filter(Boolean);
     boxes.textContent = "";
     rows.forEach(([k, fn]) => boxes.appendChild(h("button", { type: "button", class: "qbox", text: w("q_" + k), onclick: () => { you(w("q_" + k)); fn(); } })));
   }
@@ -335,7 +578,7 @@
     helper(detail, "explain", tid);
   }
   const ask = {
-    what: () => { tour(); say(w("intro1") + "\n\n" + w("intro2") + "\n\n" + w("intro3"), { actions: [{ label: w("tourTitle"), fn: tour }] }); },
+    what: () => { tour(); say(w("intro1"), { actions: more() }); },
     where() {
       const s = S();
       if (!s.P) return say(w("noProject"));
@@ -538,10 +781,25 @@
     if (!s.P) return { project: null, view: s.view };
     return { project: s.name, view: s.view, module: s.module, agent: (s.agent || {}).id,
       stages: Object.fromEntries(ST.map((k) => [k, A().stage(k).status || "idle"])),
-      modules: A().modules().map((m) => ({ id: m.id, name: m.name, cad: (m.cad || {}).status, sim: (m.sim || {}).status })),
+      modules: A().modules().map((m) => ({ id: m.id, name: m.name, cad: (m.cad || {}).status, sim: (m.sim || {}).status, files: m.id === s.module ? filesOf(m) : undefined })),
       todos: A().todos().map((t) => ({ stage: t.stage, module: t.module, kind: t.kind, text: plain(t.text).slice(0, 400) })),
       running: s.P.running || null, job: { stage: j.stage, module: j.module, running: j.running, exit: j.exit, tail: (j.tail || []).slice(-40) },
       autopilot: s.auto, memory: s.machine, problems: problems().map((p) => p.detail) };
+  }
+  // The files of a module that say what its CAD and its model are: the helper reads them when the person asks about the design.
+  function filesOf(m) {
+    const c = m.cad || {}, x = m.sim || {}, out = { folder: m.folder, description: m.description, cad_step: c.step, cad_record: c.trace, cad_check: c.check, cad_parts_list: c.bom,
+      cad_page: c.review, model_page: x.review, model_record: x.record, model_joints: x.kinematics };
+    Object.keys(out).forEach((k) => { if (!out[k]) delete out[k]; });
+    return out;
+  }
+  // What the helper sees of the page: the page as text, and a picture of its 3D view (kept by the viewer, opened by the helper).
+  async function lookNow() {
+    const out = { page: "", screen: null };
+    if (!U.look) return out;
+    try { out.page = U.look.page(); } catch (e) { out.page = ""; }
+    try { out.screen = await U.look.picture(); } catch (e) { out.screen = null; }
+    return out;
   }
   function logOf() {
     const s = S(), j = s.job || {}, k = j.stage || ST.filter((x) => A().stage(x).status === "failed")[0];
@@ -566,9 +824,9 @@
     if (t === talk) return all.length === 1 ? all[0] : null;
     return all.filter((x) => "todo:" + todoKey(x) === t.key)[0] || null;
   }
-  async function helper(text, kind, tid) {
+  async function helper(text, kind, tid, pics) {
     const s = S(), t = byId(tid || here()) || talk;
-    if (!cfg.model) return setup(false);
+    if (!cfg.model) return first();
     if (asking) return;
     asking = true;
     const how = kind || (t === talk ? mode : "ask");
@@ -576,9 +834,18 @@
     wait.node.querySelector(".bubble").prepend(h("span", { class: "spin" }));
     try {
       const at = s.P && !s.example && !s.received ? "/api/p/" + encodeURIComponent(s.name) + "/chat" : "/api/chat", td = how === "ask" && at !== "/api/chat" ? todoOf(t) : null;
+      const write = at !== "/api/chat" && (how === "ask" || how === "interview") && editable() && !!U.library;
+      const models_ = write && U.library.editable() ? await (shelf = shelf || U.library.items().catch(() => [])) : [];
+      const bare = {}, typed = at !== "/api/chat" && how === "ask" ? pageBoxes() : [], eye = how === "ask" ? await lookNow() : { page: "", screen: null };
+      const places = at !== "/api/chat" && how === "ask" && t === talk && A().changes ? A().changes() : [], sees = (pics || []).concat(eye.screen ? [eye.screen] : []);
+      if (write) Object.keys(FIELD).forEach((k) => { bare[k] = U.library.rest(((s.input || {}).fields || {})[k]); });
       const r = await A().api("POST", at, { text: text, lang: cfg.lang, model: cfg.model, mode: how, log: logOf(), state: state(),
-        fields: how === "interview" ? (s.input || {}).fields : undefined,
-        history: t.msgs.filter((m) => m.text && !m.alert && !m.temp && m.slot !== "related").slice(-10).map((m) => ({ who: m.who, text: m.text })),
+        fields: write ? bare : how === "interview" ? (s.input || {}).fields : undefined, write: write || undefined,
+        library: models_.length ? models_.map((x) => ({ id: x.id, name: x.name, use: x.use || "" })) : undefined, chosen: models_.length ? U.library.picks() : undefined,
+        boxes: typed.length ? typed.map((b) => ({ id: b.id, label: b.label, near: b.near, text: b.text })) : undefined,
+        history: t.msgs.filter((m) => (m.text || m.pics) && !m.alert && !m.temp && m.slot !== "related").slice(-10).map((m) => ({ who: m.who, text: m.text, pics: m.pics })),
+        pictures: sees.length ? sees : undefined,
+        page: eye.page || undefined, screen: eye.screen || undefined, changes: places.length ? places : undefined,
         topic: t === talk ? undefined : topicOf(t), notes: notesFor(t),
         todo: td ? { kind: td.kind, stage: td.stage, module: td.module, request: td.request, plan: td.plan, text: td.text } : undefined });
       unsay(wait, t);
@@ -587,39 +854,179 @@
         say(r.answer, { thread: t.id, cost: r.cost_usd, sent: r.do.say || null });
         remember(t, text, r.answer);
         if (!(await A().run(r.do.stage, r.do.module, r.do.args))) say(w("actFailed"), { thread: t.id, warn: true });
+        else if (r.do.args[0] === "--reply" && A().draft) A().draft(r.do.stage, r.do.module || null, "");
         return;
       }
-      const take_ = r.fields && Object.keys(r.fields).length ? [{ label: w("take"), primary: true, once: true, fn: () => take(r.fields) }] : [];
-      say(r.answer, { thread: t.id, actions: take_, acts: r.go ? [{ do: "go", stage: r.go.view, module: r.go.module }] : [], cost: r.cost_usd,
-        detail: how === "explain" || how === "interview" ? null : r.answer });
+      if (r.files && s.input) { s.input = Object.assign({}, s.input, { files: r.files }); if (s.view === "input") A().mount(); }
+      const wrote = write && ((r.fields && Object.keys(r.fields).length) || (r.library || []).length) ? await fill(r.fields || {}, r.library || [], models_) : null;
+      const added = write && (r.steps || []).length ? await shelve(r.steps) : null;
+      const put = r.boxes && Object.keys(r.boxes).length ? type(r.boxes, typed) : r.draft ? drafted(r.draft) : null, did_ = [wrote, added, put].filter((x) => x && !x.warn);
+      say(r.answer, { thread: t.id, note: did_.map((x) => x.text).join(" ") || undefined, actions: [].concat.apply([], did_.map((x) => x.actions || [])),
+        acts: r.go && !did_.length ? [{ do: "go", stage: r.go.view, module: r.go.module }] : [], cost: r.cost_usd, detail: how === "explain" || how === "interview" ? null : r.answer });
+      [wrote, added].forEach((x) => { if (x && x.warn) say(x.text, { thread: t.id, warn: true }); });
       if (how !== "interview" && text) remember(t, how === "explain" ? w("moreAsk") : text, r.answer);
     } catch (e) {
       unsay(wait, t);
       say(w("error", { why: e.message }), { thread: t.id, warn: true });
     } finally { asking = false; }
   }
-  async function take(fields) {
-    const s = S();
-    if (!editable()) return say(w("writeClosed"), { thread: MAIN });
-    const now = Object.assign({}, (s.input || {}).fields || {});
-    Object.keys(fields).forEach((k) => {
-      const m = LINE.exec(now[k] || "");
-      now[k] = fields[k].trimEnd() + (m ? "\n\nFiles: " + m[1] : "");
+  // The boxes of the page that a person types into (a reply to an agent, a fix, an answer): the helper writes into them for the person,
+  // who reads the text there and presses the button of the page. The request and the library have their own way above.
+  function pageBoxes() {
+    const s = S(), host = document.getElementById("view");
+    if (!s.P || s.example || s.received || s.view === "input" || s.view === "library") return [];
+    return [].filter.call(host.querySelectorAll("textarea, input[type=text]"), (el) => !el.readOnly && !el.disabled && el.offsetParent).slice(0, 30).map((el, i) => {
+      const near = el.closest("li, tr, .field, .card, form, .stack") || el.parentNode;
+      return { id: "b" + (i + 1), el: el, label: (el.getAttribute("aria-label") || el.placeholder || "").slice(0, 120),
+        near: near.textContent.replace(/\s+/g, " ").trim().slice(0, 240), text: el.value.slice(0, 3000) };
+    });
+  }
+  // A change request the helper wrote for a stage that is accepted: it goes into the change box of that page, the page opens, and
+  // the person reads it there and presses the button.
+  function drafted(d) {
+    const was = A().draft(d.stage, d.module || null, d.text);
+    const show = () => point({ stage: d.stage, module: d.module || null, kind: "change" });
+    show();
+    return { text: w("typed"), actions: [{ label: w("showMe"), fn: show },
+      { label: w("undo"), once: true, fn: () => { A().draft(d.stage, d.module || null, was); say(w("typedUndone"), { thread: here() }); } }] };
+  }
+  function setBox(el, text) {
+    el.value = text;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function type(texts, asked) {
+    const now = pageBoxes(), done = [];
+    asked.forEach((b) => {
+      const el = b.el.isConnected ? b.el : (now.filter((x) => x.id === b.id && x.label === b.label)[0] || {}).el;
+      if (typeof texts[b.id] !== "string" || !el || el.readOnly || el.disabled) return;
+      done.push({ el: el, before: el.value });
+      setBox(el, texts[b.id]);
+    });
+    if (!done.length) return { text: w("typedGone") };
+    const show = () => {
+      done[0].el.scrollIntoView({ block: "center", behavior: "smooth" });
+      done.forEach((d) => { d.el.classList.add("chat-point"); setTimeout(() => d.el.classList.remove("chat-point"), 6000); });
+    };
+    show();
+    return { text: w("typed"), actions: [{ label: w("showMe"), fn: show },
+      { label: w("undo"), once: true, fn: () => { done.forEach((d) => { if (d.el.isConnected) setBox(d.el, d.before); }); say(w("typedUndone"), { thread: here() }); } }] };
+  }
+  // What the helper wrote goes into the request at once, and the models it chose into the models of this project; one press puts the request back.
+  async function fill(fields, ids, items) {
+    const s = S(), before = Object.assign({}, (s.input || {}).fields || {}), now = Object.assign({}, before), done = [], long = [], names = [];
+    const had = ((s.input || {}).files || []).slice();
+    if (!editable()) return { text: w("writeClosed") };
+    Object.keys(fields).filter((k) => FIELD[k]).forEach((k) => {
+      if ((before[k] || "").length > 11000) return long.push(k);
+      const next = U.library.keep(before[k] || "", fields[k]);
+      if (next !== (before[k] || "")) { now[k] = next; done.push(k); }
     });
     try {
-      s.input = await A().api("PUT", "/api/p/" + encodeURIComponent(s.name) + "/input", now);
-      A().go("input");
-      say(w("taken"), { thread: MAIN });
+      if (done.length) s.input = await A().api("PUT", "/api/p/" + enc(s.name) + "/input", now);
+      for (const id of ids) {
+        const item = items.filter((x) => x.id === id)[0];
+        if (!item || !U.library.editable() || U.library.picks().indexOf(item.name) >= 0) continue;
+        await U.library.pick(item);
+        names.push(item.name);
+      }
+    } catch (e) { return { text: w("error", { why: e.message }), warn: true }; }
+    if (!done.length && !names.length && !long.length) return null;
+    if (s.view === "input" || s.view === "library") A().mount();
+    const what = (keys) => keys.map((k) => FIELD[k]).join(", ");
+    return { text: [done.length ? w("filled", { what: what(done) }) : "", names.length ? w("picked", { names: names.join(", ") }) : "", long.length ? w("filledLong", { what: what(long) }) : ""].filter(Boolean).join(" "),
+      actions: done.length || names.length ? [{ label: w("showMe"), fn: () => A().go(done.length ? "input" : "library", null) }, { label: w("undo"), once: true, fn: () => undo(before, had) }] : [] };
+  }
+  async function undo(before, had) {
+    const s = S();
+    if (!editable()) return say(w("writeClosed"), { thread: MAIN });
+    try {
+      s.input = await A().api("PUT", "/api/p/" + enc(s.name) + "/input", before);
+      for (const name of (s.input.files || []).filter((n) => had.indexOf(n) < 0)) s.input = await A().api("DELETE", "/api/p/" + enc(s.name) + "/file?name=" + enc(name));
+      if (s.view === "input" || s.view === "library") A().mount();
+      say(w("undone"), { thread: MAIN });
     } catch (e) { say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
   }
+  // A STEP file among the files of the request that is a model to use as it is: the helper moves it into the CAD library and the models of this project.
+  async function shelve(names) {
+    const s = S(), done = [];
+    if (!editable() || !U.library.editable()) return null;
+    try {
+      for (const name of names) {
+        const got = await fetch(A().fileUrl("input/files/" + name));
+        if (!got.ok) continue;
+        const item = await U.library.upload(new File([await got.blob()], name));
+        shelf = null;
+        await U.library.pick(item);
+        if (name !== item.id + ".step") s.input = await A().api("DELETE", "/api/p/" + enc(s.name) + "/file?name=" + enc(name));
+        done.push(item.name);
+      }
+    } catch (e) { return { text: w("error", { why: e.message }), warn: true }; }
+    if (!done.length) return null;
+    if (s.view === "input" || s.view === "library") A().mount();
+    return { text: done.map((n) => w("stepAdded", { name: n })).join(" "), actions: [{ label: w("q_library"), fn: () => A().go("library", null) }] };
+  }
+  // Any other file given to the helper is a file of the request while the request can still be changed: the helper reads it and fills the request in from it.
+  async function attach(files) {
+    const s = S(), names = files.map((f) => f.name).join(", ");
+    you(names, MAIN);
+    if (!s.P || s.example || s.received) return say(w("fileNoProject"), { thread: MAIN });
+    if (!editable()) return say(w("fileLate"), { thread: MAIN });
+    const wait = say(w("stepAdding", { file: names }), { thread: MAIN, temp: true });
+    wait.node.querySelector(".bubble").prepend(h("span", { class: "spin" }));
+    try {
+      for (const f of files) s.input = await A().api("POST", "/api/p/" + enc(s.name) + "/file?name=" + enc(f.name), f);
+      unsay(wait);
+      if (s.view === "input") A().mount();
+      say(w("fileAdded", { file: names }), { thread: MAIN, actions: [{ label: w("fileRead"), once: true, fn: () => { you(w("fileReadAsk"), MAIN); helper(w("fileReadAsk"), "ask"); } }] });
+    } catch (e) {
+      unsay(wait);
+      say(w("error", { why: e.message }), { thread: MAIN, warn: true });
+    }
+  }
+  // A STEP file given to the helper is a model of the person's own: it goes into the CAD library and, while the request can still be changed, into the models of this project.
+  async function steps(files) {
+    const all = [].slice.call(files || []), list = all.filter((f) => /\.(step|stp)$/i.test(f.name)), rest = all.filter((f) => list.indexOf(f) < 0);
+    if (!cfg.lang || !cfg.model || !U.library) return;
+    // While the request can still be changed a picture is a file of the request. After that it is something to show the helper.
+    const seen = editable() ? [] : rest.filter(isShot), other = rest.filter((f) => seen.indexOf(f) < 0);
+    if (seen.length) addShots(seen);
+    if (!other.length && !list.length) return;
+    if (view !== "talk" || setupOn) show("talk");
+    if (other.length) await attach(other);
+    for (const f of list) {
+      if (!editable() && getAll().length) getOffer(f);
+      else await shelve1(f);
+    }
+  }
+  async function shelve1(f, said) {
+    if (!said) you(f.name, MAIN);
+    const wait = say(w("stepAdding", { file: f.name }), { thread: MAIN, temp: true });
+    wait.node.querySelector(".bubble").prepend(h("span", { class: "spin" }));
+    try {
+      const item = await U.library.upload(f), use = editable() && U.library.editable();
+      shelf = null;
+      if (use) await U.library.pick(item);
+      unsay(wait);
+      if (S().view === "input" || S().view === "library") A().mount();
+      say(w(use ? "stepAdded" : S().P && !S().example && !S().received ? "stepKept" : "stepShelf", { name: item.name }), { thread: MAIN,
+        actions: [{ label: w("q_library"), fn: () => A().go("library", null) }].concat(!use && getOpen().length ? [{ label: w("getOpen"), fn: () => getDialog() }] : []) });
+    } catch (e) {
+      unsay(wait);
+      say(w("error", { why: e.message }), { thread: MAIN, warn: true });
+    }
+  }
   function send() {
-    const text = box.value.trim();
-    if (!text) return;
+    const text = box.value.trim(), pics = shots.map((x) => x.name);
+    if ((!text && !pics.length) || asking || pics.indexOf(null) >= 0) return;
     box.value = "";
     box.style.height = "";
+    shots.forEach((x) => URL.revokeObjectURL(x.url));
+    shots = [];
+    drawTray();
     if (view === "news") show("talk");
-    you(text);
-    helper(text, here() === MAIN ? mode : "ask");
+    you(text, undefined, pics);
+    helper(text, here() === MAIN ? mode : "ask", undefined, pics);
   }
 
   // ---- show the next button ----
@@ -631,8 +1038,9 @@
     const find = () => {
       const host = document.getElementById("view"), names = LABELS[t.kind] || [];
       const all = [].slice.call(host.querySelectorAll("button")).filter((b) => !b.disabled && b.offsetParent);
-      let el = names.map((n) => all.filter((b) => b.textContent.trim() === n)[0]).filter(Boolean)[0];
-      if (!el && (t.kind === "reply" || t.kind === "proceed")) el = host.querySelector("textarea:not([readonly])");
+      let el = t.kind === "change" ? A().changeBox(t.stage, t.module || null) : names.map((n) => all.filter((b) => b.textContent.trim() === n)[0]).filter(Boolean)[0];
+      if (!el && t.kind === "change") { if (++tries < 12) return setTimeout(find, 300); return say(w("typedGone")); }
+      if (!el && (t.kind === "reply" || t.kind === "proceed" || t.kind === "review")) el = host.querySelector("textarea:not([readonly])");
       if (!el && view_ === "input") el = [].slice.call(host.querySelectorAll(".field.need textarea"))[0] || null;
       el = el || all.filter((b) => b.classList.contains("primary"))[0];
       if (!el) { if (++tries < 12) return setTimeout(find, 300); return say(w("noButton")); }
@@ -650,6 +1058,152 @@
     el.classList.add("chat-point");
     if (el.tagName === "TEXTAREA") setTimeout(() => el.focus(), 700);
     setTimeout(() => { el.classList.remove("chat-point"); hand.remove(); }, 6000);
+  }
+
+  // ---- the maker's CAD files that only a person can download ----
+  // Once the CAD of a module is done the helper asks for them, the "!" turns red, and autopilot waits before the simulation models:
+  // the person adds the files, which go to the CAD agent of the module, or keeps the drawn shapes.
+  const getOpen = () => (gets.name === S().name ? gets.parts.filter((p) => !p.late && ["open", "added", "queued"].indexOf(p.state) >= 0) : []);
+  // Every part a maker's file can still be given for: also a part whose module is past the CAD, and one whose drawn shape was kept. The person
+  // may get a file late, so these stay in the list; only the parts of getOpen make autopilot wait.
+  const getAll = () => (gets.name === S().name ? gets.parts.filter((p) => ["open", "added", "queued", "similar"].indexOf(p.state) >= 0) : []);
+  const getNow = (p) => !p.late && p.state !== "similar";
+  const runNow = () => { const s = S(), r = s.job && s.job.running ? s.job : s.P && s.P.running; return r || null; };
+  const getThread = () => news.threads.filter((t) => t.kind === "get" && !t.done)[0] || null;
+  function setGets(r, sig) {
+    gets = { name: S().name, sig: sig || gets.sig, at: Date.now(), parts: (r && r.parts) || [], tries: gets.name === S().name ? gets.tries : {} };
+  }
+  function getLoad() {
+    const s = S(), a = A(), name = s.name;
+    if (!s.P || s.example || s.received) return Promise.resolve();
+    const sig = name + "|" + a.modules().map((m) => [m.id, (m.cad || {}).status, (m.cad || {}).seconds].join(":")).join(",");
+    if (gets.name === name && gets.sig === sig && (!getOpen().length || Date.now() - gets.at < 30000)) return Promise.resolve();
+    if (!a.modules().some((m) => (m.cad || {}).status === "done")) { setGets(null, sig); return Promise.resolve(); }
+    if (!getting) getting = a.api("GET", "/api/p/" + enc(name) + "/get").then((r) => { if (S().name === name) setGets(r, sig); }, () => null).then(() => { getting = null; });
+    return getting;
+  }
+  function getWatch() {
+    getLoad().then(() => {
+      const s = S(), open = getOpen(), todo = open.filter((p) => p.state !== "queued"), t = getThread();
+      if (!s.P || gets.name !== s.name) return;
+      if (todo.length) notify({ said: "get:" + todo.map((p) => p.key).join(","), key: "get", kind: "get", warn: true, title: w("getTitle"), sub: w("getSub", { n: todo.length }),
+        stage: "cad", mods: todo.map((p) => p.module).filter((x, i, all) => all.indexOf(x) === i), text: w("getText", { n: todo.length }),
+        items: [w("getDo1"), w("getDo2")].concat((s.auto || {}).on ? [w("getWait")] : []), acts: [{ do: "gets" }, { do: "similar" }] });
+      else if (t && !open.length) resolve(t);
+      drawBang();
+      getSend();
+    });
+  }
+  // Autopilot asks this before it starts the simulation models.
+  async function holds() {
+    const s = S();
+    if (!s.P || s.example || s.received) return false;
+    await getLoad();
+    drawBang();
+    return getOpen().length > 0;
+  }
+  // With `give` (a file the person handed over in the chat) the list is for choosing the part that file is for.
+  function getDialog(give) {
+    const dialog = document.getElementById("dialog"), name = S().name, MOST_ROWS = 40;
+    let q = "";
+    const draw = () => {
+      const all = getAll().filter((p) => p.state !== "queued").sort((a, b) => getNow(b) - getNow(a)), open = all.filter(getNow);
+      const hit = all.filter((p) => !q || [p.module, p.part, p.name, p.maker, p.product].join(" ").toLowerCase().indexOf(q) >= 0);
+      const find = all.length > 8 ? h("input", { type: "search", class: "get-find", placeholder: w("getSearch"), "aria-label": w("getSearch"), value: q,
+        oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); const box = dialog.querySelector(".get-find"); box.focus(); box.setSelectionRange(box.value.length, box.value.length); } }) : null;
+      dialog.textContent = "";
+      dialog.className = "get-list";
+      const rows = hit.slice(0, MOST_ROWS).map((p) => {
+        const pick = h("input", { type: "file", accept: ".step,.stp", hidden: true, onchange: async () => {
+          if (!pick.files[0]) return;
+          try { setGets(await A().api("POST", "/api/p/" + enc(name) + "/vendor?key=" + enc(p.key) + "&name=" + enc(pick.files[0].name), pick.files[0])); } catch (e) { A().notify(e.message); }
+          draw();
+        } });
+        const mark = p.state === "similar" ? w("getKeptRow") : p.late ? w("getLateRow") : "";
+        return h("tr", {}, h("td", {}, h("b", { text: p.module + " " + p.part }), h("div", { text: p.name }), h("small", { class: "sub", text: [p.maker, p.product].filter(Boolean).join(" ") })),
+          h("td", {}, p.url ? h("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", text: w("getPage") + " \u2197" }) : null, p.why ? h("small", { class: "sub", text: p.why }) : null,
+            mark ? h("small", { class: "sub", text: mark }) : null),
+          h("td", {}, p.file ? h("small", { class: "get-ok", text: p.file }) : null,
+            give ? h("button", { type: "button", class: "primary", text: w("getPick"), onclick: () => { dialog.close(); getGive(p, give); } })
+              : h("button", { type: "button", text: w(p.file ? "getChange" : "getAdd"), onclick: () => pick.click() }), pick));
+      });
+      dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: give ? w("getPickTitle", { file: give.name }) : w("getTitle") }), give ? null : h("p", { class: "sub", text: w("getNote") }), find,
+        h("div", { class: "get-rows" }, hit.length ? h("table", {}, h("tbody", {}, rows)) : h("p", { class: "sub", text: w("getNone") })),
+        hit.length > MOST_ROWS ? h("small", { class: "sub", text: w("getMoreRows", { n: hit.length - MOST_ROWS }) }) : null,
+        h("div", { class: "row" }, h("button", { type: "button", text: w("close"), onclick: () => dialog.close() }), h("span", { class: "grow" }),
+          open.length && !give ? h("button", { type: "button", text: w("getSimilar"), onclick: () => { dialog.close(); getDecide(false); } }) : null,
+          all.length && !give ? h("button", { type: "button", class: "primary", disabled: !all.some((p) => p.file), text: w("getUse"), onclick: () => { dialog.close(); getDecide(true); } }) : null)));
+    };
+    draw();
+    if (!dialog.open) dialog.showModal();
+  }
+  // `only` names the parts to use (a file given in the chat); `sure` is set once the person said to stop the run for it.
+  async function getDecide(use, only, sure) {
+    const name = S().name, pool = getAll().filter((p) => p.state !== "queued"), r = runNow();
+    const mine = use ? pool.filter((p) => p.file && (!only || only.indexOf(p.key) >= 0)) : [];
+    const rest = only ? [] : pool.filter((p) => mine.indexOf(p) < 0 && getNow(p));
+    if (!mine.length && !rest.length) return;
+    // A stage after the CAD is running: the CAD agent cannot start until that run stops, and what the run makes would be of the old CAD.
+    if (mine.length && r && ["concept", "cad"].indexOf(r.stage) < 0 && !sure) return getAsk(only || null, r);
+    try { setGets(await A().api("PUT", "/api/p/" + enc(name) + "/get", { use: mine.map((p) => p.key), similar: rest.map((p) => p.key) })); }
+    catch (e) { return say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
+    const t = getThread() || talk;
+    say([mine.length ? w("getQueued", { n: mine.length }) : "", rest.length ? w("getKept", { n: rest.length }) : ""].filter(Boolean).join(" "), { thread: only ? MAIN : t.id });
+    if (!getOpen().length && t !== talk) resolve(t);
+    drawBang();
+    getSend();
+  }
+  function getAsk(only, r) {
+    const t = getThread() || talk, stage = { sim: w("stageSim"), system: w("stageSystem") }[r.stage] || r.stage;
+    const off = () => m.node.querySelectorAll(".acts button").forEach((b) => { b.disabled = true; });
+    const m = say(w("getStopAsk", { stage: stage }), { thread: t.id, temp: true, actions: [
+      { label: w("getStopYes"), primary: true, fn: async () => {
+        off();
+        const s = S(), auto = !!(s.auto || {}).on;
+        // A run that was started elsewhere (a terminal, another viewer) is not this viewer's to stop: the file waits until that run ends.
+        if (!(s.job && s.job.running && s.job.project === s.name)) { say(w("getStopNot"), { thread: t.id, warn: true }); return getDecide(true, only, true); }
+        try {
+          if (auto) await A().setAuto({ on: false, why: "stopped to redo the CAD with the maker's file" });
+          await A().api("POST", "/api/stop");
+        } catch (e) { return say(w("error", { why: e.message }), { thread: t.id, warn: true }); }
+        say(w("getStopping") + (auto ? " " + w("getAutoOff") : ""), { thread: t.id });
+        getDecide(true, only, true);
+      } },
+      { label: w("getStopNo"), fn: () => { off(); say(w("getHeldBack"), { thread: t.id }); } }] });
+  }
+  // A STEP file given in the chat once the request is settled may be the maker's file of a bought part: the helper asks before it treats
+  // the file as a model of the person's own. The parts whose maker, product or name the file name carries are offered first.
+  function getOffer(f) {
+    const low = f.name.toLowerCase(), hits = (p) => [p.product, p.name, p.maker].join(" ").toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length >= 4 && low.indexOf(x) >= 0).length;
+    const near = getAll().map((p) => [hits(p), p]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 4).map((x) => x[1]);
+    const off = () => m.node.querySelectorAll(".acts button").forEach((b) => { b.disabled = true; });
+    you(f.name, MAIN);
+    const m = say(w(near.length ? "getFor" : "getForAny", { file: f.name }), { thread: MAIN, temp: true,
+      actions: near.map((p) => ({ label: p.module + " " + p.name, fn: () => { off(); getGive(p, f); } })).concat([
+        { label: w("getOther"), fn: () => { off(); getDialog(f); } }, { label: w("getToLibrary"), fn: () => { off(); shelve1(f, true); } }]) });
+  }
+  async function getGive(p, f) {
+    try { setGets(await A().api("POST", "/api/p/" + enc(S().name) + "/vendor?key=" + enc(p.key) + "&name=" + enc(f.name), f)); }
+    catch (e) { return say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
+    say(w("getStored", { file: f.name, part: p.module + " " + p.name }), { thread: MAIN });
+    getDecide(true, [p.key]);
+  }
+  // The files the person said to use go to the CAD agent of their module, one module at a time, when nothing else runs.
+  async function getSend() {
+    const a = A(), name = S().name, queued = getAll().filter((p) => p.state === "queued");
+    if (sending || !queued.length || a.busy() || (S().P && S().P.running)) return;
+    const mod = queued[0].module, mine = queued.filter((p) => p.module === mod);
+    if ((gets.tries[mod] || 0) >= 3) return;
+    sending = true;
+    try {
+      const words = "The maker's CAD files for these bought parts are now in input/vendor/: " + mine.map((p) => p.part + " " + p.name
+        + ([p.maker, p.product].filter(Boolean).length ? " (" + [p.maker, p.product].filter(Boolean).join(" ") + ")" : "") + ": " + p.file).join("; ") + ". Use each file as it is as the model of that part.";
+      if (await a.run("cad", mod, ["--reply", words])) {
+        const r = await a.api("PUT", "/api/p/" + enc(name) + "/get", { sent: mine.map((p) => p.key) });
+        if (S().name === name) setGets(r);
+        say(w("getSent", { n: mine.length, m: mod }), { thread: (getThread() || talk).id });
+      } else if ((gets.tries[mod] = (gets.tries[mod] || 0) + 1) === 3) say(w("getFailed", { m: mod }), { thread: (getThread() || talk).id, warn: true });
+    } catch (e) { gets.tries[mod] = 3; say(w("error", { why: e.message }), { thread: MAIN, warn: true }); } finally { sending = false; }
   }
 
   // ---- alerts: one conversation each, kept per project in this browser ----
@@ -696,6 +1250,34 @@
       try { new Notification("SHAPE", { body: t.title + ": " + (t.sub || "") }); } catch (e) { /* the page goes on without it */ }
     }
   }
+  // What autopilot did for the person is kept among the alerts as settled: opening one shows what waited and how autopilot settled it.
+  const DID = { "--proceed": "proceed", "--confirm": "confirm", "--retry": "retry", "--submit": "submit", "--keep": "keep", "--yes": "yes", "--no": "no" };
+  function did(x) {
+    const s = S(), t0 = x.todo, args = x.args || [], words = args[0] === "--reply" ? String(args[1] || "") : "";
+    if (!cfg.lang || !cfg.model || !s.P || news.name !== s.name) return;
+    const how = x.fixes ? w("didFixes", { n: x.fixes, round: x.round, of: x.of })
+      : w("did_" + (words ? "reply" : t0 && ["revise", "again", "takeback"].indexOf(t0.kind) >= 0 ? (t0.kind === "revise" ? "revise" : "again") : DID[args[0]] || "run"));
+    const stage = x.fixes ? "system" : (t0 ? t0.stage : x.stage) || null, module = t0 ? t0.module : x.module;
+    const title = stageWord(stage || "") + (module ? " " + module : ""), key = t0 ? "todo:" + todoKey(t0) : null;
+    let t = news.threads.filter((y) => !y.done && (key ? y.key === key : !x.fixes && y.kind === "failed" && y.stage === stage && (!module || !(y.mods || []).length || y.mods.indexOf(module) >= 0)))[0];
+    if (!t) {
+      t = { id: "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: "did:" + Date.now().toString(36), kind: "did", msgs: [], said: "", title: title,
+        stage: stage, mods: t0 ? [t0.module, t0.from, t0.of].filter((m, i, all) => m && all.indexOf(m) === i) : module ? [module] : [], warn: false };
+      news.threads = [t].concat(news.threads);
+      say(x.fixes ? w("didWasFixes", { n: x.fixes }) : t0 ? w("didWas", { what: title }) : w("alertFailed", { what: title }),
+        { thread: t.id, slot: "card", items: t0 ? brief(t0).filter(Boolean) : [], detail: t0 ? title + ": " + plain(t0.text) : null, alert: true });
+    }
+    Object.assign(t, { by: "autopilot", sub: how, time: Date.now(), done: true, unread: false });
+    if (t.kind === "todo") delete news.said[t.said];
+    say(how, { thread: t.id, slot: "end", sent: words || undefined });
+    while (news.threads.length > 20) {
+      const gone = news.threads.filter((y) => y.done).pop() || news.threads[news.threads.length - 1];
+      news.threads = news.threads.filter((y) => y !== gone);
+    }
+    save();
+    if (!panel.hidden && !setupOn) { if (view === "news") show("news"); else drawTabs(); }
+    drawBang();
+  }
   function resolve(t) {
     if (t.done) return;
     t.done = true;
@@ -705,7 +1287,7 @@
     remember(t, "", w("resolved"));
     if (!panel.hidden && !setupOn && view === "news") show("news");
     else if (!panel.hidden && !setupOn) drawTabs();
-    drawBadge();
+    drawBang();
   }
   // What was said in one conversation goes to all of them: the model reads it, and a related alert shows it in one line.
   function remember(t, q, a) {
@@ -716,23 +1298,25 @@
       say(w("relatedNews", { title: t.title }) + "\n" + short(n.a, 120), { thread: x.id, slot: "related", acts: [{ do: "open", id: t.id }] }));
     save();
   }
-  function showToast(t) {
+  function showToast(t, ms) {
     toast.textContent = "";
     toast.className = t.warn ? "warn" : "";
     toast.append(cubie("tiny"), h("button", { type: "button", class: "toast-body", onclick: () => toggle(true, t.id) }, h("b", { text: t.title }), h("small", { text: t.sub || "" })),
       h("button", { type: "button", class: "ghost", "aria-label": w("close"), text: "×", onclick: hideToast }));
     toast.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideToast, 9000);
+    toastTimer = setTimeout(hideToast, ms || 9000);
   }
   function hideToast() { if (toast) toast.hidden = true; }
   function watch() {
     const s = S();
     if (!s || !panel || !cfg.lang || !cfg.model) return;
     if (!s.P) { was = {}; return; }
-    if (news.name !== s.name) { load(s.name); if (!panel.hidden && !setupOn) show(view); drawBadge(); }
+    if (news.name !== s.name) { load(s.name); if (!panel.hidden && !setupOn) show(view); drawBang(); }
     if (was.project !== s.name) { was = { project: s.name, st: {} }; ST.forEach((k) => { was.st[k] = A().stage(k).status; }); return; }
     if (s.example || s.received) return;
+    nextDue();
+    getWatch();
     const a = s.auto || {}, j = s.job || {}, idle = !a.on && !(s.P.running) && !j.running;
     const todos = idle ? A().todos().filter((t) => !A().held(t)) : [];
     ST.forEach((k) => {
@@ -800,5 +1384,5 @@
     setInterval(watch, 3000);
     setTimeout(daily, 20000);
   });
-  U.chat = { say: say, point: point, open: (to) => toggle(true, to), ask: ask, notify: notify, alerts: () => news.threads, tour: tour };
+  U.chat = { say: say, point: point, open: (to) => toggle(true, to), ask: ask, notify: notify, alerts: () => news.threads, tour: tour, made: made, holds: holds, files: getDialog, did: did };
 })();

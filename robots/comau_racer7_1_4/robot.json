@@ -121,10 +121,13 @@
    "login": false
   }
  ],
- "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "chain": {
+  "flange": "link_6"
+ },
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. The flange is link_6: its frame lies on the mounting face with z leaving the arm; the description's ee_link turns z into the arm.",
  "kinematics": {
   "base": "world",
-  "flange": "ee_link",
+  "flange": "link_6",
   "joints": [
    {
     "name": "world_joint",
@@ -291,22 +294,6 @@
     "upper": 47.124,
     "velocity": 11.345,
     "effort": 34.0
-   },
-   {
-    "name": "joint_ee_link",
-    "type": "fixed",
-    "parent": "link_6",
-    "child": "ee_link",
-    "xyz": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "rpy": [
-     3.141592653589793,
-     0.0,
-     1.5707963267948966
-    ]
    }
   ],
   "meshes": {
@@ -445,6 +432,17 @@
    0.0,
    0.0
   ],
+  "initial": {
+   "q": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "basis": "urdf/comau_racer7_1_4.urdf: initial_value of ros2_control"
+  },
   "source": "Read from urdf/comau_racer7_1_4.urdf by robots/add_robot.py (xacro urdf/comau_ros2_client/comau_description/racer7-14_description/robots/racer7-14_robot.urdf.xacro with None). Units m, rad; each joint origin is the child frame in the parent frame; the axis is in the child frame.",
   "tool": {
    "name": "Robotiq 2F-85",
@@ -678,7 +676,7 @@
     "at_closed": 0.16
    },
    "mount": {
-    "parent": "ee_link",
+    "parent": "link_6",
     "child": "robotiq_85_base_link",
     "xyz": [
      0.0,

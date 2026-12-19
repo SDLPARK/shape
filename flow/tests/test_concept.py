@@ -559,6 +559,10 @@ check("a robot the request names that the list does not have: the concept stops 
       u1["status"] == "questions" and any(c["status"] == "unknown" and "Maker Arm 9 (arm)" in c["reason"] for c in u1["checks"])
       and u2["status"] == "conditional" and "stops with status \"questions\"" in u2["checks"][0]["reason"]
       and any(c["status"] == "fail" and "is in the list as r1" in c["reason"] for c in u3["checks"]), [u1["checks"][:2], u3["checks"][:2]])
+u4 = CT.check({**json.loads(json.dumps(ask)), "unlisted_robots": [{"name": "Maker Grip 2", "kind": "gripper", "quote": "with a Maker Grip 2"}]}, {"r1": {"name": "Maker Arm 1"}})
+check("a gripper is a kind of robot the request may name: the form takes it, and the checker names it as it names an arm",
+      u4["status"] == "questions" and "unlisted_robots" not in u4["checks"][0]["reason"] and any(c["status"] == "unknown" and "Maker Grip 2 (gripper)" in c["reason"] for c in u4["checks"]),
+      u4["checks"][:2])
 
 def chose(c, change=None):
     f = Path(tempfile.mkdtemp(prefix="choice_", dir=TMP))
@@ -612,6 +616,16 @@ check("a gripper of the person's own is a module of role tool: it has no place, 
       and "A gripper of the person's own" in gd and "on the plane z = 0" in gd and "closed by: fingers" in gd
       and "a gripper of the person's own (role tool) rides on an arm" in first(chose(None, own_tool(urdf="g.urdf", needs_cad=True))[0])[1],
       (gc, gt, [x for x in g1["checks"] if x["status"] != "pass"][:4], gc3))
+
+AUTO = {"arm": "auto", "mobile": "auto", "gripper": "auto"}
+_, a1 = chose(AUTO)
+_, a2 = chose(AUTO, lambda d: d["modules"][2]["asset"].update(gripper="g1"))
+_, a3 = chose(AUTO, own_tool(urdf=None, needs_cad=True))
+_, a4 = chose(AUTO, own_tool())
+check('the gripper chosen as "auto" is the one the request asks for: the arm\'s own, one of the list, or one drawn from the words of the request all '
+      "follow the choice; one with a file the person did not give does not",
+      a1 and a2 and a3 and a4 and a1["status"] == a2["status"] == a3["status"] == "pass" and "gripper auto" in a1["reason"] and "gripper auto (M04)" in a3["reason"]
+      and a4["status"] == "fail" and "the CAD stage draws it" in a4["reason"], (a1, a2, a3, a4))
 
 gs = TMP / "grip_step"
 (gs / "concept" / "input" / "robots").mkdir(parents=True)

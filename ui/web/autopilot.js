@@ -5,7 +5,9 @@
   // person could write come from a stand-in agent (flow/proxy.py). Every command it starts is recorded as by "autopilot".
   const U = window.SHAPE_UI;
   const AUTO = { auto: true };
-  let acting = false, tried = {}, sentAt = 0, project = "", failedSince = "", readyFor = "", settled = 0, seen = {}, refused = 0;
+  let acting = false, tried = {}, sentAt = 0, project = "", failedSince = "", readyFor = "", settled = 0, seen = {}, refused = 0, last = null;
+  // The helper keeps what the autopilot did among its alerts, with what waited and how it was settled.
+  const tell = (x) => { if (U.chat && U.chat.did) U.chat.did(x); };
   const SAME = 4;
 
   async function stop(why) {
@@ -21,6 +23,7 @@
   async function run(stage, module, args) {
     const ok = await U.app.run(stage, module || null, args || [], AUTO);
     refused = ok ? 0 : refused + 1;
+    if (ok) last = { stage: stage, module: module || null, args: args || [] };
     if (!ok && refused >= 3) await stop("could not start " + [stage, module].concat(args || []).filter(Boolean).join(" ").slice(0, 200) + ".");
     return ok;
   }
@@ -32,6 +35,17 @@
   }
 
   async function onTodo(t) {
+    last = null;
+    const out = await answer(t);
+    if (last) tell(Object.assign({ todo: t }, last));
+    return out;
+  }
+  async function again(stage, module, args) {
+    const ok = await run(stage, module, args);
+    if (ok) tell({ stage: stage, module: module, args: ["--retry"] });
+    return ok;
+  }
+  async function answer(t) {
     const a = U.app, isaac = (a.stage("system") || {}).isaac || {}, sig = [t.kind, t.stage, t.module, t.request, a.stage("concept").version].join("|");
     if (["reply", "review", "checks"].indexOf(t.kind) >= 0) seen[sig] = (seen[sig] || 0) + 1;
     if (seen[sig] > SAME) return stop("the same step came back " + SAME + " times without being settled: " + [t.stage, t.module, t.kind, t.request].filter(Boolean).join(" ") + ".");
@@ -69,6 +83,7 @@
     await a.setAuto({ used: (S.auto.used || 0) + 1 });
     sentAt = Date.now();
     r.send();
+    tell({ fixes: r.count, round: S.auto.used || 1, of: S.auto.cycles });
   }
 
   async function step() {
@@ -96,15 +111,16 @@
     const cads = mods.filter((m) => m.needs_cad);
     if (cads.some((m) => !m.cad || m.cad.status === "idle")) return run("cad");
     const badCad = cads.filter((m) => m.cad && m.cad.status === "failed");
-    if (badCad.length) return once("cad " + badCad.map((m) => m.id).join(",")) ? run("cad", null, ["--retry"]) : stop("the CAD of " + badCad.map((m) => m.id).join(", ") + " failed.");
+    if (badCad.length) return once("cad " + badCad.map((m) => m.id).join(",")) ? again("cad", null, ["--retry"]) : stop("the CAD of " + badCad.map((m) => m.id).join(", ") + " failed.");
     if (cads.some((m) => m.cad && m.cad.status !== "done")) return;
     const sims = mods.filter((m) => m.sim);
-    if (sims.some((m) => m.sim.status === "idle" || !m.sim.status)) return run("sim");
+    // A maker CAD file that only a person can download: the helper asks for it, and the simulation models wait for the answer.
+    if (sims.some((m) => m.sim.status === "idle" || !m.sim.status)) return U.chat && (await U.chat.holds()) ? null : run("sim");
     const badSim = sims.filter((m) => m.sim.status === "failed");
-    if (badSim.length) return once("sim " + badSim[0].id) ? run("sim", badSim[0].id, ["--retry"]) : stop("the model of " + badSim[0].id + " failed.");
+    if (badSim.length) return once("sim " + badSim[0].id) ? again("sim", badSim[0].id, ["--retry"]) : stop("the model of " + badSim[0].id + " failed.");
     if (sims.some((m) => m.sim.status !== "done")) return;
     const s = st("system");
-    if (s.status === "failed") return once("system") ? run("system") : stop("the system failed: see its log.");
+    if (s.status === "failed") return once("system") ? again("system") : stop("the system failed: see its log.");
     if (s.status !== "done" || s.stale) return run("system");
     const isaac = s.isaac || {};
     if (["done", "failed"].indexOf(isaac.status) >= 0 && !isaac.stale) {

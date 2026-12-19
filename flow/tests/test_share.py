@@ -282,6 +282,41 @@ saved = ask("POST", "/api/p/lab/bundle", json.dumps({"id": again["id"], "save": 
 check("viewer: saving shows what goes in first; cancel leaves nothing, save puts the file into Downloads",
       one["files"] == 7 and two[0] == 200 and B.check(Path(saved["file"]))["files"] == 7 and Path(saved["file"]).parent == TMP / "Downloads"
       and not list(APP.CFG.incoming.iterdir()), (one, two, saved))
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 40
+kept_pic = ask("POST", "/api/chat/picture", PNG)
+pic = kept_pic[1].get("picture", "") if kept_pic[0] == 200 else ""
+shown_pic = ask("GET", "/api/chat/picture/" + pic)
+check("viewer: a picture given to the helper in the chat is kept under a name of the viewer's own and shown back; a file that is not a picture "
+      "is refused, and so is a name that is not one of those",
+      APP.PICTURE.fullmatch(pic) and shown_pic[0] == 200 and shown_pic[1] == PNG and shown_pic[2].get("Content-Type") == "image/png"
+      and ask("POST", "/api/chat/picture", b"<svg onload=1>")[0] == 400 and ask("GET", "/api/chat/picture/..%2Fproject.json")[0] == 404
+      and [p.name for p in (APP.CFG.incoming / "pictures").iterdir()] == [pic], (kept_pic[:2], shown_pic[0]))
+check("viewer: the helper is handed the kept pictures of a message as paths, and nothing for a name it does not keep",
+      APP.pictures([pic, "../../project.json", "0" * 32 + ".png", 7]) == [str(APP.CFG.incoming / "pictures" / pic)] and APP.pictures("x") == []
+      and [APP.picture_kind(b) for b in (b"\xff\xd8\xff\xe0", b"GIF89a..", b"RIFF0000WEBPVP8 ", b"BM0000", b"")] == ["jpg", "gif", "webp", None, None])
+kept_at, link = TMP / "elsewhere" / "kept", APP.CFG.projects / "linked"
+kept_at.mkdir(parents=True)
+(kept_at / "project.json").write_text("{}", encoding="utf-8")
+if sys.platform == "win32":
+    __import__("_winapi").CreateJunction(str(kept_at), str(link))
+else:
+    link.symlink_to(kept_at, target_is_directory=True)
+APP.remove_project(link)
+check("viewer: a project that is only linked into the folder leaves by its link, and stays where it is kept",
+      not link.exists() and (kept_at / "project.json").is_file() and not list((APP.CFG.projects / "_deleted").glob("linked*")))
+late = APP.CFG.projects / "bought"
+write(late / "project.json", json.dumps({"name": "bought", "schema": "s", "stages": {"cad": {"status": "done"}}, "modules": [
+    {"id": "M01", "name": "a", "cad": {"status": "done", "trace": "modules/M01_a/trace.json"}, "sim": {"status": "done"}}], "todos": []}))
+write(late / "modules" / "M01_a" / "trace.json", json.dumps({"parts": [{"id": "P05", "name": "Motor", "maker": "Maker", "get": {"url": "https://maker.example/cad", "why": "login"}}]}))
+state = lambda r: [(p["state"], p["late"], p["file"]) for p in r[1]["parts"]]
+steps = [state(ask("GET", "/api/p/bought/get")), state(ask("PUT", "/api/p/bought/get", json.dumps({"similar": ["M01:P05"]}))),
+         state(ask("POST", "/api/p/bought/vendor?key=M01:P05&name=motor.step", b"ISO-10303-21;")), state(ask("PUT", "/api/p/bought/get", json.dumps({"use": ["M01:P05"]}))),
+         state(ask("PUT", "/api/p/bought/get", json.dumps({"sent": ["M01:P05"]}))), state(ask("PUT", "/api/p/bought/get", json.dumps({"use": ["M01:P05"]}))),
+         state(ask("PUT", "/api/p/bought/get", json.dumps({"similar": ["M01:P05"]})))]
+check("viewer: a maker's file can still be given once the simulation of the module is made and after its drawn shape was kept; the later word wins, "
+      "and a file given again goes to the CAD agent again", steps == [[("open", True, None)], [("similar", True, None)], [("similar", True, "M01_P05_motor.step")],
+      [("queued", True, "M01_P05_motor.step")], [("sent", True, "M01_P05_motor.step")], [("queued", True, "M01_P05_motor.step")], [("similar", True, "M01_P05_motor.step")]]
+      and (late / "input" / "vendor" / "M01_P05_motor.step").read_bytes() == b"ISO-10303-21;", steps)
 server.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))

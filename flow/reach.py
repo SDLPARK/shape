@@ -160,7 +160,8 @@ def rest(model: dict, base, boxes: dict, parts: list, top: float | None = None) 
     for h, r, a in RESTS:
         w = math.atan2(y, x) + math.radians(a)
         p = B[:3, 3] + [r * L * math.cos(w), r * L * math.sin(w), up * h * L]
-        q = ARM.ik(model, ARM._down(Bi, p, math.degrees(w)), ARM._toward(model, Bi, p), 8)
+        T = ARM._down(Bi, p, math.degrees(w))
+        q = next((q for s in ARM._sides(model, Bi, p) for q in [ARM.ik(model, T, s, 8)] if q is not None), None)
         if q is not None and not wrong(q):
             return [round(float(v), 6) for v in q], why
     return None, why

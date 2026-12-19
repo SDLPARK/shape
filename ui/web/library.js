@@ -61,6 +61,36 @@
   async function saveOptional(p) {
     S.input = await A.api("PUT", "/api/p/" + S.name + "/input", Object.assign({}, S.input.fields, { optional: join(p) }));
   }
+  function pickLine(item) {
+    return item.path ? fill(T.fromLibrary, { name: item.name, path: item.path }) : fill(T.attached, { name: item.name, file: item.file });
+  }
+  // One model into the request of the open project: its line among the preferred models, and the STEP of a model of your own among the files.
+  async function pick(item) {
+    const p = split(S.input.fields.optional);
+    if (item.mine) {
+      const blob = await fetch("/library/" + encodeURIComponent(item.id) + "/" + encodeURIComponent(item.id + ".step")).then((r) => r.blob());
+      S.input = await A.api("POST", "/api/p/" + S.name + "/file?name=" + encodeURIComponent(item.id + ".step"), blob);
+      item = { name: item.name, path: item.path, file: item.id + ".step" };
+    }
+    const line = pickLine(item);
+    if (!p.picks.some((l) => core(l) === line)) p.picks.push(line);
+    if (item.file && p.files.indexOf(item.file) < 0) p.files.push(item.file);
+    await saveOptional(p);
+  }
+  const named = (line) => core(line).replace(/^- /, "").replace(/ \((library|attached): .*\)$/, "");
+  // What the helper uses: the models there are, the ones of this run, one more of them, a STEP of the person's own.
+  U.library = {
+    editable: editable,
+    picks: () => (S.input ? split(S.input.fields.optional).picks.map(named) : []),
+    items: async () => {
+      const r = await A.api("GET", "/api/library").catch(() => ({}));
+      return (await loadCatalog()).concat((r.mine || []).map((x) => Object.assign(x, { mine: true })), (r.community || []).map((x) => Object.assign(x, { community: true })));
+    },
+    pick: (item) => queue(() => pick(item)),
+    upload: (file) => A.api("POST", "/api/library/upload?name=" + encodeURIComponent(file.name), file).then((x) => Object.assign(x, { mine: true })),
+    rest: (text) => split(text).before,
+    keep: (old, text) => { const p = split(old); p.before = String(text || "").trim(); return join(p); }
+  };
 
   A.views.library = function (host) {
     host.className = "cols v-library";
@@ -72,27 +102,13 @@
     const runBody = h("div", { class: "body stack" }), fromBody = h("div", { class: "body" });
     let design = null;
 
-    function pickLine(item) {
-      return item.path ? fill(T.fromLibrary, { name: item.name, path: item.path }) : fill(T.attached, { name: item.name, file: item.file });
-    }
     function picked(item) {
       return !!(S.input && item.path && split(S.input.fields.optional).picks.some((l) => core(l) === pickLine(item)));
     }
     function addPick(item) { return queue(() => _addPick(item)); }
     async function _addPick(item) {
       if (!editable()) return A.notify(S.P ? T.fixed : T.noProject);
-      try {
-        const p = split(S.input.fields.optional);
-        if (item.mine) {
-          const blob = await fetch("/library/" + encodeURIComponent(item.id) + "/" + encodeURIComponent(item.id + ".step")).then((r) => r.blob());
-          S.input = await A.api("POST", "/api/p/" + S.name + "/file?name=" + encodeURIComponent(item.id + ".step"), blob);
-          item = { name: item.name, path: item.path, file: item.id + ".step" };
-        }
-        const line = pickLine(item);
-        if (!p.picks.some((l) => core(l) === line)) p.picks.push(line);
-        if (item.file && p.files.indexOf(item.file) < 0) p.files.push(item.file);
-        await saveOptional(p);
-      } catch (e) { A.notify(e.message); }
+      try { await pick(item); } catch (e) { A.notify(e.message); }
       drawRun();
       drawGrid();
     }
@@ -169,7 +185,7 @@
       if ((S.P.entry || "workflow") !== "workflow") return runBody.appendChild(h("p", { class: "sub", text: T.newOnly }));
       const p = split(((S.input && S.input.fields) || {}).optional), can = editable();
       runBody.appendChild(h("ul", { class: "list lib-picks" }, p.picks.map((line) => h("li", {}, h("div", { class: "head" },
-        h("span", { class: "title grow", text: core(line).replace(/^- /, "").replace(/ \((library|attached): .*\)$/, "") }),
+        h("span", { class: "title grow", text: named(line) }),
         can ? h("button", { class: "ghost", text: "×", "aria-label": T.remove, onclick: () => dropPick(line) }) : null),
         can ? h("input", { type: "text", class: "lib-use", placeholder: T.usePh, "aria-label": T.usePh, value: noteOf(line),
           onchange: (e) => setNote(core(line), e.target.value) })

@@ -113,7 +113,7 @@ that this was done before any module existed.
                        "section": {"what": "80 x 80 x 5 mm steel tube", "i_cm4": 141, "e_gpa": 210}, "note": "..."},
                       {"id": "T1L1", "name": "<a leg of T1>", "size_m": [0.06, 0.06], "at": {"x": 0.1, "y": 0.1}, "top_m": 0.86}]},
  "power_plan": {"peak_w": 0, "basis": "..."},
- "unlisted_robots": [{"name": "<a robot the request names that reference/ROBOTS.md does not list>", "kind": "arm" | "mobile",
+ "unlisted_robots": [{"name": "<a robot the request names that reference/ROBOTS.md does not list>", "kind": "arm" | "mobile" | "gripper",
                       "quote": "<the words of the request>"}],
  "questions": [{"id": "Q01", "text": "...", "why": "..."}]}
 ```
@@ -231,7 +231,13 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    mobile robot, and when the request asks for one, ask the person. `gripper`: the id of a gripper of the list, which
    every arm carries as `asset.gripper`; `"default"`: every arm carries the gripper its line names (no
    `asset.gripper`); `"own"`: a gripper of the person's own, as `own` describes it (`name`, and `step`, `urdf` or
-   `text`; the files are in `input/robots/`). The checker fails a design that differs from the choice.
+   `text`; the files are in `input/robots/`); `"auto"`: choose by the request, as above: the gripper of the list it
+   names, the one the arm's line names when it names none, and a gripper it names or describes that the list does not
+   have as a gripper of the person's own, described by the words of the request (no file: the CAD stage draws it).
+   The checker fails a design that differs from the choice.
+   A robot arm or a gripper chosen there by its id, and a gripper chosen as `"default"` or `"own"`, goes before the
+   words of the request: when the request names another one, the design uses the one chosen, does not stop to ask,
+   and names the one of the request in the `open` of the arm's module.
    A gripper of the person's own is a module of its own with `role` `"tool"`. It has no `place`, `asset` or `seats`,
    because it rides on the arm, and every arm that carries it names the module's id in `asset.gripper`. Its `motions`
    hold the motion that closes it (and the one that opens it, when that is another), its description fields describe
@@ -244,11 +250,15 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    pass it by. With a STEP (`step`: its file name; `needs_cad` true) the CAD stage takes the file as it is. With a
    text only (`needs_cad` true, no file) the CAD stage draws it from the description. Either way the simulation stage
    then gives it the joints of its motions.
-   A robot arm, gripper or mobile robot the request names, by maker or by model, that the list does not have is not
-   replaced by a listed one and is not drawn: stop before the design with `status` `"questions"`, one entry in
-   `unlisted_robots` for each such robot (`name` as the request writes it, `kind` `arm`, `gripper` or `mobile`,
-   `quote` the words of the request) and one question that asks the person to add its simulation assets or to name
-   one of the list.
+   A robot arm or mobile robot the request names, by maker or by model, that the list does not have is not
+   replaced by a listed one and is not drawn: unless `input/robots.json` chooses one in its place, stop before the
+   design with `status` `"questions"`, one entry in `unlisted_robots` for each such robot (`name` as the request
+   writes it, `kind` `arm` or `mobile`, `quote` the words of the request) and one question that asks the person to
+   add its simulation assets or to name one of the list.
+   A gripper the request names that the list does not have does not stop the design. Unless `input/robots.json`
+   chooses another, it is a gripper of the person's own as above (a module of `role` `"tool"`, `needs_cad` true, no
+   file), described from what the request and the maker's data sheet say of it: what neither gives is `null` and is
+   named in the module's `open`.
    `needs_cad`: true for a new module. For an existing one it is true only for what is built around the device
    (a base plate, an adapter, a guard); the description fields then describe those new parts, and `components`
    names the device itself with source `existing`. Without such parts, and with a model of the device to be had,

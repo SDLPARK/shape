@@ -27,10 +27,12 @@ from urllib.parse import parse_qs, unquote, urlsplit
 UI = Path(__file__).resolve().parent
 sys.path[:0] = [x for x in (str(UI),) if x not in sys.path]
 import bundle as BUNDLE  # noqa: E402
+import placeholder as PLACEHOLDER  # noqa: E402
 import report as REPORT  # noqa: E402
 import summary as SUMMARY  # noqa: E402
 
 WEB = UI / "web"
+MEDIA = UI.parent / "docs" / "media"  # the overview video, which the tutorial of the helper plays
 LIBRARY = UI.parent / "2_cad" / "library"
 COMMUNITY = LIBRARY / "community"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")
@@ -45,10 +47,12 @@ SECTIONS = (("workflow", "workflow", "## 1. Experimental workflow (required)"),
             ("safety", "safety", "## 5. Environment and safety constraints (required)"),
             ("parts", "parts", "## 6. Parts handled (optional)"), ("optional", "optional", "## Optional inputs"))
 MAX_UPLOAD = 50 * 1024 * 1024
+MAX_PICTURE = 10 * 1024 * 1024
+PICTURE = re.compile(r"[0-9a-f]{32}\.(?:png|jpg|gif|webp)")  # a picture the person gave the helper in the chat, under the name it is kept by
 MAX_BUNDLE = 8 * 1024 ** 3
 TYPES = {".js": "text/javascript", ".json": "application/json", ".md": "text/markdown", ".txt": "text/plain",
          ".html": "text/html", ".css": "text/css", ".urdf": "text/xml", ".mp4": "video/mp4", ".svg": "image/svg+xml",
-         ".csv": "text/csv", ".log": "text/plain"}
+         ".csv": "text/csv", ".log": "text/plain", ".webp": "image/webp"}
 TEXT = ("text/", "application/json")
 DOCS_ROBOTS = "https://shape-docs.shape-docs.workers.dev/robots.html"
 LONG = 8000  # longer words of --reply go to the runner on stdin
@@ -67,6 +71,7 @@ class Config:
     read_only: bool
     lane: int
     by: str | None = None
+    hub: str | None = None  # the first screen that lists the workspaces, when this viewer is one of them
 
 
 CFG = Config()
@@ -94,6 +99,18 @@ def flow_live():
         except (OSError, ImportError, AttributeError):
             LIVE["m"] = None
     return LIVE["m"]
+
+
+def unpacked(root: Path) -> list:
+    """flow/attached.py beside the runner: an archive among the files of the request becomes its files."""
+    if "a" not in LIVE:
+        try:
+            spec = importlib.util.spec_from_file_location("shape_attached", CFG.runner.with_name("attached.py"))
+            LIVE["a"] = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(LIVE["a"])
+        except (OSError, ImportError, AttributeError):
+            LIVE["a"] = None
+    return LIVE["a"].unpack(root / "input" / "files") if LIVE["a"] else []
 
 
 def flow_models():
@@ -162,7 +179,35 @@ def doctor() -> dict:
         return {"checks": [{"key": "python", "ok": False, "said": (done.stderr or "the check did not run").strip()[-300:]}]}
 
 
+def picture_kind(data: bytes) -> str | None:
+    """What kind of picture the bytes are, by how they begin: one the helper's agent can open, or None."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif"
+    return "webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else None
+
+
+def keep_picture(data: bytes) -> str:
+    kind = picture_kind(data)
+    if not kind:
+        raise ValueError("not a picture the helper can open (PNG, JPEG, GIF or WebP)")
+    name = f"{uuid.uuid4().hex}.{kind}"
+    write_atomic(CFG.incoming / "pictures" / name, data)
+    return name
+
+
+def pictures(names) -> list[str]:
+    """The kept pictures of these names that are still there, as the paths the helper's agent opens."""
+    return [str(CFG.incoming / "pictures" / n) for n in (names if isinstance(names, list) else [])[:8]
+            if isinstance(n, str) and PICTURE.fullmatch(n) and (CFG.incoming / "pictures" / n).is_file()]
+
+
 def helper(root: Path | None, data: dict) -> dict:
+    data = dict(data, pictures=pictures(data.get("pictures")),
+                history=[dict(r, pics=pictures(r.get("pics"))) for r in data.get("history") or [] if isinstance(r, dict)])
     done = subprocess.run([CFG.python, str(CFG.runner.with_name("chat.py")), *([str(root)] if root else [])],
                           input=json.dumps(data, ensure_ascii=False), capture_output=True, timeout=600, **(POPEN | {"stdin": None}))
     try:
@@ -293,6 +338,50 @@ def autopilot(root: Path) -> dict:
         return {"on": False, "cycles": 3, "used": 0}
 
 
+GET_FILE = "to_get.json"  # <project>/to_get.json: what the person decided about the maker's CAD files that only a person can download
+VENDOR = Path("input") / "vendor"
+GET_KEY = re.compile(r"M\d{2}:[A-Za-z0-9_\-]{1,24}")
+
+
+def get_doc(root: Path) -> dict:
+    try:
+        doc = read_json(root / GET_FILE)
+    except (OSError, ValueError):
+        doc = {}
+    doc = doc if isinstance(doc, dict) else {}
+    return {"files": doc["files"] if isinstance(doc.get("files"), dict) else {}, **{k: [x for x in doc.get(k) or [] if isinstance(x, str)]
+                                                                                    if isinstance(doc.get(k), list) else [] for k in ("similar", "use", "sent")}}
+
+
+def to_get(root: Path) -> dict:
+    """The bought parts whose maker's CAD only a person can download (`get` in the record of the part), and what was decided about each:
+    open, added (the person put the file into input/vendor/), queued (they said to use it), sent (the CAD agent was told to use it) or
+    similar (the drawn shape stays)."""
+    doc, out = get_doc(root), []
+    for m in read_json(root / "project.json").get("modules") or []:
+        cad = m.get("cad") or {}
+        if cad.get("status") != "done" or not cad.get("trace"):
+            continue
+        try:
+            parts = read_json(inside(root, cad["trace"])).get("parts") or []
+        except (OSError, ValueError, AttributeError):
+            continue
+        for p in parts:
+            get = p.get("get") if isinstance(p, dict) else None
+            if not isinstance(get, dict) or not isinstance(p.get("id"), str) or not GET_KEY.fullmatch(f"{m.get('id')}:{p['id']}"):
+                continue
+            key, url = f"{m['id']}:{p['id']}", str(get.get("url") or "")
+            file = doc["files"].get(key)
+            file = file if isinstance(file, str) and (root / VENDOR / file).is_file() else None
+            out.append({"key": key, "module": m["id"], "part": p["id"], "name": str(p.get("name") or p["id"])[:120], "maker": str(p.get("maker") or "")[:80],
+                        "product": str(p.get("product") or p.get("part_number") or "")[:120], "url": url if re.match(r"https?://", url) else None,
+                        "why": str(get.get("why") or "")[:300], "file": file,
+                        "state": "sent" if key in doc["sent"] else "similar" if key in doc["similar"] else "open" if not file
+                        else "queued" if key in doc["use"] else "added",
+                        "late": (m.get("sim") or {}).get("status") not in (None, "idle")})
+    return {"parts": out, "folder": VENDOR.as_posix()}
+
+
 def default_parallel() -> int:
     L = flow_live()
     machine_n = L.default_parallel() if L else 6
@@ -320,6 +409,23 @@ def received(d: Path) -> dict | None:
 
 def downloads() -> Path:
     return Path.home() / "Downloads"
+
+
+def placeholders_of(root: Path, private: list | None) -> dict:
+    """For the save: a placeholder drawn by an agent session for each part that stays on this computer, where the file it came from is and
+    how that sits in the part; a part whose drawing fails gets None and its box stands in. {"map": for BUNDLE.pack, "error": of the drawing}."""
+    chosen = BUNDLE.chosen_of(BUNDLE.project_parts(root), private)
+    held = PLACEHOLDER.parts_list(root, chosen)
+    if not held:
+        return {"map": None, "error": None}
+    got = PLACEHOLDER.draw(held, str((read_json(root / "project.json") or {}).get("model") or "opus"))
+    out, cache = {}, {}
+    for p in chosen:
+        key = f"{p['module']}/{p['model']}/{p['part']}"
+        if key in got["meshes"]:
+            where = PLACEHOLDER.placement(root, p, cache) or {}
+            out[(p["module"], p["model"], p["part"])] = {"mesh": got["meshes"][key], **{k: where.get(k) for k in ("file", "sha256", "transform")}}
+    return {"map": out, "error": got["error"]}
 
 
 def list_projects() -> list[dict]:
@@ -416,6 +522,9 @@ def list_robots() -> list[dict]:
 
 
 def remove_project(root: Path) -> str:
+    if root.is_junction() or root.is_symlink():  # a link to a project that is kept elsewhere: the link goes, the project stays where it is
+        os.unlink(root)
+        return str(root)
     dest = CFG.projects / "_deleted" / f"{root.name}_{datetime.now():%Y%m%d_%H%M%S}"
     dest.parent.mkdir(exist_ok=True)
     os.rename(root, dest)
@@ -571,8 +680,8 @@ def write_robots(root: Path, data) -> None:
         raise ValueError("arm is auto, none or a robot arm of the list")
     if mobile not in ("auto", "none") and ids.get(mobile) != "mobile":
         raise ValueError("mobile is auto, none or a mobile robot of the list")
-    if grip not in ("default", "own") and ids.get(grip) != "gripper":
-        raise ValueError("gripper is default, own or a gripper of the list")
+    if grip not in ("auto", "default", "own") and ids.get(grip) != "gripper":
+        raise ValueError("gripper is auto, default, own or a gripper of the list")
     out = {"arm": arm, "mobile": mobile, "gripper": grip}
     if grip == "own":
         own = own if isinstance(own, dict) else {}
@@ -745,11 +854,15 @@ class Handler(BaseHTTPRequestHandler):
             return {"file": str(dest)}
         made = uuid.uuid4()
         words = [w.strip() for w in str(data.get("words") or "").split(",") if w.strip()][:20]
-        given = data.get("private")  # the parts left out as boxes, as the person chose them; none given: those that may not be shared
+        given = data.get("private")  # the parts left out, as the person chose them; none given: those that may not be shared
         private = [{k: str(x.get(k) or "")[:120] for k in ("module", "model", "part")} for x in given[:5000] if isinstance(x, dict)] if isinstance(given, list) else None
-        return {"id": str(made), **BUNDLE.pack(root, CFG.incoming / f"{made.hex}.pack", " ".join(str(data.get("title") or "").split())[:200],
-                                               str(data.get("summary") or "").strip()[:4000], words, [CFG.runner.parent.parent],
-                                               costs=data.get("costs") is not False, emails=data.get("emails") is not False, private=private)}
+        drawn = placeholders_of(root, private)
+        got = BUNDLE.pack(root, CFG.incoming / f"{made.hex}.pack", " ".join(str(data.get("title") or "").split())[:200], str(data.get("summary") or "").strip()[:4000],
+                          words, [CFG.runner.parent.parent], costs=data.get("costs") is not False, emails=data.get("emails") is not False, private=private,
+                          placeholders=drawn["map"])
+        shown = [p.get("as") for p in got["private"]]
+        return {"id": str(made), **got, "placeholders": {"drawn": shown.count("placeholder"), "boxes": shown.count("box"), "left_out": shown.count("left out"),
+                                                         "error": drawn["error"] if shown.count("box") else None}}
 
     def get(self, parts: list[str], query: dict) -> None:
         if not parts:
@@ -758,6 +871,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(inside(WEB, "/".join(parts[1:])))
         if parts[0] == "vendor" and len(parts) == 2:
             return self.file(inside(CFG.assets, parts[1]))
+        if parts[0] == "media" and len(parts) == 2:
+            return self.file(inside(MEDIA, parts[1]))
+        if len(parts) == 4 and parts[:3] == ["api", "chat", "picture"] and PICTURE.fullmatch(parts[3]):
+            return self.file(CFG.incoming / "pictures" / parts[3], {"X-Content-Type-Options": "nosniff"})
         if parts[0] in ("library", "community") and len(parts) == 3 and NAME.fullmatch(parts[1]):
             return self.file(inside((CFG.library if parts[0] == "library" else COMMUNITY) / parts[1], parts[2]))
         if parts == ["api", "library"]:
@@ -773,7 +890,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(path, {"Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff"} if apart else None)
         if parts == ["api", "projects"]:
             return self.json({"projects": list_projects(), "job": JOB.state(), "parallel": default_parallel(), "machine": machine(),
-                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only})
+                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only,
+                              "hub": CFG.hub})
+        if parts == ["api", "where"]:
+            return self.json({"projects": str(CFG.projects), "lane": CFG.lane, "read_only": CFG.read_only, "hub": CFG.hub, "pid": os.getpid()})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
         if parts == ["api", "models"]:
@@ -791,6 +911,16 @@ class Handler(BaseHTTPRequestHandler):
             if not (root / "project.json").is_file():
                 return self.fail(404, "no such project")
             return self.json({"parts": BUNDLE.project_parts(root)})
+        if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "placeholders":  # a received project: the parts drawn as placeholders
+            root = project_dir(parts[2])
+            if not (root / "project.json").is_file():
+                return self.fail(404, "no such project")
+            return self.json(PLACEHOLDER.listing(root))
+        if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "get":  # the maker's CAD files a person has to download
+            root = project_dir(parts[2])
+            if not (root / "project.json").is_file():
+                return self.fail(404, "no such project")
+            return self.json(to_get(root))
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "summary":
             root = project_dir(parts[2])
             if not (root / "project.json").is_file():
@@ -827,6 +957,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"file": name})
         if method == "POST" and parts == ["api", "version"]:
             return self.json(new_version())
+        if method == "POST" and parts == ["api", "chat", "picture"]:
+            return self.json({"picture": keep_picture(self.body(MAX_PICTURE))})
         if method == "POST" and parts == ["api", "chat"]:
             return self.json(helper(None, json.loads(self.body() or b"{}")))
         if method == "POST" and parts == ["api", "stop"]:
@@ -872,6 +1004,16 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.body() or b"{}")
             return self.json(REPORT.make(root, downloads(), bool(data.get("request")), {"job": JOB.state(), "doctor": doctor(), "machine": machine(),
                                                                                       "agent": agent_of(root), "viewer": data.get("state")}))
+        if method == "POST" and what == "placeholders":  # the maker's file for a part drawn as a placeholder: the one change a received project takes
+            self.close_connection = True  # what is left of a refused file is not read
+            if not received(root):
+                return self.fail(403, "You can replace placeholders only in projects opened from a shared file.")
+            name = picked_name(query)
+            if not name.lower().endswith((".step", ".stp")):
+                raise ValueError("Add a STEP file (.step or .stp).")
+            if int(self.headers.get("Content-Length") or 0) > MAX_UPLOAD:
+                raise ValueError(f"The file exceeds {MAX_UPLOAD // 1024 ** 2} MB.")
+            return self.json(PLACEHOLDER.put(root, str(query.get("key") or ""), name, self.body(MAX_UPLOAD), write_atomic, inside))
         if received(root):
             return self.fail(403, "This project came in a file: it is for looking only.")
         if method == "POST" and what in ("pause", "resume"):
@@ -896,14 +1038,37 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(json.loads((done.stdout.strip().splitlines() or ["{}"])[-1]))
             except ValueError:
                 return self.fail(500, "the stand-in gave no answer: " + done.stderr[-300:])
+        if method == "POST" and what == "vendor":  # a maker's CAD file the person downloaded, for one part: the next CAD round of the module uses it
+            self.close_connection = True  # what is left of a refused file is not read
+            key, name = str(query.get("key") or ""), picked_name(query)
+            if key not in {p["key"] for p in to_get(root)["parts"]} or not name.lower().endswith((".step", ".stp")):
+                raise ValueError("a STEP file for a part of the list is needed")
+            name = (key.replace(":", "_") + "_" + name)[:120]
+            write_atomic(root / VENDOR / name, self.body(MAX_UPLOAD))
+            doc = get_doc(root)
+            doc["files"][key] = name
+            write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+            return self.json(to_get(root))
+        if method == "PUT" and what == "get":
+            data, doc = json.loads(self.body() or b"{}"), get_doc(root)
+            new = {k: {x for x in data.get(k) or [] if isinstance(x, str) and GET_KEY.fullmatch(x)} for k in ("similar", "use", "sent")}
+            # The later word wins: a part the person now gives the maker's file for no longer keeps its drawn shape, and the other way round.
+            # A file given again for a part the CAD agent was told about goes to the agent again.
+            doc["similar"] = sorted((set(doc["similar"]) | new["similar"]) - new["use"])
+            doc["use"] = sorted((set(doc["use"]) | new["use"]) - new["similar"])
+            doc["sent"] = sorted((set(doc["sent"]) | new["sent"]) - (new["use"] - new["sent"]))
+            write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+            return self.json(to_get(root))
         if method == "PUT" and what == "agent":
             return self.json(set_agent(root, str(json.loads(self.body() or b"{}").get("model") or "")))
         if method == "PUT" and what == "input":
             write_input(root, json.loads(self.body()))
             return self.json(read_input(root))
         if method == "POST" and what == "file":
-            write_atomic(root / "input" / "files" / picked_name(query), self.body(MAX_UPLOAD))
-            return self.json(read_input(root))
+            name = picked_name(query)
+            write_atomic(root / "input" / "files" / name, self.body(MAX_UPLOAD))
+            got = unpacked(root) if name.lower().endswith(".zip") else []
+            return self.json({**read_input(root), "unpacked": got})
         if method == "DELETE" and what == "file":
             target = root / "input" / "files" / picked_name(query)
             if target.is_file():
@@ -980,6 +1145,7 @@ def main() -> None:
     ap.add_argument("--lane", type=int, choices=range(1, 17), metavar="1-16", default=1, help="the lane of the flow that the commands run in")
     ap.add_argument("--read-only", action="store_true", help="show the projects; run nothing and write nothing")
     ap.add_argument("--by", help="the page is used by someone in the person's place (a run without a person): every command is recorded with this name")
+    ap.add_argument("--hub", help="address of the first screen that lists the workspaces (ui/shape.py); the name SHAPE at the top leads back there")
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args()
     CFG.projects, CFG.runner, CFG.python, CFG.assets = a.projects.resolve(), a.runner.resolve(), a.python, a.assets.resolve()
@@ -991,6 +1157,7 @@ def main() -> None:
                  r"(3_sim\.venv\Scripts\python.exe ui\app.py ...), name that interpreter with --python, or add --read-only to look only.")
     CFG.incoming, CFG.read_only, CFG.lane = Path(tempfile.mkdtemp(prefix="shape_ui_")), a.read_only, a.lane
     CFG.by = a.by
+    CFG.hub = a.hub if a.hub and re.fullmatch(r"http://127\.0\.0\.1:\d{2,5}/", a.hub) else None
     if not (CFG.assets / "three.min.js").is_file():
         print(f"three.min.js not found in {CFG.assets}: name its folder with --assets (the 3D views need it)")
     server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)

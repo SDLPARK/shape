@@ -1103,6 +1103,23 @@ check("usage: a running session is stopped when a window reaches stop_at or the 
       and "usage_stop" not in g4 and not g4["usage_limit"] and g4["exit"] == 0 and g4["usage"]["windows"]["five_hour"]["utilization"] == 0.5
       and "usage_stop" not in g5 and "usage" not in g5 and g5["exit"] == 0,
       (g1.get("usage_stop"), held2, g3.get("usage_stop"), g4.get("usage_stop"), g4.get("usage_limit"), g5.get("usage_stop"), s1, s3))
+TOLD, real_conv = [], RI.CONVERSATIONS
+RI.CONVERSATIONS = TMP / "claude_projects"
+(RI.CONVERSATIONS / "C--here").mkdir(parents=True, exist_ok=True)
+(RI.CONVERSATIONS / "C--here" / "sid-here.jsonl").write_text("{}")
+fed.write_text(json.dumps({"type": "system", "subtype": "init", "tools": [], "mcp_servers": [], "model": "fixture"}))
+RI.session_cmd = lambda md, model, prompt, sid, resume, tg=None: (TOLD.append((prompt, sid, resume)), [sys.executable, str(fake), str(fed), "0.1"])[1]
+try:
+    with quiet():
+        here = REAL_SESSION(mu, "A71", "opus", 9, "p", "sid-here", True, RI.Log(mu), tag="conv_here")
+        away = REAL_SESSION(mu, "A71", "opus", 9, "p", "sid-away", True, RI.Log(mu), tag="conv_away")
+finally:
+    RI.session_cmd, RI.CONVERSATIONS = real_cmd, real_conv
+check("session: a session whose conversation is on this computer goes on in it; one whose conversation is not here (the project came from "
+      "another computer) starts a new session that reads the folder first, and the new session is the one kept",
+      TOLD[0][1:] == ("sid-here", True) and "handover" not in here and TOLD[1][2] is False and TOLD[1][1] not in ("sid-away", None)
+      and RI.HANDOVER in TOLD[1][0] and away["session_id"] == TOLD[1][1] and away["handover"]["from"] and not RI.conversation_here("sid-away")
+      and RI.conversation_here(None), (TOLD, here.get("handover"), away.get("handover")))
 (root / "project.json").write_text("{}")
 ask_p, CALLS = root / RI.PAUSE_FILE, []
 
@@ -3009,6 +3026,78 @@ check("arm plan: a carry round the base can leave the first joint more than half
       and min([z for a, z in b14 if 90 < a < 130], default=0) > 0.46
       and (np.abs(np.diff(F14[:, 1:7], axis=0)) / np.diff(F14[:, 0])[:, None]).max() <= math.radians(60) + 1e-6,
       (p14["moves"], F14[:, 1].min(), [z for a, z in b14 if 90 < a < 130][:3]))
+up = ARM.load(ARM.robot_of(TOOL.parent / "robots", {"robot": "mitsubishi_rv_2fr"}))
+MU = {"item": "I01.1", **VIAL, "from": [0.25, 0.075, 0.03], "to": [0.25, -0.075, 0.03]}
+at_u = [ARM._down(np.eye(4), np.array(MU["from"]) + [0, 0, ARM.grasp_height(MU)], t) for t in range(0, 360, 30)]
+su, pu = ARM._sides(up, np.eye(4), MU["from"]), ARM.plan(up, np.eye(4), [MU])
+check("arm plan: a home pose that stands upright has no side of its own: where the arm does not reach the item from the home pose turned "
+      "toward it, it starts from the same half a turn on; an arm that reaches from the first starts from it as before",
+      su[0] == ARM._toward(up, np.eye(4), MU["from"]) and abs(abs(su[1][0] - su[0][0]) - math.pi) < 1e-9 and su[1][1:] == su[0][1:]
+      and [any(ARM.ik(up, T, q) for T in at_u) for q in su] == [False, True] and ARM._seed(up, np.eye(4), MU["from"], at_u) == su[1]
+      and pu["problems"] == [] and len(pu["moves"]) == 1
+      and ARM._seed(arm6, np.linalg.inv(B6), M6[0]["from"], [ARM._down(np.linalg.inv(B6), np.array(M6[0]["from"]) + [0, 0, ARM.grasp_height(M6[0])], t)
+                                                             for t in range(0, 360, 30)]) == ARM._toward(arm6, np.linalg.inv(B6), M6[0]["from"]),
+      (pu["problems"], su))
+far = ARM.load(ARM.robot_of(TOOL.parent / "robots", {"robot": "mitsubishi_rv_4fr", "gripper": "schunk_egk_40"}))
+MF = {"item": "I01.1", **VIAL, "from": [0.2572, 0.0772, 0.03], "to": [0.2572, -0.0772, 0.03]}
+far_p = {**far, "pad": ARM.top_pad(far, ARM.grasp_height(MF))}
+at_f = [ARM._down(np.eye(4), np.array(MF["from"]) + [0, 0, ARM.grasp_height(MF)], t, False, far_p["pad"]) for t in range(0, 360, 30)]
+sf, qf, pf = ARM._sides(far_p, np.eye(4), MF["from"]), ARM._seed(far_p, np.eye(4), MF["from"], at_f), ARM.plan(far, np.eye(4), [MF])
+check("arm plan: where the usual tries reach the item from neither side, the arm starts from the pose that twice the tries find for it, and "
+      "the move is planned; a place nothing reaches is still out of reach",
+      [any(ARM.ik(far_p, T, q) for T in at_f) for q in sf] == [False, False] and qf is not None and qf not in sf
+      and any(np.allclose(ARM.fk(far_p, qf)["tcp"], T, atol=1e-3) for T in at_f) and pf["problems"] == [] and len(pf["moves"]) == 1
+      and ARM._seed(far_p, np.eye(4), [3.0, 0.0, 0.03], [ARM._down(np.eye(4), [3.0, 0.0, 0.07], t) for t in range(0, 360, 30)]) is None,
+      (pf["problems"], qf))
+AR = SY.add_robot()
+listed = {f.parent.name: r for f in sorted((TOOL.parent / "robots").glob("*/robot.json")) for r in [RI.read_json(f)]
+          if r.get("kind", "arm") == "arm" and r.get("kinematics")}
+looks = {n: AR.faces_out(r) for n, r in listed.items()}
+dn = listed["agile_robots_diana_7"]["kinematics"]
+check("robot list: no arm's flange has its z into the arm (a gripper would hang back through the wrist); a description with no frame on the "
+      "mounting face gets one from chain.face, as its last fixed joint",
+      len(looks) > 200 and [n for n, v in looks.items() if v is False] == [] and sum(v is True for v in looks.values()) > 180
+      and all(looks[n] is True for n in ("agile_robots_diana_7", "comau_racer7_1_4", "dobot_cr5af", "kinova_gen3_6dof", "kinova_gen3_7dof",
+                                         "kinova_link_6", "dobot_cr10af", "neuromeka_indy7", "kuka_lbr_iiwa_7_r800"))
+      and listed["neuromeka_indy7"]["kinematics"]["joints"][-1]["xyz"] == [0.0, 0.0, 0.06]
+      and listed["kuka_lbr_iiwa_7_r800"]["kinematics"]["flange"] == "lbr_link_ee"
+      and dn["flange"] == "flange_face" and dn["joints"][-1] == {"name": "flange_face_fixed", "type": "fixed", "parent": "diana7_link7",
+                                                                 "child": "flange_face", "xyz": [0.0, 0.0, 0.0], "rpy": [math.pi, 0.0, 0.0]}
+      and dn["tool"]["mount"]["parent"] == "flange_face"
+      and AR.faces_out({**listed["agile_robots_diana_7"], "kinematics": {**dn, "flange": "diana7_link7", "joints": dn["joints"][:-1],
+                                                                          "tool": None}}) is False,
+      [n for n, v in looks.items() if v is False])
+AR.ROBOTS = TMP / "robots_built"
+(AR.ROBOTS / "two" / "urdf").mkdir(parents=True)
+(AR.ROBOTS / "two" / "urdf" / "two.urdf").write_text(
+    '<robot name="two"><link name="base"/><link name="a"/><link name="b"/>' + "".join(
+        f'<joint name="j{n}" type="revolute"><parent link="{p}"/><child link="{c}"/><origin xyz="0 0 {z}"/><axis xyz="{ax}"/>'
+        '<limit lower="-3" upper="3" velocity="1" effort="1"/></joint>' for n, p, c, z, ax in ((1, "base", "a", 0.2, "0 0 1"), (2, "a", "b", 0.3, "0 1 0")))
+    + "</robot>", encoding="utf-8")
+built = []
+for face in (None, {"xyz": [0, 0, 0.1], "rpy": [0, 0, 0], "basis": "test"}, {"xyz": [0, 0, 0.1], "rpy": [math.pi, 0, 0], "basis": "test"}):
+    RI.write_json(AR.ROBOTS / "two" / "robot.json", {"id": "two", "maker": "Maker", "model": "Two", "dof": 2, "files": {"urdf": "urdf/two.urdf"},
+                                                    "tools": [], "gripper": None, **({"chain": {"face": face}} if face else {})})
+    built.append((AR.build("two"), RI.read_json(AR.ROBOTS / "two" / "robot.json")["kinematics"]))
+two = AR.ROBOTS / "two" / "urdf" / "two.urdf"
+two.write_text(two.read_text(encoding="utf-8").replace("</robot>", '<link name="tcp"/><joint name="tcp_fixed" type="fixed"><parent link="b"/>'
+                                                                   '<child link="tcp"/><origin xyz="0 0 0.05"/></joint></robot>'), encoding="utf-8")
+RI.write_json(AR.ROBOTS / "two" / "robot.json", {"id": "two", "maker": "Maker", "model": "Two", "dof": 2, "files": {"urdf": "urdf/two.urdf"},
+                                                "tools": [], "gripper": None})
+own_tcp = (AR.build("two"), RI.read_json(AR.ROBOTS / "two" / "robot.json")["kinematics"])
+check("add_robot build: chain.face puts the mounting face behind the description's last link as the flange, and a flange whose z points "
+      "into the arm is said in the answer; a description's own tcp frame behind the last link is the flange, under a name the flow's tool "
+      "point does not take",
+      built[0][1]["flange"] == "b" and len(built[0][1]["joints"]) == 2 and "into the arm" not in built[0][0]
+      and all(k["flange"] == "flange_face" and k["joints"][-1] == {"name": "flange_face_fixed", "type": "fixed", "parent": "b", "child": "flange_face",
+                                                                  "xyz": [0.0, 0.0, 0.1], "rpy": [float(v) for v in rpy]}
+              for (_, k), rpy in zip(built[1:], ([0, 0, 0], [math.pi, 0, 0])))
+      and "into the arm" not in built[1][0] and built[2][0].endswith("the z of flange_face points into the arm: give chain.flange or chain.face")
+      and own_tcp[1]["flange"] == "flange_face" and own_tcp[1]["joints"][-1] == {"name": "flange_face_fixed", "type": "fixed", "parent": "b",
+                                                                                "child": "flange_face", "xyz": [0.0, 0.0, 0.05], "rpy": [0.0, 0.0, 0.0]}
+      and "tcp" not in {v for j in own_tcp[1]["joints"] for v in (j["name"], j["child"])}
+      and np.allclose(ARM.fk(ARM.load({"kinematics": own_tcp[1]}), [0.0, 0.0])["tcp"], [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0.55], [0, 0, 0, 1]]),
+      [x[0] for x in built] + [own_tcp[0]])
 x6, pa = rob / "x6", TMP / "project_arm"
 for rel6 in (f"{MESH}/xarm6/visual/link_base.stl", f"{MESH}/gripper/xarm/base_link.stl", "usd/Isaac/Robots/Ufactory/xarm6/xarm6.usd"):
     (x6 / rel6).parent.mkdir(parents=True, exist_ok=True)
