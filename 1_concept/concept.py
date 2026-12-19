@@ -168,13 +168,13 @@ def choice_check(d: dict, c: dict, known: dict | None) -> tuple[str, str]:
     g = want["gripper"]
     for m in arms:
         has = m["asset"].get("gripper")
-        if (g == "default" and has) or (g == "own" and has not in tools) or (g not in ("default", "own") and has != g):
+        if (g == "default" and has) or (g == "own" and has not in tools) or (g not in ("auto", "default", "own") and has != g):
             bad.append(f"{m['id']} carries {has or 'its own gripper'}, the person chose " + {"default": "the arm's own gripper (no asset.gripper)",
                                                                                               "own": "a gripper of their own (asset.gripper names its module, of role tool)"}.get(g, g))
     o = c.get("own") if isinstance(c.get("own"), dict) else {}
     for t in tools.values():
         tl, given = t.get("tool") if isinstance(t.get("tool"), dict) else {}, "urdf" if o.get("urdf") else "step" if o.get("step") else None
-        if g != "own":
+        if g not in ("own", "auto"):
             bad.append(f"{t['id']} is a gripper of the person's own, but the person chose {g}")
         elif given == "urdf" and (tl.get("urdf") != o["urdf"] or t.get("needs_cad")):
             bad.append(f"{t['id']}: the person gave its URDF {o['urdf']}: tool.urdf names it and needs_cad is false")
@@ -184,7 +184,7 @@ def choice_check(d: dict, c: dict, known: dict | None) -> tuple[str, str]:
             bad.append(f"{t['id']}: the person described it in words: the CAD stage draws it (needs_cad true, no file)")
     return ("fail" if bad else "pass"), ("the design does not follow the robots the person chose (input/robots.json): " + "; ".join(bad) if bad else
                                          f"the design follows the robots the person chose (input/robots.json): arm {want['arm']}, mobile robot "
-                                         f"{want['mobile']}, gripper {g}" + (f" ({', '.join(tools)})" if g == "own" and tools else ""))
+                                         f"{want['mobile']}, gripper {g}" + (f" ({', '.join(tools)})" if g in ("own", "auto") and tools else ""))
 
 
 def amt(x) -> str:
@@ -392,7 +392,7 @@ def format_errors(d: dict) -> list[str]:
         err.append("items must be a list")
         d["items"] = []
     ur = d.get("unlisted_robots") or []
-    if not (isinstance(ur, list) and all(isinstance(x, dict) and str(x.get("name") or "").strip() and x.get("kind") in ("arm", "mobile")
+    if not (isinstance(ur, list) and all(isinstance(x, dict) and str(x.get("name") or "").strip() and x.get("kind") in ("arm", "mobile", "gripper")
                                          for x in ur)):
         err.append("unlisted_robots: each needs name and kind (\"arm\", \"mobile\" or \"gripper\")")
         d["unlisted_robots"] = []

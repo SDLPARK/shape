@@ -238,7 +238,7 @@ def main() -> None:
         shape = shape[:-1] + ', "boxes": {"<id>": "..."} or null}'
     if steps and not acts:
         shape = shape[:-1] + ', "steps": ["<file name>"] or null}'
-    prompt = PROMPT.format(where=where, lang=LANG.get(data.get("lang"), "English"), style=", in the polite 합니다 style" if data.get("lang") == "ko" else "", most={"explain": 5, "failed": 4}.get(mode, 3),
+    prompt = PROMPT.format(where=where, lang=LANG.get(data.get("lang"), "English"), style=", in the polite 합니다 style, and call yourself 봇 (never 도우미)" if data.get("lang") == "ko" else "", most={"explain": 5, "failed": 4}.get(mode, 3),
                            state=json.dumps(data.get("state") or {}, ensure_ascii=False)[:6000], task=task, about=about,
                            history=history(data.get("history")), text=text or "(start)", run="" if acts else " and do not run anything",
                            shape=shape)

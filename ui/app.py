@@ -628,8 +628,8 @@ def write_robots(root: Path, data) -> None:
         raise ValueError("arm is auto, none or a robot arm of the list")
     if mobile not in ("auto", "none") and ids.get(mobile) != "mobile":
         raise ValueError("mobile is auto, none or a mobile robot of the list")
-    if grip not in ("default", "own") and ids.get(grip) != "gripper":
-        raise ValueError("gripper is default, own or a gripper of the list")
+    if grip not in ("auto", "default", "own") and ids.get(grip) != "gripper":
+        raise ValueError("gripper is auto, default, own or a gripper of the list")
     out = {"arm": arm, "mobile": mobile, "gripper": grip}
     if grip == "own":
         own = own if isinstance(own, dict) else {}

@@ -81,7 +81,7 @@
       const byId = {}; list.forEach((r) => { byId[r.id] = r; });
       const arm = select(ui, list, "arm", [["auto", "Based on request"], ["none", "No robot arm"]], was.arm);
       const mobile = select(ui, list, "mobile", [["none", "Not used"], ["auto", "Based on request"]], was.mobile);
-      const grip = select(ui, list, "gripper", [["default", "Default"], ["own", "Custom gripper"]], was.gripper);
+      const grip = select(ui, list, "gripper", [["auto", "Based on request"], ["default", "Default"], ["own", "Custom gripper"]], was.gripper);
       const armFacts = h("div", { class: "facts" }), mobileFacts = h("div", { class: "facts" }), gripFacts = h("div", { class: "facts" });
       const name = h("input", { type: "text", value: own.name || "", placeholder: "e.g., two-finger gripper with silicone pads" });
       const step = h("input", { type: "file", accept: ".step,.stp" }), urdf = h("input", { type: "file", accept: ".urdf,.xacro,.zip" });
@@ -98,8 +98,8 @@
         const a = byId[arm.value];
         armFacts.textContent = facts(a);
         mobileFacts.textContent = facts(byId[mobile.value]);
-        grip.options[0].text = "Default" + (a && a.gripper ? ": " + a.gripper : arm.value === "none" ? "" : ": the arm's gripper");
-        gripFacts.textContent = grip.value === "own" || grip.value === "default" ? "" : facts(byId[grip.value]);
+        grip.options[1].text = "Default" + (a && a.gripper ? ": " + a.gripper : arm.value === "none" ? "" : ": the arm's gripper");
+        gripFacts.textContent = ["auto", "own", "default"].indexOf(grip.value) >= 0 ? "" : facts(byId[grip.value]);
         ownBox.hidden = grip.value !== "own";
       }
       [arm, mobile, grip].forEach((s) => s.addEventListener("change", draw));
