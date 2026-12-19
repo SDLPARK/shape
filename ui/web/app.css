@@ -629,6 +629,7 @@ dialog.lib-thanks{width:min(560px,calc(100vw - 32px))}
 .msg .pics+p{margin-top:6px}
 .msg .pics img{display:block;max-width:100%;max-height:180px;border-radius:8px;border:1px solid var(--line);background:#fff}
 dialog.get-list{width:min(820px,calc(100vw - 32px))}
+.get-find{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px}
 .get-rows{max-height:min(52vh,460px);overflow:auto;border:1px solid var(--line);border-radius:9px}
 .get-rows table{width:100%;border-collapse:collapse}
 .get-rows td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}

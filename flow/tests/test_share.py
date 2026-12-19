@@ -304,6 +304,19 @@ else:
 APP.remove_project(link)
 check("viewer: a project that is only linked into the folder leaves by its link, and stays where it is kept",
       not link.exists() and (kept_at / "project.json").is_file() and not list((APP.CFG.projects / "_deleted").glob("linked*")))
+late = APP.CFG.projects / "bought"
+write(late / "project.json", json.dumps({"name": "bought", "schema": "s", "stages": {"cad": {"status": "done"}}, "modules": [
+    {"id": "M01", "name": "a", "cad": {"status": "done", "trace": "modules/M01_a/trace.json"}, "sim": {"status": "done"}}], "todos": []}))
+write(late / "modules" / "M01_a" / "trace.json", json.dumps({"parts": [{"id": "P05", "name": "Motor", "maker": "Maker", "get": {"url": "https://maker.example/cad", "why": "login"}}]}))
+state = lambda r: [(p["state"], p["late"], p["file"]) for p in r[1]["parts"]]
+steps = [state(ask("GET", "/api/p/bought/get")), state(ask("PUT", "/api/p/bought/get", json.dumps({"similar": ["M01:P05"]}))),
+         state(ask("POST", "/api/p/bought/vendor?key=M01:P05&name=motor.step", b"ISO-10303-21;")), state(ask("PUT", "/api/p/bought/get", json.dumps({"use": ["M01:P05"]}))),
+         state(ask("PUT", "/api/p/bought/get", json.dumps({"sent": ["M01:P05"]}))), state(ask("PUT", "/api/p/bought/get", json.dumps({"use": ["M01:P05"]}))),
+         state(ask("PUT", "/api/p/bought/get", json.dumps({"similar": ["M01:P05"]})))]
+check("viewer: a maker's file can still be given once the simulation of the module is made and after its drawn shape was kept; the later word wins, "
+      "and a file given again goes to the CAD agent again", steps == [[("open", True, None)], [("similar", True, None)], [("similar", True, "M01_P05_motor.step")],
+      [("queued", True, "M01_P05_motor.step")], [("sent", True, "M01_P05_motor.step")], [("queued", True, "M01_P05_motor.step")], [("similar", True, "M01_P05_motor.step")]]
+      and (late / "input" / "vendor" / "M01_P05_motor.step").read_bytes() == b"ISO-10303-21;", steps)
 server.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))

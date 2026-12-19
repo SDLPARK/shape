@@ -1051,8 +1051,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(to_get(root))
         if method == "PUT" and what == "get":
             data, doc = json.loads(self.body() or b"{}"), get_doc(root)
-            for k in ("similar", "use", "sent"):
-                doc[k] = sorted(set(doc[k]) | {x for x in data.get(k) or [] if isinstance(x, str) and GET_KEY.fullmatch(x)})
+            new = {k: {x for x in data.get(k) or [] if isinstance(x, str) and GET_KEY.fullmatch(x)} for k in ("similar", "use", "sent")}
+            # The later word wins: a part the person now gives the maker's file for no longer keeps its drawn shape, and the other way round.
+            # A file given again for a part the CAD agent was told about goes to the agent again.
+            doc["similar"] = sorted((set(doc["similar"]) | new["similar"]) - new["use"])
+            doc["use"] = sorted((set(doc["use"]) | new["use"]) - new["similar"])
+            doc["sent"] = sorted((set(doc["sent"]) | new["sent"]) - (new["use"] - new["sent"]))
             write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
             return self.json(to_get(root))
         if method == "PUT" and what == "agent":

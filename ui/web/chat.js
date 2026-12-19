@@ -544,7 +544,7 @@
     const s = S(), has = !!s.P, mine = has && !s.example && !s.received;
     const rows = [["what", ask.what], has && ["where", ask.where], has && ["todo", ask.todo], has && ["time", ask.time], has && ["wrong", ask.wrong],
       mine && editable() && ["write", ask.write], mine && failedNow() && ["failed", ask.failed], has && ["cost", ask.cost], mine && ["auto", ask.auto],
-      mine && ["agent", ask.agent], has && ["summary", ask.summary], has && A().stage("system").status === "done" && ["video", ask.video], has && ["picture", ask.picture], ["find", ask.find], ["check", ask.check], ["update", ask.update], mine && ["report", ask.report]].filter(Boolean);
+      mine && ["agent", ask.agent], mine && getAll().length && ["gets", () => getDialog()], has && ["summary", ask.summary], has && A().stage("system").status === "done" && ["video", ask.video], has && ["picture", ask.picture], ["find", ask.find], ["check", ask.check], ["update", ask.update], mine && ["report", ask.report]].filter(Boolean);
     boxes.textContent = "";
     rows.forEach(([k, fn]) => boxes.appendChild(h("button", { type: "button", class: "qbox", text: w("q_" + k), onclick: () => { you(w("q_" + k)); fn(); } })));
   }
@@ -968,21 +968,25 @@
     if (view !== "talk" || setupOn) show("talk");
     if (other.length) await attach(other);
     for (const f of list) {
-      you(f.name, MAIN);
-      const wait = say(w("stepAdding", { file: f.name }), { thread: MAIN, temp: true });
-      wait.node.querySelector(".bubble").prepend(h("span", { class: "spin" }));
-      try {
-        const item = await U.library.upload(f), use = editable() && U.library.editable();
-        shelf = null;
-        if (use) await U.library.pick(item);
-        unsay(wait);
-        if (S().view === "input" || S().view === "library") A().mount();
-        say(w(use ? "stepAdded" : S().P && !S().example && !S().received ? "stepKept" : "stepShelf", { name: item.name }), { thread: MAIN,
-          actions: [{ label: w("q_library"), fn: () => A().go("library", null) }].concat(!use && getOpen().length ? [{ label: w("getOpen"), fn: () => getDialog() }] : []) });
-      } catch (e) {
-        unsay(wait);
-        say(w("error", { why: e.message }), { thread: MAIN, warn: true });
-      }
+      if (!editable() && getAll().length) getOffer(f);
+      else await shelve1(f);
+    }
+  }
+  async function shelve1(f, said) {
+    if (!said) you(f.name, MAIN);
+    const wait = say(w("stepAdding", { file: f.name }), { thread: MAIN, temp: true });
+    wait.node.querySelector(".bubble").prepend(h("span", { class: "spin" }));
+    try {
+      const item = await U.library.upload(f), use = editable() && U.library.editable();
+      shelf = null;
+      if (use) await U.library.pick(item);
+      unsay(wait);
+      if (S().view === "input" || S().view === "library") A().mount();
+      say(w(use ? "stepAdded" : S().P && !S().example && !S().received ? "stepKept" : "stepShelf", { name: item.name }), { thread: MAIN,
+        actions: [{ label: w("q_library"), fn: () => A().go("library", null) }].concat(!use && getOpen().length ? [{ label: w("getOpen"), fn: () => getDialog() }] : []) });
+    } catch (e) {
+      unsay(wait);
+      say(w("error", { why: e.message }), { thread: MAIN, warn: true });
     }
   }
   function send() {
@@ -1032,6 +1036,11 @@
   // Once the CAD of a module is done the helper asks for them, the "!" turns red, and autopilot waits before the simulation models:
   // the person adds the files, which go to the CAD agent of the module, or keeps the drawn shapes.
   const getOpen = () => (gets.name === S().name ? gets.parts.filter((p) => !p.late && ["open", "added", "queued"].indexOf(p.state) >= 0) : []);
+  // Every part a maker's file can still be given for: also a part whose module is past the CAD, and one whose drawn shape was kept. The person
+  // may get a file late, so these stay in the list; only the parts of getOpen make autopilot wait.
+  const getAll = () => (gets.name === S().name ? gets.parts.filter((p) => ["open", "added", "queued", "similar"].indexOf(p.state) >= 0) : []);
+  const getNow = (p) => !p.late && p.state !== "similar";
+  const runNow = () => { const s = S(), r = s.job && s.job.running ? s.job : s.P && s.P.running; return r || null; };
   const getThread = () => news.threads.filter((t) => t.kind === "get" && !t.done)[0] || null;
   function setGets(r, sig) {
     gets = { name: S().name, sig: sig || gets.sig, at: Date.now(), parts: (r && r.parts) || [], tries: gets.name === S().name ? gets.tries : {} };
@@ -1065,45 +1074,95 @@
     drawBang();
     return getOpen().length > 0;
   }
-  function getDialog() {
-    const dialog = document.getElementById("dialog"), name = S().name;
+  // With `give` (a file the person handed over in the chat) the list is for choosing the part that file is for.
+  function getDialog(give) {
+    const dialog = document.getElementById("dialog"), name = S().name, MOST_ROWS = 40;
+    let q = "";
     const draw = () => {
-      const open = getOpen().filter((p) => p.state !== "queued");
+      const all = getAll().filter((p) => p.state !== "queued").sort((a, b) => getNow(b) - getNow(a)), open = all.filter(getNow);
+      const hit = all.filter((p) => !q || [p.module, p.part, p.name, p.maker, p.product].join(" ").toLowerCase().indexOf(q) >= 0);
+      const find = all.length > 8 ? h("input", { type: "search", class: "get-find", placeholder: w("getSearch"), "aria-label": w("getSearch"), value: q,
+        oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); const box = dialog.querySelector(".get-find"); box.focus(); box.setSelectionRange(box.value.length, box.value.length); } }) : null;
       dialog.textContent = "";
       dialog.className = "get-list";
-      const rows = open.map((p) => {
+      const rows = hit.slice(0, MOST_ROWS).map((p) => {
         const pick = h("input", { type: "file", accept: ".step,.stp", hidden: true, onchange: async () => {
           if (!pick.files[0]) return;
           try { setGets(await A().api("POST", "/api/p/" + enc(name) + "/vendor?key=" + enc(p.key) + "&name=" + enc(pick.files[0].name), pick.files[0])); } catch (e) { A().notify(e.message); }
           draw();
         } });
+        const mark = p.state === "similar" ? w("getKeptRow") : p.late ? w("getLateRow") : "";
         return h("tr", {}, h("td", {}, h("b", { text: p.module + " " + p.part }), h("div", { text: p.name }), h("small", { class: "sub", text: [p.maker, p.product].filter(Boolean).join(" ") })),
-          h("td", {}, p.url ? h("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", text: w("getPage") + " \u2197" }) : null, p.why ? h("small", { class: "sub", text: p.why }) : null),
-          h("td", {}, p.file ? h("small", { class: "get-ok", text: p.file }) : null, h("button", { type: "button", text: w(p.file ? "getChange" : "getAdd"), onclick: () => pick.click() }), pick));
+          h("td", {}, p.url ? h("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", text: w("getPage") + " \u2197" }) : null, p.why ? h("small", { class: "sub", text: p.why }) : null,
+            mark ? h("small", { class: "sub", text: mark }) : null),
+          h("td", {}, p.file ? h("small", { class: "get-ok", text: p.file }) : null,
+            give ? h("button", { type: "button", class: "primary", text: w("getPick"), onclick: () => { dialog.close(); getGive(p, give); } })
+              : h("button", { type: "button", text: w(p.file ? "getChange" : "getAdd"), onclick: () => pick.click() }), pick));
       });
-      dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: w("getTitle") }), h("p", { class: "sub", text: w("getNote") }),
-        h("div", { class: "get-rows" }, open.length ? h("table", {}, h("tbody", {}, rows)) : h("p", { class: "sub", text: w("getNone") })),
+      dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: give ? w("getPickTitle", { file: give.name }) : w("getTitle") }), give ? null : h("p", { class: "sub", text: w("getNote") }), find,
+        h("div", { class: "get-rows" }, hit.length ? h("table", {}, h("tbody", {}, rows)) : h("p", { class: "sub", text: w("getNone") })),
+        hit.length > MOST_ROWS ? h("small", { class: "sub", text: w("getMoreRows", { n: hit.length - MOST_ROWS }) }) : null,
         h("div", { class: "row" }, h("button", { type: "button", text: w("close"), onclick: () => dialog.close() }), h("span", { class: "grow" }),
-          open.length ? h("button", { type: "button", text: w("getSimilar"), onclick: () => { dialog.close(); getDecide(false); } }) : null,
-          open.length ? h("button", { type: "button", class: "primary", disabled: !open.some((p) => p.file), text: w("getUse"), onclick: () => { dialog.close(); getDecide(true); } }) : null)));
+          open.length && !give ? h("button", { type: "button", text: w("getSimilar"), onclick: () => { dialog.close(); getDecide(false); } }) : null,
+          all.length && !give ? h("button", { type: "button", class: "primary", disabled: !all.some((p) => p.file), text: w("getUse"), onclick: () => { dialog.close(); getDecide(true); } }) : null)));
     };
     draw();
     if (!dialog.open) dialog.showModal();
   }
-  async function getDecide(use) {
-    const name = S().name, open = getOpen().filter((p) => p.state !== "queued"), mine = use ? open.filter((p) => p.file) : [], rest = open.filter((p) => mine.indexOf(p) < 0);
-    if (!open.length) return;
+  // `only` names the parts to use (a file given in the chat); `sure` is set once the person said to stop the run for it.
+  async function getDecide(use, only, sure) {
+    const name = S().name, pool = getAll().filter((p) => p.state !== "queued"), r = runNow();
+    const mine = use ? pool.filter((p) => p.file && (!only || only.indexOf(p.key) >= 0)) : [];
+    const rest = only ? [] : pool.filter((p) => mine.indexOf(p) < 0 && getNow(p));
+    if (!mine.length && !rest.length) return;
+    // A stage after the CAD is running: the CAD agent cannot start until that run stops, and what the run makes would be of the old CAD.
+    if (mine.length && r && ["concept", "cad"].indexOf(r.stage) < 0 && !sure) return getAsk(only || null, r);
     try { setGets(await A().api("PUT", "/api/p/" + enc(name) + "/get", { use: mine.map((p) => p.key), similar: rest.map((p) => p.key) })); }
     catch (e) { return say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
     const t = getThread() || talk;
-    say([mine.length ? w("getQueued", { n: mine.length }) : "", rest.length ? w("getKept", { n: rest.length }) : ""].filter(Boolean).join(" "), { thread: t.id });
+    say([mine.length ? w("getQueued", { n: mine.length }) : "", rest.length ? w("getKept", { n: rest.length }) : ""].filter(Boolean).join(" "), { thread: only ? MAIN : t.id });
     if (!getOpen().length && t !== talk) resolve(t);
     drawBang();
     getSend();
   }
+  function getAsk(only, r) {
+    const t = getThread() || talk, stage = { sim: w("stageSim"), system: w("stageSystem") }[r.stage] || r.stage;
+    const off = () => m.node.querySelectorAll(".acts button").forEach((b) => { b.disabled = true; });
+    const m = say(w("getStopAsk", { stage: stage }), { thread: t.id, temp: true, actions: [
+      { label: w("getStopYes"), primary: true, fn: async () => {
+        off();
+        const s = S(), auto = !!(s.auto || {}).on;
+        // A run that was started elsewhere (a terminal, another viewer) is not this viewer's to stop: the file waits until that run ends.
+        if (!(s.job && s.job.running && s.job.project === s.name)) { say(w("getStopNot"), { thread: t.id, warn: true }); return getDecide(true, only, true); }
+        try {
+          if (auto) await A().setAuto({ on: false, why: "stopped to redo the CAD with the maker's file" });
+          await A().api("POST", "/api/stop");
+        } catch (e) { return say(w("error", { why: e.message }), { thread: t.id, warn: true }); }
+        say(w("getStopping") + (auto ? " " + w("getAutoOff") : ""), { thread: t.id });
+        getDecide(true, only, true);
+      } },
+      { label: w("getStopNo"), fn: () => { off(); say(w("getHeldBack"), { thread: t.id }); } }] });
+  }
+  // A STEP file given in the chat once the request is settled may be the maker's file of a bought part: the helper asks before it treats
+  // the file as a model of the person's own. The parts whose maker, product or name the file name carries are offered first.
+  function getOffer(f) {
+    const low = f.name.toLowerCase(), hits = (p) => [p.product, p.name, p.maker].join(" ").toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length >= 4 && low.indexOf(x) >= 0).length;
+    const near = getAll().map((p) => [hits(p), p]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 4).map((x) => x[1]);
+    const off = () => m.node.querySelectorAll(".acts button").forEach((b) => { b.disabled = true; });
+    you(f.name, MAIN);
+    const m = say(w(near.length ? "getFor" : "getForAny", { file: f.name }), { thread: MAIN, temp: true,
+      actions: near.map((p) => ({ label: p.module + " " + p.name, fn: () => { off(); getGive(p, f); } })).concat([
+        { label: w("getOther"), fn: () => { off(); getDialog(f); } }, { label: w("getToLibrary"), fn: () => { off(); shelve1(f, true); } }]) });
+  }
+  async function getGive(p, f) {
+    try { setGets(await A().api("POST", "/api/p/" + enc(S().name) + "/vendor?key=" + enc(p.key) + "&name=" + enc(f.name), f)); }
+    catch (e) { return say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
+    say(w("getStored", { file: f.name, part: p.module + " " + p.name }), { thread: MAIN });
+    getDecide(true, [p.key]);
+  }
   // The files the person said to use go to the CAD agent of their module, one module at a time, when nothing else runs.
   async function getSend() {
-    const a = A(), name = S().name, queued = getOpen().filter((p) => p.state === "queued");
+    const a = A(), name = S().name, queued = getAll().filter((p) => p.state === "queued");
     if (sending || !queued.length || a.busy() || (S().P && S().P.running)) return;
     const mod = queued[0].module, mine = queued.filter((p) => p.module === mod);
     if ((gets.tries[mod] || 0) >= 3) return;
