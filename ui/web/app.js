@@ -341,20 +341,74 @@
           () => run(key, t.module, ["--restart"])) }),
         h("button", { class: "primary", text: "Resume", disabled: busy(), onclick: () => run(key, t.module || moduleId, ["--retry"]) }));
     }
-    const box = h("textarea", { rows: 2, placeholder: t.kind === "proceed" ? "Ask for a change (optional)" : "Your reply" });
-    const send = () => { if (box.value.trim()) run(key, t.module || moduleId, ["--reply", box.value.trim()]); };
+    const box = h("textarea", { rows: 2, placeholder: t.kind === "proceed" ? "Ask for a change (optional)" : t.kind === "review" ? "Ask for a change" : "Your reply",
+      "data-change": asksChange(t) ? changeKey(key, t.module || moduleId) : null });
+    const ask = asksChange(t) ? drafted(box, key, t.module || moduleId) : (text) => run(key, t.module || moduleId, ["--reply", text]);
+    const send = () => { if (box.value.trim()) ask(box.value.trim()); };
     return h("div", { class: "stack", style: "gap:8px;flex:1" },
       h("div", { class: "row" }, dot("waiting"), h("span", { text: plain(t.text) || (t.kind === "proceed" ? "Look at the result." : "The agent asks.") })),
       box,
       h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() }),
-        h("button", { text: t.kind === "proceed" ? "Ask for the change" : "Send", disabled: busy(), onclick: send }),
+        h("button", { text: asksChange(t) ? "Ask for the change" : "Send", disabled: busy(), onclick: send }),
         t.kind === "proceed" && key === "concept" && reopened() ? h("button", { text: "Accept, keep the CADs", disabled: busy(),
           title: "A module whose description changed keeps its CAD (the change does not touch what is drawn); its CAD is checked against the new concept",
-          onclick: () => run(key, null, ["--proceed", "--keep", modules().filter((m) => m.cad).map((m) => m.id).join(",")]) }) : null,
+          onclick: () => { forget(key, null); run(key, null, ["--proceed", "--keep", modules().filter((m) => m.cad).map((m) => m.id).join(",")]); } }) : null,
         t.kind === "proceed" ? h("button", { class: "primary", text: "Accept", disabled: busy(),
-          onclick: () => run(key, t.module || moduleId, ["--proceed"]) }) : null,
+          onclick: () => { forget(key, t.module || moduleId); run(key, t.module || moduleId, ["--proceed"]); } }) : null,
         t.kind === "review" && !t.request && !t.plan ? h("button", { class: "primary", text: "Accept as it is", disabled: busy(), title: "You looked at it again and accept it; no step runs",
           onclick: () => run(key, t.module || moduleId, ["--confirm"]) }) : null));
+  }
+  // A change can be asked for at any time, not only while a step waits: what was accepted opens again. The box stands on the page of
+  // the stage (the concept, the CAD of a module, the finished model of a module) as long as the flow takes a change there.
+  const CHANGE = { concept: "Stage 1 opens again. When you accept the new concept, the modules whose description changed are drawn again.",
+    cad: "The accepted CAD opens again. You look at the change and accept it; its simulation model then follows the new CAD or is made again.",
+    sim: "The agent of this model corrects it in a new round and builds it again." };
+  const changeKey = (key, moduleId) => key + (moduleId ? ":" + moduleId : "");
+  // What was typed there stays when the page is drawn again (a step ends meanwhile), until it is sent.
+  const drafts = {};
+  function drafted(box, key, moduleId, then) {
+    const k = S.name + "|" + changeKey(key, moduleId);
+    const fit = () => { box.rows = Math.max(2, Math.min(8, box.value.split("\n").reduce((n, line) => n + Math.ceil((line.length || 1) / 80), 0))); };
+    box.value = drafts[k] || "";
+    fit();
+    box.addEventListener("input", () => { drafts[k] = box.value; fit(); if (then) then(); });
+    return (text) => run(key, moduleId || null, ["--reply", text]).then((ok) => { if (ok) delete drafts[k]; return ok; });
+  }
+  const forget = (key, moduleId) => { delete drafts[S.name + "|" + changeKey(key, moduleId)]; };
+  // Words written for the person into the change box of a page (the helper does this): they stand there when the page opens.
+  function draft(key, moduleId, text) {
+    const k = S.name + "|" + changeKey(key, moduleId), was = drafts[k] || "", box = changeBox(key, moduleId);
+    drafts[k] = text;
+    if (box) { box.value = text; box.dispatchEvent(new Event("input", { bubbles: true })); }
+    return was;
+  }
+  const changeBox = (key, moduleId) => $("view").querySelector('textarea[data-change="' + changeKey(key, moduleId) + '"]');
+  // The reply to a step that waits to be accepted or looked at again is a change of it: its bar has the box.
+  const asksChange = (t) => !!t && (t.kind === "proceed" || t.kind === "review");
+  // "waits": the bar of the waiting step takes the change; "accepted": it is accepted and the flow opens it again for a change.
+  function canChange(key, moduleId) {
+    if (!S.P || S.example || S.received) return null;
+    const t = todoFor(key, moduleId || undefined), m = moduleId ? moduleOf(moduleId) : null, x = moduleId ? (m || {})[key] : stage(key);
+    if (asksChange(t)) return "waits";
+    if ((t && t.kind === "reply") || !x || x.status !== "done") return null;
+    if (key === "concept") return x.design ? "accepted" : null;
+    if (key === "cad") return m.needs_cad && x.step && m.folder && x.step.indexOf(m.folder + "/cad/") !== 0 ? "accepted" : null;
+    return key === "sim" && !(m.static && !(x.record || x.kinematics)) ? "accepted" : null;
+  }
+  function changes() {
+    const out = canChange("concept") ? [{ stage: "concept", module: null }] : [];
+    ["cad", "sim"].forEach((k) => modules().forEach((m) => { if (canChange(k, m.id)) out.push({ stage: k, module: m.id }); }));
+    return out;
+  }
+  function changeBar(key, moduleId) {
+    if (canChange(key, moduleId) !== "accepted") return null;
+    const box = h("textarea", { rows: 2, placeholder: "Ask for a change", "data-change": changeKey(key, moduleId) });
+    const ask = h("button", { text: "Ask for the change", onclick: () => { if (box.value.trim()) send(box.value.trim()); } });
+    const state = () => { ask.disabled = busy() || !box.value.trim(); ask.title = busy() ? waitNote() : box.value.trim() ? "" : "Write the change first"; };
+    const send = drafted(box, key, moduleId, state);
+    state();
+    return h("div", { class: "stack change", style: "gap:6px;flex:1" }, box,
+      h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() || CHANGE[key] }), ask));
   }
   function changeConcept(start, title) {
     const dialog = $("dialog"), box = h("textarea", { rows: 4, placeholder: "What should change", value: typeof start === "string" ? start : "" });
@@ -1400,13 +1454,13 @@
         h("button", { class: "chip" + (hidden[k] ? " off" : ""), type: "button", onclick: () => { hidden[k] = !hidden[k]; draw(); } },
           h("i", { class: "swatch", style: "background:" + (KINDS[k] || "#6b7280") }), k)),
       ways().length ? h("span", { class: "chip" }, h("i", { class: "swatch", style: "background:#0891b2" }), "item moved") : null));
-      const bar = todoBar("concept");
+      const bar = todoBar("concept"), change = changeBar("concept");
       const next = modules().some((m) => m.needs_cad && (m.cad || {}).status === "idle") && !busy()
         ? h("button", { class: "primary", text: "Design the CAD", onclick: () => { run("cad"); go("cad"); } }) : null;
       const questions = (D.questions || []).length ? h("ol", { style: "margin:0;padding-left:18px" },
         D.questions.map((q) => h("li", { title: q.why || null, text: q.text }))) : null;
-      if (bar || next || questions) left.appendChild(h("footer", { style: "align-items:flex-end" },
-        h("div", { class: "stack grow", style: "gap:8px" }, questions, bar), next));
+      if (bar || next || questions || change) left.appendChild(h("footer", { style: "align-items:flex-end" },
+        h("div", { class: "stack grow", style: "gap:8px" }, questions, bar, change), next));
       const seg = h("div", { class: "seg" }, [["modules", "Modules"], ["requirements", "Requirements"], ["options", "Options"], ["workflow", "Workflow"],
         (D.items || []).length ? ["items", "Items " + D.items.length] : null, (D.evidence || []).length ? ["evidence", "Sources " + D.evidence.length] : null,
         ["checks", "Checks"]].filter(Boolean).map(([k, name]) =>
@@ -1441,6 +1495,7 @@
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
     join: join, span: span, money: money, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
+    changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft,
     run: run, go: go, mount: mount, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
     liveLine: liveLine, showMonitor: showMonitor } });
 

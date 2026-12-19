@@ -785,7 +785,7 @@
               h("dt", { text: "State" }), h("dd", { text: (c.status || "").replace("_", " ") + (c.part ? " · " + c.part : "") })) : null)))
           : h("div", { class: "empty", text: "No caution was marked." }));
       }
-      const bar = A.todoBar("cad", m.id), button = m.needs_cad ? A.runButton("cad", m.id, cad.status, cad.revise ? "Revise the CAD" : "Design the CAD") : null;
+      const bar = A.todoBar("cad", m.id) || A.changeBar("cad", m.id), button = m.needs_cad ? A.runButton("cad", m.id, cad.status, cad.revise ? "Revise the CAD" : "Design the CAD") : null;
       const again = m.needs_cad && (cad.status === "done" || cad.status === "failed" || cad.status === "waiting")
         ? h("button", { class: "ghost", text: "Start over", disabled: A.busy(), onclick: () => A.confirmThen(
           "Start " + m.id + " over from its beginning (its description, or the CAD that was given)? What was made so far is moved aside.", "Start over",

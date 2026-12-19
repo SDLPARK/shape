@@ -225,8 +225,25 @@
     }, "image/png");
   }
 
+  // The 3D view as the person sees it now, for the helper to look at: `wide` pixels across, with its labels and its title. The view
+  // itself stays as it is.
+  const titleOf = () => { const S = A().S, m = S.module && A().moduleOf(S.module); return S.name + (m ? ": " + m.id + (U.helpers ? " " + U.helpers.titleOf(m) : "") : ""); };
+  function grab(st, wide) {
+    const w = st.host.clientWidth, hh = st.host.clientHeight;
+    if (!st.renderer || !w || !hh) return null;
+    const W = wide, H = Math.round(W * hh / w), c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = W;
+    c.height = H;
+    st.renderer.render(st.scene, st.camera);
+    frame(g, W, H, st.renderer.domElement, titleOf(), "", () => tags(g, st, W / w));
+    return c;
+  }
+  let stages = [];
+  const live = (st) => !!st.renderer && st.host.isConnected;
+
   function h() { return A().h.apply(null, arguments); }
 
   U.film = { button: (o) => h("button", { text: "Save video", title: "Record the replay as a video with the SHAPE logo", onclick: () => ask(o) }),
-    shot: (st) => h("button", { class: "chip shot3d", type: "button", text: "Save picture", title: "Save this view as a picture with the SHAPE logo", onclick: () => take(st) }) };
+    shot: (st) => { stages = stages.filter(live).concat([st]); return h("button", { class: "chip shot3d", type: "button", text: "Save picture", title: "Save this view as a picture with the SHAPE logo", onclick: () => take(st) }); },
+    stage: () => stages.filter((st) => live(st) && st.host.clientWidth > 0).pop() || null, grab: grab };
 })();

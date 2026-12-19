@@ -693,6 +693,8 @@
           side.appendChild(h("footer", {}, box, h("button", { class: "primary", text: "Send", disabled: A.busy(),
             onclick: () => { if (box.value.trim()) A.run("sim", m.id, ["--reply", box.value.trim()]); } })));
         }
+        const change = A.changeBar("sim", m.id);
+        if (change) side.appendChild(h("footer", { style: "align-items:flex-end" }, change));
       }
     }
     const cs = A.stage("concept");

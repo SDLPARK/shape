@@ -10,7 +10,7 @@
   const W = window.SHAPE_CHAT_WORDS;
   const ST = ["concept", "cad", "sim", "system"];
   const LINE = /(?:^|\n)[ \t]*Files:[ \t]*([^\n]*)\s*$/;
-  const LABELS = { proceed: ["Accept"], reply: ["Send"], review: ["Accept as it is", "Send"], resume: ["Resume"], again: ["Try again"], takeback: ["Take back"],
+  const LABELS = { proceed: ["Accept"], reply: ["Send"], review: ["Accept as it is", "Ask for the change", "Send"], resume: ["Resume"], again: ["Try again"], takeback: ["Take back"],
     keep: ["Keep the CAD"], revise: ["Revise"], answers: ["Submit", "Review"], checks: ["Send", "Look"], isaac: ["Yes, test", "Test in Isaac Sim"] };
   const KEPT = ["who", "text", "items", "note", "detail", "warn", "cost", "acts", "slot", "alert", "sent", "pics"];
   const GUESS = (navigator.language || "").slice(0, 2) === "ko" ? "ko" : "en";
@@ -781,10 +781,25 @@
     if (!s.P) return { project: null, view: s.view };
     return { project: s.name, view: s.view, module: s.module, agent: (s.agent || {}).id,
       stages: Object.fromEntries(ST.map((k) => [k, A().stage(k).status || "idle"])),
-      modules: A().modules().map((m) => ({ id: m.id, name: m.name, cad: (m.cad || {}).status, sim: (m.sim || {}).status })),
+      modules: A().modules().map((m) => ({ id: m.id, name: m.name, cad: (m.cad || {}).status, sim: (m.sim || {}).status, files: m.id === s.module ? filesOf(m) : undefined })),
       todos: A().todos().map((t) => ({ stage: t.stage, module: t.module, kind: t.kind, text: plain(t.text).slice(0, 400) })),
       running: s.P.running || null, job: { stage: j.stage, module: j.module, running: j.running, exit: j.exit, tail: (j.tail || []).slice(-40) },
       autopilot: s.auto, memory: s.machine, problems: problems().map((p) => p.detail) };
+  }
+  // The files of a module that say what its CAD and its model are: the helper reads them when the person asks about the design.
+  function filesOf(m) {
+    const c = m.cad || {}, x = m.sim || {}, out = { folder: m.folder, description: m.description, cad_step: c.step, cad_record: c.trace, cad_check: c.check, cad_parts_list: c.bom,
+      cad_page: c.review, model_page: x.review, model_record: x.record, model_joints: x.kinematics };
+    Object.keys(out).forEach((k) => { if (!out[k]) delete out[k]; });
+    return out;
+  }
+  // What the helper sees of the page: the page as text, and a picture of its 3D view (kept by the viewer, opened by the helper).
+  async function lookNow() {
+    const out = { page: "", screen: null };
+    if (!U.look) return out;
+    try { out.page = U.look.page(); } catch (e) { out.page = ""; }
+    try { out.screen = await U.look.picture(); } catch (e) { out.screen = null; }
+    return out;
   }
   function logOf() {
     const s = S(), j = s.job || {}, k = j.stage || ST.filter((x) => A().stage(x).status === "failed")[0];
@@ -821,14 +836,16 @@
       const at = s.P && !s.example && !s.received ? "/api/p/" + encodeURIComponent(s.name) + "/chat" : "/api/chat", td = how === "ask" && at !== "/api/chat" ? todoOf(t) : null;
       const write = at !== "/api/chat" && (how === "ask" || how === "interview") && editable() && !!U.library;
       const models_ = write && U.library.editable() ? await (shelf = shelf || U.library.items().catch(() => [])) : [];
-      const bare = {}, typed = at !== "/api/chat" && how === "ask" ? pageBoxes() : [];
+      const bare = {}, typed = at !== "/api/chat" && how === "ask" ? pageBoxes() : [], eye = how === "ask" ? await lookNow() : { page: "", screen: null };
+      const places = at !== "/api/chat" && how === "ask" && t === talk && A().changes ? A().changes() : [], sees = (pics || []).concat(eye.screen ? [eye.screen] : []);
       if (write) Object.keys(FIELD).forEach((k) => { bare[k] = U.library.rest(((s.input || {}).fields || {})[k]); });
       const r = await A().api("POST", at, { text: text, lang: cfg.lang, model: cfg.model, mode: how, log: logOf(), state: state(),
         fields: write ? bare : how === "interview" ? (s.input || {}).fields : undefined, write: write || undefined,
         library: models_.length ? models_.map((x) => ({ id: x.id, name: x.name, use: x.use || "" })) : undefined, chosen: models_.length ? U.library.picks() : undefined,
         boxes: typed.length ? typed.map((b) => ({ id: b.id, label: b.label, near: b.near, text: b.text })) : undefined,
         history: t.msgs.filter((m) => (m.text || m.pics) && !m.alert && !m.temp && m.slot !== "related").slice(-10).map((m) => ({ who: m.who, text: m.text, pics: m.pics })),
-        pictures: pics && pics.length ? pics : undefined,
+        pictures: sees.length ? sees : undefined,
+        page: eye.page || undefined, screen: eye.screen || undefined, changes: places.length ? places : undefined,
         topic: t === talk ? undefined : topicOf(t), notes: notesFor(t),
         todo: td ? { kind: td.kind, stage: td.stage, module: td.module, request: td.request, plan: td.plan, text: td.text } : undefined });
       unsay(wait, t);
@@ -837,12 +854,13 @@
         say(r.answer, { thread: t.id, cost: r.cost_usd, sent: r.do.say || null });
         remember(t, text, r.answer);
         if (!(await A().run(r.do.stage, r.do.module, r.do.args))) say(w("actFailed"), { thread: t.id, warn: true });
+        else if (r.do.args[0] === "--reply" && A().draft) A().draft(r.do.stage, r.do.module || null, "");
         return;
       }
       if (r.files && s.input) { s.input = Object.assign({}, s.input, { files: r.files }); if (s.view === "input") A().mount(); }
       const wrote = write && ((r.fields && Object.keys(r.fields).length) || (r.library || []).length) ? await fill(r.fields || {}, r.library || [], models_) : null;
       const added = write && (r.steps || []).length ? await shelve(r.steps) : null;
-      const put = r.boxes && Object.keys(r.boxes).length ? type(r.boxes, typed) : null, did_ = [wrote, added, put].filter((x) => x && !x.warn);
+      const put = r.boxes && Object.keys(r.boxes).length ? type(r.boxes, typed) : r.draft ? drafted(r.draft) : null, did_ = [wrote, added, put].filter((x) => x && !x.warn);
       say(r.answer, { thread: t.id, note: did_.map((x) => x.text).join(" ") || undefined, actions: [].concat.apply([], did_.map((x) => x.actions || [])),
         acts: r.go && !did_.length ? [{ do: "go", stage: r.go.view, module: r.go.module }] : [], cost: r.cost_usd, detail: how === "explain" || how === "interview" ? null : r.answer });
       [wrote, added].forEach((x) => { if (x && x.warn) say(x.text, { thread: t.id, warn: true }); });
@@ -862,6 +880,15 @@
       return { id: "b" + (i + 1), el: el, label: (el.getAttribute("aria-label") || el.placeholder || "").slice(0, 120),
         near: near.textContent.replace(/\s+/g, " ").trim().slice(0, 240), text: el.value.slice(0, 3000) };
     });
+  }
+  // A change request the helper wrote for a stage that is accepted: it goes into the change box of that page, the page opens, and
+  // the person reads it there and presses the button.
+  function drafted(d) {
+    const was = A().draft(d.stage, d.module || null, d.text);
+    const show = () => point({ stage: d.stage, module: d.module || null, kind: "change" });
+    show();
+    return { text: w("typed"), actions: [{ label: w("showMe"), fn: show },
+      { label: w("undo"), once: true, fn: () => { A().draft(d.stage, d.module || null, was); say(w("typedUndone"), { thread: here() }); } }] };
   }
   function setBox(el, text) {
     el.value = text;
@@ -1011,8 +1038,9 @@
     const find = () => {
       const host = document.getElementById("view"), names = LABELS[t.kind] || [];
       const all = [].slice.call(host.querySelectorAll("button")).filter((b) => !b.disabled && b.offsetParent);
-      let el = names.map((n) => all.filter((b) => b.textContent.trim() === n)[0]).filter(Boolean)[0];
-      if (!el && (t.kind === "reply" || t.kind === "proceed")) el = host.querySelector("textarea:not([readonly])");
+      let el = t.kind === "change" ? A().changeBox(t.stage, t.module || null) : names.map((n) => all.filter((b) => b.textContent.trim() === n)[0]).filter(Boolean)[0];
+      if (!el && t.kind === "change") { if (++tries < 12) return setTimeout(find, 300); return say(w("typedGone")); }
+      if (!el && (t.kind === "reply" || t.kind === "proceed" || t.kind === "review")) el = host.querySelector("textarea:not([readonly])");
       if (!el && view_ === "input") el = [].slice.call(host.querySelectorAll(".field.need textarea"))[0] || null;
       el = el || all.filter((b) => b.classList.contains("primary"))[0];
       if (!el) { if (++tries < 12) return setTimeout(find, 300); return say(w("noButton")); }

@@ -4,9 +4,12 @@ the words and gives back the command, which the viewer starts as the person's. W
 in for the person: it gives back the text of the fields and the library models, which the viewer writes into the request. It
 also writes into the other boxes of the page that the person types into (a reply, a fix, an answer): it gives back their text,
 which the viewer types in. It reads the files attached to the request, and unpacks an archive among them first. It opens the
-pictures the person put into the chat with a message (a screenshot of the viewer, a photo). It changes no other file itself.
+pictures the person put into the chat with a message (a screenshot of the viewer, a photo). It sees the page the person looks at:
+the viewer gives it the page as text and a picture of its 3D view. What is accepted can be changed at any time: it writes the
+change request into the change box of that page for the person, or sends it when they say so. It changes no other file itself.
 usage: chat.py [<project>]   (stdin: {"text", "lang", "model", "mode", "history", "state", "fields", "library", "write", "boxes",
-"topic", "notes", "todo", "pictures"}; stdout: {"answer", "go", "do", "fields", "library", "steps", "files", "boxes", ...})"""
+"topic", "notes", "todo", "pictures", "page", "screen", "changes"}; stdout: {"answer", "go", "do", "draft", "fields", "library",
+"steps", "files", "boxes", ...})"""
 import json
 import re
 import sys
@@ -117,6 +120,44 @@ EARLIER = """
 Pictures from earlier in this conversation, to open again only when the person asks about them:
 {rows}"""
 SEEN = (".png", ".jpg", ".gif", ".webp")
+SCREEN = """
+You see the page the person looks at. What it shows now, from top to bottom ("[button]" is a button, "[box]" a box to type into,
+"(on)" what is switched on or open, "(selected)" the chosen row):
+{page}
+{picture}When the person asks where something is, what they see or what to press, answer from this. Name a button or a box only
+when it is on the page as shown here; when what they need is on another page, say which page and name it in "go". Never say that
+you cannot see the page."""
+VIEW = """A picture of the 3D view of that page, as the person sees it now, is at {path}: open it with your file reading tool when
+the question is about how the design looks, where a part sits or what the view shows.
+"""
+DESIGN = """
+A question about what a design is or can do ("can it feed the foil without a stop", "is the heater enough", "check this module")
+is answered from the CAD, not from the description: the description says what was asked for, the record of the CAD says what
+was drawn. Before you answer such a question, for each module it is about:
+1. Search the record of its CAD for the parts and steps the question names (work/trace.json in the folder of its model under
+   modules/; it is long, so search it, do not read it whole). Its "parts" give each part with its name, function and source,
+   "explain" the steps and motions of the work, "cautions" and "safety" what is still to watch.
+2. Read the check of its CAD (work/cad_check.json: "problems", "not_checked") and, for counts and sizes, its parts list (bom.csv).
+3. Open the picture of the 3D view when one is named below, or the pictures of its CAD (work/review_iso.png), when the question
+   is about where a part sits or how it looks.
+The state above gives these paths for the module that is open. Then say for each thing asked whether the CAD has it (name the
+parts), has it only in part, or does not have it. What is missing or only in part is what a change request is for. A check that
+read only the description is no check: never answer that you did not open the CAD."""
+CHANGE = """
+What is accepted can still be changed: the person can ask for a change at any time, and the stage opens again. Where a change can
+be asked for now:
+{acts}
+Each of these pages has a box "Ask for a change". When the person asks you to write a change request (for example "check it and
+write the change request", "ask for that change"), write it and put it in "draft": {{"at": "<id>", "text": "..."}}. The viewer
+opens that page and types it into the box, and the person reads it and presses "Ask for the change". Choose the place the change
+belongs to: the concept when modules, their places or their connections change, the CAD of a module when its parts or shape
+change, the model of a module when a joint, a limit or a motion of its simulation model is wrong. Write the request for the agent
+that reads it: complete and specific, what to change and why, with the numbers from the files, in the language the person writes
+in. Then say in one sentence what you wrote and where. Only when the person tells you to send it ("send it", "ask for it now"),
+put the id in "do" and the words in "say" instead: the viewer sends it at once. Never say that a page has no box for a change,
+and never tell the person to copy or paste the text."""
+WHAT = {"concept": "the concept (stage 1 opens again)", "cad": "the CAD of {m} (its accepted CAD opens again)",
+        "sim": "the simulation model of {m} (a correction round)"}
 EXPLAIN = """
 The person pressed "Explain more" on what the helper said. Explain it more fully in plain words: what happened, why, and what
 the person can do on the page. Here the details the short answer left out belong in the answer. The text they asked about is below
@@ -196,9 +237,28 @@ def seen(paths) -> list[Path]:
     return [p for p in out if p.suffix.lower() in SEEN and p.is_file()]
 
 
+def screen(data: dict) -> Path | None:
+    """The picture of the 3D view that the viewer took with this message: the one among its pictures that the viewer names."""
+    name = str(data.get("screen") or "")
+    return next((p for p in seen(data.get("pictures")) if name and p.name == name), None)
+
+
+def places(data: dict, todo: dict) -> dict:
+    """Where a change can be asked for now, as the viewer says: id -> (what, stage, module, None). The step that waits has its own."""
+    out = {}
+    for x in (data.get("changes") if isinstance(data.get("changes"), list) else [])[:60]:
+        stage, module = (x.get("stage"), x.get("module")) if isinstance(x, dict) else (None, None)
+        if stage not in WHAT or (stage == "concept") != (module is None) or (module is not None and not re.fullmatch(r"M\d{2}", str(module))):
+            continue
+        if (stage, module) != (todo.get("stage"), todo.get("module")):
+            out[stage + (":" + module if module else "")] = (WHAT[stage].format(m=module), stage, module, None)
+    return out
+
+
 def shown(data: dict) -> tuple[str, list[Path]]:
     """What the helper is told about the pictures of this message and of the messages before it, and the pictures themselves."""
-    now = seen(data.get("pictures"))[:4]
+    view = screen(data)
+    now = [p for p in seen(data.get("pictures")) if p != view][:4]
     rows = [r for r in (data.get("history") or []) if isinstance(r, dict)]
     old = [p for r in rows[-8:] for p in seen(r.get("pics")) if p not in now][-4:]
     if not now and not old:
@@ -228,7 +288,8 @@ def main() -> None:
         return
     text = str(data.get("text") or "").strip()[:4000]
     look, pics = shown(data) if mode in ("ask", "interview") else ("", [])
-    if not text and mode == "ask" and seen(data.get("pictures")):
+    view, page = (screen(data), str(data.get("page") or "").strip()[:7000]) if mode == "ask" else (None, "")
+    if not text and mode == "ask" and [p for p in seen(data.get("pictures")) if p != view]:
         text = "(no words: the person sent only the picture. Say what it shows and what they can do about it.)"
     if not text and mode == "ask":
         print(json.dumps({"error": "nothing was asked"}))
@@ -247,12 +308,14 @@ def main() -> None:
     library += told
     named = "\n".join(f"- {k}: {v}" for k, v in FIELDS.items())
     written = "\n".join(f"[{k}]\n{str(fields.get(k) or '').strip()[:12000] or '(empty)'}" for k in FIELDS)
-    task = {"ask": ASK.format(views=", ".join(VIEWS)),
+    task = {"ask": ASK.format(views=", ".join(VIEWS)) + (DESIGN if home is project else ""),
             "failed": FAILED.format(log=re.sub(r"[^\w./\\-]", "", str(data.get("log") or "logs/"))[:200]), "explain": EXPLAIN,
             "interview": INTERVIEW.format(fields=named, written=written, library=library)}[mode]
     topic = str(data.get("topic") or "").strip()[:2000]
     notes = [str(n).strip()[:500] for n in (data.get("notes") or []) if str(n).strip()][:8] if isinstance(data.get("notes"), list) else []
     about = (ABOUT.format(topic=topic) if topic else "") + (NOTES.format(notes="\n".join("- " + n for n in notes)) if notes else "") + look
+    if page or view:
+        about += SCREEN.format(page=page or "(the viewer gave no text of the page)", picture=VIEW.format(path=view) if view else "")
     todo = {k: data["todo"].get(k) for k in ("kind", "stage", "module", "request", "plan", "text")} if isinstance(data.get("todo"), dict) else {}
     acts = actions(todo, project) if mode == "ask" and todo.get("kind") and home is project else {}
     if acts:
@@ -260,28 +323,33 @@ def main() -> None:
                            acts="\n".join(f'- "{k}": {v[0]}' + (" (needs words)" if v[3] is None else "") for k, v in acts.items()))
     elif write and mode == "ask":
         task += WRITE.format(fields=named, written=written, library=library)
+    spots = places(data, todo) if mode == "ask" and home is project and not write else {}
+    if spots:
+        task += CHANGE.format(acts="\n".join(f'- "{k}": {v[0]}' for k, v in spots.items()))
     boxes = {str(b["id"]): b for b in (data.get("boxes") if isinstance(data.get("boxes"), list) else [])[:30]
              if isinstance(b, dict) and re.fullmatch(r"b\d{1,2}", str(b.get("id") or ""))} if mode == "ask" and home is project else {}
     if boxes:
         task += BOXES.format(boxes="\n".join(f"- {k}: {str(b.get('label') or 'no label')[:120]} | around it: {str(b.get('near') or '')[:240]} | now: "
                                              f"{json.dumps(str(b.get('text') or '')[:3000], ensure_ascii=False)}" for k, b in boxes.items()),
                              send=' When they tell you to send it or to do the step itself, use "do" as above.' if acts else "")
-    shape = (SHAPES["write" if write and mode == "ask" else mode] if not acts
+    shape = (SHAPES["write" if write and mode == "ask" else mode] if not acts and not spots
              else '{"answer": "...", "go": {"view": "...", "module": null} or null, "do": "<id>" or null, "say": "..." or null}')
+    if spots:
+        shape = shape[:-1] + ', "draft": {"at": "<id>", "text": "..."} or null}'
     if boxes:
         shape = shape[:-1] + ', "boxes": {"<id>": "..."} or null}'
     if steps and not acts:
         shape = shape[:-1] + ', "steps": ["<file name>"] or null}'
     prompt = PROMPT.format(where=where, lang=LANG.get(data.get("lang"), "English"), style=", in the polite 합니다 style, and call yourself 봇 (never 도우미)" if data.get("lang") == "ko" else "", most={"explain": 5, "failed": 4}.get(mode, 3),
                            state=json.dumps(data.get("state") or {}, ensure_ascii=False)[:6000], task=task, about=about,
-                           history=history(data.get("history")), text=text or "(start)", run="" if acts else " and do not run anything",
+                           history=history(data.get("history")), text=text or "(start)", run="" if acts or spots else " and do not run anything",
                            shape=shape)
     keep = ROOT / ".runtime" / "chat"
     keep.mkdir(parents=True, exist_ok=True)
     rec = keep / f"{time.strftime('%Y%m%d_%H%M%S')}_{mode}.json"
     try:
-        answer, cost, err = RV._ask(home, model, prompt, rec, CAP_USD * (3 if told else 1), TURNS * (2 if told or pics else 1),
-                                    tuple(dict.fromkeys(p.parent for p in pics)))
+        answer, cost, err = RV._ask(home, model, prompt, rec, CAP_USD * (3 if told or spots else 1), TURNS * (2 if told or pics or spots else 1),
+                                    tuple(dict.fromkeys(p.parent for p in [*pics, *([view] if view else [])])))
     except SystemExit as e:  # the usage of the plan is over its limit
         answer, cost, err = None, None, str(e)
     m = re.search(r"\{.*\}", answer or "", re.S)
@@ -303,7 +371,10 @@ def main() -> None:
         out["files"] = [r["name"] for r in AT.listing(project / "input" / "files")]
     if boxes and isinstance(doc.get("boxes"), dict):
         out["boxes"] = {k: str(v)[:8000] for k, v in doc["boxes"].items() if k in boxes and isinstance(v, str)}
-    pick = doc.get("do")
+    pick, note = doc.get("do"), doc.get("draft") if isinstance(doc.get("draft"), dict) else {}
+    if out["answer"] and note.get("at") in spots and isinstance(note.get("text"), str) and note["text"].strip() and pick not in spots:
+        out["draft"] = {"stage": spots[note["at"]][1], "module": spots[note["at"]][2], "text": note["text"].strip()[:8000]}
+    acts = {**spots, **acts}
     if out["answer"] and isinstance(pick, str) and pick in acts:
         what, stage, module, args = acts[pick]
         words = re.sub(r"^(?:-+[\w-]*\s*)+", "", str(doc.get("say") or "").strip()).strip()[:20000]
