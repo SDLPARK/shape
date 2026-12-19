@@ -361,8 +361,8 @@
   // A change can be asked for at any time, not only while a step waits: what was accepted opens again. The box stands on the page of
   // the stage (the concept, the CAD of a module, the finished model of a module) as long as the flow takes a change there.
   const CHANGE = { concept: "Stage 1 opens again. When you accept the new concept, the modules whose description changed are drawn again.",
-    cad: "The accepted CAD opens again. You look at the change and accept it; its simulation model then follows the new CAD or is made again.",
-    sim: "The agent of this model corrects it in a new round and builds it again." };
+    cad: "The CAD agent reopens and revises the CAD you accepted. Once you review and accept the changes, SHAPE updates or rebuilds the simulation model to match.",
+    sim: "The agent that created this model starts a new round to revise and rebuild it." };
   const changeKey = (key, moduleId) => key + (moduleId ? ":" + moduleId : "");
   // What was typed there stays when the page is drawn again (a step ends meanwhile), until it is sent.
   const drafts = {};
@@ -404,7 +404,7 @@
     if (canChange(key, moduleId) !== "accepted") return null;
     const box = h("textarea", { rows: 2, placeholder: "Ask for a change", "data-change": changeKey(key, moduleId) });
     const ask = h("button", { text: "Ask for the change", onclick: () => { if (box.value.trim()) send(box.value.trim()); } });
-    const state = () => { ask.disabled = busy() || !box.value.trim(); ask.title = busy() ? waitNote() : box.value.trim() ? "" : "Write the change first"; };
+    const state = () => { ask.disabled = busy() || !box.value.trim(); ask.title = busy() ? waitNote() : box.value.trim() ? "" : "Describe the change first."; };
     const send = drafted(box, key, moduleId, state);
     state();
     return h("div", { class: "stack change", style: "gap:6px;flex:1" }, box,
