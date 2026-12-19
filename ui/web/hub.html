@@ -120,7 +120,7 @@ function card(w) {
         onclick: () => act("Stopping the viewer for " + w.name + ".", () => api("POST", "/api/workspaces/" + w.id + "/stop", {})) }) : null,
       !w.running ? h("button", { text: "Remove", title: "Remove this workspace from the list without deleting its folder.",
         onclick: () => act("", () => api("DELETE", "/api/workspaces/" + w.id)) }) : null,
-      h("button", { text: "Rename", title: "Change the name of this workspace.", onclick: rename })));
+      h("button", { text: "Rename", title: "Rename this workspace.", onclick: rename })));
 }
 async function draw() {
   if (busy) return;

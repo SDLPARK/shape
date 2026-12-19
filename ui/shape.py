@@ -63,9 +63,9 @@ def named(reg: dict, name, but: dict | None = None) -> str:
     """The name as it is kept: one that no other workspace has, and not a bare number, which would read as the number of a workspace."""
     name = " ".join(str(name or "").split())[:60]
     if not name or name.isdigit():
-        raise ValueError("give a name that is not only a number")
+        raise ValueError("Enter a workspace name that isn't all numbers.")
     if any(w is not but and w["name"].lower() == name.lower() for w in reg["workspaces"]):
-        raise ValueError(f"another workspace is named {name}")
+        raise ValueError(f"Another workspace is already named {name}.")
     return name
 
 
