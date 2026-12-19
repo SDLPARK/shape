@@ -23,6 +23,7 @@ h1{font-size:20px;letter-spacing:-.02em;margin:0 0 4px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .card h2{font-size:15px;margin:0;display:flex;align-items:center;gap:8px;min-width:0}
 .card h2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card h2 input{flex:1;min-width:0;font:inherit;font-weight:700;border:1px solid var(--blue);border-radius:6px;padding:1px 6px;outline:0}
 .num{flex:none;min-width:24px;height:24px;border-radius:7px;background:var(--blue-soft);color:var(--blue);font-weight:700;display:grid;place-items:center;font-size:12.5px;padding:0 6px}
 .state{margin-left:auto;flex:none;font-size:12px;font-weight:600;color:var(--sub)}
 .state.on{color:var(--green)}
@@ -30,7 +31,8 @@ h1{font-size:20px;letter-spacing:-.02em;margin:0 0 4px}
 .path{font:12px/1.4 var(--mono);color:var(--sub);overflow-wrap:anywhere;margin:0}
 .card p{margin:0}
 .row{display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:4px}
-.row code{margin-left:auto;font:12px var(--mono);color:var(--sub)}
+.line{display:flex;gap:8px;align-items:baseline}
+.line code{margin-left:auto;flex:none;font:12px var(--mono);color:var(--sub)}
 .warn{color:var(--orange)}
 form{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;grid-template-columns:minmax(120px,1fr) minmax(200px,3fr) auto;gap:8px 10px;align-items:end}
 form h2{grid-column:1/-1;font-size:14px;margin:0}
@@ -87,18 +89,38 @@ async function act(text, fn) {
 }
 function card(w) {
   const where = w.busy ? "A job is running in " + w.project + "." : w.other ? "Another viewer is using this address." : w.count === 1 ? "1 project" : w.count + " projects";
+  const title = h("span", { text: w.name, title: w.name });
+  const rename = () => {  // the name becomes a box: Enter or a click elsewhere keeps the new name, Esc leaves the old one
+    const box = h("input", { value: w.name, maxlength: "60", "aria-label": "Workspace name" });
+    let over = false;
+    const end = (keep) => {
+      if (over) return;
+      over = true;
+      busy -= 1;
+      const name = box.value.trim();
+      if (keep && name && name !== w.name) act("", () => api("PUT", "/api/workspaces/" + w.id, { name: name }));
+      else draw();
+    };
+    busy += 1;
+    title.replaceWith(box);
+    box.focus();
+    box.select();
+    box.addEventListener("keydown", (e) => { if (e.key === "Enter") end(true); else if (e.key === "Escape") end(false); });
+    box.addEventListener("blur", () => end(true));
+  };
   return h("section", { class: "card" },
-    h("h2", {}, h("b", { class: "num", text: String(w.id) }), h("span", { text: w.name, title: w.name }),
+    h("h2", {}, h("b", { class: "num", text: String(w.id) }), title,
       h("b", { class: "state" + (w.busy ? " busy" : w.running ? " on" : ""), text: w.busy ? "Working" : w.running ? "Running" : "Stopped" })),
     h("p", { class: "path", text: w.projects }),
-    h("p", { class: w.other ? "warn" : "sub", text: where }),
+    h("p", { class: "line " + (w.other ? "warn" : "sub") }, h("span", { text: where }),
+      h("code", { text: "shape " + w.id, title: "Run this command in a terminal to open this workspace directly." })),
     h("div", { class: "row" },
       h("button", { class: "primary", text: "Open", disabled: w.other, onclick: () => act("Starting the viewer for " + w.name + ".", async () => { location.href = (await api("POST", "/api/workspaces/" + w.id + "/open")).url; }) }),
       w.running && !w.other && w.pid ? h("button", { text: "Stop", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first." : "Stop the viewer for this workspace.",
         onclick: () => act("Stopping the viewer for " + w.name + ".", () => api("POST", "/api/workspaces/" + w.id + "/stop", {})) }) : null,
       !w.running ? h("button", { text: "Remove", title: "Remove this workspace from the list without deleting its folder.",
         onclick: () => act("", () => api("DELETE", "/api/workspaces/" + w.id)) }) : null,
-      h("code", { text: "shape " + w.id, title: "Run this command in a terminal to open this workspace directly." })));
+      h("button", { text: "Rename", title: "Change the name of this workspace.", onclick: rename })));
 }
 async function draw() {
   if (busy) return;

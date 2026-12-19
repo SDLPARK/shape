@@ -112,6 +112,13 @@ made = ask("POST", "/api/workspaces", {"name": "Third", "projects": str(TMP / "t
 check("a workspace made on the first screen is kept, and one with no folder is refused",
       made[0] == 200 and made[1]["id"] == 2 and SH.find(SH.load(), "third")["projects"] == str(TMP / "three")
       and ask("POST", "/api/workspaces", {"name": "x"})[0] == 400, made)
+renamed = ask("PUT", "/api/workspaces/2", {"name": "  Slurry   test "})
+check("a workspace takes a new name and keeps its number, folder and address; a name another one has, an empty one and a bare number are refused",
+      renamed[0] == 200 and renamed[1]["name"] == "Slurry test" and renamed[1]["id"] == 2 and renamed[1]["projects"] == str(TMP / "three")
+      and SH.find(SH.load(), "slurry test")["id"] == 2 and ask("PUT", "/api/workspaces/2", {"name": "projects"})[0] == 400
+      and ask("PUT", "/api/workspaces/2", {"name": " "})[0] == 400 and ask("PUT", "/api/workspaces/2", {"name": "7"})[0] == 400
+      and ask("PUT", "/api/workspaces/2", {"name": "slurry TEST"})[0] == 200 and SH.main(["rename", "1", "All", "work"]) == 0
+      and [w["name"] for w in SH.load()["workspaces"]] == ["All work", "slurry TEST"], renamed)
 server.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))

@@ -6,6 +6,7 @@ usage: shape                         the first screen
        shape <number or name>        that workspace
        shape list
        shape add <folder> [--name N] [--port P] [--lane L] [--home <a SHAPE folder>]
+       shape rename <number or name> <new name>
        shape stop [<number or name>] every viewer and the first screen, or one workspace
        shape install                 the `shape` command and a desktop icon on this computer"""
 from __future__ import annotations
@@ -58,6 +59,16 @@ def listening(port: int) -> bool:
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
+def named(reg: dict, name, but: dict | None = None) -> str:
+    """The name as it is kept: one that no other workspace has, and not a bare number, which would read as the number of a workspace."""
+    name = " ".join(str(name or "").split())[:60]
+    if not name or name.isdigit():
+        raise ValueError("give a name that is not only a number")
+    if any(w is not but and w["name"].lower() == name.lower() for w in reg["workspaces"]):
+        raise ValueError(f"another workspace is named {name}")
+    return name
+
+
 def add(reg: dict, folder, name: str | None = None, port: int | None = None, lane: int | None = None, home=None) -> dict:
     """A new workspace for this folder of projects, with an address and a lane no other workspace has."""
     if not str(folder or "").strip() or not Path(folder).expanduser().is_absolute():
@@ -77,7 +88,7 @@ def add(reg: dict, folder, name: str | None = None, port: int | None = None, lan
     home = Path(home).expanduser().resolve() if home else ROOT
     if not (home / "ui" / "app.py").is_file():
         raise ValueError(f"no SHAPE in {home}")
-    w = {"id": max([w["id"] for w in rows], default=0) + 1, "name": " ".join(str(name or folder.name).split())[:60] or folder.name,
+    w = {"id": max([w["id"] for w in rows], default=0) + 1, "name": named(reg, name or folder.name),
          "projects": str(folder), "port": int(port), "lane": int(lane), "home": str(home)}
     rows.append(w)
     return w
@@ -225,6 +236,11 @@ class Hub(BaseHTTPRequestHandler):
                 return {"url": start(reg, w)}
             stop(w, bool(self.data().get("force")))
             return {}
+        if method == "PUT" and len(parts) == 3 and parts[:2] == ["api", "workspaces"]:
+            w = find(reg, parts[2])
+            w["name"] = named(reg, self.data().get("name"), w)
+            save(reg)
+            return w
         if method == "DELETE" and len(parts) == 3 and parts[:2] == ["api", "workspaces"]:
             w = find(reg, parts[2])
             if state(w)["running"]:
@@ -250,7 +266,7 @@ class Hub(BaseHTTPRequestHandler):
             return self.out(404, {"error": "not found"})
         self.out(200, got, "text/html" if isinstance(got, bytes) else "application/json")
 
-    do_GET = do_HEAD = do_POST = do_DELETE = route
+    do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = route
 
 
 def hub_url(reg: dict) -> str:
@@ -327,6 +343,11 @@ def main(argv: list | None = None) -> int:
             w = add(reg, Path(a.folder).expanduser().resolve(), a.name, a.port, a.lane, a.home)
             save(reg)
             print(f"workspace {w['id']} ({w['name']}): shape {w['id']}")
+        elif what == "rename" and len(args) > 2:
+            w = find(reg, args[1])
+            w["name"] = named(reg, " ".join(args[2:]), w)
+            save(reg)
+            print(f"workspace {w['id']} is now {w['name']}")
         elif what == "stop":
             for w in ([find(reg, args[1])] if len(args) > 1 else reg["workspaces"]):
                 try:
