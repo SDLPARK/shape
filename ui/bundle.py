@@ -6,9 +6,10 @@
     python ui/bundle.py open  <file.shape> <folder that holds project folders> [--name NAME]
 
 The project folder is only read; the paths of this computer are replaced in the copies inside the file. A part that may not be shared (a
-maker's or a given model whose CAD record does not say `share` true, a record or BOM that says `share` false or no, or one --private names)
-stays on this computer: a box of its outer size stands in for it, and check says when a file still holds one. A project opened from such a
-file is for looking only (`received.json`).
+maker's or a given model whose CAD record does not say `share` true, a record or BOM that says `share` false or no, a library model whose
+source does not allow passing it on, or one --private names) stays on this computer: a placeholder drawn for it (placeholder.py), or else a
+box of its outer size, stands in for it, placeholders.json lists them, and check says when a file still holds one. A project that uses a robot
+whose maker's files carry no licence is saved as private only. A project opened from such a file is for looking only (`received.json`).
 """
 from __future__ import annotations
 
@@ -35,7 +36,7 @@ from xml.etree import ElementTree
 FORMAT, RECEIVED = 2, "received.json"
 SKIP_DIRS = {"_old", "__pycache__", "node_modules"}
 SKIP_DIR_START = ("_old", "result_before_")
-SKIP_FILES = {"received.json", "sdll.json", "autopilot.json", "paths.json", "thumbs.db"}
+SKIP_FILES = {"received.json", "sdll.json", "autopilot.json", "paths.json", "thumbs.db", "placeholders_done.json"}
 SKIP_ENDS = ("_stream.jsonl", "_prompt.txt", "_build.log", ".lock", ".tmp")
 THIRD_PARTY_DIRS = {"vendor", "community"}
 THIRD_PARTY_KEEP = {"fetched.json"}
@@ -534,15 +535,117 @@ def make_card(root: Path, title: str, summary: str, files: int, raw: int, third_
 
 
 # Parts that may not be passed on (a maker's or a given model whose CAD record does not say `"share": true`, `"share": false` or "no" in the CAD
-# record or the BOM, and what the person names) never leave this computer. In the copy, a module that has one keeps the two files the viewer
-# draws, rebuilt with each such part as a box of its outer size; every other file of it that holds the shape of parts is left out, and so is
-# such a file elsewhere that is not plainly of another module (the Isaac scene, files given for bought parts).
+# record or the BOM, a library model whose source does not allow it, and what the person names) never leave this computer. In the copy, a module
+# that has one keeps the two files the viewer draws, rebuilt with each such part as its placeholder or a box of its outer size; every other file
+# of it that holds the shape of parts is left out, and so is such a file elsewhere that is not plainly of another module (the Isaac scene, files
+# given for bought parts).
 SHAPES = {".step", ".stp", ".igs", ".iges", ".x_t", ".x_b", ".sat", ".brep", ".brp", ".stl", ".obj", ".mtl", ".ply", ".off", ".3mf", ".glb", ".gltf", ".bin",
           ".fbx", ".dae", ".3ds", ".wrl", ".vrml", ".usd", ".usda", ".usdc", ".usdz", ".npz", ".npy", ".zip", ".gz", ".7z", ".rar", ".tar", ".xz", ".jt",
           ".sldprt", ".sldasm", ".ipt", ".iam", ".prt", ".asm", ".par", ".psm", ".catpart", ".catproduct", ".f3d", ".fcstd", ".dxf", ".dwg"}
 DRAWN = re.compile(rb"\s*window\.(CADTWIN_PARTS|CADTWIN_REVIEW)\s*=\s*")
 NOT_SHARED, NOT_TOLD = "holds a part that may not be shared", "holds a part that may not be shared, which could not be told apart in it"
 CUT_M, INSIDE_M = 0.001, 1e-5  # what is cut around a part's box, and how near its box a point is of it
+SHAPE_HOME = Path(__file__).resolve().parents[1]  # the SHAPE install: its library index and its robots
+LIBRARY_INDEX, PLACEHOLDERS = "2_cad/library/LIBRARY.md", "placeholders.json"
+PLACEHOLDER_MOST = 12 * 50  # the points of a placeholder at most: 12 primitives, a cylinder of 24 sides has 50
+SOURCE_KEY = re.compile(r"S\d{1,5}")
+LIBRARY_FILE = re.compile(r"(?i)[^|]*/[^|]*\.(?:step|stp)")
+LIBRARY_ROOTS = ("2_cad/library/", "reference/library/", "library/")
+NO_LICENCE = ("none", "not ", "unknown")
+WEB = re.compile(r"(?i)https?://[^\s\"'<>\\^`{|}\x00-\x1f\x7f]{1,2000}")
+
+
+def library_rel(ref) -> str:
+    """A path of the library as a record writes it, from 2_cad/library/, without what follows it in brackets."""
+    p = re.sub(r"^(?:\./)+", "", str(ref or "").split(" (")[0].strip().replace("\\", "/"))
+    for root in LIBRARY_ROOTS:
+        if p.lower().startswith(root):
+            p = p[len(root):]
+    return p
+
+
+def read_library(text: str) -> dict:
+    """The items and the sources of LIBRARY.md: {"items": {path in lower case: source key}, "sources": {key: (owner, licence, redistribution)}}."""
+    items, sources = {}, {}
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.split("|")]
+        if len(cells) < 4:
+            continue
+        said = next((c for c in cells if c.lower().startswith("redistribution:")), None) if SOURCE_KEY.fullmatch(cells[0]) else None
+        if said is not None:
+            sources[cells[0]] = (cells[1], cells[2], said)
+        elif SOURCE_KEY.fullmatch(cells[-1]) and (path := next((c for c in cells[:-1] if LIBRARY_FILE.fullmatch(c)), None)):
+            items.setdefault(library_rel(path).lower(), cells[-1])
+    return {"items": items, "sources": sources}
+
+
+_LIBRARY: dict = {}
+
+
+def library_of(home: Path | None = None) -> dict | None:
+    """The library index of the SHAPE install, read again when it changes; None without one."""
+    f = (home or SHAPE_HOME) / LIBRARY_INDEX
+    try:
+        stamp = (str(f), f.stat().st_mtime_ns)
+        if _LIBRARY.get("at") != stamp:
+            _LIBRARY.update(at=stamp, value=read_library(f.read_text(encoding="utf-8", errors="replace")))
+    except OSError:
+        return None
+    return _LIBRARY["value"]
+
+
+def passes_on(key: str, sources: dict, seen: tuple = ()) -> bool:
+    """Whether a library source lets its files be passed on: its redistribution says yes, or "as" a source that does."""
+    if key not in sources or key in seen:
+        return False
+    said = sources[key][2][len("redistribution:"):].strip().lower()
+    same = re.match(r"as (s\d{1,5})\b", said)
+    return said.startswith("yes") or bool(same) and passes_on(same[1].upper(), sources, (*seen, key))
+
+
+def library_terms(p: dict, library: dict | None) -> str | None:
+    """The terms of a library model whose source does not let it be passed on, whatever its record or item says; None for any other part."""
+    if not library or not isinstance(p, dict) or p.get("model") != "library":
+        return None
+    key = next((k for k in (library["items"].get(library_rel(r).lower()) for r in (p.get("reference"), p.get("url")) if r) if k), None)
+    if key is None or passes_on(key, library["sources"]):
+        return None
+    owner, licence, _ = library["sources"].get(key, ("", "", ""))
+    return f"{key} {owner}, {licence}: redistribution no" if owner or licence else f"{key}: redistribution no"
+
+
+def web(url) -> str | None:
+    """An address of the web (http or https) as it is, else None."""
+    return url.strip() if isinstance(url, str) and WEB.fullmatch(url.strip()) else None
+
+
+def robots_of(root: Path) -> set:
+    """The catalog robots a project uses: in its concept (a module's asset, a component a robot provides) and in its scene."""
+    design, scene, out = read_index(root, "concept/design.json"), read_index(root, "system/scene.json"), set()
+    for m in design.get("modules") or [] if isinstance(design.get("modules"), list) else []:
+        if isinstance(m, dict):
+            out.add((m.get("asset") or {}).get("robot") if isinstance(m.get("asset"), dict) else None)
+            out |= {c["provided_by"].get("robot") for c in m.get("components") or [] if isinstance(c, dict) and isinstance(c.get("provided_by"), dict)} \
+                if isinstance(m.get("components"), list) else set()
+    for m in scene.get("modules") or [] if isinstance(scene.get("modules"), list) else []:
+        out.add((m.get("asset") or {}).get("robot") if isinstance(m, dict) and isinstance(m.get("asset"), dict) else None)
+    return {x for x in out if isinstance(x, str) and NAME.fullmatch(x)}
+
+
+def unlicensed(robot: str, home: Path | None = None) -> bool:
+    """Whether the description files of a catalog robot carry no licence (none said, or a word that says none)."""
+    try:
+        doc = json.loads(((home or SHAPE_HOME) / "robots" / robot / "robot.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return False
+    said = next((s for s in doc.get("sources") or [] if isinstance(s, dict) and "description" in str(s.get("what") or "")), None) if isinstance(doc, dict) else None
+    licence = (said or {}).get("license")
+    return not licence or str(licence).strip().lower().startswith(NO_LICENCE)
+
+
+def private_because(root: Path, home: Path | None = None) -> list:
+    """Why a project may be saved as private only: each robot it uses whose maker's files carry no licence."""
+    return [{"kind": "robot", "robot": r, "why": "the maker's files carry no licence"} for r in sorted(robots_of(root)) if unlicensed(r, home)]
 
 
 def module_keys(index: dict, folders=()) -> dict:
@@ -584,17 +687,33 @@ def bom_not_shared(text: str) -> set:
     return out
 
 
-def kept_back(p: dict) -> bool:
-    """Whether a part of a CAD record stays on this computer by itself: its record says `share` false (or "false", "no"), or it is a maker's
-    or a given model whose record does not say `share` true."""
+def bom_web(text: str) -> dict:
+    """The pieces of the BOM rows -> the address in their `to_get`, when it is one of the web."""
+    import csv
+    out = {}
+    try:
+        for row in csv.DictReader(io.StringIO(text.lstrip("﻿"), newline=None)):
+            if url := web(row.get("to_get")):
+                out |= {x.strip(): url for x in str(row.get("pieces") or row.get("id") or "").split(";") if x.strip()}
+    except csv.Error:
+        return {}
+    return out
+
+
+def kept_back(p: dict, library: dict | None = None) -> bool:
+    """Whether a part of a CAD record stays on this computer by itself: its record says `share` false (or "false", "no"), it is a maker's
+    or a given model whose record does not say `share` true, or a library model whose source does not let it be passed on."""
+    if library_terms(p, library):
+        return True
     said = p.get("share")
     if said is True:
         return False
     return said is False or str(said).strip().lower() in ("false", "no") or p.get("model") in ("official", "supplied")
 
 
-def parts_of(records: dict, index: dict | None = None) -> list[dict]:
-    """Every part of the CAD records {(module folder, model): (trace, bom text)}, and whether it stays on this computer by itself."""
+def parts_of(records: dict, index: dict | None = None, library: dict | None = None) -> list[dict]:
+    """Every part of the CAD records {(module folder, model): (trace, bom text)}, and whether it stays on this computer by itself (with the
+    library index, a library model whose source does not let it be passed on too)."""
     ids = {str(m.get("folder") or "").rpartition("/")[2]: str(m.get("id") or "") for m in (index or {}).get("modules") or [] if isinstance(m, dict)}
     out = []
     for (mod, model), (trace, bom) in sorted(records.items()):
@@ -602,12 +721,13 @@ def parts_of(records: dict, index: dict | None = None) -> list[dict]:
         for p in (trace or {}).get("parts") or [] if isinstance(trace, dict) else []:
             if not isinstance(p, dict) or not isinstance(p.get("id"), str):
                 continue
-            own = kept_back(p)
+            terms = library_terms(p, library)
+            own = kept_back(p, library)
             auto = own or p["id"] in no
             out.append({"module": mod, "model": model, "id": ids.get(mod) or mod.partition("_")[0], "part": p["id"], "name": str(p.get("name") or p["id"]),
                         "maker": str(p.get("maker") or ""), "product": str(p.get("product") or p.get("part_number") or ""), "auto": auto,
-                        "why": (str(p.get("terms") or "") or "its terms do not let the file be passed on") if p.get("share") is False
-                        else "its record does not say it may be shared" if own else "another piece of the same product may not be shared" if auto else "",
+                        "why": terms or ((str(p.get("terms") or "") or "its terms do not let the file be passed on") if p.get("share") is False
+                                         else "its record does not say it may be shared" if own else "another piece of the same product may not be shared" if auto else ""),
                         "box": box_of(p) is not None})
     return out
 
@@ -656,9 +776,10 @@ def read_index(root: Path, name: str) -> dict:
     return x if isinstance(x, dict) else {}
 
 
-def project_parts(root: Path) -> list[dict]:
-    """What the save screen lists: every part of the project's CAD records, those that may not be shared marked."""
-    return parts_of(records_of(root), read_index(root, "project.json"))
+def project_parts(root: Path, library: dict | None = None) -> list[dict]:
+    """What the save screen lists: every part of the project's CAD records, those that may not be shared marked (library models by the
+    library index of the SHAPE install unless one is given)."""
+    return parts_of(records_of(root), read_index(root, "project.json"), library if library is not None else library_of())
 
 
 def unpack_mesh(m) -> tuple:
@@ -735,6 +856,22 @@ def with_box(mesh, box) -> dict:
     return pack_mesh(list(p) + corners, list(i) + [f + n for f in faces])
 
 
+def with_mesh(mesh, more: dict) -> tuple[dict, int, int]:
+    """The mesh and another one after it, and where the other one begins: its first point and its first triangle."""
+    q, j = unpack_mesh(more)
+    if not mesh:
+        return pack_mesh(q, j), 0, 0
+    p, i = unpack_mesh(mesh)
+    n = len(p) // 3
+    return pack_mesh(list(p) + list(q), list(i) + [f + n for f in j]), n, len(i) // 3
+
+
+def landing(page: str, body, mesh: dict, v0: int = 0, f0: int = 0) -> dict:
+    """Where a part's triangles are in a page: the body (None on the page of the parts), its points [first, count] and triangles [first, count]."""
+    p, i = unpack_mesh(mesh)
+    return {"page": page, "body": body, "vertex": [v0, len(p) // 3], "face": [f0, len(i) // 3]}
+
+
 def drawn(data: bytes):
     """(name of the global, its value) of a page's data script, or None."""
     m = DRAWN.match(data)
@@ -746,8 +883,9 @@ def drawn(data: bytes):
         return None
 
 
-def odd_points(value, boxes: list) -> int:
-    """How many points of the meshes of a page's data lie in a box and are no corner of one: a copy keeps none, as it cuts around the boxes."""
+def odd_points(value, boxes: list, drawn_as: list | None = None) -> int:
+    """How many points of the meshes of a page's data lie in a box and are no corner of one, nor a point of the placeholder of a box that holds
+    it (drawn_as: the points of each box's placeholder, rounded to 1e-6): a copy keeps none, as it cuts around the boxes."""
     corners = {(round(b[k & 1][0], 6), round(b[k >> 1 & 1][1], 6), round(b[k >> 2 & 1][2], 6)) for b in boxes for k in range(8)}
     meshes = [x.get(k) for x in ((value or {}).get("parts") or []) + ((value or {}).get("bodies") or []) if isinstance(x, dict) for k in ("visual", "collision")]
     n = 0
@@ -761,7 +899,8 @@ def odd_points(value, boxes: list) -> int:
             continue
         for v in range(len(p) // 3):
             x, y, z = p[3 * v], p[3 * v + 1], p[3 * v + 2]
-            if any(within(x, y, z, b, INSIDE_M) for b in boxes) and (round(x, 6), round(y, 6), round(z, 6)) not in corners:
+            held = [k for k, b in enumerate(boxes) if within(x, y, z, b, INSIDE_M)]
+            if held and (q := (round(x, 6), round(y, 6), round(z, 6))) not in corners and not (drawn_as and any(q in drawn_as[k] for k in held)):
                 n += 1
     return n
 
@@ -769,17 +908,28 @@ def odd_points(value, boxes: list) -> int:
 class Withheld:
     """Which files of a project hold parts that stay on this computer, and their copies without them."""
 
-    def __init__(self, records: dict, chosen: list, index: dict, scene: dict):
+    def __init__(self, records: dict, chosen: list, index: dict, scene: dict, placeholders: dict | None = None, library: dict | None = None):
         self.parts, self.keys = chosen, module_keys(index, sorted({m for m, _ in records}))
-        self.scopes = {}  # modules/<folder>/<model> -> {"boxes": [(lo, hi)], "names": {name: box}, "open": a part without a box}
-        boxes = {(m, k): {p.get("id"): box_of(p) for p in (t or {}).get("parts") or [] if isinstance(p, dict)} for (m, k), (t, _) in records.items()}
+        self.placeholders, self.at = placeholders or {}, {}  # (module folder, model, part) -> its placeholder; -> where its triangles landed
+        # modules/<folder>/<model> -> {"boxes": [(lo, hi)], "keys": [(module, model, part)] of the boxes, "names": {name: box}, "named": {name: key},
+        # "open": a part without a box}
+        self.scopes, self.marks, self.record = {}, {}, {}  # marks: (module, model) -> {part: terms} of library models that may not be passed on
+        for (m, k), (t, _) in records.items():
+            for p in t.get("parts") or [] if isinstance(t, dict) and isinstance(t.get("parts"), list) else []:
+                if isinstance(p, dict) and isinstance(p.get("id"), str):
+                    self.record[(m, k, p["id"])] = p
+                    if terms := library_terms(p, library):
+                        self.marks.setdefault((m, k), {})[p["id"]] = terms
         for p in chosen:
-            s = self.scopes.setdefault(f"modules/{p['module']}/{p['model']}", {"boxes": [], "names": {}, "open": False})
-            b = boxes.get((p["module"], p["model"]), {}).get(p["part"])
+            s = self.scopes.setdefault(f"modules/{p['module']}/{p['model']}", {"boxes": [], "keys": [], "names": {}, "named": {}, "open": False})
+            key = (p["module"], p["model"], p["part"])
+            b = box_of(self.record.get(key))
             s["open"] |= b is None
             if b is not None:
                 s["boxes"].append(b)
-                s["names"].setdefault(p["name"], b)
+                s["keys"].append(key)
+                if p["name"] not in s["names"]:
+                    s["names"][p["name"]], s["named"][p["name"]] = b, key
         self.modules = {p["module"] for p in chosen} | {p["id"] for p in chosen}
         used = []
         for m in index.get("modules") or [] if isinstance(index, dict) else []:
@@ -790,39 +940,54 @@ class Withheld:
         self.used = {u for u in used if isinstance(u, str) and u}
 
     def __bool__(self) -> bool:
-        return bool(self.parts)
+        return bool(self.parts or self.marks)
 
     def scope(self, rel: str):
         return self.scopes.get("/".join(rel.split("/")[:3]))
 
     def judge(self, rel: str) -> str | None:
         """None: as it is; "drop": left out; "trace", "drawn" or "zip": a rebuilt copy."""
+        parts, end = rel.split("/"), PurePosixPath(rel).suffix.lower()
+        if parts[0] == "modules" and parts[3:] == ["work", "trace.json"] and (self.scope(rel) or tuple(parts[1:3]) in self.marks):
+            return "trace"
+        if not self.parts:
+            return None
         if rel == REBUILT:
             return "zip"
-        parts, end = rel.split("/"), PurePosixPath(rel).suffix.lower()
         if parts[0] == "modules" and len(parts) > 2 and parts[1] in self.modules:
             if end in SHAPES:
                 return "drop"
-            if self.scope(rel) and parts[3:] == ["work", "trace.json"]:
-                return "trace"
             if end == ".js":
                 return "drawn"
             return None
         who = owner(rel, self.keys)
         return "drop" if end in SHAPES and (who is None or who in self.modules) else None
 
+    def mesh_of(self, key: tuple) -> dict | None:
+        """The placeholder drawn for a part, or None when its box stands in."""
+        m = (self.placeholders.get(key) or {}).get("mesh")
+        return m if isinstance(m, dict) else None
+
+    def shown_as(self, key: tuple) -> str:
+        return ("placeholder" if self.mesh_of(key) else "box") if box_of(self.record.get(key)) else "left out"
+
+    def shown(self, key: tuple, box) -> dict:
+        return self.mesh_of(key) or with_box(None, box)
+
     def trace(self, rel: str, data: bytes) -> bytes:
         t = json.loads(data.decode("utf-8-sig"))
         mod, model = rel.split("/")[1:3]
-        mine = {p["part"] for p in self.parts if (p["module"], p["model"]) == (mod, model)}
+        mine, marks = {p["part"] for p in self.parts if (p["module"], p["model"]) == (mod, model)}, self.marks.get((mod, model), {})
         for p in t.get("parts") or []:
             if isinstance(p, dict) and p.get("id") in mine:
-                p["shared_as"] = "box" if box_of(p) else "left out"
+                p["shared_as"] = ("placeholder" if self.mesh_of((mod, model, p["id"])) else "box") if box_of(p) else "left out"
+            if isinstance(p, dict) and p.get("id") in marks:
+                p["share"], p["terms"] = False, marks[p["id"]]
         return json.dumps(t, ensure_ascii=False, indent=1).encode("utf-8")
 
     def drawn(self, rel: str, data: bytes) -> tuple[bytes | None, str]:
-        """A page's data with every part that stays here as a box of its outer size, or None and why it is left out: the copies of pages that
-        are not in use, and a page in which such a part cannot be told apart."""
+        """A page's data with every part that stays here as its placeholder or a box of its outer size, or None and why it is left out: the
+        copies of pages that are not in use, and a page in which such a part cannot be told apart. Where each one's triangles landed is kept."""
         got = drawn(data)
         if got is None:
             return data, ""
@@ -832,15 +997,16 @@ class Withheld:
         if s["open"]:
             return None, NOT_TOLD
         kind, value = got
-        boxes, names = s["boxes"], s["names"]
+        boxes, names, landed = s["boxes"], s["names"], []
         if kind == "CADTWIN_PARTS":
             hits, named = [0] * len(boxes), set()
             for p in value.get("parts") or []:
                 if not isinstance(p, dict):
                     continue
                 if p.get("name") in names:
-                    p["visual"] = with_box(None, names[p["name"]])
+                    p["visual"] = self.shown(s["named"][p["name"]], names[p["name"]])
                     named.add(p["name"])
+                    landed.append((s["named"][p["name"]], landing(rel, None, p["visual"])))
                 elif isinstance(p.get("visual"), dict):
                     p["visual"], h = cut(p["visual"], boxes)
                     hits = [a + b for a, b in zip(hits, h)]
@@ -849,7 +1015,8 @@ class Withheld:
                 if name not in named and not hits[k]:
                     return None, NOT_TOLD  # not where the CAD record says
                 if name not in named:
-                    value["parts"].append({"name": name, "visual": with_box(None, b)})
+                    value["parts"].append({"name": name, "visual": self.shown(s["named"][name], b)})
+                    landed.append((s["named"][name], landing(rel, None, value["parts"][-1]["visual"])))
         else:
             bodies = [b for b in value.get("bodies") or [] if isinstance(b, dict)]
             extent = [span(unpack_mesh(b["visual"])[0]) if isinstance(b.get("visual"), dict) else None for b in bodies]
@@ -878,10 +1045,14 @@ class Withheld:
                     else max(range(len(bodies)), key=lambda n: hits[n][k])  # the body it is in: named, else the least that holds all of it
                 if not hits[n][k]:
                     return None, NOT_TOLD
-                body = bodies[n]
-                body["visual"] = with_box(body.get("visual"), b)
+                body, key = bodies[n], s["named"][name]
+                more = self.shown(key, b)
+                body["visual"], v0, f0 = with_mesh(body.get("visual"), more)
+                landed.append((key, landing(rel, body.get("name"), more, v0, f0)))
                 if body.get("collision") is not None:
-                    body["collision"] = with_box(body["collision"], b)
+                    body["collision"] = with_box(body["collision"], b)  # what touches stays a box
+        for key, at in landed:
+            self.at.setdefault(key, []).append(at)
         return DRAWN.match(data).group().rstrip() + b" " + json.dumps(value, ensure_ascii=False).encode("utf-8") + b";\n", ""
 
     def rebuilt(self, jobs: list, spool: Path, left_out: list) -> list:
@@ -932,7 +1103,27 @@ class Withheld:
         return (out.getvalue() if gone else data), gone
 
     def card(self) -> list:
-        return [{k: p[k] for k in ("module", "model", "id", "part", "name", "maker", "product")} for p in self.parts]
+        return [{**{k: p[k] for k in ("module", "model", "id", "part", "name", "maker", "product")}, "as": self.shown_as((p["module"], p["model"], p["part"]))}
+                for p in self.parts]
+
+    def listing(self, to_get: dict) -> list:
+        """placeholders.json: each part that stays here, where to get it, the file it came from and how that file sits in the part, what
+        stands in for it and where its triangles are in the pages (to_get: (module, model, piece) -> the address of the BOM)."""
+        out = []
+        for p in self.parts:
+            key = (p["module"], p["model"], p["part"])
+            rec, given, box = self.record.get(key) or {}, self.placeholders.get(key) or {}, box_of(self.record.get(key))
+            got = rec.get("get") if isinstance(rec.get("get"), dict) else {}
+            turn = given.get("transform")
+            turn = turn if isinstance(turn, list) and len(turn) == 4 and all(isinstance(r, list) and len(r) == 4 and all(
+                isinstance(v, (int, float)) and abs(v) < 1e6 for v in r) for r in turn) else None
+            out.append({"module": p["module"], "model": p["model"], "id": p["id"], "part": p["part"], "name": p["name"], "maker": p["maker"],
+                        "product": str(rec.get("product") or ""), "part_number": str(rec.get("part_number") or ""),
+                        "url": web(got.get("url")) or web(rec.get("url")) or (to_get.get(key) if rec.get("model") == "supplied" else None),
+                        "as": self.shown_as(key), "file": PurePosixPath(str(given["file"]).replace("\\", "/")).name[:120] if given.get("file") else None,
+                        "sha256": given.get("sha256") if SHA.fullmatch(str(given.get("sha256"))) else None, "transform": turn,
+                        "box": [list(box[0]), list(box[1])] if box else None, "mesh": self.shown(key, box) if box else None, "drawn": self.at.get(key, [])})
+        return out
 
 
 WORK: tuple = ()
@@ -1019,10 +1210,12 @@ def squeeze(digests: list, where: dict, dest: Path, stored: bool) -> tuple[list,
 
 
 def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), repo=(), thumb: Path | None = None, third_party: bool = False,
-         private_only: bool = False, costs: bool = True, emails: bool = True, private: list | None = None) -> dict:
+         private_only: bool = False, costs: bool = True, emails: bool = True, private: list | None = None, placeholders: dict | None = None,
+         library: dict | None = None) -> dict:
     """Write the project into the file `out` (with costs=False without what its sessions cost; with emails the addresses are hidden). The parts that may
-    not be shared, or those `private` names ([{module, model, part}]), stay on this computer: boxes of their outer size stand in for them. Returns how much
-    went in, what was left out and what a person should look at before sending it."""
+    not be shared, or those `private` names ([{module, model, part}]), stay on this computer: the placeholders drawn for them ({(module folder, model,
+    part): {"mesh", "file", "sha256", "transform"}}), or boxes of their outer size, stand in for them. A project that uses a robot whose maker's files carry
+    no licence is private only. Returns how much went in, what was left out, why it is private and what a person should look at before sending it."""
     root, out = root.resolve(), out.resolve()
     if not (root / "project.json").is_file():
         raise ValueError(f"not a SHAPE project (no project.json): {root}")
@@ -1039,13 +1232,19 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
     tmp, base = out.with_name(out.name + ".part"), long_path(root) + os.sep
     spool = Path(tempfile.mkdtemp(prefix=".packing_", dir=out.parent))
     try:
-        index, records = read_index(root, "project.json"), records_of(root)
-        held = Withheld(records, chosen_of(parts_of(records, index), private), index, read_index(root, "system/scene.json"))
-        rows = [(rel, NOT_SHARED if held and not why and held.judge(rel) == "drop" else why) for rel, why in walk(root, third_party)]
+        index, records, library = read_index(root, "project.json"), records_of(root), library if library is not None else library_of()
+        held = Withheld(records, chosen_of(parts_of(records, index, library), private), index, read_index(root, "system/scene.json"), placeholders, library)
+        because = private_because(root)
+        rows = [(rel, why if why or not held.parts else "made again or old" if rel == PLACEHOLDERS else NOT_SHARED if held.judge(rel) == "drop" else None)
+                for rel, why in walk(root, third_party)]
         left_out += [{"path": rel, "reason": why} for rel, why in rows if why]
         jobs, where, sizes, members = [(rel, base + rel.replace("/", os.sep)) for rel, why in rows if not why], {}, {}, []
         if held:
             jobs = held.rebuilt(jobs, spool, left_out)
+        if held.parts:
+            to_get = {(m, k, piece): url for (m, k), (_, bom) in records.items() if bom for piece, url in bom_web(bom).items()}
+            (spool / PLACEHOLDERS).write_text(json.dumps(held.listing(to_get), ensure_ascii=False, indent=1), encoding="utf-8")
+            jobs.append((PLACEHOLDERS, str(spool / PLACEHOLDERS)))
         wipe = [] if costs else COSTS
         got = cleaned(jobs, rules, words, wipe, emails, None, spool)
         names = sorted({n for x in got for n in x[7]}, key=lambda n: (-len(n), n))
@@ -1116,15 +1315,15 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
             files, zips = [f for f in files if f["sha256"] not in gone], [x for x in zips if not any(m[1] in gone for m in x["members"])]
         listed = [{"name": f"packs/{n}.{'bin' if order[n][0] == 'stored' else 'xz'}", "size": sum(b[1] for b in kept), "blobs": kept}
                   for n, (kept, _) in enumerate(packs)]
-        card = make_card(root, title, summary, len(files) + len(zips), raw, "private_only" if private_only else "share_only" if third else "none")
-        if held:
+        card = make_card(root, title, summary, len(files) + len(zips), raw, "private_only" if private_only or because else "share_only" if third else "none")
+        if held.parts:
             card["boxed_parts"] = len(held.parts)
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             z.writestr("card.json", cleaner.text(json.dumps(card, ensure_ascii=False, indent=1).encode("utf-8"), "card.json"))
             user = re.compile(rf"(?<![A-Za-z0-9]){re.escape(Path.home().name)}(?![A-Za-z0-9])", re.I)
             z.writestr("manifest.json", json.dumps({"format": FORMAT, "files": files, "zips": zips, "packs": listed, "left_out": [
-                {**x, "path": user.sub("<user>", plain_name(x["path"]))} for x in left_out], **({"private": held.card()} if held else {})},
-                ensure_ascii=False, separators=(",", ":")))
+                {**x, "path": user.sub("<user>", plain_name(x["path"]))} for x in left_out], **({"private": held.card()} if held.parts else {}),
+                **({"private_because": because} if because else {})}, ensure_ascii=False, separators=(",", ":")))
             if thumb:
                 z.writestr("thumb" + thumb.suffix.lower(), without_place(thumb.read_bytes()), zipfile.ZIP_STORED)
             for d, data in texts:
@@ -1139,7 +1338,7 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
     for x in left_out:
         reasons[x["reason"]] = reasons.get(x["reason"], 0) + 1
     return {"hidden": cleaner.hid, "accounts": len(names), "files": len(files) + len(zips), "raw": raw, "size": out.stat().st_size, "left_out": reasons, "sharing": card["third_party"],
-            "private": held.card(),
+            "private": held.card(), "private_because": because,
             "look": [{"what": k, "count": f["count"], "files": len(f["files"]), "where": f["files"][:3], "examples": f["examples"]}
                      for k, f in sorted(cleaner.found.items())]}
 
@@ -1304,11 +1503,34 @@ def size_of(manifest: dict) -> int:
 
 def looked_at(rel: str) -> bool:
     """What check reads to see whether a file holds a part that may not be shared."""
-    return rel in ("project.json", "system/scene.json") or rel.startswith("modules/") and (rel.endswith(("/work/trace.json", "/bom.csv")) or rel.lower().endswith(".js"))
+    return rel in ("project.json", "system/scene.json", PLACEHOLDERS) or rel.startswith("modules/") and (
+        rel.endswith(("/work/trace.json", "/bom.csv")) or rel.lower().endswith(".js"))
+
+
+def drawn_points(side, held: "Withheld") -> tuple[dict, bool]:
+    """The points of each placeholder of placeholders.json, rounded to 1e-6 ((module, model, part) -> set), and whether one of them cannot be a
+    placeholder: more points than one has, or a point outside the box of its part's record."""
+    out, bad = {}, False
+    for e in side if isinstance(side, list) else []:
+        if not isinstance(e, dict) or not isinstance(e.get("mesh"), dict):
+            continue
+        key = (str(e.get("module")), str(e.get("model")), str(e.get("part")))
+        box = box_of(held.record.get(key))
+        try:
+            p, _ = unpack_mesh(e["mesh"])
+        except (ValueError, TypeError, KeyError):
+            bad = True
+            continue
+        if box is None or len(p) // 3 > PLACEHOLDER_MOST or any(not within(p[v], p[v + 1], p[v + 2], box, INSIDE_M) for v in range(0, len(p) - 2, 3)):
+            bad = True
+            continue
+        out[key] = {(round(p[v], 6), round(p[v + 1], 6), round(p[v + 2], 6)) for v in range(0, len(p) - 2, 3)}
+    return out, bad
 
 
 def not_shared_in(manifest: dict, read: dict) -> list[str]:
-    """The files of a bundle that still hold the shape of a part that may not be shared: of the parts its CAD records mark so, and of those it names."""
+    """The files of a bundle that still hold the shape of a part that may not be shared: of the parts its CAD records mark so, and of those it names.
+    The points of a part's placeholder (placeholders.json) may stand in its box."""
     def text(rel):
         try:
             return json.loads(read[rel].decode("utf-8-sig")) if rel in read else {}
@@ -1325,14 +1547,15 @@ def not_shared_in(manifest: dict, read: dict) -> list[str]:
     held = Withheld(records, [p for p in parts if p["auto"] or p in named], index if isinstance(index, dict) else {}, text("system/scene.json"))
     if not held:
         return []
-    found = []
+    drawn_as, bad = drawn_points(text(PLACEHOLDERS), held)
+    found = [PLACEHOLDERS] if bad else []
     for f in manifest["files"]:
         how = held.judge(f["path"])
         if how in ("drop", "zip"):
             found.append(f["path"])
         elif how == "drawn" and (got := drawn(read.get(f["path"], b""))):
             s = held.scope(f["path"])
-            if not s or s["open"] or odd_points(got[1], s["boxes"]):
+            if not s or s["open"] or odd_points(got[1], s["boxes"], [drawn_as.get(k, set()) for k in s["keys"]]):
                 found.append(f["path"])
     for x in manifest["zips"]:
         for m in x["members"]:
@@ -1467,7 +1690,10 @@ def main() -> int:
                      private)
             print(f"{out}\n{r['files']} files, {r['raw'] / 1e6:.1f} MB -> {r['size'] / 1e6:.1f} MB\nleft out: {r['left_out']}\nsharing: {r['sharing']}\nhidden: {r['hidden']}, accounts {r['accounts']}")
             for x in r["private"]:
-                print(f"BOX {x['id']} {x['part']} {x['name']}" + (f" ({x['maker']})" if x["maker"] else "") + ": a box of its outer size stands in for it")
+                print(f"{x['as'].upper()} {x['id']} {x['part']} {x['name']}" + (f" ({x['maker']})" if x["maker"] else "")
+                      + {"placeholder": ": a placeholder stands in for it", "box": ": a box of its outer size stands in for it"}.get(x["as"], ": left out"))
+            for x in r["private_because"]:
+                print(f"PRIVATE ONLY: the robot {x['robot']} is used, and {x['why']}")
             for x in r["look"]:
                 print(f"LOOK {x['what']}: {x['count']} in {x['files']} files, for example {x['where']} {x['examples']}")
         return 0

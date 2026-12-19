@@ -27,6 +27,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 UI = Path(__file__).resolve().parent
 sys.path[:0] = [x for x in (str(UI),) if x not in sys.path]
 import bundle as BUNDLE  # noqa: E402
+import placeholder as PLACEHOLDER  # noqa: E402
 import report as REPORT  # noqa: E402
 import summary as SUMMARY  # noqa: E402
 
@@ -377,6 +378,23 @@ def received(d: Path) -> dict | None:
 
 def downloads() -> Path:
     return Path.home() / "Downloads"
+
+
+def placeholders_of(root: Path, private: list | None) -> dict:
+    """For the save: a placeholder drawn by an agent session for each part that stays on this computer, where the file it came from is and
+    how that sits in the part; a part whose drawing fails gets None and its box stands in. {"map": for BUNDLE.pack, "error": of the drawing}."""
+    chosen = BUNDLE.chosen_of(BUNDLE.project_parts(root), private)
+    held = PLACEHOLDER.parts_list(root, chosen)
+    if not held:
+        return {"map": None, "error": None}
+    got = PLACEHOLDER.draw(held, str((read_json(root / "project.json") or {}).get("model") or "opus"))
+    out, cache = {}, {}
+    for p in chosen:
+        key = f"{p['module']}/{p['model']}/{p['part']}"
+        if key in got["meshes"]:
+            where = PLACEHOLDER.placement(root, p, cache) or {}
+            out[(p["module"], p["model"], p["part"])] = {"mesh": got["meshes"][key], **{k: where.get(k) for k in ("file", "sha256", "transform")}}
+    return {"map": out, "error": got["error"]}
 
 
 def list_projects() -> list[dict]:
@@ -802,11 +820,15 @@ class Handler(BaseHTTPRequestHandler):
             return {"file": str(dest)}
         made = uuid.uuid4()
         words = [w.strip() for w in str(data.get("words") or "").split(",") if w.strip()][:20]
-        given = data.get("private")  # the parts left out as boxes, as the person chose them; none given: those that may not be shared
+        given = data.get("private")  # the parts left out, as the person chose them; none given: those that may not be shared
         private = [{k: str(x.get(k) or "")[:120] for k in ("module", "model", "part")} for x in given[:5000] if isinstance(x, dict)] if isinstance(given, list) else None
-        return {"id": str(made), **BUNDLE.pack(root, CFG.incoming / f"{made.hex}.pack", " ".join(str(data.get("title") or "").split())[:200],
-                                               str(data.get("summary") or "").strip()[:4000], words, [CFG.runner.parent.parent],
-                                               costs=data.get("costs") is not False, emails=data.get("emails") is not False, private=private)}
+        drawn = placeholders_of(root, private)
+        got = BUNDLE.pack(root, CFG.incoming / f"{made.hex}.pack", " ".join(str(data.get("title") or "").split())[:200], str(data.get("summary") or "").strip()[:4000],
+                          words, [CFG.runner.parent.parent], costs=data.get("costs") is not False, emails=data.get("emails") is not False, private=private,
+                          placeholders=drawn["map"])
+        shown = [p.get("as") for p in got["private"]]
+        return {"id": str(made), **got, "placeholders": {"drawn": shown.count("placeholder"), "boxes": shown.count("box"), "left_out": shown.count("left out"),
+                                                         "error": drawn["error"] if shown.count("box") else None}}
 
     def get(self, parts: list[str], query: dict) -> None:
         if not parts:
@@ -850,6 +872,11 @@ class Handler(BaseHTTPRequestHandler):
             if not (root / "project.json").is_file():
                 return self.fail(404, "no such project")
             return self.json({"parts": BUNDLE.project_parts(root)})
+        if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "placeholders":  # a received project: the parts drawn as placeholders
+            root = project_dir(parts[2])
+            if not (root / "project.json").is_file():
+                return self.fail(404, "no such project")
+            return self.json(PLACEHOLDER.listing(root))
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "get":  # the maker's CAD files a person has to download
             root = project_dir(parts[2])
             if not (root / "project.json").is_file():
@@ -936,6 +963,16 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.body() or b"{}")
             return self.json(REPORT.make(root, downloads(), bool(data.get("request")), {"job": JOB.state(), "doctor": doctor(), "machine": machine(),
                                                                                       "agent": agent_of(root), "viewer": data.get("state")}))
+        if method == "POST" and what == "placeholders":  # the maker's file for a part drawn as a placeholder: the one change a received project takes
+            self.close_connection = True  # what is left of a refused file is not read
+            if not received(root):
+                return self.fail(403, "You can replace placeholders only in projects opened from a shared file.")
+            name = picked_name(query)
+            if not name.lower().endswith((".step", ".stp")):
+                raise ValueError("Add a STEP file (.step or .stp).")
+            if int(self.headers.get("Content-Length") or 0) > MAX_UPLOAD:
+                raise ValueError(f"The file exceeds {MAX_UPLOAD // 1024 ** 2} MB.")
+            return self.json(PLACEHOLDER.put(root, str(query.get("key") or ""), name, self.body(MAX_UPLOAD), write_atomic, inside))
         if received(root):
             return self.fail(403, "This project came in a file: it is for looking only.")
         if method == "POST" and what in ("pause", "resume"):

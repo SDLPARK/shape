@@ -219,6 +219,7 @@ spec.loader.exec_module(APP)
 APP.CFG.projects, APP.CFG.runner, APP.CFG.python, APP.CFG.read_only, APP.CFG.lane = TMP / "projects", ROOT / "flow" / "run.py", sys.executable, False, 1
 APP.CFG.incoming, APP.CFG.library, APP.CFG.assets = TMP / "incoming", TMP / "mine", TMP
 APP.CFG.incoming.mkdir()
+APP.PLACEHOLDER.ASK = lambda *a: ("{}", 0.0, None)  # no agent session in a test: the boxes stand in
 server = APP.ThreadingHTTPServer(("127.0.0.1", 0), APP.Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 

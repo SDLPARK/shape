@@ -386,7 +386,9 @@
     tag.title = S.received ? join([S.received.title, S.received.file, S.received.opened ? "opened " + S.received.opened.slice(0, 16).replace("T", " ") : ""])
       + ". Nothing in it runs on this computer." + (S.received.summary ? "\n" + S.received.summary : "")
       + ((S.received.not_opened || []).length ? "\nLeft in the file, because agents or the desktop read them by themselves: " + S.received.not_opened.join(", ") : "")
+      + "\nClick to see which parts use placeholders."
       : "A finished example: look around, or press New to start your own";
+    tag.style.cursor = S.received ? "pointer" : "";
     $("open").hidden = !S.share;
     $("share").hidden = !(S.share && S.name);
     const ap = $("autopilot");
@@ -687,7 +689,8 @@
         if (call.status !== 200) { said.className = "err"; said.textContent = data.error || "The file could not be opened."; ok.textContent = "Close"; return; }
         dialog.close();
         await loadList();
-        open(data.name);
+        await open(data.name);
+        if (window.SHAPE_UI.placeholders) window.SHAPE_UI.placeholders.show(data.name, true);
       };
       call.onerror = () => { done = true; said.className = "err"; said.textContent = "The file could not be opened."; ok.textContent = "Close"; };
       call.open("POST", "/api/open?name=" + encodeURIComponent(file.name));
@@ -722,7 +725,8 @@
       };
       add.addEventListener("change", () => { const p = parts[+add.value]; if (add.value && p) { p.shown = p.on = true; draw(); } });
       draw();
-      outs.append(h("b", { text: "Parts left out" }), h("p", { class: "sub", text: "They stay on this computer. A box of the same size stands in for each, so the layout and the motion still show." }), list, add);
+      outs.append(h("b", { text: "Parts left out" }), h("p", { class: "sub", text: "These parts stay on this computer. An agent draws a simple placeholder matching each part's dimensions, "
+        + "so you can still see the layout and motion. If it can't draw a placeholder, SHAPE uses a box." }), list, add);
       outs.hidden = !parts.length;
     }).catch(() => {});
     dialog.textContent = "";
@@ -739,7 +743,8 @@
       check.disabled = true;
       check.textContent = "Packing …";
       error.textContent = "";
-      const slow = setTimeout(() => { check.textContent = "Packing … a large project takes a few minutes"; }, 8000);
+      const drawing = parts && parts.some((p) => p.on);
+      const slow = setTimeout(() => { check.textContent = drawing ? "Drawing placeholders and preparing the file. This takes a few minutes." : "Packing … a large project takes a few minutes"; }, 8000);
       try {
         const r = await api("POST", at, { title: title.value, summary: summary.value, words: words.value, costs: !costs.checked, emails: emails.checked,
           private: parts ? parts.filter((p) => p.on).map((p) => ({ module: p.module, model: p.model, part: p.part })) : undefined });
@@ -752,9 +757,16 @@
         body.appendChild(h("h3", { text: "Save as .shape" }));
         body.appendChild(h("p", { text: r.files + " files, " + mb(r.raw) + ", " + mb(r.size) + " as one file." }));
         if (out.length) body.appendChild(h("p", { class: "sub", text: "Left out: " + out.join(", ") + "." }));
-        const boxed = r.private || [];
-        if (boxed.length) body.appendChild(h("p", { text: (boxed.length === 1 ? "1 part is" : boxed.length + " parts are") + " a box in the file: "
-          + boxed.slice(0, 6).map((p) => p.name).join(", ") + (boxed.length > 6 ? ", …" : "") + "." }));
+        const held = r.private || [], names = (list) => list.slice(0, 6).map((p) => p.name).join(", ") + (list.length > 6 ? ", …" : "");
+        const drawn = held.filter((p) => p.as === "placeholder"), boxed = held.filter((p) => p.as === "box"), gone = held.filter((p) => p.as === "left out");
+        if (drawn.length) body.appendChild(h("p", { text: (drawn.length === 1 ? "1 part is shown as a placeholder" : drawn.length + " parts are shown as placeholders") + " in the file (" + names(drawn) + ")." }));
+        if (boxed.length) body.appendChild(h("p", { text: (boxed.length === 1 ? "The file uses a box for 1 part (" + names(boxed) + ") because SHAPE couldn't draw a placeholder for it."
+          : "The file uses boxes for " + boxed.length + " parts (" + names(boxed) + ") because SHAPE couldn't draw placeholders for them.") }));
+        if (boxed.length && (r.placeholders || {}).error) body.appendChild(h("p", { class: "sub", text: "Something went wrong. " + r.placeholders.error }));
+        if (gone.length) body.appendChild(h("p", { text: "The file excludes " + (gone.length === 1 ? "1 part" : gone.length + " parts") + " (" + names(gone) + ") and the pages that show " + (gone.length === 1 ? "it" : "them") + "." }));
+        const robots = (r.private_because || []).filter((x) => x.kind === "robot").map((x) => x.robot);
+        if (robots.length) body.appendChild(h("p", { class: "err", text: "Keep this file private. The manufacturer's robot files (" + robots.join(", ")
+          + ") include no licence, so you cannot share this file publicly." }));
         const hid = Object.keys(r.hidden).map((k) => r.hidden[k] + " " + k).concat(r.accounts ? ["the names of " + r.accounts + " account" + (r.accounts > 1 ? "s" : "")] : []);
         if (hid.length) body.appendChild(h("p", { text: "Hidden in the file: " + hid.join(", ") + ". Your project stays as it is." }));
         body.appendChild(r.look.length ? h("div", { class: "stack" }, h("b", { text: "Look at these before you send it" }), r.look.map((x) => h("div", {},
