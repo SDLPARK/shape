@@ -1103,6 +1103,23 @@ check("usage: a running session is stopped when a window reaches stop_at or the 
       and "usage_stop" not in g4 and not g4["usage_limit"] and g4["exit"] == 0 and g4["usage"]["windows"]["five_hour"]["utilization"] == 0.5
       and "usage_stop" not in g5 and "usage" not in g5 and g5["exit"] == 0,
       (g1.get("usage_stop"), held2, g3.get("usage_stop"), g4.get("usage_stop"), g4.get("usage_limit"), g5.get("usage_stop"), s1, s3))
+TOLD, real_conv = [], RI.CONVERSATIONS
+RI.CONVERSATIONS = TMP / "claude_projects"
+(RI.CONVERSATIONS / "C--here").mkdir(parents=True, exist_ok=True)
+(RI.CONVERSATIONS / "C--here" / "sid-here.jsonl").write_text("{}")
+fed.write_text(json.dumps({"type": "system", "subtype": "init", "tools": [], "mcp_servers": [], "model": "fixture"}))
+RI.session_cmd = lambda md, model, prompt, sid, resume, tg=None: (TOLD.append((prompt, sid, resume)), [sys.executable, str(fake), str(fed), "0.1"])[1]
+try:
+    with quiet():
+        here = REAL_SESSION(mu, "A71", "opus", 9, "p", "sid-here", True, RI.Log(mu), tag="conv_here")
+        away = REAL_SESSION(mu, "A71", "opus", 9, "p", "sid-away", True, RI.Log(mu), tag="conv_away")
+finally:
+    RI.session_cmd, RI.CONVERSATIONS = real_cmd, real_conv
+check("session: a session whose conversation is on this computer goes on in it; one whose conversation is not here (the project came from "
+      "another computer) starts a new session that reads the folder first, and the new session is the one kept",
+      TOLD[0][1:] == ("sid-here", True) and "handover" not in here and TOLD[1][2] is False and TOLD[1][1] not in ("sid-away", None)
+      and RI.HANDOVER in TOLD[1][0] and away["session_id"] == TOLD[1][1] and away["handover"]["from"] and not RI.conversation_here("sid-away")
+      and RI.conversation_here(None), (TOLD, here.get("handover"), away.get("handover")))
 (root / "project.json").write_text("{}")
 ask_p, CALLS = root / RI.PAUSE_FILE, []
 
