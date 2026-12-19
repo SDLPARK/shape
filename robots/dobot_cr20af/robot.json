@@ -114,10 +114,25 @@
    "note": "cra_description/urdf/<model>_robot.xacro (MIT)."
   }
  ],
- "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "chain": {
+  "face": {
+   "xyz": [
+    0.0,
+    0.0,
+    0.0835
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "basis": "meshes/cr20af/J6.STL ends in a flat round face 0.0835 m along the z of the description's tool0, which sits at the joint"
+  }
+ },
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. The mounting face is measured on the maker's mesh of Link6: the description's tool0 sits at the joint, not on the face.",
  "kinematics": {
   "base": "world",
-  "flange": "tool0",
+  "flange": "flange_face",
   "joints": [
    {
     "name": "world_joint",
@@ -316,6 +331,22 @@
      0.0,
      3.14159
     ]
+   },
+   {
+    "name": "flange_face_fixed",
+    "type": "fixed",
+    "parent": "tool0",
+    "child": "flange_face",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0835
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
    }
   ],
   "meshes": {
@@ -454,6 +485,17 @@
    0.0,
    0.0
   ],
+  "initial": {
+   "q": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "basis": "urdf/dobot_cr20af.urdf: initial_value of ros2_control"
+  },
   "source": "Read from urdf/dobot_cr20af.urdf by robots/add_robot.py (xacro urdf/cra_description/urdf/cr20af_robot.xacro with None). Units m, rad; each joint origin is the child frame in the parent frame; the axis is in the child frame.",
   "tool": {
    "name": "Robotiq 2F-85",
@@ -687,7 +729,7 @@
     "at_closed": 0.16
    },
    "mount": {
-    "parent": "tool0",
+    "parent": "flange_face",
     "child": "robotiq_85_base_link",
     "xyz": [
      0.0,

@@ -1,6 +1,6 @@
 {
  "robot": "kuka_lbr_iiwa_7_r800",
- "note": "the links of the arm and its tool as boxes in each link's own frame (metres), measured on the maker's meshes: each mesh cut into 8 slices along its longest side, each slice's box 1 mm larger all round; the base and the first link are left out",
+ "note": "the links of the arm and its tool as boxes in each link's own frame (metres), measured on the maker's meshes: each mesh cut into 8 slices along its longest side, each slice's box 1 mm larger all round; the base, what is fixed to it and the first link are left out",
  "links": {
   "lbr_link_2": [
    [

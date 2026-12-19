@@ -42,7 +42,7 @@ ROBOTS = Path(__file__).resolve().parent
 TOOLS = ROBOTS / "_tools"
 sys.path[:0] = [x for x in (str(ROBOTS.parent / "flow"),) if x not in sys.path]
 MESH = (".stl", ".obj", ".dae", ".ply", ".glb")
-FLANGE = re.compile(r"(^|_)(tool0|flange|link_eef|ee_link|eef|end_effector(_link)?)$")
+FLANGE = re.compile(r"(^|_)(tool0|flange|link_eef|link_ee|ee_link|eef|end_effector(_link)?|tcp)$")
 NOT_ARM = re.compile(r"finger|knuckle|gripper|hand|jaw|pad|wheel|caster", re.I)
 
 
@@ -343,6 +343,9 @@ def build(rid: str) -> str:
     links = {x.get("name"): x for x in root.findall("link")}
     rows = [joint_row(j) for j in path]
     meshes = {n: m for n in [base, *(j["child"] for j in rows)] if (m := visual(links[n], folder, urdf, pk))}
+    if r.get("kind") != "mobile" and flange == "tcp":  # the flow names its own tool point tcp: the description's frame of that name is the mounting face
+        rows[-1].update(name="flange_face_fixed", child="flange_face")
+        flange = "flange_face"
     if r.get("kind") != "mobile" and hint.get("face"):
         rows.append({"name": "flange_face_fixed", "type": "fixed", "parent": flange, "child": "flange_face",
                      "xyz": [float(v) for v in hint["face"]["xyz"]], "rpy": [float(v) for v in hint["face"]["rpy"]]})

@@ -118,7 +118,7 @@
  "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
  "kinematics": {
   "base": "world",
-  "flange": "link6",
+  "flange": "flange_face",
   "joints": [
    {
     "name": "global",
@@ -285,6 +285,22 @@
     "upper": 3.141592653589793,
     "velocity": 3.2986722862692828,
     "effort": 124.23
+   },
+   {
+    "name": "flange_face_fixed",
+    "type": "fixed",
+    "parent": "link6",
+    "child": "flange_face",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
    }
   ],
   "meshes": {
@@ -423,6 +439,17 @@
    0.0,
    0.0
   ],
+  "initial": {
+   "q": [
+    0.0,
+    0.0,
+    -1.57,
+    0.0,
+    -1.57,
+    0.0
+   ],
+   "basis": "urdf/neuromeka_opti3.urdf: initial_value of ros2_control"
+  },
   "source": "Read from urdf/neuromeka_opti3.urdf by robots/add_robot.py (xacro urdf/indy_description/urdf/indy.urdf.xacro with indy_type:=opti3). Units m, rad; each joint origin is the child frame in the parent frame; the axis is in the child frame.",
   "tool": {
    "name": "Robotiq 2F-85",
@@ -656,7 +683,7 @@
     "at_closed": 0.16
    },
    "mount": {
-    "parent": "link6",
+    "parent": "flange_face",
     "child": "robotiq_85_base_link",
     "xyz": [
      0.0,

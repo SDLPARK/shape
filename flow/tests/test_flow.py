@@ -3058,7 +3058,9 @@ check("robot list: no arm's flange has its z into the arm (a gripper would hang 
       "mounting face gets one from chain.face, as its last fixed joint",
       len(looks) > 200 and [n for n, v in looks.items() if v is False] == [] and sum(v is True for v in looks.values()) > 180
       and all(looks[n] is True for n in ("agile_robots_diana_7", "comau_racer7_1_4", "dobot_cr5af", "kinova_gen3_6dof", "kinova_gen3_7dof",
-                                         "kinova_link_6"))
+                                         "kinova_link_6", "dobot_cr10af", "neuromeka_indy7", "kuka_lbr_iiwa_7_r800"))
+      and listed["neuromeka_indy7"]["kinematics"]["joints"][-1]["xyz"] == [0.0, 0.0, 0.06]
+      and listed["kuka_lbr_iiwa_7_r800"]["kinematics"]["flange"] == "lbr_link_ee"
       and dn["flange"] == "flange_face" and dn["joints"][-1] == {"name": "flange_face_fixed", "type": "fixed", "parent": "diana7_link7",
                                                                  "child": "flange_face", "xyz": [0.0, 0.0, 0.0], "rpy": [math.pi, 0.0, 0.0]}
       and dn["tool"]["mount"]["parent"] == "flange_face"
@@ -3077,14 +3079,25 @@ for face in (None, {"xyz": [0, 0, 0.1], "rpy": [0, 0, 0], "basis": "test"}, {"xy
     RI.write_json(AR.ROBOTS / "two" / "robot.json", {"id": "two", "maker": "Maker", "model": "Two", "dof": 2, "files": {"urdf": "urdf/two.urdf"},
                                                     "tools": [], "gripper": None, **({"chain": {"face": face}} if face else {})})
     built.append((AR.build("two"), RI.read_json(AR.ROBOTS / "two" / "robot.json")["kinematics"]))
+two = AR.ROBOTS / "two" / "urdf" / "two.urdf"
+two.write_text(two.read_text(encoding="utf-8").replace("</robot>", '<link name="tcp"/><joint name="tcp_fixed" type="fixed"><parent link="b"/>'
+                                                                   '<child link="tcp"/><origin xyz="0 0 0.05"/></joint></robot>'), encoding="utf-8")
+RI.write_json(AR.ROBOTS / "two" / "robot.json", {"id": "two", "maker": "Maker", "model": "Two", "dof": 2, "files": {"urdf": "urdf/two.urdf"},
+                                                "tools": [], "gripper": None})
+own_tcp = (AR.build("two"), RI.read_json(AR.ROBOTS / "two" / "robot.json")["kinematics"])
 check("add_robot build: chain.face puts the mounting face behind the description's last link as the flange, and a flange whose z points "
-      "into the arm is said in the answer",
+      "into the arm is said in the answer; a description's own tcp frame behind the last link is the flange, under a name the flow's tool "
+      "point does not take",
       built[0][1]["flange"] == "b" and len(built[0][1]["joints"]) == 2 and "into the arm" not in built[0][0]
       and all(k["flange"] == "flange_face" and k["joints"][-1] == {"name": "flange_face_fixed", "type": "fixed", "parent": "b", "child": "flange_face",
                                                                   "xyz": [0.0, 0.0, 0.1], "rpy": [float(v) for v in rpy]}
               for (_, k), rpy in zip(built[1:], ([0, 0, 0], [math.pi, 0, 0])))
-      and "into the arm" not in built[1][0] and built[2][0].endswith("the z of flange_face points into the arm: give chain.flange or chain.face"),
-      [x[0] for x in built])
+      and "into the arm" not in built[1][0] and built[2][0].endswith("the z of flange_face points into the arm: give chain.flange or chain.face")
+      and own_tcp[1]["flange"] == "flange_face" and own_tcp[1]["joints"][-1] == {"name": "flange_face_fixed", "type": "fixed", "parent": "b",
+                                                                                "child": "flange_face", "xyz": [0.0, 0.0, 0.05], "rpy": [0.0, 0.0, 0.0]}
+      and "tcp" not in {v for j in own_tcp[1]["joints"] for v in (j["name"], j["child"])}
+      and np.allclose(ARM.fk(ARM.load({"kinematics": own_tcp[1]}), [0.0, 0.0])["tcp"], [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0.55], [0, 0, 0, 1]]),
+      [x[0] for x in built] + [own_tcp[0]])
 x6, pa = rob / "x6", TMP / "project_arm"
 for rel6 in (f"{MESH}/xarm6/visual/link_base.stl", f"{MESH}/gripper/xarm/base_link.stl", "usd/Isaac/Robots/Ufactory/xarm6/xarm6.usd"):
     (x6 / rel6).parent.mkdir(parents=True, exist_ok=True)

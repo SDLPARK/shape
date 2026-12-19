@@ -107,10 +107,25 @@
    "note": "cra_description/urdf/<model>_robot.xacro (MIT)."
   }
  ],
- "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch.",
+ "chain": {
+  "face": {
+   "xyz": [
+    0.0,
+    0.0,
+    0.019
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "basis": "meshes/me6/Link6.STL ends in a flat round face at z 0.019; the frame of Link6 sits at the joint"
+  }
+ },
+ "notes": "Specifications from the cited pages; the maker's description files are fetched with robots/add_robot.py fetch. The mounting face is measured on the maker's mesh of Link6: its frame sits at the joint, not on the face.",
  "kinematics": {
   "base": "world",
-  "flange": "Link6",
+  "flange": "flange_face",
   "joints": [
    {
     "name": "world_joint",
@@ -293,6 +308,22 @@
     "upper": 6.27,
     "velocity": 300.0,
     "effort": 300.0
+   },
+   {
+    "name": "flange_face_fixed",
+    "type": "fixed",
+    "parent": "Link6",
+    "child": "flange_face",
+    "xyz": [
+     0.0,
+     0.0,
+     0.019
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
    }
   ],
   "meshes": {
@@ -431,6 +462,17 @@
    0.0,
    0.0
   ],
+  "initial": {
+   "q": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "basis": "urdf/dobot_magician_e6.urdf: initial_value of ros2_control"
+  },
   "source": "Read from urdf/dobot_magician_e6.urdf by robots/add_robot.py (xacro urdf/cra_description/urdf/me6_robot.xacro with None). Units m, rad; each joint origin is the child frame in the parent frame; the axis is in the child frame.",
   "tool": {
    "name": "Robotiq 2F-85",
@@ -664,7 +706,7 @@
     "at_closed": 0.16
    },
    "mount": {
-    "parent": "Link6",
+    "parent": "flange_face",
     "child": "robotiq_85_base_link",
     "xyz": [
      0.0,
