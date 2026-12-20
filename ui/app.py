@@ -561,7 +561,8 @@ def to_get(root: Path) -> dict:
     `page` says where its CAD is downloaded, with the address in `link`: on the maker's site ("maker"), by a 3Dfindit search ("3dfindit"),
     nowhere that was found ("none"); "finding" while it is looked up, "failed" when the lookup gave nothing, None before one. `unseen`:
     the site kept the agent out, so the address is what a search showed. `url` is the page the CAD agent noted for the part."""
-    doc, out, core, finding = get_doc(root), [], set(), FINDING.get(str(root), {})
+    finding = dict(FINDING.get(str(root), {}))  # before the file: a lookup that ends in between is then still "finding", not a product without a page
+    doc, out, core = get_doc(root), [], set()
     for m in read_json(root / "project.json").get("modules") or []:
         cad = m.get("cad") or {}
         if cad.get("status") != "done" or not cad.get("trace"):

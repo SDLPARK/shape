@@ -372,6 +372,22 @@ check("viewer: each product leads to the page where its maker's CAD is downloade
        "odd|x-1": ("failed", None), "knf|n84": ("maker", "https://knf.example/N84")} and found["hiwin|mgn12h"][2]["note"] == "CAD tab, login" and [p[0]["unseen"] for p in found.values()] == [True, False, False, False, False]
       and len(asked) == 1 and "MGN12H" in asked[0] and "Korean" in asked[0] and "N84" not in asked[0]
       and {"WebFetch(domain:3dfindit.com)", "WebFetch(domain:*.partcommunity.com)"} <= set(APP.CADPAGE.DENY) and APP.CADPAGE.WEB == ["WebSearch", "WebFetch"], (found, asked))
+read, ended = APP.get_doc, []
+
+
+def ends(root):  # the lookup of a product ends just after its list was read from the file
+    doc = read(root)
+    ended.append(APP.FINDING[str(root)].pop("odd|x-1", None))
+    return doc
+
+
+for state in APP.FINDING.values():
+    state["odd|x-1"] = "finding"
+APP.get_doc = ends
+between = rows(ask("GET", "/api/p/kit/get"))["odd|x-1"][0]["page"]
+APP.get_doc = read
+check("viewer: a lookup that ends while the list is read leaves the product as being looked up, so that the page reads the list again",
+      ended[:1] == ["finding"] and between == "finding", (ended, between))
 server.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
