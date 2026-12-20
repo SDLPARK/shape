@@ -257,7 +257,7 @@
     }
     if (stageKey === "concept" && !plans() && ["", "--retry"].indexOf((args || []).join(" ")) >= 0 && window.SHAPE_UI.robots && !(await window.SHAPE_UI.robots.choose())) return;
     if ((stageKey === "cad" || stageKey === "sim") && !moduleId && ["", "--retry"].indexOf((args || []).join(" ")) >= 0) {
-      const n = stageKey === "cad" && !(args || []).length && !(more && more.auto) ? await askParallel() : parallelNow();
+      const n = stageKey === "cad" && !(args || []).length ? await askParallel() : parallelNow();
       if (!n) return;
       more = Object.assign({}, more || {}, { parallel: n });
     }
@@ -295,7 +295,7 @@
     const now = Object.assign({}, S.auto, change);
     if (now.on && now.cap_usd && S.agent && S.agent.priced === false && (change.on || change.cap_usd) && !(await sure("The price of " + S.agent.id + " is not known. Its cost is shown as \"cost not known\", so the cost limit cannot stop Autopilot. Go on?", "Go on"))) return renderTop();
     try {
-      S.auto = await api("PUT", "/api/p/" + S.name + "/autopilot", Object.assign({ on: false, cycles: 3, used: 0 }, S.auto || {}, change));
+      S.auto = await api("PUT", "/api/p/" + S.name + "/autopilot", Object.assign(change.on ? { parallel: parallelNow() } : {}, change));
       return true;
     } catch (e) { notify(e.message); } finally { renderTop(); }
   }
@@ -687,6 +687,7 @@
     S.example = !!data.example;
     S.received = data.received || null;
     S.auto = data.autopilot || null;
+    S.did = data.did || [];
     S.machine = data.machine || null;
     S.live = data.live || null;
     S.agent = data.agent || null;
@@ -720,11 +721,12 @@
     S.example = false;
     S.received = null;
     S.auto = null;
+    S.did = [];
     S.stamp = "";
     if (name) {
       try {
         const data = await api("GET", "/api/p/" + name + "?fresh");
-        S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null;
+        S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null; S.did = data.did || [];
         S.machine = data.machine || null; S.live = data.live || null; S.agent = data.agent || null;
         S.stamp = stampOf();
       } catch (e) { notify(e.message); S.name = null; }
@@ -1058,11 +1060,11 @@
     }
     function autoBox() {
       const a = S.auto || { on: false, cycles: 3 };
-      const on = h("input", { type: "checkbox", checked: !!a.on, onchange: async () => { on.checked = !!(await setAuto({ on: on.checked, used: on.checked && !a.on ? 0 : a.used || 0 })) && S.auto.on; } });
+      const on = h("input", { type: "checkbox", checked: !!a.on, onchange: async () => { on.checked = !!(await setAuto({ on: on.checked })) && S.auto.on; } });
       const rounds = h("input", { type: "number", min: 0, max: 20, value: a.cycles, "aria-label": "Fix rounds", onchange: () => setAuto({ cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))) }) });
       const cap = h("input", { type: "number", min: 0, step: 10, value: a.cap_usd || "", placeholder: "none", style: "width:72px", "aria-label": "Cost cap in US dollars",
         onchange: () => setAuto({ cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null }) });
-      return h("span", { class: "autopilot", title: "Autopilot runs each step automatically and accepts the agents' proposals. It stops when it reaches the revision limit or the total project cost reaches the cap. Keep this page open." },
+      return h("span", { class: "autopilot", title: "Autopilot runs each step automatically and accepts the agents' proposals. It stops when it reaches the revision limit or the total project cost reaches the cap. It goes on while this page is closed or shows another project; only the viewer has to run." },
         h("label", {}, on, "Autopilot"), rounds, h("span", { class: "sub", text: "rounds, cost cap $" }), cap);
     }
     start.addEventListener("click", async () => {

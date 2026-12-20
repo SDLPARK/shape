@@ -1133,14 +1133,6 @@
       getSend();
     });
   }
-  // Autopilot asks this before it starts the simulation models.
-  async function holds() {
-    const s = S();
-    if (!s.P || s.example || s.received) return false;
-    await getLoad();
-    drawBang();
-    return getHeld().length > 0;
-  }
   // The product a downloaded file is for: the one whose number the file name carries, in the longest run of its pieces ("N 84.3 DC-B"
   // in "N84.3_MI.step"). Two that fit as well as each other leave it open.
   function getMatch(file, rows) {
@@ -1292,7 +1284,7 @@
   // The files the person said to use go to the CAD agent of their module, one module at a time, when nothing else runs.
   async function getSend() {
     const a = A(), name = S().name, queued = gets.name === name ? gets.parts.filter((p) => p.state === "queued") : [];
-    if (sending || !queued.length || a.busy() || (S().P && S().P.running)) return;
+    if (sending || !queued.length || a.busy() || (S().P && S().P.running) || (S().auto || {}).on) return; // Autopilot sends them itself
     const mod = queued[0].module, mine = queued.filter((p) => p.module === mod), rows = getRows(mine);
     if ((gets.tries[mod] || 0) >= 3) return;
     sending = true;
@@ -1368,7 +1360,7 @@
       say(x.fixes ? w("didWasFixes", { n: x.fixes }) : t0 ? w("didWas", { what: title }) : w("alertFailed", { what: title }),
         { thread: t.id, slot: "card", items: t0 ? brief(t0).filter(Boolean) : [], detail: t0 ? title + ": " + plain(t0.text) : null, alert: true });
     }
-    Object.assign(t, { by: "autopilot", sub: how, time: Date.now(), done: true, unread: false });
+    Object.assign(t, { by: "autopilot", sub: how, time: Date.parse(x.time) || Date.now(), done: true, unread: false });
     if (t.kind === "todo") delete news.said[t.said];
     say(how, { thread: t.id, slot: "end", sent: words || undefined });
     while (news.threads.length > 20) {
@@ -1418,6 +1410,8 @@
     if (s.example || s.received) return;
     nextDue();
     getWatch();
+    const past = "shape.chat.did." + s.name, last = localStorage.getItem(past) || "", fresh = (s.did || []).filter((x) => x.time > last);
+    if (fresh.length) { fresh.forEach(did); localStorage.setItem(past, fresh[fresh.length - 1].time); }
     const a = s.auto || {}, j = s.job || {}, idle = !a.on && !(s.P.running) && !j.running;
     const todos = idle ? A().todos().filter((t) => !A().held(t)) : [];
     ST.forEach((k) => {
@@ -1485,5 +1479,5 @@
     setInterval(watch, 3000);
     setTimeout(daily, 20000);
   });
-  U.chat = { say: say, point: point, open: (to) => toggle(true, to), ask: ask, notify: notify, alerts: () => news.threads, tour: tour, made: made, holds: holds, files: getDialog, did: did };
+  U.chat = { say: say, point: point, open: (to) => toggle(true, to), ask: ask, notify: notify, alerts: () => news.threads, tour: tour, made: made, files: getDialog };
 })();

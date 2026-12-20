@@ -29,6 +29,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 UI = Path(__file__).resolve().parent
 sys.path[:0] = [x for x in (str(UI),) if x not in sys.path]
+import auto  # noqa: E402
 import bundle as BUNDLE  # noqa: E402
 import cadpage as CADPAGE  # noqa: E402
 import placeholder as PLACEHOLDER  # noqa: E402
@@ -243,6 +244,11 @@ class Job:
         self.proc: subprocess.Popen | None = None
         self.info: dict = {}
         self.lines: deque[str] = deque(maxlen=400)
+        self.reader: threading.Thread | None = None
+        self.ended: dict = {}  # project -> how the last command the autopilot started there ended
+
+    def busy(self) -> bool:
+        return self.reader is not None and self.reader.is_alive()
 
     def state(self) -> dict:
         with self.lock:
@@ -277,13 +283,16 @@ class Job:
                 self.proc.stdin.close()
             self.info = {"project": project.name, "stage": stage, "module": module, **({"by": by} if by else {}),
                          "since": datetime.now().astimezone().isoformat(timespec="seconds")}
-            threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()
+            self.reader = threading.Thread(target=self._read, args=(self.proc, self.info), daemon=True)
+            self.reader.start()
         return self.state()
 
-    def _read(self, proc: subprocess.Popen) -> None:
+    def _read(self, proc: subprocess.Popen, info: dict) -> None:
         for line in proc.stdout:  # type: ignore[union-attr]
             self.lines.append(line.rstrip("\n"))
         proc.wait()
+        if info.get("by") == auto.NAME:
+            self.ended[info["project"]] = {"since": info["since"], **{k: v for k, v in self.state().items() if k in ("exit", "result", "tail")}}
 
     def stop(self) -> None:
         with self.lock:
@@ -333,14 +342,7 @@ def picked_name(query: dict) -> str:
     return name
 
 
-AUTO = "autopilot"
-
-
-def autopilot(root: Path) -> dict:
-    try:
-        return {"on": False, "cycles": 3, "used": 0, **read_json(root / "autopilot.json")}
-    except (OSError, ValueError):
-        return {"on": False, "cycles": 3, "used": 0}
+AUTO = auto.Autopilot(type("Viewer", (), {"__getattr__": lambda _, name: globals()[name]})())
 
 
 GET_FILE = "to_get.json"  # <project>/to_get.json: what the person decided about the maker's CAD files that only a person can download
@@ -359,6 +361,18 @@ def get_doc(root: Path) -> dict:
     doc = doc if isinstance(doc, dict) else {}
     return {"files": doc["files"] if isinstance(doc.get("files"), dict) else {}, "pages": doc["pages"] if isinstance(doc.get("pages"), dict) else {}, **{k: [x for x in doc.get(k) or [] if isinstance(x, str)]
                                                                                     if isinstance(doc.get(k), list) else [] for k in ("similar", "use", "sent")}}
+
+
+def settle_get(root: Path, similar=(), use=(), sent=()) -> None:
+    """The later word wins: a part the person now gives the maker's file for no longer keeps its drawn shape, and the other way round.
+    A file given again for a part the CAD agent was told about goes to the agent again."""
+    similar, use, sent = set(similar), set(use), set(sent)
+    with GET_LOCK:
+        doc = get_doc(root)
+        doc["similar"] = sorted((set(doc["similar"]) | similar) - use)
+        doc["use"] = sorted((set(doc["use"]) | use) - similar)
+        doc["sent"] = sorted((set(doc["sent"]) | sent) - (use - sent))
+        write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
 
 
 def product_of(p: dict) -> str | None:
@@ -1041,7 +1055,7 @@ class Handler(BaseHTTPRequestHandler):
             if "fresh" in query and not CFG.read_only and not came:
                 fresh_status(root)
             return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root),
-                              "received": came, "autopilot": None if came else autopilot(root), "machine": machine(),
+                              "received": came, "autopilot": None if came else AUTO.shown(root), "did": [] if came else AUTO.told(root), "machine": machine(),
                               "live": None if came else live_of(root), "agent": agent_of(root)})
         self.fail(404, "not found")
 
@@ -1128,22 +1142,7 @@ class Handler(BaseHTTPRequestHandler):
             done = subprocess.run([CFG.python, str(CFG.runner), str(root), what, *(["--by", CFG.by] if CFG.by else [])], capture_output=True, timeout=60, **POPEN)
             return self.json({"ok": done.returncode == 0, "said": (done.stdout or "").strip().splitlines()[-1:], "job": JOB.state()})
         if method == "PUT" and what == "autopilot":
-            data = json.loads(self.body() or b"{}")
-            doc = {"on": bool(data.get("on")), "cycles": max(0, min(int(data.get("cycles", 3)), 20)), "used": max(0, int(data.get("used", 0))),
-                   **({"model": data["model"]} if flow_models().valid(data.get("model")) else {}),
-                   **({"cap_usd": round(float(data["cap_usd"]), 2)} if isinstance(data.get("cap_usd"), (int, float)) and data["cap_usd"] > 0 else {}),
-                   **({"why": str(data["why"])[:400], "time": datetime.now().astimezone().isoformat(timespec="seconds")} if data.get("why") and not data.get("on") else {})}
-            write_atomic(root / "autopilot.json", json.dumps(doc).encode("utf-8"))
-            return self.json(doc)
-        if method == "POST" and what == "proxy":
-            helper_model = autopilot(root).get("model")
-            done = subprocess.run([CFG.python, str(CFG.runner.with_name("proxy.py")), str(root),
-                                   *(["--model", helper_model] if flow_models().valid(helper_model) else [])], input=self.body().decode("utf-8"),
-                                  capture_output=True, timeout=900, **(POPEN | {"stdin": None}))
-            try:
-                return self.json(json.loads((done.stdout.strip().splitlines() or ["{}"])[-1]))
-            except ValueError:
-                return self.fail(500, "the stand-in gave no answer: " + done.stderr[-300:])
+            return self.json(AUTO.change(root, json.loads(self.body() or b"{}")))
         if method == "POST" and what == "vendor":  # a maker's CAD file the person downloaded, for the product of one part: the next CAD round uses it
             self.close_connection = True  # what is left of a refused file is not read
             key, name = str(query.get("key") or ""), picked_name(query)
@@ -1162,15 +1161,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(to_get(root))
         if method == "PUT" and what == "get":
             data = json.loads(self.body() or b"{}")
-            new = {k: {x for x in data.get(k) or [] if isinstance(x, str) and GET_KEY.fullmatch(x)} for k in ("similar", "use", "sent")}
-            # The later word wins: a part the person now gives the maker's file for no longer keeps its drawn shape, and the other way round.
-            # A file given again for a part the CAD agent was told about goes to the agent again.
-            with GET_LOCK:
-                doc = get_doc(root)
-                doc["similar"] = sorted((set(doc["similar"]) | new["similar"]) - new["use"])
-                doc["use"] = sorted((set(doc["use"]) | new["use"]) - new["similar"])
-                doc["sent"] = sorted((set(doc["sent"]) | new["sent"]) - (new["use"] - new["sent"]))
-                write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+            settle_get(root, **{k: [x for x in data.get(k) or [] if isinstance(x, str) and GET_KEY.fullmatch(x)] for k in ("similar", "use", "sent")})
             return self.json(to_get(root))
         if method == "POST" and what == "pages":  # look up where the maker's CAD of these products is downloaded
             data = json.loads(self.body() or b"{}")
@@ -1223,8 +1214,7 @@ class Handler(BaseHTTPRequestHandler):
             if n is not None and not (isinstance(n, int) and 1 <= n <= 16):
                 return self.fail(400, "parallel is a whole number from 1 to 16")
             try:
-                return self.json(JOB.start(root, stage, module, extra, AUTO if data.get("auto") else None, n,
-                                           autopilot(root).get("model") if data.get("auto") else None))
+                return self.json(JOB.start(root, stage, module, extra, None, n))
             except RuntimeError as e:
                 return self.fail(409, str(e))
         self.fail(404, "not found")
@@ -1279,6 +1269,8 @@ def main() -> None:
     server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}/"
     print(f"SHAPE UI {url}\nprojects    {CFG.projects}\nflow        {CFG.runner}", flush=True)
+    if not CFG.read_only:
+        threading.Thread(target=AUTO.loop, daemon=True).start()
     if not a.no_browser:
         threading.Timer(0.4, webbrowser.open, args=(url,)).start()
     try:
