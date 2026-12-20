@@ -660,9 +660,10 @@
       if (unmet()) { host.className = "blank"; return; }
       host.appendChild(h("div", { class: "empty" }, h("div", { class: "stack", style: "align-items:center;gap:16px" },
         h("p", { text: S.list.length ? "Pick a project above, or start a new one." : "What would you like to do?" }), startCards(newProject))));
-      return;
+      return ready();
     }
     mounted = (views[S.view] || views.input)(host) || {};
+    if (!mounted.update) ready();
   }
   function suggest() {
     if (todos().length && todos()[0].stage) return todos()[0].stage;

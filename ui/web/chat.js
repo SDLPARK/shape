@@ -1141,25 +1141,32 @@
   }
 
   // ---- show the next button ----
+  // A page draws itself again while its files arrive and when a step ends. So what to press is looked for until the page is drawn and it
+  // stays, and once more when the page is drawn again while the hand points at it.
+  let pointed = 0;
   function point(t) {
-    const s = S(), view_ = t.stage === "isaac" ? "system" : t.stage || "input";
+    const s = S(), view_ = t.stage === "isaac" ? "system" : t.stage || "input", mine = ++pointed, since = Date.now();
     if (t.kind === "checks") s.query = { tab: t.stage === "cad" ? "cautions" : "checks" };
     if (s.view !== view_ || (t.module && s.module !== t.module)) A().go(view_, t.module || null, t.kind === "checks");
-    let tries = 0;
+    let tries = 0, last = null;
+    const again = () => { if (Date.now() - since < 20000) { tries = 0; find(); } };
     const find = () => {
-      const host = document.getElementById("view"), names = LABELS[t.kind] || [];
+      if (mine !== pointed || s.view !== view_) return;
+      const host = document.getElementById("view"), names = LABELS[t.kind] || [], drawn = !!document.documentElement.dataset.ready;
       const all = [].slice.call(host.querySelectorAll("button")).filter((b) => !b.disabled && b.offsetParent);
       let el = t.kind === "change" ? A().changeBox(t.stage, t.module || null) : names.map((n) => all.filter((b) => b.textContent.trim() === n)[0]).filter(Boolean)[0];
-      if (!el && t.kind === "change") { if (++tries < 12) return setTimeout(find, 300); return say(w("typedGone")); }
-      if (!el && (t.kind === "reply" || t.kind === "proceed" || t.kind === "review")) el = host.querySelector("textarea:not([readonly])");
-      if (!el && view_ === "input") el = [].slice.call(host.querySelectorAll(".field.need textarea"))[0] || null;
-      el = el || all.filter((b) => b.classList.contains("primary"))[0];
-      if (!el) { if (++tries < 12) return setTimeout(find, 300); return say(w("noButton")); }
+      if (!el && t.kind !== "change" && (drawn || !t.kind || tries > 9)) {
+        if (t.kind === "reply" || t.kind === "proceed" || t.kind === "review") el = host.querySelector("textarea:not([readonly])");
+        if (!el && view_ === "input") el = [].slice.call(host.querySelectorAll(".field.need textarea"))[0] || null;
+        el = el || all.filter((b) => b.classList.contains("primary"))[0];
+      }
+      if ((!el || el !== last) && ++tries < (drawn ? 12 : 60)) { last = el; return setTimeout(find, 300); }
+      if (!el) return say(w(t.kind === "change" ? "typedGone" : "noButton"));
       // Where the step takes words, the box comes first, and the button once something is typed.
       const text = t.kind === "reply" || (t.kind === "review" && el.textContent !== LABELS.review[0]) ? host.querySelector("textarea:not([readonly])") : null;
       const first = text && text !== el && !text.value.trim() ? text : el;
       first.scrollIntoView({ block: "center", behavior: "smooth" });
-      setTimeout(() => glide(first), 350);
+      setTimeout(() => first.isConnected ? glide(first, null, again) : again(), 350);
       if (first !== el) afterTyping(text, el);
     };
     setTimeout(find, 300);
@@ -1176,7 +1183,7 @@
     };
     text.addEventListener("input", look);
   }
-  function glide(el, start) {
+  function glide(el, start, again) {
     const r = el.getBoundingClientRect(), from = (start || btn).getBoundingClientRect(), hand = cubie("hand");
     document.querySelectorAll(".chat-point").forEach((x) => x.classList.remove("chat-point"));
     document.querySelectorAll(".cubie.hand").forEach((x) => x.remove());
@@ -1186,7 +1193,9 @@
     requestAnimationFrame(() => { hand.style.left = (r.left + r.width / 2 - 14) + "px"; hand.style.top = (r.bottom - 6) + "px"; });
     el.classList.add("chat-point");
     if (el.tagName === "TEXTAREA") setTimeout(() => el.focus(), 700);
-    setTimeout(() => { el.classList.remove("chat-point"); hand.remove(); }, 6000);
+    const end = () => { clearInterval(watched); el.classList.remove("chat-point"); hand.remove(); };
+    const watched = setInterval(() => { if (!el.isConnected) { end(); if (again) again(); } }, 300);
+    setTimeout(end, 6000);
   }
 
   // ---- the maker's CAD files that only a person can download ----
