@@ -1659,8 +1659,9 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
                 "files": {"review": c["review"], "step": c["step"]}}
     c["stopped"] = AF.at_limit(md) if st == "failed0" else None
     if c["stopped"]:
-        todo = {"kind": "resume", "stage": "cad", "module": mid, "limit": c["stopped"],
-                "text": f"The CAD session of {mid} {AF.limit_text(c['stopped'])} before the CAD was finished. What it made is kept. "
+        hit = (AF.usage_limit(L, is_cad_tag) or {}) if c["stopped"] == "usage" else {}
+        todo = {"kind": "resume", "stage": "cad", "module": mid, "limit": c["stopped"], **hit,
+                "text": f"The CAD session of {mid} {AF.limit_text(c['stopped'])}{AF.resets_text(hit)} before the CAD was finished. What it made is kept. "
                         "Go on with the same session (--retry)" + (" after the reset" if c["stopped"] == "usage" else "") + ", or start the module over (--restart)?",
                 "files": {"log": c["log"]}}
     ready = RI.ready_dirs(md) if md.exists() else []
@@ -1741,6 +1742,9 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
                 "text": f"The session of correction round {cr} of {mid} reached material outside its folder, so the model went no further. Take "
                         f"that round back: the model stands as it was before it, and the words can be sent again (sim {mid} --retry); or start "
                         f"the model over (sim {mid} --restart).", "files": {"flag": rel(p, md / "logs" / "CONTAMINATED.json")}}
+    elif ss == "failed" and (hit := AF.usage_limit(L, lambda tag: not is_cad_tag(tag))):
+        todo = {"kind": "resume", "stage": "sim", "module": mid, **hit, "text": f"The session of the model of {mid} {AF.limit_text('usage')}{AF.resets_text(hit)}. "
+                "What it made is kept. Go on (--retry) after the reset.", "files": {"log": s["log"]}}
     row = {"id": mid, "name": mdir.name.split("_", 1)[-1], "kind": info.get("kind", "new"), "needs_cad": True,
            "role": info.get("role") or "process", "static": AF.is_static(mdir, md),
            "folder": rel(p, mdir), "description": rel(p, mdir / "text" / RI.TEXT_FILE), "description_version": dv,
@@ -1834,6 +1838,9 @@ def status(p: Path) -> dict:
                       "fitted; nobody replied). Read the plan; accept it (--proceed) or ask for a change (--reply)." if auto else
                       "Read the concept; ask for a change (--reply) or accept it (--proceed).",
                       "files": {"system": c["system"], "design": c["design"]}, **({"plan_again": True} if auto else {})})
+    if c["status"] == "failed" and (hit := AF.usage_limit(md / "logs")):
+        todos.append({"kind": "resume", "stage": "concept", "module": None, **hit, "text": f"The session of the concept {AF.limit_text('usage')}{AF.resets_text(hit)}. "
+                      "Run it again (--retry) after the reset.", "files": {"log": c["log"]}})
     by_id = {m["id"]: m for m in (d or {}).get("modules") or []}
     rows = []
     for mdir in modules(p):

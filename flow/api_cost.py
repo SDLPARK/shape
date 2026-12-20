@@ -40,6 +40,21 @@ def _events(thread_id: str) -> list[tuple[datetime, dict]]:
     return [(_ts(t), dict(zip(FIELDS, v, strict=False))) for t, v in sorted(set().union(*(_read(f, f.stat().st_size) for f in found)))]
 
 
+def limit_resets(thread_id: str | None) -> float | None:
+    """When the limit that stopped a Codex session is over: the reset time of the window of the plan its record gives as full."""
+    last = None
+    for f in (Path.home() / ".codex" / "sessions").rglob(f"*{thread_id}*.jsonl") if thread_id else []:
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if '"rate_limits"' in line:
+                    try:
+                        last = ((json.loads(line).get("payload") or {}).get("rate_limits")) or last
+                    except (ValueError, AttributeError):
+                        continue
+    full = [w["resets_at"] for w in ((last or {}).get("primary"), (last or {}).get("secondary")) if w and w.get("resets_at") and (w.get("used_percent") or 0) >= 100]
+    return max(full) if full else None
+
+
 def round_cost(model_id: str, thread_id: str | None, start: str, end: str | None) -> dict:
     price = MD.rates(model_id)
     if not price or not thread_id:

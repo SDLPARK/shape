@@ -1166,8 +1166,12 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and what == "pages":  # look up where the maker's CAD of these products is downloaded
             data = json.loads(self.body() or b"{}")
             return self.json(find_pages(root, [g for g in data.get("groups") or [] if isinstance(g, str)], "ko" if data.get("lang") == "ko" else "en"))
+        if method == "PUT" and what == "later":
+            return self.json(AUTO.put_off(root, json.loads(self.body() or b"{}")))
         if method == "PUT" and what == "agent":
-            return self.json(set_agent(root, str(json.loads(self.body() or b"{}").get("model") or "")))
+            now = set_agent(root, str(json.loads(self.body() or b"{}").get("model") or ""))
+            AUTO.wake(root)
+            return self.json(now)
         if method == "PUT" and what == "input":
             write_input(root, json.loads(self.body()))
             return self.json(read_input(root))

@@ -71,7 +71,9 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
             r = subprocess.run(cmd, input=prompt.encode("utf-8"), capture_output=True, env=RI.clean_env("codex"), cwd=str(project))
             thread = re.search(rb'"thread_id": *"([^"]+)"', r.stdout or b"")
             cost = RI.AC.round_cost(model_id, thread[1].decode(), start, None).get("usd") if thread else None
-            return (last.read_text(encoding="utf-8") if last.is_file() else None), cost, None if r.returncode == 0 else f"codex exit {r.returncode}"
+            full = r.returncode and re.search(rb"usage limit|rate limit|quota", r.stdout or b"", re.I)
+            return (last.read_text(encoding="utf-8") if last.is_file() else None), cost, None if r.returncode == 0 else \
+                RI.limit_words(RI.AC.limit_resets(thread[1].decode()) if thread else None) if full else f"codex exit {r.returncode}"
         RI.check_usage()
         cmd = [str(RI.CLAUDE_BIN), "-p", "--model", model_id, "--setting-sources", "", "--strict-mcp-config",
                "--tools", ",".join(tools), "--allowedTools", " ".join(tools), *(("--disallowedTools", *deny) if deny else ()),
@@ -96,8 +98,10 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
                             return None, None, f"the session wrote nothing for {RI.LIVE.STALL_MIN} min while its programs were idle, and was stopped"
             finally:
                 seen.close()
-        doc = next((e for e in reversed(RI.records(out)) if e.get("type") == "result"), {})
-        return doc.get("result"), doc.get("total_cost_usd"), None if q.returncode == 0 else f"claude exit {q.returncode}"
+        seen = RI.records(out)
+        doc = next((e for e in reversed(seen) if e.get("type") == "result"), {})
+        full = q.returncode and any((e.get("rate_limit_info") or {}).get("status") == "rejected" for e in seen if e.get("type") == "rate_limit_event")
+        return doc.get("result"), doc.get("total_cost_usd"), None if q.returncode == 0 else RI.limit_words(RI.limit_resets(seen, None)) if full else f"claude exit {q.returncode}"
     except (OSError, ValueError) as e:
         return None, None, f"{type(e).__name__}: {e}"
 

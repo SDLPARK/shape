@@ -32,6 +32,12 @@
   }
   const A = () => U.app, S = () => U.app.S, h = (...a) => U.app.h(...a);
   const plain = (t) => String(t || "").replace(/\s*\((?:concept|cad|sim|system|isaac)[^)]*\)/g, "").replace(/`/g, "").trim();
+  // The time of a day as it is said, with the date when it is not today.
+  const saidAt = (epoch) => {
+    const d = new Date(epoch * 1000), ko = cfg.lang === "ko", today = d.toDateString() === new Date().toDateString(), hour = d.getHours() % 12 || 12, min = d.getMinutes();
+    return ko ? (today ? "" : (d.getMonth() + 1) + "월 " + d.getDate() + "일 ") + (d.getHours() < 12 ? "오전 " : "오후 ") + hour + "시" + (min ? " " + min + "분" : "")
+      : (today ? "" : d.toLocaleDateString("en-US", { month: "long", day: "numeric" }) + ", ") + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  };
   const nameOf = (id) => { const m = (models && models.models || []).filter((r) => r.id === id)[0]; return m ? m.name : id || ""; };
   const stageWord = (k) => w("st_" + k) || k;
   const hm = (s) => { s = Math.max(0, Math.round(s || 0)); return s >= 3600 ? w("hours", { h: Math.floor(s / 3600), m: Math.round(s % 3600 / 60) }) : w("minutes", { m: Math.max(1, Math.round(s / 60)) }); };
@@ -297,7 +303,8 @@
   }
   // Buttons of an alert are kept as words, so they come back after the page is opened again.
   function act(a, tid) {
-    if (a.do === "show") { const t = A().todos().filter((x) => todoKey(x) === a.todo)[0]; return t ? { label: w("showMe"), primary: true, fn: () => point(t) } : null; }
+    if (a.do === "show") { const t = A().todos().filter((x) => todoKey(x) === a.todo)[0]; return t ? { label: w("showMe"), primary: !limitActs(t).length, fn: () => point(t) } : null; }
+    if (a.do === "later" || a.do === "swap") return limitAct(a, tid);
     if (a.do === "go") return { label: w("showMe"), fn: () => point({ stage: a.stage, module: a.module }) };
     if (a.do === "failed") return { label: w("q_failed"), fn: () => { you(w("q_failed"), tid); helper(w("q_failed"), "failed", tid); } };
     if (a.do === "open") return byId(a.id) ? { label: w("openNews"), fn: () => show(a.id) } : null;
@@ -565,13 +572,37 @@
     if (t.kind === "proceed" && ["concept", "cad", "sim"].indexOf(t.stage) >= 0) return two("ready_" + t.stage);
     if (t.kind === "checks") return two(t.stage === "system" ? "checks_system" : "checks_cad");
     if (t.kind === "review") return t.plan ? two("plan", { ids: t.plan.join(", ") }) : two("review_" + (t.stage === "sim" ? "sim" : "cad"));
+    if (t.kind === "resume" && t.limit === "usage") return [w("t_limit", { what: where(t) }), t.resets * 1000 > Date.now() ? w("d_limit", { time: saidAt(t.resets) }) : w("d_limitOver")];
     if (["revise", "resume", "answers", "takeback", "keep", "again", "isaac"].indexOf(t.kind) >= 0) return two(t.kind);
     return [short(plain(t.text)), ""];
+  }
+  // What to do about a step the usage limit of a plan stopped: go on when the limit is over, or now with an agent of the other maker.
+  const limitActs = (t) => (t.kind !== "resume" || t.limit !== "usage" ? [] : [t.resets * 1000 > Date.now() ? { do: "later", stage: t.stage, module: t.module, until: t.resets } : null,
+    { do: "swap", stage: t.stage, module: t.module, harness: t.harness }].filter(Boolean));
+  function limitAct(a, tid) {
+    const s = S(), name = s.name, step = { stage: a.stage, module: a.module };
+    const put = (body) => A().api("PUT", "/api/p/" + enc(name) + "/later", body).then((r) => { if (s.name === name) s.auto = r; }).catch((e) => say(w("error", { why: e.message }), { thread: tid, warn: true }));
+    if (a.do === "later") return { label: w("laterGo"), primary: true, fn: () => put(Object.assign({ until: a.until }, step)).then(() =>
+      say(w("laterSet", { time: saidAt(a.until) }), { thread: tid, temp: true, actions: [{ label: w("laterStop"), fn: () => put(step).then(() => say(w("laterStopped"), { thread: tid })) }] })) };
+    return { label: w(a.harness === "codex" ? "swapClaude" : "swapGpt"), fn: async () => {
+      if (!models) models = await A().api("GET", "/api/models").catch(() => null);
+      const pick = ((models || {}).models || []).filter((r) => r.recommended && !r.local && r.harness !== (a.harness || "claude"))[0];
+      if (!pick) return say(w("swapNone"), { thread: tid, warn: true });
+      A().confirmThen(w("agentWarn", { model: pick.name }), w("agentChange"), async () => {
+        try {
+          s.agent = await A().api("PUT", "/api/p/" + enc(name) + "/agent", { model: pick.id });
+          say(w("agentDone", { model: pick.name }), { thread: tid });
+          if (s.name !== name) return;
+          if ((s.auto || {}).on) await A().setAuto({ model: pick.id });
+          else if (a.stage) { await put(step); await A().run(a.stage, a.module, ["--retry"]); }
+        } catch (e) { say(w("error", { why: e.message }), { thread: tid, warn: true }); }
+      });
+    } };
   }
   function card(t, more) {
     const others = A().todos().filter((x) => x !== t && !A().held(x)).length;
     return Object.assign({ items: brief(t).filter(Boolean), detail: where(t) + ": " + plain(t.text), note: others ? w("otherTodos", { n: others }) : null,
-      actions: [{ label: w("showMe"), primary: true, fn: () => point(t) }] }, more || {});
+      actions: limitActs(t).map((a) => limitAct(a, MAIN)).concat([{ label: w("showMe"), primary: !limitActs(t).length, fn: () => point(t) }]) }, more || {});
   }
   function explain(detail, tid) {
     you(w("moreAsk"), tid);
@@ -644,7 +675,7 @@
     auto() {
       const s = S(), a = s.auto || {}, rounds = h("input", { type: "number", min: 0, max: 20, value: a.cycles != null ? a.cycles : 3, style: "width:64px" });
       const cap = h("input", { type: "number", min: 0, step: 10, value: a.cap_usd || "", placeholder: w("noCap"), style: "width:80px" });
-      if (a.on) return say(w("autoOn", { model: nameOf(a.model || cfg.model), cycles: a.cycles }) + (a.cap_usd ? " " + w("capSet", { cap: "$" + a.cap_usd }) : ""), { actions: [{ label: w("turnOff"), fn: () => A().setAuto({ on: false }).then(() => say(w("autoTurnedOff"), { thread: MAIN })) }] });
+      if (a.on) return say((a.until ? w("autoWaits", { time: saidAt(a.until) }) + " " : "") + w("autoOn", { model: nameOf(a.model || cfg.model), cycles: a.cycles }) + (a.cap_usd ? " " + w("capSet", { cap: "$" + a.cap_usd }) : ""), { actions: [{ label: w("turnOff"), fn: () => A().setAuto({ on: false }).then(() => say(w("autoTurnedOff"), { thread: MAIN })) }] });
       const m = say(w("autoOff"), { actions: [{ label: w("turnOn"), primary: true, once: true, fn: () =>
         A().setAuto({ on: true, used: 0, cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))), model: cfg.model, cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null })
           .then((ok) => ok && say(w("autoTurnedOn", { model: nameOf(cfg.model) }), { thread: MAIN })) }] });
@@ -1348,6 +1379,11 @@
   function did(x) {
     const s = S(), t0 = x.todo, args = x.args || [], words = args[0] === "--reply" ? String(args[1] || "") : "";
     if (!cfg.lang || !cfg.model || !s.P || news.name !== s.name) return;
+    if (x.wait) {
+      if (x.wait * 1000 > Date.now()) notify({ said: "wait:" + x.wait, key: "wait", kind: "wait", title: w("autoTitle"), sub: w("autoWaits", { time: saidAt(x.wait) }),
+        text: w(x.known ? "autoWaitsText" : "autoWaitsTry", { time: saidAt(x.wait) }), acts: [{ do: "swap", harness: x.harness }] });
+      return;
+    }
     const how = x.fixes ? w("didFixes", { n: x.fixes, round: x.round, of: x.of })
       : w("did_" + (words ? "reply" : t0 && ["revise", "again", "takeback"].indexOf(t0.kind) >= 0 ? (t0.kind === "revise" ? "revise" : "again") : DID[args[0]] || "run"));
     const stage = x.fixes ? "system" : (t0 ? t0.stage : x.stage) || null, module = t0 ? t0.module : x.module;
@@ -1431,7 +1467,7 @@
     todos.forEach((t) => {
       const k = todoKey(t), b = brief(t);
       notify({ said: "todo:" + k, key: "todo:" + k, kind: "todo", title: where(t), sub: b[0], stage: t.stage, mods: [t.module, t.from, t.of].filter((x, i, all) => x && all.indexOf(x) === i),
-        text: w("alertNeeds", { what: where(t) }), items: b.filter(Boolean), detail: where(t) + ": " + plain(t.text), acts: [{ do: "show", todo: k }] });
+        text: w("alertNeeds", { what: where(t) }), items: b.filter(Boolean), detail: where(t) + ": " + plain(t.text), acts: limitActs(t).concat([{ do: "show", todo: k }]) });
     });
     if (idle) {
       const now = todos.map((t) => "todo:" + todoKey(t));
@@ -1440,6 +1476,7 @@
     if (!a.on && a.why && a.time) notify({ said: "auto:" + a.time, key: "auto", kind: "auto", warn: true, title: w("autoTitle"), sub: short(a.why, 70),
       text: w("alertAutoStop", { why: short(a.why, 70) }), detail: a.why, acts: todos[0] ? [{ do: "show", todo: todoKey(todos[0]) }] : [] });
     if (a.on) news.threads.filter((t) => t.kind === "auto" && !t.done).forEach(resolve);
+    if (!a.until) news.threads.filter((t) => t.kind === "wait" && !t.done).forEach(resolve);
     const m = s.machine;
     low = m && m.free_gb < m.need_gb ? low + 1 : 0;
     if (low === 3) {

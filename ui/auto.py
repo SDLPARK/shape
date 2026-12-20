@@ -178,6 +178,9 @@ class Autopilot:
         self.host, self.lock, self.acted, self.quiet, self.held = host, threading.RLock(), {}, {}, None
 
     # ---- autopilot.json ----
+    def home(self) -> str:
+        return str(self.host.CFG.projects)
+
     def kept(self, root) -> dict:
         try:
             return {"on": False, "cycles": 3, "used": 0, **self.host.read_json(root / FILE)}
@@ -185,7 +188,7 @@ class Autopilot:
             return {"on": False, "cycles": 3, "used": 0}
 
     def here(self, doc: dict) -> bool:
-        return doc["on"] and doc.get("at") == str(self.host.CFG.projects)
+        return doc["on"] and doc.get("at") == self.home()
 
     def shown(self, root) -> dict:
         """What the page shows: without the words of the changes it sends."""
@@ -193,6 +196,8 @@ class Autopilot:
         run, mine = doc.pop("run", None) or {}, self.here(doc)
         if doc["on"] and not mine:
             doc |= {"on": False, "why": ELSEWHERE}
+        if later := [x for x in doc.pop("later", None) or [] if x["at"] == self.home()]:
+            doc["later"] = later
         batch = run.get("batch")
         return {**doc, **({"until": run["until"]} if mine and run.get("until") else {}),
                 **({"batch": {**batch, "active": mine and batch["active"], "items": [{k: x.get(k) for k in ("ids", "stage", "module", "state")} for x in batch["items"]]}} if batch else {})}
@@ -217,12 +222,44 @@ class Autopilot:
             if "on" in data:
                 doc["on"] = bool(data["on"])
             if "on" in data and doc["on"]:
-                doc = {k: v for k, v in doc.items() if k not in ("why", "time")} | {"at": str(self.host.CFG.projects)} | ({} if was else {"used": 0, "run": {}})
+                doc = {k: v for k, v in doc.items() if k not in ("why", "time")} | {"at": self.home()} | ({} if was else {"used": 0, "run": {}})
                 self.quiet.pop(root.name, None)
             elif data.get("why") and not doc["on"]:
                 doc |= {"why": str(data["why"])[:400], "time": now()}
             self.write(root, doc)
         return self.shown(root)
+
+    def put_off(self, root, data: dict) -> dict:
+        """A step the usage limit stopped, to go on with by itself when the limit is over; without `until`, the word is taken back."""
+        stage, module = data.get("stage"), data.get("module")
+        if stage not in ("concept", "cad", "sim") or module is not None and not re.fullmatch(r"M\d{2}", str(module)):
+            raise ValueError("bad step")
+        with self.lock:
+            doc = self.kept(root)
+            later = [x for x in doc.pop("later", None) or [] if (x["stage"], x["module"]) != (stage, module)]
+            if data.get("until"):
+                later.append({"stage": stage, "module": module, "until": float(data["until"]), "at": self.home()})
+            self.write(root, {**doc, **({"later": later} if later else {})})
+        return self.shown(root)
+
+    def go_on(self, root, later: dict) -> bool:
+        """Goes on with a step that was put off, when the limit is still what it waits for."""
+        self.host.fresh_status(root)
+        step = {k: later[k] for k in ("stage", "module")}
+        waits = any(t.get("kind") == "resume" and t.get("limit") == "usage" and (t.get("resets") or 0) <= time.time() and step.items() <= t.items()
+                    for t in self.host.read_json(root / "project.json").get("todos") or [])
+        if waits:
+            try:
+                self.host.JOB.start(root, *step.values(), ["--retry"])
+            except RuntimeError:
+                return False
+        self.put_off(root, step)
+        return waits
+
+    def wake(self, root) -> None:
+        """Another agent has its own limit: the wait for the old one is over."""
+        if (self.kept(root).get("run") or {}).get("until"):
+            self.note(root, until=None)
 
     def note(self, root, **run) -> None:
         with self.lock:
@@ -277,10 +314,11 @@ class Autopilot:
             return False
         for root in sorted(roots, key=lambda r: self.acted.get(r.name, 0)):
             doc = self.kept(root)
-            if not self.here(doc) or self.host.received(root) or self.host.is_example(root):
+            put = None if self.here(doc) else next((x for x in doc.get("later") or [] if x["at"] == self.home() and time.time() >= x["until"] + 60), None)
+            if not (self.here(doc) or put) or self.host.received(root) or self.host.is_example(root):
                 continue
             try:
-                done = self.step(root, doc.get("run") or {})
+                done = self.go_on(root, put) if put else self.step(root, doc.get("run") or {})
             except (OSError, ValueError, LookupError, TypeError, AttributeError, subprocess.SubprocessError) as e:
                 done = self.stop(root, f"it could not go on: {type(e).__name__}: {e}")
             if done:
@@ -327,7 +365,7 @@ class Autopilot:
                 batch["active"] = False
         self.note(root, now=None, batch=batch)
         if hit:
-            return self.wait(root, hit["resets"])
+            return self.wait(root, hit["resets"], hit["harness"])
         if end["exit"] and job["stage"] not in ("cad", "sim"):
             return self.stop(root, f"{job['stage']} ended with exit {end['exit']}: see its log.")
         return True
@@ -346,17 +384,17 @@ class Autopilot:
             if f.stat().st_mtime >= at:
                 r = self.host.read_json(f)
                 if r.get("usage_limit"):
-                    hits.append(r.get("usage_resets") or 0)
+                    hits.append((r.get("usage_resets") or 0, r.get("harness")))
         if any("No session starts:" in x for x in tail):
-            hits.append(0)
-        return {"resets": max(hits)} if hits else None
+            hits.append((0, "claude"))
+        return dict(zip(("resets", "harness"), max(hits, key=lambda x: x[0]))) if hits else None
 
-    def wait(self, root, resets: float | None) -> bool:
+    def wait(self, root, resets: float | None, harness: str | None = None) -> bool:
         """Go on a minute after the limit is over; where that is not known, look again in half an hour."""
         t = time.time()
         until = resets + 60 if resets and resets > t else t + WAIT_S
         self.note(root, until=until, tried=None)
-        self.did(root, wait=until, known=bool(resets and resets > t))
+        self.did(root, wait=until, known=bool(resets and resets > t), harness=harness)
         return True
 
     def run(self, p: Project, doc: dict, stage: str, module: str | None = None, args: list | None = None, item: int | None = None) -> bool:
@@ -403,11 +441,14 @@ class Autopilot:
             d = {"error": done.stderr[-300:]}
         if d.get("error") or not d.get("args"):
             hit = LIMIT.search(str(d.get("error") or ""))
-            return self.wait(p.root, int(hit[1] or 0)) if hit else \
+            return self.wait(p.root, int(hit[1] or 0), host.flow_models().HARNESS.get(model) if model else self.harness(p.root)) if hit else \
                 self.stop(p.root, f"the stand-in could not answer {' '.join(str(t[k]) for k in ('stage', 'module', 'kind') if t.get(k))}: {d.get('error') or 'no answer'}")
         if self.run(p, doc, d["stage"], d.get("module"), d["args"]):
             self.did(p.root, todo=t, stage=d["stage"], module=d.get("module"), args=d["args"])
         return True
+
+    def harness(self, root) -> str | None:
+        return self.host.flow_models().HARNESS.get(self.host.agent_of(root)["id"])
 
     def answer(self, p: Project, doc: dict, t: dict) -> bool:
         kind, stage, module, usage = t.get("kind"), t.get("stage"), t.get("module"), t.get("limit") == "usage"
@@ -417,8 +458,8 @@ class Autopilot:
             if seen.get(sig, 0) >= SAME:
                 return self.stop(p.root, f"the same step came back {SAME} times without being settled: {' '.join(str(x) for x in (stage, module, kind, t.get('request')) if x)}.")
             self.note(p.root, seen={**seen, sig: seen.get(sig, 0) + 1})
-        if usage and (t.get("resets") or 0) > time.time():
-            return self.wait(p.root, t["resets"])
+        if usage and (t.get("resets") or 0) > time.time() and t.get("harness") in (None, self.harness(p.root)):
+            return self.wait(p.root, t["resets"], t.get("harness"))
         if kind == "reply" or (kind == "review" and t.get("request")) or (kind == "checks" and stage == "cad"):
             return self.stand(p, doc, t)
         if kind == "review" and t.get("plan"):

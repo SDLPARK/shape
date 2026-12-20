@@ -78,6 +78,10 @@
     const m = Math.round(seconds / 60);
     return m < 1 ? Math.round(seconds) + " s" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
   }
+  function clock(epoch) { // the time of a day, with the date when it is not today
+    const d = new Date(epoch * 1000), at = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    return (d.toDateString() === new Date().toDateString() ? "" : (d.getMonth() + 1) + "/" + d.getDate() + " ") + at;
+  }
   function money(usd) { return usd === null || usd === undefined ? "" : "$" + Number(usd).toFixed(2); }
   function cost(x) { return (x.cost_unknown || []).length ? (x.cost_usd ? money(x.cost_usd) + " + " : "") + "cost not known" : money(x.cost_usd); }
   function amount(v) { return v === null || v === undefined ? "?" : Number(v).toLocaleString("en-US"); }
@@ -339,7 +343,7 @@
     }
     if (t.kind === "resume") {
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text) }),
-        moduleId ? null : h("button", { text: "Start over", disabled: busy(), onclick: () => confirmThen(
+        moduleId || !t.module ? null : h("button", { text: "Start over", disabled: busy(), onclick: () => confirmThen(
           "Start " + t.module + " over from its beginning (its description, or the CAD that was given)? What the stopped session made is moved aside.", "Start over",
           () => run(key, t.module, ["--restart"])) }),
         h("button", { class: "primary", text: "Resume", disabled: busy(), onclick: () => run(key, t.module || moduleId, ["--retry"]) }));
@@ -450,7 +454,7 @@
     $("share").hidden = !(S.share && S.name);
     const ap = $("autopilot");
     ap.hidden = !(S.name && S.auto && S.auto.on);
-    ap.textContent = S.auto && S.auto.on ? "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles : "";
+    ap.textContent = S.auto && S.auto.on ? "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles + (S.auto.until ? ", waits until " + clock(S.auto.until) : "") : "";
     const job = $("job"), j = S.job || {}, r = S.P && S.P.running;
     const del = $("delete"), here = !!(r || (j.running && j.project === S.name));
     del.hidden = !(S.remove && S.name);

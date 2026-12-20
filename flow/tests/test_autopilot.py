@@ -5,6 +5,7 @@ import shutil
 import sys
 import tempfile
 import time
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -166,6 +167,89 @@ go(lambda: not A.kept(again)["on"])
 asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
 check("a viewer started again goes on where it was, and starts nothing twice", A.shown(again)["why"] == "done, no problem left." and mine("again")[:2] == [["cad", None, []], ["cad", "M01", ["--proceed"]]],
       (A.shown(again), mine("again")))
+cut = project("cut")
+job = {"stage": "cad", "module": "M01", "since": datetime.now().astimezone().isoformat(timespec="seconds"), "item": 0}
+item = {"ids": ["PB01"], "stage": "cad", "module": "M01", "state": "running", "args": ["--reply", "Move the post."]}
+A.change(cut, {"on": True})
+ends = []
+for row in (None, "failed", "applied"):  # the viewer was closed during a fix: what the flow wrote down tells how it ended
+    if row:
+        (cut / "decisions.jsonl").write_text(json.dumps({"time": datetime.now().astimezone().isoformat(), "stage": "cad", "module": "M01", "action": "reply", "result": row}) + "\n")
+    A.note(cut, now=job, batch={"active": True, "items": [dict(item)]})
+    A.ended(cut, A.kept(cut)["run"])
+    ends.append(A.kept(cut)["run"]["batch"]["items"][0]["state"])
+check("a fix that was cut off is sent again, one that ended is not", ends == ["waiting", "failed", "sent"], ends)
+A.note(cut, batch={"active": True, "items": [dict(item)]})
+A.change(cut, {"on": False})
+check("turned off in the middle of a round, the page offers the fixes again", A.shown(cut)["batch"]["active"] is False and A.kept(cut)["run"]["batch"]["active"] is True)
+part = {"group": "g", "module": "M01", "part": "P1", "key": "M01:P1", "maker": "X", "number": "1", "product": "1", "name": "rail", "core": True, "page": "maker", "file": "a.step", "late": False}
+keep_get, waits_for = APP.to_get, []
+for state_ in ("added", "sent"):
+    APP.to_get = lambda root: {"parts": [dict(part, state=state_)]}
+    waits_for.append(A.files(APP.auto.Project(A.host, cut), {}))
+APP.to_get = keep_get
+check("a maker's file the CAD agent was told of is not waited for", waits_for == ["wait", ""], waits_for)
+
+late = project("late")
+stopped = [{"kind": "resume", "stage": "cad", "module": m, "limit": "usage", "resets": time.time() - 5, "text": "stopped"} for m in ("M01", "M02")]
+P = json.loads((late / "project.json").read_text(encoding="utf-8"))
+(late / "project.json").write_text(json.dumps({**P, "todos": stopped}))
+A.put_off(late, {"stage": "cad", "module": "M02", "until": time.time() + 600})
+A.put_off(late, {"stage": "cad", "module": "M01", "until": time.time() + 60})
+A.turn()
+held, shown = not APP.JOB.busy(), A.shown(late).get("later")
+A.put_off(late, {"stage": "cad", "module": "M02"})
+A.put_off(late, {"stage": "cad", "module": "M01", "until": time.time() - 61})
+A.turn()
+while APP.JOB.busy():
+    time.sleep(0.02)
+A.turn()
+asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
+check("a step put off until the limit is over starts then, once, with the autopilot off", held and [x["module"] for x in shown] == ["M02", "M01"] and mine("late") == [["cad", "M01", ["--retry"]]]
+      and "later" not in A.shown(late), (held, shown, mine("late")))
+A.put_off(late, {"stage": "cad", "module": "M01", "until": time.time() - 61})
+A.turn()
+check("a step that no longer waits for the limit is not started then", not APP.JOB.busy() and "later" not in A.shown(late))
+(late / "limit.json").write_text(json.dumps(over))
+A.change(late, {"on": True})
+go(lambda: A.shown(late).get("until"))
+P = json.loads((late / "project.json").read_text(encoding="utf-8"))
+P["todos"] = [{"kind": "resume", "stage": "cad", "module": "M01", "limit": "usage", "harness": "claude", "resets": over, "text": "stopped"}]
+(late / "project.json").write_text(json.dumps(P))
+APP.set_agent(late, "gpt-6.1-sol")
+A.wake(late)
+A.turn()
+check("an agent of the other maker goes on at once: the wait was for the old one", (A.kept(late)["run"].get("now") or {}).get("stage") == "cad" and not A.shown(late).get("until"), A.kept(late))
+A.change(late, {"on": False})
+while APP.JOB.busy():
+    time.sleep(0.02)
+
+sys.path.insert(0, str(ROOT / "flow"))
+import aflow as AF  # noqa: E402
+import api_cost as AC  # noqa: E402
+import run_interview as RI  # noqa: E402
+ev = lambda status, at, **k: {"type": "rate_limit_event", "rate_limit_info": {"status": status, "rateLimitType": "five_hour", "resetsAt": at, **k}}  # noqa: E731
+seen = {"windows": {"five_hour": {"utilization": 0.95, "resets": 100}, "seven_day": {"utilization": 0.4, "resets": 900}}}
+check("when a Claude limit is over comes from the refusal, else from the window that is full", RI.limit_resets([ev("allowed", 5), ev("rejected", 700), ev("allowed", 9)], None) == 700
+      and RI.limit_resets([], seen, 0.9) == 100 and RI.limit_resets([], seen) is None)
+keep = AC.Path.home
+AC.Path.home = staticmethod(lambda: TMP)
+(TMP / ".codex" / "sessions").mkdir(parents=True)
+win = lambda used, at: {"used_percent": used, "window_minutes": 300, "resets_at": at}  # noqa: E731
+(TMP / ".codex" / "sessions" / "rollout-th9.jsonl").write_text("\n".join(json.dumps({"type": "event_msg", "payload": {"type": "token_count", "rate_limits": x}}) for x in (
+    {"primary": win(20, 1), "secondary": None}, {"primary": win(100, 3000), "secondary": win(60, 9000)})), encoding="utf-8")
+check("and a Codex one from the record of its session", AC.limit_resets("th9") == 3000 and AC.limit_resets("other") is None)
+AC.Path.home = keep
+L = TMP / "logs"
+L.mkdir()
+(L / "round0_run.json").write_text(json.dumps({"usage_limit": True, "usage_resets": 3000, "harness": "codex"}))
+one_, text = AF.usage_limit(L), AF.resets_text({"resets": 3000})
+(L / "round0_more_1_run.json").write_text("{}")
+import os  # noqa: E402
+os.utime(L / "round0_run.json", (1, 1))
+check("the to-do says which limit and when it is over, only while the last session is the one it stopped", one_ == {"limit": "usage", "resets": 3000, "harness": "codex"}
+      and "over at 1970" in text and AF.usage_limit(L) is None, (one_, text))
+check("the stand-in that meets the limit says so in words the autopilot reads", A.host.auto.LIMIT.search(RI.limit_words(1234.5))[1] == "1234" and A.host.auto.LIMIT.search(RI.limit_words(None)))
 turned = project("turned")
 A.change(turned, {"on": True})
 A.turn()

@@ -722,11 +722,13 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
                 and not (e["rate_limit_info"].get("isUsingOverage") or e["rate_limit_info"].get("overageInUse"))
                 for e in events) or any("hit your session limit" in str(r.get("result", "")).lower() for r in results) \
         or bool(meta.get("usage_stop"))
+    resets = limit_resets(events, meta.get("usage"), rule["stop_at"] if rule and meta.get("usage_stop") else 1.0) if limit else None
     prev = L / f"{prev_tag or f'round{rnd - 1}'}_run.json"
     prev_cost = (read_json(prev).get("result") or {}).get("total_cost_usd") or 0 if resume and prev.exists() else 0
     total = results[-1].get("total_cost_usd") if results else None
     if cx is not None:
         limit = cx["usage_limit"]
+        resets = AC.limit_resets(cx["thread_id"]) if limit else None
         isolation = {"sandbox": "codex elevated Windows sandbox (user CodexSandboxOffline)",
                      "filesystem": {":root": "read", ":workspace_roots (model folder)": "write"}, "network": "off",
                      "features_off": list(CX.FEATURES_OFF), "agents": "off", "web_search": "live" if web_on(md, tg) else "disabled", "skills": "off",
@@ -747,7 +749,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
             for u in re.findall(r"fetch\.py[\"']?\s+[\"']?(https?://[^\s\"']+)", str(x["input"].get("command") or ""))]
     if web:
         write_json(L / f"{tg}_web.json", web)
-    meta.update(checks=checks, audit_hits=hits[:20], usage_limit=limit, isolation=isolation, web_calls=len(web), isolation_review=freed,
+    meta.update(checks=checks, audit_hits=hits[:20], usage_limit=limit, **({"usage_resets": resets} if resets else {}), isolation=isolation, web_calls=len(web), isolation_review=freed,
                 path_audit={k: pa[k] for k in ("tool_calls", "attempts_blocked", "reached", "contaminated")} | {"flagged": pa["flagged"][:30]}, process_kill=kill_audit(events, f"{md.parent.name}/{md.name}", str(md)),
                 tool_calls=dict(tools), memory=None, result=result,
                 problems=[k for k, v in checks.items() if not v] + (["no_init"] if not init and harness == "claude" else []) +
@@ -944,6 +946,18 @@ def usage_reading(info: dict) -> dict:
     return {"windows": {k: {"utilization": v.get("utilization"), "resets": v.get("resetsAt")} for k, v in w.items() if isinstance(v, dict)},
             "extra": bool(info.get("isUsingOverage") or info.get("overageInUse")),
             "extra_used": info.get("utilization") if info.get("rateLimitType") == "overage" else None}
+
+
+def limit_resets(events: list, seen: dict | None, least: float = 1.0) -> float | None:
+    """When the limit that stopped a Claude session is over: the reset time of the window that refused it, else of the latest one used to `least`."""
+    for i in (e.get("rate_limit_info") or {} for e in reversed(events) if e.get("type") == "rate_limit_event"):
+        if i.get("status") == "rejected" and i.get("resetsAt"):
+            return i["resetsAt"]
+    return max((w["resets"] for w in ((seen or {}).get("windows") or {}).values() if w.get("resets") and (w.get("utilization") or 0) >= least), default=None)
+
+
+def limit_words(resets: float | None) -> str:
+    return "usage limit of the plan" + (f" until {int(resets)}" if resets else "")
 
 
 def usage_over(u: dict | None, at: float, when: float | None = None) -> str | None:
