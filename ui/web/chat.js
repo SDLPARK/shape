@@ -597,16 +597,29 @@
       if (!models) models = await A().api("GET", "/api/models").catch(() => null);
       const pick = ((models || {}).models || []).filter((r) => r.recommended && !r.local && r.harness !== (a.harness || "claude"))[0];
       if (!pick) return say(w("swapNone"), { thread: tid, warn: true });
-      A().confirmThen(w("agentWarn", { model: pick.name }), w("agentChange"), async () => {
-        try {
-          s.agent = await A().api("PUT", "/api/p/" + enc(name) + "/agent", { model: pick.id });
-          say(w("agentDone", { model: pick.name }), { thread: tid });
-          if (s.name !== name) return;
-          if ((s.auto || {}).on) await A().setAuto({ model: pick.id });
-          else if (a.stage) { await put(step); await A().run(a.stage, a.module, ["--retry"]); }
-        } catch (e) { say(w("error", { why: e.message }), { thread: tid, warn: true }); }
+      swapAgent(pick, tid, async () => {
+        if (s.name !== name) return;
+        if ((s.auto || {}).on) await A().setAuto({ model: pick.id });
+        else if (a.stage) { await put(step); await A().run(a.stage, a.module, ["--retry"]); }
       });
     } };
+  }
+  // Another agent for the project, once the program it runs on is installed and logged in; else the helper says what is missing.
+  function swapAgent(pick, tid, then) {
+    const s = S(), name = s.name;
+    A().confirmThen(w("agentWarn", { model: pick.name }), w("agentChange"), async () => {
+      const wait = say(w("agentLook", { model: pick.name }), { thread: tid, temp: true });
+      try {
+        const now = await A().api("PUT", "/api/p/" + enc(name) + "/agent", { model: pick.id });
+        if (s.name === name) s.agent = now;
+        say(w("agentDone", { model: pick.name }), { thread: tid });
+        if (then) await then();
+      } catch (e) {
+        if (!e.need) return say(w("error", { why: e.message }), { thread: tid, warn: true });
+        say(w(e.need.need === "install" ? "agentInstall" : "agentLogin", { model: pick.name, program: e.need.program }),
+          { thread: tid, warn: true, rows: [h("code", { text: e.need.how.join("\n") })], actions: [{ label: w("agentAgain"), primary: true, once: true, fn: () => swapAgent(pick, tid, then) }] });
+      } finally { unsay(wait, byId(tid) || talk); }
+    });
   }
   function card(t, more) {
     const others = A().todos().filter((x) => x !== t && !A().held(x)).length;
@@ -696,12 +709,7 @@
       const pick = modelSelect(now, true);
       const m = say(w("agentNow", { model: nameOf(now) }) + "\n\n" + w("agentHow"), { thread: MAIN, actions: [{ label: w("agentChange"), primary: true, fn: () => {
         if (!pick.value || pick.value === now) return;
-        A().confirmThen(w("agentWarn", { model: nameOf(pick.value) }), w("agentChange"), async () => {
-          try {
-            s.agent = await A().api("PUT", "/api/p/" + encodeURIComponent(s.name) + "/agent", { model: pick.value });
-            say(w("agentDone", { model: nameOf(s.agent.id) }), { thread: MAIN });
-          } catch (e) { say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
-        });
+        swapAgent({ id: pick.value, name: nameOf(pick.value) }, MAIN);
       } }] });
       m.node.querySelector(".acts").prepend(pick);
     },

@@ -139,6 +139,19 @@ def agent_of(root: Path) -> dict:
     return {"key": key, "id": now, "chosen": chosen or None, "priced": M.priced(now)}
 
 
+def agent_need(model: str) -> dict | None:
+    """What is missing on this computer before an agent can run on this model: its program, or the login to it."""
+    M = flow_models()
+    if M.runner(model):
+        return None
+    done = subprocess.run([CFG.python, str(CFG.runner.with_name("doctor.py")), "--agent", M.harness(model)], capture_output=True, timeout=120, **POPEN)
+    try:
+        got = json.loads(done.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return None
+    return got if got["need"] == "install" or got["need"] and not M.provider(model) else None
+
+
 def set_agent(root: Path, model: str) -> dict:
     M = flow_models()
     if not M.valid(model):
@@ -147,6 +160,8 @@ def set_agent(root: Path, model: str) -> dict:
     new = M.resolve(model, bound=False)
     if new == was["id"]:
         return was
+    if need := agent_need(new):
+        return {"need": need, "error": f"{need['program']} is not " + ("installed" if need["need"] == "install" else "logged in")}
     doc = {"model": new, "from": was["id"], "time": datetime.now().astimezone().isoformat(timespec="seconds"), "by": CFG.by or "person"}
     write_atomic(root / "agent.json", json.dumps(doc).encode("utf-8"))
     with open(root / "decisions.jsonl", "a", encoding="utf-8") as fh:
@@ -1170,6 +1185,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(AUTO.put_off(root, json.loads(self.body() or b"{}")))
         if method == "PUT" and what == "agent":
             now = set_agent(root, str(json.loads(self.body() or b"{}").get("model") or ""))
+            if now.get("need"):
+                return self.json(now, 409)
             AUTO.wake(root)
             return self.json(now)
         if method == "PUT" and what == "input":

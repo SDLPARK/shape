@@ -216,7 +216,27 @@ go(lambda: A.shown(late).get("until"))
 P = json.loads((late / "project.json").read_text(encoding="utf-8"))
 P["todos"] = [{"kind": "resume", "stage": "cad", "module": "M01", "limit": "usage", "harness": "claude", "resets": over, "text": "stopped"}]
 (late / "project.json").write_text(json.dumps(P))
+shutil.copy(ROOT / "flow" / "doctor.py", TMP / "flow" / "doctor.py")
+paths = lambda file: (TMP / "flow" / "paths.py").write_text(f"CFG = {{'claude_bin': r'{file}', 'codex_bin': r'{file}'}}", encoding="utf-8")  # noqa: E731
+
+
+def program(said):
+    f = TMP / ("codex.cmd" if sys.platform == "win32" else "codex")
+    f.write_text(f'@if "%1"=="login" (echo {said}& exit /b 1) else (echo codex 1)\n' if sys.platform == "win32" else f'#!/bin/sh\n[ "$1" = login ] && echo "{said}" && exit 1\necho codex 1\n')
+    f.chmod(0o755)
+    return f
+
+
+was_ = APP.agent_of(late)["id"]
+paths(TMP / "none.exe")
+gone = APP.set_agent(late, "gpt-6.1-sol")
+paths(program("Not logged in"))
+out = APP.set_agent(late, "gpt-6.1-sol")
+check("another agent is not taken while its program is missing or not logged in, and what to do is said", gone["need"]["need"] == "install" and len(gone["need"]["how"]) == 2
+      and out["need"]["need"] == "login" and out["need"]["how"] == ["codex login"] and APP.agent_of(late)["id"] == was_ and not (late / "agent.json").exists(), (gone, out))
+paths(program("Logged in using ChatGPT"))
 APP.set_agent(late, "gpt-6.1-sol")
+check("with both in place it is taken", APP.agent_of(late)["id"] == "gpt-6.1-sol")
 A.wake(late)
 A.turn()
 check("an agent of the other maker goes on at once: the wait was for the old one", (A.kept(late)["run"].get("now") or {}).get("stage") == "cad" and not A.shown(late).get("until"), A.kept(late))

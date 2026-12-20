@@ -46,7 +46,7 @@
     else if (body !== undefined) { init.body = JSON.stringify(body); init.headers = { "Content-Type": "application/json" }; }
     const response = await fetch(url, init);
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || response.status + " " + response.statusText);
+    if (!response.ok) throw Object.assign(new Error(data.error || response.status + " " + response.statusText), { need: data.need });
     return data;
   }
   function fileUrl(rel) { return "/f/" + S.name + "/" + String(rel).split("/").map(encodeURIComponent).join("/"); }

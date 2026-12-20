@@ -1,7 +1,8 @@
 """Checks that SHAPE can run on this computer: the Python of the tools, the agent programs, Isaac Sim, ffmpeg, memory and disk.
-usage: doctor.py [--json]"""
+usage: doctor.py [--json] [--agent claude | codex]   --agent: only whether this agent program is installed and logged in"""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -22,6 +23,27 @@ def version(cmd: list) -> str | None:
         return None
 
 
+AGENT = {"claude": ("Claude Code", "claude_bin", ["auth", "status"], "claude auth login",
+                    "irm https://claude.ai/install.ps1 | iex" if os.name == "nt" else "curl -fsSL https://claude.ai/install.sh | bash"),
+         "codex": ("Codex CLI", "codex_bin", ["login", "status"], "codex login", "npm install -g @openai/codex")}
+
+
+def agent(harness: str, cfg: dict) -> dict:
+    """Whether the program an agent runs on is ready: `need` is "install", "login" or None, `how` the commands for it.
+    A program that does not tell whether it is logged in counts as ready."""
+    name, key, ask, login, install = AGENT[harness]
+    found = version([str(cfg[key]), "--version"])
+    if not found:
+        return {"program": name, "need": "install", "how": [install, login], "version": None}
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("CLAUDE", "CODEX_"))}  # as the sessions run
+    try:
+        r = subprocess.run([str(cfg[key]), *ask], **QUIET, env=env)
+        out = re.search(r'not logged in|"loggedIn":\s*false', r.stdout + r.stderr, re.I)
+    except (OSError, subprocess.SubprocessError):
+        out = None
+    return {"program": name, "need": "login" if out else None, "how": [login] if out else [], "version": found}
+
+
 def checks() -> list[dict]:
     out = []
 
@@ -39,12 +61,13 @@ def checks() -> list[dict]:
                      str(Path(CFG["code"]) / "src")]) if py.is_file() else None
     add("python", bool(probe), f"tools Python: {py}" if probe else f"the tools Python cannot load the CAD tools: {py}",
         "Run the install step of the README again (3_sim/.venv).")
-    claude = version([str(CFG["claude_bin"]), "--version"])
-    codex = version([str(CFG["codex_bin"]), "--version"])
-    add("claude", bool(claude) or None, f"Claude Code {claude}" if claude else "Claude Code not found",
-        "Install Claude Code and log in, to use Claude models.")
-    add("codex", bool(codex) or None, f"Codex CLI {codex}" if codex else "Codex CLI not found", "Install the Codex CLI and log in, to use OpenAI models.")
-    if not claude and not codex:
+    ready = []
+    for key, made in (("claude", "Claude"), ("codex", "OpenAI")):
+        a = agent(key, CFG)
+        ready.append(not a["need"])
+        add(key, ready[-1] or None, f"{a['program']} {a['version']}" + (", not logged in" if a["need"] else "") if a["version"] else f"{a['program']} not found",
+            f"To use {made} models: " + ", then ".join(a["how"]))
+    if not any(ready):
         out[-1]["ok"] = out[-2]["ok"] = False
     isaac = CFG.get("isaac_runner")
     add("isaac", True if isaac else None, "Isaac Sim runner set in flow/paths.json" if isaac else "no Isaac Sim runner: the last test step is skipped",
@@ -67,6 +90,10 @@ def checks() -> list[dict]:
 
 
 if __name__ == "__main__":
+    if "--agent" in sys.argv[1:-1]:
+        from paths import CFG as PATHS
+        print(json.dumps(agent(sys.argv[sys.argv.index("--agent") + 1], PATHS)))
+        sys.exit()
     rows = checks()
     if "--json" in sys.argv:
         print(json.dumps({"checks": rows}, ensure_ascii=False))
