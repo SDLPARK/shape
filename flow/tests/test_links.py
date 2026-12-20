@@ -174,6 +174,15 @@ for cause, stage, word in (("no_step", "cad", "Explain this operation in `explai
           and q2["fix"]["then"][0] == ("cad M01 --proceed" if stage == "cad" else "concept --proceed")
           and q2["back_to"]["cause"] == ("confirmed" if cause in ("no_step", "no_model", "concept") else "candidate")
           and ("find out first whether the cause lies here" in q2["fix"]["text"]) == (cause in ("apart", "arm")), q2)
+for what, change in (("a robot arm used as it is", {"needs_cad": False}), ("a gripper the arm carries, its CAD given", {"role": "tool"})):
+    D2 = copy.deepcopy(D)
+    D2["modules"][0].update(change)
+    q2 = table([chk("S02", "operation", reason="row 2 (O02): M01 has no model with joints: nothing in the assets carries this out", row=2, module="M01")],
+               rows(n2={"state": "missing", "why": "M01 has no model with joints", "cause": "no_model"}), D2)["problems"][0]
+    check(f"problems: an `act` of {what} goes back to the concept, not to a CAD that cannot give it a motion",
+          (q2["kind"], q2["back_to"]["stage"], q2["back_to"]["module"], q2["back_to"]["cause"]) == ("row_no_model", "concept", None, "confirmed")
+          and (q2["fix"]["stage"], q2["fix"]["module"], q2["fix"]["then"][0]) == ("concept", None, "concept --proceed")
+          and "only through `transfer` and `present`" in q2["fix"]["text"] and "explain.motions" not in q2["fix"]["text"], q2)
 q3 = table([chk("S03", "seat_room", reason="seat S02: a collision piece of base of M01 reaches 1.4 mm into the place of the I01", module="M01", body="base", seat="S02", item="I01")],
            rows())["problems"][0]
 check("problems: a seat the collision pieces narrow goes back to the model of stage 3: the package is built again by the tool, which keeps the seats "
