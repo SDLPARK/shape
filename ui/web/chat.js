@@ -24,7 +24,24 @@
   const enc = encodeURIComponent;
 
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
-  function keep() { localStorage.setItem(KEY, JSON.stringify(cfg)); }
+  // What the person chose is kept once for this computer (GET and PUT /api/bot), so a viewer at another address does not ask again.
+  const SHARED = ["lang", "used", "model", "notify"];
+  let shared = {}, known = null;
+  function keep() {
+    localStorage.setItem(KEY, JSON.stringify(cfg));
+    const change = {};
+    SHARED.forEach((k) => { if (cfg[k] != null && cfg[k] !== shared[k]) change[k] = cfg[k]; });
+    if (Object.keys(change).length) A().api("PUT", "/api/bot", change).then((r) => { shared = r; }).catch(() => {});
+  }
+  function settle() {
+    return A().api("GET", "/api/bot").then((r) => {
+      const lang = cfg.lang;
+      shared = r;
+      SHARED.forEach((k) => { if (r[k] != null) cfg[k] = r[k]; });
+      keep();
+      if (cfg.lang !== lang) relabel();
+    }).catch(() => {});
+  }
   function w(k, v) {
     const s = (W[cfg.lang || GUESS] || W.en)[k] || W.en[k] || k;
     const say = (n) => { const t = v[n] != null ? String(v[n]) : ""; return n === "why" ? t.charAt(0).toUpperCase() + t.slice(1) : t; };
@@ -169,6 +186,7 @@
     localStorage.setItem(SEEN, "1");
     drawBang();
     if (!cfg.lang || !cfg.model) return first();
+    if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});  // each address asks for its own
     const greeted = greet();
     if (!talk.msgs.length) hello();
     const lit = news.threads.filter((t) => t.unread);
@@ -446,6 +464,7 @@
   async function first() {
     const run = ++firstRun;
     if (!models) models = await A().api("GET", "/api/models").catch(() => ({ models: [] }));
+    await known;
     if (run !== firstRun) return;
     setupOn = true;
     panel.classList.add("setup");
@@ -497,8 +516,9 @@
   }
 
   // ---- settings: language, model, desktop notice ----
-  function settings() {
+  async function settings() {
     if (!cfg.lang || !cfg.model) return first();
+    if (!models) models = await A().api("GET", "/api/models").catch(() => null);
     setupOn = true;
     panel.classList.add("setup");
     list.textContent = "";
@@ -521,7 +541,7 @@
         h("button", { type: "button", class: "primary", text: w("save"), onclick: () => {
           const changed = lang !== cfg.lang || pick.value !== cfg.model;
           cfg.lang = lang;
-          cfg.model = pick.value;
+          cfg.model = pick.value || cfg.model;
           cfg.notify = note.checked;
           keep();
           relabel();
@@ -1530,6 +1550,8 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     build();
+    known = settle();
+    window.addEventListener("focus", () => { if (!setupOn) settle(); });
     setInterval(watch, 3000);
     setTimeout(daily, 20000);
   });

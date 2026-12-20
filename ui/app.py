@@ -34,6 +34,7 @@ import bundle as BUNDLE  # noqa: E402
 import cadpage as CADPAGE  # noqa: E402
 import placeholder as PLACEHOLDER  # noqa: E402
 import report as REPORT  # noqa: E402
+import shape as HUB  # noqa: E402
 import summary as SUMMARY  # noqa: E402
 
 WEB = UI / "web"
@@ -209,6 +210,28 @@ def picture_kind(data: bytes) -> str | None:
     if data[:6] in (b"GIF87a", b"GIF89a"):
         return "gif"
     return "webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else None
+
+
+BOT = {"lang": ("ko", "en"), "used": (True, False), "notify": (True, False), "model": re.compile(r"[A-Za-z0-9._-]{1,64}")}
+BOT_LOCK = threading.Lock()
+
+
+def bot(change: dict | None = None) -> dict:
+    """What the person chose for the helper, once for every viewer of this computer: <SHAPE_HOME or ~/.shape>/bot.json."""
+    path = HUB.HOME / "bot.json"
+    with BOT_LOCK:
+        try:
+            kept = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            kept = {}
+        kept = {k: v for k, v in (kept if isinstance(kept, dict) else {}).items() if k in BOT}
+        if change:
+            for k, v in change.items():
+                if k not in BOT or not (v in BOT[k] if isinstance(BOT[k], tuple) else isinstance(v, str) and BOT[k].fullmatch(v)):
+                    raise ValueError(f"bad setting {k}")
+                kept[k] = v
+            write_atomic(path, json.dumps(kept).encode("utf-8"))
+    return kept
 
 
 def keep_picture(data: bytes) -> str:
@@ -1031,6 +1054,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(JOB.state())
         if parts == ["api", "models"]:
             return self.json(flow_models().listing(force="refresh" in query))
+        if parts == ["api", "bot"]:
+            return self.json(bot())
         if parts == ["api", "doctor"]:
             return self.json(doctor())
         if parts == ["api", "estimate"]:
@@ -1090,6 +1115,8 @@ class Handler(BaseHTTPRequestHandler):
             name = picked_name(query)
             write_atomic(CFG.incoming / name, self.body(MAX_UPLOAD))
             return self.json({"file": name})
+        if method == "PUT" and parts == ["api", "bot"]:
+            return self.json(bot(json.loads(self.body() or b"{}")))
         if method == "POST" and parts == ["api", "version"]:
             return self.json(new_version())
         if method == "POST" and parts == ["api", "chat", "picture"]:
