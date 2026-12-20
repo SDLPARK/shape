@@ -1120,6 +1120,22 @@ check("session: a session whose conversation is on this computer goes on in it; 
       TOLD[0][1:] == ("sid-here", True) and "handover" not in here and TOLD[1][2] is False and TOLD[1][1] not in ("sid-away", None)
       and RI.HANDOVER in TOLD[1][0] and away["session_id"] == TOLD[1][1] and away["handover"]["from"] and not RI.conversation_here("sid-away")
       and RI.conversation_here(None), (TOLD, here.get("handover"), away.get("handover")))
+TOLD, real_threads, real_codex = [], RI.THREADS, RI.codex_cmd
+fed.write_text(json.dumps({"type": "thread.started", "thread_id": "new-thread"}))
+RI.codex_cmd = lambda md, model, sid, resume, rnd: (TOLD.append((sid, resume)), [sys.executable, str(fake), str(fed), "0.1"])[1]
+try:
+    with quiet():
+        RI.THREADS = TMP / "no_codex_home"
+        bare = REAL_SESSION(mu, "A71", "gpt", 9, "p", "thread-here", True, RI.Log(mu), tag="conv_bare")
+        RI.THREADS = TMP / "codex_sessions"
+        (RI.THREADS / "2026" / "12" / "19").mkdir(parents=True, exist_ok=True)
+        (RI.THREADS / "2026" / "12" / "19" / "rollout-2026-12-19T14-45-29-thread-here.jsonl").write_text("{}")
+        here = REAL_SESSION(mu, "A71", "gpt", 9, "p", "thread-here", True, RI.Log(mu), tag="conv_codex")
+finally:
+    RI.codex_cmd, RI.THREADS = real_codex, real_threads
+check("session: a Codex session does the same, also where Codex keeps no conversation at all yet (each job of a lab runner has a new home)",
+      TOLD == [(None, False), ("thread-here", True)] and "handover" not in here and bare["handover"]["from"] and bare["session_id"] == "new-thread"
+      and RI.HANDOVER in (mu / "logs" / "conv_bare_prompt.txt").read_text(encoding="utf-8"), (TOLD, bare.get("handover"), bare.get("session_id")))
 (root / "project.json").write_text("{}")
 ask_p, CALLS = root / RI.PAUSE_FILE, []
 

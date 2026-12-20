@@ -47,7 +47,7 @@ LOCKS, PAUSE = TOOL, TOOL / "PAUSE.json"
 MODELS, HARNESS = MD.MODELS, MD.HARNESS  # a short name (opus, sonnet, gpt) or any model id; agent.json of the project may change it
 HANDOVER = ("Another agent did the work in this folder until now, and its conversation is not with you. What it made is in the files: "
             "read them first to learn where the work stands, then do what this message asks.\n\n")
-CONVERSATIONS = Path.home() / ".claude" / "projects"
+CONVERSATIONS, THREADS = Path.home() / ".claude" / "projects", Path.home() / ".codex" / "sessions"
 EFFORT = "high"
 MCP_START_S = 120
 BASE_TOOLS = ["Bash", "Edit", "Glob", "Grep", "Read", "Write"]
@@ -521,9 +521,12 @@ def claude_prompt(text: str) -> str:
     return text.replace("{SHELL}", "Bash").replace("{PYTHON}", f"`{py}` (in Bash: `{bash}`)")
 
 
-def conversation_here(sid: str | None) -> bool:
-    """Whether Claude Code keeps the conversation of a session on this computer (the sessions run without CLAUDE_CONFIG_DIR). A project that
-    came from another computer does not bring it; where the folder of conversations is not there at all, the session goes on as before."""
+def conversation_here(sid: str | None, harness: str = "claude") -> bool:
+    """Whether the agent program keeps the conversation of a session on this computer (the sessions run without CLAUDE_CONFIG_DIR and
+    CODEX_HOME). A project that came from another computer does not bring it; where Claude Code's folder of conversations is not there at
+    all, the session goes on as before."""
+    if harness == "codex":
+        return not sid or any(THREADS.rglob(f"*{sid}*"))
     return not sid or not CONVERSATIONS.is_dir() or any(CONVERSATIONS.glob(f"*/{sid}.jsonl"))
 
 
@@ -575,8 +578,8 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
             sid = str(uuid.uuid4()) if harness == "claude" else None
             prompt = HANDOVER + prompt
             log(f"The agent changed from {was} to {MODELS[model]}: a new session starts and reads what was made.")
-        elif harness == "claude" and not conversation_here(sid):
-            handover, resume, sid = "a conversation that is not on this computer", False, str(uuid.uuid4())
+        elif not conversation_here(sid, harness):
+            handover, resume, sid = "a conversation that is not on this computer", False, str(uuid.uuid4()) if harness == "claude" else None
             prompt = HANDOVER + prompt
             log("The conversation of this module's agent is not on this computer (the project came from another one): a new session starts "
                 "and reads what was made.")
