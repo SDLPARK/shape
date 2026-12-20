@@ -532,14 +532,14 @@
           if (changed) say(w("saved", { model: nameOf(cfg.model) }), { thread: MAIN });
         } }))));
   }
-  function modelSelect(value, only) {
-    const rows = (models && models.models || []).filter((r) => !only || only(r)), pick = h("select", { "aria-label": w("pickModel") });
-    ["Anthropic", "OpenAI"].forEach((maker) => {
-      const of = rows.filter((r) => r.maker === maker);
+  function modelSelect(value, local) {
+    const rows = (models && models.models || []).filter((r) => local || !r.local), pick = h("select", { "aria-label": w("pickModel") });
+    ["Anthropic", "OpenAI", "local"].forEach((maker) => {
+      const of = rows.filter((r) => (r.local ? "local" : r.maker) === maker);
       if (!of.length) return;
-      const g = h("optgroup", { label: maker === "Anthropic" ? "Claude (Claude Code)" : "OpenAI (Codex)" });
+      const g = h("optgroup", { label: maker === "Anthropic" ? "Claude (Claude Code)" : maker === "OpenAI" ? "OpenAI (Codex)" : w("localModels") });
       of.forEach((r) => g.appendChild(h("option", { value: r.id, text: r.name + (r.recommended ? " (" + w("recommended") + ")" : "")
-        + (r.price && r.price[0] != null ? "  $" + r.price[0] + " / $" + r.price[1] : "") })));
+        + (r.local ? (r.elsewhere ? ", " + w("elsewhere") : "") : r.price && r.price[0] != null ? "  $" + r.price[0] + " / $" + r.price[1] : "") })));
       pick.appendChild(g);
     });
     pick.value = value || ((rows.filter((r) => r.recommended && r.family === "claude-sonnet")[0] || rows[0] || {}).id || "");
@@ -693,7 +693,7 @@
     async agent() {
       const s = S(), now = (s.agent || {}).id;
       if (!models) models = await A().api("GET", "/api/models").catch(() => ({ models: [] }));
-      const pick = modelSelect(now);
+      const pick = modelSelect(now, true);
       const m = say(w("agentNow", { model: nameOf(now) }) + "\n\n" + w("agentHow"), { thread: MAIN, actions: [{ label: w("agentChange"), primary: true, fn: () => {
         if (!pick.value || pick.value === now) return;
         A().confirmThen(w("agentWarn", { model: nameOf(pick.value) }), w("agentChange"), async () => {
