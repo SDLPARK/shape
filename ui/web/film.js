@@ -83,8 +83,19 @@
     g.textAlign = "left";
   }
 
+  const mimeOf = () => TYPES.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  function save(blob, what, ext) {
+    const name = "SHAPE_" + A().S.name + what + "_" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + "." + ext;
+    if (!blob) return A().notify("The picture could not be made.", "bad");
+    const a = h("a", { href: URL.createObjectURL(blob), download: name });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    A().notify("Saved " + name + " to your downloads.");
+  }
+
   function record(o, opt) {
-    const st = o.stage(), mime = TYPES.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    const st = o.stage(), mime = mimeOf();
     if (!st || !st.renderer || !mime) return A().notify("This browser can't record video. Use a recent version of Chrome or Edge.", "bad");
     const [W, H] = SIZES[opt.size], c = document.createElement("canvas"), g = c.getContext("2d");
     c.width = W;
@@ -140,12 +151,7 @@
         st.held = keep.held;
         bar.remove();
         if (!parts.length) return A().notify("No video was recorded.", "bad");
-        const ext = mime.indexOf("mp4") >= 0 ? "mp4" : "webm", name = "SHAPE_" + A().S.name + "_" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + "." + ext;
-        const a = h("a", { href: URL.createObjectURL(new Blob(parts, { type: mime.split(";")[0] })), download: name });
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-        A().notify("Saved " + name + " to your downloads.");
+        save(new Blob(parts, { type: mime.split(";")[0] }), "", mime.indexOf("mp4") >= 0 ? "mp4" : "webm");
       };
       rec.stop();
     }
@@ -214,15 +220,7 @@
     st._resize();
     st.held = held;
     st.dirty = true;
-    const name = "SHAPE_" + S.name + (m ? "_" + m.id : "") + "_" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + ".png";
-    c.toBlob((blob) => {
-      if (!blob) return A().notify("The picture could not be made.", "bad");
-      const a = h("a", { href: URL.createObjectURL(blob), download: name });
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-      A().notify("Saved " + name + " to your downloads.");
-    }, "image/png");
+    c.toBlob((blob) => save(blob, m ? "_" + m.id : "", "png"), "image/png");
   }
 
   // The 3D view as the person sees it now, for the helper to look at: `wide` pixels across, with its labels and its title. The view
@@ -244,6 +242,8 @@
   function h() { return A().h.apply(null, arguments); }
 
   U.film = { button: (o) => h("button", { text: "Save video", title: "Record the replay as a video with the SHAPE logo", onclick: () => ask(o) }),
-    shot: (st) => { stages = stages.filter(live).concat([st]); return h("button", { class: "chip shot3d", type: "button", text: "Save picture", title: "Save this view as a picture with the SHAPE logo", onclick: () => take(st) }); },
-    stage: () => stages.filter((st) => live(st) && st.host.clientWidth > 0).pop() || null, grab: grab };
+    shot: (st) => { stages = stages.filter(live).concat([st]); return h("div", { class: "shots3d" },
+      h("button", { class: "chip shot3d", type: "button", text: "Save picture", title: "Save this view as a picture with the SHAPE logo", onclick: () => take(st) }),
+      h("button", { class: "chip", type: "button", text: "Render", title: "Show it with materials and light, and save a picture or a video that turns once around it", onclick: () => U.render.open(st) })); },
+    stage: () => stages.filter((st) => live(st) && st.host.clientWidth > 0).pop() || null, grab: grab, frame: frame, save: save, mime: mimeOf };
 })();
