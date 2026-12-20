@@ -285,11 +285,17 @@ def ensure_hub(reg: dict) -> str:
     return url
 
 
+def command() -> Path:
+    """Where `install` puts the `shape` command."""
+    if WINDOWS:
+        return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Microsoft" / "WindowsApps" / "shape.cmd"
+    return Path.home() / ".local" / "bin" / "shape"
+
+
 def install() -> list:
     """The `shape` command for every terminal and an icon on the desktop, both for this copy of SHAPE."""
-    me, made = Path(__file__).resolve(), []
+    me, made, cmd = Path(__file__).resolve(), [], command()
     if WINDOWS:
-        cmd = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Microsoft" / "WindowsApps" / "shape.cmd"
         cmd.parent.mkdir(parents=True, exist_ok=True)
         cmd.write_text(f'@echo off\r\n"{python_of(ROOT)}" "{me}" %*\r\n', encoding="utf-8")
         made.append(str(cmd))
@@ -300,7 +306,7 @@ def install() -> list:
         made.append(r.stdout.strip() or f"no desktop icon: {r.stderr.strip()[:200]}")
         return made
     text = f'#!/bin/sh\nexec "{python_of(ROOT)}" "{me}" "$@"\n'
-    targets = [Path.home() / ".local" / "bin" / "shape"]
+    targets = [cmd]
     if (Path.home() / "Desktop").is_dir():
         targets.append(Path.home() / "Desktop" / ("SHAPE.command" if sys.platform == "darwin" else "shape.sh"))
     for t in targets:

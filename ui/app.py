@@ -212,7 +212,7 @@ def picture_kind(data: bytes) -> str | None:
     return "webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else None
 
 
-BOT = {"lang": ("ko", "en"), "used": (True, False), "notify": (True, False), "model": re.compile(r"[A-Za-z0-9._-]{1,64}")}
+BOT = {"lang": ("ko", "en"), "used": (True, False), "notify": (True, False), "icon": (True, False), "model": re.compile(r"[A-Za-z0-9._-]{1,64}")}
 BOT_LOCK = threading.Lock()
 
 
@@ -232,6 +232,16 @@ def bot(change: dict | None = None) -> dict:
                 kept[k] = v
             write_atomic(path, json.dumps(kept).encode("utf-8"))
     return kept
+
+
+def install() -> dict:
+    """The desktop icon and the `shape` command (shape install), and this folder of projects on the first screen they open."""
+    made, reg = HUB.install(), HUB.load()
+    if not any(Path(w["projects"]) == CFG.projects for w in reg["workspaces"]):
+        name, taken = f"{'Projects ' if CFG.projects.name.isdigit() else ''}{CFG.projects.name}", {w["name"].lower() for w in reg["workspaces"]}
+        HUB.add(reg, CFG.projects, next(n for n in (name, *(f"{name} {i}" for i in range(2, 99))) if n.lower() not in taken))
+        HUB.save(reg)
+    return {"made": made, "icon": not any("no desktop icon" in x for x in made)}
 
 
 def keep_picture(data: bytes) -> str:
@@ -1055,7 +1065,7 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "models"]:
             return self.json(flow_models().listing(force="refresh" in query))
         if parts == ["api", "bot"]:
-            return self.json(bot())
+            return self.json({**bot(), "no_icon": not CFG.read_only and not HUB.command().is_file()})
         if parts == ["api", "doctor"]:
             return self.json(doctor())
         if parts == ["api", "estimate"]:
@@ -1117,6 +1127,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"file": name})
         if method == "PUT" and parts == ["api", "bot"]:
             return self.json(bot(json.loads(self.body() or b"{}")))
+        if method == "POST" and parts == ["api", "install"]:
+            return self.json(install())
         if method == "POST" and parts == ["api", "version"]:
             return self.json(new_version())
         if method == "POST" and parts == ["api", "chat", "picture"]:

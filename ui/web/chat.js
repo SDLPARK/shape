@@ -25,8 +25,8 @@
 
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
   // What the person chose is kept once for this computer (GET and PUT /api/bot), so a viewer at another address does not ask again.
-  const SHARED = ["lang", "used", "model", "notify"];
-  let shared = {}, known = null;
+  const SHARED = ["lang", "used", "model", "notify", "icon"];
+  let shared = {}, known = null, noIcon = false;
   function keep() {
     localStorage.setItem(KEY, JSON.stringify(cfg));
     const change = {};
@@ -36,6 +36,7 @@
   function settle() {
     return A().api("GET", "/api/bot").then((r) => {
       const lang = cfg.lang;
+      noIcon = !!r.no_icon;
       shared = r;
       SHARED.forEach((k) => { if (r[k] != null) cfg[k] = r[k]; });
       keep();
@@ -189,6 +190,7 @@
     if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});  // each address asks for its own
     const greeted = greet();
     if (!talk.msgs.length) hello();
+    if (!greeted) askIcon();
     const lit = news.threads.filter((t) => t.unread);
     show(greeted ? "talk" : to || (lit.length === 1 ? lit[0].id : lit.length ? "news" : view));
     box.focus();
@@ -457,7 +459,7 @@
     return new Promise((done) => {
       const tail = h("div", { class: "stack" }, extra, h("div", { class: "choices" }, choices.map(([label, value, primary]) => h("button", { type: "button", class: primary ? "primary" : "", text: label,
         onclick: () => { const v = typeof value === "function" ? value() : { label: label, value: value }; tail.remove(); bubble("person", h("p", { text: v.label })); done(v.value); } }))));
-      bubble("bot", [h("small", { class: "sub step", text: step + " / 4" }), lines(text), tail]);
+      bubble("bot", [h("small", { class: "sub step", text: step + (noIcon ? " / 5" : " / 4") }), lines(text), tail]);
     });
   }
   let firstRun = 0, afterFirst = null;
@@ -499,13 +501,28 @@
       keep();
       if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
     }
+    const icon = noIcon && cfg.icon == null ? await question(5, w("iconAsk"), [h("small", { class: "sub", text: w("iconNote") })], [[w("iconYes"), true, true], [w("iconNo"), false]]) : null;
     talk.msgs = [];
     if (!greet()) hello(true);
     show("talk");
     box.focus();
     redraw();
+    if (icon != null) setIcon(icon);
     if (afterFirst) afterFirst();
     afterFirst = null;
+  }
+  // The icon on the desktop that opens the first screen (shape install). Asked once for this computer, while there is none.
+  async function setIcon(yes) {
+    cfg.icon = yes;
+    noIcon = false;
+    keep();
+    if (!yes) return say(w("iconLater"), { thread: MAIN });
+    try { const r = await A().api("POST", "/api/install"); say(w(r.icon ? "iconDone" : "iconFail"), { thread: MAIN, warn: !r.icon, detail: r.made.join("\n") }); }
+    catch (e) { cfg.icon = null; say(w("error", { why: e.message }), { thread: MAIN, warn: true }); }
+  }
+  function askIcon() {
+    if (!noIcon || cfg.icon != null || talk.msgs.some((m) => m.slot === "icon")) return;
+    say(w("iconAsk"), { thread: MAIN, slot: "icon", note: w("iconNote"), actions: [{ label: w("iconYes"), primary: true, once: true, fn: () => setIcon(true) }, { label: w("iconNo"), once: true, fn: () => setIcon(false) }] });
   }
   // The button at the top of the page: the same window as the helper's own question, after its first setup when that is still to be done.
   function openAuto() {
