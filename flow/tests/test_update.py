@@ -119,11 +119,21 @@ try:
     check("nor while one runs in another workspace of this copy, and while it is updated no command starts there", busy["updated"] is False and busy["busy"] and held != 200 and free == 200, (busy, held, free))
     while ask("GET", "/api/job", port=OTHER)[1]["running"]:
         time.sleep(0.1)
+    tab = http.client.HTTPConnection("127.0.0.1", PORT, timeout=60)  # a page keeps its connection open
+    tab.request("GET", "/api/where")
+    tab.getresponse().read()
     got = ask("POST", "/api/update")[1]
     now = up(first["started"])
     check("the update brings both the copy and its submodule to the new version and starts the viewer again at the same address with the same folder",
           got == {"updated": True} and "<title>SHAPE 2</title>" in ask("GET", "/")[1] and (COPY / "3_sim" / "part.txt").read_text() == "2"
           and {k: now[k] for k in ("projects", "lane")} == {k: first[k] for k in ("projects", "lane")}, (got, now))
+    try:
+        tab.request("GET", "/api/where")
+        told = json.loads(tab.getresponse().read())["started"]
+    except (OSError, http.client.HTTPException):  # closed by the old viewer: a page asks again on a new one
+        told = None
+    tab.close()
+    check("the page that was open is not answered by the old viewer any more, so it loads the new one", told in (None, now["started"]), told)
     check("the other workspace starts again too", up(beside["started"], port=OTHER)["projects"] == beside["projects"])
     check("with nothing new it says so and stays", ask("POST", "/api/update")[1] == {"updated": False, "same": True} and ask("GET", "/api/where")[1]["started"] == now["started"])
 

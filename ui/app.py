@@ -1444,6 +1444,9 @@ class Handler(BaseHTTPRequestHandler):
         self.fail(404, "not found")
 
     def route(self) -> None:
+        if LIVE.get("restart"):  # on a connection a page kept open: closed without an answer, so that the page asks the new viewer
+            self.close_connection = True
+            return
         if not self.local():
             return self.fail(403, "local use only")
         url = urlsplit(self.path)
