@@ -190,6 +190,47 @@ for state_ in ("added", "sent"):
 APP.to_get = keep_get
 check("a maker's file the CAD agent was told of is not waited for", waits_for == ["wait", ""], waits_for)
 
+cads = project("cads")
+(cads / "modules" / "M01_a").mkdir(parents=True)
+buy = lambda i, **k: {"id": i, "name": i, "source": "buy", "maker": "X", "part_number": i, "get": {"url": "https://maker.example/" + i, "at": "maker"}, **k}  # noqa: E731
+(cads / "modules" / "M01_a" / "trace.json").write_text(json.dumps({"parts": [buy("P1"), buy("P2"), buy("P3")], "explain": {"motions": [{"parts": ["P1", "P2"]}]}}))
+P = json.loads((cads / "project.json").read_text(encoding="utf-8"))
+P["modules"][0] |= {"cad": {"status": "done", "trace": "modules/M01_a/trace.json"}, "sim": {"status": "idle"}}
+(cads / "project.json").write_text(json.dumps(P))
+A.change(cads, {"on": True, "cad_wait_h": 5})
+A.turn()
+first = A.shown(cads)
+A.turn()
+check("it waits for the maker's CAD files of the parts that move, for the hours the person set", first["cad_wait_h"] == 5 and abs(first["cad_until"] - time.time() - 5 * 3600) < 60
+      and not APP.JOB.busy() and {x["state"] for x in APP.to_get(cads)["parts"]} == {"open"}, first)
+file_ = next(x["group"] for x in APP.to_get(cads)["parts"] if x["part"] == "P2")
+(cads / "input" / "vendor").mkdir(parents=True)
+(cads / "input" / "vendor" / "p2.step").write_text("x")
+APP.write_atomic(cads / APP.GET_FILE, json.dumps({"files": {file_: "p2.step"}}).encode())
+A.note(cads, asked=time.time() - 6 * 3600)
+more = A.shown(cads)["cad_until"] - time.time()
+A.quiet.clear()
+A.turn()
+still = not APP.JOB.busy() and "asked" in A.kept(cads)["run"]
+import os  # noqa: E402
+os.utime(cads / "input" / "vendor" / "p2.step", (time.time() - 6 * 3600,) * 2)
+A.quiet.clear()
+A.turn()
+check("a file that is added starts the time again; when it is over the files that are there are used and the rest keeps its similar shape",
+      abs(more - 5 * 3600) < 60 and still and [x["state"] for x in APP.to_get(cads)["parts"]] == ["similar", "queued", "similar"] and "cad_until" not in A.shown(cads)
+      and {k: A.told(cads)[-1].get(k) for k in ("similar", "files", "hours")} == {"similar": 2, "files": 1, "hours": 5}, (more, still, APP.to_get(cads)["parts"], A.told(cads)))
+A.turn()
+while APP.JOB.busy():
+    time.sleep(0.02)
+asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
+(cads / "project.json").write_text(json.dumps(P))
+check("the file goes to the CAD agent then, and can still be given for a part that kept its similar shape", mine("cads") == [["cad", "M01", ["--reply"]]]
+      and "p2.step" in [x[4] for x in asked if x[0] == "cads"][0] and not APP.settle_get(cads, use=["M01:P1"]) and APP.to_get(cads)["parts"][0]["state"] == "open", mine("cads"))
+said_ = (lambda s: importlib.util.module_from_spec(s))(importlib.util.spec_from_file_location("summary_", ROOT / "ui" / "summary.py"))
+said_.__spec__.loader.exec_module(said_)
+check("the summary names the products drawn with a similar shape", "X P1 (M01)" in said_.page(cads) and "Similar shapes" not in said_.page(one))
+A.change(cads, {"on": False})
+
 late = project("late")
 stopped = [{"kind": "resume", "stage": "cad", "module": m, "limit": "usage", "resets": time.time() - 5, "text": "stopped"} for m in ("M01", "M02")]
 P = json.loads((late / "project.json").read_text(encoding="utf-8"))
@@ -265,7 +306,6 @@ L.mkdir()
 (L / "round0_run.json").write_text(json.dumps({"usage_limit": True, "usage_resets": 3000, "harness": "codex"}))
 one_, text = AF.usage_limit(L), AF.resets_text({"resets": 3000})
 (L / "round0_more_1_run.json").write_text("{}")
-import os  # noqa: E402
 os.utime(L / "round0_run.json", (1, 1))
 check("the to-do says which limit and when it is over, only while the last session is the one it stopped", one_ == {"limit": "usage", "resets": 3000, "harness": "codex"}
       and "over at 1970" in text and AF.usage_limit(L) is None, (one_, text))

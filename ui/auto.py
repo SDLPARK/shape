@@ -25,6 +25,7 @@ except ImportError:
 
 NAME, FILE, DID = "autopilot", "autopilot.json", "autopilot_did.jsonl"
 EVERY_S, LOOK_S, WAIT_S, SAME = 2, 60, 1800, 4
+CAD_WAIT_H = 12  # how long it waits for the maker's CAD files that only a person can download
 ORDER = {"concept": 0, "sim": 1, "cad": 2, "motion": 3}
 FACTS = "Facts the person gave:"
 AFTER = ("This change was written before the concept changed in this same round. Look first at what the concept gives this module now "
@@ -183,9 +184,10 @@ class Autopilot:
 
     def kept(self, root) -> dict:
         try:
-            return {"on": False, "cycles": 3, "used": 0, **self.host.read_json(root / FILE)}
+            kept = self.host.read_json(root / FILE)
         except (OSError, ValueError):
-            return {"on": False, "cycles": 3, "used": 0}
+            kept = {}
+        return {"on": False, "cycles": 3, "used": 0, "cad_wait_h": CAD_WAIT_H, **kept}
 
     def here(self, doc: dict) -> bool:
         return doc["on"] and doc.get("at") == self.home()
@@ -199,7 +201,7 @@ class Autopilot:
         if later := [x for x in doc.pop("later", None) or [] if x["at"] == self.home()]:
             doc["later"] = later
         batch = run.get("batch")
-        return {**doc, **({"until": run["until"]} if mine and run.get("until") else {}),
+        return {**doc, **({"until": run["until"]} if mine and run.get("until") else {}), **({"cad_until": self.patience(root, doc, run)} if mine and run.get("asked") else {}),
                 **({"batch": {**batch, "active": mine and batch["active"], "items": [{k: x.get(k) for k in ("ids", "stage", "module", "state")} for x in batch["items"]]}} if batch else {})}
 
     def write(self, root, doc: dict) -> None:
@@ -210,7 +212,7 @@ class Autopilot:
         with self.lock:
             doc = self.kept(root)
             was = self.here(doc)
-            for key, most in (("cycles", 20), ("parallel", 16)):
+            for key, most in (("cycles", 20), ("parallel", 16), ("cad_wait_h", 168)):
                 if isinstance(data.get(key), (int, float)):
                     doc[key] = max(0, min(int(data[key]), most))
             if self.host.flow_models().valid(data.get("model")):
@@ -406,7 +408,7 @@ class Autopilot:
             try:
                 side = doc.get("parallel") or self.host.default_parallel() if stage in ("cad", "sim") and not module else None
                 job = self.host.JOB.start(p.root, stage, module, args, NAME, side, doc.get("model"))
-                self.note(p.root, now={"stage": stage, "module": module, "since": job["since"], "item": item}, refused=None)
+                self.note(p.root, now={"stage": stage, "module": module, "since": job["since"], "item": item}, refused=None, asked=None)
                 return True
             except (RuntimeError, OSError) as e:
                 why = str(e)
@@ -499,11 +501,33 @@ class Autopilot:
             if self.run(p, doc, "cad", m, ["--reply", "The maker's CAD files for these bought products are now in input/vendor/: " + words
                                            + ". Use each file as it is as the model of that product, in place of the parts drawn for it."]):
                 self.host.settle_get(p.root, sent=[x["key"] for g in rows.values() for x in g])
+                self.note(p.root, files={**tries, m: 0})
             return "sent"
         blind = [g[0]["group"] for g in live if g[0]["core"] and not g[0]["page"] and not g[0]["file"]]
         if blind:
             self.host.find_pages(p.root, blind, "en")
         return "wait" if any((g[0]["core"] and g[0]["page"] != "none") or any(x["file"] for x in g) for g in live) else ""
+
+    def patience(self, root, doc: dict, run: dict) -> float:
+        """Until when it waits for the maker's CAD files. A file that is added starts the time again: the person is at it."""
+        return max([run["asked"], *(f.stat().st_mtime for f in (root / self.host.VENDOR).glob("*"))]) + doc["cad_wait_h"] * 3600
+
+    def overdue(self, p: Project, doc: dict) -> bool:
+        """Nobody said what to do about the maker's CAD files in time: it goes on as Continue does. The files that are there are used, the
+        other products keep the similar shapes the CAD agent drew; their record still has `get`, so a file given later replaces them."""
+        run = self.kept(p.root).get("run") or {}
+        if not run.get("asked"):
+            run["asked"] = time.time()
+            self.note(p.root, asked=run["asked"])
+        if time.time() < self.patience(p.root, doc, run):
+            return False
+        rows = [x for x in self.host.to_get(p.root)["parts"] if x["state"] in ("open", "added")]
+        now_ = {x["group"] for x in rows if not x["late"]}
+        use, similar = ([x for x in rows if x["group"] in now_ and bool(x["file"]) is given] for given in (True, False))
+        self.host.settle_get(p.root, use=[x["key"] for x in use], similar=[x["key"] for x in similar])
+        self.note(p.root, asked=None)
+        self.did(p.root, similar=len({x["group"] for x in similar}), files=len({x["group"] for x in use}), hours=doc["cad_wait_h"])
+        return True
 
     def send(self, p: Project, doc: dict, batch: dict) -> bool:
         """The next change of the round that is under way."""
@@ -570,7 +594,7 @@ class Autopilot:
         if files == "sent":
             return True
         if any(state(m, "sim") == "idle" for m in sims):
-            return files != "wait" and (self.run(p, doc, "sim") or True)
+            return self.overdue(p, doc) if files == "wait" else self.run(p, doc, "sim") or True
         if bad := next((m["id"] for m in sims if state(m, "sim") == "failed"), None):
             return self.again(p, doc, "sim", bad, ["--retry"], f"sim {bad}", f"the model of {bad} failed.")
         if any(state(m, "sim") != "done" for m in sims):

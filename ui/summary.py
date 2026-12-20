@@ -90,6 +90,12 @@ def page(root: Path) -> str:
         made.append("Steps done for you: " + e(", ".join(f"{k} {n} times" for k, n in by.items())) + ".")
     for x in swaps:
         made.append(f"The agent model changed from {e(x.get('from') or '')} to {e(x.get('to') or '')} on {e(str(x.get('time', ''))[:10])}.")
+    drawn: dict = {}
+    for m in mods:
+        for x in ((read(root / m["cad"]["trace"]) or {}).get("parts") or []) if (m.get("cad") or {}).get("trace") else []:
+            if isinstance(x, dict) and x.get("get"):
+                drawn.setdefault(" ".join(str(x[k]) for k in ("maker", "part_number") if x.get(k)) or str(x.get("name")), set()).add(str(m.get("id")))
+    similar = "; ".join(f"{k} ({', '.join(sorted(v))})" for k, v in sorted(drawn.items()))
     stages = " ".join(f"{k} {e((st.get(k) or {}).get('status') or 'idle')}." for k in ("concept", "cad", "sim", "system"))
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(p.get('title') or p.get('name') or root.name)}: SHAPE summary</title><style>{CSS}</style></head>
 <body><main><header>{CUBE}<b>SHAPE</b><span>{datetime.now().strftime('%Y-%m-%d')}</span></header>
@@ -98,6 +104,7 @@ def page(root: Path) -> str:
 <h2>The design</h2><div class="nums">{''.join(f'<div><span class=sub>{a}</span><b>{e(b)}</b><span class=sub>{e(c)}</span></div>' for a, b, c in nums)}</div>
 <h2>Modules</h2><table><thead><tr><th>ID</th><th>Module</th><th>Kind</th><th>Size (m)</th><th>Cost</th><th>CAD</th><th>Simulation</th><th>Agent</th></tr></thead>
 <tbody>{''.join(rows) or '<tr><td colspan=8 class=sub>No modules yet.</td></tr>'}</tbody></table>
+{f"<h2>Similar shapes</h2><p>The CAD agent drew similar shapes for {len(drawn)} purchased products ({e(similar)}) because the manufacturers' CAD files were missing. When you add a manufacturer's CAD file, the CAD agent replaces that product's shape.</p>" if drawn else ""}
 <h2>Checks</h2><p>{checks.get('pass', 0)} pass, {checks.get('fail', 0)} fail, {checks.get('unknown', 0)} could not be told.
 Requirements: {e(', '.join(f'{n} {k}' for k, n in reqs.items()) or 'none yet')}. {'Verified.' if verdict.get('verified') else 'Not verified on the real system.'}</p>
 <h2>Design process</h2><p>{' '.join(made)}</p>

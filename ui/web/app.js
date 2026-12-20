@@ -293,6 +293,7 @@
       box.select();
     });
   }
+  const hours = (box) => Math.max(0, Math.min(168, Math.round(Number(box.value) || 0)));
   async function setAuto(change) {
     let helper = null;
     try { helper = JSON.parse(localStorage.getItem("shape.chat") || "{}").model || null; } catch (e) { helper = null; }
@@ -468,7 +469,7 @@
     ap.hidden = !(S.name && S.auto) || (!on && S.example);
     ap.classList.toggle("on", on);
     ap.title = on ? "The autopilot is on: click to turn it off" : "Let SHAPE take every step by itself, from where the work is now";
-    ap.textContent = S.auto && S.auto.on ? "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles + (S.auto.until ? ", waits until " + clock(S.auto.until) : "") : "Autopilot off";
+    ap.textContent = S.auto && S.auto.on ? "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles + (S.auto.until ? ", waits until " + clock(S.auto.until) : S.auto.cad_until ? ", waits for CAD files until " + clock(S.auto.cad_until) : "") : "Autopilot off";
     const job = $("job"), j = S.job || {}, r = S.P && S.P.running;
     const del = $("delete"), here = !!(r || (j.running && j.project === S.name));
     del.hidden = !(S.remove && S.name);
@@ -1085,8 +1086,10 @@
       const rounds = h("input", { type: "number", min: 0, max: 20, value: a.cycles, "aria-label": "Fix rounds", onchange: () => setAuto({ cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))) }) });
       const cap = h("input", { type: "number", min: 0, step: 10, value: a.cap_usd || "", placeholder: "none", style: "width:72px", "aria-label": "Cost cap in US dollars",
         onchange: () => setAuto({ cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null }) });
+      const files = h("input", { type: "number", min: 0, max: 168, value: a.cad_wait_h != null ? a.cad_wait_h : 12, "aria-label": "Hours to wait for CAD files", onchange: () => setAuto({ cad_wait_h: hours(files) }) });
       return h("span", { class: "autopilot", title: "Autopilot runs each step automatically and accepts the agents' proposals. It stops when it reaches the revision limit or the total project cost reaches the cap. It goes on while this page is closed or shows another project; only the viewer has to run." },
-        h("label", {}, on, "Autopilot"), rounds, h("span", { class: "sub", text: "rounds, cost cap $" }), cap);
+        h("label", {}, on, "Autopilot"), h("label", { class: "sub" }, rounds, "rounds"), h("label", { class: "sub" }, "cost cap $", cap),
+        h("label", { class: "sub", title: "How long Autopilot waits for a manufacturer's CAD file that only you can download. After that it continues with the similar shape." }, "CAD file wait (h)", files));
     }
     start.addEventListener("click", async () => {
       const st = stage("concept").status || "idle";

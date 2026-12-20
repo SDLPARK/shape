@@ -566,7 +566,8 @@
             const model = MODEL[p.model];
             return [h("tr", { class: "pick" + (sel.part === p.id ? " on" : "") + (off(p) ? " off" : ""), onclick: () => choose({ part: p.id }) },
               h("td", { style: "white-space:nowrap" }, fixable ? tick("part:" + p.name) : null, hideButton(p), " ", A.chip(p.id, "id")),
-              h("td", {}, p.name, p.simplified ? [" ", A.chip("simplified", "stale", { title: "Not drawn: " + p.simplified })] : null),
+              h("td", {}, p.name, p.simplified ? [" ", A.chip("simplified", "stale", { title: "Not drawn: " + p.simplified })] : null,
+                p.get ? [" ", A.chip("similar shape", "stale", { title: "The CAD agent drew this shape because the manufacturer's CAD file was missing. You can still add the file to replace the shape." })] : null),
               h("td", { style: "white-space:nowrap" }, A.chip(p.source), model && p.source !== "make" ? A.chip(model[0], "", { title: model[1] }) : null),
               h("td", { text: [p.maker, p.part_number].filter(Boolean).join(" ") || p.method || "" })),
             "part:" + p.name in mine ? h("tr", {}, h("td"), h("td", { colspan: 3 }, how("part:" + p.name, "What to change (needed)"))) : null,

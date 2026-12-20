@@ -331,7 +331,7 @@
     if (a.do === "update") return { label: w("q_update"), fn: () => { show("talk"); you(w("q_update")); ask.update(); } };
     if (a.do === "monitor") return { label: w("openMonitor"), primary: true, fn: () => A().showMonitor(true) };
     if (a.do === "gets") return { label: w("getOpen"), primary: true, fn: () => getDialog() };
-    if (a.do === "getgo" || a.do === "similar") return { label: w("getGo"), fn: () => getDecide() };
+    if (a.do === "getgo" || a.do === "similar") return { label: w(getOpen().some((r) => r.file) ? "getGo" : "getSkip"), fn: () => getDecide() };
     return null;
   }
   function you(text, tid, pics) { return say(text, { who: "person", thread: tid, pics: pics && pics.length ? pics : undefined }); }
@@ -751,14 +751,18 @@
       helper("", "interview", MAIN);
     },
     failed() { helper(w("q_failed"), "failed", MAIN); },
-    auto() {
+    async auto() {
+      await getLoad();
       const s = S(), a = s.auto || {}, rounds = h("input", { type: "number", min: 0, max: 20, value: a.cycles != null ? a.cycles : 3, style: "width:64px" });
       const cap = h("input", { type: "number", min: 0, step: 10, value: a.cap_usd || "", placeholder: w("noCap"), style: "width:80px" });
-      if (a.on) return say((a.until ? w("autoWaits", { time: saidAt(a.until) }) + " " : "") + w("autoOn", { model: nameOf(a.model || cfg.model), cycles: a.cycles }) + (a.cap_usd ? " " + w("capSet", { cap: "$" + a.cap_usd }) : ""), { actions: [{ label: w("turnOff"), fn: () => A().setAuto({ on: false }).then(() => say(w("autoTurnedOff"), { thread: MAIN })) }] });
-      const m = say(w("autoOff"), { actions: [{ label: w("turnOn"), primary: true, fn: () =>
-        A().setAuto({ on: true, used: 0, cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))), model: cfg.model, cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null })
+      const files = h("input", { type: "number", min: 0, max: 168, value: a.cad_wait_h != null ? a.cad_wait_h : 12, style: "width:64px" });
+      if (a.on) return say((a.until ? w("autoWaits", { time: saidAt(a.until) }) + " " : a.cad_until ? w("cadWaits", { time: saidAt(a.cad_until) }) + " " : "") + w("autoOn", { model: nameOf(a.model || cfg.model), cycles: a.cycles }) + (a.cap_usd ? " " + w("capSet", { cap: "$" + a.cap_usd }) : ""), { actions: [{ label: w("turnOff"), fn: () => A().setAuto({ on: false }).then(() => say(w("autoTurnedOff"), { thread: MAIN })) }] });
+      const miss = getHeld().filter((r) => !r.file).length;
+      const m = say(w("autoOff") + (miss ? "\n\n" + w("getOnNow", { n: miss }) : ""), { actions: [{ label: w("turnOn"), primary: true, fn: () =>
+        A().setAuto({ on: true, used: 0, cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))), model: cfg.model, cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null,
+          cad_wait_h: Math.max(0, Math.min(168, Math.round(Number(files.value) || 0))) })
           .then((ok) => ok && say(w("autoTurnedOn", { model: nameOf(cfg.model) }), { thread: MAIN })) }] });
-      m.node.querySelector(".acts").prepend(h("label", { class: "row sub" }, w("rounds"), rounds), h("label", { class: "row sub" }, w("cap"), cap));
+      m.node.querySelector(".acts").prepend(h("label", { class: "row sub" }, w("rounds"), rounds), h("label", { class: "row sub" }, w("cap"), cap), h("label", { class: "row sub" }, w("cadWait"), files));
     },
     async agent() {
       const s = S(), now = (s.agent || {}).id;
@@ -1246,13 +1250,13 @@
       if (!s.P || gets.name !== s.name) return;
       const blind = todo.filter((r) => r.core && !r.page && !r.file && !gets.asked[r.id]);
       if (blind.length) getFind(blind);
-      if (todo.length) notify({ said: "get:" + todo.map((r) => r.id).join(","), key: "get", kind: "get", warn: true, title: w("getTitle"), sub: w("getSub", { n: todo.length }),
+      if (todo.length) notify({ said: "get:" + (on ? "on:" : "") + todo.map((r) => r.id).join(","), key: "get", kind: "get", warn: true, title: w("getTitle"), sub: w("getSub", { n: todo.length }),
         stage: "cad", mods: todo.reduce((all, r) => all.concat(r.parts.map((p) => p.module)), []).filter((x, i, all) => all.indexOf(x) === i), text: w("getText", { n: todo.length }),
-        items: [w("getDo1"), w("getDo2")].concat(on ? [w("getWait")] : []), acts: [{ do: "gets" }, { do: "getgo" }] });
+        items: [w("getDo1"), w("getDo2")].concat(on ? [w("getWait", { hours: s.auto.cad_wait_h })] : []), acts: [{ do: "gets" }, { do: "getgo" }] });
       else if (t && !getHeld().length) resolve(t);
       // Autopilot turned on while the helper still asks: that is the person's word to go on with the files that are there.
-      if (on && was.on === false && todo.length) getDecide();
-      was.on = on;
+      if (on && was.asks && todo.length) getDecide();
+      was.asks = !on && todo.length > 0;
       drawBang();
       getSend();
     });
@@ -1329,7 +1333,7 @@
         hit.length > MOST_ROWS ? h("small", { class: "sub", text: w("getMoreRows", { n: hit.length - MOST_ROWS }) }) : null,
         h("div", { class: "row" }, h("button", { type: "button", text: w("close"), onclick: () => dialog.close() }),
           h("small", { class: "sub grow get-plan", text: give || !(open.length || files) ? "" : files ? w("getPlan", { n: files }) : w("getPlanNone") }),
-          give || !(open.length || files) ? null : h("button", { type: "button", class: "primary", text: w(open.length ? "getGo" : "getUse"), onclick: () => { dialog.close(); getDecide(); } }))));
+          give || !(open.length || files) ? null : h("button", { type: "button", class: "primary", text: w(!open.length ? "getUse" : files ? "getGo" : "getSkip"), onclick: () => { dialog.close(); getDecide(); } }))));
     };
     // While the list is open, a maker's file that comes into the person's Downloads folder is taken from there.
     const poll = async () => {
@@ -1348,7 +1352,7 @@
     const timer = setInterval(poll, 2000);
     dialog.addEventListener("dragover", over);
     dialog.addEventListener("drop", drop);
-    dialog.addEventListener("close", () => { shut = true; clearInterval(timer); dialog.removeEventListener("dragover", over); dialog.removeEventListener("drop", drop); }, { once: true });
+    dialog.addEventListener("close", () => { shut = true; clearInterval(timer); const t = getThread(); if (t) t.msgs.forEach((m) => { m.node = null; }); if (t && view === t.id) show(view); dialog.removeEventListener("dragover", over); dialog.removeEventListener("drop", drop); }, { once: true });
     draw();
     poll();
     if (!dialog.open) dialog.showModal();
@@ -1477,6 +1481,9 @@
         text: w(x.known ? "autoWaitsText" : "autoWaitsTry", { time: saidAt(x.wait) }), acts: [{ do: "swap", harness: x.harness }] });
       return;
     }
+    if (x.similar != null) { gets.at = 0; getWatch(); }
+    if (x.similar != null) return notify({ said: "similar:" + x.time, key: "similar:" + x.time, kind: "similar", stage: "cad", title: w("getTitle"), sub: w("getKept", { n: x.similar }),
+      text: w("getTimeUp", { hours: x.hours, n: x.similar }) + (x.files ? " " + w("getQueued", { n: x.files }) : ""), acts: [{ do: "gets" }] });
     const how = x.fixes ? w("didFixes", { n: x.fixes, round: x.round, of: x.of })
       : w("did_" + (words ? "reply" : t0 && ["revise", "again", "takeback"].indexOf(t0.kind) >= 0 ? (t0.kind === "revise" ? "revise" : "again") : DID[args[0]] || "run"));
     const stage = x.fixes ? "system" : (t0 ? t0.stage : x.stage) || null, module = t0 ? t0.module : x.module;
