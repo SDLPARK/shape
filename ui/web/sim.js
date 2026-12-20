@@ -620,7 +620,7 @@
       const sim = Object.assign({}, m.sim || {}, todo && todo.kind === "answers" ? todo.files || {} : {});
       head.appendChild(h("b", { text: m.id + " " + H.titleOf(m, design) }));
       if (sim.round) head.appendChild(A.chip("round " + sim.round));
-      [A.staleChip(sim, m.id), h("span", { class: "grow" }), A.agentChip(sim), h("span", { class: "sub num", text: A.join([A.span(sim.seconds), A.money(sim.cost_usd)]) }),
+      [A.staleChip(sim, m.id), h("span", { class: "grow" }), A.agentChip(sim), h("span", { class: "sub num", text: A.join([A.span(sim.seconds), A.cost(sim)]) }),
         sim.log ? h("button", { class: "ghost", text: "log", onclick: () => A.showLog(sim.log) }) : null,
         stage3d ? h("button", { class: "chip" + (collision ? " on" : ""), type: "button", text: "Collision", "aria-pressed": String(collision), title: "The collision shapes, as orange lines",
           onclick: () => { collision = !collision; stage3d.showCollision(collision); draw(); } }) : null,
@@ -691,7 +691,7 @@
         if (st === "idle" && sim.kinematics) {
           const box = h("textarea", { rows: 3, placeholder: "Answer the agent of this model" });
           side.appendChild(h("footer", {}, box, h("button", { class: "primary", text: "Send", disabled: A.busy(),
-            onclick: () => { if (box.value.trim()) A.run("sim", m.id, ["--reply", box.value.trim()]); } })));
+            onclick: () => A.typed(box, (text) => A.run("sim", m.id, ["--reply", text]), "replyFirst") })));
         }
         const change = A.changeBar("sim", m.id);
         if (change) side.appendChild(h("footer", { style: "align-items:flex-end" }, change));

@@ -58,19 +58,26 @@ def _parse(text: str, ids: set) -> dict:
 
 
 def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD, turns: int = TURNS,
-         dirs: tuple = ()) -> tuple[str | None, float | None, str | None]:
-    """One session that only reads, in `project`; `dirs` are folders outside it that it may read as well."""
-    model_id, harness = RI.MODELS[model], RI.HARNESS[model]
+         dirs: tuple = (), tools: list | None = None, deny: tuple = ()) -> tuple[str | None, float | None, str | None]:
+    """One session that only reads, in `project`; `dirs` are folders outside it that it may read as well. `tools` are its tools in place
+    of the reading ones, and `deny` the permission rules that are refused (a site its web tools may not open)."""
+    model_id, harness, tools = RI.MODELS[model], RI.HARNESS[model], TOOLS if tools is None else tools
     try:
         if harness == "codex":
             last = rec.with_suffix(".answer.txt")
             cmd = [str(CX.CODEX_BIN), "exec", "-C", str(project), "--sandbox", "read-only", "--skip-git-repo-check", "--ignore-user-config",
-                   "--ignore-rules", "-m", model_id, "-o", str(last), *CX.provider_overrides(model_id), "-"]
+                   "--ignore-rules", "-m", model_id, "-o", str(last), *CX.provider_overrides(model_id), "--json", "-"]
+            start = RI.now()
             r = subprocess.run(cmd, input=prompt.encode("utf-8"), capture_output=True, env=RI.clean_env("codex"), cwd=str(project))
-            return (last.read_text(encoding="utf-8") if last.is_file() else None), None, None if r.returncode == 0 else f"codex exit {r.returncode}"
+            thread = re.search(rb'"thread_id": *"([^"]+)"', r.stdout or b"")
+            cost = RI.AC.round_cost(model_id, thread[1].decode(), start, None).get("usd") if thread else None
+            full = r.returncode and re.search(rb"usage limit|rate limit|quota", r.stdout or b"", re.I)
+            return (last.read_text(encoding="utf-8") if last.is_file() else None), cost, None if r.returncode == 0 else \
+                RI.limit_words(RI.AC.limit_resets(thread[1].decode()) if thread else None) if full else f"codex exit {r.returncode}"
         RI.check_usage()
         cmd = [str(RI.CLAUDE_BIN), "-p", "--model", model_id, "--setting-sources", "", "--strict-mcp-config",
-               "--tools", ",".join(TOOLS), "--allowedTools", " ".join(TOOLS), "--permission-prompts", "none", "--disable-slash-commands",
+               "--tools", ",".join(tools), "--allowedTools", " ".join(tools), *(("--disallowedTools", *deny) if deny else ()),
+               "--permission-prompts", "none", "--disable-slash-commands",
                *(x for d in dirs for x in ("--add-dir", str(d))),
                "--max-turns", str(turns), "--max-budget-usd", str(cap), "--session-id", str(uuid.uuid4()), "--output-format", "stream-json", "--verbose"]
         out = rec.with_name(f"{rec.stem}_stream.jsonl")
@@ -91,8 +98,10 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
                             return None, None, f"the session wrote nothing for {RI.LIVE.STALL_MIN} min while its programs were idle, and was stopped"
             finally:
                 seen.close()
-        doc = next((e for e in reversed(RI.records(out)) if e.get("type") == "result"), {})
-        return doc.get("result"), doc.get("total_cost_usd"), None if q.returncode == 0 else f"claude exit {q.returncode}"
+        seen = RI.records(out)
+        doc = next((e for e in reversed(seen) if e.get("type") == "result"), {})
+        full = q.returncode and any((e.get("rate_limit_info") or {}).get("status") == "rejected" for e in seen if e.get("type") == "rate_limit_event")
+        return doc.get("result"), doc.get("total_cost_usd"), None if q.returncode == 0 else RI.limit_words(RI.limit_resets(seen, None)) if full else f"claude exit {q.returncode}"
     except (OSError, ValueError) as e:
         return None, None, f"{type(e).__name__}: {e}"
 

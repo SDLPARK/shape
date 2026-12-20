@@ -23,7 +23,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".runtime" / "models.json"
+PRICES = Path(__file__).resolve().parent / "api_prices.json"
 CATALOG = "https://models.dev/api.json"
+FORM = 2  # of the kept list: 2 holds the rates of each model
 CODEX_LIST = Path.home() / ".codex" / "models_cache.json"
 DAY = 86400
 ALIASES = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5", "gpt": "gpt-6.1-sol"}
@@ -166,9 +168,41 @@ class Harness(dict):
 MODELS, HARNESS = Ids(ALIASES), Harness({k: harness(v) for k, v in ALIASES.items()})
 
 
-def _row(model_id: str, name: str, released: str | None, price_in=None, price_out=None, about: str = "") -> dict:
+def _rates(cost: dict) -> dict | None:
+    """$ per million tokens of a request: `short`, and `long` for one whose input is over `above` tokens. What has no price of its own costs as input."""
+    if not all(isinstance(cost.get(k), (int, float)) for k in ("input", "output")):
+        return None
+
+    def one(c: dict) -> dict:
+        return {"input": c["input"], "cached_input": c.get("cache_read", c["input"]), "cache_write": c.get("cache_write", c["input"]), "output": c["output"]}
+    tier = next((t for t in cost.get("tiers") or [] if (t.get("tier") or {}).get("type") == "context" and t["tier"].get("size")), None)
+    return {"short": one(cost), **({"long": one({**cost, **tier}), "above": tier["tier"]["size"]} if tier else {})}
+
+
+def rates(model_id: str, look: bool = True) -> dict | None:
+    """The API prices of a model that Codex runs, from the kept catalog or api_prices.json; None when no price is known.
+    `look` False reads only what is kept."""
+    if model_id in local():
+        p = local()[model_id].get("price")
+        zero = {"short": dict.fromkeys(("input", "cached_input", "cache_write", "output"), 0)}
+        return (_rates({"input": p[0], "output": p[1]}) if isinstance(p, list) and len(p) == 2 else None) or zero
+    kept = refresh() if look else _kept()
+    row = next((r for r in kept.get("catalog") or [] if r["id"] == model_id and r.get("rates")), None)
+    if row:
+        return {**row["rates"], "source": "https://models.dev", "checked": time.strftime("%Y-%m-%d", time.localtime(kept.get("checked") or 0))}
+    old = json.loads(PRICES.read_text(encoding="utf-8"))["models"].get(model_id)
+    return {**old, "above": old["long_context_above_input_tokens"]} if old else None
+
+
+def priced(model_id: str | None) -> bool:
+    """Whether what a session of this model costs can be told (Claude Code says it by itself)."""
+    return not model_id or harness(model_id) == "claude" or rates(model_id, look=False) is not None
+
+
+def _row(model_id: str, name: str, released: str | None, price_in=None, price_out=None, about: str = "", rates_: dict | None = None) -> dict:
     return {"id": model_id, "name": name.replace(" (latest)", "").strip(), "maker": "OpenAI" if model_id.startswith("gpt-") else "Anthropic",
-            "harness": harness(model_id), "family": family(model_id), "released": released, "price": [price_in, price_out], "about": about}
+            "harness": harness(model_id), "family": family(model_id), "released": released, "price": [price_in, price_out], "about": about,
+            **({"rates": rates_} if rates_ else {})}
 
 
 def from_catalog(doc: dict) -> list[dict]:
@@ -180,7 +214,7 @@ def from_catalog(doc: dict) -> list[dict]:
                     or not (m.get("tool_call") and m.get("reasoning"))):
                 continue
             cost = m.get("cost") or {}
-            out.append(_row(i, str(m.get("name") or i), m.get("release_date"), cost.get("input"), cost.get("output")))
+            out.append(_row(i, str(m.get("name") or i), m.get("release_date"), cost.get("input"), cost.get("output"), rates_=_rates(cost)))
     return out
 
 
@@ -210,13 +244,19 @@ def _merge(*lists: list[dict]) -> list[dict]:
     return sorted(out, key=lambda r: r["maker"])
 
 
+def _kept() -> dict:
+    """The kept list; one of an older form is to be read again, its rows stand until then."""
+    try:
+        kept = json.loads(CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return kept if kept.get("form") == FORM else {**kept, "checked": 0, "etag": None}
+
+
 def refresh(force: bool = False) -> dict:
     """Read the lists again when the kept one is a day old (or force); keep what was read in .runtime/models.json."""
     with _LOCK:
-        try:
-            kept = json.loads(CACHE.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            kept = {}
+        kept = _kept()
         if not force and time.time() - (kept.get("checked") or 0) < DAY:
             return kept
         online = os.environ.get("SHAPE_MODELS_OFFLINE") not in ("1", "true")
@@ -226,7 +266,7 @@ def refresh(force: bool = False) -> dict:
             codex = from_codex(json.loads(CODEX_LIST.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             codex = []
-        out = {"checked": time.time(), "etag": etag or kept.get("etag"), "catalog": catalog,
+        out = {"form": FORM, "checked": time.time(), "etag": etag or kept.get("etag"), "catalog": catalog,
                "source": [x for x, ok in (("models.dev", bool(catalog)), ("Codex CLI", bool(codex))) if ok], "codex": codex}
         try:
             CACHE.parent.mkdir(parents=True, exist_ok=True)
@@ -238,10 +278,7 @@ def refresh(force: bool = False) -> dict:
 
 def listing(force: bool = False) -> dict:
     """The models to choose from, newest first; a list older than a day is read again in the background."""
-    try:
-        kept = json.loads(CACHE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        kept = {}
+    kept = _kept()
     if force:
         kept = refresh(True)
     elif time.time() - (kept.get("checked") or 0) >= DAY and not _LOCK.locked():

@@ -830,6 +830,20 @@ MORE0 = ("Your session reached a limit or was stopped before the work was finish
          "instructions and write `round0/READY` last.")
 
 
+def usage_limit(L: Path, tags=lambda tag: True) -> dict | None:
+    """What stopped the last session of these logs, when it was the usage limit of the plan: `resets` is when the limit is over (None: not known)."""
+    last = max((f for f in L.glob("*_run.json") if tags(f.name[:-9])), key=lambda f: f.stat().st_mtime, default=None)
+    try:
+        r = RI.read_json(last) if last else {}
+    except (OSError, ValueError):
+        r = {}
+    return {"limit": "usage", "resets": r.get("usage_resets"), "harness": r.get("harness")} if r.get("usage_limit") else None
+
+
+def resets_text(u: dict) -> str:
+    return f", which is over at {datetime.fromtimestamp(u['resets']):%Y-%m-%d %H:%M}" if u.get("resets") else ""
+
+
 def limit_text(lim: str) -> str:
     return {"turns": "stopped at its turn limit", "cost": "stopped at its cost limit",
             "usage": "stopped at the usage limit of the plan", "stop": "was cut off (stopped by hand, or its process was lost)",

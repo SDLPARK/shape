@@ -1,0 +1,103 @@
+"""What the server of the viewer does beside running the stages: the helper's settings, the desktop icon, names, times and updates."""
+import http.client
+import importlib.util
+import json
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+TMP = Path(tempfile.mkdtemp(prefix="shape_viewer_"))
+os.environ["SHAPE_HOME"] = str(TMP / "home")
+passed, total = 0, 0
+
+
+def check(name, ok, got=""):
+    global passed, total
+    total += 1
+    passed += bool(ok)
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  got {got}"))
+
+
+def viewer(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "ui" / "app.py")
+    app = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(app)
+    app.CFG.projects, app.CFG.runner, app.CFG.python, app.CFG.lane, app.CFG.by, app.CFG.read_only = TMP / name, ROOT / "flow" / "run.py", sys.executable, 1, None, False
+    app.CFG.incoming = TMP / "incoming"
+    app.CFG.projects.mkdir()
+    server = app.ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def ask(method, path, body=None):
+        c = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=60)
+        c.request(method, path, None if body is None else json.dumps(body), {"Content-Type": "application/json"})
+        r = c.getresponse()
+        return r.status, json.loads(r.read() or b"{}")
+    return app, ask
+
+
+APP, ask = viewer("one")
+OTHER, ask2 = viewer("two")
+
+real, made = APP.HUB.command, []
+for app in (APP, OTHER):
+    app.HUB.command, app.HUB.install = lambda: TMP / "shape.cmd", lambda: made.append(1) or (TMP / "shape.cmd").write_text("x") and ["shape.cmd", "SHAPE.lnk"]
+check("a new computer has no settings of the helper, and no icon yet", ask("GET", "/api/bot") == (200, {"no_icon": True}))
+put = ask("PUT", "/api/bot", {"lang": "ko", "used": False, "model": "claude-sonnet-5-5", "notify": True})
+check("what is chosen in one viewer is there in every other", put[0] == 200 and ask2("GET", "/api/bot")[1] == {"lang": "ko", "used": False, "model": "claude-sonnet-5-5", "notify": True, "no_icon": True}
+      and (TMP / "home" / "bot.json").is_file(), put)
+check("one setting changes alone, and what is no setting is refused", ask2("PUT", "/api/bot", {"lang": "en"})[1]["model"] == "claude-sonnet-5-5"
+      and ask("PUT", "/api/bot", {"lang": "xx"})[0] == 400 and ask("PUT", "/api/bot", {"model": "a b"})[0] == 400 and ask("PUT", "/api/bot", {"home": "x"})[0] == 400
+      and ask("GET", "/api/bot")[1]["lang"] == "en")
+
+check("the command lies where a terminal finds it", real().name.startswith("shape") and real().is_absolute())
+got = ask2("POST", "/api/install")
+listed = APP.HUB.load()["workspaces"]
+check("the icon is made by shape install, and the first screen it opens lists this folder of projects", got == (200, {"made": ["shape.cmd", "SHAPE.lnk"], "icon": True}) and made == [1]
+      and [w["name"] for w in listed if Path(w["projects"]) == OTHER.CFG.projects] == ["two"] and ask("GET", "/api/bot")[1]["no_icon"] is False, (got, listed))
+
+E = ask("GET", "/api/estimate")[1]
+check("with no finished project, the times are those of the example that comes with SHAPE", E["projects"] == 0 and all(E["steps"][k]["example"] and E["steps"][k]["seconds"] > 60 for k in ("concept", "cad", "sim"))
+      and E["modules"]["sim"] == 5, E)
+work = TMP / "one" / "lab"
+(work / "logs" / "now").mkdir(parents=True)
+
+
+def now(cad="running", sim=None, stage="cad"):
+    (work / "project.json").write_text(json.dumps({"name": "lab", "running": {"stage": stage}, "stages": {}, "modules": [{"id": "M01", "cad": {"status": cad}, "sim": sim}]}))
+    APP.LIVE.pop("estimated", None)
+    return [x["usual"] for x in APP.live_of(work)["running"]]
+
+
+(work / "logs" / "now" / "1.json").write_text(json.dumps({"pid": os.getpid(), "started": time.time() - 2100, "module": "M01", "what": "Drawing", "since": time.time() - 5}))
+APP.flow_live().alive = lambda doc: True
+got = now()
+check("a running step tells how long it usually takes and how long it has run, not only its last phase", got[0]["stage"] == "cad" and got[0]["example"] and got[0]["seconds"] == E["steps"]["cad"]["seconds"]
+      and 2099 <= got[0]["ran_s"] <= 2102, got)
+old = TMP / "one" / "old"
+old.mkdir()
+(old / "project.json").write_text(json.dumps({"stages": {}, "modules": [{"id": "M01", "needs_cad": True, "cad": {"status": "done", "seconds": 6000, "cost_usd": 3}}]}))
+got = now()
+check("a project finished on this computer counts before the example, for the steps it has", got[0]["seconds"] == 6000 and not got[0]["example"] and now("done", {"status": "running"})[0]["example"]
+      and now("done")[0] is None, got)
+
+kor = "\uc2ac\ub7ec\ub9ac 1"
+first, again, other = (ask("POST", "/api/projects", {"name": n, "model": "opus", "goal": "build"}) for n in (f"  {kor} ", kor, "My lab: line A"))
+rows = {p["name"]: p.get("title") for p in ask("GET", "/api/projects")[1]["projects"]}
+check("a project takes a name in any language with spaces; its folder gets letters and digits, and the name is shown", first == (200, {"name": "project_1"}) and again[0] == 400
+      and other == (200, {"name": "My_lab_line_A"}) and rows["project_1"] == kor and rows["My_lab_line_A"] == "My lab: line A" and rows["lab"] is None, (first, again, other, rows))
+APP.fresh_status(TMP / "one" / "project_1")
+check("the name stays when the state of the project is written again, and the summary shows it", ask("GET", "/api/p/project_1")[1]["project"]["title"] == kor
+      and kor in APP.SUMMARY.page(TMP / "one" / "project_1"))
+plain = ask("POST", "/api/projects", {"name": "plain_2", "model": "opus"})
+check("a name that is good for a folder is the folder's name as before; an empty one is refused", plain == (200, {"name": "plain_2"}) and "title" not in APP.read_json(TMP / "one" / "plain_2" / "project.json")
+      and ask("POST", "/api/projects", {"name": " ", "model": "opus"})[0] == 400, plain)
+
+shutil.rmtree(TMP, ignore_errors=True)
+print(json.dumps({"passed": passed, "total": total}))
+sys.exit(0 if passed == total else 1)

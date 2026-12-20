@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import io
 import json
 import mimetypes
 import os
@@ -18,7 +19,9 @@ import threading
 import time
 import uuid
 import webbrowser
+import zipfile
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -26,9 +29,12 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 UI = Path(__file__).resolve().parent
 sys.path[:0] = [x for x in (str(UI),) if x not in sys.path]
+import auto  # noqa: E402
 import bundle as BUNDLE  # noqa: E402
+import cadpage as CADPAGE  # noqa: E402
 import placeholder as PLACEHOLDER  # noqa: E402
 import report as REPORT  # noqa: E402
+import shape as HUB  # noqa: E402
 import summary as SUMMARY  # noqa: E402
 
 WEB = UI / "web"
@@ -62,7 +68,7 @@ POPEN = {"stdin": subprocess.DEVNULL, "text": True, "encoding": "utf-8", "errors
 
 
 class Config:
-    projects: Path
+    projects: Path = Path.cwd()
     library: Path
     runner: Path
     python: str
@@ -87,6 +93,7 @@ if r.returncode:
 
 
 LIVE: dict = {}
+STARTED = time.time()
 
 
 def flow_live():
@@ -130,7 +137,21 @@ def agent_of(root: Path) -> dict:
     """The project's key (its module folders are named by it), the model on it now, and the change of agent.json if there is one."""
     M, key = flow_models(), (read_json(root / "project.json") or {}).get("model") or "opus"
     chosen = M.chosen(root)
-    return {"key": key, "id": M.resolve(chosen.get("model"), bound=False) or M.resolve(key, bound=False), "chosen": chosen or None}
+    now = M.resolve(chosen.get("model"), bound=False) or M.resolve(key, bound=False)
+    return {"key": key, "id": now, "chosen": chosen or None, "priced": M.priced(now)}
+
+
+def agent_need(model: str) -> dict | None:
+    """What is missing on this computer before an agent can run on this model: its program, or the login to it."""
+    M = flow_models()
+    if M.runner(model):
+        return None
+    done = subprocess.run([CFG.python, str(CFG.runner.with_name("doctor.py")), "--agent", M.harness(model)], capture_output=True, timeout=120, **POPEN)
+    try:
+        got = json.loads(done.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return None
+    return got if got["need"] == "install" or got["need"] and not M.provider(model) else None
 
 
 def set_agent(root: Path, model: str) -> dict:
@@ -141,6 +162,8 @@ def set_agent(root: Path, model: str) -> dict:
     new = M.resolve(model, bound=False)
     if new == was["id"]:
         return was
+    if need := agent_need(new):
+        return {"need": need, "error": f"{need['program']} is not " + ("installed" if need["need"] == "install" else "logged in")}
     doc = {"model": new, "from": was["id"], "time": datetime.now().astimezone().isoformat(timespec="seconds"), "by": CFG.by or "person"}
     write_atomic(root / "agent.json", json.dumps(doc).encode("utf-8"))
     with open(root / "decisions.jsonl", "a", encoding="utf-8") as fh:
@@ -171,6 +194,98 @@ def new_version() -> dict:
             "how": ["git pull", "git submodule update --init"]}
 
 
+def at_work() -> str | None:
+    """Where a step runs that uses this copy of SHAPE: in this folder of projects, or in another workspace."""
+    L = flow_live()
+    here = JOB.state()
+    if here["running"]:
+        return here["project"]
+    name = next((p["name"] for p in list_projects() if L and L.running(CFG.projects / p["name"])), None)
+    return name or next((w["name"] for w in siblings() if HUB.state(w).get("busy")), None)
+
+
+def siblings() -> list[dict]:
+    """The other workspaces whose viewers run from this copy of SHAPE."""
+    rows = HUB.load()["workspaces"] if (HUB.HOME / "workspaces.json").is_file() else []
+    return [w for w in rows if Path(w["home"]) == UI.parent and Path(w["projects"]) != CFG.projects]
+
+
+def update() -> dict:
+    """Bring this copy of SHAPE to the newest one of GitHub and start the viewer again. When a part of it fails, or the new one does
+    not start, the copy goes back to what it was."""
+    with JOB.lock:
+        if JOB.closed:
+            return {"updated": False, "why": "An update is running."}
+        JOB.closed = True
+    done, held = False, []
+    try:
+        for w in siblings():
+            held += [w] if HUB.get(f"http://127.0.0.1:{w['port']}/api/hold", {"on": True}) else []
+        if name := at_work():
+            return {"updated": False, "busy": name}
+        old, fault, files = git("rev-parse", "HEAD").stdout.strip(), "", []
+        try:
+            for cmd in (("pull", "--ff-only"), ("submodule", "update", "--init")):
+                r = git(*cmd, timeout=900)
+                if r.returncode:
+                    said = [x for x in r.stderr.splitlines() if x.strip()]
+                    fault = next((x for x in said if x.startswith(("error:", "fatal:"))), said[-1] if said else "git failed")
+                    files = [x.strip() for x in said if x.startswith("\t")]
+                    break
+        except subprocess.TimeoutExpired:
+            fault = "GitHub did not answer."
+        if git("rev-parse", "HEAD").stdout.strip() == old and not fault:
+            return {"updated": False, "same": True}
+        if not fault:
+            new = subprocess.run([CFG.python, str(UI / "app.py"), "--help"], capture_output=True, timeout=120, **POPEN)
+            fault = (new.stderr.strip().splitlines() or ["the viewer did not start"])[-1] if new.returncode else tool_server_fault()
+            fault = f"The new version does not start: {fault}" if fault else ""
+        if fault:
+            if git("rev-parse", "HEAD").stdout.strip() != old:
+                git("reset", "--keep", old, timeout=120)
+                git("submodule", "update", "--init", timeout=900)
+            return {"updated": False, "why": fault, "files": files[:20]}
+        done = True
+        for w in siblings():
+            HUB.get(f"http://127.0.0.1:{w['port']}/api/restart", {})
+        first_screen()
+        restart()
+        return {"updated": True}
+    finally:
+        JOB.closed = done
+        for w in [] if done else held:
+            HUB.get(f"http://127.0.0.1:{w['port']}/api/hold", {"on": False})
+
+
+def first_screen() -> None:
+    """The first screen starts again too, when it runs from this copy."""
+    try:
+        if str(UI / "shape.py") not in HUB.command().read_text(encoding="utf-8", errors="replace"):
+            return
+        reg = HUB.load()
+        if HUB.get(HUB.hub_url(reg) + "api/workspaces") is not None:
+            HUB.get(HUB.hub_url(reg) + "api/quit", {})
+            time.sleep(0.5)
+            HUB.ensure_hub(reg)
+    except (OSError, ValueError):
+        pass
+
+
+def restart() -> None:
+    """The viewer starts again with the arguments it was started with, once this answer is sent."""
+    LIVE["restart"] = JOB.closed = True
+    threading.Timer(0.5, LIVE["server"].shutdown).start()
+
+
+def start_again() -> None:
+    cmd = [sys.executable, *sys.orig_argv[1:], *([] if "--no-browser" in sys.argv else ["--no-browser"])]
+    if AUTO.held:
+        AUTO.held.close()
+    if os.name != "nt":
+        os.execv(sys.executable, cmd)
+    sys.exit(subprocess.call(cmd))  # Windows cannot replace a process: this one stays and waits for the new one
+
+
 def doctor() -> dict:
     done = subprocess.run([CFG.python, str(CFG.runner.with_name("doctor.py")), "--json"], capture_output=True, timeout=120, **POPEN)
     try:
@@ -188,6 +303,38 @@ def picture_kind(data: bytes) -> str | None:
     if data[:6] in (b"GIF87a", b"GIF89a"):
         return "gif"
     return "webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else None
+
+
+BOT = {"lang": ("ko", "en"), "used": (True, False), "notify": (True, False), "icon": (True, False), "model": re.compile(r"[A-Za-z0-9._-]{1,64}")}
+BOT_LOCK = threading.Lock()
+
+
+def bot(change: dict | None = None) -> dict:
+    """What the person chose for the helper, once for every viewer of this computer: <SHAPE_HOME or ~/.shape>/bot.json."""
+    path = HUB.HOME / "bot.json"
+    with BOT_LOCK:
+        try:
+            kept = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            kept = {}
+        kept = {k: v for k, v in (kept if isinstance(kept, dict) else {}).items() if k in BOT}
+        if change:
+            for k, v in change.items():
+                if k not in BOT or not (v in BOT[k] if isinstance(BOT[k], tuple) else isinstance(v, str) and BOT[k].fullmatch(v)):
+                    raise ValueError(f"bad setting {k}")
+                kept[k] = v
+            write_atomic(path, json.dumps(kept).encode("utf-8"))
+    return kept
+
+
+def install() -> dict:
+    """The desktop icon and the `shape` command (shape install), and this folder of projects on the first screen they open."""
+    made, reg = HUB.install(), HUB.load()
+    if not any(Path(w["projects"]) == CFG.projects for w in reg["workspaces"]):
+        name, taken = f"{'Projects ' if CFG.projects.name.isdigit() else ''}{CFG.projects.name}", {w["name"].lower() for w in reg["workspaces"]}
+        HUB.add(reg, CFG.projects, next(n for n in (name, *(f"{name} {i}" for i in range(2, 99))) if n.lower() not in taken))
+        HUB.save(reg)
+    return {"made": made, "icon": not any("no desktop icon" in x for x in made)}
 
 
 def keep_picture(data: bytes) -> str:
@@ -218,7 +365,33 @@ def helper(root: Path | None, data: dict) -> dict:
 
 def live_of(root: Path) -> dict | None:
     L = flow_live()
-    return {"running": L.running(root), "stall_min": L.STALL_MIN, "quiet_min": L.QUIET_MIN} if L else None
+    if not L:
+        return None
+    rows = L.running(root)
+    for x in rows:
+        x["usual"] = usual(root, x)
+    return {"running": rows, "stall_min": L.STALL_MIN, "quiet_min": L.QUIET_MIN}
+
+
+def usual(root: Path, x: dict) -> dict | None:
+    """How long the step this process works on usually takes, and how long it has run; None when no finished project tells."""
+    P = read_json(root / "project.json")
+    m = next((m for m in P.get("modules") or [] if m.get("id") == x.get("module")), None)
+    if m:
+        stage = next((k for k in ("cad", "sim") if (m.get(k) or {}).get("status") == "running"), None)
+    else:
+        stage = (P.get("running") or {}).get("stage")
+        stage = stage if stage in ("concept", "system") else None
+    if time.time() - LIVE.get("estimated", 0) > 600:
+        try:
+            LIVE.update(estimated=time.time(), estimate=estimate())
+        except (OSError, ValueError):  # a project of the folder is being written
+            LIVE.setdefault("estimate", {"steps": {}})
+    step = LIVE["estimate"]["steps"].get(stage) or {}
+    if not step.get("seconds"):
+        return None
+    return {"stage": stage, "seconds": step["seconds"], "example": bool(step.get("example")), "n": step["n"],
+            "ran_s": round(time.time() - float(x.get("started") or time.time()) - float((x.get("session") or {}).get("idle_s") or 0))}
 
 
 def tool_server_fault() -> str:
@@ -238,6 +411,12 @@ class Job:
         self.proc: subprocess.Popen | None = None
         self.info: dict = {}
         self.lines: deque[str] = deque(maxlen=400)
+        self.reader: threading.Thread | None = None
+        self.closed = False  # no command starts any more: SHAPE is being updated
+        self.ended: dict = {}  # project -> how the last command the autopilot started there ended
+
+    def busy(self) -> bool:
+        return self.closed or self.reader is not None and self.reader.is_alive()
 
     def state(self) -> dict:
         with self.lock:
@@ -257,6 +436,8 @@ class Job:
         with self.lock:
             if self.proc is not None and self.proc.poll() is None:
                 raise RuntimeError("another command is running")
+            if self.closed:
+                raise RuntimeError("SHAPE is being updated")
             words = None
             if "--reply" in extra[:-1] and len(extra[extra.index("--reply") + 1]) > LONG:  # Windows refuses a command line over 32767 characters
                 i = extra.index("--reply")
@@ -272,13 +453,16 @@ class Job:
                 self.proc.stdin.close()
             self.info = {"project": project.name, "stage": stage, "module": module, **({"by": by} if by else {}),
                          "since": datetime.now().astimezone().isoformat(timespec="seconds")}
-            threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()
+            self.reader = threading.Thread(target=self._read, args=(self.proc, self.info), daemon=True)
+            self.reader.start()
         return self.state()
 
-    def _read(self, proc: subprocess.Popen) -> None:
+    def _read(self, proc: subprocess.Popen, info: dict) -> None:
         for line in proc.stdout:  # type: ignore[union-attr]
             self.lines.append(line.rstrip("\n"))
         proc.wait()
+        if info.get("by") == auto.NAME:
+            self.ended[info["project"]] = {"since": info["since"], **{k: v for k, v in self.state().items() if k in ("exit", "result", "tail")}}
 
     def stop(self) -> None:
         with self.lock:
@@ -328,19 +512,15 @@ def picked_name(query: dict) -> str:
     return name
 
 
-AUTO = "autopilot"
-
-
-def autopilot(root: Path) -> dict:
-    try:
-        return {"on": False, "cycles": 3, "used": 0, **read_json(root / "autopilot.json")}
-    except (OSError, ValueError):
-        return {"on": False, "cycles": 3, "used": 0}
+AUTO = auto.Autopilot(type("Viewer", (), {"__getattr__": lambda _, name: globals()[name]})())
 
 
 GET_FILE = "to_get.json"  # <project>/to_get.json: what the person decided about the maker's CAD files that only a person can download
 VENDOR = Path("input") / "vendor"
 GET_KEY = re.compile(r"M\d{2}:[A-Za-z0-9_\-]{1,24}")
+GET_LOCK = threading.Lock()  # to_get.json is written for the person and by the lookup of the download pages
+FINDING: dict = {}  # project folder -> {product: "finding" or "failed"}: the lookup of its download page, in this run of the viewer
+FIND_MOST, FIND_AT_ONCE = 40, 2
 
 
 def get_doc(root: Path) -> dict:
@@ -349,37 +529,146 @@ def get_doc(root: Path) -> dict:
     except (OSError, ValueError):
         doc = {}
     doc = doc if isinstance(doc, dict) else {}
-    return {"files": doc["files"] if isinstance(doc.get("files"), dict) else {}, **{k: [x for x in doc.get(k) or [] if isinstance(x, str)]
+    return {"files": doc["files"] if isinstance(doc.get("files"), dict) else {}, "pages": doc["pages"] if isinstance(doc.get("pages"), dict) else {}, **{k: [x for x in doc.get(k) or [] if isinstance(x, str)]
                                                                                     if isinstance(doc.get(k), list) else [] for k in ("similar", "use", "sent")}}
+
+
+def settle_get(root: Path, similar=(), use=(), sent=()) -> None:
+    """The later word wins: a part the person now gives the maker's file for no longer keeps its drawn shape, and the other way round.
+    A file given again for a part the CAD agent was told about goes to the agent again."""
+    similar, use, sent = set(similar), set(use), set(sent)
+    with GET_LOCK:
+        doc = get_doc(root)
+        doc["similar"] = sorted((set(doc["similar"]) | similar) - use)
+        doc["use"] = sorted((set(doc["use"]) | use) - similar)
+        doc["sent"] = sorted((set(doc["sent"]) | sent) - (use - sent))
+        write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+
+
+def product_of(p: dict) -> str | None:
+    """The bought product a part of a CAD record is a piece of, as the parts list rows them (flow/aflow.py bom_rows): the same maker and
+    part number, or the same maker, product and component where there is no number."""
+    word = lambda v: " ".join(str(v).lower().split()) if v is not None else ""  # noqa: E731
+    n, product = word(p.get("part_number")), word(p.get("product"))
+    return "|".join([word(p.get("maker")), n] if n else [word(p.get("maker")), product, str(p.get("component"))]) if n or product else None
 
 
 def to_get(root: Path) -> dict:
     """The bought parts whose maker's CAD only a person can download (`get` in the record of the part), and what was decided about each:
     open, added (the person put the file into input/vendor/), queued (they said to use it), sent (the CAD agent was told to use it) or
-    similar (the drawn shape stays)."""
-    doc, out = get_doc(root), []
+    similar (the drawn shape stays). `group` names the product a part is a piece of: one file is for all of its pieces, in every module.
+    `core`: a piece of the product moves with a motion of its module, so the maker's shape matters to what the module does.
+    `page` says where its CAD is downloaded, with the address in `link`: on the maker's site ("maker"), by a 3Dfindit search ("3dfindit"),
+    nowhere that was found ("none"); "finding" while it is looked up, "failed" when the lookup gave nothing, None before one. `unseen`:
+    the site kept the agent out, so the address is what a search showed. `url` is the page the CAD agent noted for the part."""
+    finding = dict(FINDING.get(str(root), {}))  # before the file: a lookup that ends in between is then still "finding", not a product without a page
+    doc, out, core = get_doc(root), [], set()
     for m in read_json(root / "project.json").get("modules") or []:
         cad = m.get("cad") or {}
         if cad.get("status") != "done" or not cad.get("trace"):
             continue
         try:
-            parts = read_json(inside(root, cad["trace"])).get("parts") or []
+            trace = read_json(inside(root, cad["trace"]))
+            parts = trace.get("parts") or []
         except (OSError, ValueError, AttributeError):
             continue
+        explain = trace.get("explain") if isinstance(trace.get("explain"), dict) else {}
+        moving = {i for mo in explain.get("motions") or [] if isinstance(mo, dict) for i in mo.get("parts") or [] if isinstance(i, str)}
         for p in parts:
             get = p.get("get") if isinstance(p, dict) else None
             if not isinstance(get, dict) or not isinstance(p.get("id"), str) or not GET_KEY.fullmatch(f"{m.get('id')}:{p['id']}"):
                 continue
             key, url = f"{m['id']}:{p['id']}", str(get.get("url") or "")
-            file = doc["files"].get(key)
+            group = product_of(p) or key
+            core |= {group} if p["id"] in moving else set()
+            file = doc["files"].get(group) or doc["files"].get(key)
             file = file if isinstance(file, str) and (root / VENDOR / file).is_file() else None
-            out.append({"key": key, "module": m["id"], "part": p["id"], "name": str(p.get("name") or p["id"])[:120], "maker": str(p.get("maker") or "")[:80],
-                        "product": str(p.get("product") or p.get("part_number") or "")[:120], "url": url if re.match(r"https?://", url) else None,
+            url, maker, number = url if CADPAGE.address(url) else None, str(p.get("maker") or "")[:80], str(p.get("part_number") or "")[:120]
+            page = {"at": get["at"], "url": url} if url and get.get("at") in CADPAGE.AT[:2] else doc["pages"].get(group)
+            page = page if isinstance(page, dict) and page.get("at") in CADPAGE.AT else {}
+            out.append({"key": key, "module": m["id"], "part": p["id"], "name": str(p.get("name") or p["id"])[:120], "maker": maker,
+                        "product": str(p.get("product") or p.get("part_number") or "")[:120], "number": number,
+                        "group": group, "unit": str(p.get("piece_of") or p["id"])[:80], "url": url,
+                        "page": page.get("at") or finding.get(group), "note": str(page.get("note") or "")[:200], "unseen": page.get("unseen") is True,
+                        "link": CADPAGE.search_3d(maker, number or str(p.get("product") or "")[:120]) if page.get("at") == "3dfindit"
+                        else CADPAGE.address(page.get("url")) if page.get("at") == "maker" else None,
                         "why": str(get.get("why") or "")[:300], "file": file,
                         "state": "sent" if key in doc["sent"] else "similar" if key in doc["similar"] else "open" if not file
                         else "queued" if key in doc["use"] else "added",
                         "late": (m.get("sim") or {}).get("status") not in (None, "idle")})
-    return {"parts": out, "folder": VENDOR.as_posix()}
+    told = {p["group"] for p in out if p["state"] in ("queued", "sent")}  # a product whose file the person said to use: a piece that comes later uses it too
+    return {"parts": [dict(p, core=p["group"] in core, state="queued" if p["state"] == "added" and p["group"] in told else p["state"]) for p in out],
+            "folder": VENDOR.as_posix()}
+
+
+def find_pages(root: Path, groups: list, lang: str) -> dict:
+    """Starts the lookup of the page where the CAD of these products is downloaded (CADPAGE.find), a few sessions side by side. What a
+    session finds goes into to_get.json; a product it did not answer for is "failed" until it is asked for again."""
+    state, rows = FINDING.setdefault(str(root), {}), {}
+    for p in to_get(root)["parts"]:
+        if p["group"] in groups and p["page"] in (None, "failed") and len(rows) < FIND_MOST:
+            rows.setdefault(p["group"], {"maker": p["maker"], "part_number": p["number"], "product": p["product"], "page": p["url"], "said": p["why"]})
+    state.update({g: "finding" for g in rows})
+    model, todo = str((read_json(root / "project.json") or {}).get("model") or "opus"), list(rows)
+
+    def one(chunk: list) -> None:
+        ids = {f"p{i}": g for i, g in enumerate(chunk, 1)}
+        try:
+            out = CADPAGE.find([{"id": i, **rows[g]} for i, g in ids.items()], model, lang)
+            got = out["pages"]
+            with GET_LOCK:
+                doc = get_doc(root)
+                doc["pages"].update({ids[i]: page for i, page in got.items()})
+                write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+                (root / "logs").mkdir(exist_ok=True)
+                with open(root / "logs" / "cad_pages.jsonl", "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"time": datetime.now().isoformat(timespec="seconds"), "products": chunk, "found": {ids[i]: x["at"] for i, x in got.items()},
+                                        "model": model, "cost_usd": out["cost_usd"], "error": out["error"]}, ensure_ascii=False) + "\n")
+        except (OSError, ValueError):
+            got = {}
+        for i, g in ids.items():
+            state.pop(g) if i in got else state.update({g: "failed"})
+
+    def work() -> None:
+        with ThreadPoolExecutor(FIND_AT_ONCE) as pool:
+            list(pool.map(one, [todo[i:i + CADPAGE.CHUNK] for i in range(0, len(todo), CADPAGE.CHUNK)]))
+    if todo:
+        threading.Thread(target=work, daemon=True).start()
+    return to_get(root)
+
+
+GOT = (".step", ".stp", ".zip")  # what a maker's download is: a STEP file, or a zip with one inside
+
+
+def new_downloads(since: float) -> dict:
+    """The files in the person's Downloads folder that can be a maker's CAD and came after `since` (a `now` this gave before). A file a
+    browser is still writing has another ending, so it is not among them."""
+    now, files = time.time(), []
+    try:
+        for f in downloads().iterdir() if since else []:
+            at = max(f.stat().st_mtime, f.stat().st_ctime) if f.suffix.lower() in GOT and f.is_file() else 0
+            if at >= since and FILE_NAME.fullmatch(f.name):
+                files.append({"name": f.name, "at": at})
+        folder = str(downloads()) if downloads().is_dir() else None
+    except OSError:
+        folder = None
+    return {"folder": folder, "now": now, "files": sorted(files, key=lambda x: x["at"])}
+
+
+def step_of(name: str, data: bytes) -> tuple[str, bytes]:
+    """The STEP file of a maker's download: the file itself, or the one STEP file of a zip."""
+    if name.lower().endswith(".zip"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                inner = [i for i in z.infolist() if i.filename.lower().endswith(GOT[:2]) and not i.is_dir()]
+                if len(inner) != 1:
+                    raise ValueError(f"{name} holds {len(inner)} STEP files: add the one of this part")
+                name, data = Path(inner[0].filename).name, z.open(inner[0]).read(MAX_UPLOAD + 1)
+        except (zipfile.BadZipFile, RuntimeError):
+            raise ValueError(f"{name} cannot be opened as a zip") from None
+    if not name.lower().endswith(GOT[:2]) or not FILE_NAME.fullmatch(name) or len(data) > MAX_UPLOAD:
+        raise ValueError(f"a STEP file of at most {MAX_UPLOAD // 1024 ** 2} MB is needed")
+    return name, data
 
 
 def default_parallel() -> int:
@@ -436,7 +725,8 @@ def list_projects() -> list[dict]:
             continue
         row = {"name": d.name, **({"example": True} if is_example(d) else {}), **({"received": True} if received(d) else {})}
         try:
-            row["todo"] = bool(read_json(index).get("todo"))
+            doc = read_json(index)
+            row.update(todo=bool(doc.get("todo")), **({"title": doc["title"]} if doc.get("title") else {}))
         except (OSError, ValueError, AttributeError):
             pass
         out.append(row)
@@ -445,12 +735,14 @@ def list_projects() -> list[dict]:
 
 def estimate() -> dict:
     """What the steps took in the finished projects of this computer: the median time and cost of the concept, of one module's CAD
-    and simulation model, and of the system, with how many projects and modules it comes from."""
+    and simulation model, and of the system, with how many projects and modules it comes from. What none of them has comes from the
+    example in this copy of SHAPE (`example`)."""
+    example = UI.parent / "projects" / "example"
     seen: dict = {k: {"s": [], "usd": []} for k in ("concept", "cad", "sim", "system")}
     used, counts = 0, {"cad": [], "sim": []}
     for d in CFG.projects.iterdir() if CFG.projects.is_dir() else []:
         doc = read_json(d / "project.json") if NAME.fullmatch(d.name) and (d / "project.json").is_file() else None
-        if not isinstance(doc, dict) or received(d):
+        if not isinstance(doc, dict) or received(d) or is_example(d):
             continue
         before = sum(len(v["s"]) for v in seen.values())
         stages = doc.get("stages") or {}
@@ -473,8 +765,20 @@ def estimate() -> dict:
             counts["cad"].append(sum(1 for m in mods if m.get("needs_cad")))
             counts["sim"].append(len(mods))
     mid = lambda v: sorted(v)[len(v) // 2] if v else None  # noqa: E731
-    return {"projects": used, "parallel": default_parallel(), "modules": {k: mid(v) for k, v in counts.items()},
-            "steps": {k: {"seconds": mid(v["s"]), "cost_usd": mid(v["usd"]), "n": len(v["s"])} for k, v in seen.items()}}
+    steps = {k: {"seconds": mid(v["s"]), "cost_usd": mid(v["usd"]), "n": len(v["s"])} for k, v in seen.items()}
+    doc = read_json(example / "project.json") if (example / "project.json").is_file() else {}
+    mods = doc.get("modules") or []
+    for k, step in steps.items():
+        if step["seconds"]:
+            continue
+        rows = [m.get(k) or {} for m in mods if k == "sim" or m.get("needs_cad")] if k in ("cad", "sim") else [(doc.get("stages") or {}).get(k) or {}]
+        rows = [r for r in rows if r.get("status") == "done" and r.get("seconds")]
+        if rows:
+            steps[k] = {"seconds": mid([r["seconds"] for r in rows]), "cost_usd": mid([r["cost_usd"] for r in rows if r.get("cost_usd")]), "n": len(rows), "example": True}
+    typical = {k: mid(v) for k, v in counts.items()}
+    if not used and mods:
+        typical = {"cad": sum(1 for m in mods if m.get("needs_cad")), "sim": len(mods)}
+    return {"projects": used, "parallel": default_parallel(), "modules": typical, "steps": steps}
 
 
 def find_parts(words: str) -> list[dict]:
@@ -543,14 +847,27 @@ def remove_project(root: Path) -> str:
     return str(dest)
 
 
+def folder_for(title: str) -> str:
+    """A folder name of letters and digits for a project with this title, one that no folder has."""
+    base = "_".join(re.findall(r"[A-Za-z0-9]+", title))[:56]
+    base = base if re.search(r"[A-Za-z]", base) else "project" + (f"_{base}" if base else "")
+    return next(n for n in (base, *(f"{base}_{i}" for i in range(2, 9999))) if not (CFG.projects / n).exists())
+
+
 def new_project(data: dict) -> dict:
-    root = project_dir(str(data.get("name") or ""))
+    title = " ".join(str(data.get("name") or "").split())
+    if not title or len(title) > 80 or not title.isprintable():
+        raise ValueError("Give the project a name of 1 to 80 characters.")
+    plain = NAME.fullmatch(title)
+    if not plain and any(p.get("title") == title for p in list_projects()):
+        raise ValueError("a project of this name exists")
+    root = project_dir(title if plain else folder_for(title))
     model, entry, goal = data.get("model"), data.get("entry") or "workflow", data.get("goal")
     if root.exists():
         raise ValueError("a project of this name exists")
     if not flow_models().valid(model) or entry not in ENTRIES or goal not in (None, "build", "twin"):
         raise ValueError("bad model, entry or goal")
-    cmd = [CFG.python, str(CFG.runner), "new", str(root), "--model", model] + (["--goal", goal] if goal else [])
+    cmd = [CFG.python, str(CFG.runner), "new", str(root), "--model", model] + (["--goal", goal] if goal else []) + ([] if plain else [f"--title={title}"])
     if ENTRIES[entry]:
         picked = [inside(CFG.incoming, Path(str(n)).name) for n in data.get("files") or [data.get("file") or "-"]]
         module, text = str(data.get("module_name") or ""), str(data.get("text") or "").strip()
@@ -699,7 +1016,7 @@ def write_input(root: Path, fields: dict) -> None:
     f = root / "input" / "workflow.md"
     title, _, heads = split_input(f.read_text(encoding="utf-8") if f.exists() else "")
     one = any(h.startswith("# ") for h in heads.values())
-    parts = ["" if one else title or (f"# Workflow input: {root.name}" if not heads else "")]
+    parts = ["" if one else title or (f"# Workflow input: {read_json(root / 'project.json').get('title') or root.name}" if not heads else "")]
     for key, _, heading in SECTIONS:
         text = str(fields.get(key) or "").strip()
         if text or key not in ("parts", "optional"):
@@ -893,11 +1210,13 @@ class Handler(BaseHTTPRequestHandler):
                               "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only,
                               "hub": CFG.hub})
         if parts == ["api", "where"]:
-            return self.json({"projects": str(CFG.projects), "lane": CFG.lane, "read_only": CFG.read_only, "hub": CFG.hub, "pid": os.getpid()})
+            return self.json({"projects": str(CFG.projects), "lane": CFG.lane, "read_only": CFG.read_only, "hub": CFG.hub, "pid": os.getpid(), "started": STARTED})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
         if parts == ["api", "models"]:
             return self.json(flow_models().listing(force="refresh" in query))
+        if parts == ["api", "bot"]:
+            return self.json({**bot(), "no_icon": not CFG.read_only and not HUB.command().is_file()})
         if parts == ["api", "doctor"]:
             return self.json(doctor())
         if parts == ["api", "estimate"]:
@@ -921,6 +1240,8 @@ class Handler(BaseHTTPRequestHandler):
             if not (root / "project.json").is_file():
                 return self.fail(404, "no such project")
             return self.json(to_get(root))
+        if parts == ["api", "downloads"]:  # a maker's file the person just downloaded: the list of files to get takes it from there
+            return self.json(new_downloads(float(query.get("since") or 0)))
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "summary":
             root = project_dir(parts[2])
             if not (root / "project.json").is_file():
@@ -935,7 +1256,7 @@ class Handler(BaseHTTPRequestHandler):
             if "fresh" in query and not CFG.read_only and not came:
                 fresh_status(root)
             return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root),
-                              "received": came, "autopilot": None if came else autopilot(root), "machine": machine(),
+                              "received": came, "autopilot": None if came else AUTO.shown(root), "did": [] if came else AUTO.told(root), "machine": machine(),
                               "live": None if came else live_of(root), "agent": agent_of(root)})
         self.fail(404, "not found")
 
@@ -955,8 +1276,26 @@ class Handler(BaseHTTPRequestHandler):
             name = picked_name(query)
             write_atomic(CFG.incoming / name, self.body(MAX_UPLOAD))
             return self.json({"file": name})
+        if method == "PUT" and parts == ["api", "bot"]:
+            return self.json(bot(json.loads(self.body() or b"{}")))
+        if method == "POST" and parts == ["api", "install"]:
+            return self.json(install())
         if method == "POST" and parts == ["api", "version"]:
             return self.json(new_version())
+        if method == "POST" and parts == ["api", "update"]:
+            return self.json(update())
+        if method == "POST" and parts == ["api", "hold"]:  # another viewer of this copy updates it: no command starts meanwhile
+            JOB.closed = bool(json.loads(self.body() or b"{}").get("on"))
+            if JOB.closed:  # the other viewer may end before it says that the update is over
+                free = threading.Timer(1800, setattr, (JOB, "closed", False))
+                free.daemon = True
+                free.start()
+            return self.json({"held": JOB.closed})
+        if method == "POST" and parts == ["api", "restart"]:
+            if JOB.state()["running"]:
+                return self.fail(409, "a command is running")
+            restart()
+            return self.json({})
         if method == "POST" and parts == ["api", "chat", "picture"]:
             return self.json({"picture": keep_picture(self.body(MAX_PICTURE))})
         if method == "POST" and parts == ["api", "chat"]:
@@ -1022,45 +1361,38 @@ class Handler(BaseHTTPRequestHandler):
             done = subprocess.run([CFG.python, str(CFG.runner), str(root), what, *(["--by", CFG.by] if CFG.by else [])], capture_output=True, timeout=60, **POPEN)
             return self.json({"ok": done.returncode == 0, "said": (done.stdout or "").strip().splitlines()[-1:], "job": JOB.state()})
         if method == "PUT" and what == "autopilot":
-            data = json.loads(self.body() or b"{}")
-            doc = {"on": bool(data.get("on")), "cycles": max(0, min(int(data.get("cycles", 3)), 20)), "used": max(0, int(data.get("used", 0))),
-                   **({"model": data["model"]} if flow_models().valid(data.get("model")) else {}),
-                   **({"cap_usd": round(float(data["cap_usd"]), 2)} if isinstance(data.get("cap_usd"), (int, float)) and data["cap_usd"] > 0 else {}),
-                   **({"why": str(data["why"])[:400], "time": datetime.now().astimezone().isoformat(timespec="seconds")} if data.get("why") and not data.get("on") else {})}
-            write_atomic(root / "autopilot.json", json.dumps(doc).encode("utf-8"))
-            return self.json(doc)
-        if method == "POST" and what == "proxy":
-            helper_model = autopilot(root).get("model")
-            done = subprocess.run([CFG.python, str(CFG.runner.with_name("proxy.py")), str(root),
-                                   *(["--model", helper_model] if flow_models().valid(helper_model) else [])], input=self.body().decode("utf-8"),
-                                  capture_output=True, timeout=900, **(POPEN | {"stdin": None}))
-            try:
-                return self.json(json.loads((done.stdout.strip().splitlines() or ["{}"])[-1]))
-            except ValueError:
-                return self.fail(500, "the stand-in gave no answer: " + done.stderr[-300:])
-        if method == "POST" and what == "vendor":  # a maker's CAD file the person downloaded, for one part: the next CAD round of the module uses it
+            return self.json(AUTO.change(root, json.loads(self.body() or b"{}")))
+        if method == "POST" and what == "vendor":  # a maker's CAD file the person downloaded, for the product of one part: the next CAD round uses it
             self.close_connection = True  # what is left of a refused file is not read
             key, name = str(query.get("key") or ""), picked_name(query)
-            if key not in {p["key"] for p in to_get(root)["parts"]} or not name.lower().endswith((".step", ".stp")):
+            group = next((p["group"] for p in to_get(root)["parts"] if p["key"] == key), None)
+            if not group or not name.lower().endswith(GOT):
                 raise ValueError("a STEP file for a part of the list is needed")
-            name = (key.replace(":", "_") + "_" + name)[:120]
-            write_atomic(root / VENDOR / name, self.body(MAX_UPLOAD))
-            doc = get_doc(root)
-            doc["files"][key] = name
-            write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+            if query.get("from") == "downloads" and (downloads() / name).stat().st_size > MAX_UPLOAD:
+                raise ValueError("request too large")
+            name, data = step_of(name, (downloads() / name).read_bytes() if query.get("from") == "downloads" else self.body(MAX_UPLOAD))
+            name = re.sub(r"[^A-Za-z0-9]+", "_", group).strip("_")[:40] + "_" + Path(name).stem[:70] + Path(name).suffix.lower()
+            write_atomic(root / VENDOR / name, data)
+            with GET_LOCK:
+                doc = get_doc(root)
+                doc["files"][group] = name
+                write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
             return self.json(to_get(root))
         if method == "PUT" and what == "get":
-            data, doc = json.loads(self.body() or b"{}"), get_doc(root)
-            new = {k: {x for x in data.get(k) or [] if isinstance(x, str) and GET_KEY.fullmatch(x)} for k in ("similar", "use", "sent")}
-            # The later word wins: a part the person now gives the maker's file for no longer keeps its drawn shape, and the other way round.
-            # A file given again for a part the CAD agent was told about goes to the agent again.
-            doc["similar"] = sorted((set(doc["similar"]) | new["similar"]) - new["use"])
-            doc["use"] = sorted((set(doc["use"]) | new["use"]) - new["similar"])
-            doc["sent"] = sorted((set(doc["sent"]) | new["sent"]) - (new["use"] - new["sent"]))
-            write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+            data = json.loads(self.body() or b"{}")
+            settle_get(root, **{k: [x for x in data.get(k) or [] if isinstance(x, str) and GET_KEY.fullmatch(x)] for k in ("similar", "use", "sent")})
             return self.json(to_get(root))
+        if method == "POST" and what == "pages":  # look up where the maker's CAD of these products is downloaded
+            data = json.loads(self.body() or b"{}")
+            return self.json(find_pages(root, [g for g in data.get("groups") or [] if isinstance(g, str)], "ko" if data.get("lang") == "ko" else "en"))
+        if method == "PUT" and what == "later":
+            return self.json(AUTO.put_off(root, json.loads(self.body() or b"{}")))
         if method == "PUT" and what == "agent":
-            return self.json(set_agent(root, str(json.loads(self.body() or b"{}").get("model") or "")))
+            now = set_agent(root, str(json.loads(self.body() or b"{}").get("model") or ""))
+            if now.get("need"):
+                return self.json(now, 409)
+            AUTO.wake(root)
+            return self.json(now)
         if method == "PUT" and what == "input":
             write_input(root, json.loads(self.body()))
             return self.json(read_input(root))
@@ -1107,13 +1439,15 @@ class Handler(BaseHTTPRequestHandler):
             if n is not None and not (isinstance(n, int) and 1 <= n <= 16):
                 return self.fail(400, "parallel is a whole number from 1 to 16")
             try:
-                return self.json(JOB.start(root, stage, module, extra, AUTO if data.get("auto") else None, n,
-                                           autopilot(root).get("model") if data.get("auto") else None))
+                return self.json(JOB.start(root, stage, module, extra, None, n))
             except RuntimeError as e:
                 return self.fail(409, str(e))
         self.fail(404, "not found")
 
     def route(self) -> None:
+        if LIVE.get("restart"):  # on a connection a page kept open: closed without an answer, so that the page asks the new viewer
+            self.close_connection = True
+            return
         if not self.local():
             return self.fail(403, "local use only")
         url = urlsplit(self.path)
@@ -1160,9 +1494,11 @@ def main() -> None:
     CFG.hub = a.hub if a.hub and re.fullmatch(r"http://127\.0\.0\.1:\d{2,5}/", a.hub) else None
     if not (CFG.assets / "three.min.js").is_file():
         print(f"three.min.js not found in {CFG.assets}: name its folder with --assets (the 3D views need it)")
-    server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
+    LIVE["server"] = server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}/"
     print(f"SHAPE UI {url}\nprojects    {CFG.projects}\nflow        {CFG.runner}", flush=True)
+    if not CFG.read_only:
+        threading.Thread(target=AUTO.loop, daemon=True).start()
     if not a.no_browser:
         threading.Timer(0.4, webbrowser.open, args=(url,)).start()
     try:
@@ -1172,6 +1508,9 @@ def main() -> None:
     finally:
         JOB.stop()
         time.sleep(0.1)
+    if LIVE.get("restart"):
+        server.server_close()
+        start_again()
 
 
 if __name__ == "__main__":

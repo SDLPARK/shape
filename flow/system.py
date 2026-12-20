@@ -2208,6 +2208,13 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                     "Change the operations, the seats or the order of work so that the batch can be followed from its start to its end." if cause == "concept"
                     else "Change the layout, the seat heights or the order of work so that the arm has a free way.",
                     check=c["id"], module=who, item=sel.get("item"), operation=op, row=n, cause=cause)
+            elif who in dm and (not dm[who].get("needs_cad", True) or dm[who].get("role") == "tool"):
+                add("system", "row_" + str(cause or "missing"), "fail", why, ("concept", None),
+                    f"{who} is used as it is: the CAD stage draws no motion that could carry this out, and what it does is written in the operations of "
+                    "the concept", "Write this operation with what the module can do. A robot arm and its gripper work only through `transfer` and "
+                    "`present` of an item: the way there, taking hold, letting go and the way back belong to them and are no `act` of their own. A mobile "
+                    "robot drives to one of its stops. Another device that is not drawn has an `act` without `motions`. A lid or a door moves in an `act` "
+                    "of its own module.", check=c["id"], module=who, item=sel.get("item"), operation=op, row=n, cause=cause)
             else:
                 add("system", "row_" + str(cause or "missing"), "fail", why, ("cad", who),
                     {"no_step": "the steps that carry an operation out are written in the explanation of this module's CAD, and the model plays them",

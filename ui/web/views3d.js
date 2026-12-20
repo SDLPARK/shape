@@ -432,7 +432,7 @@
       right.appendChild(h("header", { class: "wrap" }, h("div", { class: "seg" }, tabs.map(([k, name]) =>
         h("button", { class: tab === k ? "on" : "", text: name, onclick: () => { tab = k; sel = {}; choose({}); } }))),
         h("span", { class: "grow" }), h("span", { class: "row extra" },
-          A.agentChip(cad), h("span", { class: "sub num", text: A.join([A.span(cad.seconds), A.money(cad.cost_usd)]) }),
+          A.agentChip(cad), h("span", { class: "sub num", text: A.join([A.span(cad.seconds), A.cost(cad)]) }),
           cad.log ? h("button", { class: "ghost", text: "log", onclick: () => A.showLog(cad.log) }) : null,
           cad.review ? h("a", { href: A.fileUrl(cad.review), target: "_blank", rel: "noopener", text: "page" }) : null,
           cad.bom ? h("a", { href: A.fileUrl(cad.bom), target: "_blank", rel: "noopener", text: "BOM" }) : null,
@@ -566,7 +566,8 @@
             const model = MODEL[p.model];
             return [h("tr", { class: "pick" + (sel.part === p.id ? " on" : "") + (off(p) ? " off" : ""), onclick: () => choose({ part: p.id }) },
               h("td", { style: "white-space:nowrap" }, fixable ? tick("part:" + p.name) : null, hideButton(p), " ", A.chip(p.id, "id")),
-              h("td", {}, p.name, p.simplified ? [" ", A.chip("simplified", "stale", { title: "Not drawn: " + p.simplified })] : null),
+              h("td", {}, p.name, p.simplified ? [" ", A.chip("simplified", "stale", { title: "Not drawn: " + p.simplified })] : null,
+                p.get ? [" ", A.chip("similar shape", "stale", { title: "The CAD agent drew this shape because the manufacturer's CAD file was missing. You can still add the file to replace the shape." })] : null),
               h("td", { style: "white-space:nowrap" }, A.chip(p.source), model && p.source !== "make" ? A.chip(model[0], "", { title: model[1] }) : null),
               h("td", { text: [p.maker, p.part_number].filter(Boolean).join(" ") || p.method || "" })),
             "part:" + p.name in mine ? h("tr", {}, h("td"), h("td", { colspan: 3 }, how("part:" + p.name, "What to change (needed)"))) : null,

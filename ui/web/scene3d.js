@@ -290,7 +290,7 @@
       mesh.matrix.copy(fromRows(pose));
       this.scene.add(mesh);
       g.computeBoundingBox();
-      this.items[id] = Object.assign({ mesh: mesh, material: material, rest: mesh.matrix.clone(), middle: g.boundingBox.getCenter(new THREE.Vector3()) }, opts);
+      this.items[id] = Object.assign({ mesh: mesh, material: material, type: type, rest: mesh.matrix.clone(), middle: g.boundingBox.getCenter(new THREE.Vector3()) }, opts);
       this._paint();
     }
     setItem(id, matrix) {

@@ -18,9 +18,11 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOL))
 import aflow as AF  # noqa: E402
+import api_cost as AC  # noqa: E402
 import change_requests as REQ  # noqa: E402
 import diagnose as DG  # noqa: E402
 import live as LIVE  # noqa: E402
+import models as MD  # noqa: E402
 import paths as PATHS  # noqa: E402
 import run_interview as RI  # noqa: E402
 import toolfix as TF  # noqa: E402
@@ -134,9 +136,25 @@ def spent(L: Path, tags) -> tuple[float, float | None]:
             continue
         sec += r.get("wall_sec") or 0
         c = (r.get("result") or {}).get("round_cost_usd")
+        if c is None and ((r.get("result") or {}).get("api_cost") or {}).get("why") == AC.NO_PRICE and MD.priced(r.get("model_id")):  # its price is known now
+            c = (AC.add_to_run(f) or {}).get("usd")
         if c is not None:
             cost, any_cost = cost + c, True
     return round(sec, 1), round(cost, 4) if any_cost else None
+
+
+def unpriced(L: Path, tags) -> list[str]:
+    """The models of the sessions that used tokens and whose cost is not known."""
+    seen = set()
+    for f in L.glob("*_run.json") if L.is_dir() else []:
+        try:
+            r = RI.read_json(f)
+        except (OSError, ValueError):
+            continue
+        x = r.get("result") or {}
+        if "_failed_" not in f.name and tags(str(r.get("tag") or "")) and x.get("round_cost_usd") is None and (x.get("usage") or {}).get("output_tokens"):
+            seen.add(str(r.get("model_id")))
+    return sorted(seen)
 
 
 def agents(L: Path, tags) -> list[str]:
@@ -1586,7 +1604,8 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
     sec, cost = spent(L, is_cad_tag)
     c = {"status": cs, "step": rel(p, step), "bom": rel(p, md / "bom.csv"), "trace": rel(p, md / "work" / "trace.json"), "check": rel(p, md / "work" / "cad_check.json"),
          "parts": rel(p, md / "work" / AF.PARTS), "fetched": rel(p, md / FETCHED),
-         "review": rel(p, md / "round0" / "review" / "review.html"), "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "agents": agents(L, is_cad_tag)}
+         "review": rel(p, md / "round0" / "review" / "review.html"), "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "cost_unknown": unpriced(L, is_cad_tag),
+         "agents": agents(L, is_cad_tag)}
     if cs == "failed":
         c["said"] = last_said(L / "run.log")
     try:
@@ -1640,8 +1659,9 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
                 "files": {"review": c["review"], "step": c["step"]}}
     c["stopped"] = AF.at_limit(md) if st == "failed0" else None
     if c["stopped"]:
-        todo = {"kind": "resume", "stage": "cad", "module": mid, "limit": c["stopped"],
-                "text": f"The CAD session of {mid} {AF.limit_text(c['stopped'])} before the CAD was finished. What it made is kept. "
+        hit = (AF.usage_limit(L, is_cad_tag) or {}) if c["stopped"] == "usage" else {}
+        todo = {"kind": "resume", "stage": "cad", "module": mid, "limit": c["stopped"], **hit,
+                "text": f"The CAD session of {mid} {AF.limit_text(c['stopped'])}{AF.resets_text(hit)} before the CAD was finished. What it made is kept. "
                         "Go on with the same session (--retry)" + (" after the reset" if c["stopped"] == "usage" else "") + ", or start the module over (--restart)?",
                 "files": {"log": c["log"]}}
     ready = RI.ready_dirs(md) if md.exists() else []
@@ -1675,7 +1695,8 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
          "review": rel(p, pkg / "review" / "review.html") or (rel(p, pages[-1]) if pages else None),
          "package": rel(p, pkg), "report": rel(p, pkg / "report.json"), "video": rel(p, md / "result" / "isaac" / "motion.mp4"),
          "record": rel(p, md / "result" / "review_record.json"),
-         "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "agents": agents(L, lambda tag: not is_cad_tag(tag))}
+         "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "cost_unknown": unpriced(L, lambda tag: not is_cad_tag(tag)),
+         "agents": agents(L, lambda tag: not is_cad_tag(tag))}
     if ss == "failed":
         s["said"] = last_said(L / "run.log")
     try:
@@ -1721,6 +1742,9 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
                 "text": f"The session of correction round {cr} of {mid} reached material outside its folder, so the model went no further. Take "
                         f"that round back: the model stands as it was before it, and the words can be sent again (sim {mid} --retry); or start "
                         f"the model over (sim {mid} --restart).", "files": {"flag": rel(p, md / "logs" / "CONTAMINATED.json")}}
+    elif ss == "failed" and (hit := AF.usage_limit(L, lambda tag: not is_cad_tag(tag))):
+        todo = {"kind": "resume", "stage": "sim", "module": mid, **hit, "text": f"The session of the model of {mid} {AF.limit_text('usage')}{AF.resets_text(hit)}. "
+                "What it made is kept. Go on (--retry) after the reset.", "files": {"log": s["log"]}}
     row = {"id": mid, "name": mdir.name.split("_", 1)[-1], "kind": info.get("kind", "new"), "needs_cad": True,
            "role": info.get("role") or "process", "static": AF.is_static(mdir, md),
            "folder": rel(p, mdir), "description": rel(p, mdir / "text" / RI.TEXT_FILE), "description_version": dv,
@@ -1734,6 +1758,7 @@ def rollup(rows: list[dict], key: str) -> dict:
     status = next((s for s in ("running", "failed", "waiting") if s in states), "done" if states and all(s == "done" for s in states) else "idle")
     vs = [(r["id"], r[key]["verdict"]) for r in rows if r[key] and r[key].get("verdict")]
     return {"status": status, "seconds": round(sum(x["seconds"] or 0 for x in parts), 1), "cost_usd": round(sum(costs), 4) if costs else None,
+            "cost_unknown": sorted({m for x in parts for m in x.get("cost_unknown") or []}),
             "verdict": {"made": bool(vs) and all(v["made"] for _, v in vs), "verified": bool(vs) and all(v["verified"] for _, v in vs),
                         "checks": {k: sum(v["checks"][k] for _, v in vs) for k in ("pass", "fail", "unknown")},
                         "open": [f"{i}: {x}" for i, v in vs for x in v["open"]]}}
@@ -1793,7 +1818,7 @@ def status(p: Path) -> dict:
     c = {"status": "done" if skipped else {"new": "idle", "ready": "waiting", "done": "done", "failed": "failed"}[cst],
          "design": rel(p, md / "design.json"), "system": rel(p, md / "system.md"), "log": rel(p, md / "logs" / "run.log"),
          "fetched": rel(p, md / FETCHED),
-         "seconds": sec, "cost_usd": cost, "agents": agents(md / "logs", lambda tag: True), **({"skipped": True} if skipped else {})}
+         "seconds": sec, "cost_usd": cost, "cost_unknown": unpriced(md / "logs", lambda tag: True), "agents": agents(md / "logs", lambda tag: True), **({"skipped": True} if skipped else {})}
     iv, used = given(p / "input"), given(md / "input")
     c |= {"version": ver(md / "design.json"), "from": {"input": used}, "stale": bool(iv and used and iv != used)}
     marks = [x for x in (d or {}).get("checks") or [] if isinstance(x, dict)]
@@ -1813,6 +1838,9 @@ def status(p: Path) -> dict:
                       "fitted; nobody replied). Read the plan; accept it (--proceed) or ask for a change (--reply)." if auto else
                       "Read the concept; ask for a change (--reply) or accept it (--proceed).",
                       "files": {"system": c["system"], "design": c["design"]}, **({"plan_again": True} if auto else {})})
+    if c["status"] == "failed" and (hit := AF.usage_limit(md / "logs")):
+        todos.append({"kind": "resume", "stage": "concept", "module": None, **hit, "text": f"The session of the concept {AF.limit_text('usage')}{AF.resets_text(hit)}. "
+                      "Run it again (--retry) after the reset.", "files": {"log": c["log"]}})
     by_id = {m["id"]: m for m in (d or {}).get("modules") or []}
     rows = []
     for mdir in modules(p):
@@ -1926,7 +1954,7 @@ def status(p: Path) -> dict:
         except (OSError, ValueError):
             running = {**running, "paused": None}
     entry = f.get("entry", "workflow")
-    doc = {"schema": SCHEMA, "name": f["name"], "model": model, "entry": entry, "created": f.get("created"),
+    doc = {"schema": SCHEMA, "name": f["name"], **({"title": f["title"]} if f.get("title") else {}), "model": model, "entry": entry, "created": f.get("created"),
            "goal": f.get("goal") or ("twin" if entry in ("cad", "photos") else "build"), "web": f.get("web") is not False,
            "updated": RI.now(), "code": f.get("code"),
            "input": {"workflow": rel(p, p / "input" / "workflow.md"), "version": iv,
@@ -2484,7 +2512,7 @@ def new(a) -> int:
             RI.write_json(RI.module_info(mdir), {"create_from": "text", "question_cap": 0})
         reference(p)
     said = put_input(p, getattr(a, "video", None), told, a.photos if len(mods) > 1 else (), getattr(a, "view", None), getattr(a, "files", None))
-    RI.write_json(p / "project.json", {"schema": SCHEMA, "name": p.name, "model": RI.MD.key_of(RI.MODELS[a.model or MODEL]), "entry": entry, "created": RI.now(),
+    RI.write_json(p / "project.json", {"schema": SCHEMA, "name": p.name, **({"title": a.title} if a.title else {}), "model": RI.MD.key_of(RI.MODELS[a.model or MODEL]), "entry": entry, "created": RI.now(),
                                        "goal": a.goal or ("twin" if entry in ("cad", "photos") else "build"), "web": not a.no_web,
                                        "code": {"commit": RI.code_commit(RI.CODE), "tool_sha256": RI.sha256(Path(__file__))}})
     status(p)
@@ -2549,6 +2577,7 @@ def main() -> int:
     ap.add_argument("--video", help="new, input: a video of the existing device; sampled into frames and contact sheets (input\\video) for the plan")
     ap.add_argument("--view", help="new, input: a JSON file with the camera of the Isaac recording (eye, target, up, focal_mm, aperture_mm); kept as input\view.json")
     ap.add_argument("--name", help="new, with --description, --step or --photos: the module's name")
+    ap.add_argument("--title", help="new: the name shown for the project, in any language (default: the name of its folder)")
     ap.add_argument("--goal", choices=("build", "twin"), help="new: design a new set-up, or turn an existing one into simulation assets")
     ap.add_argument("--no-web", action="store_true", help="new: the agent sessions of this project do not search the web")
     ap.add_argument("--reply", help="the person's words: a change request, or the answers to the agent's questions; sim on a finished "

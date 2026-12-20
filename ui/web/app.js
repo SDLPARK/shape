@@ -46,7 +46,7 @@
     else if (body !== undefined) { init.body = JSON.stringify(body); init.headers = { "Content-Type": "application/json" }; }
     const response = await fetch(url, init);
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || response.status + " " + response.statusText);
+    if (!response.ok) throw Object.assign(new Error(data.error || response.status + " " + response.statusText), { need: data.need });
     return data;
   }
   function fileUrl(rel) { return "/f/" + S.name + "/" + String(rel).split("/").map(encodeURIComponent).join("/"); }
@@ -78,7 +78,13 @@
     const m = Math.round(seconds / 60);
     return m < 1 ? Math.round(seconds) + " s" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
   }
+  const shown = (name) => ((S.list || []).filter((p) => p.name === name)[0] || {}).title || name;  // a project as the person named it
+  function clock(epoch) { // the time of a day, with the date when it is not today
+    const d = new Date(epoch * 1000), at = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    return (d.toDateString() === new Date().toDateString() ? "" : (d.getMonth() + 1) + "/" + d.getDate() + " ") + at;
+  }
   function money(usd) { return usd === null || usd === undefined ? "" : "$" + Number(usd).toFixed(2); }
+  function cost(x) { return (x.cost_unknown || []).length ? (x.cost_usd ? money(x.cost_usd) + " + " : "") + "cost not known" : money(x.cost_usd); }
   function amount(v) { return v === null || v === undefined ? "?" : Number(v).toLocaleString("en-US"); }
   function join(parts) { return parts.filter(Boolean).join(" · "); }
   function chip(text, cls, attrs) { return h("span", Object.assign({ class: "chip " + (cls || ""), text: text }, attrs || {})); }
@@ -230,11 +236,11 @@
     return cost;
   }
   function totals() {
-    let seconds = 0, cost = 0, priced = false;
-    const add = (x) => { if (!x) return; seconds += x.seconds || 0; if (x.cost_usd != null) { cost += x.cost_usd; priced = true; } };
+    let seconds = 0, usd = null, unknown = [];
+    const add = (x) => { if (!x) return; seconds += x.seconds || 0; unknown = unknown.concat(x.cost_unknown || []); if (x.cost_usd != null) usd = (usd || 0) + x.cost_usd; };
     add(stage("concept"));
     modules().forEach((m) => { add(m.cad); add(m.sim); });
-    return join([span(seconds), priced ? money(cost) : ""]);
+    return join([span(seconds), cost({ cost_usd: usd, cost_unknown: unknown })]);
   }
 
   function reopened() {
@@ -256,7 +262,7 @@
     }
     if (stageKey === "concept" && !plans() && ["", "--retry"].indexOf((args || []).join(" ")) >= 0 && window.SHAPE_UI.robots && !(await window.SHAPE_UI.robots.choose())) return;
     if ((stageKey === "cad" || stageKey === "sim") && !moduleId && ["", "--retry"].indexOf((args || []).join(" ")) >= 0) {
-      const n = stageKey === "cad" && !(args || []).length && !(more && more.auto) ? await askParallel() : parallelNow();
+      const n = stageKey === "cad" && !(args || []).length ? await askParallel() : parallelNow();
       if (!n) return;
       more = Object.assign({}, more || {}, { parallel: n });
     }
@@ -287,14 +293,17 @@
       box.select();
     });
   }
+  const hours = (box) => Math.max(0, Math.min(168, Math.round(Number(box.value) || 0)));
   async function setAuto(change) {
     let helper = null;
     try { helper = JSON.parse(localStorage.getItem("shape.chat") || "{}").model || null; } catch (e) { helper = null; }
     if (change.on && helper && !change.model) change = Object.assign({}, change, { model: helper });
+    const now = Object.assign({}, S.auto, change);
+    if (now.on && now.cap_usd && S.agent && S.agent.priced === false && (change.on || change.cap_usd) && !(await sure("The price of " + S.agent.id + " is not known. Its cost is shown as \"cost not known\", so the cost limit cannot stop Autopilot. Go on?", "Go on"))) return renderTop();
     try {
-      S.auto = await api("PUT", "/api/p/" + S.name + "/autopilot", Object.assign({ on: false, cycles: 3, used: 0 }, S.auto || {}, change));
-    } catch (e) { notify(e.message); }
-    renderTop();
+      S.auto = await api("PUT", "/api/p/" + S.name + "/autopilot", Object.assign(change.on ? { parallel: parallelNow() } : {}, change));
+      return true;
+    } catch (e) { notify(e.message); } finally { renderTop(); }
   }
   function todoBar(key, moduleId) {
     const t = todoFor(key, moduleId);
@@ -336,7 +345,7 @@
     }
     if (t.kind === "resume") {
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text) }),
-        moduleId ? null : h("button", { text: "Start over", disabled: busy(), onclick: () => confirmThen(
+        moduleId || !t.module ? null : h("button", { text: "Start over", disabled: busy(), onclick: () => confirmThen(
           "Start " + t.module + " over from its beginning (its description, or the CAD that was given)? What the stopped session made is moved aside.", "Start over",
           () => run(key, t.module, ["--restart"])) }),
         h("button", { class: "primary", text: "Resume", disabled: busy(), onclick: () => run(key, t.module || moduleId, ["--retry"]) }));
@@ -344,7 +353,7 @@
     const box = h("textarea", { rows: 2, placeholder: t.kind === "proceed" ? "Ask for a change (optional)" : t.kind === "review" ? "Ask for a change" : "Your reply",
       "data-change": asksChange(t) ? changeKey(key, t.module || moduleId) : null });
     const ask = asksChange(t) ? drafted(box, key, t.module || moduleId) : (text) => run(key, t.module || moduleId, ["--reply", text]);
-    const send = () => { if (box.value.trim()) ask(box.value.trim()); };
+    const send = () => typed(box, ask, asksChange(t) ? "writeFirst" : "replyFirst");
     return h("div", { class: "stack", style: "gap:8px;flex:1" },
       h("div", { class: "row" }, dot("waiting"), h("span", { text: plain(t.text) || (t.kind === "proceed" ? "Look at the result." : "The agent asks.") })),
       box,
@@ -358,6 +367,17 @@
         t.kind === "review" && !t.request && !t.plan ? h("button", { class: "primary", text: "Accept as it is", disabled: busy(), title: "You looked at it again and accept it; no step runs",
           onclick: () => run(key, t.module || moduleId, ["--confirm"]) }) : null));
   }
+  // A button that sends what is typed: while the box is empty, it says under the box what to write first.
+  function typed(box, then, what) {
+    const text = box.value.trim(), next = box.nextElementSibling;
+    if (text) return then(text);
+    if (!next || !next.classList.contains("write-first")) {
+      const note = h("small", { class: "write-first", role: "alert", text: window.SHAPE_UI.chat.word(what || "writeFirst") });
+      box.after(note);
+      box.addEventListener("input", () => note.remove(), { once: true });
+    }
+    box.focus();
+  }
   // A change can be asked for at any time, not only while a step waits: what was accepted opens again. The box stands on the page of
   // the stage (the concept, the CAD of a module, the finished model of a module) as long as the flow takes a change there.
   const CHANGE = { concept: "Stage 1 opens again. When you accept the new concept, the modules whose description changed are drawn again.",
@@ -365,13 +385,14 @@
     sim: "The agent that created this model starts a new round to revise and rebuild it." };
   const changeKey = (key, moduleId) => key + (moduleId ? ":" + moduleId : "");
   // What was typed there stays when the page is drawn again (a step ends meanwhile), until it is sent.
-  const drafts = {};
-  function drafted(box, key, moduleId, then) {
+  const drafts = JSON.parse(sessionStorage.getItem("shape.drafts") || "{}");
+  window.addEventListener("pagehide", () => sessionStorage.setItem("shape.drafts", JSON.stringify(drafts)));
+  function drafted(box, key, moduleId) {
     const k = S.name + "|" + changeKey(key, moduleId);
     const fit = () => { box.rows = Math.max(2, Math.min(8, box.value.split("\n").reduce((n, line) => n + Math.ceil((line.length || 1) / 80), 0))); };
     box.value = drafts[k] || "";
     fit();
-    box.addEventListener("input", () => { drafts[k] = box.value; fit(); if (then) then(); });
+    box.addEventListener("input", () => { drafts[k] = box.value; fit(); });
     return (text) => run(key, moduleId || null, ["--reply", text]).then((ok) => { if (ok) delete drafts[k]; return ok; });
   }
   const forget = (key, moduleId) => { delete drafts[S.name + "|" + changeKey(key, moduleId)]; };
@@ -403,10 +424,8 @@
   function changeBar(key, moduleId) {
     if (canChange(key, moduleId) !== "accepted") return null;
     const box = h("textarea", { rows: 2, placeholder: "Ask for a change", "data-change": changeKey(key, moduleId) });
-    const ask = h("button", { text: "Ask for the change", onclick: () => { if (box.value.trim()) send(box.value.trim()); } });
-    const state = () => { ask.disabled = busy() || !box.value.trim(); ask.title = busy() ? waitNote() : box.value.trim() ? "" : "Describe the change first."; };
-    const send = drafted(box, key, moduleId, state);
-    state();
+    const ask = h("button", { text: "Ask for the change", disabled: busy(), title: busy() ? waitNote() : "", onclick: () => typed(box, send) });
+    const send = drafted(box, key, moduleId);
     return h("div", { class: "stack change", style: "gap:6px;flex:1" }, box,
       h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() || CHANGE[key] }), ask));
   }
@@ -417,7 +436,7 @@
     dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: typeof title === "string" ? title : "Ask for a change of the concept" }),
       h("p", { class: "sub", text: "Stage 1 opens again. When you accept the new concept, the modules whose description changed are drawn again." }), box,
       h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }),
-        h("button", { class: "primary", text: "Ask", onclick: () => { if (box.value.trim()) { dialog.close(); run("concept", null, ["--reply", box.value.trim()]); } } }))));
+        h("button", { class: "primary", text: "Ask", onclick: () => typed(box, (text) => { dialog.close(); run("concept", null, ["--reply", text]); }) }))));
     dialog.showModal();
   }
   function runButton(key, moduleId, status, label) {
@@ -432,7 +451,7 @@
     const select = $("project");
     select.textContent = "";
     if (!S.list.length || !S.name) select.appendChild(h("option", { text: S.list.length ? "Pick a project" : "No project", value: "" }));
-    S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: p.name + (p.todo && !p.example && !p.received ? "  •" : "") })));
+    S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: (p.title || p.name) + (p.todo && !p.example && !p.received ? "  •" : "") })));
     select.value = S.name || "";
     const tag = $("example");
     tag.hidden = !(S.name && (S.example || S.received));
@@ -446,8 +465,11 @@
     $("open").hidden = !S.share;
     $("share").hidden = !(S.share && S.name);
     const ap = $("autopilot");
-    ap.hidden = !(S.name && S.auto && S.auto.on);
-    ap.textContent = S.auto && S.auto.on ? "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles : "";
+    const on = !!(S.auto && S.auto.on);
+    ap.hidden = !(S.name && S.auto) || (!on && S.example);
+    ap.classList.toggle("on", on);
+    ap.title = on ? "The autopilot is on: click to turn it off" : "Let SHAPE take every step by itself, from where the work is now";
+    ap.textContent = S.auto && S.auto.on ? "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles + (S.auto.until ? ", waits until " + clock(S.auto.until) : S.auto.cad_until ? ", waits for CAD files until " + clock(S.auto.cad_until) : "") : "Autopilot off";
     const job = $("job"), j = S.job || {}, r = S.P && S.P.running;
     const del = $("delete"), here = !!(r || (j.running && j.project === S.name));
     del.hidden = !(S.remove && S.name);
@@ -459,7 +481,7 @@
     if (j.running || r) {
       const what = j.running ? j : r;
       job.appendChild(h("span", { class: "spin" }));
-      job.appendChild(document.createTextNode(join([j.running && j.project !== S.name ? j.project : "", what.stage, what.module, r && r.paused ? "paused" : ""])));
+      job.appendChild(document.createTextNode(join([j.running && j.project !== S.name ? shown(j.project) : "", what.stage, what.module, r && r.paused ? "paused" : ""])));
       job.classList.remove("err");
     } else if (failed) {
       const taken = (j.tail || []).some((line) => line.indexOf("Another run is in progress") >= 0);
@@ -531,6 +553,8 @@
       body.appendChild(h("div", { class: "mon-item" },
         h("div", { class: "row" }, h("span", { class: "spin" }), x.module ? chip(x.module, "id") : null, h("span", { class: "grow", text: phaseWords(x) }),
           h("span", { class: "sub num", text: span(x.age_s) })),
+        x.usual ? h("div", { class: x.usual.ran_s > 2 * x.usual.seconds ? "live-warn num" : "sub num", title: x.usual.example ? "As in the example that comes with SHAPE" : "The median of " + x.usual.n + " finished on this computer",
+          text: "Usually " + span(x.usual.seconds) + ", " + (span(x.usual.ran_s) || "0 s") + " so far" }) : null,
         s ? h("div", { class: "sub", text: "Agent session " + (s.tag || "") + ": " + join([span(s.elapsed_s) || "0 s", "last activity " + ago(s.quiet_s || 0)]) }) : null,
         said && said.busy ? h("div", { class: "sub", text: "Running " + said.busy }) : null,
         said && said.warn ? h("div", { class: "live-warn", text: said.warn }) : null,
@@ -557,9 +581,15 @@
       h("button", { class: "primary", text: label, onclick: () => { dialog.close(); then(); } }))));
     dialog.showModal();
   }
+  function sure(text, label) {
+    return new Promise((done) => {
+      confirmThen(text, label, () => done(true));
+      $("dialog").addEventListener("close", () => done(false), { once: true });
+    });
+  }
   function removeProject() {
     const name = S.name;
-    confirmThen("Delete " + name + "? Its folder moves to _deleted in the projects folder. Nothing is erased.", "Delete", async () => {
+    confirmThen("Delete " + shown(name) + "? Its folder moves to _deleted in the projects folder. Nothing is erased.", "Delete", async () => {
       try {
         await api("DELETE", "/api/p/" + name);
         S.name = null;
@@ -595,7 +625,7 @@
         status = todos().some((t) => t.stage === key && !held(t)) ? "waiting" : st.status === "done" && unverified(st) ? "made" : st.status || "idle";
         const of = key === "cad" ? modules().filter((m) => m.needs_cad) : key === "sim" ? modules().filter((m) => m.sim) : [];
         const done = of.filter((m) => (m[key] || {}).status === "done").length;
-        note = join([of.length ? done + "/" + of.length : "", span(st.seconds), money(st.cost_usd)]);
+        note = join([of.length ? done + "/" + of.length : "", span(st.seconds), cost(st)]);
       }
       rail.appendChild(h("button", { class: status + (S.view === key ? " on" : ""), disabled: !S.P || !applies(key),
         title: status === "made" || (status === "waiting" && unverified(stage(key))) ? "Made, not verified: " + ((stage(key).verdict.open || []).join("; ") || "a check did not pass") : null,
@@ -630,9 +660,10 @@
       if (unmet()) { host.className = "blank"; return; }
       host.appendChild(h("div", { class: "empty" }, h("div", { class: "stack", style: "align-items:center;gap:16px" },
         h("p", { text: S.list.length ? "Pick a project above, or start a new one." : "What would you like to do?" }), startCards(newProject))));
-      return;
+      return ready();
     }
     mounted = (views[S.view] || views.input)(host) || {};
+    if (!mounted.update) ready();
   }
   function suggest() {
     if (todos().length && todos()[0].stage) return todos()[0].stage;
@@ -678,6 +709,7 @@
     S.example = !!data.example;
     S.received = data.received || null;
     S.auto = data.autopilot || null;
+    S.did = data.did || [];
     S.machine = data.machine || null;
     S.live = data.live || null;
     S.agent = data.agent || null;
@@ -711,11 +743,12 @@
     S.example = false;
     S.received = null;
     S.auto = null;
+    S.did = [];
     S.stamp = "";
     if (name) {
       try {
         const data = await api("GET", "/api/p/" + name + "?fresh");
-        S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null;
+        S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null; S.did = data.did || [];
         S.machine = data.machine || null; S.live = data.live || null; S.agent = data.agent || null;
         S.stamp = stampOf();
       } catch (e) { notify(e.message); S.name = null; }
@@ -871,7 +904,7 @@
       return;
     }
     const twin = goal === "twin";
-    const name = h("input", { type: "text", placeholder: "letters, digits, _ and -", required: true, pattern: "[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}" });
+    const name = h("input", { type: "text", placeholder: "e.g. Slurry line 1", required: true, maxlength: 80 });
     const model = h("select", { "aria-label": "Agent" }, h("option", { value: "claude-opus-5-5", text: "Claude Opus 5.5" }));
     const modelNote = h("small", { class: "sub", text: "Larger models are more accurate but take longer and cost more. Choose a model that suits the size of your project." });
     api("GET", "/api/models").then((r) => {
@@ -912,7 +945,8 @@
         extra.appendChild(h("div", { class: "field" }, h("label", {}, "Or a description"), about,
           h("small", { class: "sub", text: "The equipment is drawn again from these. You are asked only for sizes and structure that they do not show." })));
       }
-      if (way !== "workflow") extra.appendChild(h("div", { class: "field" }, h("label", { text: "Name" + (twin ? " of the equipment" : " of the module") }), moduleName));
+      if (way !== "workflow") extra.appendChild(h("div", { class: "field" }, h("label", { text: "Name" + (twin ? " of the equipment" : " of the module") }), moduleName,
+        h("small", { class: "sub", text: "Use only English letters, digits, _ and -." })));
     }
     draw();
     const form = h("form", { method: "dialog", onsubmit: async (e) => {
@@ -944,7 +978,7 @@
       } catch (err) { error.textContent = err.message; }
     } },
       h("h3", { text: twin ? "Turn an existing SDL into simulation assets" : "Build a new SDL" }),
-      h("div", { class: "field" }, h("label", { text: "Project name" }), name),
+      h("div", { class: "field" }, h("label", { text: "Project name" }), name, h("small", { class: "sub", text: "Use any language and spaces. SHAPE names the folder with English letters and digits." })),
       h("div", { class: "field" }, h("label", { text: twin ? "What you have" : "Start from" }), seg),
       extra,
       h("div", { class: "field" }, h("label", { text: "Agent" }), model, modelNote),
@@ -1049,12 +1083,14 @@
     }
     function autoBox() {
       const a = S.auto || { on: false, cycles: 3 };
-      const on = h("input", { type: "checkbox", checked: !!a.on, onchange: () => setAuto({ on: on.checked, used: on.checked && !a.on ? 0 : a.used || 0 }) });
+      const on = h("input", { type: "checkbox", checked: !!a.on, onchange: async () => { on.checked = !!(await setAuto({ on: on.checked })) && S.auto.on; } });
       const rounds = h("input", { type: "number", min: 0, max: 20, value: a.cycles, "aria-label": "Fix rounds", onchange: () => setAuto({ cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))) }) });
       const cap = h("input", { type: "number", min: 0, step: 10, value: a.cap_usd || "", placeholder: "none", style: "width:72px", "aria-label": "Cost cap in US dollars",
         onchange: () => setAuto({ cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null }) });
-      return h("span", { class: "autopilot", title: "Autopilot runs each step automatically and accepts the agents' proposals. It stops when it reaches the revision limit or the total project cost reaches the cap. Keep this page open." },
-        h("label", {}, on, "Autopilot"), rounds, h("span", { class: "sub", text: "rounds, cost cap $" }), cap);
+      const files = h("input", { type: "number", min: 0, max: 168, value: a.cad_wait_h != null ? a.cad_wait_h : 12, "aria-label": "Hours to wait for CAD files", onchange: () => setAuto({ cad_wait_h: hours(files) }) });
+      return h("span", { class: "autopilot", title: "Autopilot runs each step automatically and accepts the agents' proposals. It stops when it reaches the revision limit or the total project cost reaches the cap. It goes on while this page is closed or shows another project; only the viewer has to run." },
+        h("label", {}, on, "Autopilot"), h("label", { class: "sub" }, rounds, "rounds"), h("label", { class: "sub" }, "cost cap $", cap),
+        h("label", { class: "sub", title: "How long Autopilot waits for a manufacturer's CAD file that only you can download. After that it continues with the similar shape." }, "CAD file wait (h)", files));
     }
     start.addEventListener("click", async () => {
       const st = stage("concept").status || "idle";
@@ -1423,7 +1459,7 @@
           h("p", { text: D.infeasible || st.infeasible || "The request cannot be met." }), box,
           h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() }),
             st.log ? h("button", { class: "ghost", text: "log", onclick: () => showLog(st.log) }) : null,
-            h("button", { class: "primary", text: "Send", disabled: busy(), onclick: () => { if (box.value.trim()) run("concept", null, ["--reply", box.value.trim()]); } })))));
+            h("button", { class: "primary", text: "Send", disabled: busy(), onclick: () => typed(box, (text) => run("concept", null, ["--reply", text])) })))));
         return;
       }
       if (!left.parentNode) { host.className = "cols v-concept"; host.textContent = ""; host.appendChild(left); host.appendChild(right); }
@@ -1493,15 +1529,15 @@
 
   window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
-    join: join, span: span, money: money, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
-    modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
-    changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft,
+    join: join, span: span, money: money, cost: cost, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
+    modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, working: working, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
+    changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft, typed: typed, shown: shown,
     run: run, go: go, mount: mount, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
     liveLine: liveLine, showMonitor: showMonitor } });
 
   document.addEventListener("DOMContentLoaded", async () => {
     $("project").addEventListener("change", (e) => open(e.target.value));
-    $("autopilot").addEventListener("click", () => confirmThen("Turn the autopilot off? What runs now ends; nothing more starts by itself.", "Turn off", () => setAuto({ on: false })));
+    $("autopilot").addEventListener("click", () => !S.auto.on ? window.SHAPE_UI.chat.auto() : confirmThen("Turn the autopilot off? What runs now ends; nothing more starts by itself.", "Turn off", () => setAuto({ on: false })));
     $("new").addEventListener("click", newProject);
     $("open").addEventListener("click", openShape);
     $("share").addEventListener("click", saveShape);
