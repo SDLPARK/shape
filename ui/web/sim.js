@@ -691,7 +691,7 @@
         if (st === "idle" && sim.kinematics) {
           const box = h("textarea", { rows: 3, placeholder: "Answer the agent of this model" });
           side.appendChild(h("footer", {}, box, h("button", { class: "primary", text: "Send", disabled: A.busy(),
-            onclick: () => { if (box.value.trim()) A.run("sim", m.id, ["--reply", box.value.trim()]); } })));
+            onclick: () => A.typed(box, (text) => A.run("sim", m.id, ["--reply", text]), "replyFirst") })));
         }
         const change = A.changeBar("sim", m.id);
         if (change) side.appendChild(h("footer", { style: "align-items:flex-end" }, change));

@@ -653,6 +653,7 @@ dialog.get-list{width:min(820px,calc(100vw - 32px))}
 .get-rows .get-none{display:block;color:var(--sub);font-weight:600}
 .get-rows td>a{display:block}
 .get-rows .get-pages{margin:8px 12px}
+.write-first{color:var(--orange)}
 .chat-point{outline:3px solid var(--orange)!important;outline-offset:3px;animation:pointed 1s ease-in-out infinite}
 @keyframes pointed{50%{outline-color:rgba(234,88,12,.25)}}
 .cubie.hand{position:fixed;z-index:60;width:30px;height:30px;pointer-events:none;transition:left .7s var(--ease-out),top .7s var(--ease-out);

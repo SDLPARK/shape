@@ -1130,13 +1130,31 @@
       if (!el && view_ === "input") el = [].slice.call(host.querySelectorAll(".field.need textarea"))[0] || null;
       el = el || all.filter((b) => b.classList.contains("primary"))[0];
       if (!el) { if (++tries < 12) return setTimeout(find, 300); return say(w("noButton")); }
-      el.scrollIntoView({ block: "center", behavior: "smooth" });
-      setTimeout(() => glide(el), 350);
+      // Where the step takes words, the box comes first, and the button once something is typed.
+      const text = t.kind === "reply" || (t.kind === "review" && el.textContent !== LABELS.review[0]) ? host.querySelector("textarea:not([readonly])") : null;
+      const first = text && text !== el && !text.value.trim() ? text : el;
+      first.scrollIntoView({ block: "center", behavior: "smooth" });
+      setTimeout(() => glide(first), 350);
+      if (first !== el) afterTyping(text, el);
     };
     setTimeout(find, 300);
   }
-  function glide(el) {
-    const r = el.getBoundingClientRect(), from = btn.getBoundingClientRect(), hand = cubie("hand");
+  function afterTyping(text, el) {
+    let pause = 0;
+    const look = () => {
+      clearTimeout(pause);
+      pause = setTimeout(() => {
+        if (!text.value.trim()) return;
+        text.removeEventListener("input", look);
+        if (el.isConnected) glide(el, text);
+      }, 1200);
+    };
+    text.addEventListener("input", look);
+  }
+  function glide(el, start) {
+    const r = el.getBoundingClientRect(), from = (start || btn).getBoundingClientRect(), hand = cubie("hand");
+    document.querySelectorAll(".chat-point").forEach((x) => x.classList.remove("chat-point"));
+    document.querySelectorAll(".cubie.hand").forEach((x) => x.remove());
     hand.style.left = from.left + "px";
     hand.style.top = from.top + "px";
     document.body.appendChild(hand);
@@ -1572,5 +1590,5 @@
     setInterval(watch, 3000);
     setTimeout(daily, 20000);
   });
-  U.chat = { say: say, point: point, open: (to) => toggle(true, to), ask: ask, notify: notify, alerts: () => news.threads, tour: tour, auto: openAuto, made: made, files: getDialog };
+  U.chat = { say: say, point: point, open: (to) => toggle(true, to), ask: ask, notify: notify, alerts: () => news.threads, tour: tour, auto: openAuto, word: w, made: made, files: getDialog };
 })();

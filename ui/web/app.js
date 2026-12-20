@@ -351,7 +351,7 @@
     const box = h("textarea", { rows: 2, placeholder: t.kind === "proceed" ? "Ask for a change (optional)" : t.kind === "review" ? "Ask for a change" : "Your reply",
       "data-change": asksChange(t) ? changeKey(key, t.module || moduleId) : null });
     const ask = asksChange(t) ? drafted(box, key, t.module || moduleId) : (text) => run(key, t.module || moduleId, ["--reply", text]);
-    const send = () => { if (box.value.trim()) ask(box.value.trim()); };
+    const send = () => typed(box, ask, asksChange(t) ? "writeFirst" : "replyFirst");
     return h("div", { class: "stack", style: "gap:8px;flex:1" },
       h("div", { class: "row" }, dot("waiting"), h("span", { text: plain(t.text) || (t.kind === "proceed" ? "Look at the result." : "The agent asks.") })),
       box,
@@ -365,6 +365,17 @@
         t.kind === "review" && !t.request && !t.plan ? h("button", { class: "primary", text: "Accept as it is", disabled: busy(), title: "You looked at it again and accept it; no step runs",
           onclick: () => run(key, t.module || moduleId, ["--confirm"]) }) : null));
   }
+  // A button that sends what is typed: while the box is empty, it says under the box what to write first.
+  function typed(box, then, what) {
+    const text = box.value.trim(), next = box.nextElementSibling;
+    if (text) return then(text);
+    if (!next || !next.classList.contains("write-first")) {
+      const note = h("small", { class: "write-first", role: "alert", text: window.SHAPE_UI.chat.word(what || "writeFirst") });
+      box.after(note);
+      box.addEventListener("input", () => note.remove(), { once: true });
+    }
+    box.focus();
+  }
   // A change can be asked for at any time, not only while a step waits: what was accepted opens again. The box stands on the page of
   // the stage (the concept, the CAD of a module, the finished model of a module) as long as the flow takes a change there.
   const CHANGE = { concept: "Stage 1 opens again. When you accept the new concept, the modules whose description changed are drawn again.",
@@ -373,12 +384,12 @@
   const changeKey = (key, moduleId) => key + (moduleId ? ":" + moduleId : "");
   // What was typed there stays when the page is drawn again (a step ends meanwhile), until it is sent.
   const drafts = {};
-  function drafted(box, key, moduleId, then) {
+  function drafted(box, key, moduleId) {
     const k = S.name + "|" + changeKey(key, moduleId);
     const fit = () => { box.rows = Math.max(2, Math.min(8, box.value.split("\n").reduce((n, line) => n + Math.ceil((line.length || 1) / 80), 0))); };
     box.value = drafts[k] || "";
     fit();
-    box.addEventListener("input", () => { drafts[k] = box.value; fit(); if (then) then(); });
+    box.addEventListener("input", () => { drafts[k] = box.value; fit(); });
     return (text) => run(key, moduleId || null, ["--reply", text]).then((ok) => { if (ok) delete drafts[k]; return ok; });
   }
   const forget = (key, moduleId) => { delete drafts[S.name + "|" + changeKey(key, moduleId)]; };
@@ -410,10 +421,8 @@
   function changeBar(key, moduleId) {
     if (canChange(key, moduleId) !== "accepted") return null;
     const box = h("textarea", { rows: 2, placeholder: "Ask for a change", "data-change": changeKey(key, moduleId) });
-    const ask = h("button", { text: "Ask for the change", onclick: () => { if (box.value.trim()) send(box.value.trim()); } });
-    const state = () => { ask.disabled = busy() || !box.value.trim(); ask.title = busy() ? waitNote() : box.value.trim() ? "" : "Describe the change first."; };
-    const send = drafted(box, key, moduleId, state);
-    state();
+    const ask = h("button", { text: "Ask for the change", disabled: busy(), title: busy() ? waitNote() : "", onclick: () => typed(box, send) });
+    const send = drafted(box, key, moduleId);
     return h("div", { class: "stack change", style: "gap:6px;flex:1" }, box,
       h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() || CHANGE[key] }), ask));
   }
@@ -424,7 +433,7 @@
     dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: typeof title === "string" ? title : "Ask for a change of the concept" }),
       h("p", { class: "sub", text: "Stage 1 opens again. When you accept the new concept, the modules whose description changed are drawn again." }), box,
       h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }),
-        h("button", { class: "primary", text: "Ask", onclick: () => { if (box.value.trim()) { dialog.close(); run("concept", null, ["--reply", box.value.trim()]); } } }))));
+        h("button", { class: "primary", text: "Ask", onclick: () => typed(box, (text) => { dialog.close(); run("concept", null, ["--reply", text]); }) }))));
     dialog.showModal();
   }
   function runButton(key, moduleId, status, label) {
@@ -1441,7 +1450,7 @@
           h("p", { text: D.infeasible || st.infeasible || "The request cannot be met." }), box,
           h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() }),
             st.log ? h("button", { class: "ghost", text: "log", onclick: () => showLog(st.log) }) : null,
-            h("button", { class: "primary", text: "Send", disabled: busy(), onclick: () => { if (box.value.trim()) run("concept", null, ["--reply", box.value.trim()]); } })))));
+            h("button", { class: "primary", text: "Send", disabled: busy(), onclick: () => typed(box, (text) => run("concept", null, ["--reply", text])) })))));
         return;
       }
       if (!left.parentNode) { host.className = "cols v-concept"; host.textContent = ""; host.appendChild(left); host.appendChild(right); }
@@ -1513,7 +1522,7 @@
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
     join: join, span: span, money: money, cost: cost, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
-    changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft,
+    changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft, typed: typed,
     run: run, go: go, mount: mount, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
     liveLine: liveLine, showMonitor: showMonitor } });
 
