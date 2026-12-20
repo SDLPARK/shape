@@ -33,6 +33,7 @@ select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-vis
 
 
 #top{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+#top{min-width:0}#top>*{flex-shrink:0}#project{max-width:240px}#totals{white-space:nowrap}
 .brand{font-weight:700;font-size:15px;letter-spacing:-.02em;margin-right:6px}
 a.brand{color:inherit;text-decoration:none}
 a.brand:hover{color:var(--blue)}
@@ -325,7 +326,7 @@ table.scopes{width:auto;align-self:flex-start}
 .mon-item{display:flex;flex-direction:column;gap:3px;min-width:0}
 .mon-steps{margin:2px 0 0;padding-left:18px;font:12px/1.5 var(--mono);color:var(--sub)}
 .mon-steps li{overflow-wrap:anywhere}
-#machine{font-size:12px;white-space:nowrap}
+#machine{font-size:12px;white-space:nowrap;flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .live-warn{color:var(--orange)}
 #machine.live-warn,.live-line .live-warn{font-weight:600}
 .live-line{font-size:12.5px;color:var(--sub);max-width:640px;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -544,7 +545,7 @@ dialog.lib-thanks{width:min(560px,calc(100vw - 32px))}
 .lib-mail p{margin:0}
 .lib-mail textarea{width:100%;box-sizing:border-box;font:12.5px/1.45 ui-monospace,Consolas,monospace;resize:vertical}
 .example-tag{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:4px;padding:0 6px;line-height:18px;color:#374151;background:#fff}
-.autopilot{display:flex;align-items:center;gap:6px;margin-right:10px}.autopilot label{display:flex;align-items:center;gap:4px;font-size:13px}.autopilot input[type=number]{width:46px}#autopilot{color:#b45309}
+.autopilot{display:flex;align-items:center;gap:6px;margin-right:10px}.autopilot label{display:flex;align-items:center;gap:4px;font-size:13px}.autopilot input[type=number]{width:46px}#autopilot.on{color:#b45309}
 
 
 /* the SHAPE helper */

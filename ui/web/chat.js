@@ -442,7 +442,7 @@
       bubble("bot", [h("small", { class: "sub step", text: step + " / 4" }), lines(text), tail]);
     });
   }
-  let firstRun = 0;
+  let firstRun = 0, afterFirst = null;
   async function first() {
     const run = ++firstRun;
     if (!models) models = await A().api("GET", "/api/models").catch(() => ({ models: [] }));
@@ -485,6 +485,15 @@
     show("talk");
     box.focus();
     redraw();
+    if (afterFirst) afterFirst();
+    afterFirst = null;
+  }
+  // The button at the top of the page: the same window as the helper's own question, after its first setup when that is still to be done.
+  function openAuto() {
+    const ready = cfg.lang && cfg.model;
+    if (!ready) afterFirst = () => ask.auto();
+    toggle(true, "talk");
+    if (ready) { show("talk"); ask.auto(); }
   }
 
   // ---- settings: language, model, desktop notice ----
@@ -676,7 +685,7 @@
       const s = S(), a = s.auto || {}, rounds = h("input", { type: "number", min: 0, max: 20, value: a.cycles != null ? a.cycles : 3, style: "width:64px" });
       const cap = h("input", { type: "number", min: 0, step: 10, value: a.cap_usd || "", placeholder: w("noCap"), style: "width:80px" });
       if (a.on) return say((a.until ? w("autoWaits", { time: saidAt(a.until) }) + " " : "") + w("autoOn", { model: nameOf(a.model || cfg.model), cycles: a.cycles }) + (a.cap_usd ? " " + w("capSet", { cap: "$" + a.cap_usd }) : ""), { actions: [{ label: w("turnOff"), fn: () => A().setAuto({ on: false }).then(() => say(w("autoTurnedOff"), { thread: MAIN })) }] });
-      const m = say(w("autoOff"), { actions: [{ label: w("turnOn"), primary: true, once: true, fn: () =>
+      const m = say(w("autoOff"), { actions: [{ label: w("turnOn"), primary: true, fn: () =>
         A().setAuto({ on: true, used: 0, cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))), model: cfg.model, cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null })
           .then((ok) => ok && say(w("autoTurnedOn", { model: nameOf(cfg.model) }), { thread: MAIN })) }] });
       m.node.querySelector(".acts").prepend(h("label", { class: "row sub" }, w("rounds"), rounds), h("label", { class: "row sub" }, w("cap"), cap));
@@ -1516,5 +1525,5 @@
     setInterval(watch, 3000);
     setTimeout(daily, 20000);
   });
-  U.chat = { say: say, point: point, open: (to) => toggle(true, to), ask: ask, notify: notify, alerts: () => news.threads, tour: tour, made: made, files: getDialog };
+  U.chat = { say: say, point: point, open: (to) => toggle(true, to), ask: ask, notify: notify, alerts: () => news.threads, tour: tour, auto: openAuto, made: made, files: getDialog };
 })();
