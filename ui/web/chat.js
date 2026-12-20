@@ -424,7 +424,7 @@
     }
     if (!g) return false;
     localStorage.removeItem(GREET);
-    const pts = (k, n) => w(k, { name: g.name }) + "\n" + Array.from({ length: n }, (x, i) => (i + 1) + ". " + w(k + (i + 1))).join("\n");
+    const pts = (k, n) => w(k, { name: A().shown(g.name) }) + "\n" + Array.from({ length: n }, (x, i) => (i + 1) + ". " + w(k + (i + 1))).join("\n");
     if (g.entry !== "workflow") say(pts("welTwin", 3), { thread: MAIN });
     else {
       say(pts("welHi", 3), { thread: MAIN, actions: [{ label: w("showMe"), fn: () => A().go("input") }] });

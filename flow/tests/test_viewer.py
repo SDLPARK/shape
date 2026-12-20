@@ -86,6 +86,18 @@ got = now()
 check("a project finished on this computer counts before the example, for the steps it has", got[0]["seconds"] == 6000 and not got[0]["example"] and now("done", {"status": "running"})[0]["example"]
       and now("done")[0] is None, got)
 
+kor = "\uc2ac\ub7ec\ub9ac 1"
+first, again, other = (ask("POST", "/api/projects", {"name": n, "model": "opus", "goal": "build"}) for n in (f"  {kor} ", kor, "My lab: line A"))
+rows = {p["name"]: p.get("title") for p in ask("GET", "/api/projects")[1]["projects"]}
+check("a project takes a name in any language with spaces; its folder gets letters and digits, and the name is shown", first == (200, {"name": "project_1"}) and again[0] == 400
+      and other == (200, {"name": "My_lab_line_A"}) and rows["project_1"] == kor and rows["My_lab_line_A"] == "My lab: line A" and rows["lab"] is None, (first, again, other, rows))
+APP.fresh_status(TMP / "one" / "project_1")
+check("the name stays when the state of the project is written again, and the summary shows it", ask("GET", "/api/p/project_1")[1]["project"]["title"] == kor
+      and kor in APP.SUMMARY.page(TMP / "one" / "project_1"))
+plain = ask("POST", "/api/projects", {"name": "plain_2", "model": "opus"})
+check("a name that is good for a folder is the folder's name as before; an empty one is refused", plain == (200, {"name": "plain_2"}) and "title" not in APP.read_json(TMP / "one" / "plain_2" / "project.json")
+      and ask("POST", "/api/projects", {"name": " ", "model": "opus"})[0] == 400, plain)
+
 shutil.rmtree(TMP, ignore_errors=True)
 print(json.dumps({"passed": passed, "total": total}))
 sys.exit(0 if passed == total else 1)

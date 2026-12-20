@@ -208,7 +208,7 @@
     const w = st.host.clientWidth, hh = st.host.clientHeight;
     if (!st.renderer || !w || !hh) return A().notify("The 3D view is not ready yet.", "bad");
     const W = 2400, H = Math.round(W * hh / w), ratio = st.renderer.getPixelRatio(), held = st.held, c = document.createElement("canvas"), g = c.getContext("2d");
-    const S = A().S, m = S.module && A().moduleOf(S.module), title = S.name + (m ? ": " + m.id + (U.helpers ? " " + U.helpers.titleOf(m) : "") : "");
+    const S = A().S, m = S.module && A().moduleOf(S.module), title = A().shown(S.name) + (m ? ": " + m.id + (U.helpers ? " " + U.helpers.titleOf(m) : "") : "");
     c.width = W;
     c.height = H;
     st.renderer.setPixelRatio(1);
@@ -225,7 +225,7 @@
 
   // The 3D view as the person sees it now, for the helper to look at: `wide` pixels across, with its labels and its title. The view
   // itself stays as it is.
-  const titleOf = () => { const S = A().S, m = S.module && A().moduleOf(S.module); return S.name + (m ? ": " + m.id + (U.helpers ? " " + U.helpers.titleOf(m) : "") : ""); };
+  const titleOf = () => { const S = A().S, m = S.module && A().moduleOf(S.module); return A().shown(S.name) + (m ? ": " + m.id + (U.helpers ? " " + U.helpers.titleOf(m) : "") : ""); };
   function grab(st, wide) {
     const w = st.host.clientWidth, hh = st.host.clientHeight;
     if (!st.renderer || !w || !hh) return null;

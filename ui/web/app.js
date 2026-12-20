@@ -78,6 +78,7 @@
     const m = Math.round(seconds / 60);
     return m < 1 ? Math.round(seconds) + " s" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
   }
+  const shown = (name) => ((S.list || []).filter((p) => p.name === name)[0] || {}).title || name;  // a project as the person named it
   function clock(epoch) { // the time of a day, with the date when it is not today
     const d = new Date(epoch * 1000), at = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     return (d.toDateString() === new Date().toDateString() ? "" : (d.getMonth() + 1) + "/" + d.getDate() + " ") + at;
@@ -448,7 +449,7 @@
     const select = $("project");
     select.textContent = "";
     if (!S.list.length || !S.name) select.appendChild(h("option", { text: S.list.length ? "Pick a project" : "No project", value: "" }));
-    S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: p.name + (p.todo && !p.example && !p.received ? "  •" : "") })));
+    S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: (p.title || p.name) + (p.todo && !p.example && !p.received ? "  •" : "") })));
     select.value = S.name || "";
     const tag = $("example");
     tag.hidden = !(S.name && (S.example || S.received));
@@ -478,7 +479,7 @@
     if (j.running || r) {
       const what = j.running ? j : r;
       job.appendChild(h("span", { class: "spin" }));
-      job.appendChild(document.createTextNode(join([j.running && j.project !== S.name ? j.project : "", what.stage, what.module, r && r.paused ? "paused" : ""])));
+      job.appendChild(document.createTextNode(join([j.running && j.project !== S.name ? shown(j.project) : "", what.stage, what.module, r && r.paused ? "paused" : ""])));
       job.classList.remove("err");
     } else if (failed) {
       const taken = (j.tail || []).some((line) => line.indexOf("Another run is in progress") >= 0);
@@ -586,7 +587,7 @@
   }
   function removeProject() {
     const name = S.name;
-    confirmThen("Delete " + name + "? Its folder moves to _deleted in the projects folder. Nothing is erased.", "Delete", async () => {
+    confirmThen("Delete " + shown(name) + "? Its folder moves to _deleted in the projects folder. Nothing is erased.", "Delete", async () => {
       try {
         await api("DELETE", "/api/p/" + name);
         S.name = null;
@@ -900,7 +901,7 @@
       return;
     }
     const twin = goal === "twin";
-    const name = h("input", { type: "text", placeholder: "letters, digits, _ and -", required: true, pattern: "[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}" });
+    const name = h("input", { type: "text", placeholder: "e.g. Slurry line 1", required: true, maxlength: 80 });
     const model = h("select", { "aria-label": "Agent" }, h("option", { value: "claude-opus-5-5", text: "Claude Opus 5.5" }));
     const modelNote = h("small", { class: "sub", text: "Larger models are more accurate but take longer and cost more. Choose a model that suits the size of your project." });
     api("GET", "/api/models").then((r) => {
@@ -941,7 +942,8 @@
         extra.appendChild(h("div", { class: "field" }, h("label", {}, "Or a description"), about,
           h("small", { class: "sub", text: "The equipment is drawn again from these. You are asked only for sizes and structure that they do not show." })));
       }
-      if (way !== "workflow") extra.appendChild(h("div", { class: "field" }, h("label", { text: "Name" + (twin ? " of the equipment" : " of the module") }), moduleName));
+      if (way !== "workflow") extra.appendChild(h("div", { class: "field" }, h("label", { text: "Name" + (twin ? " of the equipment" : " of the module") }), moduleName,
+        h("small", { class: "sub", text: "Use only English letters, digits, _ and -." })));
     }
     draw();
     const form = h("form", { method: "dialog", onsubmit: async (e) => {
@@ -973,7 +975,7 @@
       } catch (err) { error.textContent = err.message; }
     } },
       h("h3", { text: twin ? "Turn an existing SDL into simulation assets" : "Build a new SDL" }),
-      h("div", { class: "field" }, h("label", { text: "Project name" }), name),
+      h("div", { class: "field" }, h("label", { text: "Project name" }), name, h("small", { class: "sub", text: "Use any language and spaces. SHAPE names the folder with English letters and digits." })),
       h("div", { class: "field" }, h("label", { text: twin ? "What you have" : "Start from" }), seg),
       extra,
       h("div", { class: "field" }, h("label", { text: "Agent" }), model, modelNote),
@@ -1524,7 +1526,7 @@
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
     join: join, span: span, money: money, cost: cost, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
-    changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft, typed: typed,
+    changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft, typed: typed, shown: shown,
     run: run, go: go, mount: mount, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
     liveLine: liveLine, showMonitor: showMonitor } });
 

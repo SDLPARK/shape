@@ -527,7 +527,7 @@ def make_card(root: Path, title: str, summary: str, files: int, raw: int, third_
     index = json.loads(at_rest((root / "project.json").read_bytes()).decode("utf-8"))
     stages = {k: v.get("status") for k, v in (index.get("stages") or {}).items() if isinstance(v, dict)}
     modules = [{"id": m.get("id"), "name": m.get("name"), "role": m.get("role")} for m in index.get("modules") or [] if isinstance(m, dict)]
-    return {"format": FORMAT, "name": index.get("name") or root.name, "title": title or index.get("name") or root.name, "summary": summary,
+    return {"format": FORMAT, "name": index.get("name") or root.name, "title": title or index.get("title") or index.get("name") or root.name, "summary": summary,
             "shape_commit": (index.get("code") or {}).get("commit"),
             "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "stage": {k: stages.get(k) or "none" for k in ("concept", "cad", "sim", "system")}, "modules": modules,

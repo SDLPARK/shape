@@ -1954,7 +1954,7 @@ def status(p: Path) -> dict:
         except (OSError, ValueError):
             running = {**running, "paused": None}
     entry = f.get("entry", "workflow")
-    doc = {"schema": SCHEMA, "name": f["name"], "model": model, "entry": entry, "created": f.get("created"),
+    doc = {"schema": SCHEMA, "name": f["name"], **({"title": f["title"]} if f.get("title") else {}), "model": model, "entry": entry, "created": f.get("created"),
            "goal": f.get("goal") or ("twin" if entry in ("cad", "photos") else "build"), "web": f.get("web") is not False,
            "updated": RI.now(), "code": f.get("code"),
            "input": {"workflow": rel(p, p / "input" / "workflow.md"), "version": iv,
@@ -2512,7 +2512,7 @@ def new(a) -> int:
             RI.write_json(RI.module_info(mdir), {"create_from": "text", "question_cap": 0})
         reference(p)
     said = put_input(p, getattr(a, "video", None), told, a.photos if len(mods) > 1 else (), getattr(a, "view", None), getattr(a, "files", None))
-    RI.write_json(p / "project.json", {"schema": SCHEMA, "name": p.name, "model": RI.MD.key_of(RI.MODELS[a.model or MODEL]), "entry": entry, "created": RI.now(),
+    RI.write_json(p / "project.json", {"schema": SCHEMA, "name": p.name, **({"title": a.title} if a.title else {}), "model": RI.MD.key_of(RI.MODELS[a.model or MODEL]), "entry": entry, "created": RI.now(),
                                        "goal": a.goal or ("twin" if entry in ("cad", "photos") else "build"), "web": not a.no_web,
                                        "code": {"commit": RI.code_commit(RI.CODE), "tool_sha256": RI.sha256(Path(__file__))}})
     status(p)
@@ -2577,6 +2577,7 @@ def main() -> int:
     ap.add_argument("--video", help="new, input: a video of the existing device; sampled into frames and contact sheets (input\\video) for the plan")
     ap.add_argument("--view", help="new, input: a JSON file with the camera of the Isaac recording (eye, target, up, focal_mm, aperture_mm); kept as input\view.json")
     ap.add_argument("--name", help="new, with --description, --step or --photos: the module's name")
+    ap.add_argument("--title", help="new: the name shown for the project, in any language (default: the name of its folder)")
     ap.add_argument("--goal", choices=("build", "twin"), help="new: design a new set-up, or turn an existing one into simulation assets")
     ap.add_argument("--no-web", action="store_true", help="new: the agent sessions of this project do not search the web")
     ap.add_argument("--reply", help="the person's words: a change request, or the answers to the agent's questions; sim on a finished "

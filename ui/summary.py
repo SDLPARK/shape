@@ -91,9 +91,9 @@ def page(root: Path) -> str:
     for x in swaps:
         made.append(f"The agent model changed from {e(x.get('from') or '')} to {e(x.get('to') or '')} on {e(str(x.get('time', ''))[:10])}.")
     stages = " ".join(f"{k} {e((st.get(k) or {}).get('status') or 'idle')}." for k in ("concept", "cad", "sim", "system"))
-    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(p.get('name') or root.name)}: SHAPE summary</title><style>{CSS}</style></head>
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(p.get('title') or p.get('name') or root.name)}: SHAPE summary</title><style>{CSS}</style></head>
 <body><main><header>{CUBE}<b>SHAPE</b><span>{datetime.now().strftime('%Y-%m-%d')}</span></header>
-<h1>{e(p.get('name') or root.name)}</h1><div class="sub">{e(stages)}</div>
+<h1>{e(p.get('title') or p.get('name') or root.name)}</h1><div class="sub">{e(stages)}</div>
 <h2>Request</h2><div class="req">{e(request[:1500]) + ('...' if len(request) > 1500 else '') or '<span class=sub>No request written yet.</span>'}</div>
 <h2>The design</h2><div class="nums">{''.join(f'<div><span class=sub>{a}</span><b>{e(b)}</b><span class=sub>{e(c)}</span></div>' for a, b, c in nums)}</div>
 <h2>Modules</h2><table><thead><tr><th>ID</th><th>Module</th><th>Kind</th><th>Size (m)</th><th>Cost</th><th>CAD</th><th>Simulation</th><th>Agent</th></tr></thead>

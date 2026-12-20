@@ -628,7 +628,8 @@ def list_projects() -> list[dict]:
             continue
         row = {"name": d.name, **({"example": True} if is_example(d) else {}), **({"received": True} if received(d) else {})}
         try:
-            row["todo"] = bool(read_json(index).get("todo"))
+            doc = read_json(index)
+            row.update(todo=bool(doc.get("todo")), **({"title": doc["title"]} if doc.get("title") else {}))
         except (OSError, ValueError, AttributeError):
             pass
         out.append(row)
@@ -749,14 +750,27 @@ def remove_project(root: Path) -> str:
     return str(dest)
 
 
+def folder_for(title: str) -> str:
+    """A folder name of letters and digits for a project with this title, one that no folder has."""
+    base = "_".join(re.findall(r"[A-Za-z0-9]+", title))[:56]
+    base = base if re.search(r"[A-Za-z]", base) else "project" + (f"_{base}" if base else "")
+    return next(n for n in (base, *(f"{base}_{i}" for i in range(2, 9999))) if not (CFG.projects / n).exists())
+
+
 def new_project(data: dict) -> dict:
-    root = project_dir(str(data.get("name") or ""))
+    title = " ".join(str(data.get("name") or "").split())
+    if not title or len(title) > 80 or not title.isprintable():
+        raise ValueError("Give the project a name of 1 to 80 characters.")
+    plain = NAME.fullmatch(title)
+    if not plain and any(p.get("title") == title for p in list_projects()):
+        raise ValueError("a project of this name exists")
+    root = project_dir(title if plain else folder_for(title))
     model, entry, goal = data.get("model"), data.get("entry") or "workflow", data.get("goal")
     if root.exists():
         raise ValueError("a project of this name exists")
     if not flow_models().valid(model) or entry not in ENTRIES or goal not in (None, "build", "twin"):
         raise ValueError("bad model, entry or goal")
-    cmd = [CFG.python, str(CFG.runner), "new", str(root), "--model", model] + (["--goal", goal] if goal else [])
+    cmd = [CFG.python, str(CFG.runner), "new", str(root), "--model", model] + (["--goal", goal] if goal else []) + ([] if plain else [f"--title={title}"])
     if ENTRIES[entry]:
         picked = [inside(CFG.incoming, Path(str(n)).name) for n in data.get("files") or [data.get("file") or "-"]]
         module, text = str(data.get("module_name") or ""), str(data.get("text") or "").strip()
@@ -905,7 +919,7 @@ def write_input(root: Path, fields: dict) -> None:
     f = root / "input" / "workflow.md"
     title, _, heads = split_input(f.read_text(encoding="utf-8") if f.exists() else "")
     one = any(h.startswith("# ") for h in heads.values())
-    parts = ["" if one else title or (f"# Workflow input: {root.name}" if not heads else "")]
+    parts = ["" if one else title or (f"# Workflow input: {read_json(root / 'project.json').get('title') or root.name}" if not heads else "")]
     for key, _, heading in SECTIONS:
         text = str(fields.get(key) or "").strip()
         if text or key not in ("parts", "optional"):
