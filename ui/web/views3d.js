@@ -432,7 +432,7 @@
       right.appendChild(h("header", { class: "wrap" }, h("div", { class: "seg" }, tabs.map(([k, name]) =>
         h("button", { class: tab === k ? "on" : "", text: name, onclick: () => { tab = k; sel = {}; choose({}); } }))),
         h("span", { class: "grow" }), h("span", { class: "row extra" },
-          A.agentChip(cad), h("span", { class: "sub num", text: A.join([A.span(cad.seconds), A.money(cad.cost_usd)]) }),
+          A.agentChip(cad), h("span", { class: "sub num", text: A.join([A.span(cad.seconds), A.cost(cad)]) }),
           cad.log ? h("button", { class: "ghost", text: "log", onclick: () => A.showLog(cad.log) }) : null,
           cad.review ? h("a", { href: A.fileUrl(cad.review), target: "_blank", rel: "noopener", text: "page" }) : null,
           cad.bom ? h("a", { href: A.fileUrl(cad.bom), target: "_blank", rel: "noopener", text: "BOM" }) : null,

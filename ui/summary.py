@@ -79,10 +79,12 @@ def page(root: Path) -> str:
     spent = [x for x in [st.get("concept")] + [m.get(k) for m in mods for k in ("cad", "sim")] if x]
     sec, usd = sum(x.get("seconds") or 0 for x in spent), sum(x.get("cost_usd") or 0 for x in spent)
     agents = sorted({a for x in spent for a in x.get("agents") or []})
+    unknown = sorted({m for x in spent for m in x.get("cost_unknown") or []})
+    cost = " and ".join([money(usd)] * bool(usd) + [f"an unknown cost for {', '.join(unknown)}"] * bool(unknown)) or "$0"
     said = [json.loads(line) for line in (root / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()] if (root / "decisions.jsonl").is_file() else []
     auto = [x for x in said if x.get("by") and x["by"] != "person" and x.get("action") != "agent"]
     swaps = [x for x in said if x.get("action") == "agent"]
-    made = [f"Agents: {e(', '.join(agents) or 'none yet')}.", f"The agent worked for {span(sec) or '0 min'} at a cost of {money(usd) if usd else '$0'}."]
+    made = [f"Agents: {e(', '.join(agents) or 'none yet')}.", f"The agent worked for {span(sec) or '0 min'} at a cost of {e(cost)}."]
     if auto:
         by = Counter(f"{x['by']}" + (f" ({x['by_model']})" if x.get("by_model") else "") for x in auto)
         made.append("Steps done for you: " + e(", ".join(f"{k} {n} times" for k, n in by.items())) + ".")

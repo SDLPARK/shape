@@ -134,7 +134,8 @@ def agent_of(root: Path) -> dict:
     """The project's key (its module folders are named by it), the model on it now, and the change of agent.json if there is one."""
     M, key = flow_models(), (read_json(root / "project.json") or {}).get("model") or "opus"
     chosen = M.chosen(root)
-    return {"key": key, "id": M.resolve(chosen.get("model"), bound=False) or M.resolve(key, bound=False), "chosen": chosen or None}
+    now = M.resolve(chosen.get("model"), bound=False) or M.resolve(key, bound=False)
+    return {"key": key, "id": now, "chosen": chosen or None, "priced": M.priced(now)}
 
 
 def set_agent(root: Path, model: str) -> dict:

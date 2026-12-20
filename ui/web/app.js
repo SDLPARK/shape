@@ -79,6 +79,7 @@
     return m < 1 ? Math.round(seconds) + " s" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
   }
   function money(usd) { return usd === null || usd === undefined ? "" : "$" + Number(usd).toFixed(2); }
+  function cost(x) { return (x.cost_unknown || []).length ? (x.cost_usd ? money(x.cost_usd) + " + " : "") + "cost not known" : money(x.cost_usd); }
   function amount(v) { return v === null || v === undefined ? "?" : Number(v).toLocaleString("en-US"); }
   function join(parts) { return parts.filter(Boolean).join(" · "); }
   function chip(text, cls, attrs) { return h("span", Object.assign({ class: "chip " + (cls || ""), text: text }, attrs || {})); }
@@ -230,11 +231,11 @@
     return cost;
   }
   function totals() {
-    let seconds = 0, cost = 0, priced = false;
-    const add = (x) => { if (!x) return; seconds += x.seconds || 0; if (x.cost_usd != null) { cost += x.cost_usd; priced = true; } };
+    let seconds = 0, usd = null, unknown = [];
+    const add = (x) => { if (!x) return; seconds += x.seconds || 0; unknown = unknown.concat(x.cost_unknown || []); if (x.cost_usd != null) usd = (usd || 0) + x.cost_usd; };
     add(stage("concept"));
     modules().forEach((m) => { add(m.cad); add(m.sim); });
-    return join([span(seconds), priced ? money(cost) : ""]);
+    return join([span(seconds), cost({ cost_usd: usd, cost_unknown: unknown })]);
   }
 
   function reopened() {
@@ -291,10 +292,12 @@
     let helper = null;
     try { helper = JSON.parse(localStorage.getItem("shape.chat") || "{}").model || null; } catch (e) { helper = null; }
     if (change.on && helper && !change.model) change = Object.assign({}, change, { model: helper });
+    const now = Object.assign({}, S.auto, change);
+    if (now.on && now.cap_usd && S.agent && S.agent.priced === false && (change.on || change.cap_usd) && !(await sure("The price of " + S.agent.id + " is not known. Its cost is shown as \"cost not known\", so the cost limit cannot stop Autopilot. Go on?", "Go on"))) return renderTop();
     try {
       S.auto = await api("PUT", "/api/p/" + S.name + "/autopilot", Object.assign({ on: false, cycles: 3, used: 0 }, S.auto || {}, change));
-    } catch (e) { notify(e.message); }
-    renderTop();
+      return true;
+    } catch (e) { notify(e.message); } finally { renderTop(); }
   }
   function todoBar(key, moduleId) {
     const t = todoFor(key, moduleId);
@@ -557,6 +560,12 @@
       h("button", { class: "primary", text: label, onclick: () => { dialog.close(); then(); } }))));
     dialog.showModal();
   }
+  function sure(text, label) {
+    return new Promise((done) => {
+      confirmThen(text, label, () => done(true));
+      $("dialog").addEventListener("close", () => done(false), { once: true });
+    });
+  }
   function removeProject() {
     const name = S.name;
     confirmThen("Delete " + name + "? Its folder moves to _deleted in the projects folder. Nothing is erased.", "Delete", async () => {
@@ -595,7 +604,7 @@
         status = todos().some((t) => t.stage === key && !held(t)) ? "waiting" : st.status === "done" && unverified(st) ? "made" : st.status || "idle";
         const of = key === "cad" ? modules().filter((m) => m.needs_cad) : key === "sim" ? modules().filter((m) => m.sim) : [];
         const done = of.filter((m) => (m[key] || {}).status === "done").length;
-        note = join([of.length ? done + "/" + of.length : "", span(st.seconds), money(st.cost_usd)]);
+        note = join([of.length ? done + "/" + of.length : "", span(st.seconds), cost(st)]);
       }
       rail.appendChild(h("button", { class: status + (S.view === key ? " on" : ""), disabled: !S.P || !applies(key),
         title: status === "made" || (status === "waiting" && unverified(stage(key))) ? "Made, not verified: " + ((stage(key).verdict.open || []).join("; ") || "a check did not pass") : null,
@@ -1049,7 +1058,7 @@
     }
     function autoBox() {
       const a = S.auto || { on: false, cycles: 3 };
-      const on = h("input", { type: "checkbox", checked: !!a.on, onchange: () => setAuto({ on: on.checked, used: on.checked && !a.on ? 0 : a.used || 0 }) });
+      const on = h("input", { type: "checkbox", checked: !!a.on, onchange: async () => { on.checked = !!(await setAuto({ on: on.checked, used: on.checked && !a.on ? 0 : a.used || 0 })) && S.auto.on; } });
       const rounds = h("input", { type: "number", min: 0, max: 20, value: a.cycles, "aria-label": "Fix rounds", onchange: () => setAuto({ cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))) }) });
       const cap = h("input", { type: "number", min: 0, step: 10, value: a.cap_usd || "", placeholder: "none", style: "width:72px", "aria-label": "Cost cap in US dollars",
         onchange: () => setAuto({ cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null }) });
@@ -1493,7 +1502,7 @@
 
   window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
-    join: join, span: span, money: money, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
+    join: join, span: span, money: money, cost: cost, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
     changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft,
     run: run, go: go, mount: mount, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,

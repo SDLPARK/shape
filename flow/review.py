@@ -66,9 +66,12 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
         if harness == "codex":
             last = rec.with_suffix(".answer.txt")
             cmd = [str(CX.CODEX_BIN), "exec", "-C", str(project), "--sandbox", "read-only", "--skip-git-repo-check", "--ignore-user-config",
-                   "--ignore-rules", "-m", model_id, "-o", str(last), *CX.provider_overrides(model_id), "-"]
+                   "--ignore-rules", "-m", model_id, "-o", str(last), *CX.provider_overrides(model_id), "--json", "-"]
+            start = RI.now()
             r = subprocess.run(cmd, input=prompt.encode("utf-8"), capture_output=True, env=RI.clean_env("codex"), cwd=str(project))
-            return (last.read_text(encoding="utf-8") if last.is_file() else None), None, None if r.returncode == 0 else f"codex exit {r.returncode}"
+            thread = re.search(rb'"thread_id": *"([^"]+)"', r.stdout or b"")
+            cost = RI.AC.round_cost(model_id, thread[1].decode(), start, None).get("usd") if thread else None
+            return (last.read_text(encoding="utf-8") if last.is_file() else None), cost, None if r.returncode == 0 else f"codex exit {r.returncode}"
         RI.check_usage()
         cmd = [str(RI.CLAUDE_BIN), "-p", "--model", model_id, "--setting-sources", "", "--strict-mcp-config",
                "--tools", ",".join(tools), "--allowedTools", " ".join(tools), *(("--disallowedTools", *deny) if deny else ()),

@@ -619,7 +619,8 @@
     async cost() {
       const e = await est(), s = S();
       const spent = ST.reduce((a, k) => a + (A().stage(k).cost_usd || 0), 0);
-      const out = [spent ? w("costSoFar", { spent: usd(spent) }) : w("costNone")];
+      const unknown = [...new Set([].concat(...ST.map((k) => A().stage(k).cost_unknown || [])))];
+      const out = [spent ? w("costSoFar", { spent: usd(spent) }) : unknown.length ? "" : w("costNone"), unknown.length ? w("costUnknown", { model: unknown.map(nameOf).join(", ") }) : ""].filter(Boolean);
       const left = e ? remaining(e) : null;
       if (left && left.usd) out.push(w("costRest", { rest: usd(left.usd), n: e.projects }));
       if (left && left.usd && left.early) out.push(w("guessModules", { n: left.early }));
@@ -646,7 +647,7 @@
       if (a.on) return say(w("autoOn", { model: nameOf(a.model || cfg.model), cycles: a.cycles }) + (a.cap_usd ? " " + w("capSet", { cap: "$" + a.cap_usd }) : ""), { actions: [{ label: w("turnOff"), fn: () => A().setAuto({ on: false }).then(() => say(w("autoTurnedOff"), { thread: MAIN })) }] });
       const m = say(w("autoOff"), { actions: [{ label: w("turnOn"), primary: true, once: true, fn: () =>
         A().setAuto({ on: true, used: 0, cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))), model: cfg.model, cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null })
-          .then(() => say(w("autoTurnedOn", { model: nameOf(cfg.model) }), { thread: MAIN })) }] });
+          .then((ok) => ok && say(w("autoTurnedOn", { model: nameOf(cfg.model) }), { thread: MAIN })) }] });
       m.node.querySelector(".acts").prepend(h("label", { class: "row sub" }, w("rounds"), rounds), h("label", { class: "row sub" }, w("cap"), cap));
     },
     async agent() {

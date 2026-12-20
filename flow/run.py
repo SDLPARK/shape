@@ -18,9 +18,11 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOL))
 import aflow as AF  # noqa: E402
+import api_cost as AC  # noqa: E402
 import change_requests as REQ  # noqa: E402
 import diagnose as DG  # noqa: E402
 import live as LIVE  # noqa: E402
+import models as MD  # noqa: E402
 import paths as PATHS  # noqa: E402
 import run_interview as RI  # noqa: E402
 import toolfix as TF  # noqa: E402
@@ -134,9 +136,25 @@ def spent(L: Path, tags) -> tuple[float, float | None]:
             continue
         sec += r.get("wall_sec") or 0
         c = (r.get("result") or {}).get("round_cost_usd")
+        if c is None and ((r.get("result") or {}).get("api_cost") or {}).get("why") == AC.NO_PRICE and MD.priced(r.get("model_id")):  # its price is known now
+            c = (AC.add_to_run(f) or {}).get("usd")
         if c is not None:
             cost, any_cost = cost + c, True
     return round(sec, 1), round(cost, 4) if any_cost else None
+
+
+def unpriced(L: Path, tags) -> list[str]:
+    """The models of the sessions that used tokens and whose cost is not known."""
+    seen = set()
+    for f in L.glob("*_run.json") if L.is_dir() else []:
+        try:
+            r = RI.read_json(f)
+        except (OSError, ValueError):
+            continue
+        x = r.get("result") or {}
+        if "_failed_" not in f.name and tags(str(r.get("tag") or "")) and x.get("round_cost_usd") is None and (x.get("usage") or {}).get("output_tokens"):
+            seen.add(str(r.get("model_id")))
+    return sorted(seen)
 
 
 def agents(L: Path, tags) -> list[str]:
@@ -1586,7 +1604,8 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
     sec, cost = spent(L, is_cad_tag)
     c = {"status": cs, "step": rel(p, step), "bom": rel(p, md / "bom.csv"), "trace": rel(p, md / "work" / "trace.json"), "check": rel(p, md / "work" / "cad_check.json"),
          "parts": rel(p, md / "work" / AF.PARTS), "fetched": rel(p, md / FETCHED),
-         "review": rel(p, md / "round0" / "review" / "review.html"), "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "agents": agents(L, is_cad_tag)}
+         "review": rel(p, md / "round0" / "review" / "review.html"), "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "cost_unknown": unpriced(L, is_cad_tag),
+         "agents": agents(L, is_cad_tag)}
     if cs == "failed":
         c["said"] = last_said(L / "run.log")
     try:
@@ -1675,7 +1694,8 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
          "review": rel(p, pkg / "review" / "review.html") or (rel(p, pages[-1]) if pages else None),
          "package": rel(p, pkg), "report": rel(p, pkg / "report.json"), "video": rel(p, md / "result" / "isaac" / "motion.mp4"),
          "record": rel(p, md / "result" / "review_record.json"),
-         "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "agents": agents(L, lambda tag: not is_cad_tag(tag))}
+         "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "cost_unknown": unpriced(L, lambda tag: not is_cad_tag(tag)),
+         "agents": agents(L, lambda tag: not is_cad_tag(tag))}
     if ss == "failed":
         s["said"] = last_said(L / "run.log")
     try:
@@ -1734,6 +1754,7 @@ def rollup(rows: list[dict], key: str) -> dict:
     status = next((s for s in ("running", "failed", "waiting") if s in states), "done" if states and all(s == "done" for s in states) else "idle")
     vs = [(r["id"], r[key]["verdict"]) for r in rows if r[key] and r[key].get("verdict")]
     return {"status": status, "seconds": round(sum(x["seconds"] or 0 for x in parts), 1), "cost_usd": round(sum(costs), 4) if costs else None,
+            "cost_unknown": sorted({m for x in parts for m in x.get("cost_unknown") or []}),
             "verdict": {"made": bool(vs) and all(v["made"] for _, v in vs), "verified": bool(vs) and all(v["verified"] for _, v in vs),
                         "checks": {k: sum(v["checks"][k] for _, v in vs) for k in ("pass", "fail", "unknown")},
                         "open": [f"{i}: {x}" for i, v in vs for x in v["open"]]}}
@@ -1793,7 +1814,7 @@ def status(p: Path) -> dict:
     c = {"status": "done" if skipped else {"new": "idle", "ready": "waiting", "done": "done", "failed": "failed"}[cst],
          "design": rel(p, md / "design.json"), "system": rel(p, md / "system.md"), "log": rel(p, md / "logs" / "run.log"),
          "fetched": rel(p, md / FETCHED),
-         "seconds": sec, "cost_usd": cost, "agents": agents(md / "logs", lambda tag: True), **({"skipped": True} if skipped else {})}
+         "seconds": sec, "cost_usd": cost, "cost_unknown": unpriced(md / "logs", lambda tag: True), "agents": agents(md / "logs", lambda tag: True), **({"skipped": True} if skipped else {})}
     iv, used = given(p / "input"), given(md / "input")
     c |= {"version": ver(md / "design.json"), "from": {"input": used}, "stale": bool(iv and used and iv != used)}
     marks = [x for x in (d or {}).get("checks") or [] if isinstance(x, dict)]
