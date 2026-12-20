@@ -384,7 +384,8 @@
     sim: "The agent that created this model starts a new round to revise and rebuild it." };
   const changeKey = (key, moduleId) => key + (moduleId ? ":" + moduleId : "");
   // What was typed there stays when the page is drawn again (a step ends meanwhile), until it is sent.
-  const drafts = {};
+  const drafts = JSON.parse(sessionStorage.getItem("shape.drafts") || "{}");
+  window.addEventListener("pagehide", () => sessionStorage.setItem("shape.drafts", JSON.stringify(drafts)));
   function drafted(box, key, moduleId) {
     const k = S.name + "|" + changeKey(key, moduleId);
     const fit = () => { box.rows = Math.max(2, Math.min(8, box.value.split("\n").reduce((n, line) => n + Math.ceil((line.length || 1) / 80), 0))); };
@@ -1525,7 +1526,7 @@
   window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
     join: join, span: span, money: money, cost: cost, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
-    modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
+    modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, working: working, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
     changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft, typed: typed, shown: shown,
     run: run, go: go, mount: mount, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
     liveLine: liveLine, showMonitor: showMonitor } });

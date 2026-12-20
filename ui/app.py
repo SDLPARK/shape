@@ -93,6 +93,7 @@ if r.returncode:
 
 
 LIVE: dict = {}
+STARTED = time.time()
 
 
 def flow_live():
@@ -191,6 +192,98 @@ def new_version() -> dict:
     return {"checked": True, "head": head.stdout.strip(), "behind": int(behind or 0),
             "new": git("log", "--format=%s", "-8", "HEAD..FETCH_HEAD").stdout.strip().splitlines(),
             "how": ["git pull", "git submodule update --init"]}
+
+
+def at_work() -> str | None:
+    """Where a step runs that uses this copy of SHAPE: in this folder of projects, or in another workspace."""
+    L = flow_live()
+    here = JOB.state()
+    if here["running"]:
+        return here["project"]
+    name = next((p["name"] for p in list_projects() if L and L.running(CFG.projects / p["name"])), None)
+    return name or next((w["name"] for w in siblings() if HUB.state(w).get("busy")), None)
+
+
+def siblings() -> list[dict]:
+    """The other workspaces whose viewers run from this copy of SHAPE."""
+    rows = HUB.load()["workspaces"] if (HUB.HOME / "workspaces.json").is_file() else []
+    return [w for w in rows if Path(w["home"]) == UI.parent and Path(w["projects"]) != CFG.projects]
+
+
+def update() -> dict:
+    """Bring this copy of SHAPE to the newest one of GitHub and start the viewer again. When a part of it fails, or the new one does
+    not start, the copy goes back to what it was."""
+    with JOB.lock:
+        if JOB.closed:
+            return {"updated": False, "why": "An update is running."}
+        JOB.closed = True
+    done, held = False, []
+    try:
+        for w in siblings():
+            held += [w] if HUB.get(f"http://127.0.0.1:{w['port']}/api/hold", {"on": True}) else []
+        if name := at_work():
+            return {"updated": False, "busy": name}
+        old, fault, files = git("rev-parse", "HEAD").stdout.strip(), "", []
+        try:
+            for cmd in (("pull", "--ff-only"), ("submodule", "update", "--init")):
+                r = git(*cmd, timeout=900)
+                if r.returncode:
+                    said = [x for x in r.stderr.splitlines() if x.strip()]
+                    fault = next((x for x in said if x.startswith(("error:", "fatal:"))), said[-1] if said else "git failed")
+                    files = [x.strip() for x in said if x.startswith("\t")]
+                    break
+        except subprocess.TimeoutExpired:
+            fault = "GitHub did not answer."
+        if git("rev-parse", "HEAD").stdout.strip() == old and not fault:
+            return {"updated": False, "same": True}
+        if not fault:
+            new = subprocess.run([CFG.python, str(UI / "app.py"), "--help"], capture_output=True, timeout=120, **POPEN)
+            fault = (new.stderr.strip().splitlines() or ["the viewer did not start"])[-1] if new.returncode else tool_server_fault()
+            fault = f"The new version does not start: {fault}" if fault else ""
+        if fault:
+            if git("rev-parse", "HEAD").stdout.strip() != old:
+                git("reset", "--keep", old, timeout=120)
+                git("submodule", "update", "--init", timeout=900)
+            return {"updated": False, "why": fault, "files": files[:20]}
+        done = True
+        for w in siblings():
+            HUB.get(f"http://127.0.0.1:{w['port']}/api/restart", {})
+        first_screen()
+        restart()
+        return {"updated": True}
+    finally:
+        JOB.closed = done
+        for w in [] if done else held:
+            HUB.get(f"http://127.0.0.1:{w['port']}/api/hold", {"on": False})
+
+
+def first_screen() -> None:
+    """The first screen starts again too, when it runs from this copy."""
+    try:
+        if str(UI / "shape.py") not in HUB.command().read_text(encoding="utf-8", errors="replace"):
+            return
+        reg = HUB.load()
+        if HUB.get(HUB.hub_url(reg) + "api/workspaces") is not None:
+            HUB.get(HUB.hub_url(reg) + "api/quit", {})
+            time.sleep(0.5)
+            HUB.ensure_hub(reg)
+    except (OSError, ValueError):
+        pass
+
+
+def restart() -> None:
+    """The viewer starts again with the arguments it was started with, once this answer is sent."""
+    LIVE["restart"] = JOB.closed = True
+    threading.Timer(0.5, LIVE["server"].shutdown).start()
+
+
+def start_again() -> None:
+    cmd = [sys.executable, *sys.orig_argv[1:], *([] if "--no-browser" in sys.argv else ["--no-browser"])]
+    if AUTO.held:
+        AUTO.held.close()
+    if os.name != "nt":
+        os.execv(sys.executable, cmd)
+    sys.exit(subprocess.call(cmd))  # Windows cannot replace a process: this one stays and waits for the new one
 
 
 def doctor() -> dict:
@@ -319,10 +412,11 @@ class Job:
         self.info: dict = {}
         self.lines: deque[str] = deque(maxlen=400)
         self.reader: threading.Thread | None = None
+        self.closed = False  # no command starts any more: SHAPE is being updated
         self.ended: dict = {}  # project -> how the last command the autopilot started there ended
 
     def busy(self) -> bool:
-        return self.reader is not None and self.reader.is_alive()
+        return self.closed or self.reader is not None and self.reader.is_alive()
 
     def state(self) -> dict:
         with self.lock:
@@ -342,6 +436,8 @@ class Job:
         with self.lock:
             if self.proc is not None and self.proc.poll() is None:
                 raise RuntimeError("another command is running")
+            if self.closed:
+                raise RuntimeError("SHAPE is being updated")
             words = None
             if "--reply" in extra[:-1] and len(extra[extra.index("--reply") + 1]) > LONG:  # Windows refuses a command line over 32767 characters
                 i = extra.index("--reply")
@@ -1113,7 +1209,7 @@ class Handler(BaseHTTPRequestHandler):
                               "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only,
                               "hub": CFG.hub})
         if parts == ["api", "where"]:
-            return self.json({"projects": str(CFG.projects), "lane": CFG.lane, "read_only": CFG.read_only, "hub": CFG.hub, "pid": os.getpid()})
+            return self.json({"projects": str(CFG.projects), "lane": CFG.lane, "read_only": CFG.read_only, "hub": CFG.hub, "pid": os.getpid(), "started": STARTED})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
         if parts == ["api", "models"]:
@@ -1185,6 +1281,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(install())
         if method == "POST" and parts == ["api", "version"]:
             return self.json(new_version())
+        if method == "POST" and parts == ["api", "update"]:
+            return self.json(update())
+        if method == "POST" and parts == ["api", "hold"]:  # another viewer of this copy updates it: no command starts meanwhile
+            JOB.closed = bool(json.loads(self.body() or b"{}").get("on"))
+            if JOB.closed:  # the other viewer may end before it says that the update is over
+                free = threading.Timer(1800, setattr, (JOB, "closed", False))
+                free.daemon = True
+                free.start()
+            return self.json({"held": JOB.closed})
+        if method == "POST" and parts == ["api", "restart"]:
+            if JOB.state()["running"]:
+                return self.fail(409, "a command is running")
+            restart()
+            return self.json({})
         if method == "POST" and parts == ["api", "chat", "picture"]:
             return self.json({"picture": keep_picture(self.body(MAX_PICTURE))})
         if method == "POST" and parts == ["api", "chat"]:
@@ -1380,7 +1490,7 @@ def main() -> None:
     CFG.hub = a.hub if a.hub and re.fullmatch(r"http://127\.0\.0\.1:\d{2,5}/", a.hub) else None
     if not (CFG.assets / "three.min.js").is_file():
         print(f"three.min.js not found in {CFG.assets}: name its folder with --assets (the 3D views need it)")
-    server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
+    LIVE["server"] = server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}/"
     print(f"SHAPE UI {url}\nprojects    {CFG.projects}\nflow        {CFG.runner}", flush=True)
     if not CFG.read_only:
@@ -1394,6 +1504,9 @@ def main() -> None:
     finally:
         JOB.stop()
         time.sleep(0.1)
+    if LIVE.get("restart"):
+        server.server_close()
+        start_again()
 
 
 if __name__ == "__main__":

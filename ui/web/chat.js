@@ -316,7 +316,7 @@
     const acts = (m.actions || []).concat((m.acts || []).map((a) => act(a, tid))).filter(Boolean)
       .concat(m.detail ? [{ label: w("more"), once: true, fn: () => explain(m.detail, tid) }] : []);
     if (acts.length) body.appendChild(h("div", { class: "acts" }, acts.map((a) =>
-      h("button", { class: a.primary ? "primary" : "", text: a.label, onclick: (e) => { if (a.once) e.target.disabled = true; a.fn(); } }))));
+      h("button", { class: (a.primary ? "primary" : "") + (a.idle ? " idle" : ""), disabled: !!a.idle && A().working(), title: a.idle ? w("idleOnly") : "", text: a.label, onclick: (e) => { if (a.once) e.target.disabled = true; a.fn(); } }))));
     if (m.cost) body.appendChild(h("small", { class: "sub", text: w("cost", { usd: usd(m.cost) }) }));
     n.appendChild(body);
     return (m.node = n);
@@ -584,6 +584,27 @@
     return pick;
   }
 
+  // The new version is fetched and the viewer starts again; this page waits for it and loads again.
+  async function updateNow(how) {
+    if (A().working()) return say(w("updateBusy"), { thread: MAIN });
+    const was = await A().api("GET", "/api/where").catch(() => ({})), wait = say(w("updating"), { thread: MAIN, temp: true });
+    let r;
+    try { r = await A().api("POST", "/api/update"); } catch (e) { r = { why: e.message }; }
+    if (!r.updated) {
+      unsay(wait);
+      if (r.same) return say(w("updateNone"), { thread: MAIN });
+      if (r.busy) return say(w("updateBusy"), { thread: MAIN });
+      return say(w((r.files || []).length ? "updateEdited" : "updateStopped", { why: r.why }), { thread: MAIN, warn: true, items: r.files, rows: [h("code", { text: how.join("\n") })] });
+    }
+    for (let i = 0; i < 120; i++) {
+      await new Promise((go) => setTimeout(go, 1000));
+      const now = await A().api("GET", "/api/where").catch(() => null);
+      if (now && now.started !== was.started) return location.reload();
+    }
+    unsay(wait);
+    say(w("updateGone"), { thread: MAIN, warn: true });
+  }
+
   // ---- the boxes: questions that need no typing ----
   function failedNow() {
     const s = S(), j = s.job || {};
@@ -782,7 +803,8 @@
       }
       if (!r.checked) return say(w("updateFail", { why: r.said }), { thread: MAIN });
       if (!r.behind) return say(w("updateNone"), { thread: MAIN });
-      say(w("updateSome", { n: r.behind }), { thread: MAIN, rows: [h("code", { text: r.how.join("\n") })].concat((r.new || []).map((x) => h("span", { class: "sub", text: x }))) });
+      say(w("updateSome", { n: r.behind }), { thread: MAIN, note: w("updateHow"), rows: (r.new || []).map((x) => h("span", { class: "sub", text: x })),
+        actions: [{ label: w("updateGo"), primary: true, idle: true, fn: () => updateNow(r.how) }] });
     },
     summary() {
       say(w("summaryNote"), { actions: [{ label: w("summaryOpen"), primary: true, fn: () => window.open("/api/p/" + encodeURIComponent(S().name) + "/summary", "_blank", "noopener") }] });
@@ -1573,6 +1595,7 @@
         text: w(u.example ? "longTextExample" : "longText", { what: what, typical: hm(u.seconds), ran: hm(u.ran_s) }), acts: [{ do: "monitor" }] });
     });
     news.threads.filter((t) => (t.kind === "quiet" || t.kind === "long") && !t.done && !quiet[t.key]).forEach(resolve);
+    panel.querySelectorAll(".acts .idle").forEach((b) => { b.disabled = A().working(); });
     drawBoxesSoon();
   }
   let boxTimer = 0, boxSig = "";
