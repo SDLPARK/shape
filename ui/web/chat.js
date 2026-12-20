@@ -329,6 +329,7 @@
     if (a.do === "failed") return { label: w("q_failed"), fn: () => { you(w("q_failed"), tid); helper(w("q_failed"), "failed", tid); } };
     if (a.do === "open") return byId(a.id) ? { label: w("openNews"), fn: () => show(a.id) } : null;
     if (a.do === "update") return { label: w("q_update"), fn: () => { show("talk"); you(w("q_update")); ask.update(); } };
+    if (a.do === "monitor") return { label: w("openMonitor"), primary: true, fn: () => A().showMonitor(true) };
     if (a.do === "gets") return { label: w("getOpen"), primary: true, fn: () => getDialog() };
     if (a.do === "getgo" || a.do === "similar") return { label: w("getGo"), fn: () => getDecide() };
     return null;
@@ -696,11 +697,9 @@
       if (!e) return say(w("timeUnknown"));
       const left = remaining(e);
       const out = [];
-      if (c.r && c.live) {
-        const per = (e.steps[c.r.stage] || {}).seconds;
-        if (per) out.push(w("timeStep", { ran: hm(c.live.age_s), typical: hm(per), left: hm(Math.max(per - (c.live.age_s || 0), 60)) }));
-      }
-      if (left.seconds) out.push(w("timeRest", { rest: hm(left.seconds), n: e.projects }));
+      const u = c.r && c.live && c.live.usual;
+      if (u) out.push(w(u.example ? "timeStepExample" : "timeStep", { ran: hm(u.ran_s), typical: hm(u.seconds), left: hm(Math.max(u.seconds - u.ran_s, 60)) }));
+      if (left.seconds) out.push(w(e.projects ? "timeRest" : "timeRestExample", { rest: hm(left.seconds), n: e.projects }));
       if (left.seconds && left.early) out.push(w("guessModules", { n: left.early }));
       if (left.seconds && left.missing) out.push(w("notCounted"));
       if (!out.length) out.push(s.P && left.none ? w("timeDone") : w("timeUnknown"));
@@ -712,7 +711,7 @@
       const unknown = [...new Set([].concat(...ST.map((k) => A().stage(k).cost_unknown || [])))];
       const out = [spent ? w("costSoFar", { spent: usd(spent) }) : unknown.length ? "" : w("costNone"), unknown.length ? w("costUnknown", { model: unknown.map(nameOf).join(", ") }) : ""].filter(Boolean);
       const left = e ? remaining(e) : null;
-      if (left && left.usd) out.push(w("costRest", { rest: usd(left.usd), n: e.projects }));
+      if (left && left.usd) out.push(w(e.projects ? "costRest" : "costRestExample", { rest: usd(left.usd), n: e.projects }));
       if (left && left.usd && left.early) out.push(w("guessModules", { n: left.early }));
       if (s.P) out.push(w("costNote"));
       say(out.join(" "));
@@ -825,7 +824,7 @@
       estimate = await A().api("GET", "/api/estimate").catch(() => null);
       estimateAt = Date.now();
     }
-    return estimate && estimate.projects ? estimate : null;
+    return estimate && ST.some((k) => (estimate.steps[k] || {}).seconds) ? estimate : null;
   }
   function remaining(e) {
     const s = S(), mods = A().modules(), par = Math.max(1, Math.min(s.parallel || e.parallel || 4, 16));
@@ -1565,7 +1564,15 @@
       notify({ said: k + ":" + Math.floor(q / 1800), key: k, kind: "quiet", warn: true, title: x.module || stageWord(x.stage || ""), sub: short(said_, 70),
         stage: x.stage, mods: x.module ? [x.module] : [], text: said_ });
     });
-    news.threads.filter((t) => t.kind === "quiet" && !t.done && !quiet[t.key]).forEach(resolve);
+    (L.running || []).forEach((x) => {
+      const u = x.usual;
+      if (!u || u.ran_s < 2 * u.seconds || (s.P.running || {}).paused) return;
+      const k = "long:" + (x.module || u.stage), what = stageWord(u.stage) + (x.module ? " " + x.module : "");
+      quiet[k] = 1;
+      notify({ said: k + ":" + u.stage + ":" + x.started, key: k, kind: "long", warn: true, title: what, sub: w("longSub", { ran: hm(u.ran_s) }), stage: u.stage, mods: x.module ? [x.module] : [],
+        text: w(u.example ? "longTextExample" : "longText", { what: what, typical: hm(u.seconds), ran: hm(u.ran_s) }), acts: [{ do: "monitor" }] });
+    });
+    news.threads.filter((t) => (t.kind === "quiet" || t.kind === "long") && !t.done && !quiet[t.key]).forEach(resolve);
     drawBoxesSoon();
   }
   let boxTimer = 0, boxSig = "";

@@ -68,7 +68,7 @@ POPEN = {"stdin": subprocess.DEVNULL, "text": True, "encoding": "utf-8", "errors
 
 
 class Config:
-    projects: Path
+    projects: Path = Path.cwd()
     library: Path
     runner: Path
     python: str
@@ -272,7 +272,33 @@ def helper(root: Path | None, data: dict) -> dict:
 
 def live_of(root: Path) -> dict | None:
     L = flow_live()
-    return {"running": L.running(root), "stall_min": L.STALL_MIN, "quiet_min": L.QUIET_MIN} if L else None
+    if not L:
+        return None
+    rows = L.running(root)
+    for x in rows:
+        x["usual"] = usual(root, x)
+    return {"running": rows, "stall_min": L.STALL_MIN, "quiet_min": L.QUIET_MIN}
+
+
+def usual(root: Path, x: dict) -> dict | None:
+    """How long the step this process works on usually takes, and how long it has run; None when no finished project tells."""
+    P = read_json(root / "project.json")
+    m = next((m for m in P.get("modules") or [] if m.get("id") == x.get("module")), None)
+    if m:
+        stage = next((k for k in ("cad", "sim") if (m.get(k) or {}).get("status") == "running"), None)
+    else:
+        stage = (P.get("running") or {}).get("stage")
+        stage = stage if stage in ("concept", "system") else None
+    if time.time() - LIVE.get("estimated", 0) > 600:
+        try:
+            LIVE.update(estimated=time.time(), estimate=estimate())
+        except (OSError, ValueError):  # a project of the folder is being written
+            LIVE.setdefault("estimate", {"steps": {}})
+    step = LIVE["estimate"]["steps"].get(stage) or {}
+    if not step.get("seconds"):
+        return None
+    return {"stage": stage, "seconds": step["seconds"], "example": bool(step.get("example")), "n": step["n"],
+            "ran_s": round(time.time() - float(x.get("started") or time.time()) - float((x.get("session") or {}).get("idle_s") or 0))}
 
 
 def tool_server_fault() -> str:
@@ -611,12 +637,14 @@ def list_projects() -> list[dict]:
 
 def estimate() -> dict:
     """What the steps took in the finished projects of this computer: the median time and cost of the concept, of one module's CAD
-    and simulation model, and of the system, with how many projects and modules it comes from."""
+    and simulation model, and of the system, with how many projects and modules it comes from. What none of them has comes from the
+    example in this copy of SHAPE (`example`)."""
+    example = UI.parent / "projects" / "example"
     seen: dict = {k: {"s": [], "usd": []} for k in ("concept", "cad", "sim", "system")}
     used, counts = 0, {"cad": [], "sim": []}
     for d in CFG.projects.iterdir() if CFG.projects.is_dir() else []:
         doc = read_json(d / "project.json") if NAME.fullmatch(d.name) and (d / "project.json").is_file() else None
-        if not isinstance(doc, dict) or received(d):
+        if not isinstance(doc, dict) or received(d) or is_example(d):
             continue
         before = sum(len(v["s"]) for v in seen.values())
         stages = doc.get("stages") or {}
@@ -639,8 +667,20 @@ def estimate() -> dict:
             counts["cad"].append(sum(1 for m in mods if m.get("needs_cad")))
             counts["sim"].append(len(mods))
     mid = lambda v: sorted(v)[len(v) // 2] if v else None  # noqa: E731
-    return {"projects": used, "parallel": default_parallel(), "modules": {k: mid(v) for k, v in counts.items()},
-            "steps": {k: {"seconds": mid(v["s"]), "cost_usd": mid(v["usd"]), "n": len(v["s"])} for k, v in seen.items()}}
+    steps = {k: {"seconds": mid(v["s"]), "cost_usd": mid(v["usd"]), "n": len(v["s"])} for k, v in seen.items()}
+    doc = read_json(example / "project.json") if (example / "project.json").is_file() else {}
+    mods = doc.get("modules") or []
+    for k, step in steps.items():
+        if step["seconds"]:
+            continue
+        rows = [m.get(k) or {} for m in mods if k == "sim" or m.get("needs_cad")] if k in ("cad", "sim") else [(doc.get("stages") or {}).get(k) or {}]
+        rows = [r for r in rows if r.get("status") == "done" and r.get("seconds")]
+        if rows:
+            steps[k] = {"seconds": mid([r["seconds"] for r in rows]), "cost_usd": mid([r["cost_usd"] for r in rows if r.get("cost_usd")]), "n": len(rows), "example": True}
+    typical = {k: mid(v) for k, v in counts.items()}
+    if not used and mods:
+        typical = {"cad": sum(1 for m in mods if m.get("needs_cad")), "sim": len(mods)}
+    return {"projects": used, "parallel": default_parallel(), "modules": typical, "steps": steps}
 
 
 def find_parts(words: str) -> list[dict]:

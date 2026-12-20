@@ -550,6 +550,8 @@
       body.appendChild(h("div", { class: "mon-item" },
         h("div", { class: "row" }, h("span", { class: "spin" }), x.module ? chip(x.module, "id") : null, h("span", { class: "grow", text: phaseWords(x) }),
           h("span", { class: "sub num", text: span(x.age_s) })),
+        x.usual ? h("div", { class: x.usual.ran_s > 2 * x.usual.seconds ? "live-warn num" : "sub num", title: x.usual.example ? "As in the example that comes with SHAPE" : "The median of " + x.usual.n + " finished on this computer",
+          text: "Usually " + span(x.usual.seconds) + ", " + (span(x.usual.ran_s) || "0 s") + " so far" }) : null,
         s ? h("div", { class: "sub", text: "Agent session " + (s.tag || "") + ": " + join([span(s.elapsed_s) || "0 s", "last activity " + ago(s.quiet_s || 0)]) }) : null,
         said && said.busy ? h("div", { class: "sub", text: "Running " + said.busy }) : null,
         said && said.warn ? h("div", { class: "live-warn", text: said.warn }) : null,

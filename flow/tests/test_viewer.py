@@ -61,6 +61,31 @@ listed = APP.HUB.load()["workspaces"]
 check("the icon is made by shape install, and the first screen it opens lists this folder of projects", got == (200, {"made": ["shape.cmd", "SHAPE.lnk"], "icon": True}) and made == [1]
       and [w["name"] for w in listed if Path(w["projects"]) == OTHER.CFG.projects] == ["two"] and ask("GET", "/api/bot")[1]["no_icon"] is False, (got, listed))
 
+E = ask("GET", "/api/estimate")[1]
+check("with no finished project, the times are those of the example that comes with SHAPE", E["projects"] == 0 and all(E["steps"][k]["example"] and E["steps"][k]["seconds"] > 60 for k in ("concept", "cad", "sim"))
+      and E["modules"]["sim"] == 5, E)
+work = TMP / "one" / "lab"
+(work / "logs" / "now").mkdir(parents=True)
+
+
+def now(cad="running", sim=None, stage="cad"):
+    (work / "project.json").write_text(json.dumps({"name": "lab", "running": {"stage": stage}, "stages": {}, "modules": [{"id": "M01", "cad": {"status": cad}, "sim": sim}]}))
+    APP.LIVE.pop("estimated", None)
+    return [x["usual"] for x in APP.live_of(work)["running"]]
+
+
+(work / "logs" / "now" / "1.json").write_text(json.dumps({"pid": os.getpid(), "started": time.time() - 2100, "module": "M01", "what": "Drawing", "since": time.time() - 5}))
+APP.flow_live().alive = lambda doc: True
+got = now()
+check("a running step tells how long it usually takes and how long it has run, not only its last phase", got[0]["stage"] == "cad" and got[0]["example"] and got[0]["seconds"] == E["steps"]["cad"]["seconds"]
+      and 2099 <= got[0]["ran_s"] <= 2102, got)
+old = TMP / "one" / "old"
+old.mkdir()
+(old / "project.json").write_text(json.dumps({"stages": {}, "modules": [{"id": "M01", "needs_cad": True, "cad": {"status": "done", "seconds": 6000, "cost_usd": 3}}]}))
+got = now()
+check("a project finished on this computer counts before the example, for the steps it has", got[0]["seconds"] == 6000 and not got[0]["example"] and now("done", {"status": "running"})[0]["example"]
+      and now("done")[0] is None, got)
+
 shutil.rmtree(TMP, ignore_errors=True)
 print(json.dumps({"passed": passed, "total": total}))
 sys.exit(0 if passed == total else 1)
