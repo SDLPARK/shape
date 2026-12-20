@@ -1143,7 +1143,7 @@
   // ---- show the next button ----
   // A page draws itself again while its files arrive and when a step ends. So what to press is looked for until the page is drawn and it
   // stays, and once more when the page is drawn again while the hand points at it.
-  let pointed = 0;
+  let pointed = 0, stopGlide = () => {};
   function point(t) {
     const s = S(), view_ = t.stage === "isaac" ? "system" : t.stage || "input", mine = ++pointed, since = Date.now();
     if (t.kind === "checks") s.query = { tab: t.stage === "cad" ? "cautions" : "checks" };
@@ -1151,11 +1151,11 @@
     let tries = 0, last = null;
     const again = () => { if (Date.now() - since < 20000) { tries = 0; find(); } };
     const find = () => {
-      if (mine !== pointed || s.view !== view_) return;
+      if (mine !== pointed || s.view !== view_ || (t.module && s.module !== t.module)) return;
       const host = document.getElementById("view"), names = LABELS[t.kind] || [], drawn = !!document.documentElement.dataset.ready;
       const all = [].slice.call(host.querySelectorAll("button")).filter((b) => !b.disabled && b.offsetParent);
       let el = t.kind === "change" ? A().changeBox(t.stage, t.module || null) : names.map((n) => all.filter((b) => b.textContent.trim() === n)[0]).filter(Boolean)[0];
-      if (!el && t.kind !== "change" && (drawn || !t.kind || tries > 9)) {
+      if (!el && t.kind !== "change" && (drawn || !t.kind || tries > 40)) {
         if (t.kind === "reply" || t.kind === "proceed" || t.kind === "review") el = host.querySelector("textarea:not([readonly])");
         if (!el && view_ === "input") el = [].slice.call(host.querySelectorAll(".field.need textarea"))[0] || null;
         el = el || all.filter((b) => b.classList.contains("primary"))[0];
@@ -1185,6 +1185,7 @@
   }
   function glide(el, start, again) {
     const r = el.getBoundingClientRect(), from = (start || btn).getBoundingClientRect(), hand = cubie("hand");
+    stopGlide();
     document.querySelectorAll(".chat-point").forEach((x) => x.classList.remove("chat-point"));
     document.querySelectorAll(".cubie.hand").forEach((x) => x.remove());
     hand.style.left = from.left + "px";
@@ -1193,9 +1194,9 @@
     requestAnimationFrame(() => { hand.style.left = (r.left + r.width / 2 - 14) + "px"; hand.style.top = (r.bottom - 6) + "px"; });
     el.classList.add("chat-point");
     if (el.tagName === "TEXTAREA") setTimeout(() => el.focus(), 700);
-    const end = () => { clearInterval(watched); el.classList.remove("chat-point"); hand.remove(); };
-    const watched = setInterval(() => { if (!el.isConnected) { end(); if (again) again(); } }, 300);
-    setTimeout(end, 6000);
+    const end = () => { clearInterval(watched); clearTimeout(over); el.classList.remove("chat-point"); hand.remove(); };
+    const watched = setInterval(() => { if (!el.isConnected) { end(); if (again) again(); } }, 300), over = setTimeout(end, 6000);
+    stopGlide = end;
   }
 
   // ---- the maker's CAD files that only a person can download ----

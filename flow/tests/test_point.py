@@ -54,6 +54,10 @@ point({ stage: "sim", module: "M01", kind: "change" }); until(time + 6000); out.
 
 said = []; open = () => { const other = el("BUTTON", "Play", 60); other.classList.add("primary"); at(() => draw(other), 100); at(() => { draw(other, el("BUTTON", "Accept", 70)); root.dataset.ready = "cad"; other.isConnected = true; }, 1500); };
 point({ stage: "cad", module: "M03", kind: "proceed" }); until(time + 3500); out.button = now();
+
+open = () => {}; draw(el("TEXTAREA", "box", 80)); S0.view = "cad"; S0.module = "M01"; root.dataset.ready = "cad";
+point({ stage: "cad", module: "M01", kind: "change" }); until(time + 4000); point({ stage: "cad", module: "M01", kind: "change" }); until(time + 5000); out.twice = now();
+until(time + 5000); point({ stage: "cad", module: "M01", kind: "change" }); S0.module = "M02"; until(time + 3000); out.module = now();
 console.log(JSON.stringify(out));
 """
 node = shutil.which("node")
@@ -71,7 +75,9 @@ CHECKS = [("on a page that draws itself three times, the hand ends on the box th
           ("a page that takes long is waited for, without a word that the box is gone", got["waits"] == [None, []] and got["late"] == "late"),
           ("when the person opens another page meanwhile, it stops without a word", got["left"] == [None, []]),
           ("a page that is drawn and has no such box is told", got["none"] == ["typedGone"]),
-          ("while the page still loads, the button of the step is waited for, not another one", got["button"] == "Accept")]
+          ("while the page still loads, the button of the step is waited for, not another one", got["button"] == "Accept"),
+          ("asked twice, the box stays marked until the second pointing ends", got["twice"] == "box"),
+          ("when the person opens another module meanwhile, nothing of that module is pointed at", got["module"] is None)]
 passed = 0
 for name, ok in CHECKS:
     passed += ok
