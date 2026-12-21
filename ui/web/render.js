@@ -122,7 +122,7 @@
       const parts = (trace.parts || []).filter((p) => p.box_m).map((p) => ({ name: p.name, material: p.material, box: new THREE.Box3().setFromArray(p.box_m.flat()).expandByScalar(1e-3) }))
         .sort((x, y) => room(x.box) - room(y.box));
       Object.keys(mod.bodies).forEach((name) => {
-        const b = mod.bodies[name], own = parts.find((p) => p.name === name);
+        const b = mod.bodies[name], own = parts.find((p) => p.name === (b.part || name));
         if (!b.group.visible || b.standin || b.ghost) return;
         const s = shell(b.mesh.geometry), colour = st.options.palette ? b.tone : 0xd9dbde;
         split(s, own ? [] : parts).forEach((corners, p) => {

@@ -19,7 +19,20 @@
     0.0,
     0.0
    ],
-   "basis": "the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); the coupling is not drawn here"
+   "basis": "the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); it is drawn with the mesh of that file",
+   "mesh": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_85/ur_to_robotiq_adapter.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
   },
   "meshes": "grippers/robotiq_description/meshes/collision/hand_e",
   "cad": null,
@@ -164,6 +177,26 @@
      1.0,
      1.0,
      1.0
+    ],
+    "more": [
+     {
+      "file": "grippers/robotiq_description/meshes/collision/2f_85/ur_to_robotiq_adapter.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       -0.011
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
     ]
    },
    "hande_left_finger": {
@@ -229,7 +262,7 @@
    "what": "description files",
    "url": "https://github.com/robotiq/robotiq-ros",
    "commit": "d30ee02fe9dca8dae2698f0b6ca84f9cb271d714",
-   "path": "grippers/robotiq_description/urdf, grippers/robotiq_description/meshes/visual/hand_e, grippers/robotiq_description/meshes/collision/hand_e, grippers/robotiq_description/package.xml",
+   "path": "grippers/robotiq_description/urdf, grippers/robotiq_description/meshes/visual/hand_e, grippers/robotiq_description/meshes/collision/hand_e, grippers/robotiq_description/package.xml, grippers/robotiq_description/meshes/collision/2f_85/ur_to_robotiq_adapter.stl",
    "license": "BSD-3-Clause",
    "publisher": "maker"
   },
@@ -252,5 +285,5 @@
   }
  ],
  "note": "Survey (2026-12-11): Two prismatic fingers with mimic. Payload is the manual's nominal payload (no separate friction-grip figure). Models cover the 50 mm stroke version only (a 100 mm version is also sold). Another NVIDIA variant: Robotiq_Hand_E_base.usd; Robotiq's own USD: grippers/Robotiq_Hand_E/Robotiq_Hand_E.usda.",
- "notes": "Read from robotiq_hand_e.urdf, expanded by robots/add_robot.py tool from grippers/robotiq_description/urdf/robotiq_hand_e_gripper.urdf.xacro: the gripper is the tree under hand_e_base_link. Mount: the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); the coupling is not drawn here. Drive hande_left_finger_joint, open at 0 and closed at 0.025 (its two limits), where the pad faces are 50 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. tool.urdf and tool.meshes are relative to robots/_tools/robotiq_hand_e, like the mesh files under kinematics. Survey (2026-12-11): Two prismatic fingers with mimic. Payload is the manual's nominal payload (no separate friction-grip figure). Models cover the 50 mm stroke version only (a 100 mm version is also sold). Another NVIDIA variant: Robotiq_Hand_E_base.usd; Robotiq's own USD: grippers/Robotiq_Hand_E/Robotiq_Hand_E.usda."
+ "notes": "Read from robotiq_hand_e.urdf, expanded by robots/add_robot.py tool from grippers/robotiq_description/urdf/robotiq_hand_e_gripper.urdf.xacro: the gripper is the tree under hand_e_base_link. Mount: the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); it is drawn with the mesh of that file. Drive hande_left_finger_joint, open at 0 and closed at 0.025 (its two limits), where the pad faces are 50 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. tool.urdf and tool.meshes are relative to robots/_tools/robotiq_hand_e, like the mesh files under kinematics. Survey (2026-12-11): Two prismatic fingers with mimic. Payload is the manual's nominal payload (no separate friction-grip figure). Models cover the 50 mm stroke version only (a 100 mm version is also sold). Another NVIDIA variant: Robotiq_Hand_E_base.usd; Robotiq's own USD: grippers/Robotiq_Hand_E/Robotiq_Hand_E.usda."
 }

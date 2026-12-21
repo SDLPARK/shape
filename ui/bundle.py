@@ -9,7 +9,7 @@ The project folder is only read; the paths of this computer are replaced in the 
 maker's or a given model whose CAD record does not say `share` true, a record or BOM that says `share` false or no, a library model whose
 source does not allow passing it on, or one --private names) stays on this computer: a placeholder drawn for it (placeholder.py), or else a
 box of its outer size, stands in for it, placeholders.json lists them, and check says when a file still holds one. A project that uses a robot
-whose maker's files carry no licence is saved as private only. A project opened from such a file is for looking only (`received.json`).
+whose maker's files carry no licence that allows public sharing is saved as private only. A project opened from such a file is for looking only (`received.json`).
 """
 from __future__ import annotations
 
@@ -32,6 +32,10 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from xml.etree import ElementTree
+
+if (_flow := str(Path(__file__).resolve().parents[1] / "flow")) not in sys.path:
+    sys.path.append(_flow)
+from licence import why_private  # noqa: E402
 
 FORMAT, RECEIVED = 2, "received.json"
 SKIP_DIRS = {"_old", "__pycache__", "node_modules"}
@@ -551,7 +555,6 @@ PLACEHOLDER_MOST = 12 * 50  # the points of a placeholder at most: 12 primitives
 SOURCE_KEY = re.compile(r"S\d{1,5}")
 LIBRARY_FILE = re.compile(r"(?i)[^|]*/[^|]*\.(?:step|stp)")
 LIBRARY_ROOTS = ("2_cad/library/", "reference/library/", "library/")
-NO_LICENCE = ("none", "not ", "unknown")
 WEB = re.compile(r"(?i)https?://[^\s\"'<>\\^`{|}\x00-\x1f\x7f]{1,2000}")
 
 
@@ -632,20 +635,18 @@ def robots_of(root: Path) -> set:
     return {x for x in out if isinstance(x, str) and NAME.fullmatch(x)}
 
 
-def unlicensed(robot: str, home: Path | None = None) -> bool:
-    """Whether the description files of a catalog robot carry no licence (none said, or a word that says none)."""
+def unlicensed(robot: str, home: Path | None = None) -> str | None:
+    """Why the licence of a catalog robot's description files keeps a project private; None when it does not."""
     try:
         doc = json.loads(((home or SHAPE_HOME) / "robots" / robot / "robot.json").read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
-        return False
-    said = next((s for s in doc.get("sources") or [] if isinstance(s, dict) and "description" in str(s.get("what") or "")), None) if isinstance(doc, dict) else None
-    licence = (said or {}).get("license")
-    return not licence or str(licence).strip().lower().startswith(NO_LICENCE)
+        return None
+    return why_private(doc if isinstance(doc, dict) else {})
 
 
 def private_because(root: Path, home: Path | None = None) -> list:
-    """Why a project may be saved as private only: each robot it uses whose maker's files carry no licence."""
-    return [{"kind": "robot", "robot": r, "why": "the maker's files carry no licence"} for r in sorted(robots_of(root)) if unlicensed(r, home)]
+    """Why a project may be saved as private only: each robot it uses whose maker's files carry no licence that allows public sharing."""
+    return [{"kind": "robot", "robot": r, "why": why} for r in sorted(robots_of(root)) if (why := unlicensed(r, home))]
 
 
 def module_keys(index: dict, folders=()) -> dict:
@@ -1215,7 +1216,7 @@ def pack(root: Path, out: Path, title: str = "", summary: str = "", words=(), re
     """Write the project into the file `out` (with costs=False without what its sessions cost; with emails the addresses are hidden). The parts that may
     not be shared, or those `private` names ([{module, model, part}]), stay on this computer: the placeholders drawn for them ({(module folder, model,
     part): {"mesh", "file", "sha256", "transform"}}), or boxes of their outer size, stand in for them. A project that uses a robot whose maker's files carry
-    no licence is private only. Returns how much went in, what was left out, why it is private and what a person should look at before sending it."""
+    no licence that allows public sharing is private only. Returns how much went in, what was left out, why it is private and what a person should look at before sending it."""
     root, out = root.resolve(), out.resolve()
     if not (root / "project.json").is_file():
         raise ValueError(f"not a SHAPE project (no project.json): {root}")

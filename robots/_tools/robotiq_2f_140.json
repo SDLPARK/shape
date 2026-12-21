@@ -19,9 +19,22 @@
     0.0,
     0.0
    ],
-   "basis": "the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); the coupling is not drawn here"
+   "basis": "the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); it is drawn with the mesh of that file",
+   "mesh": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_85/ur_to_robotiq_adapter.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
   },
-  "meshes": "grippers/robotiq_description/meshes/collision/2f_140",
+  "meshes": "grippers/robotiq_description/meshes/collision",
   "cad": null,
   "usd": "Robotiq/2F-140/Robotiq_2F_140_physics_edit.usd",
   "opening_mm": [
@@ -529,6 +542,24 @@
      1.0,
      1.0
     ]
+   },
+   "robotiq_base_link": {
+    "file": "grippers/robotiq_description/meshes/collision/2f_85/ur_to_robotiq_adapter.stl",
+    "xyz": [
+     0.0,
+     0.0,
+     -0.011
+    ],
+    "rpy": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
    }
   },
   "drive": "finger_joint",
@@ -557,7 +588,7 @@
    "what": "description files",
    "url": "https://github.com/robotiq/robotiq-ros",
    "commit": "d30ee02fe9dca8dae2698f0b6ca84f9cb271d714",
-   "path": "grippers/robotiq_description/urdf, grippers/robotiq_description/meshes/visual/2f_140, grippers/robotiq_description/meshes/collision/2f_140, grippers/robotiq_description/package.xml",
+   "path": "grippers/robotiq_description/urdf, grippers/robotiq_description/meshes/visual/2f_140, grippers/robotiq_description/meshes/collision/2f_140, grippers/robotiq_description/package.xml, grippers/robotiq_description/meshes/collision/2f_85/ur_to_robotiq_adapter.stl",
    "license": "BSD-3-Clause",
    "publisher": "maker"
   },
@@ -587,5 +618,5 @@
   }
  ],
  "note": "Survey (2026-12-11): Revolute finger joints with mimic. Other NVIDIA variants: 2f140_instanceable.usd, Robotiq_2F_140_base.usd, Robotiq_2F_140_config.usd. Robotiq's own Isaac Sim 6.1+ USD is grippers/Robotiq_2F_140/Robotiq_2F_140.usda in robotiq/isaacsim_assets. Also a Kinova Gen3 option.",
- "notes": "Read from robotiq_2f_140.urdf, expanded by robots/add_robot.py tool from grippers/robotiq_description/urdf/robotiq_2f_140_gripper.urdf.xacro: the gripper is the tree under robotiq_base_link. Mount: the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); the coupling is not drawn here. Drive finger_joint, open at 0 and closed at 0.76659 (open at its limit, closed where the pads meet), where the pad faces are 140.58 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. At the drive's limit 0.785 the pad faces of the description pass 3.7 mm through each other, so closed is where they meet, at 0.76659. tool.urdf and tool.meshes are relative to robots/_tools/robotiq_2f_140, like the mesh files under kinematics. Survey (2026-12-11): Revolute finger joints with mimic. Other NVIDIA variants: 2f140_instanceable.usd, Robotiq_2F_140_base.usd, Robotiq_2F_140_config.usd. Robotiq's own Isaac Sim 6.1+ USD is grippers/Robotiq_2F_140/Robotiq_2F_140.usda in robotiq/isaacsim_assets. Also a Kinova Gen3 option."
+ "notes": "Read from robotiq_2f_140.urdf, expanded by robots/add_robot.py tool from grippers/robotiq_description/urdf/robotiq_2f_140_gripper.urdf.xacro: the gripper is the tree under robotiq_base_link. Mount: the coupling between the arm's flange and the gripper in the maker's ur_to_robotiq_adapter.urdf.xacro (gripper_side_joint, 11 mm), as for the Robotiq 2F-85 of the list: the maker fits a coupling on every robot (GRP-CPL-062 for ISO 9409-1-50-4-M6, in the stated mass); it is drawn with the mesh of that file. Drive finger_joint, open at 0 and closed at 0.76659 (open at its limit, closed where the pads meet), where the pad faces are 140.58 and 0 mm apart. The TCP lies on the gripper's axis at the finger tips with the gripper closed, turned so that its y axis is the closing direction. At the drive's limit 0.785 the pad faces of the description pass 3.7 mm through each other, so closed is where they meet, at 0.76659. tool.urdf and tool.meshes are relative to robots/_tools/robotiq_2f_140, like the mesh files under kinematics. Survey (2026-12-11): Revolute finger joints with mimic. Other NVIDIA variants: 2f140_instanceable.usd, Robotiq_2F_140_base.usd, Robotiq_2F_140_config.usd. Robotiq's own Isaac Sim 6.1+ USD is grippers/Robotiq_2F_140/Robotiq_2F_140.usda in robotiq/isaacsim_assets. Also a Kinova Gen3 option."
 }

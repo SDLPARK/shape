@@ -678,6 +678,26 @@
       1.0,
       1.0,
       1.0
+     ],
+     "more": [
+      {
+       "file": "../_tools/robotiq_2f85/robotiq_description/meshes/collision/2f_85/ur_to_robotiq_adapter.stl",
+       "xyz": [
+        0.0,
+        0.0,
+        -0.011
+       ],
+       "rpy": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
      ]
     },
     "robotiq_85_left_knuckle_link": {

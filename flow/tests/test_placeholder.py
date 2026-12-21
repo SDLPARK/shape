@@ -333,9 +333,11 @@ with zipfile.ZipFile(TMP / "bot.shape") as z:
 why = [{"kind": "robot", "robot": r, "why": "the maker's files carry no licence"} for r in ("jaka_zu5", "yaskawa_nex4")]
 listed_robots = sorted(r for r in os.listdir(ROOT / "robots") if B.NAME.fullmatch(r) and B.unlicensed(r, ROOT))
 check("robots: a project that uses a robot whose maker's files carry no licence (in its concept or its scene) is private only, and the list and "
-      "what pack says tell which and why; a robot with a licence is not named; the catalog has 25 such robots",
+      "what pack says tell which and why; a robot with a licence is not named; the catalog has 25 such robots, and 12 arms whose meshes come under "
+      "terms of their own",
       bot_card["third_party"] == "private_only" and bot_doc["private_because"] == why and bot_made["private_because"] == why and bot_made["sharing"] == "private_only"
-      and B.check(TMP / "bot.shape")["not_shared"] == [] and "private_because" not in doc and len(listed_robots) == 25
+      and B.check(TMP / "bot.shape")["not_shared"] == [] and "private_because" not in doc and len(listed_robots) == 37
+      and sum("no licence known" in B.unlicensed(r, ROOT) for r in listed_robots) == 12
       and {"jaka_zu5", "denso_cobotta_pro_900", "nvidia_carter_v1", "yaskawa_nhc12"} <= set(listed_robots), (bot_doc.get("private_because"), bot_card["third_party"], len(listed_robots)))
 
 server = APP.ThreadingHTTPServer(("127.0.0.1", 0), APP.Handler)

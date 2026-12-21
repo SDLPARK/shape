@@ -93,6 +93,14 @@ check("problems: a finding that names a module the design does not have gets no 
       len(P) == 3 and all(q["fix"] is None and q["back_to"]["stage"] is None and q["no_fix"] for q in P)
       and sorted(q["kind"] for q in P) == ["moving_clear", "seat_room", "unmapped"], P)
 
+gap_ = {"check": "tool_on_flange", "status": "fail", "modules": ["M03"], "reason": "the gripper does not touch the arm", "select": {"module": "M03"}, "gap_mm": 7.6}
+P = probs(p, {}, checks=[{**gap_, "id": "S01"}]) + probs(p, {}, checks=[{**gap_, "id": "S01", "gripper": "M04"}])
+check("problems: a gap between an arm and a gripper of the list is a matter of the files that describe them, with no change of the design; one "
+      "before the person's own gripper goes to the CAD of that gripper",
+      [(q["kind"], q["back_to"]["stage"], q["back_to"]["module"], q["fix"] is None, bool(q["no_fix"])) for q in P]
+      == [("tool_on_flange", None, None, True, True), ("tool_on_flange", "cad", "M04", False, False)], P)
+
+
 def gone(item, t, row=None, kind="expect", **kv):
     return {"what": f"system: row {row}: {item} after it is set down", "kind": kind, "item": item, "t": t, "row": row, "why": "9 mm from its place", **kv}
 

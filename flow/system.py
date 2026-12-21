@@ -22,6 +22,7 @@ MOVE_S, CARRY_S, FACES, GRID, SLABS, MEET_M = 2.0, 3.0, 8000, 0.003, 8, 0.005
 LONG_S = 20.0
 STEP_M, STEP_RAD = 0.005, 0.05
 SEAT_M = 0.0005
+TOOL_GAP_M = 0.002  # an arm and its gripper that come no nearer than this, as drawn, do not touch
 SIM = Path(__file__).resolve().parents[1] / "3_sim"
 I4 = [[float(i == j) for j in range(4)] for i in range(4)]
 MESH = "import sys; sys.path.insert(0, sys.argv[1]); import system; from pathlib import Path; sys.exit(system.item_mesh(Path(sys.argv[2]), Path(sys.argv[3])))"
@@ -1055,6 +1056,33 @@ def touch_words(row: dict) -> str:
     rows, way = row["touches"], row.get("nearest")
     return (f"The way that comes closest (the tool turned {way['turn_deg']:g} deg, {way['path']}) runs into " if way else "The motion shown runs into ") + "; ".join(f"{x['part'] or x['body']}" + (f" of {x['module']}" if x["module"] else "") + f" by {x['deep_mm']:g} mm ({x['link']} of the arm, at x {x['from_mm'][0]:g} to "
                      f"{x['to_mm'][0]:g}, y {x['from_mm'][1]:g} to {x['to_mm'][1]:g}, z {x['from_mm'][2]:g} to {x['to_mm'][2]:g} mm in the space)" for x in rows[:5])
+
+
+def tool_gap(robot: dict, model: dict, folder: Path) -> float | None:
+    """How near the arm's last link and its tool come to each other as drawn, in m (about 0 too where one reaches into the other); None when
+    one of the two has no mesh or a mesh of them is not here."""
+    import numpy as np
+    import trimesh
+    from scipy.spatial import cKDTree
+    k, by, end = robot["kinematics"], model["by_child"], [robot["kinematics"]["flange"]]
+    while (j := by.get(end[-1])) and j["type"] == "fixed":
+        end.append(j["parent"])
+    both = {n: m for n, m in (k.get("meshes") or {}).items() if n in end}, (k.get("tool") or {}).get("meshes") or {}
+    if not all((Path(folder) / x["file"]).is_file() for meshes in both for m in meshes.values() for x in ARM.mesh_rows(m)):
+        return None
+    P, sides = ARM.fk(model, model["home"], model["open"]), []
+    for meshes in both:
+        got = []
+        for n, m in meshes.items():
+            V, F = ARM.link_mesh(folder, m)
+            if V is not None:
+                T, mesh = np.asarray(P[n], float), trimesh.Trimesh(V, F, process=False)
+                X = np.vstack([V, trimesh.sample.sample_surface(mesh, 20000, seed=0)[0]])
+                got.append(X @ T[:3, :3].T + T[:3, 3])
+        if not got:
+            return None
+        sides.append(np.vstack(got))
+    return float(cKDTree(sides[0]).query(sides[1])[0].min())
 
 
 def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None = None, rides: dict | None = None) -> tuple[list, int]:
@@ -2152,6 +2180,15 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
             add("system", kind, "fail", why, ("cad", ms[0]) if ms else None, "the motions and the parts they meet are drawn and explained in the CAD of "
                 "this module", "Change the parts or the range of the motion so that the moving parts stay inside the envelope and meet no other part.",
                 check=c["id"], module=ms[0] if ms else None)
+        elif kind == "tool_on_flange":
+            own = c.get("gripper")
+            back = ("cad", own) if own and (dm.get(own) or {}).get("needs_cad", True) else None
+            add("system", kind, "fail", why, back, "the gripper is a module of its own, drawn from its mounting face on" if back else
+                "the description files define the position of the gripper and the shapes of the arm and the gripper",
+                "Draw the gripper starting at its mounting face. Include the coupling, so that the gripper touches the flange of the robot arm." if back else None,
+                check=c["id"], module=own or sel.get("module"), no_fix=None if back else
+                "Changing the design cannot close this gap. Choose a different gripper or arm, or add the missing part to the description files "
+                "(`mount.mesh` of the gripper, see robots/add_robot.py).")
         elif kind in ("rests_on", "clear_of_solids"):
             who, back = sel.get("module"), "cad" if kind == "rests_on" and c.get("back") == "cad" else "concept"
             add("system", kind, "fail", why, (back, who if back == "cad" else None),
@@ -2814,10 +2851,12 @@ def job_mesh(m, src: Path, dst: Path) -> str:
     return dst.name
 
 
-def job_urdf(folder: Path, r: dict, job: Path, dst: Path, top: Path | None = None, root: str | None = None, names: set | None = None) -> str:
+def job_urdf(folder: Path, r: dict, job: Path, dst: Path, top: Path | None = None, root: str | None = None, names: set | None = None,
+             drawn: dict | None = None) -> str:
     """A maker's URDF for the Isaac job at `dst`, for a robot without a local Isaac USD: links, joints and materials only, its meshes copied
     under dst's folder. A link or joint whose name is not in `names` but whose <folder>_<name> is takes that name, as the kinematics of a
-    gripper of the list do; with `root` (a name before or after that), only the tree under it is kept. Returns dst relative to the job folder."""
+    gripper of the list do; with `root` (a name before or after that), only the tree under it is kept. A mesh `drawn` (the
+    meshes of the kinematics) gives a link and the URDF does not, a gripper's coupling, is drawn on it. Returns dst relative to the job folder."""
     import xml.etree.ElementTree as ET
     AR = add_robot()
     src = AR.expand(folder, r, top)
@@ -2844,12 +2883,20 @@ def job_urdf(folder: Path, r: dict, job: Path, dst: Path, top: Path | None = Non
                   or x.tag == "joint" and x.find("parent").get("link") not in keep]:
             R.remove(x)
     for link in R.findall("link"):
+        has = set()
         for v in [v for tag in ("visual", "collision") for v in link.findall(tag)]:
             m = v.find("geometry/mesh")
             rel = AR.mesh_path(m.get("filename"), folder, src, pk, top) if m is not None else None
             if m is not None and not rel:
                 link.remove(v)
             elif m is not None:
+                has.add(rel)
+                m.set("filename", rel[:rel.rfind("/") + 1] + job_mesh(m, folder / rel, dst.parent / rel))
+        for x in ARM.mesh_rows(drawn[link.get("name")]) if link.get("name") in (drawn or {}) else ():
+            if (rel := x["file"]) not in has and (folder / rel).is_file():
+                v = ET.SubElement(link, "visual")
+                ET.SubElement(v, "origin", **{k: " ".join(f"{n:.9g}" for n in x[k]) for k in ("xyz", "rpy")})
+                m = ET.SubElement(ET.SubElement(v, "geometry"), "mesh", scale=" ".join(f"{n:.9g}" for n in x["scale"]))
                 m.set("filename", rel[:rel.rfind("/") + 1] + job_mesh(m, folder / rel, dst.parent / rel))
     dst.parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(R).write(dst, encoding="utf-8", xml_declaration=True)
@@ -3012,12 +3059,13 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
             kt, gid = arm["kinematics"].get("tool") or {}, arm.get("gripper")
             tf = FLOW.ROBOTS / "_tools" / f"{gid}.json"
             if arm.get("tool") and not arm.get("tool_folder") and gid and tf.is_file():
-                t = RI.read_json(tf)["tool"]
+                listed = RI.read_json(tf)
+                t = listed["tool"]
                 names = {kt["mount"]["child"], *(j["name"] for j in kt.get("joints") or []), *(kt.get("meshes") or {})}
                 arm["tool"] = {"name": arm["tool"]["name"], "mount": arm["tool"]["mount"],
                                "urdf": job_urdf(FLOW.ROBOTS / "_tools" / gid, {"files": {"urdf": t["urdf"]}, "xacro_args": t.get("xacro_args")}, home / "job",
                                                 home / "job" / "tools" / gid / f"{gid}.urdf", FLOW.ROBOTS / "_tools" / gid,
-                                                t.get("root") or kt["mount"]["child"], names)}
+                                                t.get("root") or kt["mount"]["child"], names, listed["kinematics"].get("meshes"))}
         if arm.get("tool_folder"):
             shutil.copytree(arm["tool_folder"], home / "job" / "tools" / arm["tool_folder"].name, dirs_exist_ok=True)
     fixed = [{"item": x["item"], "t0": x["t0"], "t1": x["t1"], **({"at": x["at"]} if x.get("at") else {}),
@@ -3190,7 +3238,9 @@ def run(p: Path, a=None) -> int:
                 boxes = {**(boxes or stated), **{ln: [*(boxes or stated).get(ln, []), *bs] for ln, bs in ARM.part_boxes(robot).items()}}
             if stated:
                 model["still"] = REACH.still_boxes(place_, robot, model, stated)
-            arms[r["id"]] = {"model": model, "pose": r["asset"]["pose"], "robot": robot, "on": r["asset"].get("on"),
+            gap_ = KEEP.kept("tool_gap", (Path(__file__), Path(ARM.__file__)), (robot, *(place_ / x["file"] for x in drawn_with)),
+                             lambda robot=robot, model=model, place_=place_: tool_gap(robot, model, place_), lambda got: got is not None)
+            arms[r["id"]] = {"model": model, "pose": r["asset"]["pose"], "robot": robot, "on": r["asset"].get("on"), "tool_gap": gap_,
                              "boxes": {**stated, **{k: v for k, v in boxes.items() if stated.get(k, v)}} if boxes else stated,
                              **({"own": {"id": gid, "folder": out / "tools" / gid if mine else None,
                                          "open": f"the arm carries {tools[gid][0].get('title') or tools[gid][0]['name']} ({gid}), the person's own gripper, and "
@@ -3255,6 +3305,16 @@ def run(p: Path, a=None) -> int:
         checks.append({"id": f"S{len(checks) + 1:02d}", "check": "rests_on", "status": "pass", "modules": [], "level": "kinematic",
                        "reason": f"{looked} bodies that no joint moves and bases of arms: each rests on the floor, on a solid of the room or on another "
                                  f"body (or hangs from one) within {tol * 1000:g} mm", "scope": "static", "checked": looked, "select": None, "at_m": None})
+    for mid, a in arms.items():
+        if (gap := a["tool_gap"]) is None:
+            continue
+        name = a["robot"]["kinematics"]["tool"]["name"]
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "tool_on_flange", "status": "pass" if gap <= TOOL_GAP_M else "fail", "modules": [mid],
+                       "level": "kinematic", "reason": f"as drawn, there is no gap between the {name} and the robot arm in {mid}" if gap <= TOOL_GAP_M else
+                       f"as drawn, there is a gap of {gap * 1000:.1f} mm between the {name} and the robot arm in {mid}. A part such as the coupling is "
+                       "missing, or the gripper is in the wrong position. In Isaac Sim the gripper moves with the arm, so it does not fall",
+                       "scope": "static", "checked": 1, "select": {"module": mid}, "at_m": None, "gap_mm": round(gap * 1000, 1),
+                       **({"gripper": a["own"]["id"]} if a.get("own") else {})})
     on = seat_bodies(mods, spots, kinds)
     tight, looked = seat_room(p, rows, mods, reports, spots, kinds, on)
     for x in tight:
