@@ -258,7 +258,7 @@ def solid(file: Path, pose: list, report: dict, packaged: bool = True) -> dict |
         F = np.frombuffer(base64.b64decode(v["i"]), "<u2" if v["it"] == "u16" else "<u4").reshape(-1, 3).astype(np.int64)
         mesh = trimesh.Trimesh(V, F, process=False)
         more = trimesh.sample.sample_surface(mesh, int(min(80000, max(100, mesh.area / GRID ** 2))), seed=0)[0]
-        bodies[b["name"]] = {"points": np.vstack([V, more]), "support": b.get("support")}
+        bodies[b["name"]] = {"points": np.vstack([V, more]), "faces": V[F], "support": b.get("support")}
     joints = {j["name"]: j for j in report.get("joints") or [] if isinstance(j, dict)} or {
         j["name"]: {"type": j["type"], "limits": {"lower": j.get("lower"), "upper": j.get("upper")}, "home": 0.0} for j in data.get("joints") or []}
     if not packaged and not any(j.get("type") in ("revolute", "prismatic", "continuous") for j in joints.values()):
@@ -1085,6 +1085,14 @@ def tool_gap(robot: dict, model: dict, folder: Path) -> float | None:
     return float(cKDTree(sides[0]).query(sides[1])[0].min())
 
 
+def off_faces(o, faces, far: float) -> float:
+    """How far the point o is from the drawn faces, exactly, where it is nearer than `far`: the points of a large body lie wider apart than what is allowed."""
+    import numpy as np
+    import trimesh
+    near = faces[np.all((faces.min(1) <= o + far) & (faces.max(1) >= o - far), axis=1)]
+    return min([far, *np.linalg.norm(trimesh.triangles.closest_point(near, np.tile(o, (len(near), 1))) - o, axis=1).tolist()]) if len(near) else far
+
+
 def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None = None, rides: dict | None = None) -> tuple[list, int]:
     import numpy as np
     from scipy.spatial import cKDTree
@@ -1154,8 +1162,11 @@ def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None
         got = []
         for k in P:
             if k[0] in (mid, (rides or {}).get(mid)):
-                d, _ = tree(k).query(o)
-                got.append((float(d), f"{k[1]} of {k[0]}"))
+                d, body = float(tree(k).query(o)[0]), mods[k[0]]["bodies"][k[1]]
+                if body.get("faces") is not None:
+                    T = frames(mods[k[0]], mods[k[0]]["home"])[k[1]]
+                    d = off_faces(T[:3, :3].T @ (o - T[:3, 3]), body["faces"], d)
+                got.append((d, f"{k[1]} of {k[0]}"))
         for s in solids:
             for h in s["z_m"]:
                 if in_outline([o], s["outline_m"])[0] and h > tol and (h <= o[2] + tol if up[2] > 0 else h >= o[2] - tol):

@@ -465,6 +465,13 @@ check("system: without the given table and beam the same module floats (its base
       "nothing over it; a tool drawn at the flange of an arm rests on the arm",
       {(x["module"], x.get("body"), x["gap_mm"], x["on"]) for x in loose2} >= {("M01", "base", 900.0, "the floor"), ("M03", "plate", 2180.0, "the floor")}
       and loose3 == [], (loose2, loose3))
+wide = module({"base": np.array([[0.0, 0.0, 0.3], [1.0, 0.0, 0.3], [0.0, 1.0, 0.3], [1.0, 1.0, 0.0]])})
+wide["bodies"]["base"]["faces"] = np.array([[[0.0, 0.0, 0.3], [1.0, 0.0, 0.3], [0.0, 1.0, 0.3]]])
+on_ = [np.eye(4) for _ in range(2)]
+on_[0][:3, 3], on_[1][:3, 3] = [0.3, 0.3, 0.3], [0.3, 0.3, 0.33]
+flat = [[(x["gap_mm"], x["on"]) for x in SY.held_up({"M06": wide}, [], {"M06": b}, 0.005)[0] if x.get("arm")] for b in on_]
+check("system: an arm in the middle of a wide plate stands on it, however far apart the points of the plate lie; 30 mm over it, it does not",
+      flat == [[], [(30.0, "base of M06")]], flat)
 deep = SY.solids_clear({**mods, "M05": module({"top": slab([0.2, 0.2, 0.85], [0.6, 0.6, 0.9])})}, sol)
 check("system: a module that draws a part where the room already has a solid (its own table top inside the given one) is named with the solid "
       "and how deep it goes; one that stands on it is not",
