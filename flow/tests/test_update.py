@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TMP = Path(tempfile.mkdtemp(prefix="shape_update_"))
-ENV = {**os.environ, "SHAPE_HOME": str(TMP / "home"), "GIT_CONFIG_COUNT": "4", "GIT_CONFIG_KEY_0": "protocol.file.allow", "GIT_CONFIG_VALUE_0": "always",
+ENV = {**os.environ, "PATH": str(TMP / "bin") + os.pathsep + os.environ["PATH"], "SHAPE_HOME": str(TMP / "home"), "GIT_CONFIG_COUNT": "4", "GIT_CONFIG_KEY_0": "protocol.file.allow", "GIT_CONFIG_VALUE_0": "always",
        "GIT_CONFIG_KEY_1": "user.name", "GIT_CONFIG_VALUE_1": "test", "GIT_CONFIG_KEY_2": "user.email", "GIT_CONFIG_VALUE_2": "test@example.org",
        "GIT_CONFIG_KEY_3": "core.autocrlf", "GIT_CONFIG_VALUE_3": "false"}
 passed, total = 0, 0
@@ -60,11 +60,26 @@ def up(was=None, most=40, port=None):
     raise SystemExit("the viewer does not answer: " + (TMP / "viewer.log").read_text(encoding="utf-8", errors="replace")[-800:])
 
 
+def parts(n):
+    """A new version of the submodule with another list of Python packages."""
+    (PARTS / "part.txt").write_text(n)
+    (PARTS / "uv.lock").write_text(n)
+    git(PARTS, "commit", "-qam", f"parts {n}")
+    git(SRC / "3_sim", "pull", "-q", "origin", "main")
+
+
+def installed():
+    f = COPY / "3_sim" / ".venv" / "installed"
+    return f.read_text() if f.is_file() else None
+
+
 PARTS, SRC, COPY = TMP / "parts", TMP / "github", TMP / "copy"
 for d in (PARTS, SRC):
     d.mkdir()
     git(d, "init", "-q", "-b", "main")
 (PARTS / "part.txt").write_text("1")
+(PARTS / "uv.lock").write_text("1")
+(PARTS / ".gitignore").write_text(".venv/\n")
 git(PARTS, "add", "-A")
 git(PARTS, "commit", "-qm", "parts 1")
 shutil.copytree(ROOT / "ui", SRC / "ui", ignore=shutil.ignore_patterns("__pycache__", "*.bak_*", "intro", "library"))
@@ -76,6 +91,22 @@ for f in ("licence.py", "models.py", "live.py", "api_prices.json"):
 git(SRC, "submodule", "add", "-q", str(PARTS), "3_sim")
 release({}, "first")
 git(TMP, "clone", "-q", "--recurse-submodules", str(SRC), str(COPY))
+(TMP / "bin").mkdir()  # a uv that writes down what it was asked and which list it installed
+(TMP / "bin" / "uv.py").write_text("""import json, sys
+from pathlib import Path
+lock = Path("3_sim/uv.lock").read_text()
+with open(Path(__file__).with_name("asked"), "a") as f:
+    f.write(json.dumps([lock, sys.argv[1:]]) + "\\n")
+if lock == "missing":
+    sys.exit("error: Failed to fetch no-such-package")
+Path("3_sim/.venv/installed").write_text(lock)
+""")
+tool = TMP / "bin" / ("uv.cmd" if os.name == "nt" else "uv")
+tool.write_text(f'@"{sys.executable}" "{TMP / "bin" / "uv.py"}" %*\n' if os.name == "nt" else f'#!/bin/sh\nexec "{sys.executable}" "{TMP / "bin" / "uv.py"}" "$@"\n')
+tool.chmod(0o755)
+VENV = COPY / "3_sim" / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+VENV.parent.mkdir(parents=True)
+VENV.touch()
 ports, views, rows = [], [], []
 for folder in ("projects", "other"):
     (TMP / folder / "lab").mkdir(parents=True)
@@ -93,12 +124,11 @@ try:
     first, beside = up(), up(port=OTHER)
     page = (SRC / "ui" / "web" / "index.html").read_text(encoding="utf-8")
     release({"ui/web/index.html": page.replace("<title>SHAPE</title>", "<title>SHAPE 2</title>")}, "second")
-    (PARTS / "part.txt").write_text("2")
-    git(PARTS, "commit", "-qam", "parts 2")
-    git(SRC / "3_sim", "pull", "-q", "origin", "main")
+    parts("2")
     release({}, "third")
     news = ask("POST", "/api/version")[1]
-    check("a newer version is told with what changed", news["checked"] and news["behind"] == 2 and news["new"] == ["third", "second"], news)
+    check("a newer version is told with what changed", news["checked"] and news["behind"] == 2 and news["new"] == ["third", "second"]
+          and news["how"][-1].startswith("uv sync --project 3_sim --python "), news)
     ask("POST", "/api/p/lab/run", {"stage": "concept", "args": []})
     busy = ask("POST", "/api/update")[1]
     check("while a step runs nothing is updated", busy == {"updated": False, "busy": "lab"} and git(COPY, "log", "-1", "--format=%s") == "first", busy)
@@ -127,6 +157,9 @@ try:
     check("the update brings both the copy and its submodule to the new version and starts the viewer again at the same address with the same folder",
           got == {"updated": True} and "<title>SHAPE 2</title>" in ask("GET", "/")[1] and (COPY / "3_sim" / "part.txt").read_text() == "2"
           and {k: now[k] for k in ("projects", "lane")} == {k: first[k] for k in ("projects", "lane")}, (got, now))
+    asked = [json.loads(x) for x in (TMP / "bin" / "asked").read_text().splitlines()]
+    check("a new list of Python packages is installed once, into the environment that is there", installed() == "2" and len(asked) == 1
+          and asked[0][1][asked[0][1].index("--python") + 1] == str(VENV.relative_to(COPY)), asked)
     try:
         tab.request("GET", "/api/where")
         told = json.loads(tab.getresponse().read())["started"]
@@ -145,11 +178,17 @@ try:
     check("a file the person changed stops it: the version and the file stay, and the file is named", edited["updated"] is False and edited["files"] == ["ui/web/app.css"]
           and git(COPY, "log", "-1", "--format=%s") == "third" and css.read_text(encoding="utf-8") == mine, edited)
     git(COPY, "checkout", "--", "ui/web/app.css")
+    parts("missing")
+    release({}, "no package")
+    short = ask("POST", "/api/update")[1]
+    check("when the packages cannot be installed the version is taken back", short["updated"] is False and "no-such-package" in short["why"]
+          and git(COPY, "log", "-1", "--format=%s") == "third" and (COPY / "3_sim" / "uv.lock").read_text() == installed() == "2", short)
+    parts("5")
     app = (SRC / "ui" / "app.py").read_text(encoding="utf-8")
     release({"ui/app.py": app.replace("import argparse\n", "import no_such_module\n", 1)}, "fifth")
     broken = ask("POST", "/api/update")[1]
-    check("a version that does not start is taken back", broken["updated"] is False and "no_such_module" in broken["why"] and git(COPY, "log", "-1", "--format=%s") == "third"
-          and not git(COPY, "status", "--porcelain") and ask("GET", "/api/where")[1]["started"] == now["started"], broken)
+    check("a version that does not start is taken back with its packages", broken["updated"] is False and "no_such_module" in broken["why"] and git(COPY, "log", "-1", "--format=%s") == "third"
+          and not git(COPY, "status", "--porcelain") and installed() == "2" and ask("GET", "/api/where")[1]["started"] == now["started"], broken)
     ok = ask("POST", "/api/p/lab/run", {"stage": "concept", "args": []})[0]
     check("after an update that was not made, steps run as before", ok == 200, ok)
 finally:

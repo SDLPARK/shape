@@ -191,7 +191,44 @@ def new_version() -> dict:
     behind = git("rev-list", "--count", "HEAD..FETCH_HEAD").stdout.strip()
     return {"checked": True, "head": head.stdout.strip(), "behind": int(behind or 0),
             "new": git("log", "--format=%s", "-8", "HEAD..FETCH_HEAD").stdout.strip().splitlines(),
-            "how": ["git pull", "git submodule update --init"]}
+            "how": ["git pull", "git submodule update --init", *filter(None, [" ".join(sync_command())])]}
+
+
+def sync_command() -> list:
+    """What gives 3_sim/.venv the Python packages of this copy, run in the folder of SHAPE; empty when SHAPE runs on another Python.
+    --python keeps that environment: without it uv may delete it and make a new one under the viewers that run on it."""
+    home = UI.parent
+    py = Path(HUB.python_of(home))
+    return ["uv", "sync", "--project", "3_sim", "--python", str(py.relative_to(home)), "--frozen", "--inexact", "--no-install-project",
+            "--link-mode", "copy", "--extra", "cad", "--extra", "eval", "--extra", "web"] if py.is_relative_to(home / "3_sim") else []
+
+
+def package_list() -> bytes:
+    sim = UI.parent / "3_sim"
+    return b"".join(f.read_bytes() for f in (sim / "pyproject.toml", sim / "uv.lock") if f.is_file())
+
+
+def install_packages() -> str:
+    """Install the Python packages of this copy; '' or what went wrong."""
+    cmd = sync_command()
+    if not cmd:
+        return ""
+    uv = shutil.which("uv", path=os.pathsep.join((os.environ.get("PATH", ""), str(Path.home() / ".local" / "bin"))))
+    if not uv:
+        return "I couldn't find uv, the program that installs the new Python packages."
+    try:
+        r = subprocess.run([uv, *cmd[1:]], cwd=UI.parent, capture_output=True, timeout=1800, **POPEN)
+    except subprocess.TimeoutExpired:
+        return "I couldn't download the new Python packages within 30 minutes."
+    if r.returncode == 0:
+        return ""
+    return (f"I couldn't install the new Python packages: {fault_of(r.stderr, 'uv failed').strip('\u00d7. ')}. Check your internet connection. "
+            "If it works, close SHAPE, reopen it, and click Update before doing anything else.")
+
+
+def fault_of(stderr: str, else_: str) -> str:
+    said = [x.strip() for x in stderr.splitlines() if x.strip()]
+    return next((x for x in said if x.startswith(("error:", "fatal:", "\u00d7"))), said[-1] if said else else_)
 
 
 def at_work() -> str | None:
@@ -211,8 +248,8 @@ def siblings() -> list[dict]:
 
 
 def update() -> dict:
-    """Bring this copy of SHAPE to the newest one of GitHub and start the viewer again. When a part of it fails, or the new one does
-    not start, the copy goes back to what it was."""
+    """Bring this copy of SHAPE and its Python packages to the newest ones and start the viewer again. When a part of it fails, or the
+    new one does not start, the copy goes back to what it was."""
     with JOB.lock:
         if JOB.closed:
             return {"updated": False, "why": "An update is running."}
@@ -223,19 +260,21 @@ def update() -> dict:
             held += [w] if HUB.get(f"http://127.0.0.1:{w['port']}/api/hold", {"on": True}) else []
         if name := at_work():
             return {"updated": False, "busy": name}
-        old, fault, files = git("rev-parse", "HEAD").stdout.strip(), "", []
+        old, listed, fault, files = git("rev-parse", "HEAD").stdout.strip(), package_list(), "", []
         try:
             for cmd in (("pull", "--ff-only"), ("submodule", "update", "--init")):
                 r = git(*cmd, timeout=900)
                 if r.returncode:
-                    said = [x for x in r.stderr.splitlines() if x.strip()]
-                    fault = next((x for x in said if x.startswith(("error:", "fatal:"))), said[-1] if said else "git failed")
-                    files = [x.strip() for x in said if x.startswith("\t")]
+                    fault = fault_of(r.stderr, "git failed")
+                    files = [x.strip() for x in r.stderr.splitlines() if x.startswith("\t")]
                     break
         except subprocess.TimeoutExpired:
             fault = "GitHub did not answer."
         if git("rev-parse", "HEAD").stdout.strip() == old and not fault:
             return {"updated": False, "same": True}
+        repack = not fault and package_list() != listed
+        if repack:
+            fault = install_packages()
         if not fault:
             new = subprocess.run([CFG.python, str(UI / "app.py"), "--help"], capture_output=True, timeout=120, **POPEN)
             fault = (new.stderr.strip().splitlines() or ["the viewer did not start"])[-1] if new.returncode else tool_server_fault()
@@ -244,6 +283,8 @@ def update() -> dict:
             if git("rev-parse", "HEAD").stdout.strip() != old:
                 git("reset", "--keep", old, timeout=120)
                 git("submodule", "update", "--init", timeout=900)
+                if repack:
+                    install_packages()
             return {"updated": False, "why": fault, "files": files[:20]}
         done = True
         for w in siblings():

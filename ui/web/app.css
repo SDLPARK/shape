@@ -603,7 +603,7 @@ dialog.lib-thanks{width:min(560px,calc(100vw - 32px))}
 .msg .bubble ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px}
 .msg .bubble ol.pts{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px}
 .msg .bubble ol.pts li{overflow-wrap:break-word;word-break:keep-all}
-.msg .bubble code{white-space:pre;font:12px/1.5 var(--mono);display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.msg .bubble code{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono);display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .msg .acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .msg .acts select{max-width:100%}
 .msg .seg button{padding:3px 12px}
