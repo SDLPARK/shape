@@ -101,10 +101,12 @@
     const names = { input: "request", concept: "concept", cad: "CAD", sim: "model", system: "scene" };
     return Object.keys(names).filter((k) => from[k] && now[k] && from[k] !== now[k]).map((k) => [names[k], short(from[k])]);
   }
+  const MOVED = { tools: "the tools that make and judge it have changed", extensions: "an extension was switched on or off", system: "the system has changed",
+    isaac: "the Isaac Sim result has changed", extension: "the extension has changed" };
   function staleChip(x, moduleId) {
-    if (!x || !x.stale) return null;
+    if (!x || !(x.stale || x.extension_stale)) return null;
     const why = behind(x, moduleId).map((b) => "the " + b[0] + " has changed (made from " + b[1] + ")").join("; ")
-      || ((x.stale_why || []).includes("tools") ? "the tools that make and judge it have changed" : "");
+      || Object.keys(MOVED).filter((k) => (x.stale_why || []).concat(x.extension_stale ? ["extensions"] : []).includes(k)).map((k) => MOVED[k]).join("; ");
     return h("span", { class: "chip stale", text: "out of date", title: (why || "An earlier step has changed") + ": look at it again." });
   }
   const unverified = (x) => !!(x && x.verdict && x.verdict.made && !x.verdict.verified);
@@ -713,6 +715,7 @@
     S.machine = data.machine || null;
     S.live = data.live || null;
     S.agent = data.agent || null;
+    S.extensions = data.extensions || null;
     const stamp = stampOf();
     const changed = stamp !== S.stamp;
     S.stamp = stamp;
@@ -727,7 +730,7 @@
     else mount();
   }
   function stampOf() {
-    return JSON.stringify([todos(), S.P.running, S.P.stages, modules().map((m) => [m.id, m.cad, m.sim]), S.job.running, S.job.exit, (S.P.requirements || {}).rows]);
+    return JSON.stringify([todos(), S.P.running, S.P.stages, modules().map((m) => [m.id, m.cad, m.sim]), S.job.running, S.job.exit, (S.P.requirements || {}).rows, S.extensions, S.P.extensions]);
   }
   function schedule(ms) {
     clearTimeout(timer);
@@ -749,7 +752,7 @@
       try {
         const data = await api("GET", "/api/p/" + name + "?fresh");
         S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null; S.did = data.did || [];
-        S.machine = data.machine || null; S.live = data.live || null; S.agent = data.agent || null;
+        S.machine = data.machine || null; S.live = data.live || null; S.agent = data.agent || null; S.extensions = data.extensions || null;
         S.stamp = stampOf();
       } catch (e) { notify(e.message); S.name = null; }
     }
@@ -1532,7 +1535,7 @@
     join: join, span: span, money: money, cost: cost, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, working: working, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
     changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft, typed: typed, shown: shown,
-    run: run, go: go, mount: mount, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
+    run: run, go: go, mount: mount, refresh: refresh, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
     liveLine: liveLine, showMonitor: showMonitor } });
 
   document.addEventListener("DOMContentLoaded", async () => {

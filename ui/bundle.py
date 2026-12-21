@@ -519,7 +519,7 @@ def at_rest(data: bytes) -> bytes:
     stages = [x for x in [*(index.get("stages") or {}).values(), *(m.get(k) for m in index.get("modules") or [] for k in ("cad", "sim"))]
               if isinstance(x, dict) and x.get("status") == "running"]
     isaac = ((index.get("stages") or {}).get("system") or {}).get("isaac")
-    stages += [isaac] if isinstance(isaac, dict) and isaac.get("status") == "running" else []
+    stages += [x for x in [isaac, *(index.get("extensions") or [])] if isinstance(x, dict) and x.get("status") == "running"]
     if not index.pop("running", None) and not stages:
         return data
     for x in stages:

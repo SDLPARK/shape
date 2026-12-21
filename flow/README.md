@@ -43,6 +43,7 @@ python flow/run.py <project> isaac --yes|--no   the person's choice: test the fi
 python flow/run.py <project> diagnose           the diagnosis of the Isaac Sim run, made again (it follows a run that left failures by itself)
 python flow/run.py <project> diagnose --reply '{"D01.Q1": "..."}' | --dismiss D03 [--note "..."]   the person answers its questions, or sets an entry aside
 python flow/run.py <project> toolfix [--problem KEY --note "..."]   with SHAPE_TOOLFIX=on: an agent fixes the causes the diagnosis places in the tools; runner changes stay in <project>/runner
+python flow/run.py <project> extension <id> plan|run   an extension that is on in the project: what it would compute, or its run on the finished system (below)
 python flow/run.py <project> pause | resume     hold what runs in the project (an agent session, a package build), and let it go on
 ```
 
@@ -59,6 +60,14 @@ A call runs what it can and stops where the person is needed; `status` shows the
 - `--video FILE` is sampled with ffmpeg into `input/video/`.
 - `SHAPE_MOTION=on` turns on the experimental motion scripts (`system/motion/`); `SHAPE_REVIEW=off` turns off the review sessions. `SHAPE_TOOLFIX=on` lets an agent fit the Isaac Sim runner to a design before its first run and fix it after a diagnosis (`.claude/skills/shape-runner/SKILL.md`).
 - To stop a command, end its process tree (`taskkill /PID <pid> /T /F`, `running.pid` in project.json), then `--retry`.
+
+## Extensions
+
+An extension is a folder with an `extension.json` (`shape_extension.v1`: `id`, `name`, `title`, `version`, `entry`, and optionally `python`, `stages`, `env`). `flow/extensions.local.json` lists the ones of this machine: `{"extensions": [{"path": "C:/.../shape-materials"}]}`; without that file nothing changes. `<project>/extensions.json` says which are on: `{"on": ["materials"]}`.
+
+- SHAPE starts `<entry> prompt|plan|run --project <project>` as a process of its own. Lines `PROGRESS {"scene": "..", "done": 0.35, "text": ".."}` show how far it is; the last line is the result as one JSON object.
+- While it is on, its `env` goes to the programs the stages start, and what `prompt --stage sim` answers goes to the end of the instructions of the simulation agent. A model made before it was switched on or off is out of date; `sim` opens a correction round for it.
+- Its run writes `system/<id>/results/report.json` (`measures`: `scene`, `name`, `value`, `unit`, `note`; `warnings`) and videos; `system/<id>/state.json` keeps what it was made from.
 
 ## Project folder
 
@@ -83,6 +92,7 @@ A call runs what it can and stops where the person is needed; `status` shows the
     <model>/result/review_record.json   stage 3: what was proposed, what the person looked at and changed
     <model>/result/open_values.json     stage 3: every value of the model that no person confirmed
     <model>/work/cad_gate.json          a given CAD: the verdict of the gate before stage 3 (with work/cad_check.json)
+  extensions.json              the extensions that are on in this project
   decisions.jsonl              every accept, reply, fix and submit, with who made it
   links.json                   every requirement through the stages: its function, its structure, its behaviour
   system/

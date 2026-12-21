@@ -954,7 +954,7 @@
   };
 
   A.views.system = function (host) {
-    const st = A.stage("system");
+    const st = A.stage("system"), own = U.extensions.box();
     if (!st.scene || !st.workflow) {
       const need = A.modules().filter((m) => m.needs_cad !== false), have = need.filter((m) => (m.sim || {}).status === "done").length;
       const ready = have > 0;
@@ -965,6 +965,7 @@
         st.status === "running" ? A.liveLine(null) : null,
         st.scene ? h("p", { class: "sub", text: "The workflow replay, the assets and the Isaac Sim question come with the last model." }) : null,
         st.scene ? h("p", { class: "sub" }, "The modules, the arm and the wiring stand in the ", h("a", { href: "#/" + S.name + "/cad", text: "CAD view" }), " already.") : null);
+      if (!own.hidden) box.appendChild(own);
       host.appendChild(h("div", { class: "empty" }, box));
       if (st.scene) A.readJson(st.scene).then((scene) => {
         const all = (scene || {}).checks || [], open = all.filter((c) => c.status !== "pass");
@@ -1035,7 +1036,7 @@
     const LEVEL = { kinematic: ["motion only", "Paths, poses and shapes. No force, torque, friction or weight was looked at."],
       dynamic: ["with force and weight", "Run with contact, gravity, friction and the drives of the joints."] };
     const who = (by) => (!by ? "" : by.arm !== undefined ? A.join(["the arm", by.body]).replace(" · ", " ") : by.item ? by.item : A.join([by.module, by.body]).replace(" · ", " "));
-    const right = h("div", { class: "stack" }, assets(), h("section", { class: "box", style: "flex:1" }, h("header", {}, tabs), list));
+    const right = h("div", { class: "stack" }, assets(), own, h("section", { class: "box", style: "flex:1" }, h("header", {}, tabs), list));
     host.appendChild(levels);
     host.appendChild(left);
     host.appendChild(right);
@@ -1424,6 +1425,7 @@
     return {
       update: () => {
         if (sig() !== loaded) return A.go("system", null, true);
+        own.draw();
         U.reqs.load().then((m) => { M = m; reqs.set(m); probs.set(m.problems); side(); }).catch(() => {});
       },
       dispose: () => stage3d.dispose(),

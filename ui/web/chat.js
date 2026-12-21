@@ -895,6 +895,7 @@
       modules: A().modules().map((m) => ({ id: m.id, name: m.name, cad: (m.cad || {}).status, sim: (m.sim || {}).status, files: m.id === s.module ? filesOf(m) : undefined })),
       todos: A().todos().map((t) => ({ stage: t.stage, module: t.module, kind: t.kind, text: plain(t.text).slice(0, 400) })),
       running: s.P.running || null, job: { stage: j.stage, module: j.module, running: j.running, exit: j.exit, tail: (j.tail || []).slice(-40) },
+      extensions: s.extensions ? (s.extensions.rows || []).map((x) => Object.assign({}, x, (s.P.extensions || []).filter((r) => r.id === x.id)[0])) : undefined,
       autopilot: s.auto, memory: s.machine, problems: problems().map((p) => p.detail) };
   }
   // The files of a module that say what its CAD and its model are: the helper reads them when the person asks about the design.
@@ -1145,7 +1146,7 @@
   // stays, and once more when the page is drawn again while the hand points at it.
   let pointed = 0, stopGlide = () => {};
   function point(t) {
-    const s = S(), view_ = t.stage === "isaac" ? "system" : t.stage || "input", mine = ++pointed, since = Date.now();
+    const s = S(), view_ = ["isaac", "extension"].indexOf(t.stage) >= 0 ? "system" : t.stage || "input", mine = ++pointed, since = Date.now();
     if (t.kind === "checks") s.query = { tab: t.stage === "cad" ? "cautions" : "checks" };
     if (s.view !== view_ || (t.module && s.module !== t.module)) A().go(view_, t.module || null, t.kind === "checks");
     let tries = 0, last = null;

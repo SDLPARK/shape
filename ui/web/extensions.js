@@ -1,0 +1,65 @@
+// The extensions installed beside SHAPE, in the System view: switched on for a project, run, and what they measured. Nothing without one.
+(function () {
+  "use strict";
+  const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S;
+
+  function measures(report) {
+    const slot = h("div", { class: "stack", style: "gap:8px" });
+    A.readJson(report).then((r) => {
+      const rows = r.measures || [], scenes = [...new Set(rows.map((x) => x.scene || ""))];
+      if ((r.warnings || []).length) slot.appendChild(h("ul", { class: "list" }, r.warnings.map((t) => h("li", {}, h("div", { class: "row", style: "align-items:baseline" }, A.dot("unknown"), h("span", { text: t }))))));
+      if (rows.length) slot.appendChild(h("details", { class: "explain", open: true }, h("summary", { text: "Measures (" + rows.length + ")" }),
+        h("div", { style: "max-height:360px;overflow:auto" }, h("table", { class: "t" }, h("tbody", {}, scenes.map((s) => [s ? h("tr", {}, h("th", { colspan: 2, text: s })) : null,
+          rows.filter((x) => (x.scene || "") === s).map((x) => h("tr", {}, h("td", {}, x.name || "", x.note ? h("div", { class: "sub", text: x.note }) : null),
+            h("td", { class: "num", style: "white-space:nowrap", text: A.none(x.value) ? "not known" : x.value + (x.unit ? " " + x.unit : "") })))]))))));
+    }).catch(() => slot.appendChild(h("p", { class: "sub", text: "The report cannot be read." })));
+    return slot;
+  }
+  function state(x, look) {
+    const st = A.stage("system"), ready = st.status === "done" && !st.stale;
+    const go = (text, cls) => (look ? null : h("button", { class: cls || "", text: text, disabled: A.busy() || !ready, onclick: () => A.run("extension", x.id, ["run"]) }));
+    const films = x.videos || (x.video ? [x.video] : []), paths = films.map((f) => f.split("/results/").pop().replace(/\.mp4$/i, "").split("/"));
+    const named = (i) => (paths[i].length > 1 && new Set(paths.map((q) => q[q.length - 1])).size === 1 ? paths[i].slice(0, -1) : paths[i]).join("/");
+    const wait = h("span", { class: "grow sub", text: ready ? A.waitNote() : "It runs on the finished system." });
+    if (x.status === "running") return [h("div", { class: "row" }, h("span", { class: "spin" }), h("b", { text: "The extension is running." })), A.liveLine(null)];
+    if (x.status === "failed") return [h("div", { class: "row" }, A.dot("fail"), h("b", { text: "The run failed" })), x.note ? h("p", { class: "sub", text: x.note }) : null, h("div", { class: "row" }, wait, go("Try again"))];
+    if (x.status !== "done") return look ? [] : [h("div", { class: "row" }, wait, go("Run", "primary"))];
+    return [h("div", { class: "row wrap" }, A.dot("pass"), h("b", { text: "Finished" }), A.staleChip(x), h("span", { class: "grow" }),
+      x.report ? h("a", { href: A.fileUrl(x.report), target: "_blank", rel: "noopener", text: "report" }) : null),
+    x.note ? h("p", { class: "sub", text: x.note }) : null, x.report ? measures(x.report) : null,
+    films.length ? h("div", { class: "row wrap" }, films.map((f, i) => h("button", { class: films.length > 1 ? "" : "primary", text: films.length > 1 ? "Play " + named(i) : "Play the recording",
+      onclick: () => U.helpers.showVideo(f, x.note || "Made by " + x.name) }))) : null,
+    look ? null : h("div", { class: "row" }, wait, go("Run again", "ghost"))];
+  }
+  U.extensions = {
+    // The box, hidden while there is nothing to show in it; `draw` writes it again.
+    box: () => {
+      const node = h("section", { class: "box isaac extensions" });
+      node.draw = () => {
+        const X = S.extensions || {}, look = !!(S.example || S.received), runs = {};
+        ((S.P || {}).extensions || []).forEach((x) => { runs[x.id] = x; });
+        const rows = (X.rows || []).filter((x) => !look || runs[x.id]), old = A.modules().filter((m) => (m.sim || {}).extension_stale);
+        node.textContent = "";
+        node.hidden = !(rows.length || (!look && (X.errors || []).length));
+        if (node.hidden) return;
+        node.appendChild(h("div", { class: "body stack", style: "gap:8px" }, h("h2", { text: "Extensions" }), rows.map((x) => [
+          h("label", { class: "row" }, h("span", { class: "grow" }, h("b", { text: x.name }), h("div", { class: "sub", text: x.title })),
+            look ? null : h("input", { type: "checkbox", role: "switch", "aria-label": x.name, checked: x.on, disabled: A.busy(), title: A.busy() ? A.waitNote() : null, onchange: (e) => set(x.id, e.target) })),
+          x.on && runs[x.id] ? state(runs[x.id], look) : null]),
+        !look && old.length ? [h("div", { class: "row", style: "align-items:baseline" }, A.dot("waiting"),
+          h("span", { text: "The simulation models are out of date: an extension was switched on or off since they were made (" + old.map((m) => m.id).join(", ") + ")." })),
+        h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { class: "primary", text: "Build the simulation models again", disabled: A.busy(),
+          title: "The agent goes through each of these models once more, then you check it", onclick: () => A.run("sim") }))] : null,
+        look ? null : (X.errors || []).map((t) => h("div", { class: "row", style: "align-items:baseline" }, A.dot("fail"), h("span", { text: "An extension cannot be used. " + t })))));
+      };
+      async function set(id, input) {
+        input.disabled = true;
+        input.blur();
+        try { S.extensions = (await A.api("PUT", "/api/p/" + encodeURIComponent(S.name) + "/extensions", { id: id, on: input.checked })).extensions; await A.refresh(); } catch (e) { A.notify(e.message); }
+        node.draw();
+      }
+      node.draw();
+      return node;
+    },
+  };
+})();

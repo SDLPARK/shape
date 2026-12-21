@@ -1,0 +1,315 @@
+"""Extensions: read from the list of this machine, switched on per project, run as processes of their own; without the list SHAPE is as it was."""
+import argparse
+import contextlib
+import http.client
+import importlib.util
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+TMP = Path(tempfile.mkdtemp(prefix="shape_ext_")).resolve()
+LIST = TMP / "extensions.local.json"
+os.environ.update(SHAPE_HOME=str(TMP / "home"), SHAPE_EXTENSIONS=str(LIST), SHAPE_REVIEW="off", SHAPE_MODELS_OFFLINE="1")
+sys.path.insert(0, str(ROOT / "flow"))
+import codex_harness as CX  # noqa: E402
+import extensions as EXT  # noqa: E402
+import run as FLOW  # noqa: E402
+import system as SY  # noqa: E402
+
+RI, AF = FLOW.RI, FLOW.AF
+TOOLS = SY.tools_version(robots=FLOW.ROBOTS)
+SY.tools_version = lambda robots=None: TOOLS  # read once: it reads every robot file
+passed, total = 0, 0
+
+
+def check(name, ok, got=""):
+    global passed, total
+    total += 1
+    passed += bool(ok)
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  got {got}"))
+
+
+ENTRY = '''
+import json, os, subprocess, sys, time
+from pathlib import Path
+cmd, args = sys.argv[1], sys.argv[2:]
+project = Path(args[args.index("--project") + 1])
+how = (project / "how.txt").read_text() if (project / "how.txt").exists() else ""
+home = project / "system" / "fake"
+if cmd == "prompt":
+    if how == "no prompt":
+        sys.exit("no words today")
+    print(json.dumps({"text": "FAKE WORDS for " + args[args.index("--stage") + 1]}))
+elif cmd == "plan":
+    print(json.dumps({"ok": True, "scenes": ["s1"], "open": [], "env": os.environ.get("CADTWIN_FAKE"), "path": os.environ.get("PYTHONPATH")}))
+elif how == "hang":
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    (project / "child.txt").write_text(str(child.pid))
+    time.sleep(60)
+elif how == "break":
+    print("a line of its own")
+    sys.exit("the grains flew away")
+elif how == "silent":
+    print("no result")
+else:
+    (home / "seen.json").write_text((home / "state.json").read_text())
+    print("PROGRESS not json")
+    for i in (1, 2):
+        print("PROGRESS " + json.dumps({"scene": "s1", "done": i / 2, "text": f"{i} of 2"}))
+    if how != "no report":
+        (home / "results" / "s1").mkdir(parents=True, exist_ok=True)
+        (home / "results" / "s1" / "film.mp4").write_bytes(b"film")
+        (home / "results" / "report.json").write_text(json.dumps({"measures": [{"scene": "s1", "name": "mass", "value": 1.5, "unit": "g", "note": ""}], "warnings": []}))
+    print(json.dumps({"ok": True, "report": "system/fake/results/report.json"}))
+'''
+GOOD = {"schema": "shape_extension.v1", "id": "fake", "name": "Fake", "title": "One line on it", "version": "0.1.0", "entry": "ext.py", "python": ".venv",
+        "stages": ["sim", "system"], "env": {"CADTWIN_FAKE": "1"}}
+
+
+def folder(name, **more):
+    d = TMP / name
+    d.mkdir()
+    (d / "ext.py").write_text(ENTRY, encoding="utf-8")
+    (d / "extension.json").write_text(json.dumps({k: v for k, v in {**GOOD, **more}.items() if v is not None}), encoding="utf-8")
+    return d
+
+
+def install(*dirs):
+    LIST.write_text(json.dumps({"extensions": [{"path": str(d)} for d in dirs]}), encoding="utf-8")
+
+
+def flow(*words):
+    keep, sys.argv, out = sys.argv, ["run.py", str(P), *words], io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            return FLOW.main(), out.getvalue()
+    finally:
+        sys.argv = keep
+
+
+def sim_row():
+    return FLOW.status(P)["modules"][0]["sim"]
+
+
+def mcp():
+    cmd = RI.session_cmd(md, "opus", "", "sid", False, "prep1")
+    claude = RI.read_json(Path(cmd[cmd.index("--mcp-config") + 1]))["mcpServers"]["cadtwin-rigid"]["env"]
+    codex = next(x for x in CX.config_overrides(Path("py"), Path("code"), Path("st"), "1") if x.startswith("mcp_servers."))
+    return claude, codex
+
+
+# A project with one finished model and a finished system.
+P = TMP / "projects" / "one"
+(TMP / "workflow.md").write_text("Weigh a vial.\n", encoding="utf-8")
+P.parent.mkdir()
+sys.argv = ["run.py", "new", str(P), "--model", "opus", "--description", str(TMP / "workflow.md"), "--name", "holder"]
+with contextlib.redirect_stdout(io.StringIO()):
+    FLOW.main()
+mdir = FLOW.modules(P)[0]
+md = mdir / "opus"
+for f, doc in (("logs/session.json", {"flow": AF.FLOW, "session_id": "s0", "last_tag": "chat2_1", "step": "holder.step"}), ("result/contract.json", {"a": 1}), ("result/DONE", {"build": {}}),
+               ("result/package/manifest.json", {"files": []}), ("work/contract.json", {"a": 1})):
+    (md / f).parent.mkdir(parents=True, exist_ok=True)
+    (md / f).write_text(json.dumps(doc), encoding="utf-8")
+(P / "system").mkdir(exist_ok=True)
+
+
+def made(version):
+    doc = FLOW.status(P)
+    RI.write_json(P / "system" / "scene.json", {"version": version, "from": FLOW.system_from(doc["stages"]["concept"], doc["modules"], P), "checks": []})
+    RI.write_json(P / "system" / "workflow.json", {"steps": []})
+
+
+made("v1")
+
+# Nothing installed.
+EXT.bind(P)
+before = FLOW.status(P)
+check("the small project stands: its model and its system are finished", sim_row()["status"] == "done" and before["stages"]["system"]["status"] == "done"
+      and not before["stages"]["system"]["stale"], (sim_row()["status"], before["stages"]["system"]))
+check("without a list there is no extension, no environment and no words for an agent", EXT.listed() == ([], []) and EXT.ENV == {} and EXT.prompt("sim") == "" and EXT.active(P) == [])
+check("without a list the state of a project says nothing of extensions", "extensions" not in before and "extensions" not in json.dumps(before))
+plain = mcp()
+check("without a list the tools of an agent get the environment they had", set(plain[0]) == {"CADTWIN_STATE_DIR", "PYTHONPATH", "CADTWIN_COACD_WORKERS", "CADTWIN_REVIEW"})
+rc, said = flow("extension", "fake", "run")
+check("without a list `extension` runs nothing and says so", rc == 1 and "Installed: none" in said and not (P / "system" / "fake").exists(), said)
+
+# What is installed.
+fake = folder("fake")
+bad = [folder("b_schema", schema="v0"), folder("b_id", id="Bad Id"), folder("b_isaac", id="isaac"), folder("b_entry", entry="none.py"), folder("b_out", entry="../fake/ext.py"),
+       folder("b_env", env={"path": "1"}), folder("b_env2", env={"CADTWIN_X": 1}), folder("b_stage", stages=["cad"]), folder("b_title", title=None), folder("b_twice")]
+install(fake, *bad, TMP / "nowhere")
+rows, errors = EXT.listed()
+check("an extension with a good extension.json is taken, and each other one says what is wrong with it", [x["id"] for x in rows] == ["fake"] and len(errors) == len(bad) + 1
+      and all(e.startswith(d.name + ": ") for e, d in zip(errors, bad)), errors)
+LIST.write_text("{", encoding="utf-8")
+check("a list that cannot be read is an error, not a crash", EXT.listed()[0] == [] and len(EXT.listed()[1]) == 1)
+install(fake)
+check("installed and off: the project is as it was", {**FLOW.status(P), "updated": 0} == {**before, "updated": 0} and EXT.on(P) == [] and mcp() == plain)
+
+# Switched on.
+try:
+    EXT.switch(P, "other", True)
+    refused = False
+except ValueError:
+    refused = True
+EXT.switch(P, "fake", True)
+check("only an installed extension can be switched on; the project keeps which are on", refused and json.loads((P / "extensions.json").read_text()) == {"on": ["fake"]})
+EXT.bind(P)
+claude, codex = mcp()
+check("an extension that is on adds its environment to the programs of the stages and to the tools of both kinds of agent",
+      RI.clean_env()["CADTWIN_FAKE"] == "1" and claude == {**plain[0], "CADTWIN_FAKE": "1"} and 'CADTWIN_FAKE = "1"' in codex)
+
+seen, keep = [], RI.run_session
+RI.run_session = lambda md_, name, model, n, prompt, *a, tag=None, **k: seen.append((tag, prompt)) or {"session_id": "s1"}
+quiet = lambda *a, **k: None  # noqa: E731
+for tag in ("chat0_1", "prep1", "chatc1_1"):
+    AF.run(md, mdir, "opus", 1, "Do it.", tag, quiet)
+check("its words stand at the end of the instructions of the simulation agent, not of the CAD agent",
+      [p for _, p in seen] == ["Do it.", "Do it.\n\nFAKE WORDS for sim", "Do it.\n\nFAKE WORDS for sim"], seen)
+check("the session keeps which extensions it was told about", AF.session(md)["extensions"] == ["fake"])
+(P / "how.txt").write_text("no prompt")
+try:
+    AF.run(md, mdir, "opus", 1, "Do it.", "prep1", quiet)
+    stopped = ""
+except SystemExit as e:
+    stopped = str(e)
+check("a session does not start when the extension cannot say its words", "no words today" in stopped and len(seen) == 3, stopped)
+(P / "how.txt").unlink()
+
+# A finished model and the switch.
+was, now = before["modules"][0]["sim"], sim_row()
+check("a model made before the switch is out of date for it; the model itself, its acceptance and the system stand", now == {**was, "extension_stale": True}
+      and not FLOW.status(P)["stages"]["system"]["stale"] and FLOW.status(P)["todos"] == before["todos"], now)
+asked, keep_run = [], FLOW.module_run
+
+
+def module_run(p, mdir_, model, extra, lane=1):
+    asked.append(extra)
+    RI.write_json(md / "result" / "DONE", {"build": {}, **({"extensions": on} if (on := EXT.ids(P, "sim")) else {})})
+    return 0
+
+
+FLOW.module_run = module_run
+flow("sim")
+words = asked[0][asked[0].index("--correct") + 1] if asked and "--correct" in asked[0] else ""
+check("`sim` opens a correction round for it, with what changed", len(asked) == 1 and "Fake was switched on" in words and "switched off" not in words, asked)
+check("then the model is as the switch says, and `sim` leaves it alone", "extension_stale" not in sim_row() and flow("sim")[0] == 0 and not any("--correct" in x for x in asked[1:]), asked)
+EXT.switch(P, "fake", False)
+asked.clear()
+check("switched off, the model is out of date again", sim_row().get("extension_stale"))
+flow("sim", mdir.name, "--reply", "Turn the lid the other way.")
+words = asked[0][asked[0].index("--correct") + 1] if asked else ""
+check("the person's own correction carries what the switch asks for", words.startswith("Turn the lid the other way.") and "Fake was switched off" in words, asked)
+FLOW.module_run, RI.run_session = keep_run, keep
+RI.write_json(md / "result" / "DONE", {"build": {}, "extensions": ["fake"]})
+LIST.unlink()
+check("with no extension installed any more nothing is out of date for it", "extension_stale" not in sim_row())
+install(fake)
+EXT.switch(P, "fake", True)
+
+# Plan and run.
+os.environ["PYTHONPATH"] = "somewhere"
+rc, said = flow("extension", "fake", "plan")
+os.environ.pop("PYTHONPATH")
+check("`plan` prints what the extension answers; it runs with its own environment and without the Python path of SHAPE", rc == 0 and '"scenes": ["s1"]' in said and '"env": "1"' in said
+      and '"path": null' in said, said)
+state = lambda: {k: v for k, v in FLOW.status(P)["extensions"][0].items() if k not in ("id", "name")}  # noqa: E731
+check("an extension that is on and has not run", state() == {"status": "idle", "stale": False, "note": None, "report": None, "video": None}, state())
+told, keep_note = [], FLOW.LIVE.note
+FLOW.LIVE.note = lambda **k: told.append(k)
+rc, said = flow("extension", "fake", "run")
+FLOW.LIVE.note = keep_note
+now = state()
+check("`run` leaves its report and its video in the project", rc == 0 and now["status"] == "done" and not now["stale"] and now["report"] == "system/fake/results/report.json"
+      and now["video"] == "system/fake/results/s1/film.mp4", (rc, said, now))
+check("while it ran the state said so, with what it runs on", json.loads((P / "system" / "fake" / "seen.json").read_text()) == {
+    "of": {"system": "v1", "isaac": None}, "extension": "0.1.0", "status": "running", "note": ""})
+check("its progress is shown", {"what": "Fake: s1, 1 of 2, 50 %"} in told, told)
+check("a command that ran is not left as running", "running" not in RI.read_json(P / "project.json") or not RI.read_json(P / "project.json")["running"])
+made("v2")
+check("another version of the system puts the result out of date", state()["stale"] and state()["stale_why"] == ["system"], state())
+made("v1")
+(P / "system" / "isaac").mkdir(exist_ok=True)
+(P / "system" / "isaac" / "report.json").write_text("{}")
+check("another result of Isaac Sim puts it out of date", state()["stale_why"] == ["isaac"], state())
+(P / "system" / "isaac" / "report.json").unlink()
+(fake / "extension.json").write_text(json.dumps({**GOOD, "version": "0.2.0"}))
+check("so does another version of the extension", state()["stale_why"] == ["extension"], state())
+(fake / "extension.json").write_text(json.dumps(GOOD))
+RI.write_json(P / "system" / "fake" / "state.json", {"status": "running", "of": {"system": "v1"}})
+check("a run whose process is gone is a failed run", state()["status"] == "failed" and state()["note"], state())
+for how, why in (("break", "the grains flew away"), ("silent", "no result"), ("no report", "it left no report")):
+    (P / "how.txt").write_text(how)
+    shutil.rmtree(P / "system" / "fake" / "results", ignore_errors=True)
+    rc, said = flow("extension", "fake", "run", "--json")
+    check(f"a run that fails says why ({how})", rc == 1 and state()["status"] == "failed" and why in state()["note"] and why in json.loads(said.strip().splitlines()[-1])["message"], (state(), said))
+(P / "how.txt").write_text("hang")
+EXT.LIMIT_S["run"], t0 = 4, time.time()
+flow("extension", "fake", "run")
+child = int((P / "child.txt").read_text())
+time.sleep(0.5)
+check("a run over its time limit is stopped with the programs it started", time.time() - t0 < 30 and "stopped after" in state()["note"] and not FLOW.pid_alive(child), state())
+(P / "how.txt").unlink()
+made_from = RI.read_json(P / "system" / "scene.json")
+RI.write_json(P / "system" / "scene.json", {**made_from, "from": {**made_from["from"], "sim": "x"}})
+rc, said = flow("extension", "fake", "run")
+check("it does not run on a system that is out of date", rc == 1 and "out of date" in said, said)
+RI.write_json(P / "system" / "scene.json", made_from)
+with contextlib.redirect_stderr(io.StringIO()):
+    try:
+        odd = flow("cad", "M01", "run")
+    except SystemExit as e:
+        odd = e.code
+check("the other commands take no more words than before", odd == 2, odd)
+
+# The viewer.
+spec = importlib.util.spec_from_file_location("shape_app_ext", ROOT / "ui" / "app.py")
+APP = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(APP)
+APP.CFG.projects, APP.CFG.runner, APP.CFG.python, APP.CFG.lane, APP.CFG.by, APP.CFG.read_only = P.parent, ROOT / "flow" / "run.py", sys.executable, 1, None, False
+server = APP.ThreadingHTTPServer(("127.0.0.1", 0), APP.Handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
+def ask(method, path, body=None):
+    c = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=60)
+    c.request(method, path, None if body is None else json.dumps(body), {"Content-Type": "application/json"})
+    r = c.getresponse()
+    return r.status, json.loads(r.read() or b"{}")
+
+
+EXT.switch(P, "fake", False)
+got = ask("GET", "/api/p/one")[1]
+check("the page is told what is installed and what is on", got["extensions"] == {"rows": [{"id": "fake", "name": "Fake", "title": "One line on it", "version": "0.1.0", "on": False}], "errors": []}, got.get("extensions"))
+st, got = ask("PUT", "/api/p/one/extensions", {"id": "fake", "on": True})
+check("the page switches it on, and the state of the project follows", st == 200 and got["extensions"]["rows"][0]["on"] and RI.read_json(P / "project.json")["extensions"][0]["id"] == "fake", got)
+check("an extension that is not installed is refused", ask("PUT", "/api/p/one/extensions", {"id": "other", "on": True})[0] == 400 and EXT.on(P) == ["fake"])
+check("a run needs an extension and one of its two commands", [ask("POST", "/api/p/one/run", {"stage": "extension", "module": m, "args": a})[0]
+                                                               for m, a in ((None, ["run"]), ("fake", []), ("fake", ["run", "--yes"]))] == [400] * 3)
+st, job = ask("POST", "/api/p/one/run", {"stage": "extension", "module": "fake", "args": ["run"]})
+while APP.JOB.state()["running"]:
+    time.sleep(0.2)
+got = ask("GET", "/api/p/one?fresh")[1]
+check("the page runs it", st == 200 and got["job"]["exit"] == 0 and got["project"]["extensions"][0]["status"] == "done", (st, got["job"], got["project"].get("extensions")))
+APP.JOB.state, keep_state = lambda: {"running": True, "project": "one"}, APP.JOB.state
+check("nothing is switched while a command runs", ask("PUT", "/api/p/one/extensions", {"id": "fake", "on": False})[0] == 409 and EXT.on(P) == ["fake"])
+APP.JOB.state = keep_state
+index = {**RI.read_json(P / "project.json"), "extensions": [{"id": "fake", "status": "running"}]}
+check("a shared file does not say that an extension runs", json.loads(APP.BUNDLE.at_rest(json.dumps(index).encode()))["extensions"][0]["status"] == "idle")
+LIST.unlink()
+got = ask("GET", "/api/p/one?fresh")[1]
+check("without a list the page is told nothing of extensions, and the switch is refused", "extensions" not in got and "extensions" not in got["project"]
+      and ask("PUT", "/api/p/one/extensions", {"id": "fake", "on": True})[0] == 403)
+server.shutdown()
+
+shutil.rmtree(TMP, ignore_errors=True)
+print(json.dumps({"passed": passed, "total": total}))
+sys.exit(0 if passed == total else 1)

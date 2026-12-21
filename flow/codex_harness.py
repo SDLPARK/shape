@@ -5,6 +5,7 @@ import os
 import re
 from pathlib import Path
 
+import extensions as EXT
 import models as MD
 from paths import CFG
 
@@ -39,7 +40,7 @@ def toml_str(s: str) -> str:
 def config_overrides(py: Path, code: Path, state_dir: Path, workers: str, web: bool = False) -> list[str]:
     fs = {":root": "read", ":workspace_roots": "write"}
     fs_toml = "{" + ", ".join(f"{toml_str(k)} = {toml_str(v)}" for k, v in fs.items()) + "}"
-    env = {"CADTWIN_STATE_DIR": str(state_dir), "PYTHONPATH": str(code / "src"), "CADTWIN_COACD_WORKERS": workers, "CADTWIN_REVIEW": "1"}
+    env = {"CADTWIN_STATE_DIR": str(state_dir), "PYTHONPATH": str(code / "src"), "CADTWIN_COACD_WORKERS": workers, "CADTWIN_REVIEW": "1", **EXT.ENV}
     env_toml = "{" + ", ".join(f"{k} = {toml_str(v)}" for k, v in env.items()) + "}"
     mcp = ("{command = " + toml_str(str(py)) + ', args = ["-u", "-m", "cadtwin.rigid.server"], env = ' + env_toml +
            ", env_vars = [" + ", ".join(toml_str(v) for v in MCP_ENV_VARS) + "], startup_timeout_sec = 120, tool_timeout_sec = 3600"

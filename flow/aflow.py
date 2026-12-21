@@ -13,6 +13,8 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+import extensions as EXT
+
 RI = None
 STAGES = ("1_concept", "2_cad", "3_sim")
 PROMPT_DIRS = [Path(__file__).resolve().parents[1] / s / "prompts" for s in STAGES]
@@ -704,12 +706,18 @@ def run(md: Path, mdir: Path, model: str, n: int, prompt: str, tag: str, log) ->
     resume = sid is not None
     if not resume and RI.HARNESS[model] == "claude":
         sid = str(uuid.uuid4())
+    models = not tag.startswith(("round0", "chat0"))
+    if models:
+        prompt += EXT.prompt("sim")
     meta = RI.run_session(md, mdir.name, model, n, prompt, sid, resume, log, tag=tag, prev_tag=last_tag(md))
     tidy(md, log)
     s = session(md)
     if not resume or meta.get("handover"):
         s["session_id"] = meta.get("session_id") or sid
     s["last_tag"] = tag
+    if models:
+        s.pop("extensions", None)
+        s |= {"extensions": own} if (own := EXT.bound("sim")) else {}
     RI.write_json(md / "logs" / "session.json", s)
     return meta
 

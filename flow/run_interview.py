@@ -26,6 +26,7 @@ import aflow as AF  # noqa: E402
 import api_cost as AC  # noqa: E402
 import ask as ASK  # noqa: E402
 import codex_harness as CX  # noqa: E402
+import extensions as EXT  # noqa: E402
 import live as LIVE  # noqa: E402
 import models as MD  # noqa: E402
 from kill_audit import audit as kill_audit  # noqa: E402
@@ -532,7 +533,7 @@ def session_cmd(md: Path, model: str, prompt: str, sid: str, resume: bool, tag: 
     servers = {"cadtwin-rigid": {
         "type": "stdio", "command": str(PY), "args": ["-u", "-m", "cadtwin.rigid.server"],
         "env": {"CADTWIN_STATE_DIR": str(md / "work" / "_jobs"), "PYTHONPATH": str(CODE / "src"),
-                "CADTWIN_COACD_WORKERS": COACD_WORKERS, "CADTWIN_REVIEW": "1"}}}
+                "CADTWIN_COACD_WORKERS": COACD_WORKERS, "CADTWIN_REVIEW": "1", **EXT.ENV}}}
     write_json(cfg, {"mcpServers": servers})
     tools = BASE_TOOLS + (WEB_TOOLS if web_on(md, tag) else [])
     draws = "_fix" if str(tag or "").startswith("chat0fix") else "_cad" if cad_edit(md, tag) and str(tag or "").startswith(("round0", "chat0")) else         "_concept" if str(tag or "").startswith(("concept", "reply_")) else ""
@@ -906,7 +907,7 @@ def _build(md: Path, contract: Path, out: Path, label: str, log: Log, extras: di
     rec = {"label": label, "contract": str(contract), "contract_sha256": sha256(contract), "output_dir": str(out),
            "wall_sec": round(time.time() - t0 - idle, 1), "returncode": p.returncode, "ok": ok, "package_written": written,
            "checks_failed": failed, "result": res[:1000], "stderr_tail": se[-1500:], "coacd_workers": COACD_WORKERS, "end": now(),
-           "inventory": str(inv), "inventory_note": inv_note}
+           "inventory": str(inv), "inventory_note": inv_note, **({"env": dict(EXT.ENV)} if EXT.ENV else {})}
     if ok:
         msg = "success"
     elif written:
@@ -1025,7 +1026,7 @@ def reuse_review_build(md: Path, contract: Path, out: Path, log: Log, seats: Pat
         inv, inv_note = build_inventory(md, contract)
         used = read_json(src / "report.json")["provenance"]["inputs"]
         if not (rec.get("ok") is True and rec["contract_sha256"] == sha256(contract) == used["contract"]["sha256"]
-                and Path(rec["inventory"]) == inv and used["inventory"]["sha256"] == sha256(inv)
+                and Path(rec["inventory"]) == inv and rec.get("env", {}) == EXT.ENV and used["inventory"]["sha256"] == sha256(inv)
                 and (used.get("seats") or {}).get("sha256") == (sha256(seats) if seats else None)):
             return None
         files = read_json(src / "manifest.json")["files"]
@@ -1097,10 +1098,10 @@ def final_build(md: Path, log: Log) -> bool:
                 "(result\\never_asked.json).")
     AF.review_record(md)
     AF.open_values(md)
-    corr = AF.correction_record(md)
+    corr, own = AF.correction_record(md), AF.session(md).get("extensions")
     write_json(res / "DONE", {"time": now(), "contract_sha256": sha256(res / "contract.json"), "build": rec,
                               "cad": cad, **({"never_asked": never} if never else {}),
-                              **({"corrections": corr} if corr else {}),
+                              **({"corrections": corr} if corr else {}), **({"extensions": own} if own else {}),
                               **({"measurements": ms} if ms else {})})
     if rec["checks_failed"]:
         log(f"Note: checks failed in the final package {rec['checks_failed']} (shown in result\\package\\report.json and the review page)")

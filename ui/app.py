@@ -43,7 +43,7 @@ LIBRARY = UI.parent / "2_cad" / "library"
 COMMUNITY = LIBRARY / "community"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")
 FILE_NAME = re.compile(r"[^\\/:*?\"<>|\x00-\x1f]{1,120}")
-STAGES = ("concept", "cad", "sim", "system", "motion", "isaac", "diagnose")
+STAGES = ("concept", "cad", "sim", "system", "motion", "isaac", "diagnose", "extension")
 ENTRIES = {"workflow": None, "description": "--description", "cad": "--step", "photos": "--photos"}
 OPTIONS = ("--reply", "--proceed", "--note", "--retry", "--restart", "--yes", "--no", "--submit", "--select", "--problem", "--confirm", "--keep",
            "--diagnosis", "--dismiss", "--full-replay")
@@ -996,6 +996,14 @@ def open_folder(path: Path) -> None:
         subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def extensions_of(root: Path) -> dict:
+    """The extensions installed on this machine and which are on in the project; empty, and nothing of them on the page, while there is none."""
+    X = beside("extensions")
+    rows, errors = X.listed() if X else ([], [])
+    on = X.on(root) if rows else []
+    return {"extensions": {"rows": [{**{k: x[k] for k in ("id", "name", "title", "version")}, "on": x["id"] in on} for x in rows], "errors": errors}} if rows or errors else {}
+
+
 def fresh_status(root: Path) -> None:
     if CFG.runner.is_file():
         try:
@@ -1300,7 +1308,7 @@ class Handler(BaseHTTPRequestHandler):
                 fresh_status(root)
             return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root),
                               "received": came, "autopilot": None if came else AUTO.shown(root), "did": [] if came else AUTO.told(root), "machine": machine(),
-                              "live": None if came else live_of(root), "agent": agent_of(root)})
+                              "live": None if came else live_of(root), "agent": agent_of(root), **extensions_of(root)})
         self.fail(404, "not found")
 
     def change(self, method: str, parts: list[str], query: dict) -> None:
@@ -1434,6 +1442,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(now, 409)
             AUTO.wake(root)
             return self.json(now)
+        if method == "PUT" and what == "extensions":
+            if is_example(root) or not extensions_of(root):
+                return self.fail(403, "Extensions cannot be switched on here.")
+            data, job = json.loads(self.body() or b"{}"), JOB.state()
+            fresh_status(root)
+            if (job["running"] and job.get("project") == root.name) or read_json(root / "project.json").get("running"):
+                return self.fail(409, "a command is running in this project")
+            beside("extensions").switch(root, str(data.get("id")), data.get("on") is True)
+            fresh_status(root)
+            return self.json(extensions_of(root))
         if method == "PUT" and what == "input":
             write_input(root, json.loads(self.body()))
             return self.json(read_input(root))
@@ -1463,6 +1481,8 @@ class Handler(BaseHTTPRequestHandler):
             extra = [str(a) for a in data.get("args") or []]
             if stage not in STAGES or (module is not None and not NAME.fullmatch(str(module))):
                 return self.fail(400, "bad stage or module")
+            if stage == "extension" and (not module or extra not in (["plan"], ["run"])):
+                return self.fail(400, "an extension is planned or run")
             edit = data.get("edit")
             if any(a.startswith("--") and a not in OPTIONS and not (a == "--edit" and edit is not None) for a in extra):
                 return self.fail(400, "unknown option")
