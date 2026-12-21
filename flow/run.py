@@ -27,6 +27,7 @@ import paths as PATHS  # noqa: E402
 import run_interview as RI  # noqa: E402
 import toolfix as TF  # noqa: E402
 import video as VIDEO  # noqa: E402
+from licence import why_private  # noqa: E402
 
 REPO = TOOL.parent
 STAGE1, LIBRARY, ROBOTS = REPO / "1_concept", REPO / "2_cad" / "library", REPO / "robots"
@@ -56,7 +57,7 @@ def robots() -> dict:
         except (OSError, ValueError):
             continue
         out[r.get("id") or f.parent.name] = {"name": f"{r.get('maker') or ''} {r.get('model') or ''}".strip() or f.parent.name,
-                                             **({"kind": r["kind"]} if r.get("kind") not in (None, "arm") else {}),
+                                             **({"kind": r["kind"]} if r.get("kind") not in (None, "arm") else {"share": why_private(r) is None}),
                                              **{k: r.get(k) for k in ("dof", "reach_mm", "payload_kg", "mass_kg", "base", "files")},
                                              **{k: r[k] for k in ("size_mm", "top", "max_speed_mps", "max_accel_mps2") if k in r},
                                              "tools": [{k: x.get(k) for k in ("name", "opening_mm", "mass_kg", "grip_force_n", "room_mm")} for x in r.get("tools") or []],

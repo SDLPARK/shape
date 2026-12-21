@@ -187,6 +187,31 @@ def choice_check(d: dict, c: dict, known: dict | None) -> tuple[str, str]:
                                          f"{want['mobile']}, gripper {g}" + (f" ({', '.join(tools)})" if g in ("own", "auto") and tools else ""))
 
 
+def share_check(d: dict, known: dict | None, c: dict | None, folder) -> list[tuple[str, str]]:
+    """An arm the list marks `share: no` keeps the finished project private, so the design takes one only when the person asked for that arm."""
+    home, out, unasked = Path(folder) if folder else None, [], "the person did not ask for it"
+    old = sorted((home / "logs").glob("design_before_reply_*.json"), key=lambda f: f.stat().st_mtime) if home else []
+    before = old[-1].read_text(encoding="utf-8", errors="replace") if old else ""
+    for m in d["modules"] if not twin(d) else []:
+        a = m.get("asset") or {}
+        rb, quote = (known or {}).get(a.get("robot")) or {}, a.get("quote")
+        if rb.get("share") is not False or m.get("kind") == "existing":
+            continue
+        who = f"{m['id']} is {a['robot']} ({rb.get('name')}), whose licence does not allow public sharing"
+        if (c or {}).get("arm") == a["robot"]:
+            out.append(("pass", f"{who}: the person chose it"))
+        elif quote and home and said_by(home, quote):
+            out.append(("pass", f"{who}: the person asked for it (\"{quote}\")"))
+        elif f'"robot": "{a["robot"]}"' in before and unasked not in before:
+            out.append(("pass", f"{who}: the design had it before the reply"))
+        elif quote and home and (home / "input" / "files").is_dir():
+            out.append(("unknown", f"{who}: \"{quote}\" is not in the request or a reply; does an attached file say it?"))
+        else:
+            out.append(("fail", f"{who}, and {unasked}: take an arm the list marks `share: yes`, or give the person's own words "
+                                "that name it (six letters or more) in `quote` of the asset"))
+    return out
+
+
 def amt(x) -> str:
     """A number the way a person writes it: 15,000,000 and 0.25, never 1.5e+07."""
     if not num(x):
@@ -1586,6 +1611,8 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     pick, tools = robot_choice(folder), tools_of(d)
     if pick is not None:
         add(*choice_check(d, pick, known))
+    for row in share_check(d, known, pick, folder):
+        add(*row)
 
     def group(g):
         return [r for r in reqs if r["group"] == g]

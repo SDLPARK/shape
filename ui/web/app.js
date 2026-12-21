@@ -855,7 +855,7 @@
         if (gone.length) body.appendChild(h("p", { text: "The file excludes " + (gone.length === 1 ? "1 part" : gone.length + " parts") + " (" + names(gone) + ") and the pages that show " + (gone.length === 1 ? "it" : "them") + "." }));
         const robots = (r.private_because || []).filter((x) => x.kind === "robot").map((x) => x.robot);
         if (robots.length) body.appendChild(h("p", { class: "err", text: "Keep this file private. The manufacturer's robot files (" + robots.join(", ")
-          + ") include no licence, so you cannot share this file publicly." }));
+          + ") come with no licence that permits public sharing, so you cannot share this project file publicly." }));
         const hid = Object.keys(r.hidden).map((k) => r.hidden[k] + " " + k).concat(r.accounts ? ["the names of " + r.accounts + " account" + (r.accounts > 1 ? "s" : "")] : []);
         if (hid.length) body.appendChild(h("p", { text: "Hidden in the file: " + hid.join(", ") + ". Your project stays as it is." }));
         body.appendChild(r.look.length ? h("div", { class: "stack" }, h("b", { text: "Look at these before you send it" }), r.look.map((x) => h("div", {},

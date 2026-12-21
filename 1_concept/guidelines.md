@@ -58,7 +58,7 @@ that this was done before any module existed.
               "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility" | "tool",
               "tool": {"opening_mm": [0, 40] | null, "grasp_mm": 120 | null, "closes": "<name in motions>" | null,
                        "step": "<file in input/robots/>" | null, "urdf": "<file in input/robots/>" | null},
-              "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0, "on": "M04"},
+              "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "quote": "<only for an arm marked `share: no`>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0, "on": "M04"},
                         "stops": [{"name": "at_sealer", "x": 1.40, "y": 0.60, "yaw_deg": 90}]},
               "requirements": ["R01", "R09"], "realizes": ["F01-A"],
               "purpose": "...", "principle": "...",
@@ -207,7 +207,12 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    (the frame of `space.outline_m`; `z` is the height of the face it stands on, `yaw_deg` its turn about the
    vertical; `roll_deg` 180 for an arm that hangs upside down from a beam or a ceiling, `z` then the underside it is
    bolted to: its base turned about its own x axis before the yaw). A robot arm belongs to the design only when the request asks for one or says one is there: take the
-   one it names, or, when it asks for an arm without naming one, choose from the list by reach, payload and price.
+   one it names, or, when it asks for an arm without naming one, choose by reach, payload and price among the arms the
+   list marks `share: yes`: the licence of their files lets the person share the finished project in public. An arm
+   marked `share: no` is taken only when the person asked for that arm: `input/robots.json` gives its id, or the
+   request or a reply names it, and then `quote` in `asset` gives those words as the person wrote them. A maker's name
+   alone names no arm: take one of its arms marked `share: yes`, and one marked `share: no` only when it has no other.
+   When no arm marked `share: yes` can do the work, ask the person. A reply about something else changes no arm.
    Every hand-over place the arm serves must lie within its reach.
    A design has as many robot arms and mobile robots as the request asks for or its work needs: there is no limit on
    their number, and they may be different robots. Each is a module of its own with its own `asset`, `by` of a

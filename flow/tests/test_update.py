@@ -69,7 +69,7 @@ git(PARTS, "add", "-A")
 git(PARTS, "commit", "-qm", "parts 1")
 shutil.copytree(ROOT / "ui", SRC / "ui", ignore=shutil.ignore_patterns("__pycache__", "*.bak_*", "intro", "library"))
 (SRC / "flow").mkdir()
-for f in ("models.py", "live.py", "api_prices.json"):
+for f in ("licence.py", "models.py", "live.py", "api_prices.json"):
     shutil.copy(ROOT / "flow" / f, SRC / "flow" / f)
 (SRC / "flow" / "run.py").write_text("import time\ntime.sleep(3)\n")
 (SRC / ".gitignore").write_text("__pycache__/\n.runtime/\n")

@@ -65,7 +65,8 @@
    "url": "https://github.com/Kawasaki-Robotics/khi_robot",
    "commit": "678dd3fbc4f75fd76c1fd5277116d0edc6528f13",
    "path": "khi_rs_description",
-   "license": "BSD-3-Clause; meshes from KHI CAD data, KHI CAD Data Disclaimer applies (https://robotics.kawasaki.com/en1/products/CAD-disclaimer/?language_id=1)"
+   "license": "BSD-3-Clause",
+   "mesh_license": "KHI CAD Data Disclaimer (https://robotics.kawasaki.com/en1/products/CAD-disclaimer/?language_id=1)"
   },
   {
    "what": "specifications",
