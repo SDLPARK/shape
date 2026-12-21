@@ -2208,6 +2208,15 @@ check("correction: after a take-back the next round takes the next number (c3), 
       told_t[0] == "chatc3_1" and told_t[1].startswith("Your last correction round (c2) was not kept")
       and SEEN4[-1][0] == "chatc3_2" and not SEEN4[-1][1].startswith("Your last correction round") and AF.state(g4) == "done"
       and RI.read_json(flag_t).get("told"), (told_t[0], told_t[1][:80], SEEN4[-1][0], AF.state(g4)))
+MODE4["chatc"] = "open"
+_, _, doc_a = flow(proj, "sim", "M01", "--reply", "Let the lid stop 3 mm higher")
+MODE4.clear()
+wait_a, n_a = [t for t in doc_a["todos"] if (t["stage"], t["module"], t["kind"]) == ("sim", "M01", "proceed")], len(SEEN4)
+rc_a, _, doc_b = flow(proj, "sim", "M01", "--proceed")
+check("correction: when the agent has answered, the model waits for the person, who asks for more or accepts it without another session; it is then built and accepted",
+      doc_a["modules"][0]["sim"]["status"] == "waiting" and len(wait_a) == 1 and wait_a[0]["files"]["review"].endswith("review/review.html")
+      and rc_a == 0 and len(SEEN4) == n_a and AF.state(g4) == "done" and doc_b["modules"][0]["sim"]["accepted"]["current"] is True
+      and (said4()[-1]["action"], said4()[-1]["result"]) == ("accept", "applied"), (doc_a["modules"][0]["sim"]["status"], wait_a, rc_a, AF.state(g4), said4()[-1]))
 flow(proj, "sim", "M01", "--confirm")
 rc_n, last_n, _ = flow(proj, "concept", "--confirm")
 check("versions: --confirm on stage 1 accepts the design as it is now with what counts as met for every requirement",
@@ -3220,6 +3229,12 @@ check("system: the arm's rows run over the whole batch, at home between its carr
 md6 = SY.solid(pa / "pkg" / "review" / "review_data.js", sc6["modules"][0]["pose"], rp6)
 lid6, v6 = md6["bodies"]["lid"]["points"] @ SY.frames(md6, {})["lid"][:3, :3].T + SY.frames(md6, {})["lid"][:3, 3], {"size_m": [0.028, 0.061]}
 hit6 = REACH.tester([("M01 lid", lid6)], {})
+page6 = pa / "pkg" / "review" / "review_data.js"
+data6 = json.loads(page6.read_text(encoding="utf-8").split("=", 1)[1].rstrip().rstrip(";"))
+bent6 = page6.with_name("bent.js")
+bent6.write_text("window.CADTWIN_REVIEW = " + json.dumps({**data6, "bodies": [*data6["bodies"], {**data6["bodies"][0], "name": "lead", "flexible": "wire"}]}) + ";\n", encoding="utf-8")
+check("system: a wire of the review page is no solid: nothing rests on it and nothing runs into it",
+      set(SY.solid(bent6, sc6["modules"][0]["pose"], rp6)["bodies"]) == set(md6["bodies"]))
 check("system: the bodies of a module stand where its joints put them; the item in the gripper and the boxes of the tool meet a body they "
       "would pass through, an item is met only inside its own volume, and what stands in the way of a move leaves out the pocket of its seats",
       md6["home"] == {"lid": 0.0} and md6["zero"] == {"lid": 0.0} and "tries" not in md6

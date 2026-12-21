@@ -382,10 +382,24 @@ def count_q(path: Path) -> int:
     return len(read_json(path).get("questions") or []) if path.exists() else 0
 
 
+SERVER_SAYS = ("import asyncio, json; from fastmcp import Client; from cadtwin.rigid.server import mcp\n"
+               "async def main():\n"
+               "    async with Client(mcp) as c:\n"
+               "        return [c.initialize_result.instructions, (await c.read_resource('rigid://contract'))[0].text]\n"
+               "print(json.dumps(asyncio.run(main())))")
+
+
 def guidelines_text(code: Path) -> str:
-    server = (code / "src" / "cadtwin" / "rigid" / "server.py").read_text(encoding="utf-8")
-    instructions = re.search(r'INSTRUCTIONS = """(.*?)"""', server, re.S).group(1).strip()
-    schema = (code / "src" / "cadtwin" / "rigid" / "contract_schema.json").read_text(encoding="utf-8").strip()
+    if EXT.ENV:  # an extension can change what the tool says, and a session cannot read the tool's resources itself
+        p = subprocess.run([str(PY), "-c", SERVER_SAYS], env=dict(clean_env(), PYTHONPATH=str(code / "src")), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        if p.returncode:
+            raise SystemExit(f"The simulation tool did not give its guidelines: {p.stderr[-600:]}")
+        instructions, schema = (x.strip() for x in json.loads(p.stdout.strip().splitlines()[-1]))
+    else:
+        server = (code / "src" / "cadtwin" / "rigid" / "server.py").read_text(encoding="utf-8")
+        instructions = re.search(r'INSTRUCTIONS = """(.*?)"""', server, re.S).group(1).strip()
+        schema = (code / "src" / "cadtwin" / "rigid" / "contract_schema.json").read_text(encoding="utf-8").strip()
     questions = (code / "docs" / "rigid_questions.md").read_text(encoding="utf-8").strip()
     return ("# Guidelines\n\nThe working guidelines of the rigid-body CAD tool `cadtwin-rigid` you can use. Where they "
             "mention asking the user, the person answers through the questionnaire files described in the task "

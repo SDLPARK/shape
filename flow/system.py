@@ -252,7 +252,7 @@ def solid(file: Path, pose: list, report: dict, packaged: bool = True) -> dict |
     bodies = {}
     for b in data.get("bodies") or []:
         v = b.get("visual")
-        if not v or not v.get("n"):
+        if not v or not v.get("n") or b.get("flexible"):  # a part that bends is no solid
             continue
         V = np.frombuffer(base64.b64decode(v["p"]), "<f4").reshape(-1, 3).astype(float)
         F = np.frombuffer(base64.b64decode(v["i"]), "<u2" if v["it"] == "u16" else "<u4").reshape(-1, 3).astype(np.int64)
@@ -3034,6 +3034,10 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
     for r, e in zip(mine, job["entries"], strict=True):
         e["owners"] = {item["name"]: r["id"] for item in e["urdfs"]}
         pkg = p / r["package"]
+        if (pkg / "flexible.json").is_file():  # the parts that bend are in no body: an extension reads them next to the bodies
+            to = (home / "job" / e["urdfs"][0]["urdf"]).parent
+            shutil.copy2(pkg / "flexible.json", to)
+            shutil.copytree(pkg / "flexible", to / "flexible") if (pkg / "flexible").is_dir() else None
         rep = RI.read_json(pkg / "report.json") if (pkg / "report.json").exists() else {}
         known, basis = {j["name"]: j for j in rep.get("joints") or [] if isinstance(j, dict)}, (rep.get("dynamics") or {}).get("joints") or {}
         arts = {usd_name(x["name"]): x for x in RI.read_json(pkg / "scene.json").get("articulations") or []}

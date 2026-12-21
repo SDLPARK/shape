@@ -148,6 +148,7 @@
     if (grouping.bodies.some((g) => g.name !== main && g.parts.some((x) => !drawn[name(x)]))) return review;
     (grouping.excluded || []).forEach((x) => { home[name(x)] = "-"; });
     grouping.bodies.forEach((g) => g.parts.forEach((x) => { home[name(x)] = g.name; }));
+    review.bodies.filter((b) => b.flexible).forEach((b) => b.leaf_names.forEach((n) => { home[n] = b.name; }));
     const bodies = [];
     for (const b of review.bodies) {
       if (!b.visual) { bodies.push(b); continue; }

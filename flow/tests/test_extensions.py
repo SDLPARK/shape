@@ -201,6 +201,24 @@ except SystemExit as e:
     stopped = str(e)
 check("a session does not start when the extension cannot say its words", "no words today" in stopped and len(seen) == 3, stopped)
 (P / "how.txt").unlink()
+real_text = RI.guidelines_text
+told_on, EXT.ENV = real_text(RI.CODE), {}
+told_off, EXT.ENV = real_text(RI.CODE), {"CADTWIN_FAKE": "1"}
+schema = lambda t: json.loads(t.split("```json\n", 1)[1].split("\n```", 1)[0])  # noqa: E731
+check("with an extension on, the guidelines are what the simulation tool itself says under its environment, in the same form", schema(told_on) == schema(told_off)
+      and told_on.split("```json")[0] == told_off.split("```json")[0] and told_on.split("\n```\n", 1)[1] == told_off.split("\n```\n", 1)[1])
+RI.guidelines_text = lambda code: f"guidelines under {sorted(EXT.ENV)}"
+(md / "guidelines.md").write_text("guidelines under []", encoding="utf-8")
+AF.run(md, mdir, "opus", 1, "Do it.", "chatc1_2", quiet)
+kept_text = (md / "guidelines.md").read_text(encoding="utf-8")
+RI.write_json(md / "logs" / "session.json", {k: v for k, v in AF.session(md).items() if k != "extensions"})
+for tag in ("chatc1_3", "chatc1_4"):
+    AF.run(md, mdir, "opus", 1, "Do it.", tag, quiet)
+again = "`guidelines.md` has changed since you read it: read it again first.\n\n"
+check("the guidelines follow the switch: written again for the first session that hears of it, which is told to read them, and left alone after that",
+      kept_text == "guidelines under []" and (md / "guidelines.md").read_text(encoding="utf-8") == "guidelines under ['CADTWIN_FAKE']"
+      and [p.startswith(again) for _, p in seen[3:]] == [False, True, False], (kept_text, seen[3:]))
+RI.guidelines_text = real_text
 
 # A finished model and the switch.
 was, now = before["modules"][0]["sim"], sim_row()

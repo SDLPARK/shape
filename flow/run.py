@@ -1562,7 +1562,7 @@ def sim(p: Path, a) -> int:
                 print(f"{mdir.name}: stage 3 waits: the CAD does not pass the gate ({'; '.join(g['reasons'][:3])}). Fix the CAD file, or accept it "
                       f"as it is (cad {RI.module_id(mdir)} --confirm).")
                 continue
-        if st == "chat2" and not (a.reply or a.proceed):
+        if AF.model_ready(mdir / model, st) and not (a.reply or a.proceed):
             print(f"{mdir.name}: the model is ready to look at. Say what to fix with --reply \"...\", or finish with --proceed.")
             continue
         corr = bool(a.reply) and (st == "done" or st.startswith("chatc"))
@@ -1572,7 +1572,7 @@ def sim(p: Path, a) -> int:
                   "so a correction round cannot go on from it.")
             continue
         acts = [what for said, what in ((getattr(a, "submit", False) and st.startswith("answer"), "submit"), (a.reply and (st == "chat2" or corr), "reply"),
-                                        (a.proceed and st == "chat2", "accept")) if said]
+                                        (a.proceed and AF.model_ready(mdir / model, st), "accept")) if said]
         was, t0 = seen(p, "sim", mdir) if acts else None, time.time()
         words = ["--correct", a.reply, *(["--note", a.note] if a.note else [])] if corr and st == "done" else person(a)
         LIVE.say(f"Making the simulation model of {RI.module_id(mdir)}", mdir)
@@ -1608,7 +1608,7 @@ def goes_on(st: str, after: str, a) -> str | None:
     and its session is still in the cache."""
     if after == st or not getattr(a, "child", False) or who(a) != UNATTENDED:
         return None
-    return "submit" if after.startswith("answer") else "proceed" if after == "chat2" else None
+    return "submit" if after.startswith("answer") else "proceed" if after.startswith(("chat2", "chatc")) else None
 
 
 def last_said(log: Path, n: int = 4) -> list:
@@ -1709,7 +1709,7 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
         ss = "failed"
     elif st.startswith("answer"):
         ss = "waiting"
-    elif st == "chat2":
+    elif AF.model_ready(md, st):
         ss = "waiting"
     elif st.startswith("failed") or st in ("contaminated", "old"):
         ss = "failed"
@@ -1766,7 +1766,7 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
                           "review": rel(p, md / f"round{k}" / "review" / "review.html")}}
     elif ss == "waiting":
         todo = {"kind": "proceed", "stage": "sim", "module": mid, "text": "Look at the model; say what to fix (--reply) or finish (--proceed).",
-                "files": {"review": rel(p, md / "round2" / "review" / "review.html")}}
+                "files": {"review": s["review"]}}
     elif st == "contaminated" and (cr := AF.flagged_correction(md)):
         todo = {"kind": "takeback", "stage": "sim", "module": mid, "round": cr,
                 "text": f"The session of correction round {cr} of {mid} reached material outside its folder, so the model went no further. Take "

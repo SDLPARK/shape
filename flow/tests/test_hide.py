@@ -25,7 +25,9 @@ partsOfBodies("M01", { trace: "trace.json" }, { package: "package" }).then((link
   joints: good.joints, own: review.bodies[0].visual.hi,
   unnamed: told(asParts(review, meshes, group(["M01/Floor", "occ:0:1/0:1:2"], ["M01/Lid"]))),
   lost: asParts(review, meshes, group(["M01/Floor", "M01/Wall"], ["occ:0:1/0:1:3"])) === review,
-  moved: asParts(review, meshes.map((p) => (p.name === "Lid" ? part("Lid", [0, 0, 5], [2, 2, 6]) : p)), group(["M01/Floor", "M01/Wall"], ["M01/Lid"])) === review })));
+  moved: asParts(review, meshes.map((p) => (p.name === "Lid" ? part("Lid", [0, 0, 5], [2, 2, 6]) : p)), group(["M01/Floor", "M01/Wall"], ["M01/Lid"])) === review,
+  wire: told(asParts({ bodies: review.bodies.concat({ name: "lead", flexible: "wire", leaf_names: ["Lead"], visual: box([1, 1, 2], [1, 1, 4]) }) }, meshes.concat(part("Lead", [1, 1, 2], [1, 1, 4])),
+    group(["M01/Floor", "M01/Wall"], ["M01/Lid"]))) })));
 """
 node = shutil.which("node")
 if not node:
@@ -46,6 +48,7 @@ checks = {
     "a body that no part is told of leaves the model in its bodies": got["empty"],
     "a moving body with a part that cannot be told leaves the model in its bodies": got["lost"],
     "a CAD that stands elsewhere than the model leaves the model in its bodies": got["moved"],
+    "a part that bends is in no body and is drawn on its own": got["wire"] == parts + [["lead", None, None, False, False], ["lead/Lead", "Lead", "lead", True, False]],
 }
 for name, ok in checks.items():
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  got {got}"))

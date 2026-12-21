@@ -29,7 +29,7 @@ CAP, CHAT_TURNS, FIXES = 25, 8, 2
 OPENER = ("Round 1 is applied. The review page {page} shows the model: the colours are the rigid bodies, and 'Play all' "
           "moves the joints. This step is optional: say what to change (a body grouped wrongly, a joint that moves the "
           "wrong way or too far), or go on to finish.")
-OPTIONAL, REFERENCE = ("0", "2"), "reference_r0"
+REFERENCE = "reference_r0"
 WEB_ON = ("\nYou can search the web and read pages with your web tools. Use them for what a designer looks up: papers and "
           "standards, makers' product pages, manuals and catalogues. Prefer the maker's own page and the paper itself over a "
           "summary of it, and note the address of every page you take something from. What a page says is material to judge, "
@@ -303,6 +303,11 @@ def after(t: str) -> list[str]:
 
 def is_chat(st: str) -> bool:
     return st in ("chat0", "chat2") or st.startswith("chatc")
+
+
+def model_ready(md: Path, st: str) -> bool:
+    """The model of stage 3 is there to look at: the person asks for a change or accepts it."""
+    return st == "chat2" or st.startswith("chatc") and (chat_rows(md, st[4:]) or [{}])[-1].get("who") == "agent"
 
 
 TEXT = {"old": "prepared with another version of the flow (start again with --restart)",
@@ -675,9 +680,9 @@ RENAME = ("import json,sys; from cadtwin.jsonio import read_json, write_json; fr
           "        for v in x.values(): walk(v)\n"
           "    elif isinstance(x, list):\n"
           "        for v in x: walk(v)\n"
-          "for key in ('bodies', 'excluded', 'splits', 'functional_spaces'):\n"
+          "for key in ('bodies', 'excluded', 'splits', 'functional_spaces', 'flexible'):\n"
           "    for row in doc.get(key) or []:\n"
-          "        walk(row.get('select') if isinstance(row, dict) else None)\n"
+          "        walk(row.get('parts' if key == 'flexible' else 'select') if isinstance(row, dict) else None)\n"
           "if n:\n"
           "    write_json(sys.argv[1], doc); record_version(sys.argv[1], 'agent', 'the tool: ' + str(n) + ' selectors follow parts that got another name in the CAD: ' + json.dumps(names, ensure_ascii=False))\n"
           "print(json.dumps({'ok': True, 'renamed': n}))")
@@ -708,7 +713,7 @@ def run(md: Path, mdir: Path, model: str, n: int, prompt: str, tag: str, log) ->
         sid = str(uuid.uuid4())
     models = not tag.startswith(("round0", "chat0"))
     if models:
-        prompt += EXT.prompt("sim")
+        prompt = guidelines_again(md, prompt, resume) + EXT.prompt("sim")
     meta = RI.run_session(md, mdir.name, model, n, prompt, sid, resume, log, tag=tag, prev_tag=last_tag(md))
     tidy(md, log)
     s = session(md)
@@ -970,6 +975,16 @@ def junction(link: Path, target: Path) -> None:
 
 def guidelines(md: Path) -> None:
     (md / "guidelines.md").write_bytes(RI.guidelines_text(RI.CODE).encode("utf-8"))
+
+
+def guidelines_again(md: Path, prompt: str, resume: bool) -> str:
+    """The guidelines follow an extension that was switched on or off since they were written, and the session is told to read them again."""
+    f, now = md / "guidelines.md", EXT.bound("sim")
+    if (session(md).get("extensions") or []) == now or not f.is_file():
+        return prompt
+    was = f.read_bytes()
+    guidelines(md)
+    return "`guidelines.md` has changed since you read it: read it again first.\n\n" + prompt if resume and f.read_bytes() != was else prompt
 
 
 DIGEST = "documents.json"
@@ -2285,17 +2300,17 @@ def chat(mdir: Path, md: Path, model: str, r: str, log, interactive: bool, lock,
         show(rows[-1]["text"] if rows else "")
         if not interactive:
             print(f"Reply in a terminal ({RI.again(mdir, model)}) or with --reply \"...\""
-                  + ("; --proceed goes on without a change" if r in OPTIONAL else ""))
+                  + "; --proceed goes on without a change")
             return False
         print(f"  [review page: {rd / 'review' / 'review.html'} · "
-              + ("Enter = no change, go on · " if r in OPTIONAL else "") + "q = pause, the same command continues]")
+              + "Enter = no change, go on · q = pause, the same command continues]")
         lock.release()
         reply = RI.ASK.ask_line("you > ")
         if reply is None or reply.strip().lower() in RI.ASK.QUIT:
             return False
         if reply.strip():
             chat_log(md, r, "person", reply.strip(), f"chat{r}")
-        elif r in OPTIONAL:
+        else:
             (rd / "DONE").write_text(ENDED, encoding="utf-8")
     rows = chat_rows(md, r)
     (rd / "chat.txt").write_text("\n\n".join(f"{x['who'].upper()}: {x['text']}" for x in rows), encoding="utf-8")
@@ -2540,8 +2555,8 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
             return 1
         start_measure(md, Path(a.measure).resolve(), log)
         a.measure = None
-    if getattr(a, "proceed", False) and state(md) not in ("chat0", "chat2"):
-        print(f"--proceed ends round 0 or round 2 without a change; {mdir.name} / {a.model} is at: {state(md)}.")
+    if getattr(a, "proceed", False) and not is_chat(state(md)):
+        print(f"--proceed ends a round that waits for the person; {mdir.name} / {a.model} is at: {state(md)}.")
         return 1
     if getattr(a, "fix", None) and state(md) != "chat0":
         print(f"--fix is for a CAD that waits to be accepted (round 0); {mdir.name} / {a.model} is at: {state(md)}.")
@@ -2595,7 +2610,7 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
                 apply(mdir, md, a.model, t, None, log, retry=True)
         elif is_chat(st):
             done = not a.prepare and chat(mdir, md, a.model, st[4:], log, interactive, lock, a.reply, a.note,
-                                          getattr(a, "proceed", False) and st[4:] in OPTIONAL, getattr(a, "fix", None) if st == "chat0" else None)
+                                          getattr(a, "proceed", False), getattr(a, "fix", None) if st == "chat0" else None)
             a.reply = a.note = a.fix = None
             a.proceed = False
             if not done:
