@@ -7,7 +7,7 @@ which the viewer types in. It reads the files attached to the request, and unpac
 pictures the person put into the chat with a message (a screenshot of the viewer, a photo). It sees the page the person looks at:
 the viewer gives it the page as text and a picture of its 3D view. What is accepted can be changed at any time: it writes the
 change request into the change box of that page for the person, or sends it when they say so. It changes no other file itself.
-usage: chat.py [<project>]   (stdin: {"text", "lang", "model", "mode", "history", "state", "fields", "library", "write", "boxes",
+usage: chat.py [<project>]   (stdin: {"text", "lang", "model", "effort", "mode", "history", "state", "fields", "library", "write", "boxes",
 "topic", "notes", "todo", "pictures", "page", "screen", "changes"}; stdout: {"answer", "go", "do", "draft", "fields", "library",
 "steps", "files", "boxes", ...})"""
 import json
@@ -349,7 +349,7 @@ def main() -> None:
     rec = keep / f"{time.strftime('%Y%m%d_%H%M%S')}_{mode}.json"
     try:
         answer, cost, err = RV._ask(home, model, prompt, rec, CAP_USD * (3 if told or spots else 1), TURNS * (2 if told or pics or spots else 1),
-                                    tuple(dict.fromkeys(p.parent for p in [*pics, *([view] if view else [])])))
+                                    tuple(dict.fromkeys(p.parent for p in [*pics, *([view] if view else [])])), effort=data.get("effort"))
     except SystemExit as e:  # the usage of the plan is over its limit
         answer, cost, err = None, None, str(e)
     m = re.search(r"\{.*\}", answer or "", re.S)
@@ -387,7 +387,7 @@ def main() -> None:
                                 "do": out.get("do"), "model": MD.MODELS[model], "cost_usd": cost}, ensure_ascii=False) + "\n")
     if not out["answer"]:
         out = {"error": err or "the helper gave no answer", "cost_usd": cost}
-    rec.write_text(json.dumps({"time": RI.now(), "mode": mode, "model": MD.MODELS[model], "cost_usd": cost, "error": err,
+    rec.write_text(json.dumps({"time": RI.now(), "mode": mode, "model": MD.MODELS[model], "effort": data.get("effort"), "cost_usd": cost, "error": err,
                                "project": project.name if project else None}, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(out, ensure_ascii=False))
 

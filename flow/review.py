@@ -58,15 +58,17 @@ def _parse(text: str, ids: set) -> dict:
 
 
 def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD, turns: int = TURNS,
-         dirs: tuple = (), tools: list | None = None, deny: tuple = ()) -> tuple[str | None, float | None, str | None]:
+         dirs: tuple = (), tools: list | None = None, deny: tuple = (), effort: str | None = None) -> tuple[str | None, float | None, str | None]:
     """One session that only reads, in `project`; `dirs` are folders outside it that it may read as well. `tools` are its tools in place
-    of the reading ones, and `deny` the permission rules that are refused (a site its web tools may not open)."""
+    of the reading ones, and `deny` the permission rules that are refused (a site its web tools may not open). An `effort` that is none of
+    models.EFFORTS leaves the model at its own."""
     model_id, harness, tools = RI.MODELS[model], RI.HARNESS[model], TOOLS if tools is None else tools
+    effort = effort if effort in RI.MD.EFFORTS else None
     try:
         if harness == "codex":
             last = rec.with_suffix(".answer.txt")
             cmd = [str(CX.CODEX_BIN), "exec", "-C", str(project), "--sandbox", "read-only", "--skip-git-repo-check", "--ignore-user-config",
-                   "--ignore-rules", "-m", model_id, "-o", str(last), *CX.provider_overrides(model_id), "--json", "-"]
+                   "--ignore-rules", "-m", model_id, *(("-c", f"model_reasoning_effort={CX.toml_str(effort)}") if effort else ()), "-o", str(last), *CX.provider_overrides(model_id), "--json", "-"]
             start = RI.now()
             r = subprocess.run(cmd, input=prompt.encode("utf-8"), capture_output=True, env=RI.clean_env("codex"), cwd=str(project))
             thread = re.search(rb'"thread_id": *"([^"]+)"', r.stdout or b"")
@@ -75,7 +77,7 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
             return (last.read_text(encoding="utf-8") if last.is_file() else None), cost, None if r.returncode == 0 else \
                 RI.limit_words(RI.AC.limit_resets(thread[1].decode()) if thread else None) if full else f"codex exit {r.returncode}"
         RI.check_usage()
-        cmd = [str(RI.CLAUDE_BIN), "-p", "--model", model_id, "--setting-sources", "", "--strict-mcp-config",
+        cmd = [str(RI.CLAUDE_BIN), "-p", "--model", model_id, *(("--effort", effort) if effort else ()), "--setting-sources", "", "--strict-mcp-config",
                "--tools", ",".join(tools), "--allowedTools", " ".join(tools), *(("--disallowedTools", *deny) if deny else ()),
                "--permission-prompts", "none", "--disable-slash-commands",
                *(x for d in dirs for x in ("--add-dir", str(d))),

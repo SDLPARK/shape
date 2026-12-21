@@ -25,7 +25,7 @@
 
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
   // What the person chose is kept once for this computer (GET and PUT /api/bot), so a viewer at another address does not ask again.
-  const SHARED = ["lang", "used", "model", "notify", "icon"];
+  const SHARED = ["lang", "used", "model", "effort", "notify", "icon"];
   let shared = {}, known = null, noIcon = false;
   function keep() {
     localStorage.setItem(KEY, JSON.stringify(cfg));
@@ -56,6 +56,7 @@
     return ko ? (today ? "" : (d.getMonth() + 1) + "월 " + d.getDate() + "일 ") + (d.getHours() < 12 ? "오전 " : "오후 ") + hour + "시" + (min ? " " + min + "분" : "")
       : (today ? "" : d.toLocaleDateString("en-US", { month: "long", day: "numeric" }) + ", ") + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   };
+  const brain = () => ({ model: cfg.model, effort: cfg.effort });
   const nameOf = (id) => { const m = (models && models.models || []).filter((r) => r.id === id)[0]; return m ? m.name : id || ""; };
   const stageWord = (k) => w("st_" + k) || k;
   const hm = (s) => { s = Math.max(0, Math.round(s || 0)); return s >= 3600 ? w("hours", { h: Math.floor(s / 3600), m: Math.round(s % 3600 / 60) }) : w("minutes", { m: Math.max(1, Math.round(s / 60)) }); };
@@ -495,7 +496,7 @@
       cfg.model = await question(3, w("pickModel"), [pick, h("small", { class: "sub", text: w("firstModelNote") })],
         [[w("useModel"), () => ({ label: nameOf(pick.value), value: pick.value }), true]]);
       keep();
-      if (S().auto && S().auto.on) A().setAuto({ model: cfg.model });
+      if (S().auto && S().auto.on) A().setAuto(brain());
     }
     if (cfg.notify == null) {
       cfg.notify = await question(4, w("firstNotify"), null, [[w("notifyYes"), true, true], [w("notifyNo"), false]]);
@@ -533,7 +534,7 @@
     if (ready) { show("talk"); ask.auto(); }
   }
 
-  // ---- settings: language, model, desktop notice ----
+  // ---- settings: language, model and its effort, desktop notice ----
   async function settings() {
     if (!cfg.lang || !cfg.model) return first();
     if (!models) models = await A().api("GET", "/api/models").catch(() => null);
@@ -549,25 +550,29 @@
     const langs = h("div", { class: "seg" }, [["ko", "한국어"], ["en", "English"]].map(([k, t]) => h("button", { type: "button", class: k === lang ? "on" : "", text: t,
       onclick: (e) => { lang = k; langs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); } })));
     const pick = modelSelect(cfg.model), note = h("input", { type: "checkbox", role: "switch", checked: !!cfg.notify });
+    const level = h("select", { "aria-label": w("setEffort") }, ["default"].concat((models || {}).efforts || []).map((k) => h("option", { value: k, text: k === "default" ? w("effortDefault") : k })));
+    level.value = cfg.effort || "default";
     const row = (name, ctl, hint) => h("div", { class: "set-row" }, h("b", { text: name }), ctl, hint ? h("small", { text: hint }) : null);
     list.appendChild(h("div", { class: "chat-set" },
       row(w("setLang"), langs),
       row(w("setModel"), pick, w("modelNote")),
+      row(w("setEffort"), level, w("effortNote")),
       h("label", { class: "set-row line" }, h("span", {}, h("b", { text: w("setNotify") }), h("small", { text: w("setNotifyNote") })), note),
       h("button", { type: "button", class: "set-row line set-link", onclick: () => tour() }, h("b", { text: w("tourOpen") }), h("span", { class: "sub", text: "›" })),
       h("div", { class: "set-acts" }, h("button", { type: "button", text: w("cancel"), onclick: () => show(view) }),
         h("button", { type: "button", class: "primary", text: w("save"), onclick: () => {
-          const changed = lang !== cfg.lang || pick.value !== cfg.model;
+          const changed = lang !== cfg.lang || pick.value !== cfg.model || level.value !== (cfg.effort || "default");
           cfg.lang = lang;
           cfg.model = pick.value || cfg.model;
+          cfg.effort = level.value || cfg.effort;
           cfg.notify = note.checked;
           keep();
           relabel();
           if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
-          if (S().auto && S().auto.on) A().setAuto({ model: cfg.model });
+          if (S().auto && S().auto.on) A().setAuto(brain());
           news.threads.forEach((t) => t.msgs.forEach((m) => { delete m.node; }));
           show("talk");
-          if (changed) say(w("saved", { model: nameOf(cfg.model) }), { thread: MAIN });
+          if (changed) say(w("saved", { model: nameOf(cfg.model) + (cfg.effort === "default" ? "" : " (" + cfg.effort + ")") }), { thread: MAIN });
         } }))));
   }
   function modelSelect(value, local) {
@@ -759,7 +764,7 @@
       if (a.on) return say((a.until ? w("autoWaits", { time: saidAt(a.until) }) + " " : a.cad_until ? w("cadWaits", { time: saidAt(a.cad_until) }) + " " : "") + w("autoOn", { model: nameOf(a.model || cfg.model), cycles: a.cycles }) + (a.cap_usd ? " " + w("capSet", { cap: "$" + a.cap_usd }) : ""), { actions: [{ label: w("turnOff"), fn: () => A().setAuto({ on: false }).then(() => say(w("autoTurnedOff"), { thread: MAIN })) }] });
       const miss = getHeld().filter((r) => !r.file).length;
       const m = say(w("autoOff") + (miss ? "\n\n" + w("getOnNow", { n: miss }) : ""), { actions: [{ label: w("turnOn"), primary: true, fn: () =>
-        A().setAuto({ on: true, used: 0, cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))), model: cfg.model, cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null,
+        A().setAuto({ on: true, used: 0, cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))), model: cfg.model, effort: cfg.effort, cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null,
           cad_wait_h: Math.max(0, Math.min(168, Math.round(Number(files.value) || 0))) })
           .then((ok) => ok && say(w("autoTurnedOn", { model: nameOf(cfg.model) }), { thread: MAIN })) }] });
       m.node.querySelector(".acts").prepend(h("label", { class: "row sub" }, w("rounds"), rounds), h("label", { class: "row sub" }, w("cap"), cap), h("label", { class: "row sub" }, w("cadWait"), files));
@@ -951,7 +956,7 @@
       const bare = {}, typed = at !== "/api/chat" && how === "ask" ? pageBoxes() : [], eye = how === "ask" ? await lookNow() : { page: "", screen: null };
       const places = at !== "/api/chat" && how === "ask" && t === talk && A().changes ? A().changes() : [], sees = (pics || []).concat(eye.screen ? [eye.screen] : []);
       if (write) Object.keys(FIELD).forEach((k) => { bare[k] = U.library.rest(((s.input || {}).fields || {})[k]); });
-      const r = await A().api("POST", at, { text: text, lang: cfg.lang, model: cfg.model, mode: how, log: logOf(), state: state(),
+      const r = await A().api("POST", at, { text: text, lang: cfg.lang, model: cfg.model, effort: cfg.effort, mode: how, log: logOf(), state: state(),
         fields: write ? bare : how === "interview" ? (s.input || {}).fields : undefined, write: write || undefined,
         library: models_.length ? models_.map((x) => ({ id: x.id, name: x.name, use: x.use || "" })) : undefined, chosen: models_.length ? U.library.picks() : undefined,
         boxes: typed.length ? typed.map((b) => ({ id: b.id, label: b.label, near: b.near, text: b.text })) : undefined,

@@ -346,7 +346,8 @@ def picture_kind(data: bytes) -> str | None:
     return "webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else None
 
 
-BOT = {"lang": ("ko", "en"), "used": (True, False), "notify": (True, False), "icon": (True, False), "model": re.compile(r"[A-Za-z0-9._-]{1,64}")}
+BOT = {"lang": ("ko", "en"), "used": (True, False), "notify": (True, False), "icon": (True, False), "model": re.compile(r"[A-Za-z0-9._-]{1,64}"),
+       "effort": re.compile(r"[a-z]{1,16}")}
 BOT_LOCK = threading.Lock()
 
 

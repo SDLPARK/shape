@@ -13,6 +13,9 @@ import chat as CH  # noqa: E402
 ok = []
 
 
+efforts = []
+
+
 def check(name, cond, extra=""):
     ok.append(bool(cond))
     print(("PASS " if cond else "FAIL ") + name + (f"  [{extra}]" if extra and not cond else ""))
@@ -22,8 +25,9 @@ def ask(project: Path, data: dict, reply: dict) -> tuple[dict, str]:
     """One question to the helper with the agent's answer given: what the helper gives back, and what it told the agent."""
     told = []
 
-    def fake(home, model, prompt, rec, cap, turns, dirs=()):
+    def fake(home, model, prompt, rec, cap, turns, dirs=(), effort=None):
         told.append((prompt, dirs))
+        efforts.append(effort)
         return json.dumps(reply), 0.01, None
 
     real, argv, stdin = CH.RV._ask, sys.argv, sys.stdin
@@ -87,6 +91,8 @@ def main() -> int:
                            {"answer": "Accepted.", "do": "proceed", "say": None})
     check("a step that waits is still done as before, beside the places a change can be asked for",
           out.get("do", {}).get("args") == ["--proceed"] and '- "proceed": go on to the next step' in prompt and '- "cad:M01"' not in prompt and '- "concept"' in prompt, out)
+    ask(project, {**base, "effort": "high"}, {"answer": "Yes."})
+    check("the helper answers with the effort the person chose, and with the model's own while none is chosen", efforts[-1] == "high" and set(efforts[:-1]) == {None}, efforts)
     shutil.rmtree(tmp, ignore_errors=True)
     print(json.dumps({"passed": sum(ok), "total": len(ok)}))
     return 0 if all(ok) else 1

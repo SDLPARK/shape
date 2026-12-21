@@ -87,6 +87,9 @@ check("what is chosen in one viewer is there in every other", put[0] == 200 and 
 check("one setting changes alone, and what is no setting is refused", ask2("PUT", "/api/bot", {"lang": "en"})[1]["model"] == "claude-sonnet-5-5"
       and ask("PUT", "/api/bot", {"lang": "xx"})[0] == 400 and ask("PUT", "/api/bot", {"model": "a b"})[0] == 400 and ask("PUT", "/api/bot", {"home": "x"})[0] == 400
       and ask("GET", "/api/bot")[1]["lang"] == "en")
+check("the effort of the helper is kept beside its model, and the page is given the levels to choose from", ask("PUT", "/api/bot", {"effort": "high"})[0] == 200
+      and ask2("GET", "/api/bot")[1]["effort"] == "high" and ask("PUT", "/api/bot", {"effort": "--x"})[0] == 400
+      and ask("GET", "/api/models")[1]["efforts"] == ["low", "medium", "high", "xhigh", "max"])
 
 check("the command lies where a terminal finds it", real().name.startswith("shape") and real().is_absolute())
 got = ask2("POST", "/api/install")

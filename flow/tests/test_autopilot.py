@@ -135,6 +135,22 @@ A.change(cap, {"on": True, "cap_usd": 1})
 go(lambda: not A.kept(cap)["on"])
 check("the cost cap stops it before a step starts", "has reached the cap of $1.00" in A.shown(cap)["why"] and not [x for x in asked if x[0] == "cap"])
 
+def stood(change):
+    """The effort in the settings after the change, and the words after the project on the command line of the stand-in."""
+    A.change(cap, change)
+    cmds, real = [], A.host.auto.subprocess
+    A.host.auto.subprocess = type("S", (), {"run": lambda cmd, **kw: cmds.append(cmd[3:]) or type("R", (), {"stdout": '{"error": "x"}', "stderr": ""})})
+    try:
+        A.stand(type("P", (), {"root": cap}), A.kept(cap), {"stage": "cad", "module": "M01", "kind": "reply"})
+    finally:
+        A.host.auto.subprocess = real
+    return A.kept(cap).get("effort"), *cmds
+
+
+efforts = [stood(x) for x in ({}, {"model": "gpt-6.1-sol", "effort": "high"}, {"cycles": 2}, {"effort": "default"}, {"effort": "--x"})]
+check("the stand-in answers with the model and the effort of the helper; with no effort chosen, or one that is no level, with the model's own",
+      efforts == [(None, []), *[("high", ["--model", "gpt-6.1-sol", "--effort", "high"])] * 2, *[(None, ["--model", "gpt-6.1-sol"])] * 2], efforts)
+
 lim = project("lim")
 over = time.time() + 3600
 (lim / "limit.json").write_text(json.dumps(over))

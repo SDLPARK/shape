@@ -217,6 +217,8 @@ class Autopilot:
                     doc[key] = max(0, min(int(data[key]), most))
             if self.host.flow_models().valid(data.get("model")):
                 doc["model"] = data["model"]
+            if "effort" in data:
+                doc["effort"] = data["effort"] if data["effort"] in self.host.flow_models().EFFORTS else None
             if "cap_usd" in data:
                 doc.pop("cap_usd", None)
                 if isinstance(data["cap_usd"], (int, float)) and data["cap_usd"] > 0:
@@ -435,7 +437,8 @@ class Autopilot:
     def stand(self, p: Project, doc: dict, t: dict) -> bool:
         """Words that only a person could write, from the stand-in agent."""
         host, model = self.host, doc.get("model")
-        done = subprocess.run([host.CFG.python, str(host.CFG.runner.with_name("proxy.py")), str(p.root), *(["--model", model] if host.flow_models().valid(model) else [])],
+        done = subprocess.run([host.CFG.python, str(host.CFG.runner.with_name("proxy.py")), str(p.root), *(["--model", model] if host.flow_models().valid(model) else []),
+                               *(["--effort", doc["effort"]] if doc.get("effort") else [])],
                               input=json.dumps(t, ensure_ascii=False), capture_output=True, timeout=900, **(host.POPEN | {"stdin": None}))
         try:
             d = json.loads((done.stdout.strip().splitlines() or ["{}"])[-1])
