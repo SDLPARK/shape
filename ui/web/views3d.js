@@ -1334,7 +1334,7 @@
           if (!stage3d.renderer) return;
           stage3d.addItem(it.id, (shapes[k.id] || {}).visual ? { visual: shapes[k.id].visual } : k, it.pose);
         }
-        stage3d.setRoutes((scene.routes || []).map((r) => ({ id: A.join([r.module, r.id]).replace(" · ", "/"), points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
+        stage3d.setRoutes((scene.routes || []).map((r) => ({ id: A.join([r.module, r.id]).replace(" · ", "/"), rides: r.module, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
         stage3d.showRoutes(S.query.routes !== "0");
         dress();
         if (workflow.arms) workflow.arms = workflow.arms.map((x) => (arms[x.module] ? Object.assign({}, x, { id: arms[x.module] }) : x));
