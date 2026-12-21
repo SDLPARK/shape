@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://shape-docs.shape-docs.workers.dev/media/shape.mp4"><img src="docs/media/shape_thumb.jpg" width="49%" alt="Play the overview (3 min 15 s)"></a>
-  <a href="https://shape-docs.shape-docs.workers.dev/media/shape_guide.mp4"><img src="docs/media/shape_guide_thumb.jpg" width="49%" alt="Play the viewer guide (1 min 41 s)"></a>
+  <a href="https://shape-docs.shape-docs.workers.dev/media/shape_guide.mp4"><img src="docs/media/shape_guide_thumb.jpg" width="49%" alt="Play the viewer guide (2 min 8 s)"></a>
 </p>
 
 <p align="center">
