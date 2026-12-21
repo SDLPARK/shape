@@ -133,6 +133,12 @@
     });
     return { bodies: bodies, joints: joints, whole: whole };
   }
+  // The parts of each body: grouping.json of the package, or the links of the project when the package came without it.
+  const partsOfBodies = (id, cad, sim) => A.readJson(sim.package + "/grouping.json").catch(async () => {
+    const [links, trace] = await Promise.all([A.readJson("links.json"), A.readJson(cad.trace)]), by = links.index.bodies[id], name = {};
+    trace.parts.forEach((p) => { name[p.id] = p.name; });
+    return { bodies: Object.keys(by).map((b) => ({ name: b, parts: by[b].map((i) => id + "/" + name[i]) })) };
+  });
   // The bodies of a simulation model drawn as the parts of the CAD, each moved with its body. A part that no body names is of the default body.
   // The model is left in its bodies when the two files do not tell the same shape.
   function asParts(review, meshes, grouping) {
@@ -144,11 +150,12 @@
     grouping.bodies.forEach((g) => g.parts.forEach((x) => { home[name(x)] = g.name; }));
     const bodies = [];
     for (const b of review.bodies) {
-      const mine = !b.visual ? [] : meshes.filter((p) => (home[p.name] || main) === b.name).map((p) =>
+      if (!b.visual) { bodies.push(b); continue; }
+      const mine = meshes.filter((p) => (home[p.name] || main) === b.name).map((p) =>
         ({ name: b.name + "/" + p.name, part: p.name, support: b.name, detachable: b.detachable, geometry: shape(p.visual) }));
-      const box = mine.reduce((u, p) => u.union(p.geometry.boundingBox), new THREE.Box3()), own = mine.length && shape(b.visual).boundingBox;
-      if (mine.length && Math.max(own.min.distanceTo(box.min), own.max.distanceTo(box.max)) > 0.005) return review;
-      bodies.push(mine.length ? Object.assign({}, b, { visual: null }) : b, ...mine);
+      const box = mine.reduce((u, p) => u.union(p.geometry.boundingBox), new THREE.Box3()), own = shape(b.visual).boundingBox;
+      if (!mine.length || Math.max(own.min.distanceTo(box.min), own.max.distanceTo(box.max)) > 0.005) return review;
+      bodies.push(Object.assign({}, b, { visual: null }), ...mine);
     }
     return Object.assign({}, review, { bodies: bodies });
   }
@@ -1295,7 +1302,7 @@
           if (mod.review_data) {
             const own = A.moduleOf(mod.id) || {}, cad = own.cad || {}, sim = own.sim || {}, apart = cad.parts && sim.package && !sim.stale;
             const [data, meshes, grouping] = await Promise.all([U.loadReview(A.fileUrl(mod.review_data)), apart ? U.loadReview(A.fileUrl(cad.parts)) : null,
-              apart ? A.readJson(sim.package + "/grouping.json") : null].map((x) => Promise.resolve(x).catch(() => null)));
+              apart ? partsOfBodies(mod.id, cad, sim) : null].map((x) => Promise.resolve(x).catch(() => null)));
             if (!stage3d.renderer) return;
             if (data) stage3d.addModule(mod.id, meshes && grouping ? asParts(data, meshes.parts.filter((p) => p.visual), grouping) : data, { pose: mod.pose, floor: mod.floor }, label);
             else lost.push(mod.id);
