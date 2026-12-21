@@ -70,7 +70,7 @@ def named(reg: dict, name, but: dict | None = None) -> str:
 
 
 def add(reg: dict, folder, name: str | None = None, port: int | None = None, lane: int | None = None, home=None) -> dict:
-    """A new workspace for this folder of projects, with an address and a lane no other workspace has."""
+    """A new workspace for this folder of projects, with an address and a lane no other workspace has. One that was deleted comes back as it was."""
     if not str(folder or "").strip() or not Path(folder).expanduser().is_absolute():
         raise ValueError("give the whole path of the folder")
     folder, rows = Path(folder).expanduser().resolve(), reg["workspaces"]
@@ -81,17 +81,31 @@ def add(reg: dict, folder, name: str | None = None, port: int | None = None, lan
     ports, lanes = {w["port"] for w in rows} | {reg["hub"]}, {w["lane"] for w in rows}
     if port in ports or lane in lanes:
         raise ValueError("another workspace has this address or lane")
+    old = next((w for w in reg.get("deleted", []) if Path(w["projects"]) == folder), None)
+    if old:
+        port = port or (old["port"] if old["port"] not in ports else None)
+        lane = lane or (old["lane"] if old["lane"] not in lanes else None)
+        home = home or (old["home"] if (Path(old["home"]) / "ui" / "app.py").is_file() else None)
     port = port or next(p for p in range(FIRST, FIRST + 400) if p not in ports and not listening(p))
     lane = lane or next((n for n in range(1, LANES + 1) if n not in lanes), None)
     if not lane or not 1 <= lane <= LANES:
-        raise ValueError(f"a workspace needs one of the {LANES} lanes, and none is free: remove a workspace first")
+        raise ValueError(f"a workspace needs one of the {LANES} lanes, and none is free: delete a workspace first")
     home = Path(home).expanduser().resolve() if home else ROOT
     if not (home / "ui" / "app.py").is_file():
         raise ValueError(f"no SHAPE in {home}")
     w = {"id": max([w["id"] for w in rows], default=0) + 1, "name": named(reg, name or folder.name),
          "projects": str(folder), "port": int(port), "lane": int(lane), "home": str(home)}
     rows.append(w)
+    reg["deleted"] = [d for d in reg.get("deleted", []) if d is not old]
     return w
+
+
+def delete(reg: dict, w: dict) -> None:
+    """The viewer of the workspace closes and it leaves the list. Its folder stays as it is, and the last ten can be restored (add)."""
+    if not state(w).get("other"):
+        stop(w)
+    reg["workspaces"].remove(w)
+    reg["deleted"] = [w, *(d for d in reg.get("deleted", []) if d["projects"] != w["projects"])][:10]
 
 
 def find(reg: dict, key) -> dict:
@@ -224,7 +238,7 @@ class Hub(BaseHTTPRequestHandler):
         if method in ("GET", "HEAD") and not parts:
             return (UI / "web" / "hub.html").read_bytes()
         if method == "GET" and parts == ["api", "workspaces"]:
-            return {"workspaces": rows(reg), "home": str(ROOT)}
+            return {"workspaces": rows(reg), "deleted": reg.get("deleted", []), "home": str(ROOT)}
         if method == "POST" and parts == ["api", "workspaces"]:
             d = self.data()
             w = add(reg, d.get("projects"), d.get("name"))
@@ -242,10 +256,7 @@ class Hub(BaseHTTPRequestHandler):
             save(reg)
             return w
         if method == "DELETE" and len(parts) == 3 and parts[:2] == ["api", "workspaces"]:
-            w = find(reg, parts[2])
-            if state(w)["running"]:
-                raise ValueError("stop this workspace first")
-            reg["workspaces"].remove(w)
+            delete(reg, find(reg, parts[2]))
             save(reg)
             return {}
         if method == "POST" and parts == ["api", "quit"]:

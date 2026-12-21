@@ -100,7 +100,10 @@ check("opening a workspace starts its viewer with its folder, its address and th
       opened[0] == 200 and opened[1]["url"] == f"http://127.0.0.1:{two['port']}/" and now["running"] and not now["other"] and (TMP / "two").is_dir()
       and SH.get(opened[1]["url"] + "api/where")["hub"] == f"http://127.0.0.1:{reg['hub']}/"
       and ask("POST", "/api/workspaces/2/open", {})[0] == 200 and SH.state(two)["pid"] == now["pid"], (opened, now))
-check("a workspace whose viewer runs is not taken off the list", ask("DELETE", "/api/workspaces/2")[0] == 400)
+real = SH.state
+SH.state = lambda w: {**real(w), "busy": True, "project": "lab"}
+check("a workspace is not deleted while a job runs in it", ask("DELETE", "/api/workspaces/2")[0] == 400 and [w["id"] for w in SH.load()["workspaces"]] == [1, 2] and real(two)["running"])
+SH.state = real
 stopped, end = ask("POST", "/api/workspaces/2/stop", {}), time.time() + 15
 while SH.state(two)["running"] and time.time() < end:
     time.sleep(0.3)
@@ -108,6 +111,16 @@ gone = ask("DELETE", "/api/workspaces/2")
 check("stopping closes the viewer; then the workspace can leave the list, and its folder stays",
       stopped[0] == 200 and not SH.state(two)["running"] and gone[0] == 200 and [w["id"] for w in SH.load()["workspaces"]] == [1]
       and (TMP / "two").is_dir(), (stopped, gone))
+kept = ask("GET", "/api/workspaces")[1]["deleted"]
+back = ask("POST", "/api/workspaces", {"name": kept[0]["name"], "projects": kept[0]["projects"]})
+check("a deleted workspace is listed apart and comes back with its name, address and lane", [w["projects"] for w in kept] == [str(TMP / "two")]
+      and {k: back[1][k] for k in ("id", "name", "port", "lane", "home")} == {k: two[k] for k in ("id", "name", "port", "lane", "home")}
+      and ask("GET", "/api/workspaces")[1]["deleted"] == [], (kept, back))
+ask("POST", "/api/workspaces/2/open", {})
+end, ran, gone = time.time() + 15, SH.state(two)["running"], ask("DELETE", "/api/workspaces/2")
+while SH.state(two)["running"] and time.time() < end:
+    time.sleep(0.3)
+check("deleting a workspace whose viewer is open closes the viewer first", ran and gone[0] == 200 and not SH.state(two)["running"] and (TMP / "two").is_dir(), (ran, gone))
 made = ask("POST", "/api/workspaces", {"name": "Third", "projects": str(TMP / "three")})
 check("a workspace made on the first screen is kept, and one with no folder is refused",
       made[0] == 200 and made[1]["id"] == 2 and SH.find(SH.load(), "third")["projects"] == str(TMP / "three")

@@ -39,6 +39,13 @@ form h2{grid-column:1/-1;font-size:14px;margin:0}
 form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub)}
 form input{border:1px solid var(--line);border-radius:7px;padding:6px 9px;color:var(--ink);min-width:0}
 form small{grid-column:1/-1;color:var(--sub)}
+dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:440px;color:var(--ink)}
+dialog::backdrop{background:rgba(16,20,24,.35)}
+dialog p{margin:0 0 14px;overflow-wrap:anywhere}
+dialog .row{justify-content:flex-end}
+#deleted h2{font-size:14px;margin:28px 0 4px}
+#deleted .row{padding:6px 0;border-top:1px solid var(--line)}
+#deleted .path{flex:1;min-width:0}
 #note{min-height:20px;margin:14px 0 0}
 @media (max-width:640px){form{grid-template-columns:1fr}}
 </style>
@@ -54,8 +61,10 @@ form small{grid-column:1/-1;color:var(--sub)}
     <label>Name<input id="name" maxlength="60" autocomplete="off"></label>
     <label>Projects folder<input id="folder" required autocomplete="off" spellcheck="false"></label>
     <button class="primary">Add</button>
-    <small>SHAPE creates the folder if it doesn't exist. Removing a workspace from this list leaves its folder and projects unchanged.</small>
+    <small>SHAPE creates the folder if it doesn't exist. Deleting a workspace leaves its folder and projects unchanged.</small>
   </form>
+  <section id="deleted"></section>
+  <dialog id="ask"></dialog>
 </main>
 <script>
 "use strict";
@@ -86,6 +95,18 @@ async function act(text, fn) {
   try { await fn(); note.textContent = ""; } catch (e) { note.className = "warn"; note.textContent = e.message; }
   busy -= 1;
   draw();
+}
+function confirmDelete(w) {
+  const dialog = document.getElementById("ask");
+  dialog.replaceChildren(
+    h("p", { text: "Delete " + w.name + "? This will close its viewer and remove it from the list. Its folder and projects will stay on this computer. You can restore the workspace at the bottom of this page." }),
+    h("div", { class: "row" }, h("button", { text: "Cancel", onclick: () => dialog.close() }),
+      h("button", { class: "primary", text: "Delete", onclick: () => { dialog.close(); act("Deleting " + w.name + ".", () => api("DELETE", "/api/workspaces/" + w.id)); } })));
+  dialog.showModal();
+}
+function gone(w) {
+  return h("div", { class: "row" }, h("b", { text: w.name }), h("p", { class: "path", text: w.projects }),
+    h("button", { text: "Restore", title: "Put this workspace back on the list.", onclick: () => act("", () => api("POST", "/api/workspaces", { name: w.name, projects: w.projects })) }));
 }
 function card(w) {
   const where = w.busy ? "A job is running in " + w.project + "." : w.other ? "Another viewer is using this address." : w.count === 1 ? "1 project" : w.count + " projects";
@@ -118,15 +139,16 @@ function card(w) {
       h("button", { class: "primary", text: "Open", disabled: w.other, onclick: () => act("Starting the viewer for " + w.name + ".", async () => { location.href = (await api("POST", "/api/workspaces/" + w.id + "/open")).url; }) }),
       w.running && !w.other && w.pid ? h("button", { text: "Stop", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first." : "Stop the viewer for this workspace.",
         onclick: () => act("Stopping the viewer for " + w.name + ".", () => api("POST", "/api/workspaces/" + w.id + "/stop", {})) }) : null,
-      !w.running ? h("button", { text: "Remove", title: "Remove this workspace from the list without deleting its folder.",
-        onclick: () => act("", () => api("DELETE", "/api/workspaces/" + w.id)) }) : null,
-      h("button", { text: "Rename", title: "Rename this workspace.", onclick: rename })));
+      h("button", { text: "Rename", title: "Rename this workspace.", onclick: rename }),
+      h("button", { text: "Delete", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first." : "Delete this workspace and keep its folder and projects.", onclick: () => confirmDelete(w) })));
 }
 async function draw() {
   if (busy) return;
   try {
     const d = await api("GET", "/api/workspaces");
-    if (!busy) cards.replaceChildren(...d.workspaces.map(card));
+    if (busy) return;
+    cards.replaceChildren(...d.workspaces.map(card));
+    document.getElementById("deleted").replaceChildren(...(d.deleted.length ? [h("h2", { text: "Deleted workspaces" }), ...d.deleted.map(gone)] : []));
   } catch (e) { note.className = "warn"; note.textContent = e.message; }
 }
 document.getElementById("new").addEventListener("submit", (e) => {
