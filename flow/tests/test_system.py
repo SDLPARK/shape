@@ -532,9 +532,12 @@ gaps_ = []
 for coupling_ in (False, True):
     top_, arm_ = drawn_arm(coupling_)
     gaps_.append(SY.tool_gap(arm_, ARM.load(arm_), top_))
-none_ = SY.tool_gap(arm_, ARM.load(arm_), TMP / "nowhere")
-check("system: the gap between an arm and its gripper is read from what is drawn: 11 mm without the coupling, none with it; with no meshes here "
-      "nothing is said", abs(gaps_[0] - 0.011) < 1e-4 and gaps_[1] < SY.TOOL_GAP_M / 4 and none_ is None, (gaps_, none_))
+none_ = [SY.tool_gap(arm_, ARM.load(arm_), TMP / "nowhere")]
+(top_ / "coupling.stl").rename(top_ / "away.stl")
+none_.append(SY.tool_gap(arm_, ARM.load(arm_), top_))
+(top_ / "away.stl").rename(top_ / "coupling.stl")
+check("system: the gap between an arm and its gripper is read from what is drawn: 11 mm without the coupling, none with it; while a mesh of "
+      "the two is not here (the coupling, or all of them) nothing is said", abs(gaps_[0] - 0.011) < 1e-4 and gaps_[1] < SY.TOOL_GAP_M / 4 and none_ == [None, None], (gaps_, none_))
 
 
 def reach_flange(f):

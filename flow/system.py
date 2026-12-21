@@ -1059,15 +1059,19 @@ def touch_words(row: dict) -> str:
 
 
 def tool_gap(robot: dict, model: dict, folder: Path) -> float | None:
-    """How near the arm's last link and its tool come to each other as drawn, in m; None when one of the two has no mesh."""
+    """How near the arm's last link and its tool come to each other as drawn, in m (about 0 too where one reaches into the other); None when
+    one of the two has no mesh or a mesh of them is not here."""
     import numpy as np
     import trimesh
     from scipy.spatial import cKDTree
     k, by, end = robot["kinematics"], model["by_child"], [robot["kinematics"]["flange"]]
     while (j := by.get(end[-1])) and j["type"] == "fixed":
         end.append(j["parent"])
+    both = {n: m for n, m in (k.get("meshes") or {}).items() if n in end}, (k.get("tool") or {}).get("meshes") or {}
+    if not all((Path(folder) / x["file"]).is_file() for meshes in both for m in meshes.values() for x in ARM.mesh_rows(m)):
+        return None
     P, sides = ARM.fk(model, model["home"], model["open"]), []
-    for meshes in ({n: m for n, m in (k.get("meshes") or {}).items() if n in end}, (k.get("tool") or {}).get("meshes") or {}):
+    for meshes in both:
         got = []
         for n, m in meshes.items():
             V, F = ARM.link_mesh(folder, m)
@@ -3234,7 +3238,9 @@ def run(p: Path, a=None) -> int:
                 boxes = {**(boxes or stated), **{ln: [*(boxes or stated).get(ln, []), *bs] for ln, bs in ARM.part_boxes(robot).items()}}
             if stated:
                 model["still"] = REACH.still_boxes(place_, robot, model, stated)
-            arms[r["id"]] = {"model": model, "pose": r["asset"]["pose"], "robot": robot, "on": r["asset"].get("on"),
+            gap_ = KEEP.kept("tool_gap", (Path(__file__), Path(ARM.__file__)), (robot, *(place_ / x["file"] for x in drawn_with)),
+                             lambda robot=robot, model=model, place_=place_: tool_gap(robot, model, place_), lambda got: got is not None)
+            arms[r["id"]] = {"model": model, "pose": r["asset"]["pose"], "robot": robot, "on": r["asset"].get("on"), "tool_gap": gap_,
                              "boxes": {**stated, **{k: v for k, v in boxes.items() if stated.get(k, v)}} if boxes else stated,
                              **({"own": {"id": gid, "folder": out / "tools" / gid if mine else None,
                                          "open": f"the arm carries {tools[gid][0].get('title') or tools[gid][0]['name']} ({gid}), the person's own gripper, and "
@@ -3300,12 +3306,11 @@ def run(p: Path, a=None) -> int:
                        "reason": f"{looked} bodies that no joint moves and bases of arms: each rests on the floor, on a solid of the room or on another "
                                  f"body (or hangs from one) within {tol * 1000:g} mm", "scope": "static", "checked": looked, "select": None, "at_m": None})
     for mid, a in arms.items():
-        gap = tool_gap(a["robot"], a["model"], FLOW.ROBOTS / a["robot"]["id"])
-        if gap is None:
+        if (gap := a["tool_gap"]) is None:
             continue
         name = a["robot"]["kinematics"]["tool"]["name"]
         checks.append({"id": f"S{len(checks) + 1:02d}", "check": "tool_on_flange", "status": "pass" if gap <= TOOL_GAP_M else "fail", "modules": [mid],
-                       "level": "kinematic", "reason": f"as drawn, the {name} touches the flange of the robot arm in {mid}" if gap <= TOOL_GAP_M else
+                       "level": "kinematic", "reason": f"as drawn, there is no gap between the {name} and the robot arm in {mid}" if gap <= TOOL_GAP_M else
                        f"as drawn, there is a gap of {gap * 1000:.1f} mm between the {name} and the robot arm in {mid}. A part such as the coupling is "
                        "missing, or the gripper is in the wrong position. In Isaac Sim the gripper moves with the arm, so it does not fall",
                        "scope": "static", "checked": 1, "select": {"module": mid}, "at_m": None, "gap_mm": round(gap * 1000, 1),
