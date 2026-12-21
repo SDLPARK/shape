@@ -1481,7 +1481,7 @@ class Handler(BaseHTTPRequestHandler):
             extra = [str(a) for a in data.get("args") or []]
             if stage not in STAGES or (module is not None and not NAME.fullmatch(str(module))):
                 return self.fail(400, "bad stage or module")
-            if stage == "extension" and (not module or extra not in (["plan"], ["run"])):
+            if stage == "extension" and (not module or extra[:1] not in (["plan"], ["run"]) or extra[1:] and (len(extra) != 3 or extra[1] != "--reply")):
                 return self.fail(400, "an extension is planned or run")
             edit = data.get("edit")
             if any(a.startswith("--") and a not in OPTIONS and not (a == "--edit" and edit is not None) for a in extra):

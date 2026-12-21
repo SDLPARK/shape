@@ -67,7 +67,8 @@ An extension is a folder with an `extension.json` (`shape_extension.v1`: `id`, `
 
 - SHAPE starts `<entry> prompt|plan|run --project <project>` as a process of its own. Lines `PROGRESS {"scene": "..", "done": 0.35, "text": ".."}` show how far it is; the last line is the result as one JSON object.
 - While it is on, its `env` goes to the programs the stages start, and what `prompt --stage sim` answers goes to the end of the instructions of the simulation agent. A model made before it was switched on or off is out of date; `sim` opens a correction round for it.
-- Its run writes `system/<id>/results/report.json` (`measures`: `scene`, `name`, `value`, `unit`, `note`; `warnings`) and videos; `system/<id>/state.json` keeps what it was made from.
+- An extension with the stage `system` gets its plan from an agent: before the first run on a version of the system, a session that only reads answers `prompt --stage system`, and `plan --answer FILE` takes the answer and says in `open` what is wrong with it; the agent is asked once more for that. `--reply "..."` has it planned again as the person asks. Without an agent (`SHAPE_REVIEW=off`) `plan` finds by itself what it can. Each session is kept in `system/<id>/session_N.json`.
+- Its run writes `system/<id>/results/report.json` (`measures`: `scene`, `name`, `value`, `unit`, `note`; `warnings`; `scenes`: `id`, `title`, `status`, `note`) and videos; `system/<id>/state.json` keeps what it was made from.
 
 ## Project folder
 

@@ -169,7 +169,7 @@ def call(x: dict, command: str, project: Path, *words: str, say=None) -> dict:
     if said:
         print("\n".join(said[-30:]))
     return {**doc, "ok": False, "why": f"it was stopped after {limit / 3600:.1f} h" if late.is_set() else str(
-        doc.get("error") or doc.get("note") or (said[-1] if said else f"it ended with code {p.returncode} and no result"))[:500]}
+        doc.get("why") or doc.get("error") or (said[-1] if said else f"it ended with code {p.returncode} and no result"))[:500]}
 
 
 def prompt(stage: str) -> str:

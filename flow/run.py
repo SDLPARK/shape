@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from datetime import datetime
@@ -1992,7 +1993,7 @@ def status(p: Path) -> dict:
            "stages": {"concept": c,
                       "cad": rollup(rows, "cad"), "sim": rollup(rows, "sim"), "system": system},
            "modules": rows, "todo": todos[0] if todos else None, "todos": todos, "running": running, "decisions": decisions(p)}
-    if own := extension_states(p, system["version"], running):
+    if own := extension_states(p, system["version"]):
         doc["extensions"] = own
     if d and d.get("requirements") and c["status"] != "idle":
         try:
@@ -2130,25 +2131,73 @@ def rigid_versions(p: Path, version: str | None) -> dict:
     return {"system": version, "isaac": ver(p / "system" / "isaac" / "report.json")}
 
 
-def extension_states(p: Path, version: str | None, running: dict | None) -> list:
+def extension_state(p: Path, x: dict) -> dict:
+    try:
+        return RI.read_json(p / "system" / x["id"] / "state.json")
+    except (OSError, ValueError):
+        return {}
+
+
+def extension_states(p: Path, version: str | None) -> list:
     """The extensions that are on, and what their last run made: out of date when the system, the Isaac Sim result or the extension changed since."""
     out = []
     for x in EXT.active(p):
-        home = p / "system" / x["id"]
-        try:
-            s = RI.read_json(home / "state.json")
-        except (OSError, ValueError):
-            s = {}
-        st, note, of = s.get("status") or "idle", s.get("note") or None, s.get("of") or {}
-        if st == "running" and ((running or {}).get("stage"), (running or {}).get("module")) != ("extension", x["id"]):
+        s = extension_state(p, x)
+        st, note, of, plan = s.get("status") or "idle", s.get("note") or None, s.get("of") or {}, s.get("plan") or {}
+        if st == "running" and not pid_alive(s.get("pid")):
             st, note = "failed", "the run stopped without a result"
         why = [k for k, v in rigid_versions(p, version).items() if (k in of or k == "system") and of.get(k) != v] \
             + ["extension"] * (s.get("extension") not in (None, x["version"])) if st in ("done", "failed") else []
-        videos = sorted(rel(p, f) for f in (home / "results").rglob("*.mp4")) if st == "done" else []
+        report = rel(p, p / s["report"]) if st == "done" and s.get("report") else None
+        videos = [f for f in s.get("videos") or [] if (p / f).is_file()] if report else []
         out.append({"id": x["id"], "name": x["name"], "status": st, "stale": bool(why), **({"stale_why": why} if why else {}), "note": note,
-                    "report": rel(p, home / "results" / "report.json") if st == "done" else None, "video": videos[0] if videos else None,
-                    **({"videos": videos} if len(videos) > 1 else {})})
+                    "report": report, "video": videos[0] if videos else None, **({"videos": videos} if len(videos) > 1 else {}),
+                    **({"open": plan["open"]} if plan.get("open") else {}), **({"plan": plan["file"]} if "system" in x["stages"] and plan.get("file") else {})})
     return out
+
+
+def extension_plan(p: Path, x: dict, model: str, words: str | None, was: dict, version: str, say) -> tuple[dict, dict]:
+    """The plan of an extension, as the extension checked it, and what the project keeps of it. An agent writes it, once for each version of the
+    system and again when the person asks for a change. Without an agent the extension plans what it finds by itself."""
+    home, there = p / "system" / x["id"], bool(was.get("file")) and (p / was["file"]).is_file()
+
+    def plan(*answer) -> dict:
+        return EXT.call(x, "plan", p, *answer, say=say)
+
+    def kept(r: dict, **more) -> tuple[dict, dict]:
+        return r, {"file": r.get("plan") or was.get("file"), "open": [str(t) for t in r.get("open") or []], **more}
+    if "system" not in x["stages"] or (was.get("system") == version and not words and (there or not was.get("file"))):
+        return kept(plan(), **{k: v for k, v in was.items() if k == "system"})
+    told = EXT.call(x, "prompt", p, "--stage", "system")
+    text, why, r, said = str(told.get("text") or "").strip(), None if told["ok"] else told["why"], None, ""
+    if text and words:
+        text += f"\n\nThe person asks: {words}" + (f"\nThe plan as it stands is {was['file']}. Answer with the whole plan, changed as asked." if there else "")
+    for _ in range(2 if text and told["ok"] else 0):
+        n = len(list(home.glob("session_*.json"))) + 1
+        print(f"{x['name']}: a new {model} session plans what is computed (at most {DG.CAP_USD:g} USD)")
+        with LIVE.doing(f"{x['name']}: an agent plans what is computed", p):
+            try:
+                answer, cost, why = DG.ask(p, model, text + said, home / f"session_{n}.json")
+            except SystemExit as e:  # the usage limit
+                answer, cost, why = None, None, str(e)
+        RI.write_json(home / f"session_{n}.json", {"time": RI.now(), "model": RI.MODELS.get(model), "cost_usd": cost, "error": why, "prompt": text + said, "answer": answer})
+        if not answer:
+            why = why or "it gave no answer"
+            break
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "answer.txt"
+            f.write_text(answer, encoding="utf-8")
+            got = plan("--answer", str(f))
+        r, why = (got, None) if got["ok"] else (r and plan(), got["why"])
+        if not (left := got.get("open") if got["ok"] else [why]):
+            break
+        said = f"\n\nYour answer before this one:\n{answer}\n\nWhat is wrong with it or still open:\n" + "\n".join(f"- {t}" for t in left) \
+            + "\nAnswer with the whole plan again, with that mended."
+    if r or (told["ok"] and not text):
+        return kept(r or plan(), system=version)
+    if words:
+        raise SystemExit(f"{x['name']}: nothing was changed, for no agent planned it ({why}).")
+    return kept(plan(), note=f"No agent planned what is computed ({why}). It is what the extension finds by itself" + (" and the plan that was there." if there else "."))
 
 
 def extension(p: Path, a) -> int:
@@ -2162,32 +2211,49 @@ def extension(p: Path, a) -> int:
     if st["status"] != "done" or st["stale"]:
         raise SystemExit("An extension works on the finished system, and it is " + (f"out of date ({stale_words(st)})" if st["stale"] else "not made yet")
                          + ". Run: system")
-    home = p / "system" / x["id"]
-    of = {"of": rigid_versions(p, st["version"]), "extension": x["version"]}
-    told = [0.0]
+    home, was, told = p / "system" / x["id"], extension_state(p, x), [0.0]
+    now = {"of": rigid_versions(p, st["version"]), "extension": x["version"], "plan": was.get("plan") or {}}
+    home.mkdir(parents=True, exist_ok=True)
+
+    def keep(doc: dict, **more) -> None:
+        RI.write_json(home / "state.json", {**doc, **more})
 
     def say(at: dict) -> None:
         if time.time() - told[0] >= 1:
             told[0] = time.time()
             LIVE.note(what=f"{x['name']}: " + (", ".join([*(str(at[k]) for k in ("scene", "text") if at.get(k)),
                                                           *([f"{100 * at['done']:.0f} %"] if isinstance(at.get("done"), (int, float)) else [])]) or a.action))
+    if a.action == "run":
+        keep(now, status="running", pid=os.getpid(), note="")
+    try:
+        r, now["plan"] = extension_plan(p, x, facts(p).get("model") or MODEL, a.reply, now["plan"], st["version"], say)
+    except SystemExit:
+        keep(was)
+        raise
+    if a.reply:
+        decide(p, "system", None, "extension_reply", a, {"system": st["version"]}, more={"extension": x["id"], "note": a.reply})
     if a.action == "plan":
-        r = EXT.call(x, "plan", p, say=say)
+        keep(was, plan=now["plan"])
         print(f"{x['name']}: {json.dumps(r, ensure_ascii=False)}")
         return 0 if r["ok"] else 1
-    home.mkdir(parents=True, exist_ok=True)
-    RI.write_json(home / "state.json", {**of, "status": "running", "note": ""})
-    r = EXT.call(x, "run", p, say=say)
-    if r["ok"] and not (home / "results" / "report.json").is_file():
-        r = {"ok": False, "why": f"it left no report (system/{x['id']}/results/report.json)"}
-    try:
-        note = RI.read_json(home / "state.json").get("note") if r["ok"] else r["why"]
-    except (OSError, ValueError):
-        note = None
-    RI.write_json(home / "state.json", {**of, "status": "done" if r["ok"] else "failed", "note": note or ""})
+    keep(now, status="running", pid=os.getpid(), note="")
+    f, none, bad = home / "results" / "report.json", r["ok"] and r.get("scenes") == [], []
+    before = f.stat().st_mtime_ns if f.is_file() else None
+    if r["ok"] and not none:
+        r = EXT.call(x, "run", p, say=say)
+        if f.is_file() and f.stat().st_mtime_ns != before:
+            scenes = {str(s.get("id")): s.get("status") for s in RI.read_json(f).get("scenes") or []}
+            bad = [i for i, s in scenes.items() if s == "failed"]
+            r["ok"] = r["ok"] or 0 < len(bad) < len(scenes)  # what the other scenes gave stands, and the page says what is wrong with these
+            now |= {"report": rel(p, f), "videos": sorted(rel(p, v) for v in f.parent.rglob("*.mp4")
+                                                          if not scenes or scenes.get(v.relative_to(f.parent).parts[0], "failed") != "failed")}
+        elif r["ok"]:
+            r = {"ok": False, "why": f"it left no report ({f.relative_to(p).as_posix()})"}
+    notes = (now["plan"].get("note"), "Its plan has no scene: there is nothing to compute." if none else extension_state(p, x).get("note") if r["ok"] else r["why"])
+    keep(now, status="done" if r["ok"] else "failed", note=" ".join(t for t in notes if t))
     if not r["ok"]:
         raise SystemExit(f"{x['name']}: {r['why']}")
-    print(f"{x['name']}: done. Report: {home / 'results' / 'report.json'}")
+    print(f"{x['name']}: " + ("nothing to compute." if none else f"done. Report: {f}" + (f" (failed: {', '.join(bad)})" if bad else "")))
     return 0
 
 
@@ -2660,7 +2726,7 @@ def main() -> int:
     ap.add_argument("first", help="'new', or the project folder")
     ap.add_argument("second", help="with new: the project folder; else: status | concept | cad | sim | system | motion | isaac | extension | input | pause | resume")
     ap.add_argument("module", nargs="?", help="cad, sim: one module (M01); without it every module. input: the module the photos or the description are of")
-    ap.add_argument("action", nargs="?", help="extension <id>: plan or run")
+    ap.add_argument("action", nargs="?", help="extension <id>: plan or run; with --reply an agent plans it again as the person asks")
     ap.add_argument("--model", choices=RI.MODELS, help=f"new: the model of this project (default {MODEL})")
     ap.add_argument("--workflow", help="new: the written request; copied to input\\workflow.md")
     ap.add_argument("--description", help="new: start at stage 2 with one module description; beside --step or --photos (and with `input`): the "

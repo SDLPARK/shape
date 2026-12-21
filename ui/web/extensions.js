@@ -3,11 +3,14 @@
   "use strict";
   const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S;
 
-  function measures(report) {
+  const line = (kind, text) => h("li", {}, h("div", { class: "row", style: "align-items:baseline" }, A.dot(kind), h("span", { text: text })));
+  function measures(report, open) {
     const slot = h("div", { class: "stack", style: "gap:8px" });
     A.readJson(report).then((r) => {
       const rows = r.measures || [], scenes = [...new Set(rows.map((x) => x.scene || ""))];
-      if ((r.warnings || []).length) slot.appendChild(h("ul", { class: "list" }, r.warnings.map((t) => h("li", {}, h("div", { class: "row", style: "align-items:baseline" }, A.dot("unknown"), h("span", { text: t }))))));
+      const failed = (r.scenes || []).filter((x) => x.status === "failed"), lines = failed.map((x) => line("fail", (x.title || x.id) + ": " + (x.note || "failed")))
+        .concat(open.filter((t) => !failed.some((x) => t.startsWith(x.id + ": "))).concat(r.warnings || []).map((t) => line("unknown", t)));
+      if (lines.length) slot.appendChild(h("ul", { class: "list" }, lines));
       if (rows.length) slot.appendChild(h("details", { class: "explain", open: true }, h("summary", { text: "Measures (" + rows.length + ")" }),
         h("div", { style: "max-height:360px;overflow:auto" }, h("table", { class: "t" }, h("tbody", {}, scenes.map((s) => [s ? h("tr", {}, h("th", { colspan: 2, text: s })) : null,
           rows.filter((x) => (x.scene || "") === s).map((x) => h("tr", {}, h("td", {}, x.name || "", x.note ? h("div", { class: "sub", text: x.note }) : null),
@@ -22,14 +25,14 @@
     const named = (i) => (paths[i].length > 1 && new Set(paths.map((q) => q[q.length - 1])).size === 1 ? paths[i].slice(0, -1) : paths[i]).join("/");
     const wait = h("span", { class: "grow sub", text: ready ? A.waitNote() : "It runs on the finished system." });
     if (x.status === "running") return [h("div", { class: "row" }, h("span", { class: "spin" }), h("b", { text: "The extension is running." })), A.liveLine(null)];
-    if (x.status === "failed") return [h("div", { class: "row" }, A.dot("fail"), h("b", { text: "The run failed" })), x.note ? h("p", { class: "sub", text: x.note }) : null, h("div", { class: "row" }, wait, go("Try again"))];
+    if (x.status === "failed") return [h("div", { class: "row" }, A.dot("fail"), h("b", { text: "The run failed" })), x.note ? h("p", { class: "sub", text: x.note }) : null, h("div", { class: "row" }, wait, go("Try again")), A.changeBar("extension", x.id)];
     if (x.status !== "done") return look ? [] : [h("div", { class: "row" }, wait, go("Run", "primary"))];
     return [h("div", { class: "row wrap" }, A.dot("pass"), h("b", { text: "Finished" }), A.staleChip(x), h("span", { class: "grow" }),
       x.report ? h("a", { href: A.fileUrl(x.report), target: "_blank", rel: "noopener", text: "report" }) : null),
-    x.note ? h("p", { class: "sub", text: x.note }) : null, x.report ? measures(x.report) : null,
+    x.note ? h("p", { class: "sub", text: x.note }) : null, x.report ? measures(x.report, x.open || []) : (x.open || []).length ? h("ul", { class: "list" }, x.open.map((t) => line("unknown", t))) : null,
     films.length ? h("div", { class: "row wrap" }, films.map((f, i) => h("button", { class: films.length > 1 ? "" : "primary", text: films.length > 1 ? "Play " + named(i) : "Play the recording",
       onclick: () => U.helpers.showVideo(f, x.note || "Made by " + x.name) }))) : null,
-    look ? null : h("div", { class: "row" }, wait, go("Run again", "ghost"))];
+    look ? null : h("div", { class: "row" }, wait, go("Run again", "ghost")), A.changeBar("extension", x.id)];
   }
   U.extensions = {
     // The box, hidden while there is nothing to show in it; `draw` writes it again.

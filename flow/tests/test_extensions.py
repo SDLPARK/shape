@@ -46,13 +46,24 @@ home = project / "system" / "fake"
 if cmd == "prompt":
     if how == "no prompt":
         sys.exit("no words today")
-    print(json.dumps({"text": "FAKE WORDS for " + args[args.index("--stage") + 1]}))
+    print(json.dumps({"text": "" if how == "no words" else "FAKE WORDS for " + args[args.index("--stage") + 1]}))
 elif cmd == "plan":
-    print(json.dumps({"ok": True, "scenes": ["s1"], "open": [], "env": os.environ.get("CADTWIN_FAKE"), "path": os.environ.get("PYTHONPATH")}))
+    f = home / "plan.json"
+    if "--answer" in args:
+        said = Path(args[args.index("--answer") + 1]).read_text(encoding="utf-8")
+        if "{" not in said:
+            print(json.dumps({"ok": False, "why": "the answer holds no plan"}))
+            sys.exit(1)
+        f.write_text(said[said.index("{"):], encoding="utf-8")
+    elif not f.is_file():
+        f.write_text('{"scenes": ["found"]}')
+    plan = json.loads(f.read_text(encoding="utf-8"))
+    print(json.dumps({"ok": True, "scenes": plan["scenes"], "open": [f"{s}: it has no hollow" for s in plan["scenes"] if s.startswith("bad")], "plan": "system/fake/plan.json",
+                      "env": os.environ.get("CADTWIN_FAKE"), "path": os.environ.get("PYTHONPATH")}))
 elif how == "hang":
-    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
     (project / "child.txt").write_text(str(child.pid))
-    time.sleep(60)
+    time.sleep(600)
 elif how == "break":
     print("a line of its own")
     sys.exit("the grains flew away")
@@ -64,9 +75,16 @@ else:
     for i in (1, 2):
         print("PROGRESS " + json.dumps({"scene": "s1", "done": i / 2, "text": f"{i} of 2"}))
     if how != "no report":
-        (home / "results" / "s1").mkdir(parents=True, exist_ok=True)
-        (home / "results" / "s1" / "film.mp4").write_bytes(b"film")
-        (home / "results" / "report.json").write_text(json.dumps({"measures": [{"scene": "s1", "name": "mass", "value": 1.5, "unit": "g", "note": ""}], "warnings": []}))
+        scenes = json.loads((home / "plan.json").read_text(encoding="utf-8"))["scenes"]
+        bad = [s for s in scenes if s.startswith("bad")]
+        for s in scenes:
+            (home / "results" / s).mkdir(parents=True, exist_ok=True)
+            (home / "results" / s / "film.mp4").write_bytes(b"film")
+        (home / "results" / "report.json").write_text(json.dumps({"measures": [{"scene": "s1", "name": "mass", "value": 1.5, "unit": "g", "note": ""}], "warnings": [],
+            "scenes": [{"id": s, "status": "failed" if s in bad else "done", "note": "it has no hollow" if s in bad else ""} for s in scenes]}))
+        if bad:
+            print(json.dumps({"ok": False, "why": bad[0] + ": it has no hollow"}))
+            sys.exit(1)
     print(json.dumps({"ok": True, "report": "system/fake/results/report.json"}))
 '''
 GOOD = {"schema": "shape_extension.v1", "id": "fake", "name": "Fake", "title": "One line on it", "version": "0.1.0", "entry": "ext.py", "python": ".venv",
@@ -215,14 +233,27 @@ check("with no extension installed any more nothing is out of date for it", "ext
 install(fake)
 EXT.switch(P, "fake", True)
 
-# Plan and run.
+# Plan and run. The agent is a stand-in: `replies` holds its next answers, `prompts` what it was asked.
+prompts, replies = [], []
+
+
+def agent(project, model, prompt, rec):
+    prompts.append(prompt)
+    return replies.pop(0) if replies else (None, None, "the agent is off")
+
+
+FLOW.DG.ask = agent
+kept = lambda: json.loads((P / "system" / "fake" / "state.json").read_text())  # noqa: E731
+replies.append(('Here it is: {"scenes": ["s1"]}', 0.2, None))
 os.environ["PYTHONPATH"] = "somewhere"
 rc, said = flow("extension", "fake", "plan")
 os.environ.pop("PYTHONPATH")
 check("`plan` prints what the extension answers; it runs with its own environment and without the Python path of SHAPE", rc == 0 and '"scenes": ["s1"]' in said and '"env": "1"' in said
       and '"path": null' in said, said)
+check("an agent plans it first, with the extension's words for the system stage; the session is kept", prompts == ["FAKE WORDS for system"]
+      and RI.read_json(P / "system" / "fake" / "session_1.json")["cost_usd"] == 0.2 and kept()["plan"] == {"file": "system/fake/plan.json", "open": [], "system": "v1"}, (prompts, kept()))
 state = lambda: {k: v for k, v in FLOW.status(P)["extensions"][0].items() if k not in ("id", "name")}  # noqa: E731
-check("an extension that is on and has not run", state() == {"status": "idle", "stale": False, "note": None, "report": None, "video": None}, state())
+check("an extension that is on and has not run", state() == {"status": "idle", "stale": False, "note": None, "report": None, "video": None, "plan": "system/fake/plan.json"}, state())
 told, keep_note = [], FLOW.LIVE.note
 FLOW.LIVE.note = lambda **k: told.append(k)
 rc, said = flow("extension", "fake", "run")
@@ -231,7 +262,8 @@ now = state()
 check("`run` leaves its report and its video in the project", rc == 0 and now["status"] == "done" and not now["stale"] and now["report"] == "system/fake/results/report.json"
       and now["video"] == "system/fake/results/s1/film.mp4", (rc, said, now))
 check("while it ran the state said so, with what it runs on", json.loads((P / "system" / "fake" / "seen.json").read_text()) == {
-    "of": {"system": "v1", "isaac": None}, "extension": "0.1.0", "status": "running", "note": ""})
+    "of": {"system": "v1", "isaac": None}, "extension": "0.1.0", "plan": {"file": "system/fake/plan.json", "open": [], "system": "v1"}, "status": "running", "pid": os.getpid(), "note": ""})
+check("the agent is not asked again for the same version of the system", len(prompts) == 1)
 check("its progress is shown", {"what": "Fake: s1, 1 of 2, 50 %"} in told, told)
 check("a command that ran is not left as running", "running" not in RI.read_json(P / "project.json") or not RI.read_json(P / "project.json")["running"])
 made("v2")
@@ -244,7 +276,9 @@ check("another result of Isaac Sim puts it out of date", state()["stale_why"] ==
 (fake / "extension.json").write_text(json.dumps({**GOOD, "version": "0.2.0"}))
 check("so does another version of the extension", state()["stale_why"] == ["extension"], state())
 (fake / "extension.json").write_text(json.dumps(GOOD))
-RI.write_json(P / "system" / "fake" / "state.json", {"status": "running", "of": {"system": "v1"}})
+RI.write_json(P / "system" / "fake" / "state.json", {"status": "running", "pid": os.getpid(), "of": {"system": "v1"}})
+check("a run goes by its own process, whatever the index says", not RI.read_json(P / "project.json").get("running") and state()["status"] == "running", state())
+RI.write_json(P / "system" / "fake" / "state.json", {"status": "running", "pid": 0, "of": {"system": "v1"}})
 check("a run whose process is gone is a failed run", state()["status"] == "failed" and state()["note"], state())
 for how, why in (("break", "the grains flew away"), ("silent", "no result"), ("no report", "it left no report")):
     (P / "how.txt").write_text(how)
@@ -252,12 +286,49 @@ for how, why in (("break", "the grains flew away"), ("silent", "no result"), ("n
     rc, said = flow("extension", "fake", "run", "--json")
     check(f"a run that fails says why ({how})", rc == 1 and state()["status"] == "failed" and why in state()["note"] and why in json.loads(said.strip().splitlines()[-1])["message"], (state(), said))
 (P / "how.txt").write_text("hang")
-EXT.LIMIT_S["run"], t0 = 4, time.time()
+limit, EXT.LIMIT_S["run"], t0 = EXT.LIMIT_S["run"], 12, time.time()
 flow("extension", "fake", "run")
 child = int((P / "child.txt").read_text())
+EXT.LIMIT_S["run"] = limit
 time.sleep(0.5)
-check("a run over its time limit is stopped with the programs it started", time.time() - t0 < 30 and "stopped after" in state()["note"] and not FLOW.pid_alive(child), state())
+check("a run over its time limit is stopped with the programs it started", time.time() - t0 < 300 and "stopped after" in state()["note"] and not FLOW.pid_alive(child), state())
 (P / "how.txt").unlink()
+
+prompts.clear()
+replies += [('{"scenes": ["s1", "bad1"]}', 0.1, None), ('{"scenes": ["s1", "bad2"]}', 0.1, None)]
+rc, said = flow("extension", "fake", "run", "--reply", "Look at the blade too.")
+check("the person's words go to the agent, with where the plan stands", prompts[0].startswith("FAKE WORDS for system") and "The person asks: Look at the blade too." in prompts[0]
+      and "system/fake/plan.json" in prompts[0], prompts)
+check("what is wrong with its answer goes back to it once, with the answer", len(prompts) == 2 and "- bad1: it has no hollow" in prompts[1] and '{"scenes": ["s1", "bad1"]}' in prompts[1], prompts)
+now = state()
+check("what is still open is shown, and the scenes that can run are run: their films and measures stand", rc == 0 and now["status"] == "done" and now["open"] == ["bad2: it has no hollow"]
+      and now["video"] == "system/fake/results/s1/film.mp4" and "videos" not in now and now["report"] and "failed: bad2" in said, (rc, said, now))
+was, asks = kept(), lambda: [d["note"] for d in FLOW.decision_rows(P) if d["action"] == "extension_reply"]
+rc, said = flow("extension", "fake", "run", "--reply", "And the lid.")
+check("a change that no agent planned changes nothing and says so; the record keeps the one that was made", rc == 1 and "nothing was changed" in said and kept() == was
+      and asks() == ["Look at the blade too."], (said, asks()))
+made("v2")
+prompts.clear()
+replies += [("I cannot say.", 0.1, None), ("Still not.", 0.1, None)]
+rc, said = flow("extension", "fake", "run")
+check("an answer without a plan is asked for once more; then the extension's own plan runs, and the note says so", len(prompts) == 2 and "- the answer holds no plan" in prompts[1]
+      and state()["status"] == "done" and "the answer holds no plan" in state()["note"] and "system" not in kept()["plan"], (prompts, state(), kept()))
+(P / "system" / "fake" / "plan.json").unlink()
+rc, said = flow("extension", "fake", "run")
+check("with the agent off, what the extension finds by itself runs", rc == 0 and "the agent is off" in state()["note"] and state()["video"] == "system/fake/results/found/film.mp4", state())
+replies += [('{"scenes": []}', 0.1, None)]
+rc, said = flow("extension", "fake", "run")
+check("a plan without a scene is a finished one with nothing to compute", rc == 0 and state()["status"] == "done" and state()["report"] is None and state()["video"] is None
+      and "nothing to compute" in state()["note"], state())
+prompts.clear()
+made("v3")
+(P / "how.txt").write_text("no words")
+rc, said = flow("extension", "fake", "plan")
+check("no words for the stage, no agent", rc == 0 and not prompts and kept()["plan"]["system"] == "v3", (said, kept()))
+(P / "how.txt").unlink()
+made("v1")
+replies.append(('{"scenes": ["s1"]}', 0.1, None))
+flow("extension", "fake", "run")
 made_from = RI.read_json(P / "system" / "scene.json")
 RI.write_json(P / "system" / "scene.json", {**made_from, "from": {**made_from["from"], "sim": "x"}})
 rc, said = flow("extension", "fake", "run")
@@ -293,7 +364,7 @@ st, got = ask("PUT", "/api/p/one/extensions", {"id": "fake", "on": True})
 check("the page switches it on, and the state of the project follows", st == 200 and got["extensions"]["rows"][0]["on"] and RI.read_json(P / "project.json")["extensions"][0]["id"] == "fake", got)
 check("an extension that is not installed is refused", ask("PUT", "/api/p/one/extensions", {"id": "other", "on": True})[0] == 400 and EXT.on(P) == ["fake"])
 check("a run needs an extension and one of its two commands", [ask("POST", "/api/p/one/run", {"stage": "extension", "module": m, "args": a})[0]
-                                                               for m, a in ((None, ["run"]), ("fake", []), ("fake", ["run", "--yes"]))] == [400] * 3)
+                                                               for m, a in ((None, ["run"]), ("fake", []), ("fake", ["run", "--yes"]), ("fake", ["run", "--note", "x"]))] == [400] * 4)
 st, job = ask("POST", "/api/p/one/run", {"stage": "extension", "module": "fake", "args": ["run"]})
 while APP.JOB.state()["running"]:
     time.sleep(0.2)

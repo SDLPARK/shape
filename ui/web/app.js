@@ -384,7 +384,8 @@
   // the stage (the concept, the CAD of a module, the finished model of a module) as long as the flow takes a change there.
   const CHANGE = { concept: "Stage 1 opens again. When you accept the new concept, the modules whose description changed are drawn again.",
     cad: "The CAD agent reopens and revises the CAD you accepted. Once you review and accept the changes, SHAPE updates or rebuilds the simulation model to match.",
-    sim: "The agent that created this model starts a new round to revise and rebuild it." };
+    sim: "The agent that created this model starts a new round to revise and rebuild it.",
+    extension: "An agent plans the scenes again as you ask, and the extension computes them." };
   const changeKey = (key, moduleId) => key + (moduleId ? ":" + moduleId : "");
   // What was typed there stays when the page is drawn again (a step ends meanwhile), until it is sent.
   const drafts = JSON.parse(sessionStorage.getItem("shape.drafts") || "{}");
@@ -395,7 +396,7 @@
     box.value = drafts[k] || "";
     fit();
     box.addEventListener("input", () => { drafts[k] = box.value; fit(); });
-    return (text) => run(key, moduleId || null, ["--reply", text]).then((ok) => { if (ok) delete drafts[k]; return ok; });
+    return (text) => run(key, moduleId || null, (key === "extension" ? ["run"] : []).concat("--reply", text)).then((ok) => { if (ok) delete drafts[k]; return ok; });
   }
   const forget = (key, moduleId) => { delete drafts[S.name + "|" + changeKey(key, moduleId)]; };
   // Words written for the person into the change box of a page (the helper does this): they stand there when the page opens.
@@ -411,6 +412,7 @@
   // "waits": the bar of the waiting step takes the change; "accepted": it is accepted and the flow opens it again for a change.
   function canChange(key, moduleId) {
     if (!S.P || S.example || S.received) return null;
+    if (key === "extension") return stage("system").status === "done" && !stage("system").stale && (S.P.extensions || []).some((x) => x.id === moduleId && x.plan && ["done", "failed"].includes(x.status)) ? "accepted" : null;
     const t = todoFor(key, moduleId || undefined), m = moduleId ? moduleOf(moduleId) : null, x = moduleId ? (m || {})[key] : stage(key);
     if (asksChange(t)) return "waits";
     if ((t && t.kind === "reply") || !x || x.status !== "done") return null;
