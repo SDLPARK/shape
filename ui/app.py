@@ -52,7 +52,7 @@ SECTIONS = (("workflow", "workflow", "## 1. Experimental workflow (required)"),
             ("power", "power", "## 4. Power (required)"),
             ("safety", "safety", "## 5. Environment and safety constraints (required)"),
             ("parts", "parts", "## 6. Parts handled (optional)"), ("optional", "optional", "## Optional inputs"))
-MAX_UPLOAD = 50 * 1024 * 1024
+MAX_UPLOAD = 200 * 1024 * 1024
 MAX_PICTURE = 10 * 1024 * 1024
 PICTURE = re.compile(r"[0-9a-f]{32}\.(?:png|jpg|gif|webp)")  # a picture the person gave the helper in the chat, under the name it is kept by
 MAX_BUNDLE = 8 * 1024 ** 3
@@ -1154,7 +1154,9 @@ class Handler(BaseHTTPRequestHandler):
     def body(self, limit: int = 4 * 1024 * 1024) -> bytes:
         n = int(self.headers.get("Content-Length") or 0)
         if n > limit:
-            raise ValueError("request too large")
+            while n > 0 and (piece := self.rfile.read(min(n, 1 << 20))):  # taken in and dropped: a browser still sending never sees the answer
+                n -= len(piece)
+            raise ValueError(f"The file exceeds {limit // 1024 ** 2} MB.")
         return self.rfile.read(n)
 
     def file(self, path: Path, extra: dict | None = None) -> None:
@@ -1391,8 +1393,6 @@ class Handler(BaseHTTPRequestHandler):
             name = picked_name(query)
             if not name.lower().endswith((".step", ".stp")):
                 raise ValueError("Add a STEP file (.step or .stp).")
-            if int(self.headers.get("Content-Length") or 0) > MAX_UPLOAD:
-                raise ValueError(f"The file exceeds {MAX_UPLOAD // 1024 ** 2} MB.")
             return self.json(PLACEHOLDER.put(root, str(query.get("key") or ""), name, self.body(MAX_UPLOAD), write_atomic, inside))
         if received(root):
             return self.fail(403, "This project came in a file: it is for looking only.")
@@ -1410,7 +1410,7 @@ class Handler(BaseHTTPRequestHandler):
             if not group or not name.lower().endswith(GOT):
                 raise ValueError("a STEP file for a part of the list is needed")
             if query.get("from") == "downloads" and (downloads() / name).stat().st_size > MAX_UPLOAD:
-                raise ValueError("request too large")
+                raise ValueError(f"The file exceeds {MAX_UPLOAD // 1024 ** 2} MB.")
             name, data = step_of(name, (downloads() / name).read_bytes() if query.get("from") == "downloads" else self.body(MAX_UPLOAD))
             name = re.sub(r"[^A-Za-z0-9]+", "_", group).strip("_")[:40] + "_" + Path(name).stem[:70] + Path(name).suffix.lower()
             write_atomic(root / VENDOR / name, data)

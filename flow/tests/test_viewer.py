@@ -38,6 +38,7 @@ def viewer(name):
         c.request(method, path, None if body is None else json.dumps(body), {"Content-Type": "application/json"})
         r = c.getresponse()
         return r.status, json.loads(r.read() or b"{}")
+    ask.port = server.server_port
     return app, ask
 
 
@@ -129,6 +130,28 @@ check("the name stays when the state of the project is written again, and the su
 plain = ask("POST", "/api/projects", {"name": "plain_2", "model": "opus"})
 check("a name that is good for a folder is the folder's name as before; an empty one is refused", plain == (200, {"name": "plain_2"}) and "title" not in APP.read_json(TMP / "one" / "plain_2" / "project.json")
       and ask("POST", "/api/projects", {"name": " ", "model": "opus"})[0] == 400, plain)
+
+
+def attach(what, size):
+    """The answer to a file, and whether the connection is still good after it: when it is not, a page says only "Failed to fetch"."""
+    c, got = http.client.HTTPConnection("127.0.0.1", ask.port, timeout=60), []
+    try:
+        for request in (("POST", f"/api/p/plain_2/{what}?name=big.step", b"x" * size), ("GET", "/api/where")):
+            c.request(*request)
+            r = c.getresponse()
+            got += [r.status, json.loads(r.read() or b"{}").get("error")]
+    except (OSError, ValueError, http.client.HTTPException) as e:
+        got.append(type(e).__name__)
+    return got
+
+
+was, APP.MAX_UPLOAD = APP.MAX_UPLOAD, 1024 ** 2
+large = [attach(what, 32 * 1024 ** 2) for what in ("file", "robotfile")]
+files = TMP / "one" / "plain_2" / "input" / "files"
+kept, small = (files / "big.step").exists(), attach("file", 1024 ** 2)
+APP.MAX_UPLOAD = was
+check("a file of up to 200 MB is attached; a larger one is refused with its limit, and the connection stays good", was == 200 * 1024 ** 2
+      and large == [[400, "The file exceeds 1 MB.", 200, None]] * 2 and not kept and small == [200, None, 200, None] and (files / "big.step").stat().st_size == 1024 ** 2, (was, large, kept, small))
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(json.dumps({"passed": passed, "total": total}))
