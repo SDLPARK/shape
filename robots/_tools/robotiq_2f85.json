@@ -277,6 +277,26 @@
      1.0,
      1.0,
      1.0
+    ],
+    "more": [
+     {
+      "file": "robotiq_description/meshes/collision/2f_85/ur_to_robotiq_adapter.stl",
+      "xyz": [
+       0.0,
+       0.0,
+       -0.011
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "scale": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
     ]
    },
    "robotiq_85_left_knuckle_link": {
@@ -488,5 +508,5 @@
    "license": "3D Content Sharing Agreement (NVIDIA - Robotiq)"
   }
  ],
- "notes": "Read from robotiq_description/urdf/robotiq_2f_85_macro.urdf.xacro, expanded through robotiq_2f_85_gripper.urdf.xacro at its defaults: the eight joints of the gripper with their mimic relations (its fixed joint to world is the mount here) and each link's collision STL mesh (the visual meshes are DAE). The mount puts the gripper's mounting face 11 mm out from the arm's flange, the coupling of gripper_side_joint in the same repository's ur_to_robotiq_adapter.urdf.xacro (the maker: a coupling is required on every robot), so the TCP lies 173.83 mm from the flange against the maker's 174.0 mm; the coupling itself has no mesh. The TCP is turned 90 deg about the gripper axis so that its y axis is the closing direction, as flow/arm.py holds a tool. open and closed are the two ends of robotiq_85_left_knuckle_joint; the pad distances, the TCP and room_mm were measured on the meshes by a script. tool.urdf and tool.meshes are relative to robots/_tools/robotiq_2f85, like the mesh files under kinematics."
+ "notes": "Read from robotiq_description/urdf/robotiq_2f_85_macro.urdf.xacro, expanded through robotiq_2f_85_gripper.urdf.xacro at its defaults: the eight joints of the gripper with their mimic relations (its fixed joint to world is the mount here) and each link's collision STL mesh (the visual meshes are DAE). The mount puts the gripper's mounting face 11 mm out from the arm's flange, the coupling of gripper_side_joint in the same repository's ur_to_robotiq_adapter.urdf.xacro (the maker: a coupling is required on every robot), so the TCP lies 173.83 mm from the flange against the maker's 174.0 mm; the coupling is drawn with that file's mesh, as a part of robotiq_85_base_link. The TCP is turned 90 deg about the gripper axis so that its y axis is the closing direction, as flow/arm.py holds a tool. open and closed are the two ends of robotiq_85_left_knuckle_joint; the pad distances, the TCP and room_mm were measured on the meshes by a script. tool.urdf and tool.meshes are relative to robots/_tools/robotiq_2f85, like the mesh files under kinematics."
 }

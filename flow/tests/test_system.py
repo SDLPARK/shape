@@ -508,6 +508,112 @@ check("an arm's base from `at`: turned about the vertical by yaw_deg; with roll_
       np.allclose(up_[:3, :3], [[0, -1, 0], [1, 0, 0], [0, 0, 1]]) and np.allclose(hung_[:3, 2], [0, 0, -1]) and np.allclose(hung_[:3, 3], [1, 2, 2.2])
       and np.allclose(np.asarray(asset_["pose"])[:3, 2], [0, 0, -1]), (up_.tolist(), hung_.tolist(), asset_["pose"]))
 
+def drawn_arm(coupling):
+    """An arm whose last link ends 11 mm before its gripper, with or without a coupling between them."""
+    import trimesh
+    top = TMP / "drawn_arm"
+    top.mkdir(exist_ok=True)
+    for name, z0, z1 in (("wrist", -0.1, 0.0), ("palm", 0.0, 0.05), ("coupling", 0.0, 0.0115)):
+        b = trimesh.creation.box((0.06, 0.06, z1 - z0))
+        b.apply_translation((0, 0, (z0 + z1) / 2))
+        b.export(top / f"{name}.stl")
+    row = lambda f, z=0.0: {"file": f"{f}.stl", "xyz": [0.0, 0.0, z], "rpy": [0.0] * 3, "scale": [1.0] * 3}  # noqa: E731
+    fixed_ = {"type": "fixed", "rpy": [0.0] * 3}
+    arm = {"id": "a", "kinematics": {"base": "base", "flange": "flange", "meshes": {"wrist": row("wrist")}, "joints": [
+        {"name": "j1", "type": "revolute", "parent": "base", "child": "wrist", "xyz": [0.0, 0.0, 0.5], "rpy": [0.3, 0.0, 0.0], "axis": [0.0, 0.0, 1.0], "lower": -3.0, "upper": 3.0},
+        {"name": "end", "parent": "wrist", "child": "flange", "xyz": [0.0] * 3, **fixed_}]}}
+    palm = {**row("palm"), **({"more": [row("coupling", -0.011)]} if coupling else {})}
+    g = {"id": "g", "folder": "", "tool": {"name": "g"}, "kinematics": {"mount": {"child": "palm", "xyz": [0.0, 0.0, 0.011], "rpy": [0.0] * 3}, "joints": [],
+                                                                       "meshes": {"palm": palm}, "tcp": {"parent": "palm", "xyz": [0.0, 0.0, 0.1], "rpy": [0.0] * 3}}}
+    return top, ARM.with_tool(arm, g)
+
+
+gaps_ = []
+for coupling_ in (False, True):
+    top_, arm_ = drawn_arm(coupling_)
+    gaps_.append(SY.tool_gap(arm_, ARM.load(arm_), top_))
+none_ = SY.tool_gap(arm_, ARM.load(arm_), TMP / "nowhere")
+check("system: the gap between an arm and its gripper is read from what is drawn: 11 mm without the coupling, none with it; with no meshes here "
+      "nothing is said", abs(gaps_[0] - 0.011) < 1e-4 and gaps_[1] < SY.TOOL_GAP_M / 4 and none_ is None, (gaps_, none_))
+
+
+def reach_flange(f):
+    """Where the boxes of a gripper of the list begin on the axis of the flange it is mounted on, in mm."""
+    g = RI.read_json(f)
+    k, off = g["kinematics"], RI.read_json(f.with_name(f"{f.stem}.boxes.json"))["links"]
+    P = ARM.fk((m := ARM.load(ARM.with_tool({"id": "a", "kinematics": {"base": "base", "flange": "flange", "joints": [
+        {"name": "j", "type": "revolute", "parent": "base", "child": "flange", "xyz": [0.0] * 3, "rpy": [0.0] * 3, "axis": [0.0, 0.0, 1.0], "lower": -1.0, "upper": 1.0}]}},
+        {**g, "id": f.stem, "folder": "", "tool": {"name": f.stem}, "kinematics": k}))), m["home"], m["open"])
+    return min(float((np.asarray(P[n]) @ [x, y, z, 1.0])[2]) for n, bs in off.items() if n in P for lo, hi in bs
+               for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])) * 1000
+
+
+starts_ = {f.stem: round(reach_flange(f), 1) for f in sorted((TOOL.parent / "robots" / "_tools").glob("*.json")) if not f.name.endswith(".boxes.json")
+           and f.with_name(f"{f.stem}.boxes.json").is_file()}
+check("robot list: every gripper is drawn from the flange on, with the coupling its maker puts between the two (its boxes are 1 mm larger than it)",
+      len(starts_) > 25 and max(starts_.values()) <= 0.0, {k: v for k, v in starts_.items() if v > 0.0})
+
+
+def coupling_in_job():
+    import xml.etree.ElementTree as ET
+    top, _ = drawn_arm(True)
+    (top / "g.urdf").write_text("<robot name='g'><link name='palm'><visual><geometry><mesh filename='palm.stl'/></geometry></visual></link></robot>", encoding="utf-8")
+    drawn = {"palm": {"file": "palm.stl", "xyz": [0.0] * 3, "rpy": [0.0] * 3, "scale": [1.0] * 3,
+                      "more": [{"file": "coupling.stl", "xyz": [0.0, 0.0, -0.011], "rpy": [0.0] * 3, "scale": [1.0] * 3}]}}
+    out = []
+    for n, x in enumerate((None, drawn)):
+        job = TMP / f"coupling_job{n}"
+        R = ET.parse(job / SY.job_urdf(top, {"files": {"urdf": "g.urdf"}}, job, job / "tools" / "g" / "g.urdf", top, "palm", {"palm"}, x)).getroot()
+        out.append([(v.find("geometry/mesh").get("filename"), v.find("origin").get("xyz") if v.find("origin") is not None else None,
+                     (job / "tools" / "g" / v.find("geometry/mesh").get("filename")).is_file()) for v in R.iter("visual")])
+    return out
+
+
+job_ = coupling_in_job()
+check("isaac job: a coupling that the kinematics of a gripper draw and its URDF does not is drawn on the same link, once, with its file",
+      job_ == [[("palm.stl", None, True)], [("palm.stl", None, True), ("coupling.stl", "0 0 -0.011", True)]], job_)
+
+
+def fetched():
+    AR = SY.add_robot()
+    home, was = TMP / "fetch" / "robots", (AR.ROBOTS, AR.TOOLS, AR.checkout)
+    old = home / "_tools" / "g"
+    old.mkdir(parents=True)
+    (old / "palm.stl").write_text("old", encoding="utf-8")
+    (old / ".fetched").write_text("c1\n", encoding="utf-8")
+    RI.write_json(home / "_tools" / "g.json", {"sources": [{"what": "description files", "url": "https://x/y", "commit": "c1"}],
+                                               "kinematics": {"meshes": {"palm": {"file": "palm.stl"}}}})
+
+    def broken(s, dst):
+        dst.mkdir(parents=True)
+        raise OSError("no network")
+
+    def whole(s, dst):
+        dst.mkdir(parents=True)
+        for n in ("palm", "coupling"):
+            (dst / f"{n}.stl").write_text("new", encoding="utf-8")
+    try:
+        AR.ROBOTS, AR.TOOLS, AR.checkout = home, home / "_tools", broken
+        said = [AR.fetch("g")]
+        RI.write_json(home / "_tools" / "g.json", {**RI.read_json(home / "_tools" / "g.json"),
+                                                   "kinematics": {"meshes": {"palm": {"file": "palm.stl", "more": [{"file": "coupling.stl"}]}}}})
+        try:
+            AR.fetch("g")
+        except OSError as e:
+            said.append(str(e))
+        kept = sorted(x.name for x in old.iterdir()), sorted(x.name for x in old.parent.iterdir())
+        AR.checkout = whole
+        said += [AR.fetch("g"), AR.fetch("g")]
+        return said, kept, sorted(x.name for x in old.iterdir()), (old / "palm.stl").read_text(encoding="utf-8")
+    finally:
+        AR.ROBOTS, AR.TOOLS, AR.checkout = was
+
+
+said_, kept_, now_, palm_ = fetched()
+check("add_robot fetch: files that lack a mesh the kinematics name are fetched again at the same commit; what was here stays until the new files are",
+      "up to date" in said_[0] and said_[1] == "no network" and kept_ == ([".fetched", "palm.stl"], ["g", "g.json"]) and "up to date" not in said_[2]
+      and "up to date" in said_[3] and now_ == [".fetched", "coupling.stl", "palm.stl"] and palm_ == "new", (said_, kept_, now_, palm_))
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 if all(ok):
     shutil.rmtree(TMP, ignore_errors=True)

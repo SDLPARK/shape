@@ -12,8 +12,8 @@
 A gripper's tool file holds id, maker, model, sources (its "description files" with url, commit and path; a gripper of your own: its
 files in robots/_tools/<id> and no commit), a note, and tool {name, type (parallel, adaptive or vacuum), urdf (a .urdf or .xacro under
 robots/_tools/<id>), xacro_args, specs (opening_mm, mass_kg, grip_force_n, ...) and where needed root (the gripper's top link in a
-description of arm and gripper), macro {name, args} (a xacro that only defines the gripper), mount {xyz, rpy, basis} (a coupling the
-description leaves out), flange_link (the arm link the description puts it on)}. Values it cannot measure are null, and its notes say why.
+description of arm and gripper), macro {name, args} (a xacro that only defines the gripper), mount {xyz, rpy, basis, mesh} (a coupling the
+description leaves out; mesh {file, xyz, rpy}, in the flange's frame, is what it looks like), flange_link (the arm link the description puts it on)}. Values it cannot measure are null, and its notes say why.
 
 What a robot.json can add for its description: more "description files" sources after the first (packages the description includes
 from other repositories, each fetched into urdf/_deps/<repository>); xacro_args (a value may be $(find <package>)/<file>, as a launch
@@ -113,15 +113,20 @@ def fetch(rid: str) -> str:
     if not every or not all(s.get("commit") for s in every):
         return f"{rid}: no description files with a commit are named"
     want = " ".join(s["commit"] for s in every)
-    mark = dst / ".fetched"
-    if mark.is_file() and mark.read_text(encoding="utf-8").strip() == want:
+    mark, home = dst / ".fetched", dst if tool.is_file() else dst.parent
+    own = [*((r.get("kinematics") or {}).get("meshes") or {}).values(), ((r.get("tool") or {}).get("mount") or {}).get("mesh")]
+    drawn = [x["file"] for m in own if m for x in (m, *(m.get("more") or []))]
+    if mark.is_file() and mark.read_text(encoding="utf-8").strip() == want and all((home / x).is_file() for x in drawn):
         return f"{rid}: up to date ({every[0]['commit'][:8]})"
-    rmtree(dst)  # what an earlier fetch left, its read-only git objects too
+    new = dst.with_name(f"{dst.name}.new")  # what an earlier fetch left stays until all of this one is here
+    rmtree(new)
     try:
         for i, s in enumerate(every):
-            checkout(s, dst / DEPS / s["url"].rstrip("/").removesuffix(".git").rsplit("/", 1)[-1] if i else dst)
-    except BaseException:
+            checkout(s, new / DEPS / s["url"].rstrip("/").removesuffix(".git").rsplit("/", 1)[-1] if i else new)
         rmtree(dst)
+        new.rename(dst)
+    except BaseException:
+        rmtree(new)
         raise
     mark.write_text(want + "\n", encoding="utf-8")
     return f"{rid}: " + ", ".join(f"{s['url']} at {s['commit'][:8]}" for s in every) + f" -> {dst.relative_to(ROBOTS.parent).as_posix()}"
@@ -692,6 +697,10 @@ def tool(rid: str) -> str:
             row, *more = ({"file": u[1], "xyz": nums(u[2].get("xyz") if u[2] is not None else None), "rpy": nums(u[2].get("rpy") if u[2] is not None else None),
                            "scale": nums(u[3], 3, 1.0) if u[3] else [1.0, 1.0, 1.0]} for u in [e, *(u for u in used[n] if u is not e and u[0] == e[0])])
             files[n] = {**row, **({"more": more} if more else {})}
+    if c_ := (x.get("mount") or {}).get("mesh"):
+        C_ = np.linalg.inv(M) @ ARM._pose(c_["xyz"], c_["rpy"])
+        row = {"file": c_["file"], "xyz": [round(float(v), 9) + 0.0 for v in C_[:3, 3]], "rpy": rpy_of(C_[:3, :3]), "scale": c_.get("scale") or [1.0, 1.0, 1.0]}
+        files[root] = {**files[root], "more": [*(files[root].get("more") or []), row]} if root in files else row
     tcp = {"parent": root, "xyz": [round(float(v), 5) + 0.0 for v in tcp_at], "rpy": rpy_of(np.column_stack([np.cross(y_, a), y_, a]))}
     k = {"name": x["name"], "mount": mount, "joints": list(rows.values()), "meshes": files}
     room = None
