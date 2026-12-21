@@ -2180,10 +2180,10 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
             own = c.get("gripper")
             back = ("cad", own) if own and (dm.get(own) or {}).get("needs_cad", True) else None
             add("system", kind, "fail", why, back, "the gripper is a module of its own, drawn from its mounting face on" if back else
-                "where the gripper sits and what the arm and the gripper look like come from their description files",
-                "Draw the gripper from its mounting face on, with its coupling, so that it touches the flange of the arm." if back else None,
+                "the description files define the position of the gripper and the shapes of the arm and the gripper",
+                "Draw the gripper starting at its mounting face. Include the coupling, so that the gripper touches the flange of the robot arm." if back else None,
                 check=c["id"], module=own or sel.get("module"), no_fix=None if back else
-                "No change of the design closes this gap: choose another gripper or arm, or add the missing part to the description files "
+                "Changing the design cannot close this gap. Choose a different gripper or arm, or add the missing part to the description files "
                 "(`mount.mesh` of the gripper, see robots/add_robot.py).")
         elif kind in ("rests_on", "clear_of_solids"):
             who, back = sel.get("module"), "cad" if kind == "rests_on" and c.get("back") == "cad" else "concept"
@@ -3305,9 +3305,9 @@ def run(p: Path, a=None) -> int:
             continue
         name = a["robot"]["kinematics"]["tool"]["name"]
         checks.append({"id": f"S{len(checks) + 1:02d}", "check": "tool_on_flange", "status": "pass" if gap <= TOOL_GAP_M else "fail", "modules": [mid],
-                       "level": "kinematic", "reason": f"the {name} touches the flange of the arm of {mid} as drawn" if gap <= TOOL_GAP_M else
-                       f"the {name} does not touch the arm of {mid}: {gap * 1000:.1f} mm lie between them as drawn, so a part such as the coupling is "
-                       "missing or the gripper is in the wrong place. Isaac Sim moves the gripper with the arm, so it would not fall there",
+                       "level": "kinematic", "reason": f"as drawn, the {name} touches the flange of the robot arm in {mid}" if gap <= TOOL_GAP_M else
+                       f"as drawn, there is a gap of {gap * 1000:.1f} mm between the {name} and the robot arm in {mid}. A part such as the coupling is "
+                       "missing, or the gripper is in the wrong position. In Isaac Sim the gripper moves with the arm, so it does not fall",
                        "scope": "static", "checked": 1, "select": {"module": mid}, "at_m": None, "gap_mm": round(gap * 1000, 1),
                        **({"gripper": a["own"]["id"]} if a.get("own") else {})})
     on = seat_bodies(mods, spots, kinds)
