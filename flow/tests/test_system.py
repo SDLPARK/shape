@@ -283,8 +283,9 @@ import math  # noqa: E402
 
 share, sec = SY.move_time(112.0, 1.047, 1.047, True)
 check("replay: a move takes the time its joint needs at its speed limit when it is eased in and out; a turn without ends that needs longer "
-      "than LONG_S is shown for LONG_S at that speed (its peak is the limit, not over it), and the row keeps what share of it was shown",
-      sec == SY.LONG_S and abs(share - SY.LONG_S / (math.pi / 2 * 112.0 / 1.047)) < 1e-12 and abs(math.pi / 2 * 112.0 * share / sec - 1.047) < 1e-9
+      "than LONG_S is shown at that speed (its peak is the limit, not over it) for LONG_S and less than one turn more, only full turns are left "
+      "out, and the row keeps what share of it was shown",
+      SY.LONG_S <= sec < SY.LONG_S + math.pi / 2 * math.tau / 1.047 and abs(math.remainder(112.0 * (1 - share), math.tau)) < 1e-9 and abs(math.pi / 2 * 112.0 * share / sec - 1.047) < 1e-9
       and SY.move_time(0.3, 0.3, 0.3, False) == (1.0, math.pi / 2) and SY.move_time(0.001, 0.3, 0.3, False) == (1.0, 0.5)
       and SY.move_time(1.0, None, None, True) == (1.0, SY.MOVE_S), (share, sec))
 check("replay: the speed limit of a joint is the one its model states, also a high one (a spinner); only the value the model writer puts "

@@ -3374,6 +3374,37 @@ check("system: a module that hands an item on by itself: the body that grips it 
       and sc9["seats"] == {"S01": {"module": "M01", "body": "base"}, "S02": {"module": "M01", "body": "base"}}
       and wk9["end_state"] == [{"item": "I01.1", "wanted": "S02", "at": "S02", "ok": True}] and [m["row"] for m in wk9["missing"]] == [2]
       and all("nearest" not in x for x in st9), ([(x["operation"], x["state"], x.get("nearest")) for x in st9], why9, tk9))
+pt, dt = TMP / "project_fan", json.loads(json.dumps(db))
+shutil.copytree(pb, pt)
+fan = pt / "pkg" / "review" / "review_data.js"
+fan.write_text(fan.read_text(encoding="utf-8").replace('"travel", "type": "prismatic"', '"travel", "type": "continuous"'), encoding="utf-8")
+RI.write_json(pt / "pkg" / "report.json", {**RI.read_json(pt / "pkg" / "report.json"),
+                                           "joints": [{"name": "travel", "type": "continuous", "limits": {"velocity": 100.0}, "home": 0.0}]})
+RI.write_json(pt / "pkg" / "scene.json", {**RI.read_json(pt / "pkg" / "scene.json"), "motions": [
+    {"joint": "travel", "to": x, "operation": op, "speed": 100.0} for op, x in (("O01", 10000.0), ("O02", 30000.0), ("O03", 30000.0), ("O04", 30001.0))]})
+dt["batch"] = {"item": "I01", "count": 2, "ends": []}
+dt["modules"][0]["motions"] = [{"name": "travel", "type": "revolute"}]
+dt["operations"] = [{"id": f"O0{n}", "step": 1, "kind": "act", "text": "The fan blows.", "module": "M01", "motions": ["travel"], "seconds": sec}
+                    for n, sec in enumerate((100, 200, 5, 5), 1)]
+FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "doser", "kind": "new", "folder": None, "cad": None,
+                                                      "sim": {"package": "pkg", "review": "pkg/review/review.html"}},
+                                                     {"id": "M02", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}
+FLOW.design = lambda p: dt
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.run(pt)
+FLOW.status, FLOW.design = keep9
+stt = RI.read_json(pt / "system" / "workflow.json")["steps"]
+mt = [x["moves"][0] if x["moves"] else None for x in stt]
+check("system: a long turn is shown without some of its full turns: it stops at the angle where the whole turn stops, the next target of the joint "
+      "counts from there, a joint that is already at its target does not turn again, and the whole turn takes its angle at its speed; for the next "
+      "sample the joint counts its turns from home again and does not turn them back",
+      len(stt) == 8 and all(x["state"] != "missing" for x in stt) and mt[2] is mt[6] is None
+      and max(abs(x["seconds"] - sec) for x, sec in zip(stt, [100.0, 200.0, 5.0, 5.0] * 2, strict=True)) < 0.04
+      and max(abs(SY.whole_seconds(x) - sec) for x, sec in zip(stt, [100.0, 200.0, 5.0, 5.0] * 2, strict=True)) < 0.04
+      and abs(mt[4]["turn_of"] - mt[4]["from"] - 10000.0) <= math.pi and mt[4]["from"] == mt[3]["to"]
+      and all(abs(math.remainder(m["to"] - whole, math.tau)) < 1e-4 for m, whole in ((mt[0], 10000.0), (mt[1], 30000.0), (mt[3], 30001.0), (mt[4], 10000.0), (mt[5], 30000.0)))
+      and mt[1]["from"] == mt[0]["to"] and abs(mt[1]["turn_of"] - mt[1]["from"] - 20000.0) < 1e-4 and abs(mt[3]["to"] - mt[3]["from"] - 1.0) < 1e-4
+      and "turn_of" not in mt[3], [(x["seconds"], x["moves"], x["why"]) for x in stt])
 tray9 = {"pose": np.eye(4), "bodies": {"base": {"points": np.array([[0.3, 0.45, 0.0], [0.9, 0.9, 0.03]]), "support": None},
                                        "tray": {"points": np.array([[0.3, 0.45, 0.028], [0.305, 0.45, 0.029]]), "support": None}},
          "joints": {}, "home": {}, "zero": {}}

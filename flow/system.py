@@ -1305,7 +1305,7 @@ def cut_turns(s: dict) -> list:
         if m.get("turn_of") is not None and m.get("to") != m.get("from") and m["turn_of"] != m["from"]:
             share = (m["to"] - m["from"]) / (m["turn_of"] - m["from"])
             out.append({"module": m.get("module"), "joint": m.get("joint"), "shown": round(abs(m["to"] - m["from"]), 6), "whole": round(abs(m["turn_of"] - m["from"]), 6),
-                        "shown_s": m["seconds"], "whole_s": round(m["seconds"] / share, 3)})
+                        "shown_s": m["seconds"], "whole_s": m.get("turn_s") or round(m["seconds"] / share, 3)})
     return out
 
 
@@ -2520,10 +2520,12 @@ def speed_limit(lim: dict) -> float | None:
 
 def move_time(far: float, speed: float | None, top: float | None, endless: bool, accel: float | None = None) -> tuple[float, float]:
     """The share of a move that is replayed and its time. The replay eases each move in and out (half a cosine): its peak speed is pi/2 times
-    the mean speed and stays within `top`; with `accel` (a mobile base's floor joints) its peak acceleration pi²/2 far/T² stays within that."""
+    the mean speed and stays within `top`; with `accel` (a mobile base's floor joints) its peak acceleration pi²/2 far/T² stays within that.
+    A turn without ends that needs longer than LONG_S is shown without some of its full turns, so it stops at the angle where the whole turn stops."""
     need = max(far / speed if speed else 0.0, math.pi / 2 * far / top if top else 0.0, math.pi * math.sqrt(far / (2 * accel)) if accel else 0.0)
     if speed and endless and need > LONG_S:
-        return LONG_S / need, LONG_S
+        share = 1.0 - math.tau * int((1.0 - LONG_S / need) * far / math.tau) / far
+        return share, need * share
     return 1.0, (max(0.5, need) if speed else MOVE_S)
 
 
@@ -3359,6 +3361,7 @@ def run(p: Path, a=None) -> int:
     geo = {g["n"]: g for g in W["geo"]}
     at, held = {i["id"]: i["seat"] for i in items}, {}
     q = {mid: dict(mod["home"]) for mid, mod in mods.items()}
+    turns = {}  # (module, joint without ends) -> its angle in the replay minus its angle in the plan, always full turns
     joints = {mid: {j["name"]: j for j in reports[mid].get("joints") or [] if isinstance(j, dict)} for mid in reports}
     mobiles = {r["id"]: r["asset"] for r in rows if (r["asset"] or {}).get("body") and r["id"] in mods}
     for mid, a in mobiles.items():
@@ -3371,6 +3374,11 @@ def run(p: Path, a=None) -> int:
         for name in lim:
             mods[mid]["home"][name] = q.setdefault(mid, {})[name] = 0.0
         next(r for r in rows if r["id"] == mid)["floor"] = {**mods[mid]["floor"], "joints": {k: v["limits"] for k, v in lim.items()}}
+    begins = {}  # (module, joint without ends) -> the operation its sequence begins with: every time it runs, the joint counts from home again
+    for mid, seq_ in plays.items():
+        for s in seq_:
+            if (joints[mid].get(s.get("joint")) or {}).get("type") == "continuous":
+                begins.setdefault((mid, s["joint"]), s.get("operation"))
     rest = {mid: frames(mod, mod["zero"]) for mid, mod in mods.items()}
     boxed = REACH.concept_obstacles({"modules": [m for m in d.get("modules") or [] if m["id"] not in mods]})[0]
     ghosts, clear = {r["id"]: tool_ghosts(p, r, reports[r["id"]], d) for r in rows if r["id"] in mods and r["id"] in arms}, {}
@@ -3662,7 +3670,7 @@ def run(p: Path, a=None) -> int:
                        "scope": "poses", "checked": len(parts) + n_others, "select": {"module": mid}, "at_m": None})
     touches, cad_parts = {}, {}
     planner = REACH.Ahead({**{f"{mid} {name}": clean(mid, name) for mid, mod in mods.items() for name in mod["bodies"]}, **{n: X for n, X in fixed_room}})
-    played = [steps, missing, tracks, frames_, holds, carries, open_, on_rider, checks, at, held, q, arm_q]
+    played = [steps, missing, tracks, frames_, holds, carries, open_, on_rider, checks, at, held, q, arm_q, turns]
     many = sum(1 for r in W["rows"] if r["kind"] != "act" and r["by"] in arms and r["n"] in geo) >= 6
     for planner.collect in ((True, False) if many else (False,)):  # once to see what the arms have to do, once with their motions
         unplayed = copy.deepcopy(played) if planner.collect else None
@@ -3804,7 +3812,10 @@ def run(p: Path, a=None) -> int:
                         skip.setdefault(inst, set()).add(seated.get(dst))
 
                     def play(seq, who=who, op=op, lead=lead):
-                        state, tt, gone, notes, moves, ends = {m: dict(v) for m, v in q.items()}, lead, [], [], [], []
+                        state, tt, gone, notes, moves, ends, left = {m: dict(v) for m, v in q.items()}, lead, [], [], [], [], dict(turns)
+                        for j in {mv["joint"] for mv in seq if mv.get("joint") and begins.get((who, mv["joint"])) == op}:
+                            angle = state[who].get(j, 0.0) - mods[who]["home"].get(j, 0.0)
+                            left[who, j] = math.tau * round(angle / math.tau)
                         shots = [(0.0, {m: dict(v) for m, v in q.items()})]
                         for mv in seq:
                             if "orbit" in mv:
@@ -3828,7 +3839,8 @@ def run(p: Path, a=None) -> int:
                                 ends.append(tt)
                                 continue
                             j, lim = mv["joint"], joints[who][mv["joint"]].get("limits") or {}
-                            x1, both = mv["to"], mv.get("with") or {}
+                            both = {name: x + left.get((who, name), 0.0) for name, x in (mv.get("with") or {}).items()}
+                            x1 = mv["to"] + left.get((who, j), 0.0)
                             goes = [(name, state[who].get(name, 0.0)) for name in [j, *(mv.get("along") or []), *both]]
                             goes = [(name, x0) for name, x0 in goes if abs(both.get(name, x1) - x0) > 1e-9]
                             top = speed_limit(lim)
@@ -3839,16 +3851,17 @@ def run(p: Path, a=None) -> int:
                                                    lim["acceleration"] * far / path if joints[who][j].get("floor") and lim.get("acceleration") else None)
                             whole = None
                             if share < 1.0:
-                                whole, x0 = x1, goes[0][1]
+                                whole, x0, turn_s = x1, goes[0][1], far / min(speed, top or speed)
                                 x1 = x0 + (x1 - x0) * share
-                                notes.append(f"{who} {j}: a turn of {far:.4g} rad at its speed takes {sec / share:.0f} s; "
+                                left[who, j] = left.get((who, j), 0.0) + x1 - whole
+                                notes.append(f"{who} {j}: a turn of {far:.4g} rad at its speed takes {turn_s:.0f} s; "
                                              f"{sec:.0f} s of it are replayed ({far * share:.4g} rad)")
                                 far *= share
                             sec = sec if goes else 0.0
                             tt += mv["wait_s"]
                             if goes:
                                 moves += [{"module": who, "joint": name, "from": round(x0, 6), "to": round(both.get(name, x1), 6), "start_s": round(tt, 3), "seconds": round(sec, 3),
-                                           **({"turn_of": round(whole, 6)} if whole is not None else {}),
+                                           **({"turn_of": round(whole, 6), "turn_s": round(turn_s, 3)} if whole is not None else {}),
                                            **({"passive": True} if mv.get("passive") and name == j else {}),
                                            **({"for_seat": mv["for_seat"]} if mv.get("for_seat") else {})} for name, x0 in goes]
                                 fine = STEP_M if (joints[who][j].get("type") or "") == "prismatic" else STEP_RAD
@@ -3862,7 +3875,7 @@ def run(p: Path, a=None) -> int:
                                               "start_s": round(tt, 3), "seconds": mv["wave"]["seconds"]})
                                 tt += mv["wave"]["seconds"]
                             ends.append(tt)
-                        return state, tt, gone, notes, moves, shots, ends
+                        return state, tt, gone, notes, moves, shots, ends, left
 
                     def taken(shots, A, D, who=who, inst=inst, skip=skip):
                         gaps = [float(np.linalg.norm(x[:3, 3] - y[:3, 3])) for x, y in zip(A, D, strict=True)]
@@ -3933,7 +3946,7 @@ def run(p: Path, a=None) -> int:
                             row["route"] = {"stop": stop["name"], **({"backs_out_m": back} if back else {}),
                                             **({"comes_in_m": ahead} if ahead else {"straight": True}), "clear": swept[0] is None}
                             break
-                    state, tt, gone, notes, row["moves"], shots, ends = play(seq)
+                    state, tt, gone, notes, row["moves"], shots, ends, left = play(seq)
                     if who in mobiles and swept is None:
                         swept = sweep(who, shots)
                     if any(m.get("generated") for m in seq):
@@ -3951,7 +3964,7 @@ def run(p: Path, a=None) -> int:
                                 A2 = [item_pose(inst, s[1]) for s in again[5]]
                                 got = taken(again[5], A2, [seat_pose(dst, s[1]) for s in again[5]])
                                 if got[2] is not None:
-                                    state, tt, gone, _, row["moves"], shots, ends = again
+                                    state, tt, gone, _, row["moves"], shots, ends, left = again
                                     near, take, give, by, beside, F = got
                                     A, seq = A2, seq2
                                     notes.append(f"the CAD explains these moves for the first seat of the row; for seat {src} to seat {dst} the targets of the "
@@ -4006,6 +4019,7 @@ def run(p: Path, a=None) -> int:
                                if pair not in grips and pair != (inst, by) and all(min(v.values())[0] < v.get(n, (1.0,))[0] - 0.001 for n in (0, len(shots) - 1))]
                     close = min(passing) if passing and not hit else None
                     q.update(state)
+                    turns.update(left)
                     names = ", ".join(dict.fromkeys(str(m.get("joint") or m.get("body")) for m in row["moves"]))
                     if gone:
                         lost("; ".join(gone), "no_model")
