@@ -93,40 +93,40 @@ if r.returncode:
 
 
 LIVE: dict = {}
+LOADING = threading.Lock()
 STARTED = time.time()
 
 
+def beside(name: str, needed: bool = False):
+    """flow/<name>.py beside the runner, read once: requests that come together wait until it is read (None without it, unless it is needed)."""
+    with LOADING:
+        if name not in LIVE:
+            try:
+                spec = importlib.util.spec_from_file_location(f"shape_{name}", CFG.runner.with_name(f"{name}.py"))
+                got = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(got)
+            except (OSError, ImportError, AttributeError):
+                if needed:
+                    raise
+                got = None
+            LIVE[name] = got
+        return LIVE[name]
+
+
 def flow_live():
-    """flow/live.py beside the runner: what runs in a project now, and this computer's memory and CPU (None without it)."""
-    if "m" not in LIVE:
-        try:
-            spec = importlib.util.spec_from_file_location("shape_live", CFG.runner.with_name("live.py"))
-            LIVE["m"] = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(LIVE["m"])
-        except (OSError, ImportError, AttributeError):
-            LIVE["m"] = None
-    return LIVE["m"]
+    """What runs in a project now, and this computer's memory and CPU."""
+    return beside("live")
 
 
 def unpacked(root: Path) -> list:
-    """flow/attached.py beside the runner: an archive among the files of the request becomes its files."""
-    if "a" not in LIVE:
-        try:
-            spec = importlib.util.spec_from_file_location("shape_attached", CFG.runner.with_name("attached.py"))
-            LIVE["a"] = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(LIVE["a"])
-        except (OSError, ImportError, AttributeError):
-            LIVE["a"] = None
-    return LIVE["a"].unpack(root / "input" / "files") if LIVE["a"] else []
+    """An archive among the files of the request becomes its files."""
+    A = beside("attached")
+    return A.unpack(root / "input" / "files") if A else []
 
 
 def flow_models():
-    """flow/models.py beside the runner: the models an agent and the helper can run on."""
-    if "models" not in LIVE:
-        spec = importlib.util.spec_from_file_location("shape_models", CFG.runner.with_name("models.py"))
-        LIVE["models"] = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(LIVE["models"])
-    return LIVE["models"]
+    """The models an agent and the helper can run on."""
+    return beside("models", needed=True)
 
 
 def machine() -> dict | None:

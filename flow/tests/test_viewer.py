@@ -54,6 +54,28 @@ own = {"sources": [{"what": "description files", "license": "the person's own"},
 check("a licence counts when it is a known open one", [APP.BUNDLE.why_private(x) is None for x in (
     own, {}, {"sources": [{"what": "description files", "license": "MIT (LICENSE)"}]}, {"sources": [{"what": "description files"}]})] == [False, False, True, False])
 
+slow, NEW = TMP / "slow", viewer("three")[0]
+slow.mkdir()
+for f, last in (("live", "def machine(): return 1"), ("models", "def chosen(root): return 1"), ("attached", "def unpack(folder): return [1]")):
+    (slow / f"{f}.py").write_text(f"import time\nopen({str(slow / 'read.txt')!r}, 'a').write('{f} ')\ntime.sleep(0.3)\n{last}\n", encoding="utf-8")
+NEW.CFG.runner, got = slow / "run.py", []
+
+
+def first(use):
+    try:
+        got.append(use())
+    except AttributeError as e:
+        got.append(str(e))
+
+
+together = [threading.Thread(target=first, args=(use,)) for use in (NEW.machine, lambda: NEW.flow_models().chosen(TMP), lambda: len(NEW.unpacked(TMP))) for _ in range(3)]
+[x.start() for x in together], [x.join() for x in together]
+check("requests that come together right after the start wait until a file of the flow is read, and it is read once",
+      got == [1] * 9 and sorted((slow / "read.txt").read_text().split()) == ["attached", "live", "models"], (got, (slow / "read.txt").read_text()))
+(slow / "live.py").unlink(), (slow / "models.py").unlink()
+NEW.LIVE.clear()
+check("a flow without live.py still answers", NEW.machine() is None)
+
 real, made = APP.HUB.command, []
 for app in (APP, OTHER):
     app.HUB.command, app.HUB.install = lambda: TMP / "shape.cmd", lambda: made.append(1) or (TMP / "shape.cmd").write_text("x") and ["shape.cmd", "SHAPE.lnk"]
