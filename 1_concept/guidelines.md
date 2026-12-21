@@ -58,7 +58,7 @@ that this was done before any module existed.
               "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility" | "tool",
               "tool": {"opening_mm": [0, 40] | null, "grasp_mm": 120 | null, "closes": "<name in motions>" | null,
                        "step": "<file in input/robots/>" | null, "urdf": "<file in input/robots/>" | null},
-              "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "quote": "<only for an arm marked `share: no`>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0, "on": "M04"},
+              "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "quote": "<only for a robot marked `share: no`>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0, "on": "M04"},
                         "stops": [{"name": "at_sealer", "x": 1.40, "y": 0.60, "yaw_deg": 90}]},
               "requirements": ["R01", "R09"], "realizes": ["F01-A"],
               "purpose": "...", "principle": "...",
@@ -217,7 +217,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    A design has as many robot arms and mobile robots as the request asks for or its work needs: there is no limit on
    their number, and they may be different robots. Each is a module of its own with its own `asset`, `by` of a
    `transfer` names the arm that carries it out, and one arm may hand an item to another at a seat both reach.
-   A mobile robot of the list is an `asset` the same way, when the request asks for one or has one: `robot` its id,
+   A mobile robot of the list is an `asset` the same way, when the request asks for one or has one, chosen by the same
+   rule of `share` and `quote` as an arm: `robot` its id,
    `at` where it waits (`x` and `y` of its middle, `yaw_deg` the way its front faces; it stands on the floor) and
    `stops`, every place it drives to, as `{"name", "x", "y", "yaw_deg"}` of its middle. Where it waits and at every
    stop its whole footprint (`size_mm` of the list, the length along its front) lies inside `space.outline_m` and off

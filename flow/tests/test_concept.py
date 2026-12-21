@@ -586,24 +586,24 @@ check("input/robots.json: a design that uses the robot arm, the mobile robot and
       and "ask the person" in c2["reason"] and "M03 carries its own gripper, the person chose g1" in c2["reason"]
       and c4 is None and c3["checks"] == mobile()["checks"], (c1, c2))
 
-KEPT = {k: {**v, **({"share": k != "arm1"} if v.get("kind") in (None, "arm") else {})} for k, v in KNOWN.items()}
+KEPT = {k: {**v, "share": k != "arm1"} for k, v in KNOWN.items()}
 
 
-def shared(request="", quote=None, pick=None, reply=None, before=None, attached=False, kind="new", robot="arm1"):
+def shared(request="", quote=None, pick=None, reply=None, before=None, attached=False, kind="new", robot="arm1", mobile="auto", known=KEPT):
     f = Path(tempfile.mkdtemp(prefix="share_", dir=TMP))
     (f / "input" / "files").mkdir(parents=True) if attached else (f / "input").mkdir()
     (f / "logs").mkdir()
     (f / "input" / "workflow.md").write_text(request, encoding="utf-8")
     if pick:
-        (f / "input" / "robots.json").write_text(json.dumps({"arm": pick, "mobile": "auto", "gripper": "auto"}), encoding="utf-8")
+        (f / "input" / "robots.json").write_text(json.dumps({"arm": pick, "mobile": mobile, "gripper": "auto"}), encoding="utf-8")
     if reply:
         (f / "logs" / "replies.jsonl").write_text(json.dumps({"n": 1, "text": reply, "by": "person"}) + "\n", encoding="utf-8")
     d = json.loads(json.dumps(MOBILE))
-    d["modules"][2]["kind"] = kind
+    d["modules"][1]["kind"], d["modules"][2]["kind"] = "new", kind
     d["modules"][2]["asset"].update(robot=robot, **({"quote": quote} if quote else {}))
     if before is not None:
         (f / "logs" / "design_before_reply_1.json").write_text(json.dumps({**d, "checks": [{"reason": before}]}, indent=1), encoding="utf-8")
-    d = CT.check(d, KEPT, f)
+    d = CT.check(d, known, f)
     return next((x["status"], x["reason"]) for x in d["checks"] + [{"status": None, "reason": "public sharing"}] if "public sharing" in x["reason"])
 
 
@@ -616,6 +616,10 @@ got = [shared(ASKS, pick="arm1"), shared("Move the jars with  a Maker Arm 1.", "
 check("such an arm is used when the person chose it, named it in the request or a reply, or had it before the reply; words that may stand in an "
       "attached file stay open; an arm that is there already and one marked `share: yes` have no such check",
       [s for s, _ in got] == ["pass"] * 4 + ["unknown", None, None], got)
+MOB = {k: {**v, "share": k != "mob1"} for k, v in KNOWN.items()}
+got = [shared(ASKS, known=MOB), shared(ASKS, pick="arm1", known=MOB), shared(ASKS, pick="auto", mobile="mob1", known=MOB)]
+check("the same holds for a mobile robot, whose own choice counts and not that of the arm",
+      [s for s, _ in got] == ["fail", "fail", "pass"] and all("M02 is mob1" in r for _, r in got), got)
 
 
 def own_tool(urdf="g.urdf", step=None, needs_cad=False, **tool):

@@ -8,7 +8,7 @@
     "dialog.robots code{font-size:12px}" +
     "dialog.pick{width:min(640px,calc(100vw - 32px))}dialog.pick select,dialog.pick input[type=text],dialog.pick textarea{width:100%}" +
     "dialog.pick .own{border-left:2px solid var(--line);padding-left:12px}dialog.pick .facts{font-size:12px;color:var(--sub,#666);min-height:1.2em}";
-  const PRIVATE = "이 로봇팔은 사용할 수 있지만, 라이선스상 추후 공개는 불가능합니다.";
+  const PRIVATE = { arm: "이 로봇팔은 사용할 수 있지만, 라이선스상 추후 공개는 불가능합니다.", mobile: "이 모바일 로봇은 사용할 수 있지만, 라이선스상 추후 공개는 불가능합니다." };
   let seen = "", robots = null;
 
   function sim(r) {
@@ -19,14 +19,14 @@
   function rows(app, list, kind) {
     const h = app.h, mine = list.filter((r) => r.kind === kind);
     if (!mine.length) return null;
-    const head = kind === "mobile" ? ["Mobile robot", "Size (mm)", "Payload", "Simulation"] : kind === "gripper" ? ["Gripper", "Opening", "Force", "Simulation"]
+    const head = kind === "mobile" ? ["Mobile robot", "Size (mm)", "Payload", "Public sharing allowed", "Simulation"] : kind === "gripper" ? ["Gripper", "Opening", "Force", "Simulation"]
       : ["Robot arm", "Reach", "Payload", "Public sharing allowed", "Simulation"];
     return h("table", {}, h("tr", {}, head.map((t) => h("th", { text: t }))),
       mine.map((r) => h("tr", {},
         h("td", { text: [r.maker, r.model].filter(Boolean).join(" ") || r.id }),
         h("td", { text: kind === "mobile" ? (r.size_mm || []).join(" x ") : kind === "gripper" ? (r.opening_mm || []).join(" to ") + " mm" : r.reach_mm ? r.reach_mm + " mm" : "" }),
         h("td", { text: kind === "gripper" ? (r.grip_force_n != null ? r.grip_force_n + " N" : "") : r.payload_kg != null ? r.payload_kg + " kg" : "" }),
-        kind === "arm" ? h("td", { text: r.share ? "Yes" : "No" }) : null,
+        kind === "gripper" ? null : h("td", { text: r.share ? "Yes" : "No" }),
         h("td", { text: sim(r) }))));
   }
 
@@ -60,7 +60,7 @@
     if (!r) return "";
     const n = (v, u) => (v != null && v !== "" ? v + u : null);
     const bits = r.kind === "arm" ? [n(r.reach_mm, " mm reach"), n(r.payload_kg, " kg payload"), r.gripper ? "gripper " + r.gripper : null, r.share ? "can be shared publicly" : null]
-      : r.kind === "mobile" ? [(r.size_mm || []).length ? r.size_mm.join(" x ") + " mm" : null, n(r.payload_kg, " kg payload")]
+      : r.kind === "mobile" ? [(r.size_mm || []).length ? r.size_mm.join(" x ") + " mm" : null, n(r.payload_kg, " kg payload"), r.share ? "can be shared publicly" : null]
       : [Array.isArray(r.opening_mm) ? "opens " + r.opening_mm.join(" to ") + " mm" : null, n(r.grip_force_n, " N")];
     return [r.maker].concat(bits, [sim(r)]).filter(Boolean).join(", ");
   }
@@ -71,16 +71,16 @@
     const makers = {};
     list.filter((r) => r.kind === kind).forEach((r) => { (makers[r.maker || "Other"] = makers[r.maker || "Other"] || []).push(r); });
     Object.keys(makers).sort().forEach((m) => s.appendChild(h("optgroup", { label: m },
-      makers[m].map((r) => { const marks = [kind !== "arm" ? null : r.share ? "Shareable" : "Not shareable", !r.motion ? "Layout only" : r.replay_only ? "Replay only" : null].filter(Boolean);
+      makers[m].map((r) => { const marks = [kind === "gripper" ? null : r.share ? "Shareable" : "Not shareable", !r.motion ? "Layout only" : r.replay_only ? "Replay only" : null].filter(Boolean);
         return h("option", { value: r.id, text: label(r) + (marks.length ? " (" + marks.join(", ") + ")" : "") }); }))));
     s.value = value && [].some.call(s.options, (o) => o.value === value) ? value : first[0][0];
     return s;
   }
 
-  // the arms the request names that cannot be shared publicly; a short model name counts only next to its maker's
-  function named(list, text) {
+  // the robots of a kind the request names that cannot be shared publicly; a short model name counts only next to its maker's
+  function named(list, kind, text) {
     const has = (words) => new RegExp("(^|[^a-z0-9])" + (String(words || "").toLowerCase().match(/[a-z]+|[0-9]+/g) || ["$^"]).join("[^a-z0-9]*") + "(?![a-z0-9])", "i").test(text);
-    return list.filter((r) => { if (r.kind !== "arm" || r.share) return false;
+    return list.filter((r) => { if (r.kind !== kind || r.share) return false;
       const maker = String(r.maker || "").split(" ")[0], model = String(r.model || "").split(" ").filter((w) => w.toLowerCase() !== maker.toLowerCase()).join(" ");
       return has(model) && (model.replace(/[^a-z0-9]/gi, "").length > 3 || has(maker)); });
   }
@@ -93,8 +93,9 @@
       const arm = select(ui, list, "arm", [["auto", "Based on request"], ["none", "No robot arm"]], was.arm);
       const mobile = select(ui, list, "mobile", [["none", "Not used"], ["auto", "Based on request"]], was.mobile);
       const grip = select(ui, list, "gripper", [["auto", "Based on request"], ["default", "Default"], ["own", "Custom gripper"]], was.gripper);
-      const asked = named(list, Object.values((ui.S.input && ui.S.input.fields) || {}).join("\n"));
-      const armFacts = h("div", { class: "facts" }), armPrivate = h("p", { class: "warn", role: "alert", text: PRIVATE }), mobileFacts = h("div", { class: "facts" }), gripFacts = h("div", { class: "facts" });
+      const request = Object.values((ui.S.input && ui.S.input.fields) || {}).join("\n"), asked = { arm: named(list, "arm", request), mobile: named(list, "mobile", request) };
+      const notice = (kind) => h("p", { class: "warn", role: "alert", text: PRIVATE[kind] });
+      const armFacts = h("div", { class: "facts" }), armPrivate = notice("arm"), mobileFacts = h("div", { class: "facts" }), mobilePrivate = notice("mobile"), gripFacts = h("div", { class: "facts" });
       const name = h("input", { type: "text", value: own.name || "", placeholder: "e.g., two-finger gripper with silicone pads" });
       const step = h("input", { type: "file", accept: ".step,.stp" }), urdf = h("input", { type: "file", accept: ".urdf,.xacro,.zip" });
       const text = h("textarea", { rows: 3, value: own.text || "", placeholder: "Describe how it is built and opens, including fingers, stroke, size, and mounting." });
@@ -108,10 +109,12 @@
       const error = h("p", { class: "error" });
       function draw() {
         const a = byId[arm.value];
-        armFacts.textContent = a ? facts(a) : arm.value !== "auto" ? "" : asked.length ? "Your request specifies " + asked.map(label).join(", ") + "."
-          : "If you don't specify an arm in your request, SHAPE chooses one that can be shared publicly.";
-        armPrivate.hidden = a ? a.share : arm.value !== "auto" || !asked.length;
-        mobileFacts.textContent = facts(byId[mobile.value]);
+        [["arm", "an arm", arm, armFacts, armPrivate], ["mobile", "a mobile robot", mobile, mobileFacts, mobilePrivate]].forEach(([kind, one, menu, line, warn]) => {
+          const r = byId[menu.value], names = menu.value === "auto" ? asked[kind] : [];
+          line.textContent = r ? facts(r) : names.length ? "Your request specifies " + names.map(label).join(", ") + "."
+            : menu.value === "auto" ? "If you don't specify " + one + " in your request, SHAPE chooses one that can be shared publicly." : "";
+          warn.hidden = r ? r.share : !names.length;
+        });
         grip.options[1].text = "Default" + (a && a.gripper ? ": " + a.gripper : arm.value === "none" ? "" : ": the arm's gripper");
         gripFacts.textContent = ["auto", "own", "default"].indexOf(grip.value) >= 0 ? "" : facts(byId[grip.value]);
         ownBox.hidden = grip.value !== "own";
@@ -142,7 +145,7 @@
         h("h3", { text: "Robots for this design" }),
         h("p", { class: "sub", text: "The concept uses your selections. Listed robots include simulation assets." }),
         h("div", { class: "field" }, h("label", { text: "Robot arm" }), arm, armFacts, armPrivate),
-        h("div", { class: "field" }, h("label", { text: "Mobile robot (if used)" }), mobile, mobileFacts),
+        h("div", { class: "field" }, h("label", { text: "Mobile robot (if used)" }), mobile, mobileFacts, mobilePrivate),
         h("div", { class: "field" }, h("label", { text: "Gripper" }), grip, gripFacts),
         ownBox, error,
         h("p", { class: "sub" }, "Not listed? Find manufacturer files in the ",

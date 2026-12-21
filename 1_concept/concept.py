@@ -188,7 +188,7 @@ def choice_check(d: dict, c: dict, known: dict | None) -> tuple[str, str]:
 
 
 def share_check(d: dict, known: dict | None, c: dict | None, folder) -> list[tuple[str, str]]:
-    """An arm the list marks `share: no` keeps the finished project private, so the design takes one only when the person asked for that arm."""
+    """A robot the list marks `share: no` keeps the finished project private, so the design takes one only when the person asked for it."""
     home, out, unasked = Path(folder) if folder else None, [], "the person did not ask for it"
     old = sorted((home / "logs").glob("design_before_reply_*.json"), key=lambda f: f.stat().st_mtime) if home else []
     before = old[-1].read_text(encoding="utf-8", errors="replace") if old else ""
@@ -198,7 +198,7 @@ def share_check(d: dict, known: dict | None, c: dict | None, folder) -> list[tup
         if rb.get("share") is not False or m.get("kind") == "existing":
             continue
         who = f"{m['id']} is {a['robot']} ({rb.get('name')}), whose licence does not allow public sharing"
-        if (c or {}).get("arm") == a["robot"]:
+        if (c or {}).get("mobile" if rb.get("kind") == "mobile" else "arm") == a["robot"]:
             out.append(("pass", f"{who}: the person chose it"))
         elif quote and home and said_by(home, quote):
             out.append(("pass", f"{who}: the person asked for it (\"{quote}\")"))
@@ -207,7 +207,7 @@ def share_check(d: dict, known: dict | None, c: dict | None, folder) -> list[tup
         elif quote and home and (home / "input" / "files").is_dir():
             out.append(("unknown", f"{who}: \"{quote}\" is not in the request or a reply; does an attached file say it?"))
         else:
-            out.append(("fail", f"{who}, and {unasked}: take an arm the list marks `share: yes`, or give the person's own words "
+            out.append(("fail", f"{who}, and {unasked}: take one the list marks `share: yes`, or give the person's own words "
                                 "that name it (six letters or more) in `quote` of the asset"))
     return out
 

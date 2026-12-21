@@ -22,8 +22,8 @@ robot of two arms is described by, and its joints; or the flange link where the 
 {xyz, rpy, basis} (the mounting face in the flange link's frame, measured on the maker's mesh, where the description has no frame on it
 with z leaving the arm). Its notes say where each value comes from.
 
-ROBOTS.md marks an arm `share: yes` when every licence of its "description files" (license, and mesh_license where the meshes come under
-terms of their own) is a known open one (flow/licence.py). An arm added with `new` is `share: no` until its robot.json names such a licence.
+ROBOTS.md marks an arm or a mobile robot `share: yes` when every licence of its "description files" (license, and mesh_license where the meshes come under
+terms of their own) is a known open one (flow/licence.py). A robot added with `new` is `share: no` until its robot.json names such a licence.
 
 A xacro file needs the xacro package: uv pip install --python <the flow's python> xacro
 """
@@ -825,9 +825,9 @@ def g(v) -> str:
 
 
 def line(r: dict) -> str:
-    share = [] if r.get("kind") == "mobile" else ["share: no" if why_private(r) else "share: yes"]
+    share = "share: no" if why_private(r) else "share: yes"
     if r.get("summary"):
-        return " | ".join([r["summary"], *share])
+        return f"{r['summary']} | {share}"
     f, words = r.get("files") or {}, [r["id"], f"{r.get('maker') or ''} {r.get('model') or ''}".strip()]
     if r.get("kind") == "mobile":
         words += [f"{r.get('drive') or 'drive ?'}", "size " + " x ".join(g(v) for v in r.get("size_mm") or []) + " mm" if r.get("size_mm") else "size ?",
@@ -847,7 +847,7 @@ def line(r: dict) -> str:
     words += [f"files: urdf {'yes' if f.get('urdf') else 'no'}, usd {'yes' if f.get('usd') else 'no'}, motion {'yes' if r.get('kinematics') else 'no'}"]
     if r.get("kind") != "mobile":
         words.append(f"gripper: {tool}" if tool else "gripper: none listed")
-    return " | ".join(words + share)
+    return " | ".join([*words, share])
 
 
 def index() -> str:

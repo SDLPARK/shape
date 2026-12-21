@@ -809,11 +809,11 @@ def list_robots() -> list[dict]:
         r = read_json(f) or {}
         if r.get("listed") is False:
             continue
-        files, arm = r.get("files") or {}, (r.get("kind") or "arm") == "arm"
+        files = r.get("files") or {}
         out.append({"id": r.get("id") or f.parent.name, "maker": r.get("maker"), "model": r.get("model"), "kind": r.get("kind") or "arm",
                     **{k: r.get(k) for k in ("dof", "reach_mm", "payload_kg", "size_mm")},
                     "gripper": next((t.get("name") for t in r.get("tools") or []), None),
-                    "motion": bool(r.get("kinematics")), "isaac": bool(files.get("usd")), **({"share": BUNDLE.why_private(r) is None} if arm else {})})
+                    "motion": bool(r.get("kinematics")), "isaac": bool(files.get("usd")), "share": BUNDLE.why_private(r) is None})
     for f in sorted((CFG.runner.parent.parent / "robots" / "_tools").glob("*.json")):
         t = read_json(f) or {}
         x = t.get("tool")
