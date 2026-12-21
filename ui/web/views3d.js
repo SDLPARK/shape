@@ -133,6 +133,30 @@
     });
     return { bodies: bodies, joints: joints, whole: whole };
   }
+  // The bodies of a simulation model drawn as the parts of the CAD, each moved with its body. A part that no body names is of the default body.
+  // The model is left in its bodies when the two files do not tell the same shape.
+  function asParts(review, meshes, grouping) {
+    const main = (review.bodies.filter((b) => b.default)[0] || {}).name, name = (x) => x.slice(x.indexOf("/") + 1), home = {}, drawn = {};
+    const shape = (v) => window.CADTWIN_KINEMATICS.geometry(THREE, v);
+    meshes.forEach((p) => { drawn[p.name] = true; });
+    if (grouping.bodies.some((g) => g.name !== main && g.parts.some((x) => !drawn[name(x)]))) return review;
+    (grouping.excluded || []).forEach((x) => { home[name(x)] = "-"; });
+    grouping.bodies.forEach((g) => g.parts.forEach((x) => { home[name(x)] = g.name; }));
+    const bodies = [];
+    for (const b of review.bodies) {
+      const mine = !b.visual ? [] : meshes.filter((p) => (home[p.name] || main) === b.name).map((p) =>
+        ({ name: b.name + "/" + p.name, part: p.name, support: b.name, detachable: b.detachable, geometry: shape(p.visual) }));
+      const box = mine.reduce((u, p) => u.union(p.geometry.boundingBox), new THREE.Box3()), own = mine.length && shape(b.visual).boundingBox;
+      if (mine.length && Math.max(own.min.distanceTo(box.min), own.max.distanceTo(box.max)) > 0.005) return review;
+      bodies.push(mine.length ? Object.assign({}, b, { visual: null }) : b, ...mine);
+    }
+    return Object.assign({}, review, { bodies: bodies });
+  }
+  const hideButton = (name, off, flip) => h("button", { class: "hide" + (off ? " on" : ""), type: "button", text: off ? "+" : "\u2212",
+    title: off ? "Show it again" : "Hide it in the view, to see what is behind it", "aria-label": (off ? "Show " : "Hide ") + name,
+    onclick: (e) => { e.stopPropagation(); flip(); } });
+  const showAllChip = (n, show) => h("button", { class: "chip stale", type: "button", text: n + " hidden \u00b7 Show all", title: "Put the hidden parts back into the view", onclick: show });
+  const showChip = (name, on, flip) => h("button", { class: "chip" + (on ? " on" : ""), type: "button", text: name, "aria-pressed": String(on), onclick: flip });
   function motionControl(m, value, set) {
     const deg = m.unit === "rad", k = deg ? 180 / Math.PI : 1000, lo = m.range[0], hi = m.range[1];
     const word = (v) => (v * k).toFixed(deg ? 0 : 1) + (deg ? "°" : " mm");
@@ -242,9 +266,7 @@
       mark();
       panel();
     }
-    const hideButton = (p) => (whole[active] ? h("button", { class: "hide" + (off(p) ? " on" : ""), type: "button", text: off(p) ? "+" : "\u2212",
-      title: off(p) ? "Show it again" : "Hide it in the view, to see what is behind it", "aria-label": (off(p) ? "Show " : "Hide ") + p.name,
-      onclick: (e) => { e.stopPropagation(); hide(p, !off(p)); } }) : null);
+    const partButton = (p) => (whole[active] ? hideButton(p.name, off(p), () => hide(p, !off(p))) : null);
     function litAll(row) {
       if (!stage3d || active) return;
       const focus = [], told = [], by = {};
@@ -296,7 +318,7 @@
           : parts.length > 4 ? parts.length + " parts" : parts.map((p) => p.id + " " + p.name).join(", ");
       if (sel.part && parts.length === 1 && whole[active]) {
         caption.appendChild(document.createTextNode(off(parts[0]) ? " (hidden) " : " "));
-        caption.appendChild(hideButton(parts[0]));
+        caption.appendChild(partButton(parts[0]));
       }
     }
     function near(point, reach) {
@@ -361,11 +383,9 @@
         : spaceRoutes().map((r) => ({ id: r.key, module: r.pose, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
       stage3d.showRoutes(show.routes);
       tools.textContent = "";
-      [["labels", "Labels"], ["routes", "Wires and hoses"]].forEach(([k, name]) => tools.appendChild(h("button", { class: "chip" + (show[k] ? " on" : ""), type: "button", text: name,
-        "aria-pressed": String(show[k]), onclick: () => { show[k] = !show[k]; dress(); mark(); } })));
+      [["labels", "Labels"], ["routes", "Wires and hoses"]].forEach(([k, name]) => tools.appendChild(showChip(name, show[k], () => { show[k] = !show[k]; dress(); mark(); })));
       const n = active ? hiddenIn(active) : Object.keys(hidden).reduce((s, id) => s + hiddenIn(id), 0);
-      if (n) tools.insertBefore(h("button", { class: "chip stale", type: "button", text: n + " hidden \u00b7 Show all", title: "Put the hidden parts back into the view",
-        onclick: () => showAll(active) }), tools.firstChild);
+      if (n) tools.insertBefore(showAllChip(n, () => showAll(active)), tools.firstChild);
     }
     function setActive(id, keep) {
       active = id || null;
@@ -565,7 +585,7 @@
           h("tbody", {}, parts.map((p) => {
             const model = MODEL[p.model];
             return [h("tr", { class: "pick" + (sel.part === p.id ? " on" : "") + (off(p) ? " off" : ""), onclick: () => choose({ part: p.id }) },
-              h("td", { style: "white-space:nowrap" }, fixable ? tick("part:" + p.name) : null, hideButton(p), " ", A.chip(p.id, "id")),
+              h("td", { style: "white-space:nowrap" }, fixable ? tick("part:" + p.name) : null, partButton(p), " ", A.chip(p.id, "id")),
               h("td", {}, p.name, p.simplified ? [" ", A.chip("simplified", "stale", { title: "Not drawn: " + p.simplified })] : null,
                 p.get ? [" ", A.chip("similar shape", "stale", { title: "The CAD agent drew this shape because the manufacturer's CAD file was missing. You can still add the file to replace the shape." })] : null),
               h("td", { style: "white-space:nowrap" }, A.chip(p.source), model && p.source !== "make" ? A.chip(model[0], "", { title: model[1] }) : null),
@@ -964,7 +984,9 @@
     const idleAt = () => idle.find((s) => s[0] <= t && t < s[1] - 0.5);
     const skip = h("button", { type: "button", style: "display:none", text: ">>",
       onclick: () => { const s = idleAt(); if (s) { pinned = null; t = s[1] - 0.3; last = 0; show(); } } });
-    const left = h("section", { class: "box" }, h("div", { class: "body", style: "display:flex;padding:8px" }, view),
+    const tools = h("div", { class: "row" }), picked = h("div", { class: "row" }), hidden = {};
+    let pick = null, labels = S.query.labels !== "0";
+    const left = h("section", { class: "box" }, h("header", {}, picked, h("span", { class: "grow" }), tools), h("div", { class: "body", style: "display:flex;padding:8px" }, view),
       h("div", { class: "player" }, play, slider, clock, speed, skip, U.film ? U.film.button({ stage: () => stage3d, total: () => replay && replay.total, rate: () => rate,
         title: () => S.name, caption: () => caption.textContent.split("  ·  ")[0], clock: () => clock.textContent, idle: () => idleAt(), playing: () => playing,
         seek: (x) => { setPlaying(false); pinned = null; t = x; show(); }, jump: (x) => { t = x; last = 0; }, play: () => setPlaying(true), pause: () => setPlaying(false) }) : null,
@@ -1010,7 +1032,18 @@
     host.appendChild(levels);
     host.appendChild(left);
     host.appendChild(right);
-    const stage3d = new U.Stage3D(view, Object.assign(A.stageOptions(), { samples: true }));
+    const stage3d = new U.Stage3D(view, Object.assign(A.stageOptions(), { samples: true, labels: true,
+      onPick: (hit) => { if (hit && !hit.body) return; pick = hit && { module: hit.module, body: hit.body }; dress(); } }));
+    function dress() {
+      const n = Object.keys(hidden).length, key = pick && pick.module + "/" + pick.body, mod = pick && stage3d.modules[pick.module];
+      const name = pick && mod.owner + " " + (mod.bodies[pick.body].part || pick.body);
+      stage3d.emphasise({ pick: pick, hide: Object.values(hidden) });
+      stage3d.setLabels(labels);
+      picked.replaceChildren(...(pick ? [h("span", { text: name + (hidden[key] ? " (hidden)" : "") }),
+        hideButton(name, !!hidden[key], () => { if (hidden[key]) delete hidden[key]; else hidden[key] = pick; dress(); })] : []));
+      tools.replaceChildren(...(n ? [showAllChip(n, () => { Object.keys(hidden).forEach((k) => delete hidden[k]); dress(); })] : []),
+        showChip("Labels", labels, () => { labels = !labels; dress(); }));
+    }
     view.appendChild(caption);
     const arms = {};
     const fmt = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
@@ -1260,9 +1293,11 @@
           const label = mod.id + " " + titleOf(A.moduleOf(mod.id) || { id: mod.id, name: mod.name || mod.id }, design) + (robot.robot ? " · " + (robot.name || robot.robot) : "");
           if (robot.pose && robot.reach_m) stage3d.addReach(robot.pose, robot.reach_m);
           if (mod.review_data) {
-            const data = await U.loadReview(A.fileUrl(mod.review_data)).catch(() => null);
+            const own = A.moduleOf(mod.id) || {}, cad = own.cad || {}, sim = own.sim || {}, apart = cad.parts && sim.package && !sim.stale;
+            const [data, meshes, grouping] = await Promise.all([U.loadReview(A.fileUrl(mod.review_data)), apart ? U.loadReview(A.fileUrl(cad.parts)) : null,
+              apart ? A.readJson(sim.package + "/grouping.json") : null].map((x) => Promise.resolve(x).catch(() => null)));
             if (!stage3d.renderer) return;
-            if (data) stage3d.addModule(mod.id, data, { pose: mod.pose, floor: mod.floor }, label);
+            if (data) stage3d.addModule(mod.id, meshes && grouping ? asParts(data, meshes.parts.filter((p) => p.visual), grouping) : data, { pose: mod.pose, floor: mod.floor }, label);
             else lost.push(mod.id);
           } else if (mod.size_m && mod.place && !robot.review_data) stage3d.addPlaceholder(mod.id, mod.size_m, mod.place, label);
           if (robot.review_data && robot.pose && robot.kind === "mobile") { // the maker's model of a mobile robot, moved with its module's floor joints
@@ -1294,7 +1329,7 @@
         }
         stage3d.setRoutes((scene.routes || []).map((r) => ({ id: A.join([r.module, r.id]).replace(" · ", "/"), points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
         stage3d.showRoutes(S.query.routes !== "0");
-        stage3d.setLabels(true);
+        dress();
         if (workflow.arms) workflow.arms = workflow.arms.map((x) => (arms[x.module] ? Object.assign({}, x, { id: arms[x.module] }) : x));
         if (workflow.arm && arms[workflow.arm.module]) workflow.arm = Object.assign({}, workflow.arm, { id: arms[workflow.arm.module] });
         replay = new U.Replay(stage3d, workflow);

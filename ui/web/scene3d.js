@@ -244,7 +244,7 @@
         mesh.userData = { module: id, body: b.name };
         this.scene.add(group);
         const body = mod.bodies[b.name] = { group: group, mesh: mesh, material: material, sample: !!b.detachable, ghost: !!b.ghost,
-          tone: TONES[n % TONES.length], standin: !!b.standin, only: b.only || null };
+          tone: TONES[n % TONES.length], standin: !!b.standin, only: b.only || null, part: b.part || null, of: b.part ? b.support : null };
         if (b.collision) {
           body.hull = new THREE.LineSegments(new THREE.WireframeGeometry(geometry(b.collision)), new THREE.LineBasicMaterial({ color: JOINT }));
           body.hull.visible = false;
@@ -496,7 +496,7 @@
     _paint() {
       const s = this.state;
       const keys = (list) => (list && list.length ? new Set(list.map((f) => f.module + "/" + (f.body || "*"))) : null);
-      const among = (set, mod, name) => !!set && (set.has(mod.id + "/" + name) || set.has(mod.id + "/*"));
+      const among = (set, mod, name) => !!set && [name, mod.bodies[name].of, "*"].some((k) => set.has(mod.id + "/" + k));
       const focus = keys(s.focus), bad = keys(s.bad), marked = s.items && s.items.length ? s.items : null;
       const has = (ids, id) => [].concat(ids || []).indexOf(id) >= 0;
       const MARK = s.mark === "unknown" ? 0xe8590c : s.mark === "pass" ? 0x2f9e44 : 0xe0202a;
@@ -504,10 +504,10 @@
       Object.values(this.modules).forEach((mod) => Object.keys(mod.bodies).forEach((name) => {
         const b = mod.bodies[name], m = b.material, key = mod.id + "/" + name;
         const red = among(bad, mod, name), on = among(focus, mod, name) || b.standin;
-        const away = s.active && s.active !== mod.owner;
+        const away = s.active && s.active !== mod.owner, picked = s.pick && s.pick.module === mod.id && s.pick.body === name;
         const dim = !red && (((focus || bad || marked) && !on) || away || mod.boxed || b.ghost || b.standin);
         b.group.visible = !(away && this.options.alone) && !(b.standin && (b.only || []).indexOf(s.show) < 0) && !(gone && gone.has(key));
-        m.color.setHex(red ? MARK : on ? BLUE : b.sample && this.options.samples ? SAMPLE : has(s.warn, mod.owner) ? 0xf2a3a7 : has(s.tint, mod.owner) ? 0x9db8f2
+        m.color.setHex(red ? MARK : on || picked ? BLUE : b.sample && this.options.samples ? SAMPLE : has(s.warn, mod.owner) ? 0xf2a3a7 : has(s.tint, mod.owner) ? 0x9db8f2
           : this.options.palette ? b.tone : BODY);
         m.transparent = !!dim || (red && !!marked);
         m.opacity = red && marked ? 0.45 : !dim ? 1 : away ? 0.12 : b.standin ? 0.45 : b.ghost ? 0.35 : mod.boxed ? 0.3 : 0.22;
