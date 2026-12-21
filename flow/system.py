@@ -2518,15 +2518,16 @@ def speed_limit(lim: dict) -> float | None:
     return v if v and v < NO_LIMIT_VELOCITY else None
 
 
-def move_time(far: float, speed: float | None, top: float | None, endless: bool, accel: float | None = None) -> tuple[float, float]:
+def move_time(far: float, speed: float | None, top: float | None, endless: bool, accel: float | None = None, least: float = 0.5) -> tuple[float, float]:
     """The share of a move that is replayed and its time. The replay eases each move in and out (half a cosine): its peak speed is pi/2 times
     the mean speed and stays within `top`; with `accel` (a mobile base's floor joints) its peak acceleration pi²/2 far/T² stays within that.
-    A turn without ends that needs longer than LONG_S is shown without some of its full turns, so it stops at the angle where the whole turn stops."""
+    A turn without ends that needs longer than LONG_S is shown without some of its full turns, so it stops at the angle where the whole turn stops.
+    A short move is shown for at least `least` seconds."""
     need = max(far / speed if speed else 0.0, math.pi / 2 * far / top if top else 0.0, math.pi * math.sqrt(far / (2 * accel)) if accel else 0.0)
     if speed and endless and need > LONG_S:
         share = 1.0 - math.tau * int((1.0 - LONG_S / need) * far / math.tau) / far
         return share, need * share
-    return 1.0, (max(0.5, need) if speed else MOVE_S)
+    return 1.0, (max(least, need) if speed else MOVE_S)
 
 
 def moving_checks(p: Path, doc: dict, checks: list) -> None:
@@ -3811,7 +3812,8 @@ def run(p: Path, a=None) -> int:
                     if inst and dst:
                         skip.setdefault(inst, set()).add(seated.get(dst))
 
-                    def play(seq, who=who, op=op, lead=lead):
+                    def play(seq, who=who, op=op, lead=lead, stated=stated):
+                        least = 0.5 if stated is None or 0.5 * len(seq) <= stated else 0.01  # many quick strokes are not drawn out past the time of the row
                         state, tt, gone, notes, moves, ends, left = {m: dict(v) for m, v in q.items()}, lead, [], [], [], [], dict(turns)
                         for j in {mv["joint"] for mv in seq if mv.get("joint") and begins.get((who, mv["joint"])) == op}:
                             angle = state[who].get(j, 0.0) - mods[who]["home"].get(j, 0.0)
@@ -3848,7 +3850,7 @@ def run(p: Path, a=None) -> int:
                             far = max((abs(both.get(name, x1) - x0) for name, x0 in goes), default=0.0)
                             path = math.hypot(*(both.get(name, x1) - x0 for name, x0 in goes if name in MOTION.FLOOR[:2])) or far
                             share, sec = move_time(far, speed, top, len(goes) == 1 and (joints[who][j].get("type") or "") == "continuous",
-                                                   lim["acceleration"] * far / path if joints[who][j].get("floor") and lim.get("acceleration") else None)
+                                                   lim["acceleration"] * far / path if joints[who][j].get("floor") and lim.get("acceleration") else None, least)
                             whole = None
                             if share < 1.0:
                                 whole, x0, turn_s = x1, goes[0][1], far / min(speed, top or speed)

@@ -287,6 +287,7 @@ check("replay: a move takes the time its joint needs at its speed limit when it 
       "out, and the row keeps what share of it was shown",
       SY.LONG_S <= sec < SY.LONG_S + math.pi / 2 * math.tau / 1.047 and abs(math.remainder(112.0 * (1 - share), math.tau)) < 1e-9 and abs(math.pi / 2 * 112.0 * share / sec - 1.047) < 1e-9
       and SY.move_time(0.3, 0.3, 0.3, False) == (1.0, math.pi / 2) and SY.move_time(0.001, 0.3, 0.3, False) == (1.0, 0.5)
+      and SY.move_time(0.03, 0.3, None, False, least=0.01) == (1.0, 0.03 / 0.3)
       and SY.move_time(1.0, None, None, True) == (1.0, SY.MOVE_S), (share, sec))
 check("replay: the speed limit of a joint is the one its model states, also a high one (a spinner); only the value the model writer puts "
       "where nothing gives the speed counts as no limit",
