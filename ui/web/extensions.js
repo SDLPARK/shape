@@ -11,10 +11,10 @@
       const failed = (r.scenes || []).filter((x) => x.status === "failed"), lines = failed.map((x) => line("fail", (x.title || x.id) + ": " + (x.note || "failed")))
         .concat(open.filter((t) => !failed.some((x) => t.startsWith(x.id + ": "))).concat(r.warnings || []).map((t) => line("unknown", t)));
       if (lines.length) slot.appendChild(h("ul", { class: "list" }, lines));
-      if (rows.length) slot.appendChild(h("details", { class: "explain", open: true }, h("summary", { text: "Measures (" + rows.length + ")" }),
+      if (rows.length) slot.appendChild(h("details", { class: "explain", open: true }, h("summary", { text: "Measurements (" + rows.length + ")" }),
         h("div", { style: "max-height:360px;overflow:auto" }, h("table", { class: "t" }, h("tbody", {}, scenes.map((s) => [s ? h("tr", {}, h("th", { colspan: 2, text: s })) : null,
           rows.filter((x) => (x.scene || "") === s).map((x) => h("tr", {}, h("td", {}, x.name || "", x.note ? h("div", { class: "sub", text: x.note }) : null),
-            h("td", { class: "num", style: "white-space:nowrap", text: A.none(x.value) ? "not known" : x.value + (x.unit ? " " + x.unit : "") })))]))))));
+            h("td", { class: "num", style: "white-space:nowrap", text: A.none(x.value) ? "unknown" : x.value + (x.unit ? " " + x.unit : "") })))]))))));
     }).catch(() => slot.appendChild(h("p", { class: "sub", text: "The report cannot be read." })));
     return slot;
   }
@@ -50,9 +50,9 @@
             look ? null : h("input", { type: "checkbox", role: "switch", "aria-label": x.name, checked: x.on, disabled: A.busy(), title: A.busy() ? A.waitNote() : null, onchange: (e) => set(x.id, e.target) })),
           x.on && runs[x.id] ? state(runs[x.id], look) : null]),
         !look && old.length ? [h("div", { class: "row", style: "align-items:baseline" }, A.dot("waiting"),
-          h("span", { text: "The simulation models are out of date: an extension was switched on or off since they were made (" + old.map((m) => m.id).join(", ") + ")." })),
+          h("span", { text: "The simulation models are out of date (" + old.map((m) => m.id).join(", ") + "). An extension was switched on or off after they were built." })),
         h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { class: "primary", text: "Build the simulation models again", disabled: A.busy(),
-          title: "The agent goes through each of these models once more, then you check it", onclick: () => A.run("sim") }))] : null,
+          title: "The agent revisits each model, then you review it.", onclick: () => A.run("sim") }))] : null,
         look ? null : (X.errors || []).map((t) => h("div", { class: "row", style: "align-items:baseline" }, A.dot("fail"), h("span", { text: "An extension cannot be used. " + t })))));
       };
       async function set(id, input) {

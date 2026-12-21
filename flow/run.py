@@ -2175,7 +2175,7 @@ def extension_plan(p: Path, x: dict, model: str, words: str | None, was: dict, v
     for _ in range(2 if text and told["ok"] else 0):
         n = len(list(home.glob("session_*.json"))) + 1
         print(f"{x['name']}: a new {model} session plans what is computed (at most {DG.CAP_USD:g} USD)")
-        with LIVE.doing(f"{x['name']}: an agent plans what is computed", p):
+        with LIVE.doing(f"{x['name']}: an agent plans what to simulate", p):
             try:
                 answer, cost, why = DG.ask(p, model, text + said, home / f"session_{n}.json")
             except SystemExit as e:  # the usage limit
@@ -2196,8 +2196,9 @@ def extension_plan(p: Path, x: dict, model: str, words: str | None, was: dict, v
     if r or (told["ok"] and not text):
         return kept(r or plan(), system=version)
     if words:
-        raise SystemExit(f"{x['name']}: nothing was changed, for no agent planned it ({why}).")
-    return kept(plan(), note=f"No agent planned what is computed ({why}). It is what the extension finds by itself" + (" and the plan that was there." if there else "."))
+        raise SystemExit(f"{x['name']}: nothing changed because no agent planned the simulation ({why}).")
+    return kept(plan(), note=f"No agent planned the simulation ({why}). The extension uses " + ("the existing plan and what it detects automatically." if there
+                       else "only what it detects automatically."))
 
 
 def extension(p: Path, a) -> int:
@@ -2209,7 +2210,7 @@ def extension(p: Path, a) -> int:
         raise SystemExit("extension <id> plan: what it would compute; extension <id> run: compute it.")
     st = status(p)["stages"]["system"]
     if st["status"] != "done" or st["stale"]:
-        raise SystemExit("An extension works on the finished system, and it is " + (f"out of date ({stale_words(st)})" if st["stale"] else "not made yet")
+        raise SystemExit("This extension needs a completed system. The system " + (f"is out of date ({stale_words(st)})" if st["stale"] else "has not been built yet")
                          + ". Run: system")
     home, was, told = p / "system" / x["id"], extension_state(p, x), [0.0]
     now = {"of": rigid_versions(p, st["version"]), "extension": x["version"], "plan": was.get("plan") or {}}
@@ -2248,8 +2249,8 @@ def extension(p: Path, a) -> int:
             now |= {"report": rel(p, f), "videos": sorted(rel(p, v) for v in f.parent.rglob("*.mp4")
                                                           if not scenes or scenes.get(v.relative_to(f.parent).parts[0], "failed") != "failed")}
         elif r["ok"]:
-            r = {"ok": False, "why": f"it left no report ({f.relative_to(p).as_posix()})"}
-    notes = (now["plan"].get("note"), "Its plan has no scene: there is nothing to compute." if none else extension_state(p, x).get("note") if r["ok"] else r["why"])
+            r = {"ok": False, "why": f"the run produced no report ({f.relative_to(p).as_posix()})"}
+    notes = (now["plan"].get("note"), "The plan contains no scenes, so there is nothing to simulate." if none else extension_state(p, x).get("note") if r["ok"] else r["why"])
     keep(now, status="done" if r["ok"] else "failed", note=" ".join(t for t in notes if t))
     if not r["ok"]:
         raise SystemExit(f"{x['name']}: {r['why']}")

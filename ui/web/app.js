@@ -385,7 +385,7 @@
   const CHANGE = { concept: "Stage 1 opens again. When you accept the new concept, the modules whose description changed are drawn again.",
     cad: "The CAD agent reopens and revises the CAD you accepted. Once you review and accept the changes, SHAPE updates or rebuilds the simulation model to match.",
     sim: "The agent that created this model starts a new round to revise and rebuild it.",
-    extension: "An agent plans the scenes again as you ask, and the extension computes them." };
+    extension: "An agent revises the scenes as you request, and the extension simulates them." };
   const changeKey = (key, moduleId) => key + (moduleId ? ":" + moduleId : "");
   // What was typed there stays when the page is drawn again (a step ends meanwhile), until it is sent.
   const drafts = JSON.parse(sessionStorage.getItem("shape.drafts") || "{}");

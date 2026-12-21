@@ -180,6 +180,6 @@ def prompt(stage: str) -> str:
         if stage in x["stages"]:
             r = call(x, "prompt", _BOUND["project"], "--stage", stage)
             if not r["ok"]:
-                raise SystemExit(f"The extension {x['name']} could not give its instructions for the agent: {r['why']}. Mend it, or switch it off for this project.")
+                raise SystemExit(f"The extension {x['name']} could not provide instructions for the agent ({r['why']}). Fix the extension or switch it off for this project.")
             out.append(str(r.get("text") or "").strip())
     return "".join(f"\n\n{t}" for t in out if t)

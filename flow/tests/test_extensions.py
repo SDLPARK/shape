@@ -298,7 +298,7 @@ RI.write_json(P / "system" / "fake" / "state.json", {"status": "running", "pid":
 check("a run goes by its own process, whatever the index says", not RI.read_json(P / "project.json").get("running") and state()["status"] == "running", state())
 RI.write_json(P / "system" / "fake" / "state.json", {"status": "running", "pid": 0, "of": {"system": "v1"}})
 check("a run whose process is gone is a failed run", state()["status"] == "failed" and state()["note"], state())
-for how, why in (("break", "the grains flew away"), ("silent", "no result"), ("no report", "it left no report")):
+for how, why in (("break", "the grains flew away"), ("silent", "no result"), ("no report", "the run produced no report")):
     (P / "how.txt").write_text(how)
     shutil.rmtree(P / "system" / "fake" / "results", ignore_errors=True)
     rc, said = flow("extension", "fake", "run", "--json")
@@ -323,7 +323,7 @@ check("what is still open is shown, and the scenes that can run are run: their f
       and now["video"] == "system/fake/results/s1/film.mp4" and "videos" not in now and now["report"] and "failed: bad2" in said, (rc, said, now))
 was, asks = kept(), lambda: [d["note"] for d in FLOW.decision_rows(P) if d["action"] == "extension_reply"]
 rc, said = flow("extension", "fake", "run", "--reply", "And the lid.")
-check("a change that no agent planned changes nothing and says so; the record keeps the one that was made", rc == 1 and "nothing was changed" in said and kept() == was
+check("a change that no agent planned changes nothing and says so; the record keeps the one that was made", rc == 1 and "nothing changed because no agent planned" in said and kept() == was
       and asks() == ["Look at the blade too."], (said, asks()))
 made("v2")
 prompts.clear()
@@ -337,7 +337,7 @@ check("with the agent off, what the extension finds by itself runs", rc == 0 and
 replies += [('{"scenes": []}', 0.1, None)]
 rc, said = flow("extension", "fake", "run")
 check("a plan without a scene is a finished one with nothing to compute", rc == 0 and state()["status"] == "done" and state()["report"] is None and state()["video"] is None
-      and "nothing to compute" in state()["note"], state())
+      and "nothing to simulate" in state()["note"], state())
 prompts.clear()
 made("v3")
 (P / "how.txt").write_text("no words")
