@@ -363,7 +363,7 @@ check("system: the CADs of the modules are set together at their places: a solid
       and near["connection_ends"]["connection"] == "C01" and [c["id"] for c in all_near[1:]] == ["S02", "S03"]
       and RI.read_json(tp / "system" / "integration.json")["schema"] == "cadtwin.integration.v1", near)
 check("system: moved apart the same two CADs are clear; a module without a CAD of its own is left out",
-      far["solids_clear"]["status"] == "pass" and far["solids_clear"]["select"] is None
+      far["solids_clear"]["status"] == "pass" and far["solids_clear"]["checked"] and far["solids_clear"]["select"] is None
       and [m["id"] for m in RI.read_json(tp / "system" / "integration_spec.json")["modules"]] == ["M01", "M02"], far)
 
 import numpy as np  # noqa: E402

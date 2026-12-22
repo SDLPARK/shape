@@ -1403,7 +1403,7 @@
                   o.seconds != null ? secs(o.seconds) : "", o.wait_s ? "waits " + secs(o.wait_s) + " first" : ""]),
                 loopOf(o) ? [" ", chip("repeats · " + loopOf(o).id, "", { title: "Part of a repeat: " + loopOf(o).until })] : null,
                 loopOf(o) && loopOf(o).decided_by === o.id ? [" ", chip("decides", "", { title: "This operation decides whether the repeat goes on." })] : null,
-                b && b.reason ? h("div", { class: "bad", text: b.reason }) : null); }))])));
+                b && b.reason ? h("div", { class: b.status === "fail" ? "bad" : "sub", text: b.reason }) : null); }))])));
       }
       if (tab === "items") {
         const ends = ((D.process || {}).end || []).filter((e) => !e.ok);
