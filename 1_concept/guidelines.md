@@ -397,6 +397,11 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    size along that axis is its length and the other two are its diameter. The checks then turn it as a round body;
    without `round` its corners are taken to sweep out as it turns. An item with a square section that turns on a
    spindle and is not round says `round`: false.
+   `made_by` (optional): the operation (an `act`) that makes an item which is not there as a body of its own when the
+   batch starts: a sheet drawn off a roll, a piece cut from a strip, a powder poured out. Such an item still starts on
+   a `filled` seat, the place where it lies once it is made, and no operation before that `act` has this `item`; the
+   `act` itself may be written for the item it is made from. It is shown, and other things have to keep clear of it,
+   only once that operation is over.
    Everything that is handled apart at any moment is an item of its own: a lid that comes off its plate, a cover, a
    filter, a tip. An item that stands on another one has a seat there: `seats` of the carrying item, with
    `at_mm`, the centre of its bottom face seen from the centre of the carrier's bottom face (a lid on a plate:

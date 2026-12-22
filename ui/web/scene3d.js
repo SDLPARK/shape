@@ -299,9 +299,11 @@
       this.items[id] = Object.assign({ mesh: mesh, material: material, type: type, rest: mesh.matrix.clone(), middle: g.boundingBox.getCenter(new THREE.Vector3()) }, opts);
       this._paint();
     }
-    setItem(id, matrix) {
+    setItem(id, matrix, absent) {
       const it = this.items[id];
       if (!it) return;
+      it.absent = !!absent;
+      it.mesh.visible = this._shown(it);
       it.mesh.matrix.copy(matrix || it.rest);
       it.mesh.matrixWorldNeedsUpdate = true;
       this.dirty = true;
@@ -499,6 +501,7 @@
       Object.assign(this.state, change);
       this._paint();
     }
+    _shown(it) { return !it.absent && !(this.state.active && this.options.alone && it.module !== this.state.active); }
     _paint() {
       const s = this.state;
       const keys = (list) => (list && list.length ? new Set(list.map((f) => f.module + "/" + (f.body || "*"))) : null);
@@ -530,7 +533,7 @@
       Object.keys(this.items).forEach((id) => {
         const it = this.items[id], hot = !!marked && marked.indexOf(id) >= 0;
         const away = s.active && it.module && s.active !== it.module, dim = !hot && (away || it.ghost || !!marked || !!bad);
-        it.mesh.visible = !(s.active && this.options.alone && it.module !== s.active);
+        it.mesh.visible = this._shown(it);
         it.material.color.setHex(it.warn ? 0xe0202a : hot ? MARK : SAMPLE);
         it.material.transparent = !!dim;
         it.material.opacity = !dim ? 1 : away ? 0.12 : it.ghost ? 0.5 : 0.3;
@@ -770,6 +773,7 @@
     constructor(stage, workflow) {
       this.stage = stage;
       this.tracks = workflow.tracks || {};
+      this.made = workflow.made || {};
       this.arms = {};
       (workflow.arms || (workflow.arm ? [workflow.arm] : [])).forEach((arm) => {
         if ((arm.frames || []).length) this.arms[arm.module] = Object.assign({ id: arm.module + "/arm" }, arm);
@@ -862,7 +866,7 @@
       return this.frameOf(on, Math.max(t, e.t)).multiply(e.inv);
     }
     place(t) {
-      Object.keys(this.stage.items).forEach((id) => this.stage.setItem(id, this.tracks[id] ? this.itemAt(id, t, 0) : null));
+      Object.keys(this.stage.items).forEach((id) => this.stage.setItem(id, this.tracks[id] ? this.itemAt(id, t, 0) : null, t < this.made[id]));
       Object.values(this.arms).forEach((arm) => this.stage.setValues(arm.id, this.armAt(t, arm)));
     }
     quiet(min) {

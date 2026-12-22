@@ -3422,6 +3422,21 @@ check("system: a module that hands an item on by itself: the body that grips it 
       and sc9["seats"] == {"S01": {"module": "M01", "body": "base"}, "S02": {"module": "M01", "body": "base"}}
       and wk9["end_state"] == [{"item": "I01.1", "wanted": "S02", "at": "S02", "ok": True}] and [m["row"] for m in wk9["missing"]] == [2]
       and all("nearest" not in x for x in st9), ([(x["operation"], x["state"], x.get("nearest")) for x in st9], why9, tk9))
+pn, dn = TMP / "project_strip", json.loads(json.dumps(db))
+shutil.copytree(pb, pn, ignore=shutil.ignore_patterns("system"))
+dn["items"].append({"id": "I08", "name": "strip", "shape": "box", "size_mm": [14, 24, 160], "mass_g": 5, "made_by": "O03"})
+dn["modules"][0]["seats"].append({"id": "S08", "name": "where the strip comes out", "item": "I08", "x": 0.519, "y": 0.1, "z": 0.04, "filled": True})
+FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "doser", "kind": "new", "folder": "mb", "cad": None,
+                                                      "sim": {"package": "pkg", "review": "pkg/review/review.html"}},
+                                                     {"id": "M02", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}
+FLOW.design = lambda p: dn
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.run(pn)
+FLOW.status, FLOW.design = keep9
+wkn = RI.read_json(pn / "system" / "workflow.json")
+check("system: an item that an operation of the batch makes is there from the end of that operation on: before, nothing runs into it",
+      [(x["operation"], x["state"]) for x in wkn["steps"]] == [("O01", "shown"), ("O02", "missing"), ("O03", "shown"), ("O04", "collides")]
+      and wkn["made"] == {"I08.1": wkn["steps"][3]["start_s"]} and "made" not in wk9, ([(x["operation"], x["state"], x["why"]) for x in wkn["steps"]], wkn.get("made")))
 pt, dt = TMP / "project_fan", json.loads(json.dumps(db))
 shutil.copytree(pb, pt)
 fan = pt / "pkg" / "review" / "review_data.js"

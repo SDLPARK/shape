@@ -3571,6 +3571,7 @@ def run(p: Path, a=None) -> int:
     W = C.walk(d, outcomes or None) if d.get("operations") else {"rows": [], "geo": [], "samples": 0}
     geo = {g["n"]: g for g in W["geo"]}
     at, held = {i["id"]: i["seat"] for i in items}, {}
+    soon, made = {i["id"] for i in items if kinds[i["type"]].get("made_by")}, {}  # items an operation of the batch has yet to make; when each was made
     q = {mid: dict(mod["home"]) for mid, mod in mods.items()}
     turns = {}  # (module, joint without ends) -> its angle in the replay minus its angle in the plan, always full turns
     joints = {mid: {j["name"]: j for j in reports[mid].get("joints") or [] if isinstance(j, dict)} for mid in reports}
@@ -3707,7 +3708,7 @@ def run(p: Path, a=None) -> int:
     def bumps(mid, state, skip: dict):
         F, close, pressed = frames(mods[mid], state.get(mid) or {}), {}, {}
         for inst, key in at.items():
-            if home_module(key) != mid and not mods[mid].get("floor"):
+            if inst in soon or home_module(key) != mid and not mods[mid].get("floor"):
                 continue
             T, s = item_pose(inst, state), size(inst)
             c, r = T[:3, 3] + T[:3, 2] * s[-1] / 2, float(np.linalg.norm(s)) / 2 + 0.010
@@ -3784,7 +3785,7 @@ def run(p: Path, a=None) -> int:
     def standing():
         """Every body of the modules, every item and every solid of the room where they are."""
         return [*((f"{m} {name}", clean(m, name) @ M[:3, :3].T + M[:3, 3]) for m in mods for name, M in frames(mods[m], q[m]).items()),
-                *((f"{i} on seat {at[i]}", REACH.item_points(kinds[i.split(".")[0]]["shape"], size(i), T[:3, 3], T[:3, :3])) for i in at for T in [item_pose(i)]),
+                *((f"{i} on seat {at[i]}", REACH.item_points(kinds[i.split(".")[0]]["shape"], size(i), T[:3, 3], T[:3, :3])) for i in at if i not in soon for T in [item_pose(i)]),
                 *fixed_room]
     top = (d.get("space") or {}).get("height_m")
     for aid, a in arms.items():  # an arm whose own zero pose does not fit where it stands waits folded, its tool down
@@ -3884,7 +3885,7 @@ def run(p: Path, a=None) -> int:
                        "scope": "poses", "checked": len(parts) + n_others, "select": {"module": mid}, "at_m": None})
     touches, cad_parts = {}, {}
     planner = REACH.Ahead({**{f"{mid} {name}": clean(mid, name) for mid, mod in mods.items() for name in mod["bodies"]}, **{n: X for n, X in fixed_room}})
-    played = [steps, missing, tracks, frames_, holds, carries, open_, on_rider, checks, at, held, q, arm_q, turns]
+    played = [steps, missing, tracks, frames_, holds, carries, open_, on_rider, checks, at, held, q, arm_q, turns, soon, made]
     many = sum(1 for r in W["rows"] if r["kind"] != "act" and r["by"] in arms and r["n"] in geo) >= 6
     for planner.collect in ((True, False) if many else (False,)):  # once to see what the arms have to do, once with their motions
         unplayed = copy.deepcopy(played) if planner.collect else None
@@ -3933,7 +3934,7 @@ def run(p: Path, a=None) -> int:
                 parts = [(f"{mid} {name}", f"{mid} {name}", M) for mid in mods for name, M in frames(mods[mid], q[mid]).items()]
                 more, away = REACH.in_the_way(boxed, {**move, "others": [
                     [f"{i} on seat {at[i]}", kinds[i.split(".")[0]]["shape"], size(i), item_pose(i)[:3, 3], item_pose(i)[:3, :3]]
-                    for i in at if i != inst and i not in riders(inst)]})
+                    for i in at if i != inst and i not in soon and i not in riders(inst)]})
                 got = planner.plan(arm["model"], B.tolist(), move, arm["boxes"], parts, more, [(n, n, None) for n, _ in fixed_room], arms_now(who))
                 parts = [*parts, *more, *fixed_room, *arms_now(who)]
                 if got["problems"]:
@@ -4301,6 +4302,10 @@ def run(p: Path, a=None) -> int:
                                                      + ("; " + "; ".join(notes) if notes else ""), row, "poses", len(shots) - 1, module=who, item=inst)
             row["timed"] = "stated" if lead or stated is not None else "moves" if row["moves"] or row.get("arm") else "default"
             t += row["seconds"]
+            due = [i for i in at if i in soon and kinds[i.split(".")[0]]["made_by"] == op]
+            for i in [inst] if inst in due else due[:1] if k else due:  # an operation of each sample makes one, one of the whole batch makes them all
+                soon.discard(i)
+                made[i] = round(t, 2)
         if planner.collect:
             planner.run()
             t = 0.0
@@ -4375,7 +4380,8 @@ def run(p: Path, a=None) -> int:
                 "something; missing = nothing in the assets carries it out (the item is set on its next seat so that the rest can be followed). "
                 "tracks: per item, from each t it keeps the pose `rel` on what `on` names (a body of a module or of the arm, another item, "
                 "the space; `held`: that body carries it); `pose` is where it is in the space at that t. carries: every time something takes an "
-                "item, and when and where it sets it down. The times of arm, holds, carries and tracks are those of the whole batch.",
+                "item, and when and where it sets it down. The times of arm, holds, carries and tracks are those of the whole batch. "
+                "made: when an item that an operation makes is there.",
         "verification": {"level": "kinematic",
                          "note": "positions only: every row is replayed with the joints, the arm and the items of the assets. No force, mass, friction "
                                  "or limit of a drive is looked at here; that is level dynamic and comes only from a run in Isaac Sim "
@@ -4385,7 +4391,7 @@ def run(p: Path, a=None) -> int:
         "unplayed": [{"module": mid, "joint": name, "steps": n} for mid, seq_ in plays.items()
                      for name, n in sorted({s.get("joint"): sum(1 for x in seq_ if x.get("joint") == s.get("joint") and not x.get("operation"))
                                             for s in seq_ if s.get("joint") and not s.get("operation")}.items())],
-        "steps": steps, "missing": missing, "end_state": end, "carries": carries, "tracks": tracks, **carried}
+        "steps": steps, "missing": missing, "end_state": end, "carries": carries, "tracks": tracks, **({"made": made} if made else {}), **carried}
     done = sum(s["state"] == "shown" for s in steps)
     if outcomes:
         tag = "".join(ch if ch.isalnum() or ch in "=,-_" else "_" for ch in ",".join(f"{k}={v}" for k, v in sorted(outcomes.items())))
