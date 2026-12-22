@@ -69,7 +69,7 @@ a.brand:hover{color:var(--blue)}
 .cols{display:grid;gap:12px;min-height:0}
 .stack{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
 .row{display:flex;align-items:center;gap:8px}
-.wrap{flex-wrap:wrap}
+.wrap{flex-wrap:wrap}.isaac .wrap>.grow:not(:empty){flex-basis:200px}.scopes .chip{white-space:normal}
 
 
 .chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:99px;padding:0 8px;font-size:12px;
@@ -179,7 +179,7 @@ svg.plan .leader{stroke:#6b7280;stroke-width:calc(var(--u)*.12px)}
 .legend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 12px 9px}
 .swatch{width:14px;height:3px;border-radius:2px;display:inline-block}
 .chip.off{opacity:.45;text-decoration:line-through}
-.chip.stale{border-color:var(--orange);color:var(--orange)}
+.chip.stale{border-color:var(--orange);color:var(--orange);white-space:normal;border-radius:11px}
 .basis{font-size:11px;border-radius:4px;padding:0 5px;line-height:17px;display:inline-block;white-space:nowrap}
 .basis.source{background:#e7f6ec;color:#14803c}
 .basis.estimate{background:#fff1e6;color:#b4500b}

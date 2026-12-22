@@ -1104,10 +1104,10 @@
           isaac.report ? h("a", { href: A.fileUrl(isaac.report), target: "_blank", rel: "noopener", text: "report" }) : null),
         isaac.note ? h("p", { class: "sub", text: isaac.note }) : null, h("div", { class: "row wrap" }, film, h("span", { class: "grow" }), yes("Run again", "ghost"))]
           : s === "failed" ? [h("div", { class: "row" }, A.dot("fail"), h("b", { text: "The Isaac Sim test failed" })), isaac.note ? h("p", { class: "sub", text: isaac.note }) : null,
-            h("div", { class: "row" }, h("span", { class: "grow sub", text: "The assets are complete without it." }), yes("Try again"))]
+            h("div", { class: "row wrap" }, h("span", { class: "grow sub", text: "The assets are complete without it." }), yes("Try again"))]
             : s === "unavailable" ? [h("div", { class: "row" }, A.dot(""), h("b", { text: "Isaac Sim is not set up here" })),
               h("p", { class: "sub", text: (isaac.note ? isaac.note + " " : "") + "The assets are complete without it." })]
-              : s === "declined" ? [h("div", { class: "row" }, h("span", { class: "grow", text: "Assets only: not tested in Isaac Sim." }), yes("Test in Isaac Sim"))]
+              : s === "declined" ? [h("div", { class: "row wrap" }, h("span", { class: "grow", text: "Assets only: not tested in Isaac Sim." }), yes("Test in Isaac Sim"))]
                 : made && !(A.S.example || A.S.received) ? [h("b", { text: "Test the generated assets in Isaac Sim?" }),
                   h("p", { class: "sub", text: "The final assets run this workflow there and the run is recorded. The assets are complete either way." }),
                   h("div", { class: "row" }, h("span", { class: "grow sub", text: A.waitNote() }),
@@ -1121,7 +1121,7 @@
           (todo.failed || []).length > 8 ? h("div", {}, h("button", { class: "chip", type: "button", text: "Show the " + todo.failed.length + " checks", onclick: () => { tab = "checks"; check = null; side(); } }))
             : h("div", { class: "row wrap" }, (todo.failed || []).map((id) => h("button", { class: "chip id", type: "button", text: id, onclick: () => { tab = "checks"; check = id; side(); } })))) : null,
         rows, ranAt(), A.standChip("system", null, ["isaac_yes", "isaac_no"]),
-        h("div", { class: "row", style: "border-top:1px solid var(--line);padding-top:8px" },
+        h("div", { class: "row wrap", style: "border-top:1px solid var(--line);padding-top:8px" },
           h("span", { class: "grow sub", text: st.assets ? "Packages of all modules, the scene and the workflow." : "The assets are bundled once every package is made." }),
           st.assets ? h("a", { class: "button", href: A.fileUrl(st.assets), download: "", text: "Download the assets (.zip)" }) : null)));
     }

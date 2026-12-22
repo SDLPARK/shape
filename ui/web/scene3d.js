@@ -611,19 +611,38 @@
         Object.values(this.modules).forEach((mod) => box.union(mod.box));
         this.floor.children.forEach((c) => box.expandByObject(c));
       }
-      this._frameBox(box, jump);
+      this._frameBox(box, jump, false, id && this.modules[id] ? id : null);
+    }
+    _side(id) {  // of the four corners to look from, the one from which the room and the other modules hide the least of what is shown
+      const solids = this.floor.children.filter((c) => "solid" in c.userData).map((c) => new THREE.Box3().setFromObject(c));
+      const mods = Object.values(this.modules), shown = mods.filter((m) => (!id || m.owner === id) && !m.box.isEmpty());
+      const hidden = (dir) => shown.reduce((n, m) => {
+        const others = solids.concat(mods.filter((o) => o.owner !== m.owner).map((o) => o.box)), way = new THREE.Vector3(...dir).normalize();
+        for (let i = 0; i < 27; i++) {
+          const at = new THREE.Vector3(i % 3, Math.floor(i / 3) % 3, Math.floor(i / 9)).multiplyScalar(0.4).addScalar(0.1);
+          const ray = new THREE.Ray(m.box.getSize(new THREE.Vector3()).multiply(at).add(m.box.min), way);
+          if (others.some((b) => ray.intersectsBox(b))) n++;
+        }
+        return n;
+      }, 0);
+      let least = hidden(VIEW_DIR) - 2.7 * shown.length, best = VIEW_DIR; // the usual side stays unless another shows a tenth more
+      [[-1, 1], [1, -1], [-1, -1]].forEach(([x, y]) => {
+        const dir = [VIEW_DIR[0] * x, VIEW_DIR[1] * y, VIEW_DIR[2]], n = hidden(dir);
+        if (n < least) { least = n; best = dir; }
+      });
+      return best;
     }
     focusOn(point, reach, module) {
       const mod = module && this.modules[module], at = new THREE.Vector3(point[0], point[1], point[2]);
       if (mod) at.applyMatrix4(mod.pose);
       this.held = true;
-      this._frameBox(new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(1, 1, 1).multiplyScalar(2 * (reach || 0.15))), false, true);
+      this._frameBox(new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(1, 1, 1).multiplyScalar(2 * (reach || 0.15))), false, true, mod ? mod.owner : null);
     }
-    _frameBox(box, jump, near) {
+    _frameBox(box, jump, near, id) {
       if (box.isEmpty()) return;
       const centre = box.getCenter(new THREE.Vector3());
       const size = Math.max(box.getSize(new THREE.Vector3()).length(), 1e-3);
-      const dir = this.options.dir || VIEW_DIR;
+      const dir = this.options.dir || this._side(id);
       const back = new THREE.Vector3(dir[0], dir[1], dir[2]).normalize(), forward = back.clone().negate();
       const side = new THREE.Vector3().crossVectors(forward, this.camera.up).normalize(), up = new THREE.Vector3().crossVectors(side, forward);
       const tanV = Math.tan(this.camera.fov * Math.PI / 360), tanH = tanV * this.camera.aspect;
