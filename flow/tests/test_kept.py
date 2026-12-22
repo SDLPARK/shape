@@ -143,6 +143,14 @@ def main() -> int:
         fast = K.check(step, memo=memo)
     finally:
         K.load = load
+    far = CK.Module("touch")
+    far.add("ball", CK.sphere(10, at=(0, 0, 0)))
+    far.add("ball beside it", CK.sphere(10, at=(10.02, 0, 0)))
+    far.add("ball in the corner of its box", CK.sphere(10, at=(-8, -8, 0)))
+    far.add("speck inside the first", CK.box(0.5, 0.5, 0.5, at=(0, 0, 0)))
+    far.save(tmp / "far.step", strict=False)
+    check("geometry check: parts whose boxes meet touch only where their faces do; one that lies inside another touches it",
+          K.check(tmp / "far.step")["touching_nothing"] == ["ball in the corner of its box"], K.check(tmp / "far.step")["touching_nothing"])
     m.add("foot", CK.box(10, 10, 20, at=(0, 0, 55)))
     m.save(step)
     moved = K.check(step, memo=memo)

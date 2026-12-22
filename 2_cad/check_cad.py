@@ -291,6 +291,17 @@ def box_gap(a, b) -> float:
     return max(a[0] - b[3], b[0] - a[3], a[1] - b[4], b[1] - a[4], a[2] - b[5], b[2] - a[5])
 
 
+def touching(a: list, b: list) -> bool:
+    """Whether two solids that do not reach into each other touch; each is given as its faces [(box, face)]. Only faces that lie near each other are
+    measured, and only until two of them touch."""
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+
+    def close(p, q) -> bool:
+        d = BRepExtrema_DistShapeShape(p, q)
+        return d.IsDone() and d.Value() <= TOUCH_MM
+    return any(box_gap(p, q) <= TOUCH_MM and close(f, g) for p, f in a for q, g in b)
+
+
 def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -> tuple[list, list, list]:
     from OCP.Bnd import Bnd_Box
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
@@ -539,7 +550,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
     from OCP.BRepGProp import BRepGProp
     from OCP.GProp import GProp_GProps
-    from OCP.TopAbs import TopAbs_SOLID
+    from OCP.TopAbs import TopAbs_FACE, TopAbs_SOLID
     from OCP.TopExp import TopExp_Explorer
 
     def volume(shape) -> float:
@@ -583,13 +594,24 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
     empty, n = whole["empty"], len(flat)
 
     def pairs():
-        solids = full()
+        solids, skins = full(), {}
+
+        def skin(i, box) -> list:
+            if i not in skins:
+                skins[i] = []
+                ex = TopExp_Explorer(solids[i][1], TopAbs_FACE)
+                while ex.More():
+                    b = Bnd_Box()
+                    BRepBndLib.Add_s(ex.Current(), b, False)
+                    skins[i].append((b.Get(), ex.Current()))
+                    ex.Next()
+            return [x for x in skins[i] if box_gap(x[0], box) <= TOUCH_MM]
         overlaps, touched = [], [False] * n
         for i in range(n):
             a = solids[i][2]
             for j in range(i + 1, n):
                 b = solids[j][2]
-                gap = box_gap(a, b)
+                gap, v = box_gap(a, b), 0.0
                 if gap > TOUCH_MM:
                     continue
                 if gap < -1e-6:
@@ -602,10 +624,8 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                         overlaps.append({"a": solids[i][0], "b": solids[j][0], "volume_mm3": round(v, 1)})
                         touched[i] = touched[j] = True
                         continue
-                if not (touched[i] and touched[j]):
-                    d = BRepExtrema_DistShapeShape(solids[i][1], solids[j][1])
-                    if d.IsDone() and d.Value() <= TOUCH_MM:
-                        touched[i] = touched[j] = True
+                if not (touched[i] and touched[j]) and (v > 0 or touching(skin(i, b), skin(j, a))):
+                    touched[i] = touched[j] = True
         return overlaps, touched
     overlaps, touched = kept.get("pairs", None, pairs)
     solids = flat
