@@ -3771,6 +3771,18 @@ check("system: what the person did not give of their gripper is measured on its 
       and (km.get("drive"), km.get("open"), km.get("closed"), km.get("opening_mm")) == ("M04_fingers", 0.02, 0.0, {"at_open": 40.0, "at_closed": 0.0})
       and km["tcp"]["xyz"] == [0.0, 0.0, 0.08] and tm["status"] == "pass" and "measured on the model" in tm["reason"],
       ([(s["operation"], s["state"], s["why"]) for s in wm["steps"]], km.get("drive"), km.get("opening_mm"), km.get("tcp"), tm))
+wc, cc = grip_run(opening_mm=None, grasp_mm=None, closes=None, suction=True)
+kc = RI.read_json(pg / "system" / "isaac" / "job" / "job.json")["entries"][-1].get("arm", {}).get("kinematics", {}).get("tool", {})
+check("system: a gripper of the person's own that holds with a vacuum cup needs no fingers and no motion: the face of its cup is measured on its model "
+      "where it was not given, and every row of the arm is shown, held by the cup",
+      [s["state"] for s in wc["steps"]][:4] == [s["state"] for s in wg["steps"]][:4] and {s["arm"]["grip"] for s in wc["steps"] if s.get("arm")} == {"suction"}
+      and all(h.get("suction") for h in wc["holds"]) and kc.get("suction", {}).get("xyz") == kc["tcp"]["xyz"] == [0.0, 0.0, 0.09] and kc.get("drive") is None
+      and not any(c["check"] == "tool_opening" for c in cc.values()),
+      ([(s["operation"], s["state"], s["why"], s.get("arm")) for s in wc["steps"]], kc.get("suction"), kc.get("drive")))
+own_ = {"id": "M04", "name": "cup", "needs_cad": True, "role": "tool", "motions": [], "tool": {"opening_mm": None, "grasp_mm": None, "closes": None, "step": "cup.step", "suction": True}}
+check("concept: such a gripper is written with `suction` true, only the face of its cup can be missing, and an opening or a closing motion beside it is an error",
+      CT.tool_errors(own_) == [] and CT.tool_open(own_) == ["the distance from its mounting face to its grasp line"] and CT.own_entry(own_)["type"] == "vacuum"
+      and CT.tool_errors({**own_, "tool": {**own_["tool"], "opening_mm": [0, 40]}}) != [], (CT.tool_errors(own_), CT.tool_open(own_)))
 source_ = SY.own_source
 mine_, turned_ = {"id": "M04", "name": "my_gripper", "tool": {"opening_mm": None, "grasp_mm": 80, "closes": None}}, {}
 straight_ = ET.parse(pg / "concept" / "input" / "robots" / "grip.urdf")

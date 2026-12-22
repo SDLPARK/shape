@@ -2949,30 +2949,45 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list = ()) -> tuple[d
     drive = f"{mid}_{hit}" if hit else next((n for n in by if t.get("closes") and norm(n) == norm(f"{mid}_{t['closes']}")), None)
     if t.get("closes") and not drive:
         gap.append(f"no joint of its model is the motion {t['closes']} that closes it")
-    got = fingers(joints, meshes, root, [drive] if drive else [] if t.get("closes") else list(by), t.get("grasp_mm"))
+    cup, got = bool(t.get("suction")), None
+    if cup:
+        got = {"tip": tip_of(joints, meshes, root)}
+        got["grasp_mm"] = round(got["tip"] * 1000, 2)
+    else:
+        got = fingers(joints, meshes, root, [drive] if drive else [] if t.get("closes") else list(by), t.get("grasp_mm"))
     if got is None:
         gap.append(f"which end of its joint {drive} opens it (its fingers do not move apart along it)" if drive else "the motion that closes it")
     drive, o, g_ = (got or {}).get("drive") or drive, t.get("opening_mm"), t.get("grasp_mm")
     measured = {k: got[k] for k, v in (("opening_mm", o), ("grasp_mm", g_)) if got and v is None and got.get(k) is not None}
-    if not t.get("closes") and got:
+    if not t.get("closes") and got and not cup:
         measured["closes"] = drive.removeprefix(f"{mid}_")
     far = (known.get(str(drive).removeprefix(f"{mid}_")) or {}).get("values") or {}
-    far = next((far[e] for e in ("lower", "upper") if got and by[drive].get(e) == got["open"] and (far.get(e) or {}).get("status") == "assumed"), None)
+    far = next((far[e] for e in ("lower", "upper") if got and drive and by[drive].get(e) == got["open"] and (far.get(e) or {}).get("status") == "assumed"), None)
     if far and "opening_mm" in measured:
         measured["assumed"] = far.get("basis") or "assumed"
     given, o, g_ = o, o or measured.get("opening_mm"), g_ or measured.get("grasp_mm")
     if got and got["tip"] <= 0:
-        gap.append("the orientation of its model (its fingers are behind its mounting face)")
+        gap.append(f"the orientation of its model (its {'cup is' if cup else 'fingers are'} behind its mounting face)")
     else:
-        gap += [w for w, v in (("its opening range", o), ("the distance from its mounting face to its grasp line", g_)) if v is None]
+        gap += [w for w, v in (("its opening range", o), ("the distance from its mounting face to its grasp line", g_)) if v is None and not cup]
     d = (got or {}).get("along")
     closed = got["closed"] if got and given else (got or {}).get("shut", (got or {}).get("closed"))
-    kt = {"mount": {"child": root, "xyz": [0.0] * 3, "rpy": [0.0] * 3}, "joints": joints, "meshes": meshes, "drive": drive if got else None,
-          **({"open": got["open"], "closed": closed} if got else {}),
+    kt = {"mount": {"child": root, "xyz": [0.0] * 3, "rpy": [0.0] * 3}, "joints": joints, "meshes": meshes, "drive": drive if got and not cup else None,
+          **({"open": got["open"], "closed": closed} if got and not cup else {}),
+          **({"suction": {"parent": root, "xyz": [0.0, 0.0, (g_ or 0) / 1000], "rpy": [0.0] * 3}} if cup else {}),
           "tcp": {"parent": root, "xyz": [0.0, 0.0, (g_ or 0) / 1000], "rpy": [0.0, 0.0, round(math.atan2(-d[0], d[1]), 9) if d is not None else 0.0]},
           **({"opening_mm": {"at_open": float(o[1]), "at_closed": float(o[0])}} if o else {})}
     return {"id": mid, "folder": "", "tool": {"name": f"{c.get('title') or c['name']} ({mid})", "urdf": (out / f"{mid}.urdf").as_posix(),
                                               **({"opening_mm": o} if o else {}), **({"measured": measured} if measured else {})}, "kinematics": kt}, gap
+
+
+def tip_of(joints: list, meshes: dict, root: str) -> float:
+    """How far a gripper reaches along +z from its mounting face, its joints at zero (m)."""
+    import numpy as np
+    T = {root: np.eye(4)}
+    for _ in joints:
+        T |= {j["child"]: T[j["parent"]] @ ARM._pose(j["xyz"], j["rpy"]) for j in joints if j["parent"] in T}
+    return max((float((V @ T[n][:3, :3].T + T[n][:3, 3])[:, 2].max()) for n, m in meshes.items() for V in [ARM.link_mesh(Path(), m)[0]] if n in T and V is not None and len(V)), default=0.0)
 
 
 def fingers(joints: list, meshes: dict, root: str, drives: list, grasp_mm: float | None = None) -> dict | None:
@@ -3545,7 +3560,7 @@ def run(p: Path, a=None) -> int:
                        **({"gripper": a["own"]["id"]} if a.get("own") else {})})
     for mid, a in arms.items():
         own = next((t for t in a["robot"].get("tools") or [] if t.get("measured")), None)
-        if not own or a["own"]["open"]:
+        if not own or a["own"]["open"] or not own.get("opening_mm"):
             continue
         lo, hi = own["opening_mm"]
         wide = {i: min(kinds[i]["size_mm"][:-1]) for i in dict.fromkeys(str(o.get("item")) for o in d.get("operations") or []

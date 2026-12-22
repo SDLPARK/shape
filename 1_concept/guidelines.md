@@ -56,7 +56,7 @@ that this was done before any module existed.
                "doi": "10...." | null, "read": "abstract" | "full text" | "page", "checked": "2026-11-15", "note": "<what you took from it>"}],
  "modules": [{"id": "M01", "name": "plate_sealer", "title": "Plate sealer",
               "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility" | "tool",
-              "tool": {"opening_mm": [0, 40] | null, "grasp_mm": 120 | null, "closes": "<name in motions>" | null,
+              "tool": {"opening_mm": [0, 40] | null, "grasp_mm": 120 | null, "closes": "<name in motions>" | null, "suction": true | false,
                        "step": "<file in input/robots/>" | null, "urdf": "<file in input/robots/>" | null},
               "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "quote": "<only for a robot marked `share: no`>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0, "on": "M04"},
                         "stops": [{"name": "at_sealer", "x": 1.40, "y": 0.60, "yaw_deg": 90}]},
@@ -251,7 +251,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    it (`input_state` and `output_state` may stay empty) and `size_m` is its envelope. `tool` gives what the system stage
    needs to mount it on the arm: `opening_mm`, the smallest and the largest distance between its fingers; `grasp_mm`,
    the distance from its mounting face to the line where it holds an item; `closes`, the name of the motion that
-   closes it. Take each from the person's text or files. A value they do not give is `null`: never estimate it. The
+   closes it. A gripper that holds with a vacuum cup has `suction` true and no motions: its `opening_mm` and `closes`
+   are `null` and `grasp_mm` is the distance from its mounting face to the face of the cup. Take each from the person's text or files. A value they do not give is `null`: never estimate it. The
    system stage measures it on the gripper's model. With a URDF (`urdf`: its file name, a `.zip` with its meshes included;
    `needs_cad` false) the model is that file, its motions are named as its joints, and the CAD and simulation stages
    pass it by. With a STEP (`step`: its file name; `needs_cad` true) the CAD stage takes the file as it is. With a

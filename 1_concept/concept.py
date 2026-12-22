@@ -130,13 +130,14 @@ def tool_open(m: dict) -> list[str]:
     """What the system stage needs of a gripper of the person's own and the person did not give: it measures that on the gripper's model."""
     t = m.get("tool") or {}
     return [w for k, w in (("opening_mm", "its opening range"), ("grasp_mm", "the distance from its mounting face to its grasp line"),
-                           ("closes", "the motion that closes it")) if t.get(k) is None]
+                           ("closes", "the motion that closes it")) if t.get(k) is None and (k == "grasp_mm" or not t.get("suction"))]
 
 
 def own_entry(m: dict) -> dict:
     """A gripper of the person's own as the robot list gives a gripper (its opening only where the person gave it)."""
     o = (m.get("tool") or {}).get("opening_mm")
-    return {"name": f"{m.get('title') or m['name']} ({m['id']}, the person's own)", "kind": "gripper", **({"opening_mm": o} if o else {})}
+    return {"name": f"{m.get('title') or m['name']} ({m['id']}, the person's own)", "kind": "gripper", **({"opening_mm": o} if o else {}),
+            **({"type": "vacuum"} if (m.get("tool") or {}).get("suction") else {})}
 
 
 def tool_errors(m: dict) -> list[str]:
@@ -144,11 +145,13 @@ def tool_errors(m: dict) -> list[str]:
     o = (t or {}).get("opening_mm") if isinstance(t, dict) else None
     ok = isinstance(t, dict) and (o is None or (isinstance(o, list) and len(o) == 2 and all(num(v) for v in o) and 0 <= o[0] < o[1])) \
         and (t.get("grasp_mm") is None or (num(t["grasp_mm"]) and t["grasp_mm"] > 0)) and (t.get("closes") is None or t["closes"] in names) \
-        and all(t.get(k) is None or (isinstance(t[k], str) and t[k].strip()) for k in ("step", "urdf")) and not (t.get("step") and t.get("urdf"))
+        and all(t.get(k) is None or (isinstance(t[k], str) and t[k].strip()) for k in ("step", "urdf")) and not (t.get("step") and t.get("urdf")) \
+        and t.get("suction") in (None, False, True) and not (t.get("suction") and (o or t.get("closes")))
     if ok and m.get("place") is None and m.get("asset") is None and not m.get("seats") and m.get("outside") is None and bool(m.get("needs_cad")) != bool(t.get("urdf")):
         return []
     return [f"module {m.get('id')}: a gripper of the person's own (role tool) rides on an arm: no place, asset, seats or outside; `tool` is "
-            "{opening_mm: [min, max] | null, grasp_mm: <mounting face to grasp line> | null, closes: <a name of its motions> | null, step: <file> | null, "
+            "{opening_mm: [min, max] | null, grasp_mm: <mounting face to grasp line> | null, closes: <a name of its motions> | null, "
+            "suction: <true when it holds with a vacuum cup: opening_mm and closes are then null>, step: <file> | null, "
             "urdf: <file> | null} (not both files); needs_cad is false with a URDF, true otherwise"]
 
 
@@ -2002,6 +2005,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             f"{t['id']}, the person's own gripper, rides on the flange of {', '.join(on)}; "
             + ("its CAD is the person's URDF" if tl.get("urdf") else "the CAD stage takes the person's STEP" if tl.get("step") else "the CAD stage draws it from the description")
             + (f"; not given: {', '.join(gap)}: the system stage measures {'it' if len(gap) == 1 else 'them'} on the gripper's model" if gap else
+               f"; it holds with a vacuum cup {tl['grasp_mm']:g} mm from its mounting face" if tl.get("suction") else
                f"; it opens {tl['opening_mm'][0]:g} to {tl['opening_mm'][1]:g} mm, grasps {tl['grasp_mm']:g} mm from its mounting face and closes with {tl['closes']}"),
             None, t["id"])
     ev = {e["id"]: e for e in d.get("evidence") or []}
@@ -2472,12 +2476,14 @@ def description(d: dict, m: dict) -> str:
              + (f"Its CAD is the person's STEP file ({tl['step']}), used as it is; the system stage takes the origin of its frame as the middle of "
                 "its mounting face and +z as the way it points. " if tl.get("step") else
                 "Draw it from this description. Draw it in its own frame: its mounting face, the face that is bolted to the arm's flange, on the "
-                "plane z = 0 and centred on the origin, the gripper pointing along +z and its fingers closing along x. ")
-             + "Give each finger the joint of the motion that moves it; its model is made with those joints and mounted on the arm by the system "
-             "stage. What the system stage takes from the person: "
+                "plane z = 0 and centred on the origin, the gripper pointing along +z and its " + ("cup facing that way. " if tl.get("suction") else "fingers closing along x. "))
+             + ("It holds with a vacuum cup and has no joints. The system stage mounts it on the arm. " if tl.get("suction") else
+                "Give each finger the joint of the motion that moves it; its model is made with those joints and mounted on the arm by the system stage. ")
+             + "What the system stage takes from the person: "
              + "; ".join(f"{w}: {v}" for w, v in (("opening", f"{tl['opening_mm'][0]:g} to {tl['opening_mm'][1]:g} mm" if tl.get("opening_mm") else "measured on the model"),
-                                                  ("grasp line", f"{tl['grasp_mm']:g} mm from the mounting face" if tl.get("grasp_mm") else "measured on the model"),
-                                                  ("closed by", tl.get("closes") or "found on the model"))) + ".", ""] if m.get("role") == "tool" else []
+                                                  ("face of the cup" if tl.get("suction") else "grasp line",
+                                                   f"{tl['grasp_mm']:g} mm from the mounting face" if tl.get("grasp_mm") else "measured on the model"),
+                                                  ("closed by", tl.get("closes") or "found on the model")) if w == "face of the cup" or not tl.get("suction")) + ".", ""] if m.get("role") == "tool" else []
     me, eq = m.get("method") or {}, m.get("equipment") or {}
     ev = {e["id"]: e for e in d.get("evidence") or []}
     used = sorted({i for x in [eq, *(me.get("conditions") or []), *(me.get("quality") or []), *(m.get("components") or [])]
