@@ -2271,10 +2271,10 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                     "(`tools/check_cad.py` lists each one).", module=mid, cause=row["id"], operations=told, related=want,
                     also=[("cad", mid, f"`cad {mid} --fix FILE` with the rows of the check to fix", "a short session that changes only the chosen rows")])
     for c in checks or []:
-        if c.get("status") != "fail":
-            continue
         kind, sel, ms, why = c.get("check"), c.get("select") or {}, c.get("modules") or [], str(c.get("reason"))
         row = rows.get(sel.get("row")) or {}
+        if c.get("status") != "fail" and not (kind == "operation" and row.get("state") == "open"):
+            continue
         op, n = row.get("operation"), row.get("n")
         if kind in ("inside_space", "under_height_limit", "clear_of_each_other"):
             wide = next((m for m in ms if over(m)), None)
@@ -2363,6 +2363,16 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                 check=c["id"], module=sel.get("module"), body=sel.get("body"), item=sel.get("item"), operation=op, row=n,
                 also=[("cad", sel["module"], f"`cad {sel['module']} --reply \"...\"`", "when a part of that module stands in the way and can be drawn lower or "
                        "elsewhere")] if sel.get("module") else [])
+        elif kind == "operation" and row.get("state") == "open":  # the person's own gripper, of which something is not known yet
+            own = ((dm.get(row.get("module")) or {}).get("asset") or {}).get("gripper")
+            drawn = (dm.get(own) or {}).get("needs_cad", True)
+            add("system", "row_open", "fail", why, ("cad", own) if drawn else None,
+                "these values are measured on the model of the gripper, which follows from its CAD" if drawn else
+                "these values are measured on the model of the gripper, which was given as it is",
+                "Explain the motion that closes the gripper with the joint of each finger, and draw the gripper from its mounting face along +z, so that "
+                "its opening and its grasp line can be measured on the model.", check=c["id"], module=own, row=n, cause=own, operations={op: why.split("): ", 1)[-1]},
+                no_fix=None if drawn else "Give the missing values of the gripper in the input: its opening range, the distance from its mounting face to its "
+                "grasp line and the motion that closes it. If its model points the wrong way, give a corrected model.")
         elif kind == "operation" and row.get("state") == "missing":
             who, cause = row.get("module"), row.get("cause")
             if cause in ("concept", "arm"):

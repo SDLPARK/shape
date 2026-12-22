@@ -3828,6 +3828,21 @@ check("system: when the model of the person's gripper has no joint for the motio
       [(s["operation"], s["state"]) for s in so][1:3] == [("O02", "open"), ("O03", "open")] and "arm" not in wo
       and co[so[1]["check"]]["status"] == "unknown" and "no joint of its model is the motion squeeze that closes it" in so[1]["why"]
       and "two-finger gripper (M04), the person's own gripper" in so[1]["why"], [(s["operation"], s["state"], s["why"]) for s in so])
+do_ = json.loads(json.dumps(dj))
+do_["modules"][1]["asset"]["gripper"] = "M04"
+own_ = {"id": "M04", "name": "my_gripper", "role": "tool"}
+
+
+def open_rows(**tool):
+    with_ = {**do_, "modules": [*do_["modules"], {**own_, **tool}]}
+    return [q for q in SY.problems(pg, with_, list(co.values()), so, {"index": {}}, {}, {}, [], SY.REQ.digest) if q["kind"] == "row_open"]
+
+
+drawn_, given_ = open_rows(), open_rows(needs_cad=False)
+check("problems: rows that stay open because something of the person's gripper is not known are one problem: it goes back to the CAD of the gripper, or "
+      "says what the person gives when the model was given as it is",
+      len(drawn_) == len(given_) == 1 and len(drawn_[0]["rows"]) == sum(s["state"] == "open" for s in so) and drawn_[0]["fix"]["stage"] == "cad"
+      and drawn_[0]["fix"]["module"] == "M04" and given_[0]["fix"] is None and "Give the missing values" in given_[0]["no_fix"], (drawn_, given_))
 wt, _ = grip_run({"pad_offset_mm": 3, "boxes": [{"link": "M04_left", "lo_mm": [-5, -10, 10], "hi_mm": [5, 10, 60]}]})
 kt = RI.read_json(pg / "system" / "isaac" / "job" / "job.json")["entries"][-1].get("arm", {}).get("kinematics", {}).get("tool", {})
 check("system: the parts the design fixes to the arm's tool (`tool_part` of a component of the arm's module) go with the tool of each arm: its "
