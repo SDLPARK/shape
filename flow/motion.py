@@ -43,7 +43,7 @@ same checks of collisions and of where every item ends up, the same Isaac Sim jo
 nothing.
 
 Read {input} (a path from the project folder; `format` in it says what each part holds) and the design files you need
-(concept/design.json). Do not change any file and do not run anything.
+(concept/design.json). Do not change any file and run nothing but commands that read files.
 
 The script:
 - Python 3.12, the standard library and numpy only (allowed imports: {imports}); it opens no file but its two arguments.

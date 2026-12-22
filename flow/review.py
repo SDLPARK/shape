@@ -19,7 +19,7 @@ PROMPT = """You review the rule checks of the {stage} stage of SHAPE, a flow tha
 simulation assets, that failed. A rule check is code: it follows its rule to the letter and can call a case its rule did not
 foresee a failure (for example an intended contact, or two seats that are never filled at the same time). For each failed
 check below, read what it says and the design files it refers to, and decide whether the design really breaks what the rule
-guards. Do not change any file and do not run anything.{about}
+guards. Do not change any file and run nothing but commands that read files.{about}
 
 Answer with JSON only, in this form:
 {{"checks": [{{"id": "<id>", "verdict": "violation" or "not_a_violation", "reason": "<one or two sentences: the evidence, with the file and what it says>"}}]}}
@@ -68,7 +68,7 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
         if harness == "codex":
             last = rec.with_suffix(".answer.txt")
             cmd = [str(CX.CODEX_BIN), "exec", "-C", str(project), "--sandbox", "read-only", "--skip-git-repo-check", "--ignore-user-config",
-                   "--ignore-rules", "-m", model_id, *(("-c", f"model_reasoning_effort={CX.toml_str(effort)}") if effort else ()), "-o", str(last), *CX.provider_overrides(model_id), "--json", "-"]
+                   "--ignore-rules", "-c", 'windows.sandbox="elevated"', "-m", model_id, *(("-c", f"model_reasoning_effort={CX.toml_str(effort)}") if effort else ()), "-o", str(last), *CX.provider_overrides(model_id), "--json", "-"]
             start = RI.now()
             r = subprocess.run(cmd, input=prompt.encode("utf-8"), capture_output=True, env=RI.clean_env("codex"), cwd=str(project))
             thread = re.search(rb'"thread_id": *"([^"]+)"', r.stdout or b"")

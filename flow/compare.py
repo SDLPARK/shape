@@ -26,7 +26,7 @@ contact sheet (a jpg; read it with your image tool): the top row shows frames of
 gives the operation (labels `sim <t> s`){real_note}. Judge for each operation whether the simulation reproduces the real motion:
 the same part of the same module moves, the same way, to about the same extent, and the items end where they end in reality.
 Differences of colour, camera angle, lighting, speed and items drawn as simple shapes do not count. Do not change any file and
-do not run anything.
+run nothing but commands that read files.
 
 Answer with JSON only, in this form:
 {{"operations": [{{"id": "<id>", "verdict": "yes" or "no" or "cannot_tell", "reason": "<one or two sentences: what the frames show>"}}]}}
