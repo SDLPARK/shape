@@ -1899,7 +1899,9 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             if tool and off:  # parts the design fixes to the tool move each pad face out by `pad_offset_mm` (flow/arm.py extend)
                 tool = {**tool, "name": f"{tool.get('name')} with the design's tool parts", "opening_mm": [v + 2 * off for v in tool["opening_mm"]]}
             over = sorted(i for i, v in wide.items() if tool and not tool["opening_mm"][0] <= v <= tool["opening_mm"][1])
-            add("unknown" if not tool else "fail" if over else "pass",
+            cup = not tool and (g or {}).get("type") == "vacuum"
+            add("pass" if cup else "unknown" if not tool else "fail" if over else "pass",
+                f"{g.get('name')} holds {', '.join(sorted(wide))} from above with its vacuum cup: it has no fingers whose opening or room could be checked" if cup else
                 (f"the opening of {own_entry(own)['name']}, the gripper of {name}, is open" if own else f"the list names no gripper with its opening for {name}") if not tool else
                 f"{tool.get('name')} opens {tool['opening_mm'][0]:g} to {tool['opening_mm'][1]:g} mm; it grips "
                 + ", ".join(f"{i} at {v:g} mm" for i, v in sorted(wide.items())) + (f"; does not fit: {', '.join(over)}" if over else ""),
@@ -1937,7 +1939,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                     "other seats: closing along " + "; ".join(f"{' or '.join(r['closing']) or 'neither x nor y'} at {k}" for k, r in sorted(rooms.items())
                                                               if r["arm"] == m["id"] and "closing" in r)
                     + (f"; no room for the gripper at: {', '.join(shut)}" if shut else ""), None, m["id"], kind="geometry")
-            else:
+            elif not cup:
                 add("unknown", f"the list gives no outer size for the gripper of {name}: the room over its seats is not worked out", None, m["id"],
                     kind="geometry")
             got = {x["n"]: x for x in (plan or {}).get("rows") or []}

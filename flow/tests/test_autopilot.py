@@ -195,6 +195,21 @@ for row in (None, "failed", "applied"):  # the viewer was closed during a fix: w
     A.ended(cut, A.kept(cut)["run"])
     ends.append(A.kept(cut)["run"]["batch"]["items"][0]["state"])
 check("a fix that was cut off is sent again, one that ended is not", ends == ["waiting", "failed", "sent"], ends)
+kept_run, asked_for = A.run, []
+A.run = lambda p, doc, stage, module, args, i: asked_for.append((stage, module)) or True
+for why in (["concept"], ["concept", "tools"]):  # the concept was changed for PB01; nothing was sent for PB02 yet
+    row = {"stage": "cad", "module": "M01", "args": ["--reply", "Move the post."]}
+    left = {"active": True, "items": [{"ids": ["PB01"], "stage": "concept", "module": None, "state": "sent"}, {**row, "ids": ["PB01"], "state": "waiting"}, {**row, "ids": ["PB02"], "module": "M02", "state": "waiting"}]}
+    P_ = APP.auto.Project(A.host, cut)
+    P_.stage = lambda key, why=why: {"status": "done", "stale": True, "stale_why": why}
+    for _ in range(3):
+        A.send(P_, {}, left)
+        for x in left["items"]:
+            x["state"] = "sent" if x["state"] == "running" else x["state"]
+    asked_for.append(A.kept(cut)["run"]["batch"]["active"])
+A.run = kept_run
+check("when the tools changed in the middle of a round, what was begun is finished and the other problems wait for the next System",
+      asked_for == [("cad", "M01"), ("cad", "M02"), False, ("cad", "M01"), False], asked_for)
 A.note(cut, batch={"active": True, "items": [dict(item)]})
 A.change(cut, {"on": False})
 check("turned off in the middle of a round, the page offers the fixes again", A.shown(cut)["batch"]["active"] is False and A.kept(cut)["run"]["batch"]["active"] is True)

@@ -45,6 +45,16 @@ check("rest: the pose an arm rests in is its record's (`kinematics.home`): the x
       and ARM.load({**ROBOT, "kinematics": {k: v for k, v in ROBOT["kinematics"].items() if k != "home"}})["home"] == [0.0] * 6, (arm["home"], lab["home"]))
 PART = {"item": "I04.1", "shape": "cylinder", "size_m": [0.02, 0.012], "from": [0.35, 0.10, 0.02], "to": [0.30, -0.20, 0.05]}
 held = {g: ARM.plan(lab, np.eye(4), [{**PART, "grip": g}])["holds"][0] for g in ("top", "side", "suction", "rods")}
+CUP, SHEET = ARM.robot_of(ROOT / "robots", {"robot": "ufactory_lite_6", "gripper": "ufactory_vacuum_gripper_lite"}), []
+CUP_BOXES, TABLE = REACH.link_boxes(ROOT / "robots" / "ufactory_lite_6", "ufactory_vacuum_gripper_lite"), REACH.box_points([0.5, 0.6, 0.1], {"x": 0.0, "y": -0.3, "z": -0.1})
+for high in (0.00002, 0.03):
+    for grip in ("top", None, "suction"):
+        got = ARM.plan(ARM.load(CUP), np.eye(4), [{"item": "I01.1", "shape": "box", "size_m": [0.1, 0.08, high], "from": [-0.1, -0.25, 0.0], "to": [0.1, -0.25, 0.0], **({"grip": grip} if grip else {})}],
+                       hits=REACH.tester([("the table", TABLE)], CUP_BOXES))
+        h, f = got["holds"][0], next(f for f in got["frames"] if f[0] >= got["holds"][0]["t0"] - 1e-6)
+        SHEET.append((h.get("by"), got["moves"][0]["grip"], got["moves"][0].get("meets"), round(float(ARM.fk(ARM.load(CUP), f[1:-1], f[-1])["tcp"][2][3]) - high, 3)))
+check("a tool with a cup and no fingers holds with the cup on the top of the item, whatever the move names, and takes a sheet thinner than the margin of "
+      "its boxes from a table without touching the table", SHEET == [("suction", "suction", None, 0.001)] * 3 + [("suction", "suction", None, 0.0)] * 3, SHEET)
 LAB_BOXES = REACH.link_boxes(ROOT / "robots" / "ufactory_xarm6_lab")
 check("tool points: a tool whose record has a vacuum cup and rods (`kinematics.tool.suction`, `.rods`) holds an item with them, and the hold "
       "names the point (`by`), which the system level takes as an item that goes with the tool; a hold of the fingers names none, and the "

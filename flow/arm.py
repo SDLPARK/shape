@@ -299,6 +299,11 @@ def grip_value(arm: dict, width_m: float) -> float:
     return arm["open"] + (arm["closed"] - arm["open"]) * part
 
 
+def held_by(arm: dict, m: dict) -> str:
+    """How a move holds its item: a tool with a vacuum cup and no fingers holds with the cup, whatever the move names."""
+    return "suction" if arm.get("suction_arm") and not arm.get("drive") else m.get("grip") or "top"
+
+
 def grasp_height(m: dict) -> float:
     below, h = m.get("grip_below_top") or 0.015, m["size_m"][-1]
     return h - below if h > below else h / 2
@@ -663,7 +668,7 @@ def _over(arm: dict, Bi: np.ndarray, B: np.ndarray, hits, sa, qa, sb, ends: list
 def ways(arm: dict, base, m: dict):
     """The plain ways a move of the gripper could be made, whatever stands around: (turn of the tool, way, the poses with the opening of the fingers)."""
     Bi, side = np.linalg.inv(np.asarray(base, float)), m.get("grip") == "side"
-    if m.get("grip") in ("suction", "rods"):
+    if held_by(arm, m) in ("suction", "rods"):
         return
     size, at, grasp = m["size_m"], m.get("at"), grasp_height(m)
     arm = {"pad": 0.0, **arm}
@@ -811,6 +816,7 @@ WHERE = {"across": "on the way across", "down": "on the way down over the place 
 NO_PADS = ("where the pad faces hold an item taken from the side: the tool's entry in `tools` states none (`room_mm.pads`), so its TCP is put on the item's axis")
 TRIES = 120
 NEAREST = 12
+SLACK = 0.0011  # m: the boxes of a tool are 1 mm larger than the tool all round
 
 
 def met_words(mv: dict) -> str:
@@ -831,13 +837,14 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
         cup = arm.get("suction_arm")
         if not cup or at:
             return "the tool has no vacuum cup (`kinematics.tool.suction`)" if not cup else "an item held by a vacuum cup is not shown over a place"
-        got = _free_move(cup, Bi, m, q0, clear_z, hits, size[-1], cup["open"])
+        high = max(size[-1], SLACK)  # over a sheet thinner than that the boxes of the tool would reach what it lies on
+        got = _free_move(cup, Bi, m, q0, clear_z, hits, high, cup["open"])
         if got or not hits:
             return got or "no way from the pick to the place with the vacuum cup"
-        bare = _free_move(cup, Bi, m, q0, clear_z, None, size[-1], cup["open"])  # the plain way, to show where it fails
+        bare = _free_move(cup, Bi, m, q0, clear_z, None, high, cup["open"])  # the plain way, to show where it fails
         if not bare:
             return "the pick or the place is out of reach of the vacuum cup"
-        G, B = _hand(bare["turn"], size[-1], False, 0.0), np.linalg.inv(Bi)
+        G, B = _hand(bare["turn"], high, False, 0.0), np.linalg.inv(Bi)
         met = next(((w, where) for qs, where in ((bare["down"], "on the way down to the item"), (bare["carry"][0][1], "on the way across"),
                                                   (bare["drop"], "on the way down to its place"))
                     for w in [_first(cup, B, hits, qs, cup["open"], m, G)] if w), None)
@@ -927,7 +934,7 @@ def plan(arm: dict, base, moves: list, clear_z: float | None = None, hits=None) 
     B = np.asarray(base, float)
     Bi, speed = np.linalg.inv(B), 0.999 * arm["speed"]  # the rows are rounded
     rows, holds, done, problems = [[0.0, *arm["home"], arm["open"]]], [], [], []
-    arm = {"pad": 0.0, **arm}
+    arm, moves = {"pad": 0.0, **arm}, [{**m, "grip": held_by(arm, m)} for m in moves]
 
     def reach(q, grip, m, turns=()):
         cup = m.get("grip") == "suction" and arm.get("suction_arm")

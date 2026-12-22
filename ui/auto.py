@@ -534,7 +534,10 @@ class Autopilot:
 
     def send(self, p: Project, doc: dict, batch: dict) -> bool:
         """The next change of the round that is under way."""
-        i = next((i for i, x in enumerate(batch["items"]) if x["state"] != "sent"), None)
+        items, begun = batch["items"], {k for x in batch["items"] if x["state"] == "sent" for k in x["ids"]}
+        if "tools" in (p.stage("system").get("stale_why") or []):  # newer tools judge the problems nothing was sent for anew
+            items = [x for x in items if begun & set(x["ids"])]
+        i = next((batch["items"].index(x) for x in items if x["state"] != "sent"), None)
         if i is None:
             self.note(p.root, batch={**batch, "active": False})
             return True
