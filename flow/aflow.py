@@ -1164,6 +1164,13 @@ def carried_note(md: Path, was: str, log) -> dict:
     return note
 
 
+def drawn_by_hand(doc: dict, note: dict) -> list[str]:
+    """The bodies the fix of the CAD touched whose collision shape is a list of pieces with numbers: these do not follow the CAD."""
+    rule = (doc.get("collision") or {}).get("default")
+    return [str(b.get("name")) for b in doc.get("bodies") or [] if (b.get("collision") or {}).get("method", rule) == "primitives"
+            and ("unknown" in note or b.get("name") in note.get("bodies", []))]
+
+
 def reopen_cad(md: Path, log) -> str:
     k = f"f{len(list((md / 'logs').glob('reopen_f*.json'))) + 1}"
     was = state(md)
@@ -1245,7 +1252,10 @@ def carry_over(md: Path, log) -> bool | None:
     got = mcp(md, RESOLVE, contract, next((md / "work" / "inventory").rglob("inventory.json")))
     if got.get("ok") is True and not got.get("errors"):
         log("The model of stage 3 is taken over to the fixed CAD: its bodies, joints and spaces find their parts as before.")
-        carried_note(md, was, log)
+        if boxed := drawn_by_hand(RI.read_json(contract), carried_note(md, was, log)):
+            log("The model of stage 3 is not taken over to the fixed CAD by itself: the collision pieces of " + ", ".join(boxed) + " were given as numbers "
+                "for the CAD before the fix. Stage 3 makes the model again.")
+            return False
         return True
     log("The model of stage 3 does not fit the fixed CAD any more: " + "; ".join((got.get("errors") or [str(got.get("error"))])[:4]))
     return False

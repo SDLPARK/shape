@@ -175,6 +175,9 @@ log = []
 took = AF.carry_over(md, lambda *a, **k: log.append(a[0]))
 note = RI.read_json(W / AF.CARRIED) if (W / AF.CARRIED).exists() else {}
 check("the model of stage 3 is taken over when every part is followed for certain", took is True and any("another name" in x for x in log), (took, log, note))
+doc = {"bodies": [{"name": "base", "collision": {"method": "primitives"}}, {"name": "lid", "collision": {"method": "primitives"}}, {"name": "arm"}]}
+check("collision pieces given as numbers do not follow the CAD: a body the fix touched that has them is named, the others are not",
+      AF.drawn_by_hand(doc, {"bodies": ["base", "arm"]}) == ["base"] and AF.drawn_by_hand(doc, {"unknown": "x"}) == ["base", "lid"], doc)
 tr = W / "trace.json"
 keep_tr = tr.read_bytes() if tr.exists() else None
 RI.write_json(tr, {"explain": {"motions": [], "steps": [{"n": 1, "motion": "slide", "to": 0.01, "to_cad": 10, "operation": "O07"},
