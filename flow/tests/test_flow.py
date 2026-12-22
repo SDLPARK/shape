@@ -3678,7 +3678,16 @@ FLOW.status, FLOW.design = (lambda p: {"model": "gpt", "modules": [
     {"id": "M03", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}), lambda p: dm
 with contextlib.redirect_stdout(io.StringIO()):
     SY.run(ph)
+bare = []
+for needs in (False, True):  # the arm stands 300 mm above the tray: on nothing, or on the CAD of its module that is not made yet
+    dh = {**dm, "modules": [*dm["modules"][:2], {**dm["modules"][2], "needs_cad": needs, "asset": {**dm["modules"][2]["asset"], "at": {**dm["modules"][2]["asset"]["at"], "z": 0.52}}}]}
+    FLOW.design = lambda p, dh=dh: dh
+    shutil.copytree(pm, TMP / f"project_bare_{needs}", ignore=shutil.ignore_patterns("system"))
+    with contextlib.redirect_stdout(io.StringIO()):
+        SY.run(TMP / f"project_bare_{needs}")
+    bare.append([c["modules"] for c in RI.read_json(TMP / f"project_bare_{needs}" / "system" / "scene.json")["checks"] if c["check"] == "rests_on" and c["status"] == "fail"])
 FLOW.status, FLOW.design = keepm
+check("system: an arm that stands on nothing fails, one whose module waits for its CAD is not judged yet", bare == [[["M03"]], []], bare)
 lm = [c for c in RI.read_json(ph / "system" / "scene.json")["checks"] if c["check"] == "rests_on"]
 check("system: a part that stands above the end of a mobile robot's model is told with the maker's words on the robot's top, so that it is not lowered",
       [c["status"] for c in lm] == ["fail"] and "20 mm over base_link of M02" in lm[0]["reason"] and 'says of the top of this robot: "Profiles at 200 mm".' in lm[0]["reason"]

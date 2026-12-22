@@ -3540,7 +3540,7 @@ def run(p: Path, a=None) -> int:
                                  f"({', '.join(x['id'] for x in room)}), the joints at home", "scope": "static", "checked": len(mods) * len(room),
                        "select": None, "at_m": None})
     tol = float((d.get("clearances") or {}).get("passing_mm") or 2.0) / 1000 + GRID
-    loose, looked = held_up(mods, room, {mid: a["pose"] for mid, a in arms.items()}, tol,
+    loose, looked = held_up(mods, room, {mid: a["pose"] for mid, a in arms.items() if mid in mods or not by_id[mid].get("needs_cad")}, tol,
                             {f"the arm of {mid} ({ln})": X for mid, a in arms.items() if a["boxes"]
                              for ln, X in REACH.arm_points(a["model"], a["pose"], a["boxes"]).items()}, {mid: a["on"] for mid, a in arms.items() if a.get("on")})
     for x in loose:
