@@ -5,6 +5,7 @@ r"""SHAPE UI: a local web page over project folders.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.util
 import io
 import json
@@ -514,6 +515,8 @@ class Job:
                 subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True)
             else:
                 self.proc.terminate()
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                self.proc.wait(10)
 
 
 JOB = Job()
@@ -1363,6 +1366,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(helper(None, json.loads(self.body() or b"{}")))
         if method == "POST" and parts == ["api", "stop"]:
             JOB.stop()
+            if (name := JOB.info.get("project")) and not JOB.state()["running"]:
+                fresh_status(project_dir(name))
             return self.json(JOB.state())
         if method == "POST" and parts == ["api", "library", "upload"]:
             return self.json(upload_item(picked_name(query), self.body(MAX_UPLOAD)))

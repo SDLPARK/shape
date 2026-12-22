@@ -1652,6 +1652,18 @@ check("system: the Isaac job has the joint test of each package and the whole sy
       and [(b["name"], b["size_m"], [row[3] for row in b["pose_m"][:3]]) for b in e2["boxes"]] == [("M02", [0.2, 0.2, 0.8], [0.8, 0.4, 0.4])]
       and [(m["urdf"], m["joint"], m["to"], m["start_s"]) for m in e2["moves"]] == [("M01_robot", "lid", 1.5, 0.0), ("M01_robot", "lid", 0.0, 2.0)]
       and (proj / "system" / "isaac" / "job" / "isaac_motion.py").exists() and (proj / "system" / "isaac" / "job" / e2["urdfs"][0]["urdf"]).exists(), ij["entries"])
+pq = TMP / "stopped"
+shutil.copytree(proj, pq)
+cq = pq / "concept"
+for mark in ("DONE", "READY"):
+    (cq / mark).rename(cq / "logs" / f"{mark}_before_reply_7")
+shutil.copy2(cq / "design.json", cq / "logs" / "design_before_reply_7.json")
+RI.write_json(cq / "design.json", {**RI.read_json(cq / "design.json"), "half": True})
+cut = FLOW.concept_state(pq)
+rc_q, _, doc_q = flow(pq, "status")
+check("a change of an accepted concept whose session was stopped is taken back by the next command: the concept is accepted as before, not failed, and what the session left is kept",
+      cut == "failed" and rc_q == 0 and doc_q["stages"]["concept"]["status"] == "done" and "half" not in RI.read_json(cq / "design.json")
+      and RI.read_json(cq / "logs" / "design_not_accepted_reply_7.json")["half"] and not (pq / "_old").exists(), (cut, rc_q, doc_q["stages"]["concept"]))
 pw = TMP / "swings"
 shutil.copytree(proj, pw)
 fw = pw / doc["modules"][0]["sim"]["package"] / "scene.json"

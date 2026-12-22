@@ -230,8 +230,8 @@ def undo_reply(md: Path, n: int, by: str = "flow") -> None:
         if mark.exists():
             mark.rename(md / name)
     flag = L / f"CONTAMINATED_reply_{n}.json"
-    (L / "CONTAMINATED.json").replace(flag)
     try:
+        (L / "CONTAMINATED.json").replace(flag)
         RI.write_json(flag, {**RI.read_json(flag), "taken_back": {"time": RI.now(), "by": by}})
     except (OSError, ValueError):
         pass
@@ -247,6 +247,16 @@ def undo_reply(md: Path, n: int, by: str = "flow") -> None:
             RI.write_json(L / PLAN_AGAIN, {**note, "result": "undone", "tries": note.get("tries") or 1})
     except (OSError, ValueError, IndexError):
         pass
+
+
+def mend(p: Path, by: str) -> None:
+    """A reply whose session was stopped before it ended (Stop, a crash) is taken back, so that the accepted concept is not lost with it."""
+    md = p / "concept"
+    n = max((int(m[1]) for f in (md / "logs").glob("design_before_reply_*.json") if (m := re.fullmatch(r"design_before_reply_(\d+)", f.stem))), default=0)
+    if n and concept_state(p) == "failed" and not (md / "logs" / "CONTAMINATED.json").exists() \
+            and any((md / "logs" / f"{k}_before_reply_{n}").exists() for k in ("DONE", "READY")):
+        undo_reply(md, n, by)
+        RI.Log(md)(f"The session of reply {n} was stopped before it ended: stage 1 stands as it was before it. The reply can be sent again.", show=False)
 
 
 def design_before(md: Path) -> dict | None:
@@ -2887,8 +2897,11 @@ def main() -> int:
         raise SystemExit(f"{p.name} came in a .shape file: it is for looking only, so nothing in it runs here.")
     rc, message = 0, ""
     try:
+        idle = not pid_alive((f.get("running") or {}).get("pid"))
+        if idle and not a.child and not is_received(p):
+            mend(p, who(a))
         if cmd not in ("status", "input", "pause", "resume") and not a.child:
-            if not pid_alive((f.get("running") or {}).get("pid")):
+            if idle:
                 (p / RI.PAUSE_FILE).unlink(missing_ok=True)
             f["running"] = {"stage": cmd, "module": a.module, "since": RI.now(), "pid": os.getpid(),
                             "log": "concept/logs/run.log" if cmd == "concept" else None}

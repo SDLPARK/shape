@@ -581,7 +581,7 @@ class Autopilot:
         if first:
             return self.answer(p, doc, first)
         if concept == "failed":
-            return self.stop(p.root, "the concept failed: see its log.")
+            return self.again(p, doc, "concept", None, ["--retry"], "concept", "the concept failed: see its log.")
         if batch.get("active"):
             return self.send(p, doc, batch)
         if concept != "done":
