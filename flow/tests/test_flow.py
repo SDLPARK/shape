@@ -850,6 +850,8 @@ class PdfServer(http.server.BaseHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", "/sheet.pdf")
             self.end_headers()
+        elif self.path == "/odd":
+            self.wfile.write(b"no status line\r\n\r\n")
         elif body is None:
             self.send_error(404)
         else:
@@ -895,7 +897,7 @@ FT.download = no_net
 with RI.fetch_desk(md_k, True):
     k_no = refused(web_f + "/sheet.pdf", None, out_k)
     RI.FE.public, keep_k = (lambda url: url), RI.FE.public
-    k_row, k_page = FT.fetch(web_f + "/moved", "held", out_k), refused(web_f + "/page", None, out_k)
+    k_odd, k_row, k_page = refused(web_f + "/odd", None, out_k), FT.fetch(web_f + "/moved", "held", out_k), refused(web_f + "/page", None, out_k)
     RI.FE.public = keep_k
 k_off = refused(web_f + "/sheet.pdf", None, out_k)
 FT.download = real_load
@@ -903,8 +905,8 @@ srv.shutdown()
 check("the PDF tool in a session without a network (Codex): the program that runs the session saves the PDF for it, under the same rules, and only "
       "while the session runs",
       k_row["file"].endswith("vendor/held.pdf") and (out_k / "held.pdf").read_bytes() == b"%PDF-1.4 data sheet" and k_row["from"].endswith("/sheet.pdf")
-      and "usual port" in k_no and "does not give a PDF" in k_page and "no network" in k_off
-      and sorted(q.name for q in out_k.iterdir()) == ["fetched.json", "held.pdf"], (k_row, k_no, k_page, k_off))
+      and "usual port" in k_no and k_odd.startswith("no answer (") and "does not give a PDF" in k_page and "no network" in k_off
+      and sorted(q.name for q in out_k.iterdir()) == ["fetched.json", "held.pdf"], (k_row, k_odd, k_no, k_page, k_off))
 check("the PDF tool: a PDF is saved with its address and hash, also after a redirect; a page that is no PDF, a missing file, "
       "another port, a local or private address and a file address are refused",
       r_f["file"].endswith("vendor/EZS_data_sheet.pdf") and (out_f / "EZS_data_sheet.pdf").read_bytes() == b"%PDF-1.4 data sheet"
@@ -3489,7 +3491,8 @@ def rolls9(axis=(1, 0, 0), z=0.15, size=(250, 100, 100), **said):
 check("system: a box with a square section that turns with its spindle about its own lying middle line is a roll; one that turns about another line or "
       "an upright one, has no square section or is said to be square stays the box it is",
       rolls9() == {"I01": {"axis": "x", "module": "M01", "body": "spindle"}}
-      and [rolls9(z=0.155), rolls9(axis=(0, 0, 1)), rolls9(axis=(0, 1, 0)), rolls9(size=(250, 100, 80)), rolls9(round=False)] == [{}] * 5, rolls9())
+      and [rolls9(z=0.155), rolls9(axis=(0, 0, 1)), rolls9(axis=(0, 1, 0)), rolls9(size=(250, 100, 80)), rolls9(round=False)] == [{}] * 5
+      and rolls9(round=None) == rolls9(), rolls9())
 one9, T9 = np.array([[0.0, 0.049, 0.099], [0.0, 0.0, 0.099], [0.124, 0.0, 0.05]]), np.eye(4)
 check("system: an item that is round about its lying axis is met as a round body, not at the corners of its box",
       SY.inside_item(one9, T9, [0.25, 0.1, 0.1], 0.0005).tolist() == [True, True, True] and SY.inside_item(one9, T9, [0.25, 0.1, 0.1], 0.0005, "x").tolist() == [False, True, True]

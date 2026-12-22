@@ -512,7 +512,8 @@ def fetch_desk(md: Path, on: bool):
 
     def work():
         while not over.wait(1):
-            FE.serve(md)
+            with contextlib.suppress(OSError):  # a file the session is just writing or removing: the next round takes it
+                FE.serve(md)
     threading.Thread(target=work, daemon=True).start()
     try:
         yield

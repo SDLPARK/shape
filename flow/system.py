@@ -439,7 +439,7 @@ def rolls(mods: dict, spots: dict, kinds: dict, on: dict) -> dict:
     for sid, b in on.items():
         s, mod = spots[sid], mods.get(b.get("module"))
         kind = kinds.get(s.get("item")) or {}
-        if not mod or kind.get("shape") != "box" or "round" in kind or kind["id"] in out:
+        if not mod or kind.get("shape") != "box" or kind.get("round") is not None or kind["id"] in out:
             continue
         size, F, name = [v / 1000 for v in kind["size_mm"]], frames(mod, mod["zero"]), b["body"]
         mid = np.array([s["x"], s["y"], s["z"] + size[2] / 2])
