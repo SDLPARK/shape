@@ -3772,6 +3772,30 @@ check("system: what the person did not give of their gripper is measured on its 
       and km["tcp"]["xyz"] == [0.0, 0.0, 0.08] and tm["status"] == "pass" and "measured on the model" in tm["reason"],
       ([(s["operation"], s["state"], s["why"]) for s in wm["steps"]], km.get("drive"), km.get("opening_mm"), km.get("tcp"), tm))
 source_ = SY.own_source
+mine_, turned_ = {"id": "M04", "name": "my_gripper", "tool": {"opening_mm": None, "grasp_mm": 80, "closes": None}}, {}
+straight_ = ET.parse(pg / "concept" / "input" / "robots" / "grip.urdf")
+for axis_, R_ in {**AF.UP, "behind": AF.UP["-Z"]}.items():
+    top_, U_ = TMP / f"turned_{axis_}", np.eye(4)
+    top_.mkdir()
+    U_[:3, :3] = R_
+    x_ = ET.fromstring(ET.tostring(straight_.getroot()))
+    for o_ in [x_.find("link[@name='palm']/visual/origin"), *(j.find("origin") for j in x_.findall("joint"))]:
+        T_ = U_ @ ARM._pose([float(v) for v in o_.get("xyz").split()], [0.0] * 3)
+        o_.set("xyz", " ".join(map(str, T_[:3, 3])))
+        o_.set("rpy", " ".join(map(str, SY.rpy_of(T_))))
+    ET.ElementTree(x_).write(top_ / "base.urdf")
+    if axis_ != "behind":
+        (top_ / "scene.json").write_text(json.dumps({"up_axis": {"axis": axis_, "rotation": U_.tolist()}}), encoding="utf-8")
+    SY.own_source = lambda *a: (top_ / "base.urdf", top_, {}, None)
+    try:
+        g_, gap_ = SY.own_gripper(pg, mine_, {}, top_ / "out")
+    finally:
+        SY.own_source = source_
+    turned_[axis_] = (gap_, g_["kinematics"].get("opening_mm"), [np.round(j["xyz"], 6).tolist() for j in g_["kinematics"]["joints"]])
+check("system: a gripper whose model stage 3 turned (its up axis is not +z) is mounted as its STEP file has it, whichever axis that is; one whose fingers "
+      "lie behind its mounting face is said to point the wrong way",
+      all(turned_[k] == ([], {"at_open": 40.0, "at_closed": 0.0}, [[-0.005, 0.0, 0.03], [0.005, 0.0, 0.03]]) for k in AF.UP)
+      and turned_["behind"][0] == ["the way its model points (its fingers lie behind its mounting face)"], turned_)
 SY.own_source = lambda *a: (*source_(*a)[:2], {"fingers": {"name": "fingers", "values": {"upper": {"status": "assumed", "basis": "slides clear"}}}}, None)
 try:
     wa, ca = grip_run(opening_mm=None)

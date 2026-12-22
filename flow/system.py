@@ -2814,6 +2814,8 @@ def mobile_base(robot: dict, folder: Path) -> tuple[list, float]:
 
 
 def rpy_of(R) -> list:
+    if abs(R[2][0]) > 1 - 1e-9:  # turned a quarter about y, roll and yaw are one angle
+        return [math.atan2(-R[1][2], R[1][1]), -math.copysign(math.pi / 2, R[2][0]), 0.0]
     return [math.atan2(R[2][1], R[2][2]), math.asin(max(-1.0, min(1.0, -R[2][0]))), math.atan2(R[1][0], R[0][0])]
 
 
@@ -2853,6 +2855,26 @@ def own_source(p: Path, c: dict, m: dict, AR) -> tuple:
     return (pkg / u if u else None), pkg, {j["name"]: j for j in rep.get("joints") or [] if isinstance(j, dict)}, None if u else "its package has no URDF"
 
 
+def turn_back(R, top: Path, AR) -> None:
+    """Gives a URDF of a package (R) the frame of its STEP file again: stage 3 turns a model so that its up axis is +z."""
+    import xml.etree.ElementTree as ET
+
+    import numpy as np
+    back = np.array(((RI.read_json(top / "scene.json") if (top / "scene.json").is_file() else {}).get("up_axis") or {}).get("rotation") or np.eye(4)).T
+    if np.allclose(back, np.eye(4)):
+        return
+    kids = {j.find("child").get("link") for j in R.findall("joint")}
+    root = next(x for x in R.findall("link") if x.get("name") not in kids)
+    for x in [*(e for tag in ("inertial", "visual", "collision") for e in root.findall(tag)),
+              *(j for j in R.findall("joint") if j.find("parent").get("link") == root.get("name"))]:
+        o = x.find("origin")
+        if o is None:
+            o = ET.SubElement(x, "origin")
+        T = back @ ARM._pose(AR.nums(o.get("xyz")), AR.nums(o.get("rpy")))
+        o.set("xyz", " ".join(f"{v:.12g}" for v in T[:3, 3]))
+        o.set("rpy", " ".join(f"{v:.12g}" for v in rpy_of(T)))
+
+
 def shape_mesh(shapes: list):
     import trimesh
     parts = []
@@ -2877,6 +2899,7 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list = ()) -> tuple[d
     shutil.rmtree(out, ignore_errors=True)
     (out / "meshes").mkdir(parents=True)
     R, pk = ET.parse(src).getroot(), AR.packages(top)
+    turn_back(R, top, AR)
     for x in [x for x in R if x.tag not in ("link", "joint", "material")]:
         R.remove(x)
     name = {x.get("name"): f"{mid}_{x.get('name')}" for x in R if x.tag in ("link", "joint")}
@@ -2928,7 +2951,10 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list = ()) -> tuple[d
     if far and "opening_mm" in measured:
         measured["assumed"] = far.get("basis") or "assumed"
     given, o, g_ = o, o or measured.get("opening_mm"), g_ or measured.get("grasp_mm")
-    gap += [w for w, v in (("its opening range", o), ("the distance from its mounting face to its grasp line", g_)) if v is None]
+    if got and got["tip"] <= 0:
+        gap.append("the way its model points (its fingers lie behind its mounting face)")
+    else:
+        gap += [w for w, v in (("its opening range", o), ("the distance from its mounting face to its grasp line", g_)) if v is None]
     d = (got or {}).get("along")
     closed = got["closed"] if got and given else (got or {}).get("shut", (got or {}).get("closed"))
     kt = {"mount": {"child": root, "xyz": [0.0] * 3, "rpy": [0.0] * 3}, "joints": joints, "meshes": meshes, "drive": drive if got else None,
@@ -2942,9 +2968,9 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list = ()) -> tuple[d
 def fingers(joints: list, meshes: dict, root: str, drives: list, grasp_mm: float | None = None) -> dict | None:
     """What a gripper's own model says of its fingers: of the joints `drives` the one that moves two of its links apart the most (`drive`), the
     ends of its range where they stand further apart and nearer (`open`, `closed`), the way from one finger to the other in its base frame
-    (`along`), the line where they hold (`grasp_mm` from the mounting face: the one given, else TIP_M behind the finger tips) and the free
-    distance between the faces they turn to each other on that line at both ends (`opening_mm`, absent where there is none). Fingers whose
-    model lets them run into each other are closed where they meet (`shut`). None when no joint moves two links apart."""
+    (`along`), how far its fingers reach along +z (`tip`), the line where they hold (`grasp_mm` from the mounting face: the one given, else
+    TIP_M behind the finger tips) and the free distance between the faces they turn to each other on that line at both ends (`opening_mm`,
+    absent where there is none). Fingers whose model lets them run into each other are closed where they meet (`shut`). None when no joint moves two links apart."""
     import numpy as np
     import trimesh
     child, shape = {j["child"]: j for j in joints}, {}
@@ -2989,6 +3015,7 @@ def fingers(joints: list, meshes: dict, root: str, drives: list, grasp_mm: float
     def placed(T):
         return [X[n] @ T[n][:3, :3].T + T[n][:3, 3] for n in (a, b)]
     tip = min(float(P[:, 2].max()) for P in placed(T_closed))
+    out["tip"] = tip
     line = grasp_mm / 1000 if grasp_mm else tip - TIP_M
     if grasp_mm is None and line > 0:
         out["grasp_mm"] = round(line * 1000, 2)
