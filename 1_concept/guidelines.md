@@ -451,7 +451,10 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    it on `to` (often the seat it came from): pouring one container into another, showing a sample to a camera.
    `act`: a module (`module`) works with the motions it names in `motions` while the item (`item`, on the seat
    `from`) stays where it is: clamping, sealing it, heating it, measuring it. `motions` is empty when
-   nothing of the module moves. When a person does it by hand (opens a door that has no drive), `by` is `operator`. A mobile robot drives with an `act` of its module whose `motions` is
+   nothing of the module moves. When a person does it by hand (opens a door that has no drive), `by` is `operator`.
+   A robot arm works only through `transfer` and `present`: the way there, taking hold, letting go and the way back to its
+   rest pose belong to them. Its `motions` hold only what the CAD of its own module moves, and an `act` that waits until the arm is
+   out of the way has none. A mobile robot drives with an `act` of its module whose `motions` is
    `["to <stop name>"]`; it stays at that stop until it drives again.
    A seat is named by its key (`S01`, `S06.3`), by the id of a row, a grid or a seat on an item that exists several
    times (`S06`, `S15`: for the n-th sample the n-th one), or by a list of keys, one per sample.

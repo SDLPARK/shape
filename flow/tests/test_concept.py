@@ -565,6 +565,12 @@ mu = mobile(lambda d: d["operations"][2].update(motions=["to C"]))
 check("a mobile robot: a stop where its footprint reaches out of the space fails; a drive to a stop it does not have is a format error that names its stops",
       about(mo, "M02")[0][0] == "fail" and "stop B: its footprint reaches out of the space" in about(mo, "M02")[0][1]
       and first(mu)[0] == "fail" and "operation O03: M02 has no stop named C (its stops: A, B)" in first(mu)[1], (about(mo, "M02"), first(mu)))
+def folds(d):
+    d["modules"][2].update(needs_cad=False, motions=[{"name": "fold", "type": "other"}])
+
+
+check("the arm of the list has no motions of its own: the way back to its rest pose belongs to its transfer",
+      first(mobile(folds))[0] == "fail" and "module M03: a robot arm works only through `transfer` and `present`" in first(mobile(folds))[1], first(mobile(folds)))
 mn = mobile(lambda d: d["operations"].pop(0))
 mt = mobile(lambda d: d["operations"].insert(2, {"id": "O09", "step": 1, "kind": "transfer", "item": "I01", "from": "S02", "to": "S01", "by": "M02", "text": "x"}))
 check("an arm reaches a seat on a mobile robot only where the robot was driven to: without the drive to stop A the seat stays where the robot "

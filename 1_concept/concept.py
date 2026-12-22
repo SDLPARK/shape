@@ -546,6 +546,9 @@ def format_errors(d: dict) -> list[str]:
         for mo in m.get("motions") or []:
             if not isinstance(mo, dict) or mo.get("type") not in MOTIONS:
                 err.append(f"module {i}: each motion needs type in {MOTIONS}")
+        if m.get("asset") and stops_of(m) is None and not m.get("needs_cad") and m.get("motions"):
+            err.append(f"module {i}: a robot arm works only through `transfer` and `present`, and each of them ends with the arm back in its rest pose. "
+                       "Leave its `motions` empty, and the `motions` of an act that waits for the arm")
         if m.get("role") is not None and m["role"] not in ROLES:
             err.append(f"module {i}: role must be one of {ROLES}")
         if m.get("role") == "tool":
