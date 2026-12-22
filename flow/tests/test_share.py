@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import lzma
+import os
 import shutil
 import sys
 import tempfile
@@ -276,6 +277,18 @@ refused = [ask(m, f"/api/p/lab_3/{w}", b"{}")[0] for m, w in (("POST", "run"), (
 html, own = (ask("GET", f"/f/{n}/modules/M01_a/opus/page.html")[2].get("Content-Security-Policy") for n in ("lab_3", "lab"))
 check("viewer: nothing of a received project runs or changes, and a page in it is shown without its scripts; a page of one's own is as before",
       refused == [403] * 6 and html == "sandbox" and own is None and "script-src 'self'" in ask("GET", "/")[2]["Content-Security-Policy"], (refused, html, own))
+made = APP.CFG.projects / "lab" / "modules" / "M09_z" / "opus"
+for k, name in enumerate(("result_before_f1", "result_before_f2", "result")):
+    (made / name / "review").mkdir(parents=True)
+    if name != "result":
+        (made / name / "review" / "page.txt").write_text(name, encoding="utf-8")
+        os.utime(made / name / "review" / "page.txt", (1e9 + k, 1e9 + k))
+seen = [ask("GET", "/f/lab/modules/M09_z/opus/result/review/page.txt")[:2]]
+(made / "result" / "DONE").write_text("", encoding="utf-8")
+seen.append(ask("GET", "/f/lab/modules/M09_z/opus/result/review/page.txt")[0])
+shutil.rmtree(made.parent)
+check("viewer: while the model of a module is being made again, the one the system was made from is still shown; a finished result is never mixed with it",
+      seen == [(200, b"result_before_f2"), 404], seen)
 one = ask("POST", "/api/p/lab/bundle", json.dumps({"title": "t", "words": "Person, "}))[1]
 two = ask("POST", "/api/p/lab/bundle", json.dumps({"id": one["id"]}))
 again = ask("POST", "/api/p/lab/bundle", b"{}")[1]

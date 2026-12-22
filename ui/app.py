@@ -532,6 +532,15 @@ def inside(root: Path, rel: str) -> Path:
     return path
 
 
+def kept(path: Path) -> Path:
+    """The file, or while the result of a module is being made again, the one of the result before: the system was made from that."""
+    top = next((p for p in path.parents if p.name == "result"), None)
+    if path.is_file() or top is None or (top / "DONE").is_file():
+        return path
+    old = [f for d in top.parent.glob("result_before_*") if (f := d / path.relative_to(top)).is_file()]
+    return max(old, key=lambda f: f.stat().st_mtime, default=path)
+
+
 def read_json(path: Path):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -1249,7 +1258,7 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "library"]:
             return self.json({"mine": list_library(), "community": list_library(COMMUNITY), "folder": str(CFG.library)})
         if parts[0] == "f" and len(parts) > 2:
-            path = inside(project_dir(parts[1]), "/".join(parts[2:]))
+            path = kept(inside(project_dir(parts[1]), "/".join(parts[2:])))
             if "tail" in query and path.is_file():
                 with open(path, "rb") as fh:
                     fh.seek(max(0, path.stat().st_size - 65536))
