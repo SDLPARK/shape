@@ -266,11 +266,12 @@ check("code that keeps a part as unusable as the CAD had it before the session m
 AF.mcp = REAL_MCP
 contract = TMP / "contract.json"
 RI.write_json(contract, {"schema": "rigid_contract.v2", "bodies": [{"name": "post", "select": [{"name": "Post"}, {"name": "Base plate"}]}],
-                         "excluded": [{"select": [{"name": "Cable W01"}]}], "joints": [{"name": "Post"}]})
-res = AF.mcp(md, AF.RENAME, contract, json.dumps({"Post": "Guide post"}))
+                         "excluded": [{"select": [{"name": "Cable W01"}]}], "joints": [{"name": "Post"}],
+                         "flexible": [{"name": "lead", "parts": [{"name": "Lead W02"}]}]})
+res = AF.mcp(md, AF.RENAME, contract, json.dumps({"Post": "Guide post", "Lead W02": "Lead"}))
 doc = RI.read_json(contract)
 check("selectors of the model take the new name of a part; nothing else that happens to carry the name does",
-      res.get("ok") is True and res.get("renamed") == 1 and doc["bodies"][0]["select"] == [{"name": "Guide post"}, {"name": "Base plate"}]
+      res.get("ok") is True and res.get("renamed") == 2 and doc["flexible"] == [{"name": "lead", "parts": [{"name": "Lead"}]}] and doc["bodies"][0]["select"] == [{"name": "Guide post"}, {"name": "Base plate"}]
       and doc["joints"] == [{"name": "Post"}] and doc["bodies"][0]["name"] == "post", (res, doc))
 AF.mcp = fake_mcp
 

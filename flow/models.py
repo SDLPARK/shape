@@ -31,6 +31,7 @@ DAY = 86400
 ALIASES = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5", "gpt": "gpt-6.1-sol"}
 ID = re.compile(r"(?:claude-[a-z]+-\d+(?:-\d+)?|gpt-\d+(?:\.\d+)?(?:-[a-z]+)*)")
 DATED = re.compile(r"-\d{8}$")
+EFFORTS = ("low", "medium", "high", "xhigh", "max")  # how hard a model thinks: the levels Claude Code and Codex both take
 RECOMMEND = ("claude-opus", "claude-sonnet", "gpt-sol", "gpt-astra")
 BUILT_IN = [  # id, name, released, $ per million tokens in, out
     ("claude-fable-5-2", "Claude Fable 5.2", "2026-11-09", 8, 40), ("claude-haiku-5-5", "Claude Haiku 5.5", "2026-10-07", 0.1, 0.5),
@@ -296,7 +297,7 @@ def listing(force: bool = False) -> dict:
         rows.append({"id": i, "name": str(m.get("name") or i), "maker": str(m.get("maker") or "Local"), "harness": "codex", "family": i,
                      "released": m.get("released"), "price": price, "about": str(m.get("about") or ""), "recommended": False,
                      "local": True, "elsewhere": bool(runner(i))})
-    return {"models": rows, "aliases": ALIASES, "checked": kept.get("checked"), "source": kept.get("source") or ["built in"],
+    return {"models": rows, "efforts": EFFORTS, "aliases": ALIASES, "checked": kept.get("checked"), "source": kept.get("source") or ["built in"],
             **({"local_error": _LOCAL["error"]} if _LOCAL["error"] else {})}
 
 

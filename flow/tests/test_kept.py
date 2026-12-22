@@ -156,6 +156,7 @@ def main() -> int:
     check("without a person a module goes on with the proposed answers and the next round at once; with a person, or run for one module by hand, it "
           "waits; a step that changed nothing is not taken again",
           say("new", "answer1", child=True, by="autopilot") == "submit" and say("answer1", "chat2", child=True, by="autopilot") == "proceed"
+          and say("done", "chatc1", child=True, by="autopilot") == "proceed" and say("done", "chatc1", child=True, by=None) is None
           and {say("new", "answer1", child=True, by=None), say("new", "answer1", child=True, by="kim"), say("new", "answer1", by="autopilot"),
                say("answer1", "answer1", child=True, by="autopilot"), say("new", "done", child=True, by="autopilot")} == {None})
 

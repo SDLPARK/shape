@@ -73,6 +73,7 @@ that this was done before any module existed.
                                      "gives": "<what the device gives>", "basis": "source" | "estimate" | "open", "evidence": ["E03"]}]},
               "components": [{"id": "C01", "name": "...", "role": "...", "source": "buy" | "make" | "existing", "note": "...",
                               "provided_by": {"robot": "<its id in ROBOTS.md>", "part": "arm" | "tool", "tool": "<its name in ROBOTS.md>"},
+                              "given": {"file": "<STEP file in input/files/>", "parts": [12, 13]},
                               "kind": "<linear actuator, motor, heater, press, power supply ...>", "maker": "...", "model": "...", "candidate": true,
                               "shape": "box" | "cylinder", "size_mm": [60, 60, 300], "axis": "z",
                               "at": {"x": 0.20, "y": 0.25, "z": 0.02, "yaw_deg": 0}, "motion": "<name in motions>",
@@ -250,8 +251,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    it (`input_state` and `output_state` may stay empty) and `size_m` is its envelope. `tool` gives what the system stage
    needs to mount it on the arm: `opening_mm`, the smallest and the largest distance between its fingers; `grasp_mm`,
    the distance from its mounting face to the line where it holds an item; `closes`, the name of the motion that
-   closes it. Take each from the person's text or files. A value they do not give is `null` and is named in the
-   module's `open`: never estimate it. With a URDF (`urdf`: its file name, a `.zip` with its meshes included;
+   closes it. Take each from the person's text or files. A value they do not give is `null`: never estimate it. The
+   system stage measures it on the gripper's model. With a URDF (`urdf`: its file name, a `.zip` with its meshes included;
    `needs_cad` false) the model is that file, its motions are named as its joints, and the CAD and simulation stages
    pass it by. With a STEP (`step`: its file name; `needs_cad` true) the CAD stage takes the file as it is. With a
    text only (`needs_cad` true, no file) the CAD stage draws it from the description. Either way the simulation stage
@@ -274,6 +275,12 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `reference/ROBOTS.md` in `tool`). The checker looks it up in the robot's files; such a component is not drawn and the CAD stage
    does not miss it. A gripper or tool the list does not have for that robot is a component of its own, to be
    bought or made and drawn.
+   `given` (a component): when a STEP file of the person's shows the component itself, its shape is taken from there
+   and never drawn anew. `file` is the file and `parts` the numbers of its parts in the list `reference/given/` has
+   of that file (find them by assembly, name and box; take all that belong to the component, and leave out what only
+   lies on it). They are cut out for the CAD stage, which loads them and draws only what is new around them. Say in
+   `note` how the frame of the file lies in the frame the component is described in. Fingers or slides that a motion
+   moves are components of their own, so that they can move.
 4. `method` (a process module): how the task is done as an experiment. `summary`: the method in two or three
    sentences. `conditions`: every setting the result depends on (for heating: the temperature, the ramp, the hold
    time, the atmosphere; for pressing: the pressure, the hold time, the release), each with its value and
@@ -385,7 +392,11 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    outer shape (`cylinder`: `size_mm` is [diameter, height]; `box`: [width, depth, height]), its mass and, when the
    request comes with a drawing or a STEP file of it, that file in `file`. Take the sizes from the request and its
    files; a size they do not give is your estimate, and `basis` says so. An item is not a module and no module
-   draws it: the system stage sets the items on their seats.
+   draws it: the system stage sets the items on their seats. A cylinder stands upright. An item that is round about a
+   lying axis (a roll on its spindle, a spool, a drum) is a `box` with `round`: "x" or "y", the axis it lies along: its
+   size along that axis is its length and the other two are its diameter. The checks then turn it as a round body;
+   without `round` its corners are taken to sweep out as it turns. An item with a square section that turns on a
+   spindle and is not round says `round`: false.
    Everything that is handled apart at any moment is an item of its own: a lid that comes off its plate, a cover, a
    filter, a tip. An item that stands on another one has a seat there: `seats` of the carrying item, with
    `at_mm`, the centre of its bottom face seen from the centre of the carrier's bottom face (a lid on a plate:

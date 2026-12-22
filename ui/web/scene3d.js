@@ -283,6 +283,12 @@
         g.rotateX(Math.PI / 2);
       }
       if (!g && type.shape === "cylinder") { g = new THREE.CylinderGeometry(s[0] / 2, s[0] / 2, s[1], 24); g.rotateX(Math.PI / 2); g.translate(0, 0, s[1] / 2); }
+      if (!g && type.round) {
+        const x = type.round === "x";
+        g = new THREE.CylinderGeometry(s[2] / 2, s[2] / 2, x ? s[0] : s[1], 32);
+        if (x) g.rotateZ(Math.PI / 2);
+        g.translate(0, 0, s[2] / 2);
+      }
       if (!g) { g = new THREE.BoxGeometry(s[0] || 0.02, s[1] || 0.02, s[2] || 0.02); g.translate(0, 0, (s[2] || 0.02) / 2); }
       const material = new THREE.MeshStandardMaterial({ color: SAMPLE, roughness: 0.7, metalness: 0.05, side: type.hollow ? THREE.DoubleSide : THREE.FrontSide });
       const mesh = new THREE.Mesh(g, material);
@@ -335,12 +341,12 @@
         const radius = Math.max((r.diameter_mm || 4) / 2000, 0.0022);
         const material = new THREE.MeshStandardMaterial({ color: r.color, roughness: 0.6, metalness: 0 });
         const mesh = new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(pts.length * 12, 24), radius, 8, false), material);
-        mesh.userData = { route: r.id, color: r.color };
+        mesh.userData = { route: r.id, color: r.color, rides: r.rides, home: mesh.position.clone() };
         this.routes.add(mesh);
         [pts[0], pts[pts.length - 1]].forEach((p) => {
           const end = new THREE.Mesh(new THREE.SphereGeometry(Math.min(radius * 1.7, radius + 0.004), 12, 8), material.clone());
           end.position.copy(p);
-          end.userData = { route: r.id, color: r.color, end: true };
+          end.userData = { route: r.id, color: r.color, end: true, rides: r.rides, home: p.clone() };
           this.routes.add(end);
         });
       });
@@ -661,6 +667,13 @@
           g.matrix.multiplyMatrices(at, poses[name] || new THREE.Matrix4());
           g.matrixWorldNeedsUpdate = true;
         });
+      });
+      this.routes.children.forEach((c) => { // the wires of a mobile robot drive with it
+        const mod = this.modules[c.userData.rides];
+        if (!mod || !mod.floor) return;
+        const m = this.placed(mod).multiply(mod.pose.clone().invert());
+        c.position.copy(c.userData.home).applyMatrix4(m);
+        c.quaternion.setFromRotationMatrix(m);
       });
       this.renderer.render(this.scene, this.camera);
       if (this.afterRender) this.afterRender();

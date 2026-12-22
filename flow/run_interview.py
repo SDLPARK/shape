@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import ctypes
 import hashlib
 import json
@@ -9,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from collections import Counter
@@ -26,6 +28,8 @@ import aflow as AF  # noqa: E402
 import api_cost as AC  # noqa: E402
 import ask as ASK  # noqa: E402
 import codex_harness as CX  # noqa: E402
+import extensions as EXT  # noqa: E402
+import fetch as FE  # noqa: E402
 import live as LIVE  # noqa: E402
 import models as MD  # noqa: E402
 from kill_audit import audit as kill_audit  # noqa: E402
@@ -49,7 +53,6 @@ HANDOVER = ("Another agent did the work in this folder until now, and its conver
             "read them first to learn where the work stands, then do what this message asks.\n\n")
 CONVERSATIONS = Path.home() / ".claude" / "projects"
 EFFORT = "high"
-MCP_START_S = 120
 BASE_TOOLS = ["Bash", "Edit", "Glob", "Grep", "Read", "Write"]
 WEB_TOOLS = ["WebFetch", "WebSearch"]
 WEB_TAGS = ("concept", "reply_", "round0", "chat0")
@@ -211,7 +214,7 @@ def clean_env(harness: str = "claude") -> dict:
            if not (k.upper().startswith("CLAUDE") or k.upper().startswith("MCP_") or k.upper() == "VIRTUAL_ENV")}
     env.update({"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "DISABLE_AUTOUPDATER": "1",
                 "CLAUDE_CODE_HARBOR_KITE": "0", "CLAUDE_CODE_PROMPT_CACHE_TTL": CACHE_TTL,
-                "MCP_TIMEOUT": str(MCP_START_S * 1000)})
+                "MCP_TIMEOUT": str(CX.MCP_START_S * 1000)})
     if harness == "codex":
         env = {k: v for k, v in env.items() if not k.upper().startswith("CODEX_")}
         env["CODEX_MANAGED_BY_NPM"] = "1"
@@ -381,10 +384,24 @@ def count_q(path: Path) -> int:
     return len(read_json(path).get("questions") or []) if path.exists() else 0
 
 
+SERVER_SAYS = ("import asyncio, json; from fastmcp import Client; from cadtwin.rigid.server import mcp\n"
+               "async def main():\n"
+               "    async with Client(mcp) as c:\n"
+               "        return [c.initialize_result.instructions, (await c.read_resource('rigid://contract'))[0].text]\n"
+               "print(json.dumps(asyncio.run(main())))")
+
+
 def guidelines_text(code: Path) -> str:
-    server = (code / "src" / "cadtwin" / "rigid" / "server.py").read_text(encoding="utf-8")
-    instructions = re.search(r'INSTRUCTIONS = """(.*?)"""', server, re.S).group(1).strip()
-    schema = (code / "src" / "cadtwin" / "rigid" / "contract_schema.json").read_text(encoding="utf-8").strip()
+    if EXT.ENV:  # an extension can change what the tool says, and a session cannot read the tool's resources itself
+        p = subprocess.run([str(PY), "-c", SERVER_SAYS], env=dict(clean_env(), PYTHONPATH=str(code / "src")), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        if p.returncode:
+            raise SystemExit(f"The simulation tool did not give its guidelines: {p.stderr[-600:]}")
+        instructions, schema = (x.strip() for x in json.loads(p.stdout.strip().splitlines()[-1]))
+    else:
+        server = (code / "src" / "cadtwin" / "rigid" / "server.py").read_text(encoding="utf-8")
+        instructions = re.search(r'INSTRUCTIONS = """(.*?)"""', server, re.S).group(1).strip()
+        schema = (code / "src" / "cadtwin" / "rigid" / "contract_schema.json").read_text(encoding="utf-8").strip()
     questions = (code / "docs" / "rigid_questions.md").read_text(encoding="utf-8").strip()
     return ("# Guidelines\n\nThe working guidelines of the rigid-body CAD tool `cadtwin-rigid` you can use. Where they "
             "mention asking the user, the person answers through the questionnaire files described in the task "
@@ -483,6 +500,27 @@ def fetch_tool(md: Path, tag: str | None) -> None:
         f.unlink(missing_ok=True)
 
 
+@contextlib.contextmanager
+def fetch_desk(md: Path, on: bool):
+    """Codex runs a session without a network: while it runs, its tools/fetch.py asks here for the PDFs it wants to save."""
+    desk, over = md / FE.OUT / FE.DESK, threading.Event()
+    shutil.rmtree(desk, ignore_errors=True)
+    if not on:
+        yield
+        return
+    desk.mkdir(parents=True)
+
+    def work():
+        while not over.wait(1):
+            FE.serve(md)
+    threading.Thread(target=work, daemon=True).start()
+    try:
+        yield
+    finally:
+        over.set()
+        shutil.rmtree(desk, ignore_errors=True)
+
+
 def needs_server(tag: str | None) -> bool:
     return not str(tag or "").startswith(WEB_TAGS)
 
@@ -532,7 +570,7 @@ def session_cmd(md: Path, model: str, prompt: str, sid: str, resume: bool, tag: 
     servers = {"cadtwin-rigid": {
         "type": "stdio", "command": str(PY), "args": ["-u", "-m", "cadtwin.rigid.server"],
         "env": {"CADTWIN_STATE_DIR": str(md / "work" / "_jobs"), "PYTHONPATH": str(CODE / "src"),
-                "CADTWIN_COACD_WORKERS": COACD_WORKERS, "CADTWIN_REVIEW": "1"}}}
+                "CADTWIN_COACD_WORKERS": COACD_WORKERS, "CADTWIN_REVIEW": "1", **EXT.ENV}}}
     write_json(cfg, {"mcpServers": servers})
     tools = BASE_TOOLS + (WEB_TOOLS if web_on(md, tag) else [])
     draws = "_fix" if str(tag or "").startswith("chat0fix") else "_cad" if cad_edit(md, tag) and str(tag or "").startswith(("round0", "chat0")) else         "_concept" if str(tag or "").startswith(("concept", "reply_")) else ""
@@ -611,7 +649,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     raw = L / f"{tg}_codex.jsonl" if harness == "codex" else stream
     log(f"Agent session started: {tg}, model {model_id}, session {sid or '(new Codex thread)'} (free memory {meta['mem_free_gb_start']} GB)")
     t0, idle, pauses, interrupted, stall = time.time(), 0.0, 0, False, None
-    with LIVE.doing(None, md), open(raw, "w", encoding="utf-8") as out, open(L / f"{tg}_stderr.txt", "w", encoding="utf-8") as err:
+    with LIVE.doing(None, md), fetch_desk(md, harness == "codex" and web_on(md, tg)), open(raw, "w", encoding="utf-8") as out, open(L / f"{tg}_stderr.txt", "w", encoding="utf-8") as err:
         def start(c: list, words: str) -> subprocess.Popen:
             q = subprocess.Popen(c, cwd=md, env=clean_env("codex") if harness == "codex" else clean_env(), stdin=subprocess.PIPE, stdout=out,
                                  stderr=err, text=True, encoding="utf-8")
@@ -769,6 +807,9 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     log(f"Session ended: {tg}, {meta['wall_sec'] / 60:.1f} min, exit code {p.returncode}, {cost}"
         + (f", problems {meta['problems']}" if meta["problems"] else "")
         + (f", path audit: {pa['attempts_blocked']} attempts outside the work folder blocked" if pa["attempts_blocked"] else ""))
+    said = (L / f"{tg}_stderr.txt").read_text(encoding="utf-8", errors="replace").strip().splitlines()
+    if p.returncode and said and not (interrupted or stall):
+        log(f"The session ended with an error: {said[-1][:400]}")
     if freed:
         log(f"The path audit flagged material outside the work folder; the review agent found none of it a real reach ({freed}): the session counts.")
     if pa["contaminated"]:
@@ -906,7 +947,7 @@ def _build(md: Path, contract: Path, out: Path, label: str, log: Log, extras: di
     rec = {"label": label, "contract": str(contract), "contract_sha256": sha256(contract), "output_dir": str(out),
            "wall_sec": round(time.time() - t0 - idle, 1), "returncode": p.returncode, "ok": ok, "package_written": written,
            "checks_failed": failed, "result": res[:1000], "stderr_tail": se[-1500:], "coacd_workers": COACD_WORKERS, "end": now(),
-           "inventory": str(inv), "inventory_note": inv_note}
+           "inventory": str(inv), "inventory_note": inv_note, **({"env": dict(EXT.ENV)} if EXT.ENV else {})}
     if ok:
         msg = "success"
     elif written:
@@ -1025,7 +1066,7 @@ def reuse_review_build(md: Path, contract: Path, out: Path, log: Log, seats: Pat
         inv, inv_note = build_inventory(md, contract)
         used = read_json(src / "report.json")["provenance"]["inputs"]
         if not (rec.get("ok") is True and rec["contract_sha256"] == sha256(contract) == used["contract"]["sha256"]
-                and Path(rec["inventory"]) == inv and used["inventory"]["sha256"] == sha256(inv)
+                and Path(rec["inventory"]) == inv and rec.get("env", {}) == EXT.ENV and used["inventory"]["sha256"] == sha256(inv)
                 and (used.get("seats") or {}).get("sha256") == (sha256(seats) if seats else None)):
             return None
         files = read_json(src / "manifest.json")["files"]
@@ -1097,10 +1138,10 @@ def final_build(md: Path, log: Log) -> bool:
                 "(result\\never_asked.json).")
     AF.review_record(md)
     AF.open_values(md)
-    corr = AF.correction_record(md)
+    corr, own = AF.correction_record(md), AF.session(md).get("extensions")
     write_json(res / "DONE", {"time": now(), "contract_sha256": sha256(res / "contract.json"), "build": rec,
                               "cad": cad, **({"never_asked": never} if never else {}),
-                              **({"corrections": corr} if corr else {}),
+                              **({"corrections": corr} if corr else {}), **({"extensions": own} if own else {}),
                               **({"measurements": ms} if ms else {})})
     if rec["checks_failed"]:
         log(f"Note: checks failed in the final package {rec['checks_failed']} (shown in result\\package\\report.json and the review page)")

@@ -2,6 +2,7 @@ import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off"); _os.environ.set
 import contextlib
 import copy
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -265,6 +266,43 @@ check("stage 1 tells stage 2 which components come with the robot: they are not 
       "C01 (arm) comes with it (the arm itself): no part of the CAD is drawn for it. C02 (gripper) comes with it (its tool Grip 1): no part of the CAD is drawn for it." in ta
       and "- C02 gripper:  [existing, part of r1, not drawn]" in ta and "- C03 base plate:  [make]" in ta, ta[:900])
 
+KT = importlib.util.spec_from_file_location("cadkit", FLOW.REPO / "2_cad" / "cadkit.py")
+kit = importlib.util.module_from_spec(KT)
+KT.loader.exec_module(kit)
+kit.Module("cell").add("frame", kit.box(100, 50, 10)).add("pump", kit.box(20, 20, 30, (40, 10, 10))).add("hose", kit.box(5, 5, 40, (60, 10, 10))) \
+    .save(home / "input" / "files" / "cell.step")
+said_g, twice_g = FLOW.given_lists(home), FLOW.given_lists(home, new=True)
+
+
+def taken(parts, file="cell.step"):
+    return asset(lambda m: m["components"].append({"id": "C04", "name": "pump", "source": "existing", "given": {"file": file, "parts": parts}}))[0]
+
+
+dg, no_g = taken([2, 3]), [taken([7]), taken([1], "other.step")]
+mod_g = TMP / "modules" / "M02_shaker"
+with contextlib.redirect_stdout(io.StringIO()) as out_g:
+    FLOW.cut_given(home, {mod_g: dg["modules"][1]})
+    at_g = (mod_g / "given" / "C04.step").stat().st_mtime_ns
+    FLOW.cut_given(home, {mod_g: dg["modules"][1]})
+again_g = (mod_g / "given" / "C04.step").stat().st_mtime_ns
+got_g = [n for n, _, _ in kit.read_step(mod_g / "given" / "C04.step")]
+(mod_g / "gpt").mkdir()
+FLOW.AF.supplied(mod_g / "gpt")
+handed_g = (mod_g / "gpt" / "input" / "given" / "C04.step").is_file()
+FLOW.cut_given(home, {mod_g: BASE["modules"][1]})
+FLOW.AF.supplied(mod_g / "gpt")
+check("a STEP file of the person's: its parts are listed for stage 1; a component names those it is; they are cut out once, lie in the input of its CAD "
+      "session and go when the concept no longer takes them; a number or a file that is not there fails the check",
+      "cell.step has 3 parts, listed in `reference/given/cell.step.tsv`" in said_g and twice_g == ""
+      and dg["modules"][1]["components"][3]["given"]["box_mm"] == [40, 10, 10, 65, 30, 50] and dg["checks"][0]["status"] == "pass"
+      and "load `input/given/C04.step`, do not draw it (2 parts of cell.step, where they stand in the frame of that file: x 40 to 65, y 10 to 30, z 10 to 50 mm)"
+      in CT.description(dg, dg["modules"][1])
+      and [[c["reason"] for c in d["checks"] if c["status"] == "fail" and "C04" in c["reason"]] for d in no_g] == [
+          ["C04 pump: cell.step has no part number 7"], ["C04 pump: other.step has no list of parts in reference/given/"]]
+      and got_g == ["pump", "hose"] and at_g == again_g and handed_g and "1 of 1 components" in out_g.getvalue()
+      and not (mod_g / "given" / "C04.step").exists() and not (mod_g / "gpt" / "input" / "given" / "C04.step").exists(),
+      (said_g, no_g[0]["checks"][:3], got_g, handed_g, out_g.getvalue()))
+
 CC = importlib.util.spec_from_file_location("check_cad", FLOW.REPO / "2_cad" / "check_cad.py")
 cc = importlib.util.module_from_spec(CC)
 CC.loader.exec_module(cc)
@@ -298,6 +336,9 @@ check("stage 2 check: a component that comes with the robot asset is listed apar
       once["components_without_part"] == [] and once["components_from_asset"] == ["C02"]
       and cc.told(trace([]), ["plate"], {**con, "components": ["C02", "C03"], "components_from_asset": []})["components_without_part"] == ["C02"]
       and cc.told(trace([], parts=[{"id": "P01", "name": "plate"}]), ["plate"], con)["components_without_part"] == ["C03"], once)
+check("stage 2 check: a component whose shape the person gave and that the CAD draws anew is listed",
+      cc.told(trace([]), ["plate"], {**con, "given": ["C03"]})["given_not_used"] == ["C03"] and once["given_not_used"] == []
+      and cc.told(trace([], parts=[{"id": "P01", "name": "plate", "component": "C03", "model": "supplied"}]), ["plate"], {**con, "given": ["C03"]})["given_not_used"] == [])
 
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox  # noqa: E402
 from OCP.gp import gp_Pnt  # noqa: E402
@@ -637,15 +678,26 @@ def own_tool(urdf="g.urdf", step=None, needs_cad=False, **tool):
 g1, gc = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "urdf": "g.urdf"}}, own_tool())
 gt = next((x for x in g1["checks"] if x["module"] == "M04"), {})
 g2, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "urdf": "g.urdf"}}, own_tool(grasp_mm=None, opening_mm=None))
+
+
+def roll(**item):
+    d, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "default"}, lambda d: d["items"].append({"id": "I09", "name": "roll", "shape": "box", **item}))
+    return next((c["reason"] for c in d["checks"] if "I09" in str(c.get("reason")) and "round about a lying axis" in str(c["reason"])), None)
+
+
+got = [roll(size_mm=[250, 100, 100], round="x"), roll(size_mm=[100, 250, 100], round="y"), roll(size_mm=[100, 250, 100], round="x"), roll(size_mm=[250, 100, 100], round="z"),
+       roll(shape="cylinder", size_mm=[100, 250], axis="x")]
+check("an item that is round about a lying axis is a box with `round`, whose other two sizes are its diameter; anything else is told so",
+      got[:2] == [None, None] and all(got[2:]) and "diameter 100 mm, length 250 mm" in CT.item_text({"id": "I09", "shape": "box", "size_mm": [250, 100, 100], "round": "x"}), got)
 g3, gc3 = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool())
 g4, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool(urdf=None, needs_cad=True))
 gd = CT.description(g4, g4["modules"][3])
 check("a gripper of the person's own is a module of role tool: it has no place, the arm names it as its gripper, the check gives its opening, its grasp "
-      "line and the motion that closes it; a value the person did not give stays open (unknown); a text-only gripper with a URDF named fails the choice, "
+      "line and the motion that closes it; a value the person did not give is left to the system stage, which measures it (unknown); a text-only gripper with a URDF named fails the choice, "
       "and its description tells the CAD stage how to draw it",
       gc["status"] == "pass" and first(g1)[0] == "pass" and gt.get("status") == "pass" and "rides on the flange of M03" in gt["reason"]
       and "opens 10 to 50 mm, grasps 90 mm from its mounting face and closes with fingers" in gt["reason"] and g1["modules"][3]["role"] == "tool"
-      and any(x["module"] == "M04" and x["status"] == "unknown" and "open: its opening range, the distance from its mounting face to its grasp line" in x["reason"] for x in g2["checks"])
+      and any(x["module"] == "M04" and x["status"] == "unknown" and "not given: its opening range, the distance from its mounting face to its grasp line: the system stage measures them" in x["reason"] for x in g2["checks"])
       and any("the opening of my_gripper (M04, the person's own), the gripper of" in x["reason"] for x in g2["checks"])
       and gc3["status"] == "fail" and "the CAD stage draws it" in gc3["reason"]
       and "A gripper of the person's own" in gd and "on the plane z = 0" in gd and "closed by: fingers" in gd

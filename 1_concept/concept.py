@@ -127,7 +127,7 @@ def tools_of(d: dict) -> dict:
 
 
 def tool_open(m: dict) -> list[str]:
-    """What the system stage needs of a gripper of the person's own and the person did not give."""
+    """What the system stage needs of a gripper of the person's own and the person did not give: it measures that on the gripper's model."""
     t = m.get("tool") or {}
     return [w for k, w in (("opening_mm", "its opening range"), ("grasp_mm", "the distance from its mounting face to its grasp line"),
                            ("closes", "the motion that closes it")) if t.get(k) is None]
@@ -264,7 +264,9 @@ def item_box(x: dict) -> tuple[float, float, float]:
 def item_text(x: dict) -> str:
     s = x["size_mm"]
     return (f"{x.get('title') or x.get('name') or x['id']} ({x['id']}): "
-            + (f"cylinder, diameter {s[0]:g} mm, height {s[1]:g} mm" if x["shape"] == "cylinder" else f"box {s[0]:g} x {s[1]:g} x {s[2]:g} mm")
+            + (f"cylinder, diameter {s[0]:g} mm, height {s[1]:g} mm" if x["shape"] == "cylinder" else
+               f"round about its lying {x['round']} axis, diameter {s[2]:g} mm, length {s['xy'.index(x['round'])]:g} mm" if x.get("round") else
+               f"box {s[0]:g} x {s[1]:g} x {s[2]:g} mm")
             + (f", {x['mass_g']:g} g" if num(x.get("mass_g")) else "") + (f", drawing {x['file']}" if x.get("file") else ""))
 
 
@@ -436,6 +438,10 @@ def format_errors(d: dict) -> list[str]:
         if h is not None and not (x.get("shape") == "cylinder" and isinstance(h, dict) and all(num(h.get(k)) and h[k] > 0 for k in ("wall_mm", "floor_mm"))
                                   and 2 * h["wall_mm"] < x["size_mm"][0] and h["floor_mm"] < x["size_mm"][1]):
             err.append(f"item {x.get('id')}: hollow ({{wall_mm, floor_mm}}, a cylinder open at its top: a cup) needs a cylinder, a wall and a floor thinner than the item")
+        if x.get("axis") or x.get("round") not in (None, False) and not (x["round"] in ("x", "y") and x.get("shape") == "box" and isinstance(s, list) and len(s) == 3
+                                                                and num(s[2]) and num(s["yx".index(x["round"])]) and abs(s[2] - s["yx".index(x["round"])]) < 0.01):
+            err.append(f"item {x.get('id')}: an item that is round about a lying axis (a roll, a spool) is a box with `round`: \"x\" or \"y\", the axis it "
+                       "lies along; its other two sizes are its diameter")
         if x.get("grip_below_top_mm") is not None and not (num(x["grip_below_top_mm"]) and x["grip_below_top_mm"] > 0):
             err.append(f"item {x.get('id')}: grip_below_top_mm must be a positive number")
         for t in x.get("seats") or []:
@@ -586,6 +592,11 @@ def format_errors(d: dict) -> list[str]:
                 err.append(f"module {i} component {c.get('name')}: provided_by needs robot (an id of reference/ROBOTS.md), part \"arm\" or "
                            "\"tool\" and, for a tool, tool (its name in that list)")
                 c.pop("provided_by")
+            gv = c.get("given")
+            if gv is not None and not (isinstance(gv, dict) and isinstance(gv.get("file"), str) and isinstance(gv.get("parts"), list) and gv["parts"]
+                                       and all(isinstance(n, int) and n > 0 for n in gv["parts"])):
+                err.append(f"module {i} component {c.get('name')}: given needs file (a STEP file in input/files/) and parts (their numbers in its list)")
+                c.pop("given")
             if c.get("size_mm") is None and c.get("at") is None:
                 continue
             sz, sw = c.get("size_mm"), c.get("sweep")
@@ -842,6 +853,18 @@ def procedure(d: dict, folder) -> dict:
                                + (f"; added after the first examination: {', '.join(late)}" if late else ""))
     return {"status": status, "why": why, "chart": good[0].get("time") if good else None, "combine": comb[0].get("time") if comb else None,
             "runs": len(rows), "late": late}
+
+
+def given_box(folder, g: dict):
+    """The box of the parts of a given file in its own frame, or what is wrong with the choice."""
+    f = Path(folder or ".") / "reference" / "given" / f"{g['file'].replace('/', '_')}.tsv"
+    if not f.is_file():
+        return f"{g['file']} has no list of parts in reference/given/"
+    rows = {r[0]: [float(v) for v in r[-6:]] for r in (line.split("\t") for line in f.read_text(encoding="utf-8").splitlines()[1:])}
+    if gone := [n for n in g["parts"] if str(n) not in rows]:
+        return f"{g['file']} has no part number {', '.join(map(str, gone))}"
+    boxes = [rows[str(n)] for n in g["parts"]]
+    return [round((min if k < 3 else max)(b[k] for b in boxes), 2) for k in range(6)]
 
 
 def said_by(folder, words) -> str | None:
@@ -1349,7 +1372,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
         for i, k in at.items():
             if spots[k]["on"] == inst:
                 x, p = items[i.split(".")[0]], [base[n] + spots[k]["at_mm"][n] for n in range(3)]
-                out += [{"item": x["id"], "shape": x["shape"], "size_mm": list(x["size_mm"]), "at_mm": p}, *above(i, p)]
+                out += [{"item": x["id"], "shape": x["shape"], "size_mm": list(x["size_mm"]), **({"round": x["round"]} if x.get("round") else {}), "at_mm": p}, *above(i, p)]
         return out
 
     together = {}
@@ -1970,7 +1993,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             f"{t['id']} is a gripper of the person's own, but no arm carries it (asset.gripper)" if not on else
             f"{t['id']}, the person's own gripper, rides on the flange of {', '.join(on)}; "
             + ("its CAD is the person's URDF" if tl.get("urdf") else "the CAD stage takes the person's STEP" if tl.get("step") else "the CAD stage draws it from the description")
-            + (f"; open: {', '.join(gap)}: the system stage cannot use it as the arm's tool until the person gives {'it' if len(gap) == 1 else 'them'}" if gap else
+            + (f"; not given: {', '.join(gap)}: the system stage measures {'it' if len(gap) == 1 else 'them'} on the gripper's model" if gap else
                f"; it opens {tl['opening_mm'][0]:g} to {tl['opening_mm'][1]:g} mm, grasps {tl['grasp_mm']:g} mm from its mounting face and closes with {tl['closes']}"),
             None, t["id"])
     ev = {e["id"]: e for e in d.get("evidence") or []}
@@ -2068,6 +2091,17 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
                 + ("; " if found and loose else "")
                 + (f"components that are already there and not linked to the asset {a['robot']}: {', '.join(loose)} (one the asset contains names "
                    "it in provided_by; it is then not drawn and the CAD check does not miss it)" if loose else ""), None, m["id"])
+    # a component whose shape the person gave
+    for m in d["modules"]:
+        said, bad = [], []
+        for c in m.get("components") or []:
+            if c.get("given"):
+                box = given_box(folder, c["given"])
+                c["given"].pop("box_mm", None)
+                c["given"].update({"box_mm": box} if isinstance(box, list) else {})
+                (said if isinstance(box, list) else bad).append(f"{c.get('id')} {c.get('name')}" + ("" if isinstance(box, list) else f": {box}"))
+        if said or bad:
+            add("fail" if bad else "pass", "; ".join(bad) if bad else f"the CAD takes the shape of {', '.join(said)} from the file the person gave", None, m["id"])
     # repeats and the times the design states
     full = walk(d, {x["id"]: x["max"] for x in P["loops"]}) if P["loops"] else P
     for x in P["loops"]:
@@ -2433,9 +2467,9 @@ def description(d: dict, m: dict) -> str:
                 "plane z = 0 and centred on the origin, the gripper pointing along +z and its fingers closing along x. ")
              + "Give each finger the joint of the motion that moves it; its model is made with those joints and mounted on the arm by the system "
              "stage. What the system stage takes from the person: "
-             + "; ".join(f"{w}: {v}" for w, v in (("opening", f"{tl['opening_mm'][0]:g} to {tl['opening_mm'][1]:g} mm" if tl.get("opening_mm") else "open"),
-                                                  ("grasp line", f"{tl['grasp_mm']:g} mm from the mounting face" if tl.get("grasp_mm") else "open"),
-                                                  ("closed by", tl.get("closes") or "open"))) + ".", ""] if m.get("role") == "tool" else []
+             + "; ".join(f"{w}: {v}" for w, v in (("opening", f"{tl['opening_mm'][0]:g} to {tl['opening_mm'][1]:g} mm" if tl.get("opening_mm") else "measured on the model"),
+                                                  ("grasp line", f"{tl['grasp_mm']:g} mm from the mounting face" if tl.get("grasp_mm") else "measured on the model"),
+                                                  ("closed by", tl.get("closes") or "found on the model"))) + ".", ""] if m.get("role") == "tool" else []
     me, eq = m.get("method") or {}, m.get("equipment") or {}
     ev = {e["id"]: e for e in d.get("evidence") or []}
     used = sorted({i for x in [eq, *(me.get("conditions") or []), *(me.get("quality") or []), *(m.get("components") or [])]
@@ -2458,7 +2492,12 @@ def description(d: dict, m: dict) -> str:
                    + (f", at the end of {c.get('motion') or 'its motion'} at {spot(c['end'])}" if c.get("end") else "")
                    + (f" [{c['basis']}]" if c.get("basis") else "") if sz and c.get("at") else "")
                 + cites(c) + (". Power or control part" + (f" kept here: {c['why_here']}" if c.get("why_here") else "") if c.get("control") else "")
+                + (f". Its shape is given: load `input/given/{c['id']}.step`, do not draw it ({len(c['given']['parts'])} parts of {c['given']['file']}, where they "
+                   f"stand in the frame of that file{given_at(c['given'].get('box_mm'))})" if c.get("given") and c.get("id") else "")
                 + (f". {c['note']}" if c.get("note") else ""))
+
+    def given_at(b):
+        return ": " + ", ".join(f"{a} {b[k]:g} to {b[k + 3]:g}" for k, a in enumerate("xyz")) + " mm" if b else ""
     study = ["Method and conditions", me.get("summary") or "not stated",
              lines([f"{r['name']}: {r.get('value') or 'not decided'} [{r['basis']}]{cites(r)}" for r in me.get("conditions") or []]),
              "Quality targets",

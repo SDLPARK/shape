@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from datetime import datetime
@@ -21,6 +22,8 @@ import aflow as AF  # noqa: E402
 import api_cost as AC  # noqa: E402
 import change_requests as REQ  # noqa: E402
 import diagnose as DG  # noqa: E402
+import extensions as EXT  # noqa: E402
+import keep as KEEP  # noqa: E402
 import live as LIVE  # noqa: E402
 import models as MD  # noqa: E402
 import paths as PATHS  # noqa: E402
@@ -324,6 +327,59 @@ def concept_files(md: Path) -> bool:
     return old not in (None, RI.sha256(g))
 
 
+def given_list(md: Path, name: str) -> Path:
+    return md / "reference" / AF.GIVEN / f"{name.replace('/', '_')}.tsv"
+
+
+def given_lists(md: Path, new: bool = False) -> str:
+    """The parts of every STEP file the person gave (`new`: only of those not listed before), numbered: the concept names those a component is,
+    and their shapes are cut out for its CAD."""
+    said = []
+    for q in attached(md / "input"):
+        if q.suffix.lower() not in STEP_EXT:
+            continue
+        f = given_list(md, q.relative_to(md / "input" / "files").as_posix())
+        LIVE.say(f"Reading the parts of {q.name}")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        rows = KEEP.kept("given_parts", (AF.CADKIT,), (q,), lambda q=q, o=f.with_suffix(".json"): AF.kit_says(o, "listed", q, o), bool)
+        if rows:
+            text = "n\tassembly\tname\tx0\ty0\tz0\tx1\ty1\tz1\n" + "".join(
+                "\t".join(" ".join(str(v).split()) for v in (r["n"], r["in"], r["name"], *r["box_mm"])) + "\n" for r in rows)
+            if new and f.is_file() and f.read_text(encoding="utf-8") == text:
+                continue
+            f.write_text(text, encoding="utf-8")
+            said.append(f"{q.name} has {len(rows)} parts, listed in `reference/{AF.GIVEN}/{f.name}` (number, assembly, name, box in mm in the frame of the file)")
+        else:
+            print(f"{q.name} could not be read as a CAD file: its parts are not listed.")
+    return "; ".join(said)
+
+
+def cut_given(md: Path, dirs: dict) -> None:
+    """Cuts the shapes of the components that are parts of a file the person gave out of it, for the CAD of their module."""
+    todo = {}
+    for mdir, m in dirs.items():
+        want = {c["id"]: {"file": c["given"]["file"], "parts": c["given"]["parts"], "sha256": RI.sha256(md / "input" / "files" / c["given"]["file"])}
+                for c in m.get("components") or [] if c.get("given") and c.get("id")}
+        home, note = mdir / AF.GIVEN, mdir / AF.GIVEN / "cut.json"
+        have = RI.read_json(note) if note.is_file() else {}
+        for i in set(have) - set(want):
+            (home / f"{i}.step").unlink(missing_ok=True)
+        for i, w in want.items():
+            if have.get(i) != w:
+                (home / f"{i}.step").unlink(missing_ok=True)
+            if not (home / f"{i}.step").is_file():
+                todo.setdefault(w["file"], []).append((home / f"{i}.step", w["parts"]))
+        if want or have:
+            home.mkdir(parents=True, exist_ok=True)
+            RI.write_json(note, want)
+    for name, rows in todo.items():
+        LIVE.say(f"Cutting {len(rows)} components out of {name}")
+        spec, out = md / "logs" / "cut_wanted.json", md / "logs" / "cut_done.json"
+        RI.write_json(spec, [{"parts": n, "out": str(f)} for f, n in rows])
+        done = AF.kit_says(out, "cut", md / "input" / "files" / name, spec, out)
+        print(f"{name}: {len(done or {})} of {len(rows)} components were cut out for the CAD of their modules.")
+
+
 def concept_setup(p: Path, md: Path, model: str) -> str:
     for sub in ("logs", "input", "tools"):
         (md / sub).mkdir(parents=True, exist_ok=True)
@@ -341,7 +397,8 @@ def concept_setup(p: Path, md: Path, model: str) -> str:
         "tool_sha256": RI.tool_hashes(), "web": web,
         "input": {"workflow_sha256": RI.sha256(src / "workflow.md"), "files": files}})
     frames = VIDEO.read(src / "video")
-    shown = (f"; attachments are in `input/files/` ({', '.join(files)})" if files else "") + (
+    parts = given_lists(md)
+    shown = (f"; attachments are in `input/files/` ({', '.join(files)})" if files else "") + (f"; {parts}" if parts else "") + (
         f"; the video {frames['video']} is sampled into {len(frames['frames'])} frames and {len(frames['sheets'])} contact sheets in `input/video/` "
         "(`frames.json` gives the second of each)" if frames and frames.get("frames") else "")
     return AF.prompt_file("concept.md").read_text(encoding="utf-8").replace("{FILES}", shown) \
@@ -580,7 +637,7 @@ def concept(p: Path, a, log) -> int:
                 f.rename(md / "logs" / f"{f.name}_before_reply_{n}")
             with open(md / "logs" / "replies.jsonl", "a", encoding="utf-8") as f:
                 f.write(json.dumps({"time": RI.now(), "n": n, "text": a.reply, "by": who(a), **({"auto": True} if auto else {})}, ensure_ascii=False) + "\n")
-            asked, before = "select" if chose else "reply", seen(p, "concept")
+            asked, before, t0 = "select" if chose else "reply", seen(p, "concept"), time.time()
             if (md / "design.json").is_file():
                 shutil.copy2(md / "design.json", md / "logs" / f"design_before_reply_{n}.json")
                 for mdir in modules(p):
@@ -590,6 +647,8 @@ def concept(p: Path, a, log) -> int:
                 encoding="utf-8").replace("{REPLY}", a.reply)
             if concept_files(md):
                 words = "`guidelines.md` has changed since you read it: read it again first.\n\n" + words
+            if not plans(facts(p)) and (parts := given_lists(md, new=True)):
+                words = f"New since you began: {parts}.\n\n" + words
             if (md / "logs" / f"CONTAMINATED_reply_{n - 1}.json").exists():
                 words = UNDONE_WORDS + words
             if asked_here := asked_now(p, "concept"):
@@ -612,7 +671,9 @@ def concept(p: Path, a, log) -> int:
         took = (md / "READY").exists()
         if asked:
             now = seen(p, "concept")
-            decide(p, "concept", None, asked, a, {**now, **(chose or {})}, before, "failed" if not took else "applied" if now != before else "no_change")
+            same = took and now == before
+            decide(p, "concept", None, asked, a, {**now, **(chose or {})}, before, "failed" if not took else "no_change" if same else "applied",
+                   last_words(md, t0) if same else None)
             kept = md / "logs" / f"design_before_reply_{n}.json"
             if not took and st in ("done", "ready") and kept.is_file():
                 if (md / "design.json").is_file():
@@ -642,6 +703,7 @@ def seats_of(d: dict, mid: str) -> list[dict]:
     tall, gap = (d.get("process") or {}).get("seats") or {}, (d.get("clearances") or {}).get("passing_mm")
     hands = {k: {"closing": r["closing"] or ["x", "y"], "fingers": r["fingers"], "body": r["body"]} for k, r in (d.get("rooms") or {}).items() if "closing" in r}
     return [{"id": k, "item": s["item"], "shape": items[s["item"]]["shape"], "size_mm": items[s["item"]]["size_mm"],
+             **({"round": items[s["item"]]["round"]} if items[s["item"]].get("round") else {}),
              "at_mm": [round(1000 * s[a], 2) for a in "xyz"],
              **({x: tall[k][x] for x in ("stack_mm", "riders")} if (tall.get(k) or {}).get("stack_mm") else {}),
              **({"clearance_mm": gap} if isinstance(gap, (int, float)) else {}), "fit_mm": C.placing(d), **({"hand": hands[k]} if k in hands else {})}
@@ -767,7 +829,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
         given = [{"id": c["id"], "name": c.get("name"), **{k: c["provided_by"].get(k) for k in ("robot", "part", "tool")}}
                  for c in m.get("components") or [] if c.get("id") and (c.get("provided_by") or {}).get("verified")]
         RI.write_json(RI.module_info(mdir), {**({} if own else {"create_from": "text"}),
-                                             **{k: v for k, v in RI.module_facts(mdir).items() if k not in ("cad_tool", "steps")},
+                                             **{k: v for k, v in RI.module_facts(mdir).items() if k not in ("cad_tool", "steps", "given")},
                                              **({"steps": m["steps"]} if tw and m.get("steps") else {}),
                                              "envelope_mm": envelope(m), "seats": seats_of(d, m["id"]),
                                              **({"yaw_deg": turn} if (turn := (m.get("place") or {}).get("yaw_deg") or 0) or turned_before(mdir / model) else {}),
@@ -778,6 +840,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              "operations": ops, "repeats": loops, "clearance_mm": (d.get("clearances") or {}).get("passing_mm"),
                                              "components": [c["id"] for c in m.get("components") or [] if c.get("id") and c["id"] not in {g["id"] for g in given}],
                                              "components_from_asset": given,
+                                             **({"given": shapes} if (shapes := {c["id"]: c["given"] for c in m.get("components") or [] if c.get("given") and c.get("id")}) else {}),
                                              "safety": C.notes(m),
                                              "unknowns": [u for u in d.get("unknowns") or [] if m["id"] in (u.get("modules") or [])],
                                              "ways": C.chosen(d, m),
@@ -787,6 +850,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              **({"tool": m["tool"]} if m.get("role") == "tool" else {})})
         if mdir.name not in again and not own and (mdir.name in kept or (was is not None and was != RI.module_info(mdir).read_bytes())):
             changed.append(mdir / model)
+    cut_given(md, {p / "modules" / name: m for name, m in need.items()})
     checked_again(changed)
     reference(p)
     if (p / "system").exists():
@@ -1057,6 +1121,17 @@ def cad_accepted(p: Path, mdir: Path) -> bool:
     return bool(acc and acc["current"])
 
 
+def library_here(lib: Path) -> str:
+    """Which of the models LIBRARY.md lists are on this computer: the ones that may not be shared are not in a copy from GitHub."""
+    listed = {m[1] for m in re.finditer(r"(?m)(?:^|\| )([^|\n]+\.(?:step|stp)) \|", (lib / "LIBRARY.md").read_text(encoding="utf-8"))}
+    here = {f for f in listed if (lib / f).is_file()}
+    if here == listed:
+        return ""
+    where = ", ".join(f"`library/{d}/`" for d in sorted({f.split("/")[0] for f in here}))
+    return (f" {len(here)} of the {len(listed)} are on this computer{f', in {where}' if where else ''}; of the others the list still gives the size "
+            "and, at its end, the source: do not look for their files.")
+
+
 def reference(p: Path) -> None:
     ref = p / "modules" / AF.REFERENCE
     ref.mkdir(parents=True, exist_ok=True)
@@ -1071,7 +1146,7 @@ def reference(p: Path) -> None:
     lib = ref / "library"
     if (LIBRARY / "LIBRARY.md").exists() and not lib.exists():
         AF.junction(lib, LIBRARY)
-        notes += "\n`library/` is a library of CAD models; `library/LIBRARY.md` lists them.\n"
+        notes += "\n`library/` is a library of CAD models; `library/LIBRARY.md` lists them." + library_here(LIBRARY) + "\n"
     if not (ref / "README.md").exists():
         (ref / "README.md").write_bytes(notes.encode("utf-8"))
 
@@ -1163,6 +1238,27 @@ def fan_out(p: Path, a, cmd: str, mdirs: list) -> int | None:
     return 1 if bad else 0
 
 
+def extensions_moved(p: Path, md: Path) -> tuple | None:
+    """The extensions a finished model was made with and the ones of its project now, when they differ (None while none is installed)."""
+    if not EXT.listed()[0] or not (md / "logs" / "session.json").is_file():
+        return None
+    try:
+        was = RI.read_json(md / "result" / "DONE").get("extensions") or []
+    except (OSError, ValueError, AttributeError):
+        was = []
+    now = EXT.ids(p, "sim")
+    return (was, now) if was != now else None
+
+
+def extension_words(was: list, now: list) -> str:
+    names = {x["id"]: x["name"] for x in EXT.listed()[0]}
+    on, off = " and ".join(names.get(i, i) for i in now if i not in was), " and ".join(names.get(i, i) for i in was if i not in now)
+    return " ".join([*([f"The extension {on} was switched on after this model was made. Its instructions stand at the end of this message: bring the "
+                        "model in line with them, as if they had been there from the start."] if on else []),
+                     *([f"The extension {off} was switched off after this model was made: take out of the model what was put there for it, and model "
+                        "those parts as you would without it."] if off else []), "Leave the rest of the model as it is."])
+
+
 def module_state(mdir: Path, model: str) -> str:
     md = mdir / model
     return AF.state(md) if md.exists() else "new"
@@ -1245,6 +1341,13 @@ def decide(p: Path, stage: str, module: str | None, action: str, a, of: dict | N
                             **({"problem": a.problem} if getattr(a, "problem", None) else {}),
                             **({"diagnosis": DG.sent(p, a.diagnosis, a.reply)} if action == "reply" and getattr(a, "diagnosis", None) else {})},
                            ensure_ascii=False) + "\n")
+
+
+def last_words(md: Path, t0: float) -> dict:
+    """What the agent said at the end of the session since t0, for the record of a change that changed nothing."""
+    got = [f for f in (md / "logs").glob("*_last_message.txt") if f.stat().st_mtime >= t0 - 1]
+    text = " ".join(max(got, key=lambda f: f.stat().st_mtime).read_text(encoding="utf-8", errors="replace").split()) if got else ""
+    return {"answer": text if len(text) <= 600 else text[:600] + " ..."}
 
 
 def model_version(md: Path) -> str | None:
@@ -1370,6 +1473,9 @@ def drawn_at(p: Path, mdir: Path, model: str) -> None:
 
 def cad(p: Path, a) -> int:
     model, rc = facts(p)["model"], 0
+    if not getattr(a, "child", False):
+        import system as SY
+        SY.arm_pages(p, design(p) or {})
     side = fan_out(p, a, "cad", [m for m in pick(p, a.module) if not as_given(p, m, model)]) if not a.module else None
     if side is not None:
         return side
@@ -1446,7 +1552,8 @@ def cad(p: Path, a) -> int:
                 took = "failed" if r or after != "chat0" or session_failed(mdir / model, t0, ("chat0",)) else "applied" if now != was else "no_change"
             if (what, took) == ("accept", "applied"):
                 (mdir / "text" / AF.DESCRIBED).unlink(missing_ok=True)
-            decide(p, "cad", RI.module_id(mdir), what, a, now, was, took, {"requirements": stands(p, RI.module_id(mdir))} if (what, took) == ("accept", "applied") else None)
+            decide(p, "cad", RI.module_id(mdir), what, a, now, was, took, {"requirements": stands(p, RI.module_id(mdir))} if (what, took) == ("accept", "applied") else
+                   last_words(mdir / model, t0) if took == "no_change" else None)
             if took != "applied":
                 print(f"{mdir.name}: the {'acceptance' if what == 'accept' else 'change'} " + ("did not go through (see the log of the module)." if took == "failed" else
                                                                                      "ran and changed neither the CAD nor its record."))
@@ -1501,6 +1608,10 @@ def sim(p: Path, a) -> int:
                 RI.move_aside(mdir / model, old)
                 print(f"{mdir.name}: the module starts over from the CAD that was given; what was made is kept in {rel(p, old)}.")
             st = module_state(mdir, model)
+        moved = extensions_moved(p, mdir / model) if st == "done" and not any(getattr(a, k, None) for k in ("set", "rebuild", "proceed", "submit")) else None
+        if moved and (told := extension_words(*moved)) not in (a.reply or ""):
+            rc |= sim(p, argparse.Namespace(**{**vars(a), "module": RI.module_id(mdir), "reply": "\n\n".join(x for x in (a.reply, told) if x)}))
+            continue
         if st == "contaminated" and a.retry and (c := AF.flagged_correction(mdir / model)):
             was = seen(p, "sim", mdir)
             away = AF.take_back_correction(mdir / model, c, who(a))
@@ -1535,7 +1646,7 @@ def sim(p: Path, a) -> int:
                 print(f"{mdir.name}: stage 3 waits: the CAD does not pass the gate ({'; '.join(g['reasons'][:3])}). Fix the CAD file, or accept it "
                       f"as it is (cad {RI.module_id(mdir)} --confirm).")
                 continue
-        if st == "chat2" and not (a.reply or a.proceed):
+        if AF.model_ready(mdir / model, st) and not (a.reply or a.proceed):
             print(f"{mdir.name}: the model is ready to look at. Say what to fix with --reply \"...\", or finish with --proceed.")
             continue
         corr = bool(a.reply) and (st == "done" or st.startswith("chatc"))
@@ -1545,7 +1656,7 @@ def sim(p: Path, a) -> int:
                   "so a correction round cannot go on from it.")
             continue
         acts = [what for said, what in ((getattr(a, "submit", False) and st.startswith("answer"), "submit"), (a.reply and (st == "chat2" or corr), "reply"),
-                                        (a.proceed and st == "chat2", "accept")) if said]
+                                        (a.proceed and AF.model_ready(mdir / model, st), "accept")) if said]
         was, t0 = seen(p, "sim", mdir) if acts else None, time.time()
         words = ["--correct", a.reply, *(["--note", a.note] if a.note else [])] if corr and st == "done" else person(a)
         LIVE.say(f"Making the simulation model of {RI.module_id(mdir)}", mdir)
@@ -1561,7 +1672,8 @@ def sim(p: Path, a) -> int:
                 took = "applied" if not r and not after.startswith("failed") and (after == "done" if what == "accept" else after != st) else "failed"
             decide(p, "sim", RI.module_id(mdir), what, a, now, was, took,
                    {"requirements": stands(p, RI.module_id(mdir))} if (what, took) == ("accept", "applied") else
-                   {"correction": AF.correction_open(mdir / model) or (AF.corrections(mdir / model) or [None])[-1]} if corr else None)
+                   {**({"correction": AF.correction_open(mdir / model) or (AF.corrections(mdir / model) or [None])[-1]} if corr else {}),
+                    **(last_words(mdir / model, t0) if took == "no_change" else {})})
             rc |= took == "failed"
         if after == "done":
             table = AF.record_table(mdir / model, who(a), print)
@@ -1581,7 +1693,7 @@ def goes_on(st: str, after: str, a) -> str | None:
     and its session is still in the cache."""
     if after == st or not getattr(a, "child", False) or who(a) != UNATTENDED:
         return None
-    return "submit" if after.startswith("answer") else "proceed" if after == "chat2" else None
+    return "submit" if after.startswith("answer") else "proceed" if after.startswith(("chat2", "chatc")) else None
 
 
 def last_said(log: Path, n: int = 4) -> list:
@@ -1682,7 +1794,7 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
         ss = "failed"
     elif st.startswith("answer"):
         ss = "waiting"
-    elif st == "chat2":
+    elif AF.model_ready(md, st):
         ss = "waiting"
     elif st.startswith("failed") or st in ("contaminated", "old"):
         ss = "failed"
@@ -1706,6 +1818,8 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
         bound = None
     s |= {"version": model_version(md) if st == "done" else None, "from": {"cad": bound},
           "stale": bool(bound and c["version"] and bound != c["version"])}
+    if st == "done" and extensions_moved(p, md):
+        s["extension_stale"] = True  # the model itself stands, and so does its acceptance
     s |= {"open": rel(p, md / "result" / "open_values.json"), "never_asked": rel(p, md / "result" / "never_asked.json"),
           "deferred": rel(p, md / f"round{t}" / "deferred.json") if t else None}
     try:
@@ -1737,7 +1851,7 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
                           "review": rel(p, md / f"round{k}" / "review" / "review.html")}}
     elif ss == "waiting":
         todo = {"kind": "proceed", "stage": "sim", "module": mid, "text": "Look at the model; say what to fix (--reply) or finish (--proceed).",
-                "files": {"review": rel(p, md / "round2" / "review" / "review.html")}}
+                "files": {"review": s["review"]}}
     elif st == "contaminated" and (cr := AF.flagged_correction(md)):
         todo = {"kind": "takeback", "stage": "sim", "module": mid, "round": cr,
                 "text": f"The session of correction round {cr} of {mid} reached material outside its folder, so the model went no further. Take "
@@ -1776,8 +1890,8 @@ def found_problems(p: Path, said: list) -> dict:
     found = RI.read_json(p / "system" / "verification.json").get("problems") or []
     keys, sent = {q.get("key") for q in found}, {}
     for x in said:
-        if x.get("problem") in keys:
-            sent.setdefault(x["problem"], []).append({k: x.get(k) for k in ("time", "by", "stage", "module", "action", "result", "from", "of")})
+        for key in keys & set(str(x.get("problem") or "").split("+")):
+            sent.setdefault(key, []).append({k: x.get(k) for k in ("time", "by", "stage", "module", "action", "result", "from", "of")})
     return {"count": len(found), "fail": sum(q.get("severity") == "fail" for q in found),
             "back_to": sorted({" ".join(str(b[k]) for k in ("stage", "module") if b.get(k)) for b in ((q.get("back_to") or {}) for q in found) if b.get("stage")}),
             "sent": sent}
@@ -1964,6 +2078,8 @@ def status(p: Path) -> dict:
            "stages": {"concept": c,
                       "cad": rollup(rows, "cad"), "sim": rollup(rows, "sim"), "system": system},
            "modules": rows, "todo": todos[0] if todos else None, "todos": todos, "running": running, "decisions": decisions(p)}
+    if own := extension_states(p, system["version"]):
+        doc["extensions"] = own
     if d and d.get("requirements") and c["status"] != "idle":
         try:
             import system as SY
@@ -2094,6 +2210,137 @@ def isaac_state(p: Path, version: str | None) -> dict:
             "stale": bool(version and ((made and made != version) or (ran and not made))),
             "earlier": [rel(p, x) for x in sorted(old.iterdir(), key=lambda x: x.stat().st_mtime)] if old.is_dir() else [],
             **({"toolfix": TF.state(p)} if TF.enabled() or (p / TF.HOME).is_dir() else {})}
+
+
+def rigid_versions(p: Path, version: str | None) -> dict:
+    return {"system": version, "isaac": ver(p / "system" / "isaac" / "report.json")}
+
+
+def extension_state(p: Path, x: dict) -> dict:
+    try:
+        return RI.read_json(p / "system" / x["id"] / "state.json")
+    except (OSError, ValueError):
+        return {}
+
+
+def extension_states(p: Path, version: str | None) -> list:
+    """The extensions that are on, and what their last run made: out of date when the system, the Isaac Sim result or the extension changed since."""
+    out = []
+    for x in EXT.active(p):
+        s = extension_state(p, x)
+        st, note, of, plan = s.get("status") or "idle", s.get("note") or None, s.get("of") or {}, s.get("plan") or {}
+        if st == "running" and not pid_alive(s.get("pid")):
+            st, note = "failed", "the run stopped without a result"
+        why = [k for k, v in rigid_versions(p, version).items() if (k in of or k == "system") and of.get(k) != v] \
+            + ["extension"] * (s.get("extension") not in (None, x["version"])) if st in ("done", "failed") else []
+        report = rel(p, p / s["report"]) if st == "done" and s.get("report") else None
+        videos = [f for f in s.get("videos") or [] if (p / f).is_file()] if report else []
+        out.append({"id": x["id"], "name": x["name"], "status": st, "stale": bool(why), **({"stale_why": why} if why else {}), "note": note,
+                    "report": report, "video": videos[0] if videos else None, **({"videos": videos} if len(videos) > 1 else {}),
+                    **({"open": plan["open"]} if plan.get("open") else {}), **({"plan": plan["file"]} if "system" in x["stages"] and plan.get("file") else {})})
+    return out
+
+
+def extension_plan(p: Path, x: dict, model: str, words: str | None, was: dict, version: str, say) -> tuple[dict, dict]:
+    """The plan of an extension, as the extension checked it, and what the project keeps of it. An agent writes it, once for each version of the
+    system and again when the person asks for a change. Without an agent the extension plans what it finds by itself."""
+    home, there = p / "system" / x["id"], bool(was.get("file")) and (p / was["file"]).is_file()
+
+    def plan(*answer) -> dict:
+        return EXT.call(x, "plan", p, *answer, say=say)
+
+    def kept(r: dict, **more) -> tuple[dict, dict]:
+        return r, {"file": r.get("plan") or was.get("file"), "open": [str(t) for t in r.get("open") or []], **more}
+    if "system" not in x["stages"] or (was.get("system") == version and not words and (there or not was.get("file"))):
+        return kept(plan(), **{k: v for k, v in was.items() if k == "system"})
+    told = EXT.call(x, "prompt", p, "--stage", "system")
+    text, why, r, said = str(told.get("text") or "").strip(), None if told["ok"] else told["why"], None, ""
+    if text and words:
+        text += f"\n\nThe person asks: {words}" + (f"\nThe plan as it stands is {was['file']}. Answer with the whole plan, changed as asked." if there else "")
+    for _ in range(2 if text and told["ok"] else 0):
+        n = len(list(home.glob("session_*.json"))) + 1
+        print(f"{x['name']}: a new {model} session plans what is computed (at most {DG.CAP_USD:g} USD)")
+        with LIVE.doing(f"{x['name']}: an agent plans what to simulate", p):
+            try:
+                answer, cost, why = DG.ask(p, model, text + said, home / f"session_{n}.json")
+            except SystemExit as e:  # the usage limit
+                answer, cost, why = None, None, str(e)
+        RI.write_json(home / f"session_{n}.json", {"time": RI.now(), "model": RI.MODELS.get(model), "cost_usd": cost, "error": why, "prompt": text + said, "answer": answer})
+        if not answer:
+            why = why or "it gave no answer"
+            break
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "answer.txt"
+            f.write_text(answer, encoding="utf-8")
+            got = plan("--answer", str(f))
+        r, why = (got, None) if got["ok"] else (r and plan(), got["why"])
+        if not (left := got.get("open") if got["ok"] else [why]):
+            break
+        said = f"\n\nYour answer before this one:\n{answer}\n\nWhat is wrong with it or still open:\n" + "\n".join(f"- {t}" for t in left) \
+            + "\nAnswer with the whole plan again, with that mended."
+    if r or (told["ok"] and not text):
+        return kept(r or plan(), system=version)
+    if words:
+        raise SystemExit(f"{x['name']}: nothing changed because no agent planned the simulation ({why}).")
+    return kept(plan(), note=f"No agent planned the simulation ({why}). The extension uses " + ("the existing plan and what it detects automatically." if there
+                       else "only what it detects automatically."))
+
+
+def extension(p: Path, a) -> int:
+    x = next((x for x in EXT.active(p) if x["id"] == a.module), None)
+    if not x:
+        raise SystemExit(f"The extension {a.module or '(none named)'} is not on in this project. On: {', '.join(EXT.on(p)) or 'none'}. "
+                         f"Installed: {', '.join(x['id'] for x in EXT.listed()[0]) or 'none'}.")
+    if a.action not in ("plan", "run"):
+        raise SystemExit("extension <id> plan: what it would compute; extension <id> run: compute it.")
+    st = status(p)["stages"]["system"]
+    if st["status"] != "done" or st["stale"]:
+        raise SystemExit("This extension needs a completed system. The system " + (f"is out of date ({stale_words(st)})" if st["stale"] else "has not been built yet")
+                         + ". Run: system")
+    home, was, told = p / "system" / x["id"], extension_state(p, x), [0.0]
+    now = {"of": rigid_versions(p, st["version"]), "extension": x["version"], "plan": was.get("plan") or {}}
+    home.mkdir(parents=True, exist_ok=True)
+
+    def keep(doc: dict, **more) -> None:
+        RI.write_json(home / "state.json", {**doc, **more})
+
+    def say(at: dict) -> None:
+        if time.time() - told[0] >= 1:
+            told[0] = time.time()
+            LIVE.note(what=f"{x['name']}: " + (", ".join([*(str(at[k]) for k in ("scene", "text") if at.get(k)),
+                                                          *([f"{100 * at['done']:.0f} %"] if isinstance(at.get("done"), (int, float)) else [])]) or a.action))
+    if a.action == "run":
+        keep(now, status="running", pid=os.getpid(), note="")
+    try:
+        r, now["plan"] = extension_plan(p, x, facts(p).get("model") or MODEL, a.reply, now["plan"], st["version"], say)
+    except SystemExit:
+        keep(was)
+        raise
+    if a.reply:
+        decide(p, "system", None, "extension_reply", a, {"system": st["version"]}, more={"extension": x["id"], "note": a.reply})
+    if a.action == "plan":
+        keep(was, plan=now["plan"])
+        print(f"{x['name']}: {json.dumps(r, ensure_ascii=False)}")
+        return 0 if r["ok"] else 1
+    keep(now, status="running", pid=os.getpid(), note="")
+    f, none, bad = home / "results" / "report.json", r["ok"] and r.get("scenes") == [], []
+    before = f.stat().st_mtime_ns if f.is_file() else None
+    if r["ok"] and not none:
+        r = EXT.call(x, "run", p, say=say)
+        if f.is_file() and f.stat().st_mtime_ns != before:
+            scenes = {str(s.get("id")): s.get("status") for s in RI.read_json(f).get("scenes") or []}
+            bad = [i for i, s in scenes.items() if s == "failed"]
+            r["ok"] = r["ok"] or 0 < len(bad) < len(scenes)  # what the other scenes gave stands, and the page says what is wrong with these
+            now |= {"report": rel(p, f), "videos": sorted(rel(p, v) for v in f.parent.rglob("*.mp4")
+                                                          if not scenes or scenes.get(v.relative_to(f.parent).parts[0], "failed") != "failed")}
+        elif r["ok"]:
+            r = {"ok": False, "why": f"the run produced no report ({f.relative_to(p).as_posix()})"}
+    notes = (now["plan"].get("note"), "The plan contains no scenes, so there is nothing to simulate." if none else extension_state(p, x).get("note") if r["ok"] else r["why"])
+    keep(now, status="done" if r["ok"] else "failed", note=" ".join(t for t in notes if t))
+    if not r["ok"]:
+        raise SystemExit(f"{x['name']}: {r['why']}")
+    print(f"{x['name']}: " + ("nothing to compute." if none else f"done. Report: {f}" + (f" (failed: {', '.join(bad)})" if bad else "")))
+    return 0
 
 
 ISAAC_OLD = Path("system") / "_isaac_old"
@@ -2531,7 +2778,7 @@ def new(a) -> int:
 DOING = {"concept": "Designing the concept from the request", "cad": "Drawing the CAD of {of}", "sim": "Making the simulation model of {of}",
          "system": "Building the system: placing the modules, replaying the workflow with the arm motions and packing the assets",
          "motion": "Writing the motion script of the design again", "isaac": "Testing the assets in Isaac Sim",
-         "diagnose": "Diagnosing the Isaac Sim run", "toolfix": "Fixing the tools that the diagnosis named"}
+         "diagnose": "Diagnosing the Isaac Sim run", "toolfix": "Fixing the tools that the diagnosis named", "extension": "Running the extension {of}"}
 
 
 ELSEWHERE = ("concept", "cad", "sim", "system", "motion")
@@ -2563,8 +2810,9 @@ def main() -> int:
         pass
     ap = argparse.ArgumentParser(description="cadtwin flow: workflow -> description -> CAD -> simulation asset, one step per call")
     ap.add_argument("first", help="'new', or the project folder")
-    ap.add_argument("second", help="with new: the project folder; else: status | concept | cad | sim | system | motion | isaac | input | pause | resume")
+    ap.add_argument("second", help="with new: the project folder; else: status | concept | cad | sim | system | motion | isaac | extension | input | pause | resume")
     ap.add_argument("module", nargs="?", help="cad, sim: one module (M01); without it every module. input: the module the photos or the description are of")
+    ap.add_argument("action", nargs="?", help="extension <id>: plan or run; with --reply an agent plans it again as the person asks")
     ap.add_argument("--model", choices=RI.MODELS, help=f"new: the model of this project (default {MODEL})")
     ap.add_argument("--workflow", help="new: the written request; copied to input\\workflow.md")
     ap.add_argument("--description", help="new: start at stage 2 with one module description; beside --step or --photos (and with `input`): the "
@@ -2620,16 +2868,19 @@ def main() -> int:
     ap.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--json", action="store_true", help="the last line printed is a JSON result")
     a = ap.parse_args()
+    if a.action and a.second != "extension":
+        ap.error(f"unrecognized arguments: {a.action}")
     if a.reply_stdin:
         a.reply = sys.stdin.buffer.read().decode("utf-8")
     if a.first == "new":
         a.project = Path(a.second)
         return new(a)
     p, cmd = Path(a.first).resolve(), a.second
-    if cmd not in ("status", "concept", "cad", "sim", "system", "motion", "isaac", "diagnose", "toolfix", "input", "pause", "resume"):
-        raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, motion, isaac, diagnose, toolfix, input, pause or resume.")
+    if cmd not in ("status", "concept", "cad", "sim", "system", "motion", "isaac", "diagnose", "toolfix", "extension", "input", "pause", "resume"):
+        raise SystemExit(f"Unknown command {cmd}: status, concept, cad, sim, system, motion, isaac, diagnose, toolfix, extension, input, pause or resume.")
     f = facts(p)
     RI.MD.bind(p, f.get("model") or MODEL)
+    EXT.bind(p)
     if is_received(p) and cmd != "status":
         raise SystemExit(f"{p.name} came in a .shape file: it is for looking only, so nothing in it runs here.")
     rc, message = 0, ""
@@ -2678,6 +2929,8 @@ def main() -> int:
             rc = diagnose(p, a)
         elif cmd == "toolfix":
             rc = toolfix(p, a)
+        elif cmd == "extension":
+            rc = extension(p, a)
         if away is None and rc == 0 and cmd == "concept" and a.retry and not a.child and plan_again(p, a):
             rc = 1
         if away is None and (rc == 0 or (cmd in ("cad", "sim") and not a.module)) and not a.child and (cmd in ("cad", "sim") or (cmd == "concept" and a.proceed)):

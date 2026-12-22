@@ -42,7 +42,7 @@ SKIP_DIRS = {"_old", "__pycache__", "node_modules"}
 SKIP_DIR_START = ("_old", "result_before_")
 SKIP_FILES = {"received.json", "sdll.json", "autopilot.json", "paths.json", "thumbs.db", "placeholders_done.json"}
 SKIP_ENDS = ("_stream.jsonl", "_prompt.txt", "_build.log", ".lock", ".tmp")
-THIRD_PARTY_DIRS = {"vendor", "community"}
+THIRD_PARTY_DIRS = {"vendor", "community", "given"}
 THIRD_PARTY_KEEP = {"fetched.json"}
 STORED = {".zip", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".gz", ".usdz", ".glb"}
 WORDS = {".json", ".jsonl", ".md", ".txt", ".csv", ".log", ".yaml", ".yml", ".toml", ".ini", ".py", ".html", ".svg", ".xml", ""}  # what a person may have written
@@ -519,7 +519,7 @@ def at_rest(data: bytes) -> bytes:
     stages = [x for x in [*(index.get("stages") or {}).values(), *(m.get(k) for m in index.get("modules") or [] for k in ("cad", "sim"))]
               if isinstance(x, dict) and x.get("status") == "running"]
     isaac = ((index.get("stages") or {}).get("system") or {}).get("isaac")
-    stages += [isaac] if isinstance(isaac, dict) and isaac.get("status") == "running" else []
+    stages += [x for x in [isaac, *(index.get("extensions") or [])] if isinstance(x, dict) and x.get("status") == "running"]
     if not index.pop("running", None) and not stages:
         return data
     for x in stages:

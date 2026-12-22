@@ -283,9 +283,11 @@ import math  # noqa: E402
 
 share, sec = SY.move_time(112.0, 1.047, 1.047, True)
 check("replay: a move takes the time its joint needs at its speed limit when it is eased in and out; a turn without ends that needs longer "
-      "than LONG_S is shown for LONG_S at that speed (its peak is the limit, not over it), and the row keeps what share of it was shown",
-      sec == SY.LONG_S and abs(share - SY.LONG_S / (math.pi / 2 * 112.0 / 1.047)) < 1e-12 and abs(math.pi / 2 * 112.0 * share / sec - 1.047) < 1e-9
+      "than LONG_S is shown at that speed (its peak is the limit, not over it) for LONG_S and less than one turn more, only full turns are left "
+      "out, and the row keeps what share of it was shown",
+      SY.LONG_S <= sec < SY.LONG_S + math.pi / 2 * math.tau / 1.047 and abs(math.remainder(112.0 * (1 - share), math.tau)) < 1e-9 and abs(math.pi / 2 * 112.0 * share / sec - 1.047) < 1e-9
       and SY.move_time(0.3, 0.3, 0.3, False) == (1.0, math.pi / 2) and SY.move_time(0.001, 0.3, 0.3, False) == (1.0, 0.5)
+      and SY.move_time(0.03, 0.3, None, False, least=0.01) == (1.0, 0.03 / 0.3)
       and SY.move_time(1.0, None, None, True) == (1.0, SY.MOVE_S), (share, sec))
 check("replay: the speed limit of a joint is the one its model states, also a high one (a spinner); only the value the model writer puts "
       "where nothing gives the speed counts as no limit",
@@ -463,6 +465,13 @@ check("system: without the given table and beam the same module floats (its base
       "nothing over it; a tool drawn at the flange of an arm rests on the arm",
       {(x["module"], x.get("body"), x["gap_mm"], x["on"]) for x in loose2} >= {("M01", "base", 900.0, "the floor"), ("M03", "plate", 2180.0, "the floor")}
       and loose3 == [], (loose2, loose3))
+wide = module({"base": np.array([[0.0, 0.0, 0.3], [1.0, 0.0, 0.3], [0.0, 1.0, 0.3], [1.0, 1.0, 0.0]])})
+wide["bodies"]["base"]["faces"] = np.array([[[0.0, 0.0, 0.3], [1.0, 0.0, 0.3], [0.0, 1.0, 0.3]]])
+on_ = [np.eye(4) for _ in range(2)]
+on_[0][:3, 3], on_[1][:3, 3] = [0.3, 0.3, 0.3], [0.3, 0.3, 0.33]
+flat = [[(x["gap_mm"], x["on"]) for x in SY.held_up({"M06": wide}, [], {"M06": b}, 0.005)[0] if x.get("arm")] for b in on_]
+check("system: an arm in the middle of a wide plate stands on it, however far apart the points of the plate lie; 30 mm over it, it does not",
+      flat == [[], [(30.0, "base of M06")]], flat)
 deep = SY.solids_clear({**mods, "M05": module({"top": slab([0.2, 0.2, 0.85], [0.6, 0.6, 0.9])})}, sol)
 check("system: a module that draws a part where the room already has a solid (its own table top inside the given one) is named with the solid "
       "and how deep it goes; one that stands on it is not",

@@ -382,6 +382,20 @@ check("fix: a change sent for a problem is recorded after its step with the key 
       and V2["problems"][0]["key"] == q["key"] and V2["problems"][0]["found_again"] is True
       and V2["problems"][0]["sent"][-1] == {"time": row["time"], "by": "person", "stage": "cad", "module": "M01", "action": "reply", "result": "applied",
                                             "from": {"cad": "k1"}, "of": {"cad": "k2"}}, V2["problems"][0]["sent"])
+FLOW.decide(p, "cad", "M01", "reply", a, {"cad": "k2"}, {"cad": "k2"}, "no_change", {"answer": "The lift clears it by 14 mm."})
+q3 = table(one, rows(n1=hit))["problems"][0]
+check("fix: a place that was asked and changed nothing is not asked again: the problem goes on, with that answer, to the next place it can come from, and "
+      "the model of a module whose CAD is in order is passed by",
+      q3["back_to"]["stage"] == "concept" and q3["fix"]["stage"] == "concept" and "The CAD of M01 was asked and changed nothing" in q3["fix"]["text"]
+      and "The lift clears it by 14 mm." in q3["fix"]["text"] and "the seats stand too close" in q3["fix"]["text"]
+      and [(x["stage"], x["module"]) for x in q3["also"]] == [("sim", "M01")], q3["fix"])
+FLOW.decide(p, "concept", None, "reply", types.SimpleNamespace(by=None, problem=f"other+{q['key']}"), result="no_change")
+q4 = table(one, rows(n1=hit))["problems"][0]
+check("fix: when every place was asked and none is left, no fix is sent and the person reads the answers; a problem sent together with others counts too",
+      q4["fix"] is None and q4["back_to"]["stage"] is None and "The lift clears it by 14 mm." in q4["no_fix"] and "The concept was asked" in q4["no_fix"], q4["no_fix"])
+FLOW.decide(p, "concept", None, "reply", a, {"concept": "c2"}, {"concept": "c1"})
+q5 = table(one, rows(n1=hit))["problems"][0]
+check("fix: a change made for the problem since then opens every place again", (q5["fix"] or {}).get("module") == "M01", q5["back_to"])
 FLOW.decide(p, "cad", "M01", "accept", types.SimpleNamespace(by=None), None)
 check("fix: a decision without a problem carries none", "problem" not in json.loads((p / "decisions.jsonl").read_text(encoding="utf-8").splitlines()[-1]))
 

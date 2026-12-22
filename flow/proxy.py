@@ -1,6 +1,6 @@
 """The autopilot's stand-in for the person at a step that needs words: it reads the request and the project and answers as the
-person would. usage: proxy.py <project> [--model <id>]   (stdin: the to-do as the viewer shows it; stdout: {"stage", "module", "args", ...})
---model is the model of the viewer's helper, which drives the autopilot; without it the project's agent answers."""
+person would. usage: proxy.py <project> [--model <id>] [--effort <level>]   (stdin: the to-do as the viewer shows it; stdout: {"stage", "module", "args", ...})
+--model and --effort are those of the viewer's helper, which drives the autopilot; without a model the project's agent answers."""
 import json
 import re
 import sys
@@ -74,13 +74,14 @@ def main() -> None:
         model = sys.argv[sys.argv.index("--model") + 1]
     else:
         RI.MD.bind(project, model)
+    effort = sys.argv[sys.argv.index("--effort") + 1] if "--effort" in sys.argv[2:-1] else None
     where = " ".join(x for x in (todo.get("stage"), todo.get("module"), todo.get("kind")) if x)
     log = project / "logs"
     log.mkdir(exist_ok=True)
     prompt = PROMPT.format(where=where, text=todo.get("text") or "", actions=" | ".join(f'"{k}"' for k in can), notes=notes,
                            before=earlier(log / "autopilot.jsonl", todo))
     try:
-        text, cost, err = RV._ask(project, model, prompt, log / "proxy_answer.json", CAP_USD, TURNS)
+        text, cost, err = RV._ask(project, model, prompt, log / "proxy_answer.json", CAP_USD, TURNS, effort=effort)
     except SystemExit as e:
         text, cost, err = None, None, str(e)
     m = re.search(r"\{.*\}", text or "", re.S)
@@ -95,7 +96,7 @@ def main() -> None:
         out = {"stage": stage, "module": module, "args": ["--confirm"] if act == "confirm" else ["--reply", words]}
     with open(log / "autopilot.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"time": RI.now(), "todo": {k: todo.get(k) for k in ("kind", "stage", "module", "request")}, "decision": out,
-                            "model": RI.MODELS[model], "cost_usd": cost}, ensure_ascii=False) + "\n")
+                            "model": RI.MODELS[model], "effort": effort, "cost_usd": cost}, ensure_ascii=False) + "\n")
     print(json.dumps(out, ensure_ascii=False))
 
 

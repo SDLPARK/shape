@@ -43,7 +43,7 @@ LIBRARY = UI.parent / "2_cad" / "library"
 COMMUNITY = LIBRARY / "community"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")
 FILE_NAME = re.compile(r"[^\\/:*?\"<>|\x00-\x1f]{1,120}")
-STAGES = ("concept", "cad", "sim", "system", "motion", "isaac", "diagnose")
+STAGES = ("concept", "cad", "sim", "system", "motion", "isaac", "diagnose", "extension")
 ENTRIES = {"workflow": None, "description": "--description", "cad": "--step", "photos": "--photos"}
 OPTIONS = ("--reply", "--proceed", "--note", "--retry", "--restart", "--yes", "--no", "--submit", "--select", "--problem", "--confirm", "--keep",
            "--diagnosis", "--dismiss", "--full-replay")
@@ -52,7 +52,7 @@ SECTIONS = (("workflow", "workflow", "## 1. Experimental workflow (required)"),
             ("power", "power", "## 4. Power (required)"),
             ("safety", "safety", "## 5. Environment and safety constraints (required)"),
             ("parts", "parts", "## 6. Parts handled (optional)"), ("optional", "optional", "## Optional inputs"))
-MAX_UPLOAD = 50 * 1024 * 1024
+MAX_UPLOAD = 200 * 1024 * 1024
 MAX_PICTURE = 10 * 1024 * 1024
 PICTURE = re.compile(r"[0-9a-f]{32}\.(?:png|jpg|gif|webp)")  # a picture the person gave the helper in the chat, under the name it is kept by
 MAX_BUNDLE = 8 * 1024 ** 3
@@ -346,7 +346,8 @@ def picture_kind(data: bytes) -> str | None:
     return "webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else None
 
 
-BOT = {"lang": ("ko", "en"), "used": (True, False), "notify": (True, False), "icon": (True, False), "model": re.compile(r"[A-Za-z0-9._-]{1,64}")}
+BOT = {"lang": ("ko", "en"), "used": (True, False), "notify": (True, False), "icon": (True, False), "model": re.compile(r"[A-Za-z0-9._-]{1,64}"),
+       "effort": re.compile(r"[a-z]{1,16}")}
 BOT_LOCK = threading.Lock()
 
 
@@ -996,6 +997,14 @@ def open_folder(path: Path) -> None:
         subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def extensions_of(root: Path) -> dict:
+    """The extensions installed on this machine and which are on in the project; empty, and nothing of them on the page, while there is none."""
+    X = beside("extensions")
+    rows, errors = X.listed() if X else ([], [])
+    on = X.on(root) if rows else []
+    return {"extensions": {"rows": [{**{k: x[k] for k in ("id", "name", "title", "version")}, "on": x["id"] in on} for x in rows], "errors": errors}} if rows or errors else {}
+
+
 def fresh_status(root: Path) -> None:
     if CFG.runner.is_file():
         try:
@@ -1154,7 +1163,9 @@ class Handler(BaseHTTPRequestHandler):
     def body(self, limit: int = 4 * 1024 * 1024) -> bytes:
         n = int(self.headers.get("Content-Length") or 0)
         if n > limit:
-            raise ValueError("request too large")
+            while n > 0 and (piece := self.rfile.read(min(n, 1 << 20))):  # taken in and dropped: a browser still sending never sees the answer
+                n -= len(piece)
+            raise ValueError(f"The file exceeds {limit // 1024 ** 2} MB.")
         return self.rfile.read(n)
 
     def file(self, path: Path, extra: dict | None = None) -> None:
@@ -1298,7 +1309,7 @@ class Handler(BaseHTTPRequestHandler):
                 fresh_status(root)
             return self.json({"project": read_json(index), "input": read_input(root), "job": JOB.state(), "example": is_example(root),
                               "received": came, "autopilot": None if came else AUTO.shown(root), "did": [] if came else AUTO.told(root), "machine": machine(),
-                              "live": None if came else live_of(root), "agent": agent_of(root)})
+                              "live": None if came else live_of(root), "agent": agent_of(root), **extensions_of(root)})
         self.fail(404, "not found")
 
     def change(self, method: str, parts: list[str], query: dict) -> None:
@@ -1391,8 +1402,6 @@ class Handler(BaseHTTPRequestHandler):
             name = picked_name(query)
             if not name.lower().endswith((".step", ".stp")):
                 raise ValueError("Add a STEP file (.step or .stp).")
-            if int(self.headers.get("Content-Length") or 0) > MAX_UPLOAD:
-                raise ValueError(f"The file exceeds {MAX_UPLOAD // 1024 ** 2} MB.")
             return self.json(PLACEHOLDER.put(root, str(query.get("key") or ""), name, self.body(MAX_UPLOAD), write_atomic, inside))
         if received(root):
             return self.fail(403, "This project came in a file: it is for looking only.")
@@ -1410,7 +1419,7 @@ class Handler(BaseHTTPRequestHandler):
             if not group or not name.lower().endswith(GOT):
                 raise ValueError("a STEP file for a part of the list is needed")
             if query.get("from") == "downloads" and (downloads() / name).stat().st_size > MAX_UPLOAD:
-                raise ValueError("request too large")
+                raise ValueError(f"The file exceeds {MAX_UPLOAD // 1024 ** 2} MB.")
             name, data = step_of(name, (downloads() / name).read_bytes() if query.get("from") == "downloads" else self.body(MAX_UPLOAD))
             name = re.sub(r"[^A-Za-z0-9]+", "_", group).strip("_")[:40] + "_" + Path(name).stem[:70] + Path(name).suffix.lower()
             write_atomic(root / VENDOR / name, data)
@@ -1434,6 +1443,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(now, 409)
             AUTO.wake(root)
             return self.json(now)
+        if method == "PUT" and what == "extensions":
+            if is_example(root) or not extensions_of(root):
+                return self.fail(403, "Extensions cannot be switched on here.")
+            data, job = json.loads(self.body() or b"{}"), JOB.state()
+            fresh_status(root)
+            if (job["running"] and job.get("project") == root.name) or read_json(root / "project.json").get("running"):
+                return self.fail(409, "a command is running in this project")
+            beside("extensions").switch(root, str(data.get("id")), data.get("on") is True)
+            fresh_status(root)
+            return self.json(extensions_of(root))
         if method == "PUT" and what == "input":
             write_input(root, json.loads(self.body()))
             return self.json(read_input(root))
@@ -1463,6 +1482,8 @@ class Handler(BaseHTTPRequestHandler):
             extra = [str(a) for a in data.get("args") or []]
             if stage not in STAGES or (module is not None and not NAME.fullmatch(str(module))):
                 return self.fail(400, "bad stage or module")
+            if stage == "extension" and (not module or extra[:1] not in (["plan"], ["run"]) or extra[1:] and (len(extra) != 3 or extra[1] != "--reply")):
+                return self.fail(400, "an extension is planned or run")
             edit = data.get("edit")
             if any(a.startswith("--") and a not in OPTIONS and not (a == "--edit" and edit is not None) for a in extra):
                 return self.fail(400, "unknown option")

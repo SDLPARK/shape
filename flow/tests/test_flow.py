@@ -727,8 +727,8 @@ check("the code root's commit is read from COMMIT.txt or from the checkout", RI.
 _os.environ["MCP_TIMEOUT"], _os.environ["MCP_ANY"] = "5", "x"
 env0 = RI.clean_env()
 del _os.environ["MCP_TIMEOUT"], _os.environ["MCP_ANY"]
-check("a session's MCP servers get 120 s to start, whatever the caller's environment says",
-      env0.get("MCP_TIMEOUT") == "120000" and "MCP_ANY" not in env0 and RI.MCP_START_S == 120, {k: v for k, v in env0.items() if k.startswith("MCP_")})
+check("a session's MCP servers get ten minutes to start, whatever the caller's environment says",
+      env0.get("MCP_TIMEOUT") == "600000" and "MCP_ANY" not in env0 and RI.CX.MCP_START_S == 600, {k: v for k, v in env0.items() if k.startswith("MCP_")})
 
 RI.FORBIDDEN_PLACES, RI.FORBIDDEN_WORDS = [TMP / "private"], ["Answer_Key"]
 rules = RI.isolation_rules(mmd)
@@ -883,7 +883,28 @@ no_local = (refused(web_f + "/page", None, out_f), refused(web_f + "/gone.pdf", 
 FT.public = real_public
 no_f = (*no_local, refused(web_f + "/sheet.pdf", None, out_f), refused("http://127.0.0.1/sheet.pdf", None, out_f),
         refused("http://10.1.2.3/sheet.pdf", None, out_f), refused("file:///c:/x.pdf", None, out_f))
+md_k = TMP / "desk" / "gpt"
+out_k, real_load = md_k / RI.FE.OUT, FT.download
+
+
+def no_net(url):
+    raise FT.Refused("no answer (no network)")
+
+
+FT.download = no_net
+with RI.fetch_desk(md_k, True):
+    k_no = refused(web_f + "/sheet.pdf", None, out_k)
+    RI.FE.public, keep_k = (lambda url: url), RI.FE.public
+    k_row, k_page = FT.fetch(web_f + "/moved", "held", out_k), refused(web_f + "/page", None, out_k)
+    RI.FE.public = keep_k
+k_off = refused(web_f + "/sheet.pdf", None, out_k)
+FT.download = real_load
 srv.shutdown()
+check("the PDF tool in a session without a network (Codex): the program that runs the session saves the PDF for it, under the same rules, and only "
+      "while the session runs",
+      k_row["file"].endswith("vendor/held.pdf") and (out_k / "held.pdf").read_bytes() == b"%PDF-1.4 data sheet" and k_row["from"].endswith("/sheet.pdf")
+      and "usual port" in k_no and "does not give a PDF" in k_page and "no network" in k_off
+      and sorted(q.name for q in out_k.iterdir()) == ["fetched.json", "held.pdf"], (k_row, k_no, k_page, k_off))
 check("the PDF tool: a PDF is saved with its address and hash, also after a redirect; a page that is no PDF, a missing file, "
       "another port, a local or private address and a file address are refused",
       r_f["file"].endswith("vendor/EZS_data_sheet.pdf") and (out_f / "EZS_data_sheet.pdf").read_bytes() == b"%PDF-1.4 data sheet"
@@ -1393,6 +1414,15 @@ check("stage 1 accepted: a module folder with the description for each module th
       and (ref4 / "library" / "LIBRARY.md").exists() and doc["stages"]["concept"]["status"] == "done"
       and [(m["id"], m["folder"], (m["cad"] or {}).get("status")) for m in doc["modules"]]
       == [("M01", "modules/M01_doser", "idle"), ("M02", None, None)], doc["modules"])
+some = TMP / "some_library"
+for n in ("community/a/a.step", "components/motors/m.step"):
+    (some / n).parent.mkdir(parents=True)
+(some / "community/a/a.step").write_text("x", encoding="utf-8")
+(some / "LIBRARY.md").write_text("post | holds | community/a/a.step | 1 x 1 x 1 | S1\n\n## components/motors (1)\ncomponents/motors/m.step | motor | 1 x 1 x 1 | S2\n", encoding="utf-8")
+told_some = FLOW.library_here(some)
+(some / "components/motors/m.step").write_text("x", encoding="utf-8")
+check("a copy that lacks some of the listed models says which are there; one that has them all says nothing",
+      "1 of the 2 are on this computer, in `library/community/`" in told_some and FLOW.library_here(some) == "", told_some)
 sc0, y4 = RI.read_json(proj / "system" / "scene.json"), doc["stages"]["system"]
 check("the scene is there as soon as the concept is accepted: a draft with every module as a box; the system stage waits for the packages",
       sc0["draft"] and [m["package"] for m in sc0["modules"]] == [None, None] and y4["status"] == "idle"
@@ -2208,6 +2238,15 @@ check("correction: after a take-back the next round takes the next number (c3), 
       told_t[0] == "chatc3_1" and told_t[1].startswith("Your last correction round (c2) was not kept")
       and SEEN4[-1][0] == "chatc3_2" and not SEEN4[-1][1].startswith("Your last correction round") and AF.state(g4) == "done"
       and RI.read_json(flag_t).get("told"), (told_t[0], told_t[1][:80], SEEN4[-1][0], AF.state(g4)))
+MODE4["chatc"] = "open"
+_, _, doc_a = flow(proj, "sim", "M01", "--reply", "Let the lid stop 3 mm higher")
+MODE4.clear()
+wait_a, n_a = [t for t in doc_a["todos"] if (t["stage"], t["module"], t["kind"]) == ("sim", "M01", "proceed")], len(SEEN4)
+rc_a, _, doc_b = flow(proj, "sim", "M01", "--proceed")
+check("correction: when the agent has answered, the model waits for the person, who asks for more or accepts it without another session; it is then built and accepted",
+      doc_a["modules"][0]["sim"]["status"] == "waiting" and len(wait_a) == 1 and wait_a[0]["files"]["review"].endswith("review/review.html")
+      and rc_a == 0 and len(SEEN4) == n_a and AF.state(g4) == "done" and doc_b["modules"][0]["sim"]["accepted"]["current"] is True
+      and (said4()[-1]["action"], said4()[-1]["result"]) == ("accept", "applied"), (doc_a["modules"][0]["sim"]["status"], wait_a, rc_a, AF.state(g4), said4()[-1]))
 flow(proj, "sim", "M01", "--confirm")
 rc_n, last_n, _ = flow(proj, "concept", "--confirm")
 check("versions: --confirm on stage 1 accepts the design as it is now with what counts as met for every requirement",
@@ -3220,6 +3259,12 @@ check("system: the arm's rows run over the whole batch, at home between its carr
 md6 = SY.solid(pa / "pkg" / "review" / "review_data.js", sc6["modules"][0]["pose"], rp6)
 lid6, v6 = md6["bodies"]["lid"]["points"] @ SY.frames(md6, {})["lid"][:3, :3].T + SY.frames(md6, {})["lid"][:3, 3], {"size_m": [0.028, 0.061]}
 hit6 = REACH.tester([("M01 lid", lid6)], {})
+page6 = pa / "pkg" / "review" / "review_data.js"
+data6 = json.loads(page6.read_text(encoding="utf-8").split("=", 1)[1].rstrip().rstrip(";"))
+bent6 = page6.with_name("bent.js")
+bent6.write_text("window.CADTWIN_REVIEW = " + json.dumps({**data6, "bodies": [*data6["bodies"], {**data6["bodies"][0], "name": "lead", "flexible": "wire"}]}) + ";\n", encoding="utf-8")
+check("system: a wire of the review page is no solid: nothing rests on it and nothing runs into it",
+      set(SY.solid(bent6, sc6["modules"][0]["pose"], rp6)["bodies"]) == set(md6["bodies"]))
 check("system: the bodies of a module stand where its joints put them; the item in the gripper and the boxes of the tool meet a body they "
       "would pass through, an item is met only inside its own volume, and what stands in the way of a move leaves out the pocket of its seats",
       md6["home"] == {"lid": 0.0} and md6["zero"] == {"lid": 0.0} and "tries" not in md6
@@ -3374,6 +3419,37 @@ check("system: a module that hands an item on by itself: the body that grips it 
       and sc9["seats"] == {"S01": {"module": "M01", "body": "base"}, "S02": {"module": "M01", "body": "base"}}
       and wk9["end_state"] == [{"item": "I01.1", "wanted": "S02", "at": "S02", "ok": True}] and [m["row"] for m in wk9["missing"]] == [2]
       and all("nearest" not in x for x in st9), ([(x["operation"], x["state"], x.get("nearest")) for x in st9], why9, tk9))
+pt, dt = TMP / "project_fan", json.loads(json.dumps(db))
+shutil.copytree(pb, pt)
+fan = pt / "pkg" / "review" / "review_data.js"
+fan.write_text(fan.read_text(encoding="utf-8").replace('"travel", "type": "prismatic"', '"travel", "type": "continuous"'), encoding="utf-8")
+RI.write_json(pt / "pkg" / "report.json", {**RI.read_json(pt / "pkg" / "report.json"),
+                                           "joints": [{"name": "travel", "type": "continuous", "limits": {"velocity": 100.0}, "home": 0.0}]})
+RI.write_json(pt / "pkg" / "scene.json", {**RI.read_json(pt / "pkg" / "scene.json"), "motions": [
+    {"joint": "travel", "to": x, "operation": op, "speed": 100.0} for op, x in (("O01", 10000.0), ("O02", 30000.0), ("O03", 30000.0), ("O04", 30001.0), *(("O05", 30001.0 + k % 2) for k in range(1, 21)))]})
+dt["batch"] = {"item": "I01", "count": 2, "ends": []}
+dt["modules"][0]["motions"] = [{"name": "travel", "type": "revolute"}]
+dt["operations"] = [{"id": f"O0{n}", "step": 1, "kind": "act", "text": "The fan blows.", "module": "M01", "motions": ["travel"], "seconds": sec}
+                    for n, sec in enumerate((100, 200, 5, 5, 8), 1)]
+FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "doser", "kind": "new", "folder": None, "cad": None,
+                                                      "sim": {"package": "pkg", "review": "pkg/review/review.html"}},
+                                                     {"id": "M02", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}
+FLOW.design = lambda p: dt
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.run(pt)
+FLOW.status, FLOW.design = keep9
+stt = RI.read_json(pt / "system" / "workflow.json")["steps"]
+mt = [x["moves"][0] if x["moves"] else None for x in stt]
+check("system: a long turn is shown without some of its full turns: it stops at the angle where the whole turn stops, the next target of the joint "
+      "counts from there, a joint that is already at its target does not turn again, and the whole turn takes its angle at its speed; for the next "
+      "sample the joint counts its turns from home again and does not turn them back; twenty quick strokes are not drawn out past the time of their row",
+      len(stt) == 10 and all(x["state"] != "missing" for x in stt) and mt[2] is mt[7] is None
+      and max(abs(x["seconds"] - sec) for x, sec in zip(stt, [100.0, 200.0, 5.0, 5.0, 8.0] * 2, strict=True)) < 0.04
+      and max(abs(SY.whole_seconds(x) - sec) for x, sec in zip(stt, [100.0, 200.0, 5.0, 5.0, 8.0] * 2, strict=True)) < 0.04
+      and abs(mt[5]["turn_of"] - mt[5]["from"] - 10000.0) <= math.pi and mt[5]["from"] == stt[4]["moves"][-1]["to"] and len(stt[4]["moves"]) == 20
+      and all(abs(math.remainder(m["to"] - whole, math.tau)) < 1e-4 for m, whole in ((mt[0], 10000.0), (mt[1], 30000.0), (mt[3], 30001.0), (mt[5], 10000.0), (mt[6], 30000.0)))
+      and mt[1]["from"] == mt[0]["to"] and abs(mt[1]["turn_of"] - mt[1]["from"] - 20000.0) < 1e-4 and abs(mt[3]["to"] - mt[3]["from"] - 1.0) < 1e-4
+      and "turn_of" not in mt[3], [(x["seconds"], x["moves"], x["why"]) for x in stt])
 tray9 = {"pose": np.eye(4), "bodies": {"base": {"points": np.array([[0.3, 0.45, 0.0], [0.9, 0.9, 0.03]]), "support": None},
                                        "tray": {"points": np.array([[0.3, 0.45, 0.028], [0.305, 0.45, 0.029]]), "support": None}},
          "joints": {}, "home": {}, "zero": {}}
@@ -3396,6 +3472,28 @@ check("system: a seat with nothing of its own module under it names the body of 
                                                     "S05": {"module": "M07", "on": None, "item": "I01", "x": 0.25, "y": 0.30, "z": 0.09}},
                      {"I01": {"size_mm": [28, 61], "shape": "cylinder"}})
       == {"S01": {"module": "M01", "body": "tray"}, "S02": {"module": "M05", "body": "shelf"}, "S04": {"module": "M05", "body": "jaw", "holds": True}})
+reel9 = {**tray9, "bodies": {"roller": {"points": np.array([[0.30 + 0.004 * k, 0.45, 0.028] for k in range(-5, 6)]), "support": None},
+                             "spindle": {"points": np.array([[0.30 + 0.004 * k, 0.45, 0.15 + dz] for k in range(-15, 16) for dz in (-0.038, 0.038)]), "support": None}}}
+check("system: a roll that hangs on a spindle goes with the spindle in its bore, not with a roller below it that does not touch it",
+      SY.seat_bodies({"M01": reel9}, {"S01": {"module": "M01", "on": None, "item": "I01", "x": 0.30, "y": 0.45, "z": 0.10}},
+                     {"I01": {"size_mm": [250, 100, 100], "shape": "box", "round": "x"}})["S01"] == {"module": "M01", "body": "spindle", "holds": True})
+
+
+def rolls9(axis=(1, 0, 0), z=0.15, size=(250, 100, 100), **said):
+    mod = {**reel9, "joints": {"spindle": {"name": "turn", "parent": "frame", "child": "spindle", "type": "revolute", "axis": list(axis), "origin": [0.1, 0.45, z]}},
+           "home": {"turn": 0.0}, "zero": {"turn": 0.0}}
+    return SY.rolls({"M01": mod}, {"S01": {"module": "M01", "on": None, "item": "I01", "x": 0.30, "y": 0.45, "z": 0.10}},
+                    {"I01": {"id": "I01", "size_mm": list(size), "shape": "box", **said}}, {"S01": {"module": "M01", "body": "spindle", "holds": True}})
+
+
+check("system: a box with a square section that turns with its spindle about its own lying middle line is a roll; one that turns about another line or "
+      "an upright one, has no square section or is said to be square stays the box it is",
+      rolls9() == {"I01": {"axis": "x", "module": "M01", "body": "spindle"}}
+      and [rolls9(z=0.155), rolls9(axis=(0, 0, 1)), rolls9(axis=(0, 1, 0)), rolls9(size=(250, 100, 80)), rolls9(round=False)] == [{}] * 5, rolls9())
+one9, T9 = np.array([[0.0, 0.049, 0.099], [0.0, 0.0, 0.099], [0.124, 0.0, 0.05]]), np.eye(4)
+check("system: an item that is round about its lying axis is met as a round body, not at the corners of its box",
+      SY.inside_item(one9, T9, [0.25, 0.1, 0.1], 0.0005).tolist() == [True, True, True] and SY.inside_item(one9, T9, [0.25, 0.1, 0.1], 0.0005, "x").tolist() == [False, True, True]
+      and abs(SY.apart(one9[:1], T9, [0.25, 0.1, 0.1], "x") - (math.hypot(0.049, 0.049) - 0.05)) < 1e-9 and SY.apart(one9[:1], T9, [0.25, 0.1, 0.1]) == 0)
 
 pc, dc = TMP / "project_shelf", json.loads(json.dumps(db))
 shutil.copytree(pb, pc, ignore=shutil.ignore_patterns("system"))
@@ -3645,12 +3743,47 @@ check("system: a gripper of the person's own given as a URDF is mounted on the a
       and xg.find("joint[@name='M04_right_joint']/mimic").get("joint") == "M04_fingers"
       and not (pg / "concept" / "robots" / "M04" / "urdf" / "grip.urdf").read_text(encoding="utf-8").startswith("M04"),
       ([(s["operation"], s["state"], s["why"]) for s in wg["steps"]], eg.get("arm", {}).get("tool"), kg.get("tcp"), kg.get("drive")))
-wo, co = grip_run(grasp_mm=None)
+wm, cm = grip_run(opening_mm=None, grasp_mm=None, closes=None)
+tm = next(c for c in cm.values() if c["check"] == "tool_opening")
+km = RI.read_json(pg / "system" / "isaac" / "job" / "job.json")["entries"][-1].get("arm", {}).get("kinematics", {}).get("tool", {})
+check("system: what the person did not give of their gripper is measured on its model: the joint that closes it, how far its fingers open and the line "
+      "10 mm behind their tips; the arm carries with it, and a check says that these were measured",
+      [(s["operation"], s["state"]) for s in wm["steps"]][:4] == [(s["operation"], s["state"]) for s in wg["steps"]][:4]
+      and (km.get("drive"), km.get("open"), km.get("closed"), km.get("opening_mm")) == ("M04_fingers", 0.02, 0.0, {"at_open": 40.0, "at_closed": 0.0})
+      and km["tcp"]["xyz"] == [0.0, 0.0, 0.08] and tm["status"] == "pass" and "measured on the model" in tm["reason"],
+      ([(s["operation"], s["state"], s["why"]) for s in wm["steps"]], km.get("drive"), km.get("opening_mm"), km.get("tcp"), tm))
+source_ = SY.own_source
+SY.own_source = lambda *a: (*source_(*a)[:2], {"fingers": {"name": "fingers", "values": {"upper": {"status": "assumed", "basis": "slides clear"}}}}, None)
+try:
+    wa, ca = grip_run(opening_mm=None)
+finally:
+    SY.own_source = source_
+ta = next(c for c in ca.values() if c["check"] == "tool_opening")
+check("system: an opening measured on a travel that the model only assumes is not taken as settled: the arm carries with it, and the check asks for the range",
+      [s["state"] for s in wa["steps"]][:4] == [s["state"] for s in wg["steps"]][:4] and ta["status"] == "unknown" and "slides clear" in ta["reason"]
+      and "give the opening range" in ta["reason"], ta)
+bare_, fresh_ = json.loads(json.dumps(dj)), pg / "system" / "arm" / "M02_review_data.js"
+bare_["modules"][1]["asset"]["gripper"] = "M04"
+bare_["modules"].append({"id": "M04", "name": "my_gripper", "role": "tool"})
+fresh_.unlink()
+SY.arm_pages(pg, bare_)
+kept_ = fresh_.exists()
+(pg / "system" / "scene.json").unlink()
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.arm_pages(pg, bare_)
+page_ = json.loads(fresh_.read_text(encoding="utf-8").strip().removeprefix("window.CADTWIN_REVIEW = ").rstrip(";"))
+own_ = RI.read_json(FLOW.ROBOTS / bare_["modules"][1]["asset"]["robot"] / "robot.json")["kinematics"]
+eef_ = ARM.fk(ARM.load({"id": "r", "kinematics": own_}), [0.0] * 6)["link_eef"]
+check("cad: before the system is made, the CAD page gets the arm of the design where it stands, without a gripper when it carries the person's own, and "
+      "the frame of its flange, on which that gripper is drawn; what the system stage made is left as it is",
+      not kept_ and page_["pose"] == ARM.base_pose(bare_["modules"][1]["asset"]["at"]) and np.allclose(page_["flange"], eef_, atol=1e-6)
+      and page_["bodies"] and {b["name"] for b in page_["bodies"]} <= set(own_["meshes"]), (kept_, page_.get("pose"), page_.get("flange")))
+wo, co = grip_run(grasp_mm=None, closes="squeeze")
 so = wo["steps"]
-check("system: when the person did not give a value the arm needs of their gripper (here the grasp line), the arm's carries are not planned: "
+check("system: when the model of the person's gripper has no joint for the motion that closes it, the arm's carries are not planned: "
       "their rows are open, each with an unknown check that names what is open",
       [(s["operation"], s["state"]) for s in so][1:3] == [("O02", "open"), ("O03", "open")] and "arm" not in wo
-      and co[so[1]["check"]]["status"] == "unknown" and "the distance from its mounting face to its grasp line" in so[1]["why"]
+      and co[so[1]["check"]]["status"] == "unknown" and "no joint of its model is the motion squeeze that closes it" in so[1]["why"]
       and "two-finger gripper (M04), the person's own gripper" in so[1]["why"], [(s["operation"], s["state"], s["why"]) for s in so])
 wt, _ = grip_run({"pad_offset_mm": 3, "boxes": [{"link": "M04_left", "lo_mm": [-5, -10, 10], "hi_mm": [5, 10, 60]}]})
 kt = RI.read_json(pg / "system" / "isaac" / "job" / "job.json")["entries"][-1].get("arm", {}).get("kinematics", {}).get("tool", {})

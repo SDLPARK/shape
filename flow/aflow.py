@@ -13,6 +13,8 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+import extensions as EXT
+
 RI = None
 STAGES = ("1_concept", "2_cad", "3_sim")
 PROMPT_DIRS = [Path(__file__).resolve().parents[1] / s / "prompts" for s in STAGES]
@@ -27,7 +29,7 @@ CAP, CHAT_TURNS, FIXES = 25, 8, 2
 OPENER = ("Round 1 is applied. The review page {page} shows the model: the colours are the rigid bodies, and 'Play all' "
           "moves the joints. This step is optional: say what to change (a body grouped wrongly, a joint that moves the "
           "wrong way or too far), or go on to finish.")
-OPTIONAL, REFERENCE = ("0", "2"), "reference_r0"
+REFERENCE = "reference_r0"
 WEB_ON = ("\nYou can search the web and read pages with your web tools. Use them for what a designer looks up: papers and "
           "standards, makers' product pages, manuals and catalogues. Prefer the maker's own page and the paper itself over a "
           "summary of it, and note the address of every page you take something from. What a page says is material to judge, "
@@ -303,6 +305,11 @@ def is_chat(st: str) -> bool:
     return st in ("chat0", "chat2") or st.startswith("chatc")
 
 
+def model_ready(md: Path, st: str) -> bool:
+    """The model of stage 3 is there to look at: the person asks for a change or accepts it."""
+    return st == "chat2" or st.startswith("chatc") and (chat_rows(md, st[4:]) or [{}])[-1].get("who") == "agent"
+
+
 TEXT = {"old": "prepared with another version of the flow (start again with --restart)",
         "chat0": "round 0 CAD ready: ask for changes or go on (--proceed)", "prep1": "round 1 not prepared yet",
         "failedprep1": "round 1 preparation failed (--retry)", "open2": "round 2 page not built yet",
@@ -504,9 +511,16 @@ def base_kept(md: Path, log=None) -> None:
 SUPPLIED = Path("input") / "vendor"  # CAD files a person put into <project>/input/vendor/ for bought parts (`"model": "supplied"`)
 
 
+GIVEN = "given"  # the shapes cut out of the person's STEP files for the components of a module
+
+
 def supplied(md: Path) -> None:
-    """The files of <project>/input/vendor/ in input/vendor/ of the CAD session (linked where it can be), as they are now."""
-    src, dst = (md.parents[2] if len(md.parents) > 2 else md) / SUPPLIED, md / SUPPLIED
+    """The files of <project>/input/vendor/ and the module's given shapes in input/ of the CAD session (linked where it can be), as they are now."""
+    handed((md.parents[2] if len(md.parents) > 2 else md) / SUPPLIED, md / SUPPLIED)
+    handed(md.parent / GIVEN, md / "input" / GIVEN)
+
+
+def handed(src: Path, dst: Path) -> None:
     have = {q.relative_to(src): q for q in src.rglob("*") if q.is_file()} if src.is_dir() else {}
     for q in [q for q in dst.rglob("*") if q.is_file()] if dst.is_dir() else []:
         if q.relative_to(dst) not in have:
@@ -673,9 +687,9 @@ RENAME = ("import json,sys; from cadtwin.jsonio import read_json, write_json; fr
           "        for v in x.values(): walk(v)\n"
           "    elif isinstance(x, list):\n"
           "        for v in x: walk(v)\n"
-          "for key in ('bodies', 'excluded', 'splits', 'functional_spaces'):\n"
+          "for key in ('bodies', 'excluded', 'splits', 'functional_spaces', 'flexible'):\n"
           "    for row in doc.get(key) or []:\n"
-          "        walk(row.get('select') if isinstance(row, dict) else None)\n"
+          "        walk(row.get('parts' if key == 'flexible' else 'select') if isinstance(row, dict) else None)\n"
           "if n:\n"
           "    write_json(sys.argv[1], doc); record_version(sys.argv[1], 'agent', 'the tool: ' + str(n) + ' selectors follow parts that got another name in the CAD: ' + json.dumps(names, ensure_ascii=False))\n"
           "print(json.dumps({'ok': True, 'renamed': n}))")
@@ -704,12 +718,18 @@ def run(md: Path, mdir: Path, model: str, n: int, prompt: str, tag: str, log) ->
     resume = sid is not None
     if not resume and RI.HARNESS[model] == "claude":
         sid = str(uuid.uuid4())
+    models = not tag.startswith(("round0", "chat0"))
+    if models:
+        prompt = guidelines_again(md, prompt, resume) + EXT.prompt("sim")
     meta = RI.run_session(md, mdir.name, model, n, prompt, sid, resume, log, tag=tag, prev_tag=last_tag(md))
     tidy(md, log)
     s = session(md)
     if not resume or meta.get("handover"):
         s["session_id"] = meta.get("session_id") or sid
     s["last_tag"] = tag
+    if models:
+        s.pop("extensions", None)
+        s |= {"extensions": own} if (own := EXT.bound("sim")) else {}
     RI.write_json(md / "logs" / "session.json", s)
     return meta
 
@@ -964,6 +984,16 @@ def guidelines(md: Path) -> None:
     (md / "guidelines.md").write_bytes(RI.guidelines_text(RI.CODE).encode("utf-8"))
 
 
+def guidelines_again(md: Path, prompt: str, resume: bool) -> str:
+    """The guidelines follow an extension that was switched on or off since they were written, and the session is told to read them again."""
+    f, now = md / "guidelines.md", EXT.bound("sim")
+    if (session(md).get("extensions") or []) == now or not f.is_file():
+        return prompt
+    was = f.read_bytes()
+    guidelines(md)
+    return "`guidelines.md` has changed since you read it: read it again first.\n\n" + prompt if resume and f.read_bytes() != was else prompt
+
+
 DIGEST = "documents.json"
 
 
@@ -1066,6 +1096,7 @@ def concept_facts(mdir: Path) -> dict | None:
     out |= {k: f[k] for k in ("repeats", "components_from_asset", "handovers") if f.get(k)}
     out |= {"safety": f["safety"]} if "safety" in f else {}
     out |= {"ways": f["ways"]} if f.get("ways") else {}
+    out |= {"given": g} if (g := [c for c in f.get("given") or {} if (mdir / GIVEN / f"{c}.step").is_file()]) else {}
     return out if any(out.values()) or "safety" in out else None
 
 
@@ -1139,6 +1170,13 @@ def carried_note(md: Path, was: str, log) -> dict:
             f"{len(note['joints'])} joints and {len(note['spaces'])} spaces of the model sit on them and keep the numbers they had "
             f"(work\\{CARRIED}). Change a value with sim --set, or start stage 3 over.")
     return note
+
+
+def drawn_by_hand(doc: dict, note: dict) -> list[str]:
+    """The bodies the fix of the CAD touched whose collision shape is a list of pieces with numbers: these do not follow the CAD."""
+    rule = (doc.get("collision") or {}).get("default")
+    return [str(b.get("name")) for b in doc.get("bodies") or [] if (b.get("collision") or {}).get("method", rule) == "primitives"
+            and ("unknown" in note or b.get("name") in note.get("bodies", []))]
 
 
 def reopen_cad(md: Path, log) -> str:
@@ -1222,7 +1260,10 @@ def carry_over(md: Path, log) -> bool | None:
     got = mcp(md, RESOLVE, contract, next((md / "work" / "inventory").rglob("inventory.json")))
     if got.get("ok") is True and not got.get("errors"):
         log("The model of stage 3 is taken over to the fixed CAD: its bodies, joints and spaces find their parts as before.")
-        carried_note(md, was, log)
+        if boxed := drawn_by_hand(RI.read_json(contract), carried_note(md, was, log)):
+            log("The model of stage 3 is not taken over to the fixed CAD by itself: the collision pieces of " + ", ".join(boxed) + " were given as numbers "
+                "for the CAD before the fix. Stage 3 makes the model again.")
+            return False
         return True
     log("The model of stage 3 does not fit the fixed CAD any more: " + "; ".join((got.get("errors") or [str(got.get("error"))])[:4]))
     return False
@@ -2277,17 +2318,17 @@ def chat(mdir: Path, md: Path, model: str, r: str, log, interactive: bool, lock,
         show(rows[-1]["text"] if rows else "")
         if not interactive:
             print(f"Reply in a terminal ({RI.again(mdir, model)}) or with --reply \"...\""
-                  + ("; --proceed goes on without a change" if r in OPTIONAL else ""))
+                  + "; --proceed goes on without a change")
             return False
         print(f"  [review page: {rd / 'review' / 'review.html'} · "
-              + ("Enter = no change, go on · " if r in OPTIONAL else "") + "q = pause, the same command continues]")
+              + "Enter = no change, go on · q = pause, the same command continues]")
         lock.release()
         reply = RI.ASK.ask_line("you > ")
         if reply is None or reply.strip().lower() in RI.ASK.QUIT:
             return False
         if reply.strip():
             chat_log(md, r, "person", reply.strip(), f"chat{r}")
-        elif r in OPTIONAL:
+        else:
             (rd / "DONE").write_text(ENDED, encoding="utf-8")
     rows = chat_rows(md, r)
     (rd / "chat.txt").write_text("\n\n".join(f"{x['who'].upper()}: {x['text']}" for x in rows), encoding="utf-8")
@@ -2532,8 +2573,8 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
             return 1
         start_measure(md, Path(a.measure).resolve(), log)
         a.measure = None
-    if getattr(a, "proceed", False) and state(md) not in ("chat0", "chat2"):
-        print(f"--proceed ends round 0 or round 2 without a change; {mdir.name} / {a.model} is at: {state(md)}.")
+    if getattr(a, "proceed", False) and not is_chat(state(md)):
+        print(f"--proceed ends a round that waits for the person; {mdir.name} / {a.model} is at: {state(md)}.")
         return 1
     if getattr(a, "fix", None) and state(md) != "chat0":
         print(f"--fix is for a CAD that waits to be accepted (round 0); {mdir.name} / {a.model} is at: {state(md)}.")
@@ -2587,7 +2628,7 @@ def loop(mdir: Path, md: Path, a, log, lock, interactive: bool, photo: dict | No
                 apply(mdir, md, a.model, t, None, log, retry=True)
         elif is_chat(st):
             done = not a.prepare and chat(mdir, md, a.model, st[4:], log, interactive, lock, a.reply, a.note,
-                                          getattr(a, "proceed", False) and st[4:] in OPTIONAL, getattr(a, "fix", None) if st == "chat0" else None)
+                                          getattr(a, "proceed", False), getattr(a, "fix", None) if st == "chat0" else None)
             a.reply = a.note = a.fix = None
             a.proceed = False
             if not done:

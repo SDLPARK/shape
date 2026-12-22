@@ -10,7 +10,7 @@ os.environ["SHAPE_REVIEW"] = "on"
 import review as REV  # noqa: E402
 import run_interview as RI  # noqa: E402
 
-asked = []
+asked, real_ask = [], REV._ask
 
 
 def fake(answer, cost=0.12):
@@ -147,5 +147,20 @@ run = json.loads((md / "logs" / "apply_round1_run.json").read_text(encoding="utf
 check("isolation: a false flag is set aside, the run record says so, the model goes on", got is True and not (md / "logs" / "CONTAMINATED.json").exists()
       and (md / "logs" / "CONTAMINATION_RELEASED_apply_round1.json").exists() and run["problems"] == ["no_init"] and run["isolation_review"].startswith("review/isolation_"), run)
 check("isolation: a session of a folder that is no model is not reviewed", REV.isolation(proj / "concept", "concept1", hits) == (False, None))
+cmds = []
+
+
+def seen(cmd, **kw):
+    cmds.append(cmd)
+    raise OSError("not run")
+
+
+REV._ask, REV.subprocess, RI.check_usage = real_ask, type("P", (), {"run": seen, "Popen": seen, "PIPE": None, "DEVNULL": None}), lambda: None
+for model in ("opus", "gpt"):
+    for effort in ("xhigh", None, "default", "x; rm"):
+        REV._ask(proj, model, "p", proj / "level.json", effort=effort)
+given = [("--effort xhigh" in " ".join(c), 'model_reasoning_effort="xhigh"' in c, "effort" in " ".join(c)) for c in cmds]
+check("the effort asked for goes to Claude Code and to Codex, each in its own words; none, or one that is no level, leaves the model at its own",
+      given == [(True, False, True), *[(False, False, False)] * 3, (False, True, True), *[(False, False, False)] * 3], given)
 print(json.dumps({"passed": None if not ok else "all"}))
 sys.exit(0 if ok else 1)

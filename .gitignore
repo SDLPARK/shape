@@ -10,6 +10,7 @@ __pycache__/
 .runtime/
 flow/paths.json
 flow/models.local.json
+flow/extensions.local.json
 flow/.run.lock*
 flow/.model_locks/
 flow/PAUSE.json

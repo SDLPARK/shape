@@ -148,6 +148,7 @@
     if (grouping.bodies.some((g) => g.name !== main && g.parts.some((x) => !drawn[name(x)]))) return review;
     (grouping.excluded || []).forEach((x) => { home[name(x)] = "-"; });
     grouping.bodies.forEach((g) => g.parts.forEach((x) => { home[name(x)] = g.name; }));
+    review.bodies.filter((b) => b.flexible).forEach((b) => b.leaf_names.forEach((n) => { home[n] = b.name; }));
     const bodies = [];
     for (const b of review.bodies) {
       if (!b.visual) { bodies.push(b); continue; }
@@ -394,13 +395,14 @@
       const n = active ? hiddenIn(active) : Object.keys(hidden).reduce((s, id) => s + hiddenIn(id), 0);
       if (n) tools.insertBefore(showAllChip(n, () => showAll(active)), tools.firstChild);
     }
+    const firstTab = () => ((traces[active] || {}).explain ? "explain" : partsOf(active).length ? "requirements" : ((revised[active] || {}).changes || []).length ? "parts" : "description");
     function setActive(id, keep) {
       active = id || null;
       S.module = active;
       if (!keep) S.query = {};
       A.setHash();
       sel = {};
-      tab = (traces[active] || {}).explain ? "explain" : partsOf(active).length ? "requirements" : ((revised[active] || {}).changes || []).length ? "parts" : "description";
+      if (!keep || !traces[active]) tab = firstTab();
       if (stage3d) {
         Object.keys(stage3d.modules).forEach((k) => stage3d.showBoxes(k, []));
         play.stop();
@@ -545,7 +547,8 @@
             : cad.revise && cad.status === "idle" ? "The CAD came as a file. It can be revised from " + [(cad.revise.photos || []).length
               ? "the photos of the module (" + cad.revise.photos.length + ")" : "", cad.revise.video ? "the video of the set-up" : ""].filter(Boolean).join(" and ") + "."
               : cad.revise && cad.step ? "The CAD came as a file: its parts are not listed with their sources."
-                : cad.status === "done" ? "No trace file for this CAD." : "No CAD yet." }), button, A.liveLine(m.id))));
+                : cad.trace && !traces[active] ? "Loading the CAD model."
+                  : cad.status === "done" ? "No trace file for this CAD." : "No CAD yet." }), button, A.liveLine(m.id))));
       } else if (tab === "requirements") {
         const open = openReq;
         const named = {};
@@ -873,11 +876,21 @@
           if (at && r && r.reach_mm) stage3d.addReach([[1, 0, 0, at.x], [0, 1, 0, at.y], [0, 0, 1, at.z || 0], [0, 0, 0, 1]], r.reach_mm / 1000);
         });
       }
+      const arms = {}, times = (A, B) => A.map((r) => [0, 1, 2, 3].map((k) => r.reduce((s, v, n) => s + v * B[n][k], 0)));
+      for (const d of (stage3d && design && design.modules) || []) {
+        const robot = (placed[d.id] || {}).asset || {}, file = robot.review_data || "system/arm/" + d.id + "_review_data.js";
+        if (!(d.asset || {}).robot || (!robot.review_data && !(await exists(file)))) continue;
+        const data = await U.loadReview(A.fileUrl(file)).catch(() => null), own = d.asset.gripper + "_";
+        if (data && (robot.pose || data.pose)) // a gripper of the person's own is drawn as the module it is
+          arms[d.id] = { pose: robot.pose || data.pose, flange: data.flange, name: robot.name || robot.robot || d.asset.robot,
+            data: mods.some((m) => m.id === d.asset.gripper) ? Object.assign({}, data, { bodies: data.bodies.filter((b) => b.name.indexOf(own) !== 0) }) : data };
+      }
       let x = 0;
-      for (const m of mods) {
+      for (const m of mods.slice().sort((a, b) => (b.id === active) - (a.id === active))) {
         const d = design && (design.modules || []).filter((q) => q.id === m.id)[0], label = m.id + " " + titleOf(m, design);
         const rel = (m.cad && m.cad.review) || (m.sim && m.sim.review);
         if (m.cad && m.cad.trace) traces[m.id] = await A.readJson(m.cad.trace).catch(() => ({}));
+        if (m.id === active) tab = firstTab();
         if (m.cad && m.cad.trace) fixes[m.id] = await lastFix(m.cad.trace);
         if (m.cad && m.cad.check) checks[m.id] = await A.readJson(m.cad.check).catch(() => null);
         if (m.cad && m.cad.check && m.cad.revise && !(traces[m.id] || {}).parts)
@@ -894,17 +907,13 @@
             const meshes = m.cad && m.cad.parts && !before ? ((await U.loadReview(A.fileUrl(m.cad.parts)).catch(() => ({}))).parts || []).filter((p) => p && p.visual) : review.parts;
             const data = m.cad && m.cad.review && (traces[m.id] || {}).parts ? cadData(review, traces[m.id], meshes) : review;
             whole[m.id] = !!data.whole;
-            const row = placed[m.id];
-            const mod = stage3d.addModule(m.id, data, row && row.pose && row.box_m ? { pose: row.pose } : d && d.place ? { place: d.place, size: d.size_m }
-              : { place: { x: x, y: 0 } }, label);
-            x += mod.local.max.x - mod.local.min.x + 0.08;
+            const row = placed[m.id], on = d && d.role === "tool" && arms[((design.modules || []).filter((q) => (q.asset || {}).gripper === m.id && (arms[q.id] || {}).flange)[0] || {}).id];
+            const mod = stage3d.addModule(m.id, data, row && row.pose && row.box_m ? { pose: row.pose } : on ? { pose: times(on.pose, on.flange) }
+              : d && d.place ? { place: d.place, size: d.size_m } : { place: { x: x, y: 0 } }, label);
+            if (!on) x += mod.local.max.x - mod.local.min.x + 0.08;
           } else if (d && d.place && d.size_m) stage3d.addPlaceholder(m.id, d.size_m, d.place, label);
-          const robot = (placed[m.id] || {}).asset;
-          if (robot && robot.review_data && robot.pose) {
-            const arm = await U.loadReview(A.fileUrl(robot.review_data));
-            if (!stage3d.renderer) return;
-            stage3d.addModule(stage3d.modules[m.id] ? m.id + "/arm" : m.id, arm, { pose: robot.pose, owner: m.id }, label + " · " + (robot.name || robot.robot));
-          }
+          const arm = arms[m.id];
+          if (arm) stage3d.addModule(stage3d.modules[m.id] ? m.id + "/arm" : m.id, arm.data, { pose: arm.pose, owner: m.id }, label + " · " + arm.name);
         } catch (e) { A.notify(e.message); }
         if (!stage3d.renderer) return;
         stage3d.setLabels(!active && show.labels);
@@ -914,6 +923,7 @@
       if (stage3d && design) {
         const kinds = {}, bad = {};
         (design.items || []).forEach((k) => { kinds[k.id] = k; });
+        ((scene || {}).item_types || []).forEach((k) => { if (k.round && kinds[k.id]) kinds[k.id] = Object.assign({}, kinds[k.id], { round: k.round }); });
         Object.keys(checks).forEach((id) => ((checks[id] || {}).seats_blocked || []).map((o) => o.seat)
           .concat((checks[id] || {}).seats_unsupported || []).forEach((seat) => { bad[seat] = true; }));
         spots = A.seatsOf(design);
@@ -954,7 +964,7 @@
   };
 
   A.views.system = function (host) {
-    const st = A.stage("system");
+    const st = A.stage("system"), own = U.extensions.box();
     if (!st.scene || !st.workflow) {
       const need = A.modules().filter((m) => m.needs_cad !== false), have = need.filter((m) => (m.sim || {}).status === "done").length;
       const ready = have > 0;
@@ -965,6 +975,7 @@
         st.status === "running" ? A.liveLine(null) : null,
         st.scene ? h("p", { class: "sub", text: "The workflow replay, the assets and the Isaac Sim question come with the last model." }) : null,
         st.scene ? h("p", { class: "sub" }, "The modules, the arm and the wiring stand in the ", h("a", { href: "#/" + S.name + "/cad", text: "CAD view" }), " already.") : null);
+      if (!own.hidden) box.appendChild(own);
       host.appendChild(h("div", { class: "empty" }, box));
       if (st.scene) A.readJson(st.scene).then((scene) => {
         const all = (scene || {}).checks || [], open = all.filter((c) => c.status !== "pass");
@@ -1035,7 +1046,7 @@
     const LEVEL = { kinematic: ["motion only", "Paths, poses and shapes. No force, torque, friction or weight was looked at."],
       dynamic: ["with force and weight", "Run with contact, gravity, friction and the drives of the joints."] };
     const who = (by) => (!by ? "" : by.arm !== undefined ? A.join(["the arm", by.body]).replace(" · ", " ") : by.item ? by.item : A.join([by.module, by.body]).replace(" · ", " "));
-    const right = h("div", { class: "stack" }, assets(), h("section", { class: "box", style: "flex:1" }, h("header", {}, tabs), list));
+    const right = h("div", { class: "stack" }, assets(), own, h("section", { class: "box", style: "flex:1" }, h("header", {}, tabs), list));
     host.appendChild(levels);
     host.appendChild(left);
     host.appendChild(right);
@@ -1334,7 +1345,7 @@
           if (!stage3d.renderer) return;
           stage3d.addItem(it.id, (shapes[k.id] || {}).visual ? { visual: shapes[k.id].visual } : k, it.pose);
         }
-        stage3d.setRoutes((scene.routes || []).map((r) => ({ id: A.join([r.module, r.id]).replace(" · ", "/"), points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
+        stage3d.setRoutes((scene.routes || []).map((r) => ({ id: A.join([r.module, r.id]).replace(" · ", "/"), rides: r.module, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
         stage3d.showRoutes(S.query.routes !== "0");
         dress();
         if (workflow.arms) workflow.arms = workflow.arms.map((x) => (arms[x.module] ? Object.assign({}, x, { id: arms[x.module] }) : x));
@@ -1424,6 +1435,7 @@
     return {
       update: () => {
         if (sig() !== loaded) return A.go("system", null, true);
+        own.draw();
         U.reqs.load().then((m) => { M = m; reqs.set(m); probs.set(m.problems); side(); }).catch(() => {});
       },
       dispose: () => stage3d.dispose(),

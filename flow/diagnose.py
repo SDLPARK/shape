@@ -49,7 +49,7 @@ video: one contact sheet per finding (the start of its row of the batch, the mom
 with the single frames listed beside it; `run` names contact sheets of the whole simulation video. Every second given is a
 second of the report; the whole video begins `lead_s` (in `run`) earlier, so on those sheets second t of the report is
 at t + lead_s. Read images with your image tool. Then read what you need of the files listed at the end. Do not change
-any file and do not run anything.
+any file and run nothing but commands that read files.
 
 For each finding decide:
 1. What happened, where and when: which bodies, parts and items, at which row of the batch and second, as the frames and

@@ -100,6 +100,13 @@ check("problems: a gap between an arm and a gripper of the list is a matter of t
       [(q["kind"], q["back_to"]["stage"], q["back_to"]["module"], q["fix"] is None, bool(q["no_fix"])) for q in P]
       == [("tool_on_flange", None, None, True, True), ("tool_on_flange", "cad", "M04", False, False)], P)
 
+wide = {"id": "S01", "check": "tool_opening", "status": "fail", "modules": ["M03", "M04"], "reason": "the hand opens 0 to 40 mm. Does not fit: I01 (55 mm)",
+        "select": {"module": "M03"}, "gripper": "M04"}
+P = probs(p, {}, checks=[wide])
+check("problems: an item that is wider than the gripper opens goes back to the concept, which chooses what is gripped and how, with the CAD of the "
+      "person's own gripper as the other way", len(P) == 1 and P[0]["back_to"]["stage"] == "concept" and P[0]["fix"]["stage"] == "concept"
+      and [(x["stage"], x["module"]) for x in P[0]["also"]] == [("cad", "M04")], P)
+
 
 def gone(item, t, row=None, kind="expect", **kv):
     return {"what": f"system: row {row}: {item} after it is set down", "kind": kind, "item": item, "t": t, "row": row, "why": "9 mm from its place", **kv}
@@ -228,8 +235,10 @@ check("report: the part that ran is listed as run, and the turn as run in part o
 
 def bench_job(packages, out):
     out.mkdir(parents=True, exist_ok=True)
+    for x in packages:
+        (out / "packages" / f"{x['model']}__module").mkdir(parents=True)
     RI.write_json(out / "job.json", {"entries": [{"name": f"{x['model']}__module", "model": x["model"], "variant": "module", "urdfs": [
-        {"name": "base", "drive_hold_targets": [{"name": "stir", "type": "continuous", "target": 0.0}]}]} for x in packages]})
+        {"name": "base", "urdf": f"packages/{x['model']}__module/base.urdf", "drive_hold_targets": [{"name": "stir", "type": "continuous", "target": 0.0}]}]} for x in packages]})
 
 
 stand_in = {"cadtwin_eval": types.ModuleType("cadtwin_eval"), "cadtwin_eval.isaac_job": types.ModuleType("isaac_job"),
@@ -241,6 +250,9 @@ pj = TMP / "job"
 for mid in ("M03", "M04"):
     (pj / "pkg" / mid).mkdir(parents=True)
     RI.write_json(pj / "pkg" / mid / "scene.json", {"articulations": [{"name": "base", "bodies": ["base", "stir"]}]})
+RI.write_json(pj / "pkg" / "M03" / "flexible.json", {"parts": [{"name": "wire", "mesh": "flexible/wire.stl"}]})
+(pj / "pkg" / "M03" / "flexible").mkdir()
+(pj / "pkg" / "M03" / "flexible" / "wire.stl").write_bytes(b"solid")
 rows_j = [{"id": mid, "package": f"pkg/{mid}", "pose": SY.I4, "asset": None, "size_m": None, "place": None} for mid in ("M03", "M04")]
 steps_j = [{"n": 3, "operation": "O01", "start_s": 5.0, "moves": [
     {"module": "M04", "joint": "stir", "from": 0.0, "to": 3.0, "turn_of": 30.0, "start_s": 0.0, "seconds": 20.0}]}]
@@ -250,6 +262,8 @@ for k, v in kept.items():
     sys.modules.pop(k) if v is None else sys.modules.update({k: v})
 J = RI.read_json(pj / "system" / "isaac" / "job" / "job.json")
 sysj = J["entries"][-1]
+at_job = {f.relative_to(pj / "system" / "isaac" / "job" / "packages").as_posix() for f in (pj / "system" / "isaac" / "job" / "packages").rglob("*") if f.is_file()}
+check("job: the flexible parts of a package go along, next to its bodies", at_job == {"M03__module/flexible.json", "M03__module/flexible/wire.stl"}, at_job)
 check("job: every entry says which module each articulation belongs to; a move says its module, its row and its operation, and the turn it is a "
       "part of; the job names the runner that goes with it",
       [e["owners"] for e in J["entries"]] == [{"base": "M03"}, {"base": "M04"}, {"M03_base": "M03", "M04_base": "M04"}]

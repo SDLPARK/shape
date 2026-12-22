@@ -101,10 +101,12 @@
     const names = { input: "request", concept: "concept", cad: "CAD", sim: "model", system: "scene" };
     return Object.keys(names).filter((k) => from[k] && now[k] && from[k] !== now[k]).map((k) => [names[k], short(from[k])]);
   }
+  const MOVED = { tools: "the tools that make and judge it have changed", extensions: "an extension was switched on or off", system: "the system has changed",
+    isaac: "the Isaac Sim result has changed", extension: "the extension has changed" };
   function staleChip(x, moduleId) {
-    if (!x || !x.stale) return null;
+    if (!x || !(x.stale || x.extension_stale)) return null;
     const why = behind(x, moduleId).map((b) => "the " + b[0] + " has changed (made from " + b[1] + ")").join("; ")
-      || ((x.stale_why || []).includes("tools") ? "the tools that make and judge it have changed" : "");
+      || Object.keys(MOVED).filter((k) => (x.stale_why || []).concat(x.extension_stale ? ["extensions"] : []).includes(k)).map((k) => MOVED[k]).join("; ");
     return h("span", { class: "chip stale", text: "out of date", title: (why || "An earlier step has changed") + ": look at it again." });
   }
   const unverified = (x) => !!(x && x.verdict && x.verdict.made && !x.verdict.verified);
@@ -382,7 +384,8 @@
   // the stage (the concept, the CAD of a module, the finished model of a module) as long as the flow takes a change there.
   const CHANGE = { concept: "Stage 1 opens again. When you accept the new concept, the modules whose description changed are drawn again.",
     cad: "The CAD agent reopens and revises the CAD you accepted. Once you review and accept the changes, SHAPE updates or rebuilds the simulation model to match.",
-    sim: "The agent that created this model starts a new round to revise and rebuild it." };
+    sim: "The agent that created this model starts a new round to revise and rebuild it.",
+    extension: "An agent revises the scenes as you request, and the extension simulates them." };
   const changeKey = (key, moduleId) => key + (moduleId ? ":" + moduleId : "");
   // What was typed there stays when the page is drawn again (a step ends meanwhile), until it is sent.
   const drafts = JSON.parse(sessionStorage.getItem("shape.drafts") || "{}");
@@ -393,7 +396,7 @@
     box.value = drafts[k] || "";
     fit();
     box.addEventListener("input", () => { drafts[k] = box.value; fit(); });
-    return (text) => run(key, moduleId || null, ["--reply", text]).then((ok) => { if (ok) delete drafts[k]; return ok; });
+    return (text) => run(key, moduleId || null, (key === "extension" ? ["run"] : []).concat("--reply", text)).then((ok) => { if (ok) delete drafts[k]; return ok; });
   }
   const forget = (key, moduleId) => { delete drafts[S.name + "|" + changeKey(key, moduleId)]; };
   // Words written for the person into the change box of a page (the helper does this): they stand there when the page opens.
@@ -409,6 +412,7 @@
   // "waits": the bar of the waiting step takes the change; "accepted": it is accepted and the flow opens it again for a change.
   function canChange(key, moduleId) {
     if (!S.P || S.example || S.received) return null;
+    if (key === "extension") return stage("system").status === "done" && !stage("system").stale && (S.P.extensions || []).some((x) => x.id === moduleId && x.plan && ["done", "failed"].includes(x.status)) ? "accepted" : null;
     const t = todoFor(key, moduleId || undefined), m = moduleId ? moduleOf(moduleId) : null, x = moduleId ? (m || {})[key] : stage(key);
     if (asksChange(t)) return "waits";
     if ((t && t.kind === "reply") || !x || x.status !== "done") return null;
@@ -713,6 +717,7 @@
     S.machine = data.machine || null;
     S.live = data.live || null;
     S.agent = data.agent || null;
+    S.extensions = data.extensions || null;
     const stamp = stampOf();
     const changed = stamp !== S.stamp;
     S.stamp = stamp;
@@ -727,7 +732,7 @@
     else mount();
   }
   function stampOf() {
-    return JSON.stringify([todos(), S.P.running, S.P.stages, modules().map((m) => [m.id, m.cad, m.sim]), S.job.running, S.job.exit, (S.P.requirements || {}).rows]);
+    return JSON.stringify([todos(), S.P.running, S.P.stages, modules().map((m) => [m.id, m.cad, m.sim]), S.job.running, S.job.exit, (S.P.requirements || {}).rows, S.extensions, S.P.extensions]);
   }
   function schedule(ms) {
     clearTimeout(timer);
@@ -747,15 +752,16 @@
     S.stamp = "";
     if (name) {
       try {
-        const data = await api("GET", "/api/p/" + name + "?fresh");
+        const data = await api("GET", "/api/p/" + name);  // as it was written last; the next look works the state out anew, which takes seconds
+        polls = 3;
         S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null; S.did = data.did || [];
-        S.machine = data.machine || null; S.live = data.live || null; S.agent = data.agent || null;
+        S.machine = data.machine || null; S.live = data.live || null; S.agent = data.agent || null; S.extensions = data.extensions || null;
         S.stamp = stampOf();
       } catch (e) { notify(e.message); S.name = null; }
     }
     renderTop();
     go(view && views[view] && applies(view) ? view : suggest(), moduleId, true);
-    schedule(working() ? 1500 : 8000);
+    schedule(200);
   }
 
   function openShape() {
@@ -1200,7 +1206,8 @@
       if (!out || !out.length) return h("div", { class: "empty", text: "No layout in the concept." });
       const xs = out.map((p) => p[0]), ys = out.map((p) => p[1]);
       const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-      const pad = 0.08 * Math.max(x1 - x0, y1 - y0), on = lit();
+      const chosen = lit(), pad = 0.08 * Math.max(x1 - x0, y1 - y0);
+      const on = chosen.concat(D.modules.filter((m) => chosen.indexOf((m.asset || {}).gripper) >= 0).map((m) => m.id));
       const Y = (y) => y0 + y1 - y;
       const poly = (pts) => pts.map((p) => p[0] + "," + Y(p[1])).join(" ");
       const centre = {}, corner = {}, half = {}, seated = Object.keys(spots).length > 0;
@@ -1255,7 +1262,8 @@
         return h("rect", { class: cls, x: at.x - w / 2, y: Y(at.y) - d / 2, width: w, height: d,
           transform: at.yaw_deg ? "rotate(" + -at.yaw_deg + " " + at.x + " " + Y(at.y) + ")" : null }, title);
       };
-      D.modules.forEach((m) => (m.components || []).filter((c) => c.at && c.size_mm).slice().sort((a, b) => (a.at.z || 0) - (b.at.z || 0)).forEach((c) => {
+      // the components of a gripper are placed from the flange of its arm, not in the space
+      D.modules.filter((m) => m.role !== "tool").forEach((m) => (m.components || []).filter((c) => c.at && c.size_mm).slice().sort((a, b) => (a.at.z || 0) - (b.at.z || 0)).forEach((c) => {
         const cls = "comp " + (c.source || "") + (near === m.id ? "" : " far") + (on.length && on.indexOf(m.id) < 0 ? " dim" : "");
         if (c.end && near === m.id && Math.hypot(c.end.x - c.at.x, c.end.y - c.at.y) > 1e-3) {
           svg.appendChild(h("line", { class: "travel", x1: c.at.x, y1: Y(c.at.y), x2: c.end.x, y2: Y(c.end.y) }));
@@ -1532,7 +1540,7 @@
     join: join, span: span, money: money, cost: cost, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
     modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, working: working, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
     changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft, typed: typed, shown: shown,
-    run: run, go: go, mount: mount, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
+    run: run, go: go, mount: mount, refresh: refresh, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
     liveLine: liveLine, showMonitor: showMonitor } });
 
   document.addEventListener("DOMContentLoaded", async () => {
