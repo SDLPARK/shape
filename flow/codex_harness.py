@@ -19,6 +19,7 @@ FEATURES_OFF = ("apps", "browser_use", "browser_use_external", "computer_use", "
 MCP_ENV_VARS = ("PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "USERPROFILE", "APPDATA",
                 "LOCALAPPDATA", "PROGRAMDATA", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE") + (("HOME", "TMPDIR") if os.name != "nt" else ())
 AGENT_ENV_CODEX = CFG["agent_env_codex"]
+MCP_START_S = 600  # the first start of the tool server after a while reads thousands of files from the disk
 
 
 def env_bin(env: Path) -> str:
@@ -43,7 +44,7 @@ def config_overrides(py: Path, code: Path, state_dir: Path, workers: str, web: b
     env = {"CADTWIN_STATE_DIR": str(state_dir), "PYTHONPATH": str(code / "src"), "CADTWIN_COACD_WORKERS": workers, "CADTWIN_REVIEW": "1", **EXT.ENV}
     env_toml = "{" + ", ".join(f"{k} = {toml_str(v)}" for k, v in env.items()) + "}"
     mcp = ("{command = " + toml_str(str(py)) + ', args = ["-u", "-m", "cadtwin.rigid.server"], env = ' + env_toml +
-           ", env_vars = [" + ", ".join(toml_str(v) for v in MCP_ENV_VARS) + "], startup_timeout_sec = 120, tool_timeout_sec = 3600"
+           ", env_vars = [" + ", ".join(toml_str(v) for v in MCP_ENV_VARS) + f"], startup_timeout_sec = {MCP_START_S}, tool_timeout_sec = 3600"
            ', required = true, default_tools_approval_mode = "approve"}')
     kv = [f"model_reasoning_effort={toml_str(CODEX_EFFORT)}", 'approval_policy="never"', 'windows.sandbox="elevated"',
           f"default_permissions={toml_str(PROFILE)}", f"permissions.{PROFILE}.filesystem={fs_toml}",

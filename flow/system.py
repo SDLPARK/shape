@@ -2894,6 +2894,10 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list = ()) -> tuple[d
     measured = {k: got[k] for k, v in (("opening_mm", o), ("grasp_mm", g_)) if got and v is None and got.get(k) is not None}
     if not t.get("closes") and got:
         measured["closes"] = drive.removeprefix(f"{mid}_")
+    far = (known.get(str(drive).removeprefix(f"{mid}_")) or {}).get("values") or {}
+    far = next((far[e] for e in ("lower", "upper") if got and by[drive].get(e) == got["open"] and (far.get(e) or {}).get("status") == "assumed"), None)
+    if far and "opening_mm" in measured:
+        measured["assumed"] = far.get("basis") or "assumed"
     given, o, g_ = o, o or measured.get("opening_mm"), g_ or measured.get("grasp_mm")
     gap += [w for w, v in (("its opening range", o), ("the distance from its mounting face to its grasp line", g_)) if v is None]
     d = (got or {}).get("along")
@@ -2974,7 +2978,9 @@ def fingers(joints: list, meshes: dict, root: str, drives: list, grasp_mm: float
 def measured_words(tool: dict) -> str:
     """What was measured on the model of a gripper of the person's own because nobody gave it; empty when all of it was given."""
     m = tool.get("measured") or {}
-    return ", ".join(w for w in (f"it opens {m['opening_mm'][0]:g} to {m['opening_mm'][1]:g} mm" if m.get("opening_mm") else None,
+    return ", ".join(w for w in (f"it opens {m['opening_mm'][0]:g} to {m['opening_mm'][1]:g} mm" + (
+                                     f" (nobody gave the end of its motion where it is open, the model assumes it: {m['assumed']})" if m.get("assumed") else "")
+                                 if m.get("opening_mm") else None,
                                  f"it holds {m['grasp_mm']:g} mm from its mounting face" if m.get("grasp_mm") else None,
                                  f"the motion {m['closes']} closes it" if m.get("closes") else None) if w)
 
@@ -3479,10 +3485,12 @@ def run(p: Path, a=None) -> int:
         wide = {i: min(kinds[i]["size_mm"][:-1]) for i in dict.fromkeys(str(o.get("item")) for o in d.get("operations") or []
                                                                         if o.get("by") == mid and (o.get("grip") or "top") in ("top", "side")) if kinds.get(i, {}).get("size_mm")}
         over = sorted(i for i, v in wide.items() if not lo - 0.5 <= v <= hi + 0.5)
-        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "tool_opening", "status": "fail" if over else "pass", "modules": [mid], "level": "kinematic",
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "tool_opening", "status": "fail" if over else "unknown" if own["measured"].get("assumed") else "pass",
+                       "modules": [mid], "level": "kinematic",
                        "reason": f"measured on the model of {own['name']}, because the person gave no value: {measured_words(own)}. It grips "
                                  + (", ".join(f"{i} at {v:g} mm" for i, v in sorted(wide.items())) or "no item")
-                                 + (f"; does not fit: {', '.join(over)}" if over else ""), "scope": "static", "checked": len(wide),
+                                 + (f"; does not fit: {', '.join(over)}" if over else "; give the opening range of the gripper to settle whether it opens that far"
+                                    if own["measured"].get("assumed") else ""), "scope": "static", "checked": len(wide),
                        "select": {"module": mid}, "at_m": None, "gripper": a["own"]["id"], "measured": own["measured"]})
     on = seat_bodies(mods, spots, kinds)
     tight, looked = seat_room(p, rows, mods, reports, spots, kinds, on)

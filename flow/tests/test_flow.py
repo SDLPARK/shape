@@ -3709,6 +3709,16 @@ check("system: what the person did not give of their gripper is measured on its 
       and (km.get("drive"), km.get("open"), km.get("closed"), km.get("opening_mm")) == ("M04_fingers", 0.02, 0.0, {"at_open": 40.0, "at_closed": 0.0})
       and km["tcp"]["xyz"] == [0.0, 0.0, 0.08] and tm["status"] == "pass" and "measured on the model" in tm["reason"],
       ([(s["operation"], s["state"], s["why"]) for s in wm["steps"]], km.get("drive"), km.get("opening_mm"), km.get("tcp"), tm))
+source_ = SY.own_source
+SY.own_source = lambda *a: (*source_(*a)[:2], {"fingers": {"name": "fingers", "values": {"upper": {"status": "assumed", "basis": "slides clear"}}}}, None)
+try:
+    wa, ca = grip_run(opening_mm=None)
+finally:
+    SY.own_source = source_
+ta = next(c for c in ca.values() if c["check"] == "tool_opening")
+check("system: an opening measured on a travel that the model only assumes is not taken as settled: the arm carries with it, and the check asks for the range",
+      [s["state"] for s in wa["steps"]][:4] == [s["state"] for s in wg["steps"]][:4] and ta["status"] == "unknown" and "slides clear" in ta["reason"]
+      and "give the opening range" in ta["reason"], ta)
 bare_, fresh_ = json.loads(json.dumps(dj)), pg / "system" / "arm" / "M02_review_data.js"
 bare_["modules"][1]["asset"]["gripper"] = "M04"
 bare_["modules"].append({"id": "M04", "name": "my_gripper", "role": "tool"})

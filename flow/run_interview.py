@@ -50,7 +50,6 @@ HANDOVER = ("Another agent did the work in this folder until now, and its conver
             "read them first to learn where the work stands, then do what this message asks.\n\n")
 CONVERSATIONS = Path.home() / ".claude" / "projects"
 EFFORT = "high"
-MCP_START_S = 120
 BASE_TOOLS = ["Bash", "Edit", "Glob", "Grep", "Read", "Write"]
 WEB_TOOLS = ["WebFetch", "WebSearch"]
 WEB_TAGS = ("concept", "reply_", "round0", "chat0")
@@ -212,7 +211,7 @@ def clean_env(harness: str = "claude") -> dict:
            if not (k.upper().startswith("CLAUDE") or k.upper().startswith("MCP_") or k.upper() == "VIRTUAL_ENV")}
     env.update({"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "DISABLE_AUTOUPDATER": "1",
                 "CLAUDE_CODE_HARBOR_KITE": "0", "CLAUDE_CODE_PROMPT_CACHE_TTL": CACHE_TTL,
-                "MCP_TIMEOUT": str(MCP_START_S * 1000)})
+                "MCP_TIMEOUT": str(CX.MCP_START_S * 1000)})
     if harness == "codex":
         env = {k: v for k, v in env.items() if not k.upper().startswith("CODEX_")}
         env["CODEX_MANAGED_BY_NPM"] = "1"
@@ -784,6 +783,9 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     log(f"Session ended: {tg}, {meta['wall_sec'] / 60:.1f} min, exit code {p.returncode}, {cost}"
         + (f", problems {meta['problems']}" if meta["problems"] else "")
         + (f", path audit: {pa['attempts_blocked']} attempts outside the work folder blocked" if pa["attempts_blocked"] else ""))
+    said = (L / f"{tg}_stderr.txt").read_text(encoding="utf-8", errors="replace").strip().splitlines()
+    if p.returncode and said and not (interrupted or stall):
+        log(f"The session ended with an error: {said[-1][:400]}")
     if freed:
         log(f"The path audit flagged material outside the work folder; the review agent found none of it a real reach ({freed}): the session counts.")
     if pa["contaminated"]:
