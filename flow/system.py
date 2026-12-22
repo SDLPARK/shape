@@ -581,7 +581,10 @@ def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | N
         lead, mine = m.get("with") and joint_of(joints, m["with"]), joint_of(joints, m.get("name"))
         if lead and mine and mine != lead and mine not in named and (joints[mine].get("type") or "fixed") != "fixed" and not joints[mine].get("mimic"):
             along.setdefault(lead, []).append(mine)
-    out = [{"joint": s["joint"], "to": s["to"], "speed": s.get("speed"), "wait_s": s.get("wait_s") or 0.0, **({"wave": s["wave"]} if s.get("wave") else {}),
+
+    def wait(s):  # what a module waits for between two operations are rows of their own here (the arm, another module, a time the concept states)
+        return (s.get("wait_s") or 0.0) if s.get("generated") or s.get("after") is not None and plays[s["after"]].get("operation") == op else 0.0
+    out = [{"joint": s["joint"], "to": s["to"], "speed": s.get("speed"), "wait_s": wait(s), **({"wave": s["wave"]} if s.get("wave") else {}),
             **({"along": along[s["joint"]]} if along.get(s["joint"]) else {}), **({"passive": True} if s.get("passive") else {}),
             **({"generated": True} if s.get("generated") else {})}
            for s in plays if s.get("operation") == op and s.get("joint") in joints]
@@ -3379,7 +3382,9 @@ def scenario(words) -> dict:
 
 def review_checks(p: Path, model: str, checks: list, steps: list, missing: list) -> list[str]:
     import review as REV
-    failed = [{"id": c["id"], "rule": c["check"], "reason": c["reason"]} for c in checks if c.get("status") == "fail" and c.get("check") != "workflow_shown"]
+    gone = {s.get("check") for s in steps if s.get("state") == "missing"}  # that nothing carries a row out is no judgement
+    failed = [{"id": c["id"], "rule": c["check"], "reason": c["reason"]} for c in checks
+              if c.get("status") == "fail" and c.get("check") != "workflow_shown" and c["id"] not in gone]
     if not failed:
         return []
     files = ["system/scene.json", "system/workflow.json", "concept/design.json", "modules/<id>_<name>/<model>/result/package/report.json (the model of each module)"]

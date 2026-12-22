@@ -64,6 +64,10 @@ steps = [{"n": 1, "state": "shown"}, {"n": 2, "state": "collides", "check": "S05
 freed = SY.review_checks(proj, "opus", cs, steps, [])
 check("system: a released collision row is shown, and the shown rows check follows", freed == ["S05"] and steps[1]["state"] == "shown"
       and cs[1]["status"] == "pass" and cs[1]["select"] is None, (freed, steps, cs[1]))
+REV._ask = fake('{"checks": [{"id": "S07", "verdict": "not_a_violation", "reason": "the arm is at rest already"}]}')
+cs = [{"id": "S07", "check": "operation", "status": "fail", "reason": "nothing carries this out"}]
+check("system: that nothing carries a row out is no judgement: the review is not asked and cannot release it",
+      SY.review_checks(proj, "opus", cs, [{"n": 1, "state": "missing", "check": "S07"}], []) == [] and cs[0]["status"] == "fail", cs)
 
 pi = proj / "isaac_proj"
 (pi / "system" / "isaac" / "job").mkdir(parents=True)

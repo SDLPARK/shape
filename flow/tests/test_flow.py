@@ -3308,15 +3308,17 @@ check("arm plan: the open fingers leave an item sideways only past it: along the
       and not side6(0, 90, rise=0.04) and not side6(0, 90, grip="suction"))
 plays6 = [{"joint": "lid", "to": 0.2, "start_s": 0.0, "operation": "O01"}, {"joint": "lid", "to": 0.1, "after": 0, "operation": "O02", "wait_s": 1.0,
                                                                             "wave": {"amplitude": 0.01, "frequency_hz": 5.0, "seconds": 3.0}},
-          {"joint": "ghost", "to": 0.1, "after": 1, "operation": "O02"}]
+          {"joint": "ghost", "to": 0.1, "after": 1, "operation": "O02"}, {"joint": "lid", "to": 0.2, "after": 1, "operation": "O02", "wait_s": 2.0}]
 tr6 = {"explain": {"motions": [{"name": "shake", "type": "orbit", "axis": [0, 0, 1], "radius_mm": 2.0, "frequency_hz": 25.0}, {"name": "lid", "type": "prismatic"}],
                    "steps": [{"n": 1, "motion": "lid", "operation": "O02"}, {"n": 2, "motion": "shake", "operation": "O02", "seconds": 60}]}}
 check("system: the moves of an operation are the steps of the motion sequence that name it, with a swing where a step has one, and the orbit "
-      "the CAD explains for it; the orbit moves the body the contract joins by a fixed joint of that name",
+      "the CAD explains for it; a wait counts between two moves of one operation, not since an earlier operation, which is a row of its own; the orbit moves "
+      "the body the contract joins by a fixed joint of that name",
       SY.sequence("O01", plays6, {"lid": {}}, {}) == [{"joint": "lid", "to": 0.2, "speed": None, "wait_s": 0.0}]
       and SY.sequence("O02", plays6, {"lid": {}}, tr6) == [
-          {"joint": "lid", "to": 0.1, "speed": None, "wait_s": 1.0, "wave": {"amplitude": 0.01, "frequency_hz": 5.0, "seconds": 3.0}},
-          {"motion": "shake", "orbit": {"radius_m": 0.002, "frequency_hz": 25.0, "normal": [0, 0, 1]}, "seconds": 60, "again": 0}]
+          {"joint": "lid", "to": 0.1, "speed": None, "wait_s": 0.0, "wave": {"amplitude": 0.01, "frequency_hz": 5.0, "seconds": 3.0}},
+          {"motion": "shake", "orbit": {"radius_m": 0.002, "frequency_hz": 25.0, "normal": [0, 0, 1]}, "seconds": 60, "again": 0},
+          {"joint": "lid", "to": 0.2, "speed": None, "wait_s": 2.0}]
       and SY.sequence("O02", plays6, {"lid": {}}, {"explain": {**tr6["explain"], "steps": tr6["explain"]["steps"] * 2}}, 15)[1] ==
       {"motion": "shake", "orbit": {"radius_m": 0.002, "frequency_hz": 25.0, "normal": [0, 0, 1]}, "seconds": 15, "again": 1}
       and SY.orbit_joints({"orbits": [{"name": "Shake", "joints": ["shake (u)", "shake (v)"], "radius_m": 0.002, "frequency_hz": 25.0}]}, "shake")["joints"]
