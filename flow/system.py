@@ -4290,14 +4290,15 @@ def run(p: Path, a=None) -> int:
                                               for (it, body), (when, f) in sorted(presses.items(), key=lambda kv: kv[1][0])]
                         pressing = "; ".join(f"{body} presses {it} from {when:.1f} s in (the model limits its joint to {f}: {STOPS})"
                                              for (it, body), (when, f) in sorted(presses.items(), key=lambda kv: kv[1][0]))
-                        row["check"] = add_check("operation", "pass", f"row {row['n']} ({op}): {len(row['moves'])} moves of {who} ({names or 'nothing moves'})"
-                                                 + over + (f"; {pressing}" if pressing else "")
-                                                 + f"; none of its bodies reaches into an item standing in {who}"
-                                                 + (" otherwise" if pressing else "") + f", at {len(shots) - 1} places of the moves"
-                                                 + (f" (the nearest: {close[3]} comes within {close[0] * 1000:.1f} mm of {close[2]}, {close[1]:.1f} s in)" if close else "")
-                                                 + (f"; {route_words(row.get('route'))}, and the boxes of its links and of the arms on it keep {need:g} mm from "
-                                                    f"the other modules and the solids of the room at {swept[1]} places along the way" if swept else "")
-                                                 + ("; " + "; ".join(notes) if notes else ""), row, "poses", len(shots) - 1, module=who, item=inst)
+                        if seq:  # a row that waits or reads has nothing to look at
+                            row["check"] = add_check("operation", "pass", f"row {row['n']} ({op}): {len(row['moves'])} moves of {who} ({names or 'nothing moves'})"
+                                                     + over + (f"; {pressing}" if pressing else "")
+                                                     + f"; none of its bodies reaches into an item standing in {who}"
+                                                     + (" otherwise" if pressing else "") + f", at {len(shots) - 1} places of the moves"
+                                                     + (f" (the nearest: {close[3]} comes within {close[0] * 1000:.1f} mm of {close[2]}, {close[1]:.1f} s in)" if close else "")
+                                                     + (f"; {route_words(row.get('route'))}, and the boxes of its links and of the arms on it keep {need:g} mm from "
+                                                        f"the other modules and the solids of the room at {swept[1]} places along the way" if swept else "")
+                                                     + ("; " + "; ".join(notes) if notes else ""), row, "poses", len(shots) - 1, module=who, item=inst)
             row["timed"] = "stated" if lead or stated is not None else "moves" if row["moves"] or row.get("arm") else "default"
             t += row["seconds"]
         if planner.collect:

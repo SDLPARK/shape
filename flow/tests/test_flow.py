@@ -3172,7 +3172,8 @@ dj["operations"] = [
     {"id": "O06", "step": 2, "kind": "transfer", "text": "The arm takes it far away.", "item": "I01", "from": "S02", "to": "S09", "by": "M02"},
     {"id": "O07", "step": 2, "kind": "transfer", "text": "The operator brings it back.", "item": "I01", "from": "S09", "to": "S01", "by": "operator"},
     {"id": "O08", "step": 2, "kind": "transfer", "text": "The arm takes one from the empty spare.", "item": "I01", "from": "S03", "to": "S01", "by": "M02"},
-    {"id": "O09", "step": 2, "kind": "act", "text": "The doser shakes.", "module": "M01", "motions": ["lid"]}]
+    {"id": "O09", "step": 2, "kind": "act", "text": "The doser shakes.", "module": "M01", "motions": ["lid"]},
+    {"id": "O10", "step": 2, "kind": "act", "text": "The powder settles.", "module": "M01", "motions": []}]
 dj["links"] = [{"id": "L07", "from": "M01", "to": "M02", "item": "powder", "by": "operator"}]
 shutil.copytree(TMP / "package_kept", pa / "pkg")
 
@@ -3215,9 +3216,9 @@ fr6, ho6, ck6 = wk6["arm"]["frames"], wk6["holds"], {c["id"]: c for c in sc6["ch
 why6 = [ck6[s["check"]]["reason"] if s["check"] else "" for s in st6]
 check("system: the rows of the batch are carried out with what the assets have: a module moves only the joints its motion sequence names for "
       "the operation, the arm carries past the bodies where they stand at that moment; a way that meets something is shown and named; "
-      "what nothing carries out is missing, and the item is set on so that the rest can be followed",
+      "what nothing carries out is missing, and the item is set on so that the rest can be followed; a row that only waits has no check",
       [(s["operation"], s["state"]) for s in st6] == [("O01", "shown"), ("O02", "shown"), ("O03", "shown"), ("O04", "shown"), ("O05", "collides"),
-                                                      ("O06", "missing"), ("O07", "shown"), ("O08", "missing"), ("O09", "missing")]
+                                                      ("O06", "missing"), ("O07", "shown"), ("O08", "missing"), ("O09", "missing"), ("O10", "shown")]
       and st6[0]["moves"] == [{"module": "M01", "joint": "lid", "from": 0.0, "to": 0.2, "start_s": 0.0, "seconds": 2.0}]
       and st6[3]["moves"] == [{"module": "M01", "joint": "lid", "from": 0.2, "to": 0.0, "start_s": 0.0, "seconds": 2.0}]
       and [(s["by"], s["item"], s["from_seat"], s["to_seat"]) for s in st6 if s["kind"] == "transfer"] == [
@@ -3226,15 +3227,15 @@ check("system: the rows of the batch are carried out with what the assets have: 
       and st6[0]["start_s"] == 0.0 and all(abs(b["start_s"] - a["start_s"] - a["seconds"]) < 0.011 for a, b in zip(st6[:-1], st6[1:], strict=True))
       and st6[1]["arm"]["grip"] == "top" and st6[1]["arm"]["path"] and st6[6]["seconds"] == 3.0 and "moved by the operator" in st6[6]["why"]
       and [(ck6[s["check"]]["status"], ck6[s["check"]]["scope"]) if s["check"] else None for s in st6] == [
-          ("pass", "poses"), ("pass", "path"), ("pass", "path"), ("pass", "poses"), ("fail", "path"), ("fail", "record"), None, ("fail", "record"), ("fail", "record")]
+          ("pass", "poses"), ("pass", "path"), ("pass", "path"), ("pass", "poses"), ("fail", "path"), ("fail", "record"), None, ("fail", "record"), ("fail", "record"), None]
       and "a motion was found" in why6[1] and "the arm against itself is not checked" in why6[1]
       and st6[4]["meets"] == "M01 lid" and "would meet something on every way that was tried: M01 lid" in why6[4] and "the motion shown is the first of them" in why6[4]
       and ck6[st6[4]["check"]]["select"] == {"row": 5, "t": st6[4]["start_s"], "module": "M01", "body": "lid", "item": "I01.1"}
       and "the arm finds no motion: the place is out of reach" in why6[5] and "no I01 stands on S03" in why6[7]
       and "the motion sequence of M01 has no step for O09 (the concept names: lid)" in why6[8]
       and [m["row"] for m in wk6["missing"]] == [6, 8, 9] and wk6["end_state"] == [{"item": "I01.1", "wanted": "S01", "at": "S01", "ok": True}]
-      and [(c["check"], c["status"], c["checked"]) for c in sc6["checks"][-2:]] == [("end_state", "pass", 1), ("workflow_shown", "fail", 9)]
-      and "5 of 9 rows" in sc6["checks"][-1]["reason"] and sc6["checks"][-1]["select"] == {"row": 5}, ([(s["operation"], s["state"], s["why"]) for s in st6], why6))
+      and [(c["check"], c["status"], c["checked"]) for c in sc6["checks"][-2:]] == [("end_state", "pass", 1), ("workflow_shown", "fail", 10)]
+      and "6 of 10 rows" in sc6["checks"][-1]["reason"] and sc6["checks"][-1]["select"] == {"row": 5}, ([(s["operation"], s["state"], s["why"]) for s in st6], why6))
 bl6 = next(c for c in sc6["checks"] if c["id"] == st6[4]["check"])
 check("system: open, transfer, transfer back, close are replayed one after the other, each module moving only in its own operation; the "
       "transfer that follows under the shut lid names the joint of the other module that would have to free the seat, the operations that "
@@ -3546,7 +3547,7 @@ check("system: the Isaac job carries the arm with its rows and kinematics, the i
       and {x["item"] for x in e6["sets"]} == {"I01.1"} and e6["waves"] == [] and e6["seconds"] > 0
       and all(set(h) >= {"effort", "velocity", "basis"} for u in e6["urdfs"] for h in u["drive_hold_targets"])
       and (pa / "system" / "isaac" / "job" / "assets" / "Isaac" / "Robots" / "Ufactory" / "xarm6" / "xarm6.usd").exists()
-      and "9 rows of one batch (5 shown, 1 run into something, 3 missing; 3 carries by the arm, " in out6.getvalue(), (e6.get("arm", {}).get("name"), out6.getvalue()))
+      and "10 rows of one batch (6 shown, 1 run into something, 3 missing; 3 carries by the arm, " in out6.getvalue(), (e6.get("arm", {}).get("name"), out6.getvalue()))
 import xml.etree.ElementTree as ET  # noqa: E402
 
 import trimesh  # noqa: E402
