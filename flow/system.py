@@ -3008,7 +3008,7 @@ def measured_words(tool: dict) -> str:
     """What was measured on the model of a gripper of the person's own because nobody gave it; empty when all of it was given."""
     m = tool.get("measured") or {}
     return ", ".join(w for w in (f"it opens {m['opening_mm'][0]:g} to {m['opening_mm'][1]:g} mm" + (
-                                     f" (nobody gave the end of its motion where it is open, the model assumes it: {m['assumed']})" if m.get("assumed") else "")
+                                     f" (no fully open position was specified, the model assumes {m['assumed']})" if m.get("assumed") else "")
                                  if m.get("opening_mm") else None,
                                  f"it holds {m['grasp_mm']:g} mm from its mounting face" if m.get("grasp_mm") else None,
                                  f"the motion {m['closes']} closes it" if m.get("closes") else None) if w)
@@ -3516,7 +3516,7 @@ def run(p: Path, a=None) -> int:
         over = sorted(i for i, v in wide.items() if not lo - 0.5 <= v <= hi + 0.5)
         checks.append({"id": f"S{len(checks) + 1:02d}", "check": "tool_opening", "status": "fail" if over else "unknown" if own["measured"].get("assumed") else "pass",
                        "modules": [mid], "level": "kinematic",
-                       "reason": f"measured on the model of {own['name']}, because the person gave no value: {measured_words(own)}. It grips "
+                       "reason": f"not specified, so measured on the model of {own['name']}: {measured_words(own)}. It holds "
                                  + (", ".join(f"{i} at {v:g} mm" for i, v in sorted(wide.items())) or "no item")
                                  + (f"; does not fit: {', '.join(over)}" if over else "; give the opening range of the gripper to settle whether it opens that far"
                                     if own["measured"].get("assumed") else ""), "scope": "static", "checked": len(wide),
@@ -3525,9 +3525,9 @@ def run(p: Path, a=None) -> int:
     for i, r in rolls(mods, spots, kinds, on).items():
         kinds[i]["round"] = r["axis"]
         checks.append({"id": f"S{len(checks) + 1:02d}", "check": "round_items", "status": "unknown", "modules": [r["module"]], "level": "kinematic",
-                       "reason": f"{i} {kinds[i].get('name') or ''} turns with {r['body']} of {r['module']} about its own middle line, and the concept gives it as a "
-                                 f"box: it is taken as round, {kinds[i]['size_mm'][2]:g} mm across. The concept settles it with `round` in `items` "
-                                 f"(\"{r['axis']}\", or false when its section is square)", "scope": "static", "checked": 1,
+                       "reason": f"{i} {kinds[i].get('name') or ''} rotates with {r['body']} of {r['module']} about its own central axis. The concept "
+                                 f"describes it as a box, but the check assumes it is a cylinder {kinds[i]['size_mm'][2]:g} mm in diameter. To clarify the shape, set "
+                                 f"`round` in `items` to \"{r['axis']}\", or to false for a square cross section", "scope": "static", "checked": 1,
                        "select": {"module": r["module"], "body": r["body"], "item": i}, "at_m": None})
     tight, looked = seat_room(p, rows, mods, reports, spots, kinds, on)
     for x in tight:

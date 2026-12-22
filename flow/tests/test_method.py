@@ -189,7 +189,7 @@ check("review: the findings stand under the criteria of an embodiment review; wh
       and by["layout"]["status"] == "pass", by)
 table3, scope3 = CAD.review({**got, "made_parts_simplified": ["Cover"], "bought_without_source": []}, T)
 check("review: a made part whose record says what is left out of its shape is stated, as the prompt asks, and does not fail the CAD",
-      {r["id"]: r["status"] for r in table3}["simplification"] == "stated" and "1 made parts leave out" in scope3["not_covered"][-1]
+      {r["id"]: r["status"] for r in table3}["simplification"] == "stated" and "omitted from 1 made parts" in scope3["not_covered"][-1]
       and {r["id"]: r["status"] for r in CAD.review({**got, "bought_without_source": []}, T)[0]}["simplification"] == "pass", (table3, scope3))
 table2, _ = CAD.review({**got2, "overlaps": [{"a": "x", "b": "y"}]}, T2)
 check("review: a finding under a criterion fails it", {r["id"]: r["status"] for r in table2} | {} and

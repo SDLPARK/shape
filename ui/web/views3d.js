@@ -547,7 +547,7 @@
             : cad.revise && cad.status === "idle" ? "The CAD came as a file. It can be revised from " + [(cad.revise.photos || []).length
               ? "the photos of the module (" + cad.revise.photos.length + ")" : "", cad.revise.video ? "the video of the set-up" : ""].filter(Boolean).join(" and ") + "."
               : cad.revise && cad.step ? "The CAD came as a file: its parts are not listed with their sources."
-                : cad.trace && !traces[active] ? "Reading the CAD."
+                : cad.trace && !traces[active] ? "Loading the CAD model."
                   : cad.status === "done" ? "No trace file for this CAD." : "No CAD yet." }), button, A.liveLine(m.id))));
       } else if (tab === "requirements") {
         const open = openReq;

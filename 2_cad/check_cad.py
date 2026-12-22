@@ -248,7 +248,7 @@ def review(out: dict, t: dict | None) -> tuple[list, dict]:
                          "and holes of the bought parts as their pages give them",
                          f"a bill of materials ({sum(p.get('source') == 'buy' for p in parts)} bought parts with maker and number, {len(made)} made parts)",
                          f"material and way of making for {sum(bool(p.get('material') and p.get('method')) for p in made)} of {len(made)} made parts"],
-             "not_covered": NOT_DETAILED + ([f"what the record says {n} made parts leave out (`simplified`)"] if (n := len(found.get("made_parts_simplified") or [])) else []),
+             "not_covered": NOT_DETAILED + ([f"details listed as omitted from {n} made parts (`simplified`)"] if (n := len(found.get("made_parts_simplified") or [])) else []),
              "note": "a detailed CAD for review and simulation, not a design released for manufacture"}
     return rows, scope
 
