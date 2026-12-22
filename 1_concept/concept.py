@@ -538,7 +538,7 @@ def format_errors(d: dict) -> list[str]:
             if not (isinstance(q, dict) and str(q.get("id") or "").startswith(f"{i}-R") and q.get("text")):
                 err.append(f"module {i}: each entry of requires needs id {i}-R<n> and text")
             for r in (q.get("from") or []) if isinstance(q, dict) else []:
-                if r not in rid:
+                if r not in rid and str(r).split(":")[0] not in ({x.get("id") for x in d["modules"] if isinstance(x, dict)} if ":" in str(r) else ()):
                     err.append(f"module {i}: requires {q.get('id')} names unknown requirement {r}")
         for mo in m.get("motions") or []:
             if not isinstance(mo, dict) or mo.get("type") not in MOTIONS:

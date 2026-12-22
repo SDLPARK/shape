@@ -691,6 +691,15 @@ check("an item that is round about a lying axis is a box with `round`, whose oth
       got[:2] == [None, None] and all(got[2:]) and "diameter 100 mm, length 250 mm" in CT.item_text({"id": "I09", "shape": "box", "size_mm": [250, 100, 100], "round": "x"}), got)
 
 
+def needs(source):
+    d = design(lambda d: d["modules"][0].update(requires=[{"id": f"{d['modules'][0]['id']}-R01", "text": "34 mm clear for the fingers", "from": ["R01", source]}]))
+    return [c["reason"] for c in d["checks"] if "names unknown requirement" in str(c["reason"])]
+
+
+check("requires: an entry may come from a request of another module of the design besides the requirements; any other name is an error",
+      needs("M02:Q01") == [] and needs("M77:Q01") and needs("R99"), (needs("M02:Q01"), needs("M77:Q01"), needs("R99")))
+
+
 def strip(made_by):
     d, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "default"},
                  lambda d: d["items"].append({"id": "I09", "name": "strip", "shape": "box", "size_mm": [90, 20, 1], "made_by": made_by}))

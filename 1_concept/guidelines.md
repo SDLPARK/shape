@@ -191,8 +191,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    its tool, its condition), `result` when only its outcome is asked and the way is yours to choose. When the
    request does not say, take `result` and say so in `assumptions`. Every `must` requirement has `source`,
    `rationale`, `accept` and `verify`; the checker leaves one without them undecided. An entry of a module's
-   `requires` names the requirements it comes from in `from`, and may carry its own `rationale`, `accept` and `verify`
-   when its check differs from that of its parent.
+   `requires` names the requirements it comes from in `from` (and the key of a request of another module it answers, as
+   `M02:Q01`), and may carry its own `rationale`, `accept` and `verify` when its check differs from that of its parent.
 2. `evidence`: every paper, standard, manual, catalogue or product page you took a method, a condition, a size or a
    price from, once, with an id. `read` says how much of it you read: `abstract` when only the abstract or a summary
    was open to you, `full text` when you read the section the value stands in, `page` for a product or catalogue

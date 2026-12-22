@@ -157,5 +157,28 @@ check("the todo of an answered request names the module that has not followed (t
       t2[0]["stage"] == "cad" and t2[0]["module"] == "M03" and [x["key"] for x in REQ.waiting(p, "cad", "M03")] == ["M03:Q01"]
       and REQ.waiting(p, "cad", "M05") == [] and REQ.waiting(p, "concept") == [], t2)
 
+(p / REQ.FILE).unlink()
+traces["M03"]["requests"] = [{"id": "Q05", "of": "M01", "connection": None, "what": "keep 34 mm clear for the fingers", "why": "the fingers are 20 mm wide"}]
+design["modules"] = [{"id": "M01", "requires": [{"id": "M01-R01", "text": "32 mm clear for the fingers", "from": ["R01"]}]}, {"id": "M03"}]
+write()
+s0 = state([])[0]
+b_ = REQ.brief(REQ.waiting(p, "concept"), "concept")
+design["modules"][0]["requires"][0].update(text="34 mm clear for the fingers", **{"from": ["R01", "M03:Q05"]})
+write()
+s1 = state([])[0]
+w1, b1 = REQ.waiting(p, "cad", "M01"), REQ.brief(REQ.waiting(p, "cad", "M01"), "cad")
+write(cad=["M01"])
+out = []
+REQ.checks(p, design, doc, out)
+s2 = RI.read_json(p / REQ.FILE)["requests"][0]
+s3 = state()[0]
+check("a request that is not about a line is answered in what the asked module requires, without a connection: it is open until such an entry names it, waits "
+      "for the asked module alone, and is closed once that module changed its CAD",
+      s0["status"] == "open" and "nothing M01 requires that comes from this request" in s0["reason"] and "add no connection" in b_
+      and s1["answer"] == "M01" and s1["now"] == {"concept": True, "of": False, "from": True, "of_changed": False} and len(w1) == 1
+      and REQ.waiting(p, "cad", "M03") == [] and "(the concept answered it with what this module requires): keep 34 mm clear" in b1
+      and s2["status"] == "closed" and out[-1]["status"] == "pass" and "connection" not in out[-1] and s3["status"] == "closed",
+      (s0, s1, s2, s3["status"], b1))
+
 print(f"\n{sum(ok)}/{len(ok)} passed   (fixture: {TMP})")
 sys.exit(0 if all(ok) else 1)
