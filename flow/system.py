@@ -4083,6 +4083,11 @@ def run(p: Path, a=None) -> int:
                     if inst and dst:
                         skip.setdefault(inst, set()).add(seated.get(dst))
 
+                    def swing(shots, state, tt, sec, ways, who=who):
+                        """The places of a motion that goes to and fro (joint -> how far from where it stands), and the way back to where it began."""
+                        for k, way in enumerate([*ways, {}], 1):
+                            shots.append((tt + sec * k / (len(ways) + 1), {m: {j: x + (way.get(j, 0.0) if m == who else 0.0) for j, x in v.items()} for m, v in state.items()}))
+
                     def play(seq, who=who, op=op, lead=lead, stated=stated):
                         least = 0.5 if stated is None or 0.5 * len(seq) <= stated else 0.01  # many quick strokes are not drawn out past the time of the row
                         state, tt, gone, notes, moves, ends, left = {m: dict(v) for m, v in q.items()}, lead, [], [], [], [], dict(turns)
@@ -4101,6 +4106,8 @@ def run(p: Path, a=None) -> int:
                                     moves += [{"module": who, "joint": name, "wave": {"amplitude": o["radius_m"], "frequency_hz": o["frequency_hz"],
                                                                                       "phase_deg": phase, "ramp_s": ramp},
                                                "start_s": round(tt, 3), "seconds": round(mv["seconds"], 3)} for name, phase in zip(o["joints"], (90, 0), strict=True)]
+                                    swing(shots, state, tt, mv["seconds"], [dict(zip(o["joints"], o["radius_m"] * np.array([math.cos(a), math.sin(a)]), strict=True))
+                                                                            for a in np.linspace(0, math.tau, 9)])
                                 elif body is None:
                                     gone.append(f"the orbit {mv['motion']} has no body in the model of {who} (no fixed joint carries its name)")
                                 else:
@@ -4146,6 +4153,7 @@ def run(p: Path, a=None) -> int:
                             if mv.get("wave"):
                                 moves.append({"module": who, "joint": j, "wave": {x: mv["wave"][x] for x in ("amplitude", "frequency_hz")},
                                               "start_s": round(tt, 3), "seconds": mv["wave"]["seconds"]})
+                                swing(shots, state, tt, mv["wave"]["seconds"], [{j: mv["wave"]["amplitude"]}, {j: -mv["wave"]["amplitude"]}])
                                 tt += mv["wave"]["seconds"]
                             ends.append(tt)
                         return state, tt, gone, notes, moves, shots, ends, left

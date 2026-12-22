@@ -1652,6 +1652,15 @@ check("system: the Isaac job has the joint test of each package and the whole sy
       and [(b["name"], b["size_m"], [row[3] for row in b["pose_m"][:3]]) for b in e2["boxes"]] == [("M02", [0.2, 0.2, 0.8], [0.8, 0.4, 0.4])]
       and [(m["urdf"], m["joint"], m["to"], m["start_s"]) for m in e2["moves"]] == [("M01_robot", "lid", 1.5, 0.0), ("M01_robot", "lid", 0.0, 2.0)]
       and (proj / "system" / "isaac" / "job" / "isaac_motion.py").exists() and (proj / "system" / "isaac" / "job" / e2["urdfs"][0]["urdf"]).exists(), ij["entries"])
+pw = TMP / "swings"
+shutil.copytree(proj, pw)
+fw = pw / doc["modules"][0]["sim"]["package"] / "scene.json"
+RI.write_json(fw, {**RI.read_json(fw), "motions": [{"joint": "lid", "to": 0.0, "start_s": 0.0, "operation": "O01", "wave": {"amplitude": 0.2, "frequency_hz": 5.0, "seconds": 2.0}}]})
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.run(pw)
+cw = next(c for c in RI.read_json(pw / "system" / "scene.json")["checks"] if c["check"] == "operation")
+check("system: a motion that goes to and fro is looked at where it stands furthest out, and is no longer left untold",
+      cw["status"] == "pass" and cw["checked"] == 3 and "at 3 places of the moves" in cw["reason"], cw)
 RI.write_json(proj / "input" / "view.json", {"view": {"eye": [1, -1, 1], "target": [0, 0, 0], "focal_mm": 30.0, "aperture_mm": [36.0, 20.25]}, "how": "as the video"})
 v_in = SY.fixed_view(proj)
 cam_f = TMP / "cam.json"
