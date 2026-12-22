@@ -3538,6 +3538,10 @@ reel9 = {**tray9, "bodies": {"roller": {"points": np.array([[0.30 + 0.004 * k, 0
 check("system: a roll that hangs on a spindle goes with the spindle in its bore, not with a roller below it that does not touch it",
       SY.seat_bodies({"M01": reel9}, {"S01": {"module": "M01", "on": None, "item": "I01", "x": 0.30, "y": 0.45, "z": 0.10}},
                      {"I01": {"size_mm": [250, 100, 100], "shape": "box", "round": "x"}})["S01"] == {"module": "M01", "body": "spindle", "holds": True})
+check("system: a plate that hangs beside a cover as drawn is not on the cover: it stays with the jaws that brought it",
+      SY.seat_bodies({"M01": {**tray9, "bodies": {"cover": {"points": np.array([[0.3005, 0.45, 0.10 + 0.004 * k] for k in range(5, 12)]), "support": None}}}},
+                     {"S01": {"module": "M01", "on": None, "item": "I01", "x": 0.30, "y": 0.45, "z": 0.10}},
+                     {"I01": {"size_mm": [1, 25, 75], "shape": "box"}}) == {})
 
 
 def rolls9(axis=(1, 0, 0), z=0.15, size=(250, 100, 100), **said):

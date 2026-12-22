@@ -400,7 +400,8 @@ def things(d: dict, C) -> tuple:
 
 def seat_bodies(mods: dict, spots: dict, kinds: dict) -> dict:
     """What each seat is on: the body that touches the item, one under it before one that is only around it or in its bore (`holds`), one of the
-    seat's own module before another; a body that is under the item without touching it only when none touches it."""
+    seat's own module before another; a body that is under the item without touching it only when none touches it. A body that touches an item only
+    beside or in it holds nothing but a roll: any other item hangs on what brought it there."""
     import numpy as np
     out, drawn = {}, {}
     for sid, s in spots.items():
@@ -412,6 +413,7 @@ def seat_bodies(mods: dict, spots: dict, kinds: dict) -> dict:
             continue
         size, best = [v / 1000 for v in kind["size_mm"]], None
         half, T = max(size[:-1]) / 2, np.array(spot(s["x"], s["y"], s["z"]))
+        roll = bool(kind.get("round")) or len(size) == 3 and min(abs(size[k] - size[2]) for k in (0, 1)) <= ROLL_M
         for mid in mods:
             if mid not in drawn:
                 drawn[mid] = {name: mods[mid]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3] for name, M in frames(mods[mid], mods[mid]["zero"]).items()}
@@ -424,7 +426,7 @@ def seat_bodies(mods: dict, spots: dict, kinds: dict) -> dict:
                 near = (r < half) & (d[:, 2] > -0.010) & (d[:, 2] < 0.005)
                 n, touch = int(near.sum()), bool(g.min() <= MEET_M)
                 key = (touch, n > 0, mid == s["module"], n, int((g < 0.002).sum()))
-                if (n or touch) and (best is None or key > best[0]):
+                if (n or touch and roll) and (best is None or key > best[0]):
                     best = (key, name, bool((near & (r < half - 0.002) & (d[:, 2] < 0.001)).any()), mid)
         if best:
             out[sid] = {"module": best[3], "body": best[1], **({} if best[2] else {"holds": True})}
