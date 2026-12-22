@@ -73,6 +73,7 @@ that this was done before any module existed.
                                      "gives": "<what the device gives>", "basis": "source" | "estimate" | "open", "evidence": ["E03"]}]},
               "components": [{"id": "C01", "name": "...", "role": "...", "source": "buy" | "make" | "existing", "note": "...",
                               "provided_by": {"robot": "<its id in ROBOTS.md>", "part": "arm" | "tool", "tool": "<its name in ROBOTS.md>"},
+                              "given": {"file": "<STEP file in input/files/>", "parts": [12, 13]},
                               "kind": "<linear actuator, motor, heater, press, power supply ...>", "maker": "...", "model": "...", "candidate": true,
                               "shape": "box" | "cylinder", "size_mm": [60, 60, 300], "axis": "z",
                               "at": {"x": 0.20, "y": 0.25, "z": 0.02, "yaw_deg": 0}, "motion": "<name in motions>",
@@ -274,6 +275,12 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `reference/ROBOTS.md` in `tool`). The checker looks it up in the robot's files; such a component is not drawn and the CAD stage
    does not miss it. A gripper or tool the list does not have for that robot is a component of its own, to be
    bought or made and drawn.
+   `given` (a component): when a STEP file of the person's shows the component itself, its shape is taken from there
+   and never drawn anew. `file` is the file and `parts` the numbers of its parts in the list `reference/given/` has
+   of that file (find them by assembly, name and box; take all that belong to the component, and leave out what only
+   lies on it). They are cut out for the CAD stage, which loads them and draws only what is new around them. Say in
+   `note` how the frame of the file lies in the frame the component is described in. Fingers or slides that a motion
+   moves are components of their own, so that they can move.
 4. `method` (a process module): how the task is done as an experiment. `summary`: the method in two or three
    sentences. `conditions`: every setting the result depends on (for heating: the temperature, the ramp, the hold
    time, the atmosphere; for pressing: the pressure, the hold time, the release), each with its value and

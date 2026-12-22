@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import ctypes
 import hashlib
 import json
@@ -9,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from collections import Counter
@@ -27,6 +29,7 @@ import api_cost as AC  # noqa: E402
 import ask as ASK  # noqa: E402
 import codex_harness as CX  # noqa: E402
 import extensions as EXT  # noqa: E402
+import fetch as FE  # noqa: E402
 import live as LIVE  # noqa: E402
 import models as MD  # noqa: E402
 from kill_audit import audit as kill_audit  # noqa: E402
@@ -497,6 +500,27 @@ def fetch_tool(md: Path, tag: str | None) -> None:
         f.unlink(missing_ok=True)
 
 
+@contextlib.contextmanager
+def fetch_desk(md: Path, on: bool):
+    """Codex runs a session without a network: while it runs, its tools/fetch.py asks here for the PDFs it wants to save."""
+    desk, over = md / FE.OUT / FE.DESK, threading.Event()
+    shutil.rmtree(desk, ignore_errors=True)
+    if not on:
+        yield
+        return
+    desk.mkdir(parents=True)
+
+    def work():
+        while not over.wait(1):
+            FE.serve(md)
+    threading.Thread(target=work, daemon=True).start()
+    try:
+        yield
+    finally:
+        over.set()
+        shutil.rmtree(desk, ignore_errors=True)
+
+
 def needs_server(tag: str | None) -> bool:
     return not str(tag or "").startswith(WEB_TAGS)
 
@@ -625,7 +649,7 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
     raw = L / f"{tg}_codex.jsonl" if harness == "codex" else stream
     log(f"Agent session started: {tg}, model {model_id}, session {sid or '(new Codex thread)'} (free memory {meta['mem_free_gb_start']} GB)")
     t0, idle, pauses, interrupted, stall = time.time(), 0.0, 0, False, None
-    with LIVE.doing(None, md), open(raw, "w", encoding="utf-8") as out, open(L / f"{tg}_stderr.txt", "w", encoding="utf-8") as err:
+    with LIVE.doing(None, md), fetch_desk(md, harness == "codex" and web_on(md, tg)), open(raw, "w", encoding="utf-8") as out, open(L / f"{tg}_stderr.txt", "w", encoding="utf-8") as err:
         def start(c: list, words: str) -> subprocess.Popen:
             q = subprocess.Popen(c, cwd=md, env=clean_env("codex") if harness == "codex" else clean_env(), stdin=subprocess.PIPE, stdout=out,
                                  stderr=err, text=True, encoding="utf-8")

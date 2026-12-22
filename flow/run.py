@@ -23,6 +23,7 @@ import api_cost as AC  # noqa: E402
 import change_requests as REQ  # noqa: E402
 import diagnose as DG  # noqa: E402
 import extensions as EXT  # noqa: E402
+import keep as KEEP  # noqa: E402
 import live as LIVE  # noqa: E402
 import models as MD  # noqa: E402
 import paths as PATHS  # noqa: E402
@@ -326,6 +327,59 @@ def concept_files(md: Path) -> bool:
     return old not in (None, RI.sha256(g))
 
 
+def given_list(md: Path, name: str) -> Path:
+    return md / "reference" / AF.GIVEN / f"{name.replace('/', '_')}.tsv"
+
+
+def given_lists(md: Path, new: bool = False) -> str:
+    """The parts of every STEP file the person gave (`new`: only of those not listed before), numbered: the concept names those a component is,
+    and their shapes are cut out for its CAD."""
+    said = []
+    for q in attached(md / "input"):
+        if q.suffix.lower() not in STEP_EXT:
+            continue
+        f = given_list(md, q.relative_to(md / "input" / "files").as_posix())
+        LIVE.say(f"Reading the parts of {q.name}")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        rows = KEEP.kept("given_parts", (AF.CADKIT,), (q,), lambda q=q, o=f.with_suffix(".json"): AF.kit_says(o, "listed", q, o), bool)
+        if rows:
+            text = "n\tassembly\tname\tx0\ty0\tz0\tx1\ty1\tz1\n" + "".join(
+                "\t".join(" ".join(str(v).split()) for v in (r["n"], r["in"], r["name"], *r["box_mm"])) + "\n" for r in rows)
+            if new and f.is_file() and f.read_text(encoding="utf-8") == text:
+                continue
+            f.write_text(text, encoding="utf-8")
+            said.append(f"{q.name} has {len(rows)} parts, listed in `reference/{AF.GIVEN}/{f.name}` (number, assembly, name, box in mm in the frame of the file)")
+        else:
+            print(f"{q.name} could not be read as a CAD file: its parts are not listed.")
+    return "; ".join(said)
+
+
+def cut_given(md: Path, dirs: dict) -> None:
+    """Cuts the shapes of the components that are parts of a file the person gave out of it, for the CAD of their module."""
+    todo = {}
+    for mdir, m in dirs.items():
+        want = {c["id"]: {"file": c["given"]["file"], "parts": c["given"]["parts"], "sha256": RI.sha256(md / "input" / "files" / c["given"]["file"])}
+                for c in m.get("components") or [] if c.get("given") and c.get("id")}
+        home, note = mdir / AF.GIVEN, mdir / AF.GIVEN / "cut.json"
+        have = RI.read_json(note) if note.is_file() else {}
+        for i in set(have) - set(want):
+            (home / f"{i}.step").unlink(missing_ok=True)
+        for i, w in want.items():
+            if have.get(i) != w:
+                (home / f"{i}.step").unlink(missing_ok=True)
+            if not (home / f"{i}.step").is_file():
+                todo.setdefault(w["file"], []).append((home / f"{i}.step", w["parts"]))
+        if want or have:
+            home.mkdir(parents=True, exist_ok=True)
+            RI.write_json(note, want)
+    for name, rows in todo.items():
+        LIVE.say(f"Cutting {len(rows)} components out of {name}")
+        spec, out = md / "logs" / "cut_wanted.json", md / "logs" / "cut_done.json"
+        RI.write_json(spec, [{"parts": n, "out": str(f)} for f, n in rows])
+        done = AF.kit_says(out, "cut", md / "input" / "files" / name, spec, out)
+        print(f"{name}: {len(done or {})} of {len(rows)} components were cut out for the CAD of their modules.")
+
+
 def concept_setup(p: Path, md: Path, model: str) -> str:
     for sub in ("logs", "input", "tools"):
         (md / sub).mkdir(parents=True, exist_ok=True)
@@ -343,7 +397,8 @@ def concept_setup(p: Path, md: Path, model: str) -> str:
         "tool_sha256": RI.tool_hashes(), "web": web,
         "input": {"workflow_sha256": RI.sha256(src / "workflow.md"), "files": files}})
     frames = VIDEO.read(src / "video")
-    shown = (f"; attachments are in `input/files/` ({', '.join(files)})" if files else "") + (
+    parts = given_lists(md)
+    shown = (f"; attachments are in `input/files/` ({', '.join(files)})" if files else "") + (f"; {parts}" if parts else "") + (
         f"; the video {frames['video']} is sampled into {len(frames['frames'])} frames and {len(frames['sheets'])} contact sheets in `input/video/` "
         "(`frames.json` gives the second of each)" if frames and frames.get("frames") else "")
     return AF.prompt_file("concept.md").read_text(encoding="utf-8").replace("{FILES}", shown) \
@@ -592,6 +647,8 @@ def concept(p: Path, a, log) -> int:
                 encoding="utf-8").replace("{REPLY}", a.reply)
             if concept_files(md):
                 words = "`guidelines.md` has changed since you read it: read it again first.\n\n" + words
+            if not plans(facts(p)) and (parts := given_lists(md, new=True)):
+                words = f"New since you began: {parts}.\n\n" + words
             if (md / "logs" / f"CONTAMINATED_reply_{n - 1}.json").exists():
                 words = UNDONE_WORDS + words
             if asked_here := asked_now(p, "concept"):
@@ -772,7 +829,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
         given = [{"id": c["id"], "name": c.get("name"), **{k: c["provided_by"].get(k) for k in ("robot", "part", "tool")}}
                  for c in m.get("components") or [] if c.get("id") and (c.get("provided_by") or {}).get("verified")]
         RI.write_json(RI.module_info(mdir), {**({} if own else {"create_from": "text"}),
-                                             **{k: v for k, v in RI.module_facts(mdir).items() if k not in ("cad_tool", "steps")},
+                                             **{k: v for k, v in RI.module_facts(mdir).items() if k not in ("cad_tool", "steps", "given")},
                                              **({"steps": m["steps"]} if tw and m.get("steps") else {}),
                                              "envelope_mm": envelope(m), "seats": seats_of(d, m["id"]),
                                              **({"yaw_deg": turn} if (turn := (m.get("place") or {}).get("yaw_deg") or 0) or turned_before(mdir / model) else {}),
@@ -783,6 +840,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              "operations": ops, "repeats": loops, "clearance_mm": (d.get("clearances") or {}).get("passing_mm"),
                                              "components": [c["id"] for c in m.get("components") or [] if c.get("id") and c["id"] not in {g["id"] for g in given}],
                                              "components_from_asset": given,
+                                             **({"given": shapes} if (shapes := {c["id"]: c["given"] for c in m.get("components") or [] if c.get("given") and c.get("id")}) else {}),
                                              "safety": C.notes(m),
                                              "unknowns": [u for u in d.get("unknowns") or [] if m["id"] in (u.get("modules") or [])],
                                              "ways": C.chosen(d, m),
@@ -792,6 +850,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              **({"tool": m["tool"]} if m.get("role") == "tool" else {})})
         if mdir.name not in again and not own and (mdir.name in kept or (was is not None and was != RI.module_info(mdir).read_bytes())):
             changed.append(mdir / model)
+    cut_given(md, {p / "modules" / name: m for name, m in need.items()})
     checked_again(changed)
     reference(p)
     if (p / "system").exists():
@@ -1062,6 +1121,17 @@ def cad_accepted(p: Path, mdir: Path) -> bool:
     return bool(acc and acc["current"])
 
 
+def library_here(lib: Path) -> str:
+    """Which of the models LIBRARY.md lists are on this computer: the ones that may not be shared are not in a copy from GitHub."""
+    listed = {m[1] for m in re.finditer(r"(?m)(?:^|\| )([^|\n]+\.(?:step|stp)) \|", (lib / "LIBRARY.md").read_text(encoding="utf-8"))}
+    here = {f for f in listed if (lib / f).is_file()}
+    if here == listed:
+        return ""
+    where = ", ".join(f"`library/{d}/`" for d in sorted({f.split("/")[0] for f in here}))
+    return (f" {len(here)} of the {len(listed)} are on this computer{f', in {where}' if where else ''}; of the others the list still gives the size "
+            "and, at its end, the source: do not look for their files.")
+
+
 def reference(p: Path) -> None:
     ref = p / "modules" / AF.REFERENCE
     ref.mkdir(parents=True, exist_ok=True)
@@ -1076,7 +1146,7 @@ def reference(p: Path) -> None:
     lib = ref / "library"
     if (LIBRARY / "LIBRARY.md").exists() and not lib.exists():
         AF.junction(lib, LIBRARY)
-        notes += "\n`library/` is a library of CAD models; `library/LIBRARY.md` lists them.\n"
+        notes += "\n`library/` is a library of CAD models; `library/LIBRARY.md` lists them." + library_here(LIBRARY) + "\n"
     if not (ref / "README.md").exists():
         (ref / "README.md").write_bytes(notes.encode("utf-8"))
 

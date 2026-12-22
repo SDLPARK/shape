@@ -2,6 +2,7 @@ import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off"); _os.environ.set
 import contextlib
 import copy
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -265,6 +266,43 @@ check("stage 1 tells stage 2 which components come with the robot: they are not 
       "C01 (arm) comes with it (the arm itself): no part of the CAD is drawn for it. C02 (gripper) comes with it (its tool Grip 1): no part of the CAD is drawn for it." in ta
       and "- C02 gripper:  [existing, part of r1, not drawn]" in ta and "- C03 base plate:  [make]" in ta, ta[:900])
 
+KT = importlib.util.spec_from_file_location("cadkit", FLOW.REPO / "2_cad" / "cadkit.py")
+kit = importlib.util.module_from_spec(KT)
+KT.loader.exec_module(kit)
+kit.Module("cell").add("frame", kit.box(100, 50, 10)).add("pump", kit.box(20, 20, 30, (40, 10, 10))).add("hose", kit.box(5, 5, 40, (60, 10, 10))) \
+    .save(home / "input" / "files" / "cell.step")
+said_g, twice_g = FLOW.given_lists(home), FLOW.given_lists(home, new=True)
+
+
+def taken(parts, file="cell.step"):
+    return asset(lambda m: m["components"].append({"id": "C04", "name": "pump", "source": "existing", "given": {"file": file, "parts": parts}}))[0]
+
+
+dg, no_g = taken([2, 3]), [taken([7]), taken([1], "other.step")]
+mod_g = TMP / "modules" / "M02_shaker"
+with contextlib.redirect_stdout(io.StringIO()) as out_g:
+    FLOW.cut_given(home, {mod_g: dg["modules"][1]})
+    at_g = (mod_g / "given" / "C04.step").stat().st_mtime_ns
+    FLOW.cut_given(home, {mod_g: dg["modules"][1]})
+again_g = (mod_g / "given" / "C04.step").stat().st_mtime_ns
+got_g = [n for n, _, _ in kit.read_step(mod_g / "given" / "C04.step")]
+(mod_g / "gpt").mkdir()
+FLOW.AF.supplied(mod_g / "gpt")
+handed_g = (mod_g / "gpt" / "input" / "given" / "C04.step").is_file()
+FLOW.cut_given(home, {mod_g: BASE["modules"][1]})
+FLOW.AF.supplied(mod_g / "gpt")
+check("a STEP file of the person's: its parts are listed for stage 1; a component names those it is; they are cut out once, lie in the input of its CAD "
+      "session and go when the concept no longer takes them; a number or a file that is not there fails the check",
+      "cell.step has 3 parts, listed in `reference/given/cell.step.tsv`" in said_g and twice_g == ""
+      and dg["modules"][1]["components"][3]["given"]["box_mm"] == [40, 10, 10, 65, 30, 50] and dg["checks"][0]["status"] == "pass"
+      and "load `input/given/C04.step`, do not draw it (2 parts of cell.step, where they stand in the frame of that file: x 40 to 65, y 10 to 30, z 10 to 50 mm)"
+      in CT.description(dg, dg["modules"][1])
+      and [[c["reason"] for c in d["checks"] if c["status"] == "fail" and "C04" in c["reason"]] for d in no_g] == [
+          ["C04 pump: cell.step has no part number 7"], ["C04 pump: other.step has no list of parts in reference/given/"]]
+      and got_g == ["pump", "hose"] and at_g == again_g and handed_g and "1 of 1 components" in out_g.getvalue()
+      and not (mod_g / "given" / "C04.step").exists() and not (mod_g / "gpt" / "input" / "given" / "C04.step").exists(),
+      (said_g, no_g[0]["checks"][:3], got_g, handed_g, out_g.getvalue()))
+
 CC = importlib.util.spec_from_file_location("check_cad", FLOW.REPO / "2_cad" / "check_cad.py")
 cc = importlib.util.module_from_spec(CC)
 CC.loader.exec_module(cc)
@@ -298,6 +336,9 @@ check("stage 2 check: a component that comes with the robot asset is listed apar
       once["components_without_part"] == [] and once["components_from_asset"] == ["C02"]
       and cc.told(trace([]), ["plate"], {**con, "components": ["C02", "C03"], "components_from_asset": []})["components_without_part"] == ["C02"]
       and cc.told(trace([], parts=[{"id": "P01", "name": "plate"}]), ["plate"], con)["components_without_part"] == ["C03"], once)
+check("stage 2 check: a component whose shape the person gave and that the CAD draws anew is listed",
+      cc.told(trace([]), ["plate"], {**con, "given": ["C03"]})["given_not_used"] == ["C03"] and once["given_not_used"] == []
+      and cc.told(trace([], parts=[{"id": "P01", "name": "plate", "component": "C03", "model": "supplied"}]), ["plate"], {**con, "given": ["C03"]})["given_not_used"] == [])
 
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox  # noqa: E402
 from OCP.gp import gp_Pnt  # noqa: E402

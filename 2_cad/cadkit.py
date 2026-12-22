@@ -348,6 +348,11 @@ def measure(shape) -> dict:
 # ---- reading a STEP ----
 def read_step(path) -> list:
     """[(name, shape in the file's own frame, colour or None)] of the leaves of a STEP file, in millimetres."""
+    return [row[:3] for row in leaves(path)]
+
+
+def leaves(path) -> list:
+    """The rows of `read_step`, each with the names of the assemblies the leaf is in."""
     from OCP.IFSelect import IFSelect_RetDone
     from OCP.Quantity import Quantity_Color
     from OCP.STEPCAFControl import STEPCAFControl_Reader
@@ -383,7 +388,7 @@ def read_step(path) -> list:
                     return (round(c.Red(), 4), round(c.Green(), 4), round(c.Blue(), 4))
         return None
 
-    def walk(label, loc) -> None:
+    def walk(label, loc, above=()) -> None:
         ref = TDF_Label()
         target = ref if tool.IsReference_s(label) and tool.GetReferredShape_s(label, ref) else label
         here = loc.Multiplied(tool.GetLocation_s(label)) if tool.IsReference_s(label) else loc
@@ -391,12 +396,12 @@ def read_step(path) -> list:
             kids = TDF_LabelSequence()
             tool.GetComponents_s(target, kids)
             for i in range(1, kids.Length() + 1):
-                walk(kids.Value(i), here)
+                walk(kids.Value(i), here, (*above, name_of(target) or name_of(label)))
         else:
             shape = tool.GetShape_s(target)
             if not shape.IsNull():
                 inst = name_of(label)
-                out.append((name_of(target) or ("" if inst.startswith("=>[") else inst), shape.Moved(here), colour(shape, tool.GetShape_s(label))))
+                out.append((name_of(target) or ("" if inst.startswith("=>[") else inst), shape.Moved(here), colour(shape, tool.GetShape_s(label)), above))
 
     free = TDF_LabelSequence()
     tool.GetFreeShapes(free)
@@ -712,11 +717,46 @@ def parts_of(step, module: str | None = None) -> dict:
     return {**m.manifest(), "step": Path(step).name}
 
 
+def listed(step) -> list:
+    """Every part of a STEP file as a row to choose from: its number, the assemblies it is in, its name and its box in the frame of the file."""
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    rows = []
+    for n, (name, shape, _, above) in enumerate(leaves(step), 1):
+        b = Bnd_Box()
+        BRepBndLib.Add_s(shape, b, False)
+        b.SetGap(0.0)
+        if not b.IsVoid():
+            rows.append({"n": n, "in": " / ".join(above), "name": name, "box_mm": [round(v, 2) for v in b.Get()]})
+    return rows
+
+
+def cut_out(step, wanted: list) -> dict:
+    """The parts of a STEP file by number (`listed`), each choice in a STEP file of its own, where they stand in the frame of the file."""
+    rows, out = leaves(step), {}
+    for w in wanted:
+        m = Module(Path(w["out"]).stem)
+        for n in w["parts"]:
+            name, shape, color, _ = rows[n - 1]
+            m.parts[_numbered(name or f"part {n}", m.parts)] = {"shape": shape, "color": color, "source": None}
+        m.save(w["out"], strict=False)
+        out[w["out"]] = len(m.parts)
+    return out
+
+
 def main(argv) -> int:
     """cadkit.py parts <step> <out.json> [module]     the list of parts of a STEP file
     cadkit.py identity <old.json> <new.json> <out.json> [<old.step> <new.step>]     which part is which; with the two
                                                                                    STEP files, as the solids themselves say
-    cadkit.py same <a.step> <b.step> <out.json>     whether two STEP files hold the same solids at the same places"""
+    cadkit.py same <a.step> <b.step> <out.json>     whether two STEP files hold the same solids at the same places
+    cadkit.py listed <step> <out.json>     its parts, numbered, with their assemblies and boxes
+    cadkit.py cut <step> <wanted.json> <out.json>     parts of it by number, as STEP files of their own ([{"parts": [n], "out": path}])"""
+    if len(argv) == 3 and argv[0] == "listed":
+        Path(argv[2]).write_text(json.dumps(listed(argv[1])), encoding="utf-8")
+        return 0
+    if len(argv) == 4 and argv[0] == "cut":
+        Path(argv[3]).write_text(json.dumps(cut_out(argv[1], json.loads(Path(argv[2]).read_text(encoding="utf-8")))), encoding="utf-8")
+        return 0
     if len(argv) >= 3 and argv[0] == "parts":
         Path(argv[2]).write_text(json.dumps(parts_of(argv[1], argv[3] if len(argv) > 3 else None), indent=1), encoding="utf-8")
         return 0

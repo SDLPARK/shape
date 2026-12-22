@@ -511,9 +511,16 @@ def base_kept(md: Path, log=None) -> None:
 SUPPLIED = Path("input") / "vendor"  # CAD files a person put into <project>/input/vendor/ for bought parts (`"model": "supplied"`)
 
 
+GIVEN = "given"  # the shapes cut out of the person's STEP files for the components of a module
+
+
 def supplied(md: Path) -> None:
-    """The files of <project>/input/vendor/ in input/vendor/ of the CAD session (linked where it can be), as they are now."""
-    src, dst = (md.parents[2] if len(md.parents) > 2 else md) / SUPPLIED, md / SUPPLIED
+    """The files of <project>/input/vendor/ and the module's given shapes in input/ of the CAD session (linked where it can be), as they are now."""
+    handed((md.parents[2] if len(md.parents) > 2 else md) / SUPPLIED, md / SUPPLIED)
+    handed(md.parent / GIVEN, md / "input" / GIVEN)
+
+
+def handed(src: Path, dst: Path) -> None:
     have = {q.relative_to(src): q for q in src.rglob("*") if q.is_file()} if src.is_dir() else {}
     for q in [q for q in dst.rglob("*") if q.is_file()] if dst.is_dir() else []:
         if q.relative_to(dst) not in have:
@@ -1089,6 +1096,7 @@ def concept_facts(mdir: Path) -> dict | None:
     out |= {k: f[k] for k in ("repeats", "components_from_asset", "handovers") if f.get(k)}
     out |= {"safety": f["safety"]} if "safety" in f else {}
     out |= {"ways": f["ways"]} if f.get("ways") else {}
+    out |= {"given": g} if (g := [c for c in f.get("given") or {} if (mdir / GIVEN / f"{c}.step").is_file()]) else {}
     return out if any(out.values()) or "safety" in out else None
 
 

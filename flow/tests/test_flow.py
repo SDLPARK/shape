@@ -727,8 +727,8 @@ check("the code root's commit is read from COMMIT.txt or from the checkout", RI.
 _os.environ["MCP_TIMEOUT"], _os.environ["MCP_ANY"] = "5", "x"
 env0 = RI.clean_env()
 del _os.environ["MCP_TIMEOUT"], _os.environ["MCP_ANY"]
-check("a session's MCP servers get 120 s to start, whatever the caller's environment says",
-      env0.get("MCP_TIMEOUT") == "120000" and "MCP_ANY" not in env0 and RI.MCP_START_S == 120, {k: v for k, v in env0.items() if k.startswith("MCP_")})
+check("a session's MCP servers get ten minutes to start, whatever the caller's environment says",
+      env0.get("MCP_TIMEOUT") == "600000" and "MCP_ANY" not in env0 and RI.CX.MCP_START_S == 600, {k: v for k, v in env0.items() if k.startswith("MCP_")})
 
 RI.FORBIDDEN_PLACES, RI.FORBIDDEN_WORDS = [TMP / "private"], ["Answer_Key"]
 rules = RI.isolation_rules(mmd)
@@ -883,7 +883,28 @@ no_local = (refused(web_f + "/page", None, out_f), refused(web_f + "/gone.pdf", 
 FT.public = real_public
 no_f = (*no_local, refused(web_f + "/sheet.pdf", None, out_f), refused("http://127.0.0.1/sheet.pdf", None, out_f),
         refused("http://10.1.2.3/sheet.pdf", None, out_f), refused("file:///c:/x.pdf", None, out_f))
+md_k = TMP / "desk" / "gpt"
+out_k, real_load = md_k / RI.FE.OUT, FT.download
+
+
+def no_net(url):
+    raise FT.Refused("no answer (no network)")
+
+
+FT.download = no_net
+with RI.fetch_desk(md_k, True):
+    k_no = refused(web_f + "/sheet.pdf", None, out_k)
+    RI.FE.public, keep_k = (lambda url: url), RI.FE.public
+    k_row, k_page = FT.fetch(web_f + "/moved", "held", out_k), refused(web_f + "/page", None, out_k)
+    RI.FE.public = keep_k
+k_off = refused(web_f + "/sheet.pdf", None, out_k)
+FT.download = real_load
 srv.shutdown()
+check("the PDF tool in a session without a network (Codex): the program that runs the session saves the PDF for it, under the same rules, and only "
+      "while the session runs",
+      k_row["file"].endswith("vendor/held.pdf") and (out_k / "held.pdf").read_bytes() == b"%PDF-1.4 data sheet" and k_row["from"].endswith("/sheet.pdf")
+      and "usual port" in k_no and "does not give a PDF" in k_page and "no network" in k_off
+      and sorted(q.name for q in out_k.iterdir()) == ["fetched.json", "held.pdf"], (k_row, k_no, k_page, k_off))
 check("the PDF tool: a PDF is saved with its address and hash, also after a redirect; a page that is no PDF, a missing file, "
       "another port, a local or private address and a file address are refused",
       r_f["file"].endswith("vendor/EZS_data_sheet.pdf") and (out_f / "EZS_data_sheet.pdf").read_bytes() == b"%PDF-1.4 data sheet"
@@ -1393,6 +1414,15 @@ check("stage 1 accepted: a module folder with the description for each module th
       and (ref4 / "library" / "LIBRARY.md").exists() and doc["stages"]["concept"]["status"] == "done"
       and [(m["id"], m["folder"], (m["cad"] or {}).get("status")) for m in doc["modules"]]
       == [("M01", "modules/M01_doser", "idle"), ("M02", None, None)], doc["modules"])
+some = TMP / "some_library"
+for n in ("community/a/a.step", "components/motors/m.step"):
+    (some / n).parent.mkdir(parents=True)
+(some / "community/a/a.step").write_text("x", encoding="utf-8")
+(some / "LIBRARY.md").write_text("post | holds | community/a/a.step | 1 x 1 x 1 | S1\n\n## components/motors (1)\ncomponents/motors/m.step | motor | 1 x 1 x 1 | S2\n", encoding="utf-8")
+told_some = FLOW.library_here(some)
+(some / "components/motors/m.step").write_text("x", encoding="utf-8")
+check("a copy that lacks some of the listed models says which are there; one that has them all says nothing",
+      "1 of the 2 are on this computer, in `library/community/`" in told_some and FLOW.library_here(some) == "", told_some)
 sc0, y4 = RI.read_json(proj / "system" / "scene.json"), doc["stages"]["system"]
 check("the scene is there as soon as the concept is accepted: a draft with every module as a box; the system stage waits for the packages",
       sc0["draft"] and [m["package"] for m in sc0["modules"]] == [None, None] and y4["status"] == "idle"

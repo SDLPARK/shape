@@ -82,6 +82,14 @@ back = K.read_step(step)
 check("read: the same names in the same order", [n for n, _, _ in back] == mod.names())
 check("read: the same solids at the same places", all(K.measure(s)["placed"] == p["placed"] for (_, s, _), p in zip(back, man["parts"], strict=True)))
 check("read: the colour of a part", back[0][2] is not None and all(abs(x - y) < 0.02 for x, y in zip(back[0][2], (0.7, 0.7, 0.72), strict=True)), back[0][2])
+rows = K.listed(step)
+check("listed: every part of a STEP file is numbered, with its assembly, its name and its box",
+      [(r["n"], r["name"]) for r in rows] == list(enumerate(mod.names(), 1)) and {r["in"] for r in rows} == {"M01_test"}
+      and all(abs(a - b) < 0.05 for a, b in zip(rows[1]["box_mm"], K.bbox(mod.get("Post 1")), strict=True)), rows[:2])
+got = K.cut_out(step, [{"parts": [2, 3], "out": str(TMP / "cut" / "C01.step")}, {"parts": [1], "out": str(TMP / "cut" / "C02.step")}])
+check("cut_out: parts chosen by number come out as files of their own, the same solids where they stood",
+      list(got.values()) == [2, 1] and [n for n, _, _ in K.read_step(TMP / "cut" / "C01.step")] == ["Post 1", "Post 2"]
+      and K.measure(K.read_step(TMP / "cut" / "C01.step")[1][1])["placed"] == man["parts"][2]["placed"], got)
 empty = K.Module("M02_empty")
 check("a module without parts is not saved", raises(lambda: empty.save(TMP / "e.step"), "no part")[0])
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace  # noqa: E402

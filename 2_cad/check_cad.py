@@ -188,6 +188,7 @@ def told(t: dict, names: list, concept: dict | None) -> dict:
         if concept.get("components") or given:
             out["components_without_part"] = sorted(set(concept.get("components") or []) - {p.get("component") for p in parts} - given)
             out["components_from_asset"] = sorted(given)
+        out["given_not_used"] = sorted(set(concept.get("given") or []) - {p.get("component") for p in parts if p.get("model") == "supplied"})
         if "safety" in concept:
             said = {x.get("note"): x for x in t.get("safety") or [] if isinstance(x, dict)}
             marks = {c.get("id") for c in t.get("cautions") or [] if isinstance(c, dict)} - {None}
@@ -205,7 +206,7 @@ def told(t: dict, names: list, concept: dict | None) -> dict:
 
 CRITERIA = (
     ("function", "every operation, component and requirement of the description is carried out by parts of the CAD, and the numbers it needs are reached",
-     ("operations_without_step", "steps_of_unknown_operation", "components_without_part", "unresolved_requirements", "parts_without_requirement",
+     ("operations_without_step", "steps_of_unknown_operation", "components_without_part", "given_not_used", "unresolved_requirements", "parts_without_requirement",
       "openings_blocked", "margins_short", "steps_time_mismatch", "steps_repeated", "explanation_missing", "ways_not_answered"),
      ("openings_unreadable", "margins_unreadable")),
     ("motion", "every motion of the description is explained, with its parts, its range and where each step leaves it, and meets no part that stays",
@@ -769,6 +770,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                       ("steps_without_target", "steps that move a part without saying how far (to)"),
                       ("steps_out_of_range", "steps whose target lies outside the range of their motion"),
                       ("components_without_part", "components of the description that no part is or belongs to"),
+                      ("given_not_used", "components whose shape the person gave (input/given) and no supplied part of the record brings in"),
                       ("safety_not_answered", "safety notes of the description that neither parts nor a caution of the record answer"),
                       ("access_not_stated", "missing statement of how the module is put together and reached for maintenance"),
                       ("ways_not_answered", "ways of working chosen in the concept that no parts of the record carry out"),
@@ -852,7 +854,7 @@ def main(argv: list[str]) -> int:
                 "official_without_terms", "generated_without_confirmed_size", "routes_with_unknown_end", "explanation_missing",
                 "motions_with_unknown_part", "motions_not_explained", "connections_without_route", "operations_without_step",
                 "steps_of_unknown_operation", "steps_without_target", "steps_out_of_range", "motions_never_played", "components_without_part",
-                "components_from_asset", "made_parts_simplified", "openings_unreadable", "margins_unreadable", "safety_not_answered", "access_not_stated", "ways_not_answered"):
+                "given_not_used", "components_from_asset", "made_parts_simplified", "openings_unreadable", "margins_unreadable", "safety_not_answered", "access_not_stated", "ways_not_answered"):
         if out.get(key):
             print(f"{key.replace('_', ' ')}: {', '.join(map(str, out[key]))}")
     for r in out.get("criteria") or []:
