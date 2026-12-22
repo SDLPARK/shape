@@ -1480,7 +1480,7 @@
       const near = zoom && D.modules.filter((m) => m.id === picked.module)[0];
       left.appendChild(h("header", { class: "wrap" }, near ? h("div", { class: "crumbs" }, h("button", { class: "ghost", text: "Layout", onclick: () => { zoom = false; draw(); } }),
         h("span", { class: "sub", text: "›" }), h("span", { text: near.id + " " + (near.title || near.name) })) : h("h2", { text: "Layout" }),
-        staleChip(st), near ? null : standChip("concept"), near ? null : agentChip(st), h("span", { class: "grow" }),
+        staleChip(st), near || st.status !== "done" ? null : standChip("concept"), near ? null : agentChip(st), h("span", { class: "grow" }),
         t.cost ? chip(amount(t.cost.low) + "–" + amount(t.cost.high) + (t.cost.limit != null ? " / " + amount(t.cost.limit) : "") +
           (t.cost.unit ? " " + t.cost.unit : ""), "num", { title: "cost, low to high" + (t.cost.limit != null ? ", of the budget" : "") }) : null,
         t.cost && (t.cost.unpriced || []).length ? chip(t.cost.unpriced.length + " unpriced", "", { title: t.cost.unpriced.join(", ") }) : null,

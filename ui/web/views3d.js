@@ -426,7 +426,7 @@
       crumbs.appendChild(h("span", { class: "sub", text: "›" }));
       crumbs.appendChild(h("span", { text: m.id + " " + titleOf(m, design) }));
       if (cad.stale) crumbs.appendChild(A.staleChip(cad, m.id));
-      crumbs.appendChild(A.standChip("cad", m.id));
+      if (cad.status === "done") crumbs.appendChild(A.standChip("cad", m.id));
       if (had[active]) crumbs.appendChild(h("div", { class: "seg", style: "margin-left:8px;font-weight:400;flex:none;flex-wrap:nowrap;white-space:nowrap" }, [["", "After the fix"], ["1", "Before"]].map(([v, name]) =>
         h("button", { class: (S.query.before || "") === v ? "on" : "", text: name, onclick: () => {
           S.query = Object.assign({}, S.query, { before: v });
