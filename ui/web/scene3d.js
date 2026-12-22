@@ -290,7 +290,8 @@
         g.translate(0, 0, s[2] / 2);
       }
       if (!g) { g = new THREE.BoxGeometry(s[0] || 0.02, s[1] || 0.02, s[2] || 0.02); g.translate(0, 0, (s[2] || 0.02) / 2); }
-      const material = new THREE.MeshStandardMaterial({ color: SAMPLE, roughness: 0.7, metalness: 0.05, side: type.hollow ? THREE.DoubleSide : THREE.FrontSide });
+      const material = new THREE.MeshStandardMaterial({ color: SAMPLE, roughness: 0.7, metalness: 0.05, side: type.hollow ? THREE.DoubleSide : THREE.FrontSide,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8 });  // a sheet of foil shows on the face it lies on
       const mesh = new THREE.Mesh(g, material);
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(fromRows(pose));
