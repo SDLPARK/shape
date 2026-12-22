@@ -162,6 +162,11 @@ traces["M03"]["requests"] = [{"id": "Q05", "of": "M01", "connection": None, "wha
 design["modules"] = [{"id": "M01", "requires": [{"id": "M01-R01", "text": "32 mm clear for the fingers", "from": ["R01"]}]}, {"id": "M03"}]
 write()
 s0 = state([])[0]
+led = RI.read_json(p / REQ.FILE)
+led["requests"][0]["seen"]["cad"]["M01"] = None
+RI.write_json(p / REQ.FILE, led)
+first_ = state([])[0]
+check("the first CAD of the asked module, made after the request, is no change of it", first_["now"]["of_changed"] is False and "on its own" not in first_["reason"], first_)
 b_ = REQ.brief(REQ.waiting(p, "concept"), "concept")
 design["modules"][0]["requires"][0].update(text="34 mm clear for the fingers", **{"from": ["R01", "M03:Q05"]})
 write()

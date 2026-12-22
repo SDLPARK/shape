@@ -90,7 +90,7 @@ def ledger(p: Path, d: dict, mods: dict, checks: list | None = None) -> list:
                 else {"answer": answer, "time": RI.now(), "cad": mods[of][1]})
             moved = bool(answer) and mods[of][1] != answered["cad"]
             now = {"concept": bool(answer), "of": moved and (not line or draws(of, answer)),
-                   "from": bool(answer) and (not line or draws(mid, answer)), "of_changed": mods[of][1] != seen["cad"].get(of)}
+                   "from": bool(answer) and (not line or draws(mid, answer)), "of_changed": seen["cad"].get(of) not in (None, mods[of][1])}
             ready, at = now["concept"] and now["of"] and now["from"], {"connection": digest(conns[answer]) if line else need, "cad": {mid: cad, of: mods[of][1]}}
             looked = [x for x in checks or [] if x.get("connection") == answer and x.get("check") in ("connection_ends", "connection_kind")] if ready else []
             closed = (ready and not line or bool(looked) and all(x.get("status") == "pass" for x in looked)) if checks is not None else bool(
