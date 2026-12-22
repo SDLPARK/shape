@@ -2005,7 +2005,8 @@ def status(p: Path) -> dict:
                                       f"({key} {r['id']} --confirm)" + (", change a value (sim --set)" if key == "sim" else "") + " or ask for a change (--reply).",
                               "files": {"review": x.get("review")}})
     if c["status"] == "done" and d:
-        REQ.ledger(p, d, REQ.records(p, {"model": model, "modules": rows}))
+        if not is_example(p):  # the example stays as it came
+            REQ.ledger(p, d, REQ.records(p, {"model": model, "modules": rows}))
         todos += REQ.todos(p)
     left = plan_left(p, model) if c["status"] == "done" else {"refused": [], "waiting": []}
     for x in [x for x in left["refused"] if x.get("again")]:

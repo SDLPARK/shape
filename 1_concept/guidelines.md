@@ -470,9 +470,9 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    pour from an item it holds from the top: its gripper is in front of the mouth. A pour by an arm needs `side`,
    and a seat with free room beside the item where the gripper's body can be. A tool that has them offers two more
    (the robot's record says so): `suction` (the tool's vacuum cup on the middle of the item's top; the gripper stays
-   as it is; a vacuum gripper always holds this way) and `rods` (the item held from above between the tips of the tool's two finger rods, which lie beside
-   the tool's axis, so that the gripper's body stays outside a frame the item goes into; the rods close with the
-   fingers). Use `rods` where the device's own program holds the part that way.
+   as it is; a vacuum gripper always holds this way) and `rods` (the item held from above between the tips of the
+   tool's two finger rods, which lie beside the tool's axis, so that the gripper's body stays outside a frame the item
+   goes into; the rods close with the fingers). Use `rods` where the device's own program holds the part that way.
    A part that covers, clamps or blocks a seat another module serves (a lid, a door, a clamp, a hood) moves only in an
    operation of its own module. Write the whole order as operations: the `act` that opens it (with its motion), the
    `transfer` of the arm, the `act` that closes it, the work, the `act` that opens it again, the `transfer` that takes
