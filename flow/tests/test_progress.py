@@ -72,6 +72,17 @@ long = LIVE.short("Bash: " + "x" * 300)
 check("activity: a Codex record reads the same (a command once, though it starts and ends); a line is cut at 120 characters",
       got_cx == ["Bash: python tools/concept.py check", "Edit: concept/design.json", "The concept is ready."] and len(long) == 120 and long.endswith("…"), (got_cx, len(long)))
 
+PS = '"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe" -Command '
+SET = "$py='\"'C:/x/python.exe'; \"'$env:PYTHONUTF8=\"1\"; [Console]::OutputEncoding=[System.Text.Encoding]::UTF8; "
+got = [LIVE.plain_command(x) for x in (PS + "'" + SET + "Get-Content guidelines.md'", PS + "'" + SET + "& $py tools/concept.py check'",
+                                       PS + "'" + SET + "@'\"'\nimport json\n'\"'@ | Set-Content -Encoding utf8 work/cad/build.py; & $py work/cad/build.py'",
+                                       PS + "'" + SET + "@'\"'\nimport json\n'\"'@ | & $py -'", "/bin/zsh -lc 'ls input'", "python a.py")]
+check("activity: a command is told without the shell it is handed to and the settings before it; a script typed in by the file it goes to",
+      got == ["Get-Content guidelines.md", "python tools/concept.py check", "script work/cad/build.py", "inline script", "ls input", "python a.py"], got)
+got = LIVE.activity([{"type": "item.started", "item": {"id": "i1", "type": "web_search", "query": ""}},
+                     {"type": "item.completed", "item": {"id": "i1", "type": "web_search", "query": "stroke of the jaw"}}], root)
+check("activity: a search is told once its words are known", got == ["WebSearch: stroke of the jaw"], got)
+
 rec = root / "concept" / "logs" / "concept_stream.jsonl"
 big = {"type": "user", "message": {"content": [{"type": "tool_result", "content": "y" * 100000}]}}
 rec.write_text("\n".join(json.dumps(e) for e in [big, *EVENTS]) + "\n", encoding="utf-8")
