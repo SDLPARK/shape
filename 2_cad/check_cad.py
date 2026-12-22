@@ -220,7 +220,7 @@ CRITERIA = (
     ("safety", "every safety note of the description is answered by parts or by a caution (stated, not verified)", ("safety_not_answered",), ()),
     ("access", "how the module is put together and what must be reached later is stated; no tool looks at it", ("access_not_stated",), ()),
     ("simplification", "what is drawn simpler than it is built is declared, bought parts name their source, and the record lists the parts of the CAD",
-     ("made_parts_simplified", "bought_without_source", "official_without_terms", "generated_without_confirmed_size", "parts_missing_in_trace",
+     ("bought_without_source", "official_without_terms", "generated_without_confirmed_size", "parts_missing_in_trace",
       "trace_parts_not_in_cad", "names_used_twice"), ()),
 )
 NOT_DETAILED = ["tolerance classes of made parts", "surface finish and treatment", "manufacturing drawings", "fasteners with their sizes and torques",
@@ -238,7 +238,7 @@ def review(out: dict, t: dict | None) -> tuple[list, dict]:
     for key, asks, fails, opens in CRITERIA:
         seen = [k for k in (*fails, *opens) if k in found]
         bad, soft = {k: found[k] for k in fails if found.get(k)}, {k: found[k] for k in opens if found.get(k)}
-        state = "fail" if bad else "unknown" if soft or not seen else "stated" if key in ("safety", "access") else "pass"
+        state = "fail" if bad else "unknown" if soft or not seen else "stated" if key in ("safety", "access") or key == "simplification" and found.get("made_parts_simplified") else "pass"
         rows.append({"id": key, "asks": asks, "status": state, "found": {k: len(v) for k, v in {**bad, **soft}.items()},
                      **({"note": "not looked at: the record of the CAD or the description does not carry what this needs"} if not seen else
                         {"note": f"without a stated drive: {', '.join(bare)} (a motion moved by hand has none)"} if key == "drive" and bare else {})})
@@ -248,7 +248,7 @@ def review(out: dict, t: dict | None) -> tuple[list, dict]:
                          "and holes of the bought parts as their pages give them",
                          f"a bill of materials ({sum(p.get('source') == 'buy' for p in parts)} bought parts with maker and number, {len(made)} made parts)",
                          f"material and way of making for {sum(bool(p.get('material') and p.get('method')) for p in made)} of {len(made)} made parts"],
-             "not_covered": NOT_DETAILED,
+             "not_covered": NOT_DETAILED + ([f"what the record says {n} made parts leave out (`simplified`)"] if (n := len(found.get("made_parts_simplified") or [])) else []),
              "note": "a detailed CAD for review and simulation, not a design released for manufacture"}
     return rows, scope
 
@@ -773,8 +773,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                       ("given_not_used", "components whose shape the person gave (input/given) and no supplied part of the record brings in"),
                       ("safety_not_answered", "safety notes of the description that neither parts nor a caution of the record answer"),
                       ("access_not_stated", "missing statement of how the module is put together and reached for maintenance"),
-                      ("ways_not_answered", "ways of working chosen in the concept that no parts of the record carry out"),
-                      ("made_parts_simplified", "made parts drawn simpler than they are built")):
+                      ("ways_not_answered", "ways of working chosen in the concept that no parts of the record carry out")):
         if out.get(key):
             problems.append(f"{len(out[key])} {text}")
     if out["unnamed"]:
