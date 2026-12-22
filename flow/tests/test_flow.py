@@ -3842,7 +3842,7 @@ drawn_, given_ = open_rows(), open_rows(needs_cad=False)
 check("problems: rows that stay open because something of the person's gripper is not known are one problem: it goes back to the CAD of the gripper, or "
       "says what the person gives when the model was given as it is",
       len(drawn_) == len(given_) == 1 and len(drawn_[0]["rows"]) == sum(s["state"] == "open" for s in so) and drawn_[0]["fix"]["stage"] == "cad"
-      and drawn_[0]["fix"]["module"] == "M04" and given_[0]["fix"] is None and "Give the missing values" in given_[0]["no_fix"], (drawn_, given_))
+      and drawn_[0]["fix"]["module"] == "M04" and given_[0]["fix"] is None and "Enter the missing gripper values" in given_[0]["no_fix"], (drawn_, given_))
 wt, _ = grip_run({"pad_offset_mm": 3, "boxes": [{"link": "M04_left", "lo_mm": [-5, -10, 10], "hi_mm": [5, 10, 60]}]})
 kt = RI.read_json(pg / "system" / "isaac" / "job" / "job.json")["entries"][-1].get("arm", {}).get("kinematics", {}).get("tool", {})
 check("system: the parts the design fixes to the arm's tool (`tool_part` of a component of the arm's module) go with the tool of each arm: its "

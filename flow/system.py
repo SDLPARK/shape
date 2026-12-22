@@ -2367,12 +2367,12 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
             own = ((dm.get(row.get("module")) or {}).get("asset") or {}).get("gripper")
             drawn = (dm.get(own) or {}).get("needs_cad", True)
             add("system", "row_open", "fail", why, ("cad", own) if drawn else None,
-                "these values are measured on the model of the gripper, which follows from its CAD" if drawn else
-                "these values are measured on the model of the gripper, which was given as it is",
-                "Explain the motion that closes the gripper with the joint of each finger, and draw the gripper from its mounting face along +z, so that "
-                "its opening and its grasp line can be measured on the model.", check=c["id"], module=own, row=n, cause=own, operations={op: why.split("): ", 1)[-1]},
-                no_fix=None if drawn else "Give the missing values of the gripper in the input: its opening range, the distance from its mounting face to its "
-                "grasp line and the motion that closes it. If its model points the wrong way, give a corrected model.")
+                "these values are measured on the gripper model built from its CAD" if drawn else
+                "these values are measured on the gripper model, which was given as it is",
+                "Describe how each finger joint moves to close the gripper. Draw the gripper extending from its mounting face along +z so its opening "
+                "and grasp line can be measured on the model.", check=c["id"], module=own, row=n, cause=own, operations={op: why.split("): ", 1)[-1]},
+                no_fix=None if drawn else "Enter the missing gripper values in the input: its opening range, the distance from its mounting face to its grasp "
+                "line and the motion that closes it. If the model points the wrong way, provide a corrected model.")
         elif kind == "operation" and row.get("state") == "missing":
             who, cause = row.get("module"), row.get("cause")
             if cause in ("concept", "arm"):

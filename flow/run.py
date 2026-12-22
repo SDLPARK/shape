@@ -2431,10 +2431,10 @@ def isaac(p: Path, a) -> int:
                              "shows but Isaac Sim does not take yet, or no module with a package). Run: system")
         runner = PATHS.CFG.get("isaac_runner")
         if not runner:
-            note = ("no Isaac Sim runner is set up on this machine (isaac_runner in paths.json); the job is ready in "
-                    "system/isaac/job: run it where Isaac Sim is, put what it writes into system/isaac/results, then: isaac")
+            note = ("No Isaac Sim runner is set up on this machine (isaac_runner in paths.json). The job is ready in system/isaac/job. "
+                    "Run it on a machine with Isaac Sim, copy the output to system/isaac/results, then run isaac here.")
             RI.write_json(home / "state.json", {**state, "answer": "yes", "status": "unavailable", "note": note})
-            print(f"Isaac Sim cannot be started from here: {note}")
+            print(note)
             return 0
         state["physics"] = "full replay" if a.full_replay else "still stretches skipped"
         (home / "results").mkdir(exist_ok=True)
