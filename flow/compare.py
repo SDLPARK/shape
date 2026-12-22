@@ -138,7 +138,7 @@ def run(p: Path, version: str | None, model: str, log=print) -> dict:
         return done("no video of the simulation (system/isaac/results/system.mp4): the runner renders one only when asked")
     lead = lead_s(home)
     try:
-        skipped = RI.read_json(home / "results" / "system_timeline.json").get("skipped") or [] if sim.name == "system.mp4" else []
+        skipped = RI.read_json(home / "results" / "system_timeline.json").get("skipped") or []
     except (OSError, ValueError, AttributeError):
         skipped = []
     doc |= {"sim_video": sim.relative_to(p).as_posix(), "sim_lead_s": lead}

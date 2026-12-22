@@ -2829,7 +2829,7 @@ SEEKS = []
 
 def seeking_ffmpeg(cmd, timeout=0):
     cmd = [str(x) for x in cmd]
-    if "-ss" in cmd and cmd[cmd.index("-i") + 1].endswith("system.mp4"):
+    if "-ss" in cmd and cmd[cmd.index("-i") + 1].endswith(("system.mp4", "workflow.mp4")):
         SEEKS.append(float(cmd[cmd.index("-ss") + 1]))
     return fake_ffmpeg(cmd, timeout)
 
@@ -2844,6 +2844,12 @@ try:
     del SEEKS[:]
     c1b = CMP.run(projc, "abc123def456", "gpt", lambda *a: None)
     seek2 = SEEKS[:]
+    RI.write_json(projc / "system" / "isaac" / "results" / "system_timeline.json", {"rest": 1.0, "t": [0.0], "skipped": [[1.0, 1.8]]})
+    (projc / "system" / "isaac" / "workflow.mp4").write_bytes(b"sim")
+    del SEEKS[:]
+    CMP.run(projc, "abc123def456", "gpt", lambda *a: None)
+    seek3 = SEEKS[:]
+    (projc / "system" / "isaac" / "workflow.mp4").unlink()
     for name in ("system_timeline.json", "motion_report.json"):
         (projc / "system" / "isaac" / "results" / name).unlink()
     CMP.ask = real_ask
@@ -2854,6 +2860,7 @@ check("the comparison reads the simulation video later by the rest the runner re
       "frame record); the seconds it names stay those of the plan; without either the video is read at the plan's seconds",
       seek1[:3] == [0.6, 2.0, 3.4] and c1["sim_lead_s"] == 0.0 and lead_t == 1.0 and seek2[:3] == [2.1, 3.5, 4.9] and c1b["sim_lead_s"] == 1.5
       and c1b["operations"][0]["sim_t_s"] == [0.6, 2.0, 3.4], (seek1, lead_t, seek2, c1b.get("sim_lead_s")))
+check("the stretches the run skipped are left out of the seconds read from its video, also from the copy the viewer shows", seek3[:3] == [2.1, 2.7, 4.1], seek3)
 projn = TMP / "compare_none"
 shutil.copytree(projc, projn, ignore=shutil.ignore_patterns("input"))
 c3 = CMP.run(projn, "abc123def456", "gpt", lambda *a: None)
