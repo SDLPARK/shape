@@ -1904,7 +1904,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             over = sorted(i for i, v in wide.items() if tool and not tool["opening_mm"][0] <= v <= tool["opening_mm"][1])
             cup = not tool and (g or {}).get("type") == "vacuum"
             add("pass" if cup else "unknown" if not tool else "fail" if over else "pass",
-                f"{g.get('name')} holds {', '.join(sorted(wide))} from above with its vacuum cup: it has no fingers whose opening or room could be checked" if cup else
+                f"{g.get('name')} holds {', '.join(sorted(wide))} from above with its vacuum cup. It has no fingers to check for opening or clearance" if cup else
                 (f"the opening of {own_entry(own)['name']}, the gripper of {name}, is open" if own else f"the list names no gripper with its opening for {name}") if not tool else
                 f"{tool.get('name')} opens {tool['opening_mm'][0]:g} to {tool['opening_mm'][1]:g} mm; it grips "
                 + ", ".join(f"{i} at {v:g} mm" for i, v in sorted(wide.items())) + (f"; does not fit: {', '.join(over)}" if over else ""),
@@ -2005,7 +2005,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             f"{t['id']}, the person's own gripper, rides on the flange of {', '.join(on)}; "
             + ("its CAD is the person's URDF" if tl.get("urdf") else "the CAD stage takes the person's STEP" if tl.get("step") else "the CAD stage draws it from the description")
             + (f"; not given: {', '.join(gap)}: the system stage measures {'it' if len(gap) == 1 else 'them'} on the gripper's model" if gap else
-               f"; it holds with a vacuum cup {tl['grasp_mm']:g} mm from its mounting face" if tl.get("suction") else
+               f"; it grips with a vacuum cup {tl['grasp_mm']:g} mm from its mounting face" if tl.get("suction") else
                f"; it opens {tl['opening_mm'][0]:g} to {tl['opening_mm'][1]:g} mm, grasps {tl['grasp_mm']:g} mm from its mounting face and closes with {tl['closes']}"),
             None, t["id"])
     ev = {e["id"]: e for e in d.get("evidence") or []}
