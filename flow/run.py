@@ -2057,7 +2057,8 @@ def status(p: Path) -> dict:
                       "files": {"scene": system["scene"], "workflow": system["workflow"]}})
     if system["status"] == "done" and not system["stale"] and c["status"] == "done" and (system["isaac"]["status"] == "idle" or system["isaac"]["stale"]):
         todos.append({"kind": "isaac", "stage": "system", "module": None,
-                      "text": ("The result of Isaac Sim was made from another version of the assets and does not count for them. " if system["isaac"]["stale"] else
+                      "text": ("The result of Isaac Sim was made from another version of the assets and does not count for them. "
+                               if system["isaac"]["stale"] and system["isaac"]["status"] in ("done", "failed") else
                                "The assets are made. ") + "Test them in Isaac Sim (isaac --yes), or keep the assets only (isaac --no).",
                       "files": {"assets": system["assets"], "scene": system["scene"]}})
     running = f.get("running")
