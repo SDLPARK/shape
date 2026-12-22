@@ -3486,6 +3486,19 @@ check("system: a long turn is shown without some of its full turns: it stops at 
       and all(abs(math.remainder(m["to"] - whole, math.tau)) < 1e-4 for m, whole in ((mt[0], 10000.0), (mt[1], 30000.0), (mt[3], 30001.0), (mt[5], 10000.0), (mt[6], 30000.0)))
       and mt[1]["from"] == mt[0]["to"] and abs(mt[1]["turn_of"] - mt[1]["from"] - 20000.0) < 1e-4 and abs(mt[3]["to"] - mt[3]["from"] - 1.0) < 1e-4
       and "turn_of" not in mt[3], [(x["seconds"], x["moves"], x["why"]) for x in stt])
+dt["batch"]["count"], dt["repeats"] = 1, [{"id": "X01", "operations": ["O02"], "until": "it is dry", "decided_by": "O02", "max": 5, "expect": 3}]
+FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "doser", "kind": "new", "folder": None, "cad": None,
+                                                      "sim": {"package": "pkg", "review": "pkg/review/review.html"}},
+                                                     {"id": "M02", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}
+FLOW.design = lambda p: dt
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.run(pt)
+FLOW.status, FLOW.design = keep9
+str_ = RI.read_json(pt / "system" / "workflow.json")["steps"]
+check("system: every round of a repeated operation turns a joint without ends once more by the turn of that operation, not only the first round; the operation after it goes on from there",
+      [x["operation"] for x in str_[:5]] == ["O01", "O02", "O02", "O02", "O03"] and str_[4]["moves"] == []
+      and all(abs(x["moves"][0].get("turn_of", 0) - x["moves"][0]["from"] - 20000.0) <= math.pi and abs(x["seconds"] - 200) < 0.04 for x in str_[1:4]),
+      [(x["operation"], x["moves"][:1], x["seconds"]) for x in str_])
 tray9 = {"pose": np.eye(4), "bodies": {"base": {"points": np.array([[0.3, 0.45, 0.0], [0.9, 0.9, 0.03]]), "support": None},
                                        "tray": {"points": np.array([[0.3, 0.45, 0.028], [0.305, 0.45, 0.029]]), "support": None}},
          "joints": {}, "home": {}, "zero": {}}
@@ -3594,7 +3607,7 @@ trimesh.creation.box(extents=[0.6, 0.4, 0.15], transform=np.array(SY.spot(0, 0, 
     '<geometry><cylinder radius="0.05" length="0.03"/></geometry></visual></link><joint name="base_joint" type="fixed"><parent link="base_footprint"/>'
     '<child link="base_link"/><origin xyz="0 0 0.03"/></joint><joint name="wheel_l_joint" type="continuous"><parent link="base_link"/><child link="wheel_l"/>'
     '<origin xyz="0 0.2 0"/><axis xyz="0 1 0"/></joint></robot>', encoding="utf-8")
-RI.write_json(mb / "robot.json", {"id": "mob", "maker": "Maker", "model": "Mob", "kind": "mobile", "size_mm": [600, 400, 200], "max_speed_mps": 1.0,
+RI.write_json(mb / "robot.json", {"id": "mob", "maker": "Maker", "model": "Mob", "kind": "mobile", "size_mm": [600, 400, 200], "max_speed_mps": 1.0, "top": "Profiles at 200 mm",
                                   "files": {"urdf": "urdf/mob.urdf"}, "kinematics": {"base": "base_footprint", "top": "base_link", "joints": [
                                       {"name": "base_joint", "type": "fixed", "parent": "base_footprint", "child": "base_link", "xyz": [0, 0, 0.03], "rpy": [0, 0, 0]},
                                       {"name": "wheel_l_joint", "type": "revolute", "parent": "base_link", "child": "wheel_l", "xyz": [0, 0.2, 0], "rpy": [0, 0, 0],
@@ -3638,6 +3651,22 @@ scm, wkm = RI.read_json(pm / "system" / "scene.json"), RI.read_json(pm / "system
 stm, ckm, asm = wkm["steps"], {c["id"]: c for c in scm["checks"]}, scm["modules"][1]["asset"]
 pgm = (pm / asm.get("review_data", "-")).read_text(encoding="utf-8") if asm.get("review_data") else "{}"
 w1 = math.atan2(0.55, 0.95)
+ph = TMP / "project_raised"
+shutil.copytree(pm, ph, ignore=shutil.ignore_patterns("system"))
+high = ph / "rack" / "review" / "review_data.js"
+high.write_text("window.CADTWIN_REVIEW = " + json.dumps({"bodies": [{"name": "tray", "visual": box6((np.array([1.7, 0.8, 0.22]) - atm).tolist(), (np.array([2.3, 1.2, 0.24]) - atm).tolist())}],
+                                                         "joints": []}) + ";\n", encoding="utf-8")
+FLOW.status, FLOW.design = (lambda p: {"model": "gpt", "modules": [
+    {"id": "M01", "name": "table", "kind": "existing", "folder": None, "cad": None, "sim": None},
+    {"id": "M02", "name": "mobile", "kind": "existing", "folder": None, "cad": None, "sim": {"package": "rack", "review": "rack/review/review.html"}},
+    {"id": "M03", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}), lambda p: dm
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.run(ph)
+FLOW.status, FLOW.design = keepm
+lm = [c for c in RI.read_json(ph / "system" / "scene.json")["checks"] if c["check"] == "rests_on"]
+check("system: a part that stands above the end of a mobile robot's model is told with the maker's words on the robot's top, so that it is not lowered",
+      [c["status"] for c in lm] == ["fail"] and "20 mm over base_link of M02" in lm[0]["reason"] and 'says of the top of this robot: "Profiles at 200 mm".' in lm[0]["reason"]
+      and all(c["status"] == "pass" for c in scm["checks"] if c["check"] == "rests_on"), lm)
 check("system: a mobile robot drives to a stop with its floor joints: it turns to the way (backwards here, the shorter turn), drives straight at "
       "its speed to 0.3 m in front of the stop, turns to the stop's heading and comes in along it; the arm on it works where it stands, the "
       "item on its tray goes with it; the viewer gets the maker's model with its lowest point on the floor",

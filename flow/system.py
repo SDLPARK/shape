@@ -1204,11 +1204,35 @@ def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None
     def face(X, s, z):
         return (np.abs(X[:, 2] - z) <= tol) & in_outline(X, s["outline_m"])
 
-    held = {k for k, X in P.items() if not k[0] or X[:, 2].min() <= tol or any(face(X, s, z).any() for s in solids for z in s["z_m"] if z > tol)}
+    def seat(mid, B):  # what is near the base of an arm: (how far, its name, the body of a module)
+        o, up, got = B[:3, 3], B[:3, 2], []
+        for k in P:
+            if k[0] in (mid, (rides or {}).get(mid)):
+                d, body = float(tree(k).query(o)[0]), mods[k[0]]["bodies"][k[1]]
+                if body.get("faces") is not None:
+                    T = frames(mods[k[0]], mods[k[0]]["home"])[k[1]]
+                    d = off_faces(T[:3, :3].T @ (o - T[:3, 3]), body["faces"], d)
+                got.append((d, f"{k[1]} of {k[0]}", k))
+        for s in solids:
+            for h in s["z_m"]:
+                if in_outline([o], s["outline_m"])[0] and h > tol and (h <= o[2] + tol if up[2] > 0 else h >= o[2] - tol):
+                    got.append((abs(o[2] - h), f"the {'top' if h == s['z_m'][1] else 'underside'} of {s['id']} ({s['name']}) at {h * 1000:.0f} mm", None))
+        if up[2] > 0:
+            got.append((float(o[2]), "the floor", None))
+        return min(got, key=lambda x: x[0]) if got else (None, None, None)
+
+    seats = {mid: seat(mid, np.asarray(B, float)) for mid, B in bases.items()}
+    waits = {k: s[2] for k in P if not k[0] for mid, s in seats.items() if s[2] and s[0] <= tol and k[1].startswith(f"the arm of {mid} (")}  # held when what it stands on is
+    held = {k for k, X in P.items() if not k[0] and k not in waits or X[:, 2].min() <= tol or any(face(X, s, z).any() for s in solids for z in s["z_m"] if z > tol)}
     grew = True
     while grew:
         grew = False
         for k in [k for k in P if k not in held]:
+            if k in waits:
+                if waits[k] in held:
+                    held.add(k)
+                    grew = True
+                continue
             lo, hi = box[k]
             for g in list(held):
                 glo, ghi = box[g]
@@ -1242,30 +1266,13 @@ def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None
 
     out = []
     for k in P:
-        if k not in held:
+        if k[0] and k not in held:
             near = [(*x, b) for b in (True, False) for x in [nearest(P[k], b)] if x]
             gap, on, below = min(near) if near else (None, None, True)
             out.append({"module": k[0], "body": k[1], "gap_mm": None if gap is None else round(float(gap) * 1000, 1), "on": on, "below": below})
-    for mid, B in bases.items():
-        B = np.asarray(B, float)
-        o, up = B[:3, 3], B[:3, 2]
-        got = []
-        for k in P:
-            if k[0] in (mid, (rides or {}).get(mid)):
-                d, body = float(tree(k).query(o)[0]), mods[k[0]]["bodies"][k[1]]
-                if body.get("faces") is not None:
-                    T = frames(mods[k[0]], mods[k[0]]["home"])[k[1]]
-                    d = off_faces(T[:3, :3].T @ (o - T[:3, 3]), body["faces"], d)
-                got.append((d, f"{k[1]} of {k[0]}"))
-        for s in solids:
-            for h in s["z_m"]:
-                if in_outline([o], s["outline_m"])[0] and h > tol and (h <= o[2] + tol if up[2] > 0 else h >= o[2] - tol):
-                    got.append((abs(o[2] - h), f"the {'top' if h == s['z_m'][1] else 'underside'} of {s['id']} ({s['name']}) at {h * 1000:.0f} mm"))
-        if up[2] > 0:
-            got.append((float(o[2]), "the floor"))
-        gap, on = min(got) if got else (None, None)
+    for mid, (gap, on, _) in seats.items():
         if gap is None or gap > tol:
-            out.append({"module": mid, "arm": True, "gap_mm": None if gap is None else round(float(gap) * 1000, 1), "on": on, "below": up[2] > 0})
+            out.append({"module": mid, "arm": True, "gap_mm": None if gap is None else round(float(gap) * 1000, 1), "on": on, "below": np.asarray(bases[mid], float)[2, 2] > 0})
     return out, sum(1 for k in P if k[0]) + len(bases)
 
 
@@ -3517,7 +3524,7 @@ def run(p: Path, a=None) -> int:
         a.update(review_data=FLOW.rel(p, out / "mobile" / f"{r['id']}_review_data.js"), lowest_m=round(low, 6), mount=top,
                  body=top if top not in mod["bodies"] else f"{a['robot']}_{top}")
         mod["bodies"][a["body"]] = {"points": pts @ L[:3, :3].T + L[:3, 3], "support": None}
-        bases[r["id"]] = {"T": L, "links": {k: (np.array([lo for lo, _ in v]), np.array([hi for _, hi in v])) for k, v in links.items() if v}}
+        bases[r["id"]] = {"T": L, "links": {k: (np.array([lo for lo, _ in v]), np.array([hi for _, hi in v])) for k, v in links.items() if v}, "name": f"{a['body']} of {r['id']}", "top": robot.get("top")}
     room = room_solids(d.get("space") or {}, C)
     fixed_room = [(f"{s['id']} ({s['name']}), a solid of the room", s["points"]) for s in room]
     for x in solids_clear(mods, room, lambda m: drawn_parts(p, m)):
@@ -3537,6 +3544,8 @@ def run(p: Path, a=None) -> int:
     for x in loose:
         mid, gap = x["module"], (f"{x['gap_mm']:g} mm {'over' if x['below'] else 'under'} {x['on']}, the nearest thing {'under' if x['below'] else 'over'} it"
                                  if x["on"] else "nothing under or over it")
+        gap += next((f". The maker says of the top of this robot: \"{b['top']}\". What its model leaves out of that is drawn with the parts that stand on it"
+                     for b in bases.values() if b["name"] == x["on"] and b["top"]), "")
         whole = mid not in mods or sum(1 for y in loose if y["module"] == mid and not y.get("arm")) == len(fixed_bodies(mods[mid]))  # all of it floats
         checks.append({"id": f"S{len(checks) + 1:02d}", "check": "rests_on", "status": "fail", "modules": [mid], "level": "kinematic",
                        "back": "concept" if x.get("arm") or whole else "cad",
@@ -3643,11 +3652,13 @@ def run(p: Path, a=None) -> int:
         for name in lim:
             mods[mid]["home"][name] = q.setdefault(mid, {})[name] = 0.0
         next(r for r in rows if r["id"] == mid)["floor"] = {**mods[mid]["floor"], "joints": {k: v["limits"] for k, v in lim.items()}}
-    begins = {}  # (module, joint without ends) -> the operation its sequence begins with: every time it runs, the joint counts from home again
+    begins = {}  # (module, joint without ends, operation) -> where the joint stands in the sequence when the operation begins: it counts from there every time it runs
     for mid, seq_ in plays.items():
+        stood = {}
         for s in seq_:
             if (joints[mid].get(s.get("joint")) or {}).get("type") == "continuous":
-                begins.setdefault((mid, s["joint"]), s.get("operation"))
+                begins.setdefault((mid, s["joint"], s.get("operation")), stood.get(s["joint"], mods.get(mid, {}).get("home", {}).get(s["joint"], 0.0)))
+                stood[s["joint"]] = s["to"]
     rest = {mid: frames(mod, mod["zero"]) for mid, mod in mods.items()}
     boxed = REACH.concept_obstacles({"modules": [m for m in d.get("modules") or [] if m["id"] not in mods]})[0]
     ghosts, clear = {r["id"]: tool_ghosts(p, r, reports[r["id"]], d) for r in rows if r["id"] in mods and r["id"] in arms}, {}
@@ -4091,9 +4102,8 @@ def run(p: Path, a=None) -> int:
                     def play(seq, who=who, op=op, lead=lead, stated=stated):
                         least = 0.5 if stated is None or 0.5 * len(seq) <= stated else 0.01  # many quick strokes are not drawn out past the time of the row
                         state, tt, gone, notes, moves, ends, left = {m: dict(v) for m, v in q.items()}, lead, [], [], [], [], dict(turns)
-                        for j in {mv["joint"] for mv in seq if mv.get("joint") and begins.get((who, mv["joint"])) == op}:
-                            angle = state[who].get(j, 0.0) - mods[who]["home"].get(j, 0.0)
-                            left[who, j] = math.tau * round(angle / math.tau)
+                        for j in {mv["joint"] for mv in seq if (who, mv.get("joint"), op) in begins}:
+                            left[who, j] = math.tau * round((state[who].get(j, 0.0) - begins[who, j, op]) / math.tau)
                         shots = [(0.0, {m: dict(v) for m, v in q.items()})]
                         for mv in seq:
                             if "orbit" in mv:

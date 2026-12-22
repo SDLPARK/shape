@@ -465,6 +465,12 @@ check("system: without the given table and beam the same module floats (its base
       "nothing over it; a tool drawn at the flange of an arm rests on the arm",
       {(x["module"], x.get("body"), x["gap_mm"], x["on"]) for x in loose2} >= {("M01", "base", 900.0, "the floor"), ("M03", "plate", 2180.0, "the floor")}
       and loose3 == [], (loose2, loose3))
+pad_, foot_ = module({"base": slab([2.0, 1.0, 0.5], [2.1, 1.1, 0.52])}), np.eye(4)
+foot_[:3, 3] = [2.0, 1.0, 0.52]
+loose4 = [SY.held_up({"M04": m}, [], {"M04": foot_}, 0.005, {"the arm of M04 (link1)": slab([2.0, 1.0, 0.52], [2.1, 1.1, 0.7])})[0]
+          for m in (pad_, module({"base": slab([2.0, 1.0, 0.0], [2.1, 1.1, 0.52])}))]
+check("system: a plate in the air does not hang from the arm that stands on it; the same arm on a pedestal that reaches the floor is held",
+      [(x["body"], x["gap_mm"], x["on"]) for x in loose4[0]] == [("base", 500.0, "the floor")] and loose4[1] == [], loose4)
 wide = module({"base": np.array([[0.0, 0.0, 0.3], [1.0, 0.0, 0.3], [0.0, 1.0, 0.3], [1.0, 1.0, 0.0]])})
 wide["bodies"]["base"]["faces"] = np.array([[[0.0, 0.0, 0.3], [1.0, 0.0, 0.3], [0.0, 1.0, 0.3]]])
 on_ = [np.eye(4) for _ in range(2)]
