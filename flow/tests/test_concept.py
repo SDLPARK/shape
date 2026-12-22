@@ -256,6 +256,17 @@ check("stage 1: a tool the robot does not list, another robot than the module's 
       and (rb / "m" / "g.stl").unlink() is None and asset()[1]["status"] == "fail" and "1 of 1 mesh files of the tool Grip 1 are missing" in asset()[1]["reason"]
       and "provided_by needs robot" in first(asset(lambda m: m["components"][1].update(provided_by={"robot": "r1", "part": "hand"}))[0])[1])
 (rb / "m" / "g.stl").write_text("solid", encoding="utf-8")
+gl = rb.parent / "_tools"
+(gl / "g2").mkdir(parents=True)
+(gl / "g2.json").write_text(json.dumps({"id": "g2", "tool": {"name": "Grip 2"}, "kinematics": {"mount": {"parent": "l1"}, "joints": [{"name": "f"}],
+                                                                                              "meshes": {"f": {"file": "f.stl"}, "p": {"file": "p.stl"}}}}), encoding="utf-8")
+other = lambda m: (m["asset"].update(gripper="g2"), m["components"][1]["provided_by"].update(tool="Grip 2"))  # noqa: E731
+far = asset(other)[1]
+(gl / "g2" / "f.stl").write_text("solid", encoding="utf-8")
+half = asset(other)[1]
+check("stage 1: the files of a gripper of the list are fetched on their own: none here yet is no failure although the arm's are, one missing of them is",
+      far["status"] == "pass" and "the tool Grip 2 is part of r1: 1 joints and 2 link meshes in its kinematics, mounted on l1, the mesh files are not looked at here" in far["reason"]
+      and half["status"] == "fail" and "1 of 2 mesh files of the tool Grip 2 are missing" in half["reason"], (far, half))
 dl, cl = asset(lambda m: m["components"].append({"id": "C04", "name": "camera", "source": "existing"}))
 check("stage 1: an existing component of a module with a robot asset that names no link is listed (unknown: nothing is guessed from its "
       "name); a module without an asset is not asked",

@@ -1529,7 +1529,8 @@ def provided(pb: dict, asset: dict | None, folder=None) -> tuple[bool, str]:
         return False, f"robots/{rid}/robot.json is not here"
     rb = read(homes[0] / "robot.json")
     gf = homes[0].parent / "_tools" / f"{asset.get('gripper')}.json"
-    if asset.get("gripper") and asset["gripper"] != rb.get("gripper"):
+    apart = bool(asset.get("gripper")) and asset["gripper"] != rb.get("gripper")  # a gripper of the list: its files are fetched on their own
+    if apart:
         if not gf.is_file():
             return False, f"the gripper {asset['gripper']} is not here (robots/_tools/{asset['gripper']}.json)"
         t = read(gf)
@@ -1549,7 +1550,7 @@ def provided(pb: dict, asset: dict | None, folder=None) -> tuple[bool, str]:
     meshes = {k: m["file"] for k, m in (part.get("meshes") or {}).items() if isinstance(m, dict) and m.get("file")}
     if not joints or not meshes:
         return False, f"the kinematics of {rid} have no joints or no meshes for {what}"
-    every = [m["file"] for x in (kin, kin.get("tool") or {}) for m in (x.get("meshes") or {}).values() if isinstance(m, dict) and m.get("file")]
+    every = [m["file"] for x in ((part,) if apart else (kin, kin.get("tool") or {})) for m in (x.get("meshes") or {}).values() if isinstance(m, dict) and m.get("file")]
     here = next((h for h in homes if any((h / m).is_file() for m in every)), None)  # where the maker's files lie
     gone = [m for m in meshes.values() if not (here / m).is_file()] if here else []
     if gone:
