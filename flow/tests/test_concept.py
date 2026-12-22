@@ -710,6 +710,10 @@ act = strip(None)[1]
 got = [strip(None)[0], strip(act)[0], strip("O99")[0]]
 check("an item that is made during the batch names the act that makes it; anything else is told so", got[:2] == [None, None] and got[2]
       and "unavailable until O04 makes it" in CT.item_text({"id": "I09", "shape": "box", "size_mm": [90, 20, 1], "made_by": "O04"}), got)
+g5, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "urdf": "g.urdf"}}, own_tool(suction=True, opening_mm=None, closes=None))
+cup_ = [x for x in g5["checks"] if "my_gripper (M04, the person's own)" in x["reason"]]
+check("a gripper that holds with a vacuum cup has no opening to ask for and no fingers that need room", any(x["status"] == "pass" and "from above with its vacuum cup" in x["reason"] for x in cup_)
+      and not any("the opening of" in x["reason"] or "no outer size for the gripper" in x["reason"] for x in g5["checks"]), cup_)
 g3, gc3 = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool())
 g4, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool(urdf=None, needs_cad=True))
 gd = CT.description(g4, g4["modules"][3])

@@ -1880,6 +1880,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         if a.get("gripper") and (not g or g.get("kind") != "gripper"):
             add("fail", f"the gripper {a['gripper']} is not in reference/ROBOTS.md", None, m["id"])
             continue
+        cup = g.get("name") if g and g.get("type") == "vacuum" else None
         if g:
             rb = {**rb, "tools": [{"name": g.get("name"), **{k: g.get(k) for k in ("opening_mm", "mass_kg", "grip_force_n", "room_mm")}}]}
         reach = (rb.get("reach_mm") or 0) / 1000
@@ -1902,9 +1903,8 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             if tool and off:  # parts the design fixes to the tool move each pad face out by `pad_offset_mm` (flow/arm.py extend)
                 tool = {**tool, "name": f"{tool.get('name')} with the design's tool parts", "opening_mm": [v + 2 * off for v in tool["opening_mm"]]}
             over = sorted(i for i, v in wide.items() if tool and not tool["opening_mm"][0] <= v <= tool["opening_mm"][1])
-            cup = not tool and (g or {}).get("type") == "vacuum"
             add("pass" if cup else "unknown" if not tool else "fail" if over else "pass",
-                f"{g.get('name')} holds {', '.join(sorted(wide))} from above with its vacuum cup. It has no fingers to check for opening or clearance" if cup else
+                f"{cup} holds {', '.join(sorted(wide))} from above with its vacuum cup. It has no fingers to check for opening or clearance" if cup else
                 (f"the opening of {own_entry(own)['name']}, the gripper of {name}, is open" if own else f"the list names no gripper with its opening for {name}") if not tool else
                 f"{tool.get('name')} opens {tool['opening_mm'][0]:g} to {tool['opening_mm'][1]:g} mm; it grips "
                 + ", ".join(f"{i} at {v:g} mm" for i, v in sorted(wide.items())) + (f"; does not fit: {', '.join(over)}" if over else ""),
