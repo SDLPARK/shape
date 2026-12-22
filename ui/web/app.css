@@ -69,7 +69,7 @@ a.brand:hover{color:var(--blue)}
 .cols{display:grid;gap:12px;min-height:0}
 .stack{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
 .row{display:flex;align-items:center;gap:8px}
-.wrap{flex-wrap:wrap}.isaac .wrap>.grow:not(:empty){flex-basis:200px}.scopes .chip{white-space:normal}
+.wrap,.row:has(>.grow.sub:not(:empty)){flex-wrap:wrap}.row>.grow.sub:not(:empty){flex-basis:160px}.isaac .wrap>.grow:not(:empty){flex-basis:200px}.scopes .chip{white-space:normal}
 
 
 .chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:99px;padding:0 8px;font-size:12px;

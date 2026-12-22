@@ -69,7 +69,7 @@
     "concept": true,
     "of": true,
     "from": true,
-    "of_changed": true
+    "of_changed": false
    },
    "answer": "W09",
    "answered": {
@@ -114,7 +114,7 @@
     "concept": true,
     "of": true,
     "from": true,
-    "of_changed": true
+    "of_changed": false
    },
    "answer": "W08",
    "answered": {
@@ -159,7 +159,7 @@
     "concept": true,
     "of": true,
     "from": true,
-    "of_changed": true
+    "of_changed": false
    },
    "answer": "W17",
    "answered": {
