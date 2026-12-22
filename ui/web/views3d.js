@@ -874,6 +874,15 @@
           if (at && r && r.reach_mm) stage3d.addReach([[1, 0, 0, at.x], [0, 1, 0, at.y], [0, 0, 1, at.z || 0], [0, 0, 0, 1]], r.reach_mm / 1000);
         });
       }
+      const arms = {}, times = (A, B) => A.map((r) => [0, 1, 2, 3].map((k) => r.reduce((s, v, n) => s + v * B[n][k], 0)));
+      for (const d of (stage3d && design && design.modules) || []) {
+        const robot = (placed[d.id] || {}).asset || {}, file = robot.review_data || "system/arm/" + d.id + "_review_data.js";
+        if (!(d.asset || {}).robot || (!robot.review_data && !(await exists(file)))) continue;
+        const data = await U.loadReview(A.fileUrl(file)).catch(() => null), own = d.asset.gripper + "_";
+        if (data && (robot.pose || data.pose)) // a gripper of the person's own is drawn as the module it is
+          arms[d.id] = { pose: robot.pose || data.pose, flange: data.flange, name: robot.name || robot.robot || d.asset.robot,
+            data: mods.some((m) => m.id === d.asset.gripper) ? Object.assign({}, data, { bodies: data.bodies.filter((b) => b.name.indexOf(own) !== 0) }) : data };
+      }
       let x = 0;
       for (const m of mods) {
         const d = design && (design.modules || []).filter((q) => q.id === m.id)[0], label = m.id + " " + titleOf(m, design);
@@ -895,17 +904,13 @@
             const meshes = m.cad && m.cad.parts && !before ? ((await U.loadReview(A.fileUrl(m.cad.parts)).catch(() => ({}))).parts || []).filter((p) => p && p.visual) : review.parts;
             const data = m.cad && m.cad.review && (traces[m.id] || {}).parts ? cadData(review, traces[m.id], meshes) : review;
             whole[m.id] = !!data.whole;
-            const row = placed[m.id];
-            const mod = stage3d.addModule(m.id, data, row && row.pose && row.box_m ? { pose: row.pose } : d && d.place ? { place: d.place, size: d.size_m }
-              : { place: { x: x, y: 0 } }, label);
-            x += mod.local.max.x - mod.local.min.x + 0.08;
+            const row = placed[m.id], on = d && d.role === "tool" && arms[((design.modules || []).filter((q) => (q.asset || {}).gripper === m.id && (arms[q.id] || {}).flange)[0] || {}).id];
+            const mod = stage3d.addModule(m.id, data, row && row.pose && row.box_m ? { pose: row.pose } : on ? { pose: times(on.pose, on.flange) }
+              : d && d.place ? { place: d.place, size: d.size_m } : { place: { x: x, y: 0 } }, label);
+            if (!on) x += mod.local.max.x - mod.local.min.x + 0.08;
           } else if (d && d.place && d.size_m) stage3d.addPlaceholder(m.id, d.size_m, d.place, label);
-          const robot = (placed[m.id] || {}).asset;
-          if (robot && robot.review_data && robot.pose) {
-            const arm = await U.loadReview(A.fileUrl(robot.review_data));
-            if (!stage3d.renderer) return;
-            stage3d.addModule(stage3d.modules[m.id] ? m.id + "/arm" : m.id, arm, { pose: robot.pose, owner: m.id }, label + " · " + (robot.name || robot.robot));
-          }
+          const arm = arms[m.id];
+          if (arm) stage3d.addModule(stage3d.modules[m.id] ? m.id + "/arm" : m.id, arm.data, { pose: arm.pose, owner: m.id }, label + " · " + arm.name);
         } catch (e) { A.notify(e.message); }
         if (!stage3d.renderer) return;
         stage3d.setLabels(!active && show.labels);

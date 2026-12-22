@@ -22,6 +22,7 @@ MOVE_S, CARRY_S, FACES, GRID, SLABS, MEET_M = 2.0, 3.0, 8000, 0.003, 8, 0.005
 LONG_S = 20.0
 STEP_M, STEP_RAD = 0.005, 0.05
 SEAT_M = 0.0005
+TIP_M = 0.010  # how far behind the tips of its fingers a gripper holds, when nobody says where
 TOOL_GAP_M = 0.002  # an arm and its gripper that come no nearer than this, as drawn, do not touch
 SIM = Path(__file__).resolve().parents[1] / "3_sim"
 I4 = [[float(i == j) for j in range(4)] for i in range(4)]
@@ -140,7 +141,7 @@ def arm_page(robot: dict, arm: dict, folder: Path) -> tuple:
         return None, {}
     import reach as REACH
     k, zero, boxes = robot["kinematics"], {arm["base"]: np.eye(4)}, {}
-    tool, fixed = (k.get("tool") or {}).get("meshes") or {}, REACH.unboxed(arm)
+    tool, fixed, flange = (k.get("tool") or {}).get("meshes") or {}, REACH.unboxed(arm), k["flange"]
 
     def at(link):
         if link not in zero:
@@ -164,7 +165,40 @@ def arm_page(robot: dict, arm: dict, folder: Path) -> tuple:
                "axis": (at(link)[:3, :3] @ j["axis"]).round(9).tolist(), "origin": at(link)[:3, 3].round(9).tolist(),
                "lower": j.get("lower"), "upper": j.get("upper"), **({"mimic": j["mimic"]} if j.get("mimic") else {})}
               for link, j in arm["by_child"].items()]
-    return ({"bodies": bodies, "joints": joints} if bodies else None), boxes
+    return ({"bodies": bodies, "joints": joints, "flange": at(flange).round(9).tolist()} if bodies else None), boxes
+
+
+def kept_page(robot: dict, model: dict, folder: Path) -> tuple:
+    import reach as REACH
+    files = [folder / x["file"] for part in (robot["kinematics"], robot["kinematics"].get("tool") or {}) for m in (part.get("meshes") or {}).values() for x in ARM.mesh_rows(m)]
+    return KEEP.kept("arm_page", (Path(__file__), Path(ARM.__file__), Path(REACH.__file__), SIM / "src" / "cadtwin" / "rigid" / "review.py"), (robot, *files),
+                     lambda: arm_page(robot, model, folder), lambda got: got[0] is not None)
+
+
+def arm_pages(p: Path, d: dict) -> None:
+    """The arms of a design for the CAD page, which shows them, and the grippers of the person's own on their flanges, before the system is made."""
+    import run as FLOW
+    if (p / "system" / "scene.json").exists():
+        return
+    own = FLOW.concept_tool().tools_of(d)
+    for m in d.get("modules") or []:
+        a = m.get("asset") or {}
+        file = FLOW.ROBOTS / str(a.get("robot")) / "robot.json"
+        if not isinstance(a.get("at"), dict) or a["at"].get("on") or not file.is_file():
+            continue
+        robot = ARM.robot_of(FLOW.ROBOTS, a)
+        if not robot.get("kinematics") or robot.get("kind") == "mobile":
+            continue
+        if a.get("gripper") in own:
+            robot = {**robot, "kinematics": {k: v for k, v in robot["kinematics"].items() if k != "tool"}, "tools": []}
+        k = robot["kinematics"]
+        if not all((file.parent / y["file"]).is_file() for x in (k, k.get("tool") or {}) for v in (x.get("meshes") or {}).values() for y in ARM.mesh_rows(v)):
+            print(maker_files(a["robot"], None if a.get("gripper") in own else a.get("gripper")))
+        page = kept_page(robot, ARM.load(robot), file.parent)[0]
+        if page:
+            f = p / "system" / "arm" / f"{m['id']}_review_data.js"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(f"window.CADTWIN_REVIEW = {json.dumps({**page, 'pose': ARM.base_pose(a['at'])})};\n", encoding="utf-8")
 
 
 tool_parts = ARM.tool_parts  # what a design fixes to a robot's tool (arm.py)
@@ -364,6 +398,8 @@ def things(d: dict, C) -> tuple:
 
 
 def seat_bodies(mods: dict, spots: dict, kinds: dict) -> dict:
+    """What each seat is on: the body that touches the item, one under it before one that is only around it or in its bore (`holds`), one of the
+    seat's own module before another; a body that is under the item without touching it only when none touches it."""
     import numpy as np
     out, drawn = {}, {}
     for sid, s in spots.items():
@@ -373,19 +409,22 @@ def seat_bodies(mods: dict, spots: dict, kinds: dict) -> dict:
         kind = kinds.get(s.get("item"))
         if not mods.get(s["module"]) or not kind:
             continue
-        half, best = max(kind["size_mm"][:-1]) / 2000, None
-        for mid in [s["module"], *(m for m in mods if m != s["module"])]:
-            if best and best[3] == s["module"]:
-                break
+        size, best = [v / 1000 for v in kind["size_mm"]], None
+        half, T = max(size[:-1]) / 2, np.array(spot(s["x"], s["y"], s["z"]))
+        for mid in mods:
             if mid not in drawn:
                 drawn[mid] = {name: mods[mid]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3] for name, M in frames(mods[mid], mods[mid]["zero"]).items()}
             for name, P in drawn[mid].items():
-                d = P - [s["x"], s["y"], s["z"]]
+                P = P[np.abs(P - T[:3, 3]).max(axis=1) < max(size) + 0.010]
+                if not len(P):
+                    continue
+                d, g = P - T[:3, 3], gaps(P, T, size, kind.get("round"))
                 r = np.hypot(d[:, 0], d[:, 1])
                 near = (r < half) & (d[:, 2] > -0.010) & (d[:, 2] < 0.005)
-                n = int(near.sum())
-                if n and (best is None or n > best[0]):
-                    best = (n, name, bool((near & (r < half - 0.002) & (d[:, 2] < 0.001)).any()), mid)
+                n, touch = int(near.sum()), bool(g.min() <= MEET_M)
+                key = (touch, n > 0, mid == s["module"], n, int((g < 0.002).sum()))
+                if (n or touch) and (best is None or key > best[0]):
+                    best = (key, name, bool((near & (r < half - 0.002) & (d[:, 2] < 0.001)).any()), mid)
         if best:
             out[sid] = {"module": best[3], "body": best[1], **({} if best[2] else {"holds": True})}
     return out
@@ -473,6 +512,8 @@ def seats_met(mid: str, mine: dict, pkg: Path, rep: dict, pieces: dict, F: dict,
         flat = ([(f * size[0] / 2 * np.cos(a), f * size[0] / 2 * np.sin(a)) for f in (1.0, 0.7, 0.35) for a in ring] + [(0.0, 0.0)]
                 if kind["shape"] == "cylinder" else [(u * size[0] / 2, v * size[1] / 2) for u in np.linspace(-1, 1, 9) for v in np.linspace(-1, 1, 9)])
         P = np.array([[s["x"] + a, s["y"] + b, s["z"] + z] for z in zs for a, b in flat])
+        if kind.get("round"):
+            P = P[inside_item(P, np.array([[1, 0, 0, s["x"]], [0, 1, 0, s["y"]], [0, 0, 1, s["z"]], [0, 0, 0, 1.0]]), size, 0.0, kind["round"])]
         c = on.get(key) or {}
         holder, worst = c.get("body") if c.get("holds") and c.get("module") == mid else None, None
         looked += 1
@@ -829,16 +870,30 @@ def orbit_joints(report: dict, motion: str) -> dict | None:
                  and len(o.get("joints") or []) == 2), None)
 
 
-def apart(P, T, size: list) -> float:
+def lying(X, size: list, axis: str):
+    """How far points in the frame of an item that is round about its lying axis are from that axis, and from its middle along it."""
+    import numpy as np
+    k = "xy".index(axis)
+    return np.hypot(X[:, 1 - k], X[:, 2] - size[2] / 2), np.abs(X[:, k]), size[2] / 2, size[k] / 2
+
+
+def gaps(P, T, size: list, axis: str | None = None):
     import numpy as np
     X = (P - T[:3, 3]) @ T[:3, :3]
+    if axis:
+        r, a, radius, half = lying(X, size, axis)
+        return np.hypot(np.maximum(r - radius, 0), np.maximum(a - half, 0))
     dz = np.maximum(np.maximum(-X[:, 2], X[:, 2] - size[-1]), 0)
     dr = np.maximum(np.hypot(X[:, 0], X[:, 1]) - size[0] / 2, 0) if len(size) == 2 else \
         np.hypot(np.maximum(np.abs(X[:, 0]) - size[0] / 2, 0), np.maximum(np.abs(X[:, 1]) - size[1] / 2, 0))
-    return float(np.hypot(dr, dz).min())
+    return np.hypot(dr, dz)
 
 
-def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, skip=()) -> tuple | None:
+def apart(P, T, size: list, axis: str | None = None) -> float:
+    return float(gaps(P, T, size, axis).min())
+
+
+def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, skip=(), axis: str | None = None) -> tuple | None:
     import numpy as np
     best = None
     for name, pts in bodies.items():
@@ -852,17 +907,20 @@ def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, ski
                 if err > MEET_M or float(a[i][:3, 2] @ d[j][:3, 2]) < 0.996:
                     continue
                 if i not in gap:
-                    gap[i] = apart(pts @ F[i][name][:3, :3].T + F[i][name][:3, 3], A[i], size)
+                    gap[i] = apart(pts @ F[i][name][:3, :3].T + F[i][name][:3, 3], A[i], size, axis)
                 key = (round(gap[i] * 1000), round(err * 1000), -(times[j] - times[i]))
                 if best is None or key < best[0]:
                     best = (key, name, i, j, gap[i])
     return best and best[1:]
 
 
-def inside_item(P, T, size: list, slim: float = 0.001):
+def inside_item(P, T, size: list, slim: float = 0.001, axis: str | None = None):
     import numpy as np
     import reach as REACH
     X = (P - T[:3, 3]) @ T[:3, :3]
+    if axis:
+        r, a, radius, half = lying(X, size, axis)
+        return (r < max(radius - slim, 0.001)) & (a < max(half - slim, 0.001))
     half = [max(v / 2 - slim, 0.001) for v in size[:-1]]
     z0, z1 = REACH.inner_height(size[-1], slim)
     ok = (X[:, 2] > z0) & (X[:, 2] < z1)
@@ -2053,6 +2111,29 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
             if i in ops:
                 q["_"]["ops"].setdefault(i, {"rows": [], "said": str(told).rstrip(".")})
 
+    def elsewhere(q):
+        """A place that was asked, found its part in order and changed nothing is not asked again: the problem goes on with that answer to the
+        next place it can come from, and to the person when none is left. A change made for the problem since then opens every place again."""
+        a, asked = q["_"], {}
+        for x in q["sent"]:
+            if x["action"] == "reply" and x["result"] == "applied":
+                asked = {}
+            elif x["result"] == "no_change":
+                asked[(x["stage"], x["module"])] = x.get("answer")
+        if not a["back"] or tuple(a["back"][:2]) not in asked:
+            return
+        told = " ".join(f"The {BACK[s].split('(')[-1].rstrip(')')}{f' of {m}' if m else ''} was asked and changed nothing"
+                        + (f", with this answer: \"{w}\"" if w else ".") for (s, m), w in asked.items())
+        # the model plays what the CAD of its module says: what is in order there is in order in both
+        go = next((x for x in a["also"] if tuple(x[:2]) not in asked and not (x[0] == "sim" and ("cad", x[1]) in asked)), None)
+        a["also"] = [x for x in a["also"] if x is not go]
+        if go:
+            a.update(back=go[:2], why=f"{told} The next place it can come from is this one, {go[3]}", sure=False, tool=None,
+                     ask=f"{told} The next place it can come from is this one, {go[3]}. Correct here what is wrong.")
+        else:
+            a.update(back=None, ask=None, tool=None, no_fix=f"{told} No other place is known that it can come from. Read the answer: say in a change of "
+                                                            "your own what has to be different, or take it that the check is wrong here.")
+
     def finish(q):
         a = q.pop("_")
         module, body, seat, joint, item, mine = a["module"], a["body"], a["seat"], a["joint"], a["item"], a["ops"]
@@ -2200,6 +2281,12 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                 check=c["id"], module=own or sel.get("module"), no_fix=None if back else
                 "Changing the design cannot close this gap. Choose a different gripper or arm, or add the missing part to the description files "
                 "(`mount.mesh` of the gripper, see robots/add_robot.py).")
+        elif kind == "tool_opening":
+            own = c.get("gripper")
+            add("system", kind, "fail", why, ("concept", None), "the sizes of the items, how the arm holds them and what the person says of the gripper "
+                "are in the concept", "Give each item a place where the gripper can hold it (its size there, the way it is held), or say which gripper "
+                "holds it. The opening is measured on the model of the gripper: when the real one opens wider, give its opening range.",
+                check=c["id"], module=own or sel.get("module"), also=[("cad", own, f"`cad {own} --reply \"...\"`", "when the fingers are drawn wrong")] if own else ())
         elif kind in ("rests_on", "clear_of_solids"):
             who, back = sel.get("module"), "cad" if kind == "rests_on" and c.get("back") == "cad" else "concept"
             add("system", kind, "fail", why, (back, who if back == "cad" else None),
@@ -2305,7 +2392,8 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                 "Raise the travel, change the step targets or shorten the part so that it stays clear of the item it passes by the distance the "
                 "concept asks.", check=c["id"], module=who, body=sel.get("body"), item=sel.get("item"), operation=op, row=n,
                 also=[("sim", who, set_.format(m=who), "when only a target or a range must change"),
-                      ("concept", None, "`concept --reply \"...\"`", "when the seats stand too close or the clearance asked for is not the right one")])
+                      ("concept", None, "`concept --reply \"...\"`", "when the seats stand too close, the clearance asked for is not the right one, or the "
+                       "item is round about a lying axis and is given as a plain box, whose corners reach further when it turns (`round` in `items`)")])
         elif kind == "arm_rest":
             add("system", kind, "fail", why, ("concept", None), "where each arm stands and how its base is turned is the asset of its module in the concept",
                 "Change the place or the turn of the arm (`asset.at`: x, y, z, yaw_deg, roll_deg) so that at rest it is inside the space and clear "
@@ -2427,9 +2515,9 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                 no_fix="Look at the report and the video; run the job again when the run itself stopped.")
     sent = {}
     for x in said:
-        if x.get("problem"):
-            sent.setdefault(x["problem"], []).append({**{k: x.get(k) for k in ("time", "by", "stage", "module", "action")},
-                                                      "result": x.get("result", "applied"), **{k: x[k] for k in ("from", "of") if x.get(k)}})
+        for key in filter(None, str(x.get("problem") or "").split("+")):
+            sent.setdefault(key, []).append({**{k: x.get(k) for k in ("time", "by", "stage", "module", "action")},
+                                             "result": x.get("result", "applied"), **{k: x[k] for k in ("from", "of", "answer") if x.get(k)}})
     try:
         built = RI.read_json(p / "system" / "scene.json").get("time")
     except (OSError, ValueError):
@@ -2437,8 +2525,9 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
     rank = {"fail": 0, "error": 1}
     res = sorted(out.values(), key=lambda q: (rank.get(q["severity"], 2), {"isaac": 0, "system": 1, "cad": 2, "concept": 3}.get(q["found_at"], 4)))
     for n, q in enumerate(res, 1):
-        finish(q)
         q.update(id=f"PB{n:02d}", sent=sent.get(q["key"], []))
+        elsewhere(q)
+        finish(q)
         q["found_again"] = any(x["result"] == "applied" and (not built or str(x.get("time")) < str(built)) for x in q["sent"])
     return res
 
@@ -2745,16 +2834,13 @@ def shape_mesh(shapes: list):
     return trimesh.util.concatenate(parts)
 
 
-def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list) -> tuple[dict | None, list]:
+def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list = ()) -> tuple[dict | None, list]:
     """A gripper of the person's own (a module of role tool) as robots/_tools/<id>.json gives a gripper of the list. Its URDF is written into
     `out` with its meshes, its links and joints named <id>_<name>; the origin of its root link is the middle of its mounting face and +z the
     way it points; the TCP lies on that axis at the grasp line, its y axis along the way the fingers close; the drive is the joint of the
-    motion that closes it, open the end of that joint where the fingers stand further apart. Returns the gripper (None without a model) and
-    what is open (`gap`, the values the person did not give, and what the model does not tell)."""
+    motion that closes it, open the end of that joint where the fingers stand further apart. What the person did not give is measured on the
+    model (`fingers`; `tool.measured` names it). Returns the gripper (None without a model) and what is still open (`gap`)."""
     import xml.etree.ElementTree as ET
-
-    import numpy as np
-    import trimesh
     AR, t, mid = add_robot(), c.get("tool") or {}, c["id"]
     src, top, known, why = own_source(p, c, m, AR)
     if why:
@@ -2801,44 +2887,96 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list) -> tuple[dict |
     drive = f"{mid}_{hit}" if hit else next((n for n in by if t.get("closes") and norm(n) == norm(f"{mid}_{t['closes']}")), None)
     if t.get("closes") and not drive:
         gap.append(f"no joint of its model is the motion {t['closes']} that closes it")
-    ends, d = None, None
-    if drive and by[drive]["type"] != "fixed" and None not in (by[drive].get("lower"), by[drive].get("upper")):
-        centre = {}
-        for n, x in meshes.items():
-            mesh = trimesh.load_mesh(x["file"])
-            mesh = mesh.dump(concatenate=True) if isinstance(mesh, trimesh.Scene) else mesh
-            centre[n] = ARM._pose(x["xyz"], x["rpy"]) @ [*(mesh.bounds.mean(axis=0) * x["scale"]), 1.0]
-
-        def at(v):
-            T, child = {root: np.eye(4)}, {j["child"]: j for j in joints}
-
-            def pose_(link):
-                if link not in T:
-                    j, mi = child[link], child[link].get("mimic")
-                    x = (v * mi["multiplier"] + mi["offset"] if mi["joint"] == drive else 0.0) if mi else v if j["name"] == drive else 0.0
-                    a = np.asarray(j.get("axis") or [0, 0, 1], float)
-                    T[link] = pose_(j["parent"]) @ ARM._pose(j["xyz"], j["rpy"]) @ ARM._motion(a / np.linalg.norm(a), j["type"], x)
-                return T[link]
-            return {n: (pose_(n) @ c_)[:2] for n, c_ in centre.items()}
-        lo, hi = at(by[drive]["lower"]), at(by[drive]["upper"])
-        moved = [n for n in centre if np.linalg.norm(lo[n] - hi[n]) > 1e-6]
-
-        def spread(xy):
-            pts = [xy[n] for n in moved]
-            far = max(((a, b) for a in pts for b in pts), key=lambda ab: np.linalg.norm(ab[0] - ab[1])) if len(pts) > 1 else (np.zeros(2), pts[0]) if pts else None
-            return (float(np.linalg.norm(far[1] - far[0])), far[1] - far[0]) if far else (0.0, None)
-        (s0, d0), (s1, d1) = spread(lo), spread(hi)
-        if abs(s0 - s1) > 1e-6:
-            ends, d = ((by[drive]["upper"], by[drive]["lower"]), d1) if s1 > s0 else ((by[drive]["lower"], by[drive]["upper"]), d0)
-    if drive and ends is None:
-        gap.append(f"which end of its joint {drive} opens it (its fingers do not move apart along it)")
-    o, g_ = t.get("opening_mm"), t.get("grasp_mm")
-    kt = {"mount": {"child": root, "xyz": [0.0] * 3, "rpy": [0.0] * 3}, "joints": joints, "meshes": meshes, "drive": drive if ends else None,
-          **({"open": ends[0], "closed": ends[1]} if ends else {}),
+    got = fingers(joints, meshes, root, [drive] if drive else [] if t.get("closes") else list(by), t.get("grasp_mm"))
+    if got is None:
+        gap.append(f"which end of its joint {drive} opens it (its fingers do not move apart along it)" if drive else "the motion that closes it")
+    drive, o, g_ = (got or {}).get("drive") or drive, t.get("opening_mm"), t.get("grasp_mm")
+    measured = {k: got[k] for k, v in (("opening_mm", o), ("grasp_mm", g_)) if got and v is None and got.get(k) is not None}
+    if not t.get("closes") and got:
+        measured["closes"] = drive.removeprefix(f"{mid}_")
+    given, o, g_ = o, o or measured.get("opening_mm"), g_ or measured.get("grasp_mm")
+    gap += [w for w, v in (("its opening range", o), ("the distance from its mounting face to its grasp line", g_)) if v is None]
+    d = (got or {}).get("along")
+    closed = got["closed"] if got and given else (got or {}).get("shut", (got or {}).get("closed"))
+    kt = {"mount": {"child": root, "xyz": [0.0] * 3, "rpy": [0.0] * 3}, "joints": joints, "meshes": meshes, "drive": drive if got else None,
+          **({"open": got["open"], "closed": closed} if got else {}),
           "tcp": {"parent": root, "xyz": [0.0, 0.0, (g_ or 0) / 1000], "rpy": [0.0, 0.0, round(math.atan2(-d[0], d[1]), 9) if d is not None else 0.0]},
           **({"opening_mm": {"at_open": float(o[1]), "at_closed": float(o[0])}} if o else {})}
     return {"id": mid, "folder": "", "tool": {"name": f"{c.get('title') or c['name']} ({mid})", "urdf": (out / f"{mid}.urdf").as_posix(),
-                                              **({"opening_mm": o} if o else {})}, "kinematics": kt}, gap
+                                              **({"opening_mm": o} if o else {}), **({"measured": measured} if measured else {})}, "kinematics": kt}, gap
+
+
+def fingers(joints: list, meshes: dict, root: str, drives: list, grasp_mm: float | None = None) -> dict | None:
+    """What a gripper's own model says of its fingers: of the joints `drives` the one that moves two of its links apart the most (`drive`), the
+    ends of its range where they stand further apart and nearer (`open`, `closed`), the way from one finger to the other in its base frame
+    (`along`), the line where they hold (`grasp_mm` from the mounting face: the one given, else TIP_M behind the finger tips) and the free
+    distance between the faces they turn to each other on that line at both ends (`opening_mm`, absent where there is none). Fingers whose
+    model lets them run into each other are closed where they meet (`shut`). None when no joint moves two links apart."""
+    import numpy as np
+    import trimesh
+    child, shape = {j["child"]: j for j in joints}, {}
+    for n, m in meshes.items():
+        V, F = ARM.link_mesh(Path(), m)
+        if V is not None and len(V):
+            shape[n] = (np.append((V.min(axis=0) + V.max(axis=0)) / 2, 1.0), V, F)
+
+    def poses(drive, v):
+        T = {root: np.eye(4)}
+
+        def pose_(link):
+            if link not in T:
+                j, mi = child[link], child[link].get("mimic")
+                x = (v * mi["multiplier"] + mi["offset"] if mi["joint"] == drive else 0.0) if mi else v if j["name"] == drive else 0.0
+                a = np.asarray(j.get("axis") or [0, 0, 1], float)
+                T[link] = pose_(j["parent"]) @ ARM._pose(j["xyz"], j["rpy"]) @ ARM._motion(a / np.linalg.norm(a), j["type"], x)
+            return T[link]
+        return {n: pose_(n) for n in shape}
+
+    best = None
+    for j in joints:
+        if j["name"] not in drives or j["type"] == "fixed" or j.get("mimic") or None in (j.get("lower"), j.get("upper")):
+            continue
+        ends = [(v, poses(j["name"], v)) for v in (j["lower"], j["upper"])]
+        at = [{n: (T[n] @ shape[n][0])[:2] for n in shape} for _, T in ends]
+        moved = [n for n in shape if np.linalg.norm(at[0][n] - at[1][n]) > 1e-6]
+        still = [n for n in shape if n not in moved] if len(moved) == 1 else []  # one finger that closes on a fixed one
+        far = [max(((float(np.linalg.norm(xy[b] - xy[a])), a, b) for a in moved for b in [*moved, *still] if a != b), default=(0.0, None, None)) for xy in at]
+        gain = abs(far[0][0] - far[1][0])
+        if gain > 1e-6 and (best is None or gain > best[0]):
+            k = int(far[1][0] > far[0][0])
+            best = (gain, j["name"], ends[k], ends[1 - k], far[k][1:], at[k])
+    if best is None:
+        return None
+    _, drive, (v_open, T_open), (v_closed, T_closed), (a, b), xy = best
+    along = xy[b] - xy[a]
+    u = along / np.linalg.norm(along)
+    out = {"drive": drive, "open": v_open, "closed": v_closed, "along": along}
+    X = {n: np.vstack([shape[n][1], trimesh.sample.sample_surface(trimesh.Trimesh(shape[n][1], shape[n][2], process=False), 40000, seed=0)[0]]) for n in (a, b)}
+
+    def placed(T):
+        return [X[n] @ T[n][:3, :3].T + T[n][:3, 3] for n in (a, b)]
+    tip = min(float(P[:, 2].max()) for P in placed(T_closed))
+    line = grasp_mm / 1000 if grasp_mm else tip - TIP_M
+    if grasp_mm is None and line > 0:
+        out["grasp_mm"] = round(line * 1000, 2)
+
+    def free(T):
+        A, B = (P[np.abs(P[:, 2] - line) <= TIP_M / 2][:, :2] @ u for P in placed(T))
+        return float(B.min() - A.max()) if len(A) and len(B) else None
+    wide, narrow = free(T_open), free(T_closed)
+    if wide is not None and narrow is not None and wide > max(narrow, 0.0):
+        out["opening_mm"] = [round(max(narrow, 0.0) * 1000, 2), round(wide * 1000, 2)]
+        if narrow < 0:
+            out["shut"] = v_open + (v_closed - v_open) * wide / (wide - narrow)
+    return out
+
+
+def measured_words(tool: dict) -> str:
+    """What was measured on the model of a gripper of the person's own because nobody gave it; empty when all of it was given."""
+    m = tool.get("measured") or {}
+    return ", ".join(w for w in (f"it opens {m['opening_mm'][0]:g} to {m['opening_mm'][1]:g} mm" if m.get("opening_mm") else None,
+                                 f"it holds {m['grasp_mm']:g} mm from its mounting face" if m.get("grasp_mm") else None,
+                                 f"the motion {m['closes']} closes it" if m.get("closes") else None) if w)
 
 
 def job_mesh(m, src: Path, dst: Path) -> str:
@@ -3110,7 +3248,7 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
            {"arms": [arm_doc(a) for a in arms_],
             "holds": [{"item": h["item"], "arm": arm_name[h["arm"]], "link": h["body"], "t0": h["t0"], "t1": h["t1"], "pose": h["pose"]}
                       for h in carried["holds"] if not h.get("suction")]} if arms_ else {}),
-        "items": [{"id": i["id"], "shape": i["shape"], "size_m": i["size_m"], "mass_kg": i["mass_kg"], **({"hollow": i["hollow"]} if i.get("hollow") else {}),
+        "items": [{"id": i["id"], "shape": i["shape"], "size_m": i["size_m"], "mass_kg": i["mass_kg"], **{k: i[k] for k in ("hollow", "round") if i.get(k)},
                    "pose_m": [*i["pose"][:2], [*i["pose"][2][:3], i["pose"][2][3] + 0.0002], i["pose"][3]]} for i in carried.get("items") or []],
         "boxes": [{"name": r["id"], "size_m": r["size_m"],
                    "pose_m": pose(r["place"], [[-s / 2 for s in r["size_m"]], [s / 2 for s in r["size_m"]]]),
@@ -3234,8 +3372,10 @@ def run(p: Path, a=None) -> int:
         gid, gap, mine = (r["asset"] or {}).get("gripper"), [], None
         if robot.get("kinematics") and gid in tools:
             bare = {**robot, "kinematics": {x: v for x, v in robot["kinematics"].items() if x != "tool"}, "tools": []}
-            mine, gap = own_gripper(p, *tools[gid], out / "tools" / gid, C.tool_open(tools[gid][0]))
+            mine, gap = own_gripper(p, *tools[gid], out / "tools" / gid)
             robot, r["asset"]["tool"] = ARM.with_tool(bare, mine) if mine else bare, f"{tools[gid][0].get('title') or tools[gid][0]['name']} ({gid})"
+            if mine and measured_words(mine["tool"]):
+                r["asset"]["tool_measured"] = mine["tool"]["measured"]
         model = ARM.load(robot) if robot.get("kinematics") else None
         k = robot.get("kinematics") or {}
         if model and not all((file.parent / y["file"]).is_file() for x in (k, k.get("tool") or {}) for m in (x.get("meshes") or {}).values()
@@ -3244,9 +3384,7 @@ def run(p: Path, a=None) -> int:
         if model:
             place_, drawn_with = FLOW.ROBOTS / r["asset"]["robot"], [x for part in (k, k.get("tool") or {}) for m in (part.get("meshes") or {}).values()
                                                                     for x in ARM.mesh_rows(m)]
-            page, boxes = KEEP.kept("arm_page", (Path(__file__), Path(ARM.__file__), Path(REACH.__file__), SIM / "src" / "cadtwin" / "rigid" / "review.py"),
-                                    (robot, *(place_ / x["file"] for x in drawn_with)), lambda robot=robot, model=model, place_=place_: arm_page(robot, model, place_),
-                                    lambda got: got[0] is not None)
+            page, boxes = kept_page(robot, model, place_)
             stated = REACH.link_boxes(FLOW.ROBOTS / r["asset"]["robot"], gid)
             if mine:
                 stated |= {n: [(np.asarray(lo, float), np.asarray(hi, float)) for lo, hi in v] for n, v in REACH.slabs(Path(), mine["kinematics"]["meshes"]).items()}
@@ -3333,6 +3471,19 @@ def run(p: Path, a=None) -> int:
                        "missing, or the gripper is in the wrong position. In Isaac Sim the gripper moves with the arm, so it does not fall",
                        "scope": "static", "checked": 1, "select": {"module": mid}, "at_m": None, "gap_mm": round(gap * 1000, 1),
                        **({"gripper": a["own"]["id"]} if a.get("own") else {})})
+    for mid, a in arms.items():
+        own = next((t for t in a["robot"].get("tools") or [] if t.get("measured")), None)
+        if not own or a["own"]["open"]:
+            continue
+        lo, hi = own["opening_mm"]
+        wide = {i: min(kinds[i]["size_mm"][:-1]) for i in dict.fromkeys(str(o.get("item")) for o in d.get("operations") or []
+                                                                        if o.get("by") == mid and (o.get("grip") or "top") in ("top", "side")) if kinds.get(i, {}).get("size_mm")}
+        over = sorted(i for i, v in wide.items() if not lo - 0.5 <= v <= hi + 0.5)
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "tool_opening", "status": "fail" if over else "pass", "modules": [mid], "level": "kinematic",
+                       "reason": f"measured on the model of {own['name']}, because the person gave no value: {measured_words(own)}. It grips "
+                                 + (", ".join(f"{i} at {v:g} mm" for i, v in sorted(wide.items())) or "no item")
+                                 + (f"; does not fit: {', '.join(over)}" if over else ""), "scope": "static", "checked": len(wide),
+                       "select": {"module": mid}, "at_m": None, "gripper": a["own"]["id"], "measured": own["measured"]})
     on = seat_bodies(mods, spots, kinds)
     tight, looked = seat_room(p, rows, mods, reports, spots, kinds, on)
     for x in tight:
@@ -3355,7 +3506,7 @@ def run(p: Path, a=None) -> int:
                  "draft": draft, "version": version, "from": made, "clearance_mm": need,
                  "space": {**(d.get("space") or {}), **({"solids": [{k: x[k] for k in ("id", "name", "outline_m", "z_m")} for x in room]} if room else {})},
                  "modules": rows, "routes": routes_of(p, doc, rows),
-                 "item_types": [{**{key: x.get(key) for key in ("id", "name", "title", "shape", "size_mm", "mass_g")},
+                 "item_types": [{**{key: x.get(key) for key in ("id", "name", "title", "shape", "size_mm", "mass_g", *(["round"] if x.get("round") else []))},
                                  **({"review_data": drawn[x["id"]]} if x["id"] in drawn else {})} for x in kinds.values()],
                  "items": items, "seats": on, "checks": checks}
     if draft:
@@ -3411,6 +3562,9 @@ def run(p: Path, a=None) -> int:
 
     def size(inst):
         return [v / 1000 for v in kinds[inst.split(".")[0]]["size_mm"]]
+
+    def round_(inst):
+        return kinds[inst.split(".")[0]].get("round")
 
     def height(inst):
         return max([size(inst)[-1]] + [spots[k]["at_mm"][2] / 1000 + height(i) for i, k in at.items() if spots[k]["on"] == inst])
@@ -3521,13 +3675,13 @@ def run(p: Path, a=None) -> int:
                 if not near:
                     continue
                 P = mods[mid]["bodies"][name]["points"][near] @ F[name][:3, :3].T + F[name][:3, 3]
-                if inside_item(P, T, s).any():
+                if inside_item(P, T, s, axis=round_(inst)).any():
                     f = press_force(mid, name)
                     if f is None:
                         return (inst, name), close, pressed
                     pressed[(inst, name)] = f
                     continue
-                gap = apart(P, T, s)
+                gap = apart(P, T, s, round_(inst))
                 if gap < 0.010:
                     close[(inst, name)] = gap
         return None, close, pressed
@@ -3902,7 +4056,7 @@ def run(p: Path, a=None) -> int:
                             return near, n, n, None, None, F
                         F = [frames(mods[who], s[1].get(who) or {}) for s in shots]
                         got = bearer(F, A, D, {name: b["points"] for name, b in mods[who]["bodies"].items()}, size(inst), [s[0] for s in shots],
-                                      skip.get(inst, ()))
+                                      skip.get(inst, ()), round_(inst))
                         return (near, got[1], got[2], got[0], got, F) if got and got[3] <= MEET_M else (near, None, None, None, got, F)
 
                     def other_seat(seq, shots, ends, who=who, src=src, dst=dst):
@@ -4008,7 +4162,7 @@ def run(p: Path, a=None) -> int:
                                 held.pop(inst, None)
                                 if c == {"world": True} and not other:
                                     Fn = frames(mods[who], shot.get(who) or {})
-                                    gaps = {name: apart(b["points"] @ Fn[name][:3, :3].T + Fn[name][:3, 3], P, size(inst)) for name, b in mods[who]["bodies"].items()}
+                                    gaps = {name: apart(b["points"] @ Fn[name][:3, :3].T + Fn[name][:3, 3], P, size(inst), round_(inst)) for name, b in mods[who]["bodies"].items()}
                                     name = min(gaps, key=gaps.get) if gaps else None
                                     if name is not None and gaps[name] <= MEET_M:
                                         c, held[inst] = {"module": who, "body": name, "holds": True}, (who, name, np.linalg.inv(Fn[name]) @ P)
@@ -4215,7 +4369,7 @@ def run(p: Path, a=None) -> int:
             **({"solids": [{"name": x["id"], "title": x["name"], **x["mesh"]} for x in room]} if room else {})}
     job_items = [{**i, "shape": kinds[i["type"]]["shape"], "size_m": [v / 1000 for v in kinds[i["type"]]["size_mm"]],
                   "mass_kg": (kinds[i["type"]].get("mass_g") or 0) / 1000,
-                  **({"hollow": kinds[i["type"]]["hollow"]} if kinds[i["type"]].get("hollow") else {})} for i in items]
+                  **{k: kinds[i["type"]][k] for k in ("hollow", "round") if kinds[i["type"]].get(k)}} for i in items]
     recs = []
     for rec in [carried["arm"]] if carried.get("arm") else carried.get("arms") or []:
         arm_ = arms[rec["module"]]

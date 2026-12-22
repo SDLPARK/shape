@@ -637,15 +637,26 @@ def own_tool(urdf="g.urdf", step=None, needs_cad=False, **tool):
 g1, gc = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "urdf": "g.urdf"}}, own_tool())
 gt = next((x for x in g1["checks"] if x["module"] == "M04"), {})
 g2, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "urdf": "g.urdf"}}, own_tool(grasp_mm=None, opening_mm=None))
+
+
+def roll(**item):
+    d, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "default"}, lambda d: d["items"].append({"id": "I09", "name": "roll", "shape": "box", **item}))
+    return next((c["reason"] for c in d["checks"] if "I09" in str(c.get("reason")) and "round about a lying axis" in str(c["reason"])), None)
+
+
+got = [roll(size_mm=[250, 100, 100], round="x"), roll(size_mm=[100, 250, 100], round="y"), roll(size_mm=[100, 250, 100], round="x"), roll(size_mm=[250, 100, 100], round="z"),
+       roll(shape="cylinder", size_mm=[100, 250], axis="x")]
+check("an item that is round about a lying axis is a box with `round`, whose other two sizes are its diameter; anything else is told so",
+      got[:2] == [None, None] and all(got[2:]) and "diameter 100 mm, length 250 mm" in CT.item_text({"id": "I09", "shape": "box", "size_mm": [250, 100, 100], "round": "x"}), got)
 g3, gc3 = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool())
 g4, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool(urdf=None, needs_cad=True))
 gd = CT.description(g4, g4["modules"][3])
 check("a gripper of the person's own is a module of role tool: it has no place, the arm names it as its gripper, the check gives its opening, its grasp "
-      "line and the motion that closes it; a value the person did not give stays open (unknown); a text-only gripper with a URDF named fails the choice, "
+      "line and the motion that closes it; a value the person did not give is left to the system stage, which measures it (unknown); a text-only gripper with a URDF named fails the choice, "
       "and its description tells the CAD stage how to draw it",
       gc["status"] == "pass" and first(g1)[0] == "pass" and gt.get("status") == "pass" and "rides on the flange of M03" in gt["reason"]
       and "opens 10 to 50 mm, grasps 90 mm from its mounting face and closes with fingers" in gt["reason"] and g1["modules"][3]["role"] == "tool"
-      and any(x["module"] == "M04" and x["status"] == "unknown" and "open: its opening range, the distance from its mounting face to its grasp line" in x["reason"] for x in g2["checks"])
+      and any(x["module"] == "M04" and x["status"] == "unknown" and "not given: its opening range, the distance from its mounting face to its grasp line: the system stage measures them" in x["reason"] for x in g2["checks"])
       and any("the opening of my_gripper (M04, the person's own), the gripper of" in x["reason"] for x in g2["checks"])
       and gc3["status"] == "fail" and "the CAD stage draws it" in gc3["reason"]
       and "A gripper of the person's own" in gd and "on the plane z = 0" in gd and "closed by: fingers" in gd

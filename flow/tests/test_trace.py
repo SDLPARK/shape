@@ -100,6 +100,13 @@ check("problems: a gap between an arm and a gripper of the list is a matter of t
       [(q["kind"], q["back_to"]["stage"], q["back_to"]["module"], q["fix"] is None, bool(q["no_fix"])) for q in P]
       == [("tool_on_flange", None, None, True, True), ("tool_on_flange", "cad", "M04", False, False)], P)
 
+wide = {"id": "S01", "check": "tool_opening", "status": "fail", "modules": ["M03", "M04"], "reason": "the hand opens 0 to 40 mm. Does not fit: I01 (55 mm)",
+        "select": {"module": "M03"}, "gripper": "M04"}
+P = probs(p, {}, checks=[wide])
+check("problems: an item that is wider than the gripper opens goes back to the concept, which chooses what is gripped and how, with the CAD of the "
+      "person's own gripper as the other way", len(P) == 1 and P[0]["back_to"]["stage"] == "concept" and P[0]["fix"]["stage"] == "concept"
+      and [(x["stage"], x["module"]) for x in P[0]["also"]] == [("cad", "M04")], P)
+
 
 def gone(item, t, row=None, kind="expect", **kv):
     return {"what": f"system: row {row}: {item} after it is set down", "kind": kind, "item": item, "t": t, "row": row, "why": "9 mm from its place", **kv}

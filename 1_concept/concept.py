@@ -127,7 +127,7 @@ def tools_of(d: dict) -> dict:
 
 
 def tool_open(m: dict) -> list[str]:
-    """What the system stage needs of a gripper of the person's own and the person did not give."""
+    """What the system stage needs of a gripper of the person's own and the person did not give: it measures that on the gripper's model."""
     t = m.get("tool") or {}
     return [w for k, w in (("opening_mm", "its opening range"), ("grasp_mm", "the distance from its mounting face to its grasp line"),
                            ("closes", "the motion that closes it")) if t.get(k) is None]
@@ -264,7 +264,9 @@ def item_box(x: dict) -> tuple[float, float, float]:
 def item_text(x: dict) -> str:
     s = x["size_mm"]
     return (f"{x.get('title') or x.get('name') or x['id']} ({x['id']}): "
-            + (f"cylinder, diameter {s[0]:g} mm, height {s[1]:g} mm" if x["shape"] == "cylinder" else f"box {s[0]:g} x {s[1]:g} x {s[2]:g} mm")
+            + (f"cylinder, diameter {s[0]:g} mm, height {s[1]:g} mm" if x["shape"] == "cylinder" else
+               f"round about its lying {x['round']} axis, diameter {s[2]:g} mm, length {s['xy'.index(x['round'])]:g} mm" if x.get("round") else
+               f"box {s[0]:g} x {s[1]:g} x {s[2]:g} mm")
             + (f", {x['mass_g']:g} g" if num(x.get("mass_g")) else "") + (f", drawing {x['file']}" if x.get("file") else ""))
 
 
@@ -436,6 +438,10 @@ def format_errors(d: dict) -> list[str]:
         if h is not None and not (x.get("shape") == "cylinder" and isinstance(h, dict) and all(num(h.get(k)) and h[k] > 0 for k in ("wall_mm", "floor_mm"))
                                   and 2 * h["wall_mm"] < x["size_mm"][0] and h["floor_mm"] < x["size_mm"][1]):
             err.append(f"item {x.get('id')}: hollow ({{wall_mm, floor_mm}}, a cylinder open at its top: a cup) needs a cylinder, a wall and a floor thinner than the item")
+        if x.get("axis") or x.get("round") is not None and not (x["round"] in ("x", "y") and x.get("shape") == "box" and isinstance(s, list) and len(s) == 3
+                                                                and num(s[2]) and num(s["yx".index(x["round"])]) and abs(s[2] - s["yx".index(x["round"])]) < 0.01):
+            err.append(f"item {x.get('id')}: an item that is round about a lying axis (a roll, a spool) is a box with `round`: \"x\" or \"y\", the axis it "
+                       "lies along; its other two sizes are its diameter")
         if x.get("grip_below_top_mm") is not None and not (num(x["grip_below_top_mm"]) and x["grip_below_top_mm"] > 0):
             err.append(f"item {x.get('id')}: grip_below_top_mm must be a positive number")
         for t in x.get("seats") or []:
@@ -1349,7 +1355,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
         for i, k in at.items():
             if spots[k]["on"] == inst:
                 x, p = items[i.split(".")[0]], [base[n] + spots[k]["at_mm"][n] for n in range(3)]
-                out += [{"item": x["id"], "shape": x["shape"], "size_mm": list(x["size_mm"]), "at_mm": p}, *above(i, p)]
+                out += [{"item": x["id"], "shape": x["shape"], "size_mm": list(x["size_mm"]), **({"round": x["round"]} if x.get("round") else {}), "at_mm": p}, *above(i, p)]
         return out
 
     together = {}
@@ -1970,7 +1976,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             f"{t['id']} is a gripper of the person's own, but no arm carries it (asset.gripper)" if not on else
             f"{t['id']}, the person's own gripper, rides on the flange of {', '.join(on)}; "
             + ("its CAD is the person's URDF" if tl.get("urdf") else "the CAD stage takes the person's STEP" if tl.get("step") else "the CAD stage draws it from the description")
-            + (f"; open: {', '.join(gap)}: the system stage cannot use it as the arm's tool until the person gives {'it' if len(gap) == 1 else 'them'}" if gap else
+            + (f"; not given: {', '.join(gap)}: the system stage measures {'it' if len(gap) == 1 else 'them'} on the gripper's model" if gap else
                f"; it opens {tl['opening_mm'][0]:g} to {tl['opening_mm'][1]:g} mm, grasps {tl['grasp_mm']:g} mm from its mounting face and closes with {tl['closes']}"),
             None, t["id"])
     ev = {e["id"]: e for e in d.get("evidence") or []}
@@ -2433,9 +2439,9 @@ def description(d: dict, m: dict) -> str:
                 "plane z = 0 and centred on the origin, the gripper pointing along +z and its fingers closing along x. ")
              + "Give each finger the joint of the motion that moves it; its model is made with those joints and mounted on the arm by the system "
              "stage. What the system stage takes from the person: "
-             + "; ".join(f"{w}: {v}" for w, v in (("opening", f"{tl['opening_mm'][0]:g} to {tl['opening_mm'][1]:g} mm" if tl.get("opening_mm") else "open"),
-                                                  ("grasp line", f"{tl['grasp_mm']:g} mm from the mounting face" if tl.get("grasp_mm") else "open"),
-                                                  ("closed by", tl.get("closes") or "open"))) + ".", ""] if m.get("role") == "tool" else []
+             + "; ".join(f"{w}: {v}" for w, v in (("opening", f"{tl['opening_mm'][0]:g} to {tl['opening_mm'][1]:g} mm" if tl.get("opening_mm") else "measured on the model"),
+                                                  ("grasp line", f"{tl['grasp_mm']:g} mm from the mounting face" if tl.get("grasp_mm") else "measured on the model"),
+                                                  ("closed by", tl.get("closes") or "found on the model"))) + ".", ""] if m.get("role") == "tool" else []
     me, eq = m.get("method") or {}, m.get("equipment") or {}
     ev = {e["id"]: e for e in d.get("evidence") or []}
     used = sorted({i for x in [eq, *(me.get("conditions") or []), *(me.get("quality") or []), *(m.get("components") or [])]

@@ -3442,6 +3442,15 @@ check("system: a seat with nothing of its own module under it names the body of 
                                                     "S05": {"module": "M07", "on": None, "item": "I01", "x": 0.25, "y": 0.30, "z": 0.09}},
                      {"I01": {"size_mm": [28, 61], "shape": "cylinder"}})
       == {"S01": {"module": "M01", "body": "tray"}, "S02": {"module": "M05", "body": "shelf"}, "S04": {"module": "M05", "body": "jaw", "holds": True}})
+reel9 = {**tray9, "bodies": {"roller": {"points": np.array([[0.30 + 0.004 * k, 0.45, 0.028] for k in range(-5, 6)]), "support": None},
+                             "spindle": {"points": np.array([[0.30 + 0.004 * k, 0.45, 0.15 + dz] for k in range(-15, 16) for dz in (-0.038, 0.038)]), "support": None}}}
+check("system: a roll that hangs on a spindle goes with the spindle in its bore, not with a roller below it that does not touch it",
+      SY.seat_bodies({"M01": reel9}, {"S01": {"module": "M01", "on": None, "item": "I01", "x": 0.30, "y": 0.45, "z": 0.10}},
+                     {"I01": {"size_mm": [250, 100, 100], "shape": "box", "round": "x"}})["S01"] == {"module": "M01", "body": "spindle", "holds": True})
+one9, T9 = np.array([[0.0, 0.049, 0.099], [0.0, 0.0, 0.099], [0.124, 0.0, 0.05]]), np.eye(4)
+check("system: an item that is round about its lying axis is met as a round body, not at the corners of its box",
+      SY.inside_item(one9, T9, [0.25, 0.1, 0.1], 0.0005).tolist() == [True, True, True] and SY.inside_item(one9, T9, [0.25, 0.1, 0.1], 0.0005, "x").tolist() == [False, True, True]
+      and abs(SY.apart(one9[:1], T9, [0.25, 0.1, 0.1], "x") - (math.hypot(0.049, 0.049) - 0.05)) < 1e-9 and SY.apart(one9[:1], T9, [0.25, 0.1, 0.1]) == 0)
 
 pc, dc = TMP / "project_shelf", json.loads(json.dumps(db))
 shutil.copytree(pb, pc, ignore=shutil.ignore_patterns("system"))
@@ -3691,12 +3700,37 @@ check("system: a gripper of the person's own given as a URDF is mounted on the a
       and xg.find("joint[@name='M04_right_joint']/mimic").get("joint") == "M04_fingers"
       and not (pg / "concept" / "robots" / "M04" / "urdf" / "grip.urdf").read_text(encoding="utf-8").startswith("M04"),
       ([(s["operation"], s["state"], s["why"]) for s in wg["steps"]], eg.get("arm", {}).get("tool"), kg.get("tcp"), kg.get("drive")))
-wo, co = grip_run(grasp_mm=None)
+wm, cm = grip_run(opening_mm=None, grasp_mm=None, closes=None)
+tm = next(c for c in cm.values() if c["check"] == "tool_opening")
+km = RI.read_json(pg / "system" / "isaac" / "job" / "job.json")["entries"][-1].get("arm", {}).get("kinematics", {}).get("tool", {})
+check("system: what the person did not give of their gripper is measured on its model: the joint that closes it, how far its fingers open and the line "
+      "10 mm behind their tips; the arm carries with it, and a check says that these were measured",
+      [(s["operation"], s["state"]) for s in wm["steps"]][:4] == [(s["operation"], s["state"]) for s in wg["steps"]][:4]
+      and (km.get("drive"), km.get("open"), km.get("closed"), km.get("opening_mm")) == ("M04_fingers", 0.02, 0.0, {"at_open": 40.0, "at_closed": 0.0})
+      and km["tcp"]["xyz"] == [0.0, 0.0, 0.08] and tm["status"] == "pass" and "measured on the model" in tm["reason"],
+      ([(s["operation"], s["state"], s["why"]) for s in wm["steps"]], km.get("drive"), km.get("opening_mm"), km.get("tcp"), tm))
+bare_, fresh_ = json.loads(json.dumps(dj)), pg / "system" / "arm" / "M02_review_data.js"
+bare_["modules"][1]["asset"]["gripper"] = "M04"
+bare_["modules"].append({"id": "M04", "name": "my_gripper", "role": "tool"})
+fresh_.unlink()
+SY.arm_pages(pg, bare_)
+kept_ = fresh_.exists()
+(pg / "system" / "scene.json").unlink()
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.arm_pages(pg, bare_)
+page_ = json.loads(fresh_.read_text(encoding="utf-8").strip().removeprefix("window.CADTWIN_REVIEW = ").rstrip(";"))
+own_ = RI.read_json(FLOW.ROBOTS / bare_["modules"][1]["asset"]["robot"] / "robot.json")["kinematics"]
+eef_ = ARM.fk(ARM.load({"id": "r", "kinematics": own_}), [0.0] * 6)["link_eef"]
+check("cad: before the system is made, the CAD page gets the arm of the design where it stands, without a gripper when it carries the person's own, and "
+      "the frame of its flange, on which that gripper is drawn; what the system stage made is left as it is",
+      not kept_ and page_["pose"] == ARM.base_pose(bare_["modules"][1]["asset"]["at"]) and np.allclose(page_["flange"], eef_, atol=1e-6)
+      and page_["bodies"] and {b["name"] for b in page_["bodies"]} <= set(own_["meshes"]), (kept_, page_.get("pose"), page_.get("flange")))
+wo, co = grip_run(grasp_mm=None, closes="squeeze")
 so = wo["steps"]
-check("system: when the person did not give a value the arm needs of their gripper (here the grasp line), the arm's carries are not planned: "
+check("system: when the model of the person's gripper has no joint for the motion that closes it, the arm's carries are not planned: "
       "their rows are open, each with an unknown check that names what is open",
       [(s["operation"], s["state"]) for s in so][1:3] == [("O02", "open"), ("O03", "open")] and "arm" not in wo
-      and co[so[1]["check"]]["status"] == "unknown" and "the distance from its mounting face to its grasp line" in so[1]["why"]
+      and co[so[1]["check"]]["status"] == "unknown" and "no joint of its model is the motion squeeze that closes it" in so[1]["why"]
       and "two-finger gripper (M04), the person's own gripper" in so[1]["why"], [(s["operation"], s["state"], s["why"]) for s in so])
 wt, _ = grip_run({"pad_offset_mm": 3, "boxes": [{"link": "M04_left", "lo_mm": [-5, -10, 10], "hi_mm": [5, 10, 60]}]})
 kt = RI.read_json(pg / "system" / "isaac" / "job" / "job.json")["entries"][-1].get("arm", {}).get("kinematics", {}).get("tool", {})

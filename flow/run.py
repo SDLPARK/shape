@@ -582,7 +582,7 @@ def concept(p: Path, a, log) -> int:
                 f.rename(md / "logs" / f"{f.name}_before_reply_{n}")
             with open(md / "logs" / "replies.jsonl", "a", encoding="utf-8") as f:
                 f.write(json.dumps({"time": RI.now(), "n": n, "text": a.reply, "by": who(a), **({"auto": True} if auto else {})}, ensure_ascii=False) + "\n")
-            asked, before = "select" if chose else "reply", seen(p, "concept")
+            asked, before, t0 = "select" if chose else "reply", seen(p, "concept"), time.time()
             if (md / "design.json").is_file():
                 shutil.copy2(md / "design.json", md / "logs" / f"design_before_reply_{n}.json")
                 for mdir in modules(p):
@@ -614,7 +614,9 @@ def concept(p: Path, a, log) -> int:
         took = (md / "READY").exists()
         if asked:
             now = seen(p, "concept")
-            decide(p, "concept", None, asked, a, {**now, **(chose or {})}, before, "failed" if not took else "applied" if now != before else "no_change")
+            same = took and now == before
+            decide(p, "concept", None, asked, a, {**now, **(chose or {})}, before, "failed" if not took else "no_change" if same else "applied",
+                   last_words(md, t0) if same else None)
             kept = md / "logs" / f"design_before_reply_{n}.json"
             if not took and st in ("done", "ready") and kept.is_file():
                 if (md / "design.json").is_file():
@@ -644,6 +646,7 @@ def seats_of(d: dict, mid: str) -> list[dict]:
     tall, gap = (d.get("process") or {}).get("seats") or {}, (d.get("clearances") or {}).get("passing_mm")
     hands = {k: {"closing": r["closing"] or ["x", "y"], "fingers": r["fingers"], "body": r["body"]} for k, r in (d.get("rooms") or {}).items() if "closing" in r}
     return [{"id": k, "item": s["item"], "shape": items[s["item"]]["shape"], "size_mm": items[s["item"]]["size_mm"],
+             **({"round": items[s["item"]]["round"]} if items[s["item"]].get("round") else {}),
              "at_mm": [round(1000 * s[a], 2) for a in "xyz"],
              **({x: tall[k][x] for x in ("stack_mm", "riders")} if (tall.get(k) or {}).get("stack_mm") else {}),
              **({"clearance_mm": gap} if isinstance(gap, (int, float)) else {}), "fit_mm": C.placing(d), **({"hand": hands[k]} if k in hands else {})}
@@ -1270,6 +1273,13 @@ def decide(p: Path, stage: str, module: str | None, action: str, a, of: dict | N
                            ensure_ascii=False) + "\n")
 
 
+def last_words(md: Path, t0: float) -> dict:
+    """What the agent said at the end of the session since t0, for the record of a change that changed nothing."""
+    got = [f for f in (md / "logs").glob("*_last_message.txt") if f.stat().st_mtime >= t0 - 1]
+    text = " ".join(max(got, key=lambda f: f.stat().st_mtime).read_text(encoding="utf-8", errors="replace").split()) if got else ""
+    return {"answer": text if len(text) <= 600 else text[:600] + " ..."}
+
+
 def model_version(md: Path) -> str | None:
     return ver(md / "result" / "contract.json", md / "result" / "package" / "manifest.json")
 
@@ -1393,6 +1403,9 @@ def drawn_at(p: Path, mdir: Path, model: str) -> None:
 
 def cad(p: Path, a) -> int:
     model, rc = facts(p)["model"], 0
+    if not getattr(a, "child", False):
+        import system as SY
+        SY.arm_pages(p, design(p) or {})
     side = fan_out(p, a, "cad", [m for m in pick(p, a.module) if not as_given(p, m, model)]) if not a.module else None
     if side is not None:
         return side
@@ -1469,7 +1482,8 @@ def cad(p: Path, a) -> int:
                 took = "failed" if r or after != "chat0" or session_failed(mdir / model, t0, ("chat0",)) else "applied" if now != was else "no_change"
             if (what, took) == ("accept", "applied"):
                 (mdir / "text" / AF.DESCRIBED).unlink(missing_ok=True)
-            decide(p, "cad", RI.module_id(mdir), what, a, now, was, took, {"requirements": stands(p, RI.module_id(mdir))} if (what, took) == ("accept", "applied") else None)
+            decide(p, "cad", RI.module_id(mdir), what, a, now, was, took, {"requirements": stands(p, RI.module_id(mdir))} if (what, took) == ("accept", "applied") else
+                   last_words(mdir / model, t0) if took == "no_change" else None)
             if took != "applied":
                 print(f"{mdir.name}: the {'acceptance' if what == 'accept' else 'change'} " + ("did not go through (see the log of the module)." if took == "failed" else
                                                                                      "ran and changed neither the CAD nor its record."))
@@ -1588,7 +1602,8 @@ def sim(p: Path, a) -> int:
                 took = "applied" if not r and not after.startswith("failed") and (after == "done" if what == "accept" else after != st) else "failed"
             decide(p, "sim", RI.module_id(mdir), what, a, now, was, took,
                    {"requirements": stands(p, RI.module_id(mdir))} if (what, took) == ("accept", "applied") else
-                   {"correction": AF.correction_open(mdir / model) or (AF.corrections(mdir / model) or [None])[-1]} if corr else None)
+                   {**({"correction": AF.correction_open(mdir / model) or (AF.corrections(mdir / model) or [None])[-1]} if corr else {}),
+                    **(last_words(mdir / model, t0) if took == "no_change" else {})})
             rc |= took == "failed"
         if after == "done":
             table = AF.record_table(mdir / model, who(a), print)
@@ -1805,8 +1820,8 @@ def found_problems(p: Path, said: list) -> dict:
     found = RI.read_json(p / "system" / "verification.json").get("problems") or []
     keys, sent = {q.get("key") for q in found}, {}
     for x in said:
-        if x.get("problem") in keys:
-            sent.setdefault(x["problem"], []).append({k: x.get(k) for k in ("time", "by", "stage", "module", "action", "result", "from", "of")})
+        for key in keys & set(str(x.get("problem") or "").split("+")):
+            sent.setdefault(key, []).append({k: x.get(k) for k in ("time", "by", "stage", "module", "action", "result", "from", "of")})
     return {"count": len(found), "fail": sum(q.get("severity") == "fail" for q in found),
             "back_to": sorted({" ".join(str(b[k]) for k in ("stage", "module") if b.get(k)) for b in ((q.get("back_to") or {}) for q in found) if b.get("stage")}),
             "sent": sent}

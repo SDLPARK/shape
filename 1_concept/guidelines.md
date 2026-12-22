@@ -250,8 +250,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    it (`input_state` and `output_state` may stay empty) and `size_m` is its envelope. `tool` gives what the system stage
    needs to mount it on the arm: `opening_mm`, the smallest and the largest distance between its fingers; `grasp_mm`,
    the distance from its mounting face to the line where it holds an item; `closes`, the name of the motion that
-   closes it. Take each from the person's text or files. A value they do not give is `null` and is named in the
-   module's `open`: never estimate it. With a URDF (`urdf`: its file name, a `.zip` with its meshes included;
+   closes it. Take each from the person's text or files. A value they do not give is `null`: never estimate it. The
+   system stage measures it on the gripper's model. With a URDF (`urdf`: its file name, a `.zip` with its meshes included;
    `needs_cad` false) the model is that file, its motions are named as its joints, and the CAD and simulation stages
    pass it by. With a STEP (`step`: its file name; `needs_cad` true) the CAD stage takes the file as it is. With a
    text only (`needs_cad` true, no file) the CAD stage draws it from the description. Either way the simulation stage
@@ -385,7 +385,10 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    outer shape (`cylinder`: `size_mm` is [diameter, height]; `box`: [width, depth, height]), its mass and, when the
    request comes with a drawing or a STEP file of it, that file in `file`. Take the sizes from the request and its
    files; a size they do not give is your estimate, and `basis` says so. An item is not a module and no module
-   draws it: the system stage sets the items on their seats.
+   draws it: the system stage sets the items on their seats. A cylinder stands upright. An item that is round about a
+   lying axis (a roll on its spindle, a spool, a drum) is a `box` with `round`: "x" or "y", the axis it lies along: its
+   size along that axis is its length and the other two are its diameter. The checks then turn it as a round body;
+   without `round` its corners are taken to sweep out as it turns.
    Everything that is handled apart at any moment is an item of its own: a lid that comes off its plate, a cover, a
    filter, a tip. An item that stands on another one has a seat there: `seats` of the carrying item, with
    `at_mm`, the centre of its bottom face seen from the centre of the carrier's bottom face (a lid on a plate:
