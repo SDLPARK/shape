@@ -77,7 +77,8 @@ def ledger(p: Path, d: dict, mods: dict, checks: list | None = None) -> list:
             if bad:
                 rows.append({**row, "seen": None, "now": None, "answer": None, "status": "open", "reason": f"the request cannot be read: {bad}"})
                 continue
-            same = was and was.get("seen") and all(was.get(k) == row[k] for k in ("of", "connection", "what"))
+            same = was and was.get("seen") and all(was.get(k) == row[k] for k in ("of", "what")) and (
+                was.get("connection") == c or was.get("connection") is None and c not in was["seen"]["between"])  # the module may write the answer into it
             seen = was["seen"] if same else {"time": RI.now(), "concept": concept, "connection": digest(conns[c]) if c else None,
                                               "between": between(d, mid, of), "asked": asked(d, of, row["key"]), "cad": {mid: cad, of: mods[of][1]}}
             answer = (c if digest(conns[c]) != seen["connection"] else None) if c else next((x for x in between(d, mid, of) if x not in seen["between"]), None)

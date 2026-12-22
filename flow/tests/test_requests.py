@@ -139,6 +139,11 @@ write(cad=["M01"])
 full = {x["key"]: x for x in state()}["M03:Q02"]
 check("the new connection is found as its answer; with the asking module alone it is open, with both it is ready",
       half["answer"] == "W17" and half["status"] == "open" and "M01 has not followed" in half["reason"] and full["status"] == "ready", (half, full))
+traces["M03"]["requests"][1]["connection"] = "W17"
+write()
+named = {x["key"]: x for x in state()}["M03:Q02"]
+check("the asking module that writes the connection it was answered with into its request does not ask anew",
+      named["status"] == "ready" and named["answered"] == full["answered"] and named["seen"] == full["seen"], named)
 traces["M03"]["requests"] = [Q]
 write()
 rows = {x["key"]: x for x in state()}
