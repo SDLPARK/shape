@@ -1205,7 +1205,8 @@
       if (!out || !out.length) return h("div", { class: "empty", text: "No layout in the concept." });
       const xs = out.map((p) => p[0]), ys = out.map((p) => p[1]);
       const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-      const pad = 0.08 * Math.max(x1 - x0, y1 - y0), on = lit();
+      const chosen = lit(), pad = 0.08 * Math.max(x1 - x0, y1 - y0);
+      const on = chosen.concat(D.modules.filter((m) => chosen.indexOf((m.asset || {}).gripper) >= 0).map((m) => m.id));
       const Y = (y) => y0 + y1 - y;
       const poly = (pts) => pts.map((p) => p[0] + "," + Y(p[1])).join(" ");
       const centre = {}, corner = {}, half = {}, seated = Object.keys(spots).length > 0;
@@ -1260,7 +1261,8 @@
         return h("rect", { class: cls, x: at.x - w / 2, y: Y(at.y) - d / 2, width: w, height: d,
           transform: at.yaw_deg ? "rotate(" + -at.yaw_deg + " " + at.x + " " + Y(at.y) + ")" : null }, title);
       };
-      D.modules.forEach((m) => (m.components || []).filter((c) => c.at && c.size_mm).slice().sort((a, b) => (a.at.z || 0) - (b.at.z || 0)).forEach((c) => {
+      // the components of a gripper are placed from the flange of its arm, not in the space
+      D.modules.filter((m) => m.role !== "tool").forEach((m) => (m.components || []).filter((c) => c.at && c.size_mm).slice().sort((a, b) => (a.at.z || 0) - (b.at.z || 0)).forEach((c) => {
         const cls = "comp " + (c.source || "") + (near === m.id ? "" : " far") + (on.length && on.indexOf(m.id) < 0 ? " dim" : "");
         if (c.end && near === m.id && Math.hypot(c.end.x - c.at.x, c.end.y - c.at.y) > 1e-3) {
           svg.appendChild(h("line", { class: "travel", x1: c.at.x, y1: Y(c.at.y), x2: c.end.x, y2: Y(c.end.y) }));
