@@ -23,6 +23,7 @@ LONG_S = 20.0
 STEP_M, STEP_RAD = 0.005, 0.05
 SEAT_M = 0.0005
 TIP_M = 0.010  # how far behind the tips of its fingers a gripper holds, when nobody says where
+ROLL_M = 0.001  # an item stands on the axis of the spindle it turns with when it is no farther from it
 TOOL_GAP_M = 0.002  # an arm and its gripper that come no nearer than this, as drawn, do not touch
 SIM = Path(__file__).resolve().parents[1] / "3_sim"
 I4 = [[float(i == j) for j in range(4)] for i in range(4)]
@@ -427,6 +428,34 @@ def seat_bodies(mods: dict, spots: dict, kinds: dict) -> dict:
                     best = (key, name, bool((near & (r < half - 0.002) & (d[:, 2] < 0.001)).any()), mid)
         if best:
             out[sid] = {"module": best[3], "body": best[1], **({} if best[2] else {"holds": True})}
+    return out
+
+
+def rolls(mods: dict, spots: dict, kinds: dict, on: dict) -> dict:
+    """Items the concept gives as a lying box with a square section, without a word on `round`, that stand on a body turning about their own middle
+    line: a roll on its spindle. {item: {"axis", "module", "body"}}"""
+    import numpy as np
+    out = {}
+    for sid, b in on.items():
+        s, mod = spots[sid], mods.get(b.get("module"))
+        kind = kinds.get(s.get("item")) or {}
+        if not mod or kind.get("shape") != "box" or "round" in kind or kind["id"] in out:
+            continue
+        size, F, name = [v / 1000 for v in kind["size_mm"]], frames(mod, mod["zero"]), b["body"]
+        mid = np.array([s["x"], s["y"], s["z"] + size[2] / 2])
+        for _ in range(64):
+            if name not in mod["bodies"]:
+                break
+            j = mod["joints"].get(name)
+            up = j["parent"] if j else mod["bodies"][name].get("support")
+            if j and j["type"] in ("revolute", "continuous"):
+                T = F.get(up, mod["pose"])
+                a, d = T[:3, :3] @ np.asarray(j.get("axis") or [0, 0, 1], float), mid - (T @ [*(j.get("origin") or [0, 0, 0]), 1.0])[:3]
+                k = next((k for k in (0, 1) if abs(a[k]) > 0.9999 * np.linalg.norm(a)), None)
+                if k is not None and abs(size[1 - k] - size[2]) <= ROLL_M and np.linalg.norm(np.delete(d, k)) <= ROLL_M:
+                    out[kind["id"]] = {"axis": "xy"[k], "module": b["module"], "body": b["body"]}
+                    break
+            name = up
     return out
 
 
@@ -3493,6 +3522,13 @@ def run(p: Path, a=None) -> int:
                                     if own["measured"].get("assumed") else ""), "scope": "static", "checked": len(wide),
                        "select": {"module": mid}, "at_m": None, "gripper": a["own"]["id"], "measured": own["measured"]})
     on = seat_bodies(mods, spots, kinds)
+    for i, r in rolls(mods, spots, kinds, on).items():
+        kinds[i]["round"] = r["axis"]
+        checks.append({"id": f"S{len(checks) + 1:02d}", "check": "round_items", "status": "unknown", "modules": [r["module"]], "level": "kinematic",
+                       "reason": f"{i} {kinds[i].get('name') or ''} turns with {r['body']} of {r['module']} about its own middle line, and the concept gives it as a "
+                                 f"box: it is taken as round, {kinds[i]['size_mm'][2]:g} mm across. The concept settles it with `round` in `items` "
+                                 f"(\"{r['axis']}\", or false when its section is square)", "scope": "static", "checked": 1,
+                       "select": {"module": r["module"], "body": r["body"], "item": i}, "at_m": None})
     tight, looked = seat_room(p, rows, mods, reports, spots, kinds, on)
     for x in tight:
         checks.append({"id": f"S{len(checks) + 1:02d}", "check": "seat_room", "status": "fail", "modules": [x["module"]], "level": "dynamic",

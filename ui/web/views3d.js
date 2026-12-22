@@ -923,6 +923,7 @@
       if (stage3d && design) {
         const kinds = {}, bad = {};
         (design.items || []).forEach((k) => { kinds[k.id] = k; });
+        ((scene || {}).item_types || []).forEach((k) => { if (k.round && kinds[k.id]) kinds[k.id] = Object.assign({}, kinds[k.id], { round: k.round }); });
         Object.keys(checks).forEach((id) => ((checks[id] || {}).seats_blocked || []).map((o) => o.seat)
           .concat((checks[id] || {}).seats_unsupported || []).forEach((seat) => { bad[seat] = true; }));
         spots = A.seatsOf(design);

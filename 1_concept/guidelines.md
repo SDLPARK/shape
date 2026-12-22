@@ -395,7 +395,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    draws it: the system stage sets the items on their seats. A cylinder stands upright. An item that is round about a
    lying axis (a roll on its spindle, a spool, a drum) is a `box` with `round`: "x" or "y", the axis it lies along: its
    size along that axis is its length and the other two are its diameter. The checks then turn it as a round body;
-   without `round` its corners are taken to sweep out as it turns.
+   without `round` its corners are taken to sweep out as it turns. An item with a square section that turns on a
+   spindle and is not round says `round`: false.
    Everything that is handled apart at any moment is an item of its own: a lid that comes off its plate, a cover, a
    filter, a tip. An item that stands on another one has a seat there: `seats` of the carrying item, with
    `at_mm`, the centre of its bottom face seen from the centre of the carrier's bottom face (a lid on a plate:

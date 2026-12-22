@@ -3477,6 +3477,19 @@ reel9 = {**tray9, "bodies": {"roller": {"points": np.array([[0.30 + 0.004 * k, 0
 check("system: a roll that hangs on a spindle goes with the spindle in its bore, not with a roller below it that does not touch it",
       SY.seat_bodies({"M01": reel9}, {"S01": {"module": "M01", "on": None, "item": "I01", "x": 0.30, "y": 0.45, "z": 0.10}},
                      {"I01": {"size_mm": [250, 100, 100], "shape": "box", "round": "x"}})["S01"] == {"module": "M01", "body": "spindle", "holds": True})
+
+
+def rolls9(axis=(1, 0, 0), z=0.15, size=(250, 100, 100), **said):
+    mod = {**reel9, "joints": {"spindle": {"name": "turn", "parent": "frame", "child": "spindle", "type": "revolute", "axis": list(axis), "origin": [0.1, 0.45, z]}},
+           "home": {"turn": 0.0}, "zero": {"turn": 0.0}}
+    return SY.rolls({"M01": mod}, {"S01": {"module": "M01", "on": None, "item": "I01", "x": 0.30, "y": 0.45, "z": 0.10}},
+                    {"I01": {"id": "I01", "size_mm": list(size), "shape": "box", **said}}, {"S01": {"module": "M01", "body": "spindle", "holds": True}})
+
+
+check("system: a box with a square section that turns with its spindle about its own lying middle line is a roll; one that turns about another line or "
+      "an upright one, has no square section or is said to be square stays the box it is",
+      rolls9() == {"I01": {"axis": "x", "module": "M01", "body": "spindle"}}
+      and [rolls9(z=0.155), rolls9(axis=(0, 0, 1)), rolls9(axis=(0, 1, 0)), rolls9(size=(250, 100, 80)), rolls9(round=False)] == [{}] * 5, rolls9())
 one9, T9 = np.array([[0.0, 0.049, 0.099], [0.0, 0.0, 0.099], [0.124, 0.0, 0.05]]), np.eye(4)
 check("system: an item that is round about its lying axis is met as a round body, not at the corners of its box",
       SY.inside_item(one9, T9, [0.25, 0.1, 0.1], 0.0005).tolist() == [True, True, True] and SY.inside_item(one9, T9, [0.25, 0.1, 0.1], 0.0005, "x").tolist() == [False, True, True]

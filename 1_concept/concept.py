@@ -438,7 +438,7 @@ def format_errors(d: dict) -> list[str]:
         if h is not None and not (x.get("shape") == "cylinder" and isinstance(h, dict) and all(num(h.get(k)) and h[k] > 0 for k in ("wall_mm", "floor_mm"))
                                   and 2 * h["wall_mm"] < x["size_mm"][0] and h["floor_mm"] < x["size_mm"][1]):
             err.append(f"item {x.get('id')}: hollow ({{wall_mm, floor_mm}}, a cylinder open at its top: a cup) needs a cylinder, a wall and a floor thinner than the item")
-        if x.get("axis") or x.get("round") is not None and not (x["round"] in ("x", "y") and x.get("shape") == "box" and isinstance(s, list) and len(s) == 3
+        if x.get("axis") or x.get("round") not in (None, False) and not (x["round"] in ("x", "y") and x.get("shape") == "box" and isinstance(s, list) and len(s) == 3
                                                                 and num(s[2]) and num(s["yx".index(x["round"])]) and abs(s[2] - s["yx".index(x["round"])]) < 0.01):
             err.append(f"item {x.get('id')}: an item that is round about a lying axis (a roll, a spool) is a box with `round`: \"x\" or \"y\", the axis it "
                        "lies along; its other two sizes are its diameter")
