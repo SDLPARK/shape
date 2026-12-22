@@ -395,13 +395,14 @@
       const n = active ? hiddenIn(active) : Object.keys(hidden).reduce((s, id) => s + hiddenIn(id), 0);
       if (n) tools.insertBefore(showAllChip(n, () => showAll(active)), tools.firstChild);
     }
+    const firstTab = () => ((traces[active] || {}).explain ? "explain" : partsOf(active).length ? "requirements" : ((revised[active] || {}).changes || []).length ? "parts" : "description");
     function setActive(id, keep) {
       active = id || null;
       S.module = active;
       if (!keep) S.query = {};
       A.setHash();
       sel = {};
-      tab = (traces[active] || {}).explain ? "explain" : partsOf(active).length ? "requirements" : ((revised[active] || {}).changes || []).length ? "parts" : "description";
+      if (!keep || !traces[active]) tab = firstTab();
       if (stage3d) {
         Object.keys(stage3d.modules).forEach((k) => stage3d.showBoxes(k, []));
         play.stop();
@@ -546,7 +547,8 @@
             : cad.revise && cad.status === "idle" ? "The CAD came as a file. It can be revised from " + [(cad.revise.photos || []).length
               ? "the photos of the module (" + cad.revise.photos.length + ")" : "", cad.revise.video ? "the video of the set-up" : ""].filter(Boolean).join(" and ") + "."
               : cad.revise && cad.step ? "The CAD came as a file: its parts are not listed with their sources."
-                : cad.status === "done" ? "No trace file for this CAD." : "No CAD yet." }), button, A.liveLine(m.id))));
+                : cad.trace && !traces[active] ? "Reading the CAD."
+                  : cad.status === "done" ? "No trace file for this CAD." : "No CAD yet." }), button, A.liveLine(m.id))));
       } else if (tab === "requirements") {
         const open = openReq;
         const named = {};
@@ -884,10 +886,11 @@
             data: mods.some((m) => m.id === d.asset.gripper) ? Object.assign({}, data, { bodies: data.bodies.filter((b) => b.name.indexOf(own) !== 0) }) : data };
       }
       let x = 0;
-      for (const m of mods) {
+      for (const m of mods.slice().sort((a, b) => (b.id === active) - (a.id === active))) {
         const d = design && (design.modules || []).filter((q) => q.id === m.id)[0], label = m.id + " " + titleOf(m, design);
         const rel = (m.cad && m.cad.review) || (m.sim && m.sim.review);
         if (m.cad && m.cad.trace) traces[m.id] = await A.readJson(m.cad.trace).catch(() => ({}));
+        if (m.id === active) tab = firstTab();
         if (m.cad && m.cad.trace) fixes[m.id] = await lastFix(m.cad.trace);
         if (m.cad && m.cad.check) checks[m.id] = await A.readJson(m.cad.check).catch(() => null);
         if (m.cad && m.cad.check && m.cad.revise && !(traces[m.id] || {}).parts)

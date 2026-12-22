@@ -752,7 +752,8 @@
     S.stamp = "";
     if (name) {
       try {
-        const data = await api("GET", "/api/p/" + name + "?fresh");
+        const data = await api("GET", "/api/p/" + name);  // as it was written last; the next look works the state out anew, which takes seconds
+        polls = 3;
         S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null; S.did = data.did || [];
         S.machine = data.machine || null; S.live = data.live || null; S.agent = data.agent || null; S.extensions = data.extensions || null;
         S.stamp = stampOf();
@@ -760,7 +761,7 @@
     }
     renderTop();
     go(view && views[view] && applies(view) ? view : suggest(), moduleId, true);
-    schedule(working() ? 1500 : 8000);
+    schedule(200);
   }
 
   function openShape() {
