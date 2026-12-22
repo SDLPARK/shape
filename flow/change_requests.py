@@ -7,11 +7,11 @@ from pathlib import Path
 import run_interview as RI
 
 SCHEMA, FILE = "cadtwin.requests.v1", "requests.json"
-WHY = ("a module asks for a change it cannot make itself: what one module gives another is laid down in the concept, "
-       "and each of them draws its own part")
-ASK = {"concept": "For a line, change the connection the request names or add the connection it needs. For anything else, change what the asked module "
-                  "`requires` and name the request in `from`. Change nothing else.",
-       "cad": "Draw what the request and the concept's answer to it ask of this module; a connection as a route that names it."}
+WHY = ("a module requests a change it cannot make on its own. The concept defines what one module provides to another. "
+       "Each module draws its own part")
+ASK = {"concept": "For a line, change the connection named in the request or add the required connection. For anything else, change what the "
+                  "requested module `requires` and name the request in `from`. Change nothing else.",
+       "cad": "Draw what the request and the concept's response require of this module. Draw each connection as a route that names the connection."}
 
 
 def digest(x) -> str:
@@ -97,11 +97,11 @@ def ledger(p: Path, d: dict, mods: dict, checks: list | None = None) -> list:
                 ready and same and was.get("status") == "closed" and was.get("at") == at)
             left = ([f"{of} has not followed: its CAD " + (f"draws no route of {answer}" if moved else "is as it was when the concept answered")] * (not now["of"])
                     + [f"{mid} draws no route of {answer}"] * (not now["from"])) if answer else [
-                f"the concept still has {'connection ' + c + ' as it was' if c else f'no new connection between {mid} and {of} and nothing {of} requires that comes from this request'}"
+                f"the concept still has {'connection ' + c + ' as it was' if c else f'no new connection between {mid} and {of} and no requirement for {of} linked to this request'}"
                 + (f" ({of} changed its CAD on its own: that alone does not answer it)" if now["of_changed"] else "")]
             rows.append({**row, "seen": seen, "now": now, "answer": answer, "answered": answered, "at": at, "status": "closed" if closed else "ready" if ready else "open",
                          "reason": ("answered in the concept and in both modules, and the connection is drawn in both" if line else
-                                    f"answered in the concept, and {of} changed its CAD after it") if closed else
+                                    f"the concept addressed the request, and {of} then updated its CAD") if closed else
                                    "answered in the concept and in both modules; the check of the connection has not passed yet" if ready else "; ".join(left)})
     rows += [{**r, "status": "withdrawn", "reason": "the record of the module no longer asks for it"} if r.get("status") != "closed" else r for r in old.values()]
     if rows or f.exists():
@@ -166,7 +166,7 @@ def checks(p: Path, d: dict, doc: dict, out: list) -> None:
 def problem(c: dict) -> dict:
     ms, redo = c.get("modules") or [], c.get("redo") or []
     back = ("cad", redo[0]) if redo else ("concept", None)
-    also = [("cad", m, f"`cad {m} --reply \"...\"`", "its part of the change, once the concept has changed") for m in ms if m != back[1]][:2]
+    also = [("cad", m, f"`cad {m} --reply \"...\"`", "its part of the change once the concept has been updated") for m in ms if m != back[1]][:2]
     return {"back": back, "why": WHY, "ask": ASK[back[0]], "check": c["id"], "module": ms[0] if ms else None, "cause": str(c.get("request")), "sure": True,
             "also": also + ([("concept", None, "`concept --reply \"...\"`", "what the concept says between the two modules")] if redo else [])}
 

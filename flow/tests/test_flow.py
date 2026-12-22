@@ -3795,7 +3795,7 @@ for axis_, R_ in {**AF.UP, "behind": AF.UP["-Z"]}.items():
 check("system: a gripper whose model stage 3 turned (its up axis is not +z) is mounted as its STEP file has it, whichever axis that is; one whose fingers "
       "lie behind its mounting face is said to point the wrong way",
       all(turned_[k] == ([], {"at_open": 40.0, "at_closed": 0.0}, [[-0.005, 0.0, 0.03], [0.005, 0.0, 0.03]]) for k in AF.UP)
-      and turned_["behind"][0] == ["the way its model points (its fingers lie behind its mounting face)"], turned_)
+      and turned_["behind"][0] == ["the orientation of its model (its fingers are behind its mounting face)"], turned_)
 SY.own_source = lambda *a: (*source_(*a)[:2], {"fingers": {"name": "fingers", "values": {"upper": {"status": "assumed", "basis": "slides clear"}}}}, None)
 try:
     wa, ca = grip_run(opening_mm=None)

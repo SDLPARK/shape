@@ -709,7 +709,7 @@ def strip(made_by):
 act = strip(None)[1]
 got = [strip(None)[0], strip(act)[0], strip("O99")[0]]
 check("an item that is made during the batch names the act that makes it; anything else is told so", got[:2] == [None, None] and got[2]
-      and "not there before O04 has made it" in CT.item_text({"id": "I09", "shape": "box", "size_mm": [90, 20, 1], "made_by": "O04"}), got)
+      and "unavailable until O04 makes it" in CT.item_text({"id": "I09", "shape": "box", "size_mm": [90, 20, 1], "made_by": "O04"}), got)
 g3, gc3 = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool())
 g4, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool(urdf=None, needs_cad=True))
 gd = CT.description(g4, g4["modules"][3])

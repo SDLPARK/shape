@@ -268,7 +268,7 @@ def item_text(x: dict) -> str:
                f"round about its lying {x['round']} axis, diameter {s[2]:g} mm, length {s['xy'.index(x['round'])]:g} mm" if x.get("round") else
                f"box {s[0]:g} x {s[1]:g} x {s[2]:g} mm")
             + (f", {x['mass_g']:g} g" if num(x.get("mass_g")) else "") + (f", drawing {x['file']}" if x.get("file") else "")
-            + (f", not there before {x['made_by']} has made it" if x.get("made_by") else ""))
+            + (f", unavailable until {x['made_by']} makes it" if x.get("made_by") else ""))
 
 
 def pose_ok(a) -> bool:
@@ -691,7 +691,7 @@ def format_errors(d: dict) -> list[str]:
     for x in items.values():
         till = next((o for o in d.get("operations") or [] if x.get("made_by") in (o.get("id"), None) or o.get("item") == x.get("id")), {})
         if x.get("made_by") is not None and not (till.get("kind") == "act" and till.get("id") == x["made_by"]):
-            err.append(f"item {x.get('id')}: made_by must be the id of the act that makes the item; no operation before it has this item")
+            err.append(f"item {x.get('id')}: made_by must be the id of the act that makes the item. No earlier operation has this item")
             x.pop("made_by")
     err += repeat_errors(d) + plan_errors(d)
     cl = d.get("clearances")

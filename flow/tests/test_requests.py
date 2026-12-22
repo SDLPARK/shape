@@ -174,7 +174,7 @@ s2 = RI.read_json(p / REQ.FILE)["requests"][0]
 s3 = state()[0]
 check("a request that is not about a line is answered in what the asked module requires, without a connection: it is open until such an entry names it, waits "
       "for the asked module alone, and is closed once that module changed its CAD",
-      s0["status"] == "open" and "nothing M01 requires that comes from this request" in s0["reason"] and "add no connection" in b_
+      s0["status"] == "open" and "no requirement for M01 linked to this request" in s0["reason"] and "add no connection" in b_
       and s1["answer"] == "M01" and s1["now"] == {"concept": True, "of": False, "from": True, "of_changed": False} and len(w1) == 1
       and REQ.waiting(p, "cad", "M03") == [] and "(the concept answered it with what this module requires): keep 34 mm clear" in b1
       and s2["status"] == "closed" and out[-1]["status"] == "pass" and "connection" not in out[-1] and s3["status"] == "closed",

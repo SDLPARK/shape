@@ -69,7 +69,7 @@ def run(spec: dict) -> dict:
                 add("solids_clear", [a, b], "unknown", f"the CAD of {' and '.join(x for x in (a, b) if x in unread)} could not be read")
                 continue
             if apart(parts[a]["box"], parts[b]["box"]):
-                add("solids_clear", [a, b], "pass", "the boxes of the two CADs do not meet", looked_at=1)
+                add("solids_clear", [a, b], "pass", "the bounding boxes of the two CAD models do not touch", looked_at=1)
                 continue
             hits, looked, failed = [], 0, 0
             for na, sa, ba in parts[a]["rows"]:

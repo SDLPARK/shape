@@ -2952,7 +2952,7 @@ def own_gripper(p: Path, c: dict, m: dict, out: Path, gap: list = ()) -> tuple[d
         measured["assumed"] = far.get("basis") or "assumed"
     given, o, g_ = o, o or measured.get("opening_mm"), g_ or measured.get("grasp_mm")
     if got and got["tip"] <= 0:
-        gap.append("the way its model points (its fingers lie behind its mounting face)")
+        gap.append("the orientation of its model (its fingers are behind its mounting face)")
     else:
         gap += [w for w, v in (("its opening range", o), ("the distance from its mounting face to its grasp line", g_)) if v is None]
     d = (got or {}).get("along")
