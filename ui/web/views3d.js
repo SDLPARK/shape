@@ -102,6 +102,12 @@
     const leads = (m) => all.some((o) => o !== m && o.name === m.with && !o.with);
     return all.map((m) => Object.assign({}, m, { lead: leads(m) ? m.with : null, point_m: m.point_m || middle(m) }, m.range ? {} : { range: [0, 2 * Math.PI], free: true }));
   }
+  const boxOf = (b) => {
+    const g = new THREE.BoxGeometry(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2]);
+    g.translate((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2);
+    g.computeBoundingBox();
+    return g;
+  };
   function cadData(review, trace, meshes) {
     const motions = motionsIn(trace);
     const byId = {}, hung = {}, whole = !!(meshes && meshes.length);
@@ -121,11 +127,8 @@
       let name = p.name;
       if (!whole) {
         if (!p.box_m || !THREE) return;
-        const b = p.box_m, g = new THREE.BoxGeometry(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2]);
-        g.translate((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2);
-        g.computeBoundingBox();
         name = "~" + p.name;
-        bodies.push({ name: name, geometry: g, standin: true, only: moved[id].map((m) => m.name).concat(moved[id].map((m) => m.lead).filter(Boolean)) });
+        bodies.push({ name: name, geometry: boxOf(p.box_m), standin: true, only: moved[id].map((m) => m.name).concat(moved[id].map((m) => m.lead).filter(Boolean)) });
       }
       if (hung[name]) return;
       hung[name] = true;
@@ -166,12 +169,20 @@
   const showAllChip = (n, show) => h("button", { class: "chip stale", type: "button", text: n + " hidden \u00b7 Show all", title: "Put the hidden parts back into the view", onclick: show });
   const showChip = (name, on, flip) => h("button", { class: "chip" + (on ? " on" : ""), type: "button", text: name,
     title: name === "Motors" ? "Highlight motors and other actuators and show which motion each one drives." : null, "aria-pressed": String(on), onclick: flip });
+  // The motors a simulation model names for its joints: a box where each one sits, on the body that carries it, shown with the motors.
+  function withDrivers(data) {
+    const js = data.joints.filter((j) => (j.driver || {}).body), name = (j) => "driver of " + j.name;
+    return Object.assign({}, data, { bodies: data.bodies.concat(js.map((j) => ({ name: name(j), geometry: boxOf(j.driver.box_m), standin: true }))),
+      joints: data.joints.concat(js.map((j) => ({ name: name(j), type: "fixed", parent: j.driver.body, child: name(j) }))) });
+  }
   function motorsOf(id, trace, mod) {  // the parts that drive a motion, as tags that ride on them
     const by = {}, bodies = (mod && mod.bodies) || {};
     (((trace || {}).explain || {}).motions || []).forEach((m) => { const p = (m.drive || {}).part; if (p) (by[p] = by[p] || []).push(m.name); });
     return (trace && trace.parts || []).filter((p) => by[p.id]).map((p) => ({ id: p.id, module: id, motion: by[p.id][0],
       body: Object.keys(bodies).filter((k) => k === p.name || bodies[k].part === p.name)[0], text: by[p.id].join(", ") + ": " + (p.part_number || p.product || p.name),
-      title: A.join([p.id + " " + p.name, p.maker, p.part_number || p.product]) })).filter((x) => x.body);
+      title: A.join([p.id + " " + p.name, p.maker, p.part_number || p.product]) })).filter((x) => x.body)
+      .concat((mod ? mod.data.joints : []).filter((j) => bodies["driver of " + j.name] && ![].concat(...Object.values(by)).includes(j.name))
+        .map((j) => ({ id: j.name, module: id, motion: j.name, body: "driver of " + j.name, text: j.name + ": " + j.driver.part, title: j.driver.part })));
   }
   function motionControl(m, value, set) {
     const deg = m.unit === "rad", k = deg ? 180 / Math.PI : 1000, lo = m.range[0], hi = m.range[1];
@@ -1081,7 +1092,7 @@
     function dress() {
       const n = Object.keys(hidden).length, key = pick && pick.module + "/" + pick.body, mod = pick && stage3d.modules[pick.module];
       const name = pick && mod.owner + " " + (mod.bodies[pick.body].part || pick.body);
-      const all = [].concat.apply([], Object.keys(traces).map((id) => motorsOf(id, traces[id], stage3d.modules[id]))), driven = motors ? all.filter((x) => !hidden[x.module + "/" + x.body]) : [];
+      const all = [].concat.apply([], Object.keys(stage3d.modules).map((id) => motorsOf(id, traces[id], stage3d.modules[id]))), driven = motors ? all.filter((x) => !hidden[x.module + "/" + x.body]) : [];
       stage3d.emphasise({ pick: pick, hide: Object.values(hidden), drives: driven });
       stage3d.setLabels(labels && !driven.length);
       stage3d.setTags(driven, (tag) => { pick = { module: tag.module, body: tag.body }; dress(); });
@@ -1343,7 +1354,7 @@
             const [data, meshes, grouping] = await Promise.all([U.loadReview(A.fileUrl(mod.review_data)), apart ? U.loadReview(A.fileUrl(cad.parts)) : null,
               apart ? partsOfBodies(mod.id, cad, sim) : null].map((x) => Promise.resolve(x).catch(() => null)));
             if (!stage3d.renderer) return;
-            if (data) stage3d.addModule(mod.id, meshes && grouping ? asParts(data, meshes.parts.filter((p) => p.visual), grouping) : data, { pose: mod.pose, floor: mod.floor }, label);
+            if (data) stage3d.addModule(mod.id, withDrivers(meshes && grouping ? asParts(data, meshes.parts.filter((p) => p.visual), grouping) : data), { pose: mod.pose, floor: mod.floor }, label);
             else lost.push(mod.id);
           } else if (mod.size_m && mod.place && !robot.review_data) stage3d.addPlaceholder(mod.id, mod.size_m, mod.place, label);
           if (robot.review_data && robot.pose && robot.kind === "mobile") { // the maker's model of a mobile robot, moved with its module's floor joints
