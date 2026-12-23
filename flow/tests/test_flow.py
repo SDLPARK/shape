@@ -4073,7 +4073,7 @@ check("system: an arm set upright under the ceiling reaches through it at home: 
       "turn its base (roll_deg)", rest8["M03"]["status"] == "fail" and "above the space (900 mm)" in rest8["M03"]["reason"]
       and "roll_deg" in rest8["M03"]["reason"] and rest8["M02"]["status"] == "pass", rest8)
 
-new = {p.name for p in TOOL.iterdir()} - IN_TOOL - {"__pycache__"}
+new = {p.name for p in TOOL.iterdir() if not p.name.startswith(".run.lock")} - IN_TOOL - {"__pycache__"}  # another run of the tool holds such a lock
 check("the test wrote nothing into the tool folder", not new, new)
 
 tw = TMP / "twin_problems"
