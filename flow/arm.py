@@ -15,6 +15,7 @@ LIFTS = (0.05, 0.10, 0.15)
 RISES = (0.002, 0.004, 0.006, 0.01, 0.015, 0.025, 0.04)  # m over a place while the tool goes in from the side
 SLIDE, REACH_IN = 0.03, 0.24
 ENTRIES = 4
+SPARE = 0.02, 0.01  # how much further apart than the item is wide the open fingers are (m); the second where the first has no room
 SEARCH = {"step": 0.05, "nodes": 600, "turn_m": 0.002, "margin": 0.25, "up": 0.3, "down": 0.02, "shortcuts": 40}  # the search round what is in the way
 
 
@@ -705,12 +706,12 @@ def ways(arm: dict, base, m: dict):
 
 def _brushes(arm: dict, m: dict, turn: float, u: np.ndarray, far: float, rise: float) -> bool:
     """Whether the open fingers would touch the item that stands at its place while they go `far` (m) along u, `rise` over where they hold it:
-    they are 20 mm further apart than it is wide, and close along the y axis of the tool."""
+    they are `spare_m` further apart than it is wide, and close along the y axis of the tool."""
     size, span = m["size_m"], pad_span(arm, m)
     if m.get("grip") in ("suction", "rods") or (span[0] if span else 0.0) + rise >= size[-1]:
         return False
     width, pads = min(size[:-1]), arm.get("pads") or {}
-    room = max(0.0, min(0.02, max(arm["opening_m"]) - width)) / 2 - 0.001
+    room = max(0.0, min(m.get("spare_m", SPARE[0]), max(arm["opening_m"]) - width)) / 2 - 0.001
     t, reach = math.radians(turn), max(size[:-1]) / 2 + float(pads.get("across") or 20.0) / 2000
     along, past = abs(u[0] * math.sin(t) - u[1] * math.cos(t)), abs(u[0] * math.cos(t) + u[1] * math.sin(t))
     return far * along > room and room * past < reach * along
@@ -867,7 +868,7 @@ def _move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | None, h
                                                   (bare["drop"], "on the way down to its place"))
                     for w in [_first(cup, B, hits, qs, cup["open"], m, G)] if w), None)
         return {**bare, **({"meets": met[0], "meets_at": met[1], "meets_all": [list(met)]} if met else {})}
-    B, wide, shown, tried, seen = np.linalg.inv(Bi), grip_value(arm, min(size[:-1]) + 0.02), None, 0, {}
+    B, wide, shown, tried, seen = np.linalg.inv(Bi), grip_value(arm, min(size[:-1]) + m.get("spare_m", SPARE[0])), None, 0, {}
     grasp = grasp_height(m)
     arm = {**arm, "pad": side_pad(arm, m) if side else top_pad(arm, grasp)}  # the place of the grasp point in the tool, for this move
     turns = range(0, 360, 90 if at and not side else 30) if m["shape"] == "cylinder" else [
@@ -1003,6 +1004,11 @@ def plan(arm: dict, base, moves: list, clear_z: float | None = None, hits=None) 
 
     for n, m in enumerate(moves):
         got = _move(arm, Bi, m, rows[-1][1:-1], clear_z, hits)
+        if isinstance(got, dict) and "meets" in got and m["grip"] not in ("suction", "rods"):
+            less = {**m, "spare_m": SPARE[1]}
+            again = _move(arm, Bi, less, rows[-1][1:-1], clear_z, hits)
+            if isinstance(again, dict) and "meets" not in again:
+                got, m = again, less
         if isinstance(got, str):
             problems.append(f"{m['item']}: {got}")
             continue
@@ -1014,7 +1020,7 @@ def plan(arm: dict, base, moves: list, clear_z: float | None = None, hits=None) 
             if np.abs(k).max() > 1:
                 got = {**got, **{key: (np.asarray(got[key]) + k).tolist() for key in ("down", "drop")},
                        "carry": [(name, qs if name == "hold" else (np.asarray(qs) + k).tolist()) for name, qs in got["carry"]]}
-        wide = arm["open"] if cup else grip_value(arm, width + 0.02)
+        wide = arm["open"] if cup else grip_value(arm, width + m.get("spare_m", SPARE[0]))
         met, how = reach(got["down"][0], wide, m, turned(got) if hits else ())
         off = rows[-1][1] - got["down"][0][0]
         if abs(off) > 1e-9:

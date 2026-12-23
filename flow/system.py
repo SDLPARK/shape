@@ -449,12 +449,15 @@ def things(d: dict, C) -> tuple:
     return spots, out
 
 
-def seat_bodies(mods: dict, spots: dict, kinds: dict) -> dict:
+def seat_bodies(mods: dict, spots: dict, kinds: dict, reports: dict | None = None) -> dict:
     """What each seat is on: the body that touches the item, one under it before one that is only around it or in its bore (`holds`), one of the
     seat's own module before another; a body that is under the item without touching it only when none touches it. A body that touches an item only
-    beside or in it holds nothing but a roll: any other item hangs on what brought it there."""
+    beside or in it holds nothing but a roll: any other item hangs on what brought it there. So does an item at a seat where the model has nothing
+    touch it but what closes on it (`met`): what is only near it does not carry it."""
     import numpy as np
     out, drawn = {}, {}
+    hung = {(mid, s["id"]) for mid, r in (reports or {}).items() for s in r.get("seats") or []
+            if not s.get("touching") and any(abs(m["depth_m"]) <= MEET_M for m in s.get("met") or [])}
     for sid, s in spots.items():
         if s["on"] is not None:
             out[sid] = {"item": s["on"]}
@@ -477,7 +480,7 @@ def seat_bodies(mods: dict, spots: dict, kinds: dict) -> dict:
                 near = (r < half) & (d[:, 2] > -0.010) & (d[:, 2] < 0.005)
                 n, touch = int(near.sum()), bool(g.min() <= MEET_M)
                 key = (touch, n > 0, mid == s["module"], n, int((g < 0.002).sum()))
-                if (n or touch and roll) and (best is None or key > best[0]):
+                if (n or touch and roll) and (s["module"], sid) not in hung and (best is None or key > best[0]):
                     best = (key, name, bool((near & (r < half - 0.002) & (d[:, 2] < 0.001)).any()), mid)
         if best:
             out[sid] = {"module": best[3], "body": best[1], **({} if best[2] else {"holds": True})}
@@ -3840,7 +3843,7 @@ def run(p: Path, a=None) -> int:
                                  + (f"; does not fit: {', '.join(over)}" if over else "; give the opening range of the gripper to settle whether it opens that far"
                                     if own["measured"].get("assumed") else ""), "scope": "static", "checked": len(wide),
                        "select": {"module": mid}, "at_m": None, "gripper": a["own"]["id"], "measured": own["measured"]})
-    on = seat_bodies(mods, spots, kinds)
+    on = seat_bodies(mods, spots, kinds, reports)
     for i, r in rolls(mods, spots, kinds, on).items():
         kinds[i]["round"] = r["axis"]
         checks.append({"id": f"S{len(checks) + 1:02d}", "check": "round_items", "status": "unknown", "modules": [r["module"]], "level": "kinematic",

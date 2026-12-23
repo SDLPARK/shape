@@ -3140,6 +3140,12 @@ check("arm plan: a way across that would pass the arm's base goes around it at t
       (c8, p8["moves"], p8["problems"]))
 turn6 = ARM.plan(arm6, B6, M6[:1])["moves"][0]["turn_deg"]
 p9 = ARM.plan(arm6, B6, M6[:1], hits=lambda P, bottom, m: "M09 wall" if round(math.degrees(math.atan2(P["tcp"][1, 0], P["tcp"][0, 0]))) % 360 == turn6 else None)
+wide6 = lambda free: ARM.grip_value(arm6, min(M6[0]["size_m"][:-1]) + free)  # noqa: E731
+tight6 = ARM.plan(arm6, B6, M6[:1], hits=lambda P, item, m: "M09 wall" if m.get("spare_m") is None and P["tcp"][2, 3] < 0.1 else None)
+check("arm: where the open fingers have no room, they open less far, and only there",
+      "meets" not in tight6["moves"][0] and abs(tight6["frames"][-1][-1] - arm6["open"]) < 1e-6
+      and any(abs(r[-1] - wide6(0.01)) < 1e-5 for r in tight6["frames"]) and not any(abs(r[-1] - wide6(0.02)) < 1e-5 for r in tight6["frames"][:20])
+      and any(abs(r[-1] - wide6(0.02)) < 1e-5 for r in p6["frames"]) and p9["moves"][0].get("meets") is None, tight6["moves"])
 p10 = ARM.plan(arm6, B6, M6[:1], clear_z=0.2, hits=lambda P, item, m: "M09 wall" if item is not None and item[2, 3] < 0.05 else None)
 check("arm plan: with a collision test a turn of the gripper that meets something is not taken; when every way does, the move is still "
       "planned and carries what it meets, so that it can be shown",
@@ -3687,6 +3693,12 @@ check("system: a plate that hangs beside a cover as drawn is not on the cover: i
       SY.seat_bodies({"M01": {**tray9, "bodies": {"cover": {"points": np.array([[0.3005, 0.45, 0.10 + 0.004 * k] for k in range(5, 12)]), "support": None}}}},
                      {"S01": {"module": "M01", "on": None, "item": "I01", "x": 0.30, "y": 0.45, "z": 0.10}},
                      {"I01": {"size_mm": [1, 25, 75], "shape": "box"}}) == {})
+low9 = ({"M01": {**tray9, "bodies": {"cover": {"points": np.array([[0.30 + 0.002 * k, 0.45, 0.094] for k in range(-5, 6)]), "support": None}}}},
+        {"S01": {"module": "M01", "on": None, "item": "I01", "x": 0.30, "y": 0.45, "z": 0.10}}, {"I01": {"size_mm": [1, 25, 75], "shape": "box"}})
+seat9 = lambda touching: {"M01": {"seats": [{"id": "S01", "touching": touching, "met": [{"joint": "jaw", "at": 0.036, "body": "tong", "depth_m": -1e-09}]}]}}  # noqa: E731
+check("system: a plate the jaws hold 6 mm over a cover is not on the cover when the model has nothing else touch it there",
+      SY.seat_bodies(*low9, seat9([])) == {} and SY.seat_bodies(*low9, seat9(["cover"]))["S01"]["body"] == "cover"
+      and SY.seat_bodies(*low9)["S01"]["body"] == "cover")
 
 
 def rolls9(axis=(1, 0, 0), z=0.15, size=(250, 100, 100), **said):
