@@ -146,5 +146,14 @@ def met(*steps):
 check("axes that meet nothing one by one are looked at together, as the steps leave them: the ram down at the far end, an arm turned on the slide",
       not K.moved(solids, trace, None, None, "+Z")[0] and met(("x", 60), ("z", -20)) == [(2, "z", {"ram", "post"})] and met(("x", 60), ("turn", -90)) == [(2, "turn", {"arm", "wall"})]
       and met(("z", -20), ("z", 0), ("x", 60), ("x", 0), ("turn", -90)) == [], (met(("x", 60), ("z", -20)), met(("x", 60), ("turn", -90))))
+ends = {"ear": (20, 0, 0, 32, 10, 10), "hook": (-16, 0, -20, -12, 10, -10)}
+solids = [(n, BRepPrimAPI_MakeBox(gp_Pnt(*b[:3]), gp_Pnt(*b[3:])).Shape(), b, float(np.prod(np.subtract(b[3:], b[:3]))), None) for n, b in ends.items()]
+trace = {"parts": [{"id": n, "name": n} for n in ends], "explain": {"motions": [
+    {"name": n, "type": "prismatic", "parts": [part], "axis": axis, "range": rng, "unit": "mm"}
+    for n, part, axis, rng in (("reach", "hook", [1, 0, 0], [0, 50]), ("lift", "hook", [0, 0, 1], [0, 20]), ("drawer", "ear", [-1, 0, 0], [0, 30]))]}}
+alone = met(("reach", 50), ("lift", 20), ("reach", 20), ("drawer", 30))
+trace["explain"]["steps"][3]["beside"] = 3
+check("a hook and the drawer it pulls go at the same time (`beside`) and do not meet; one after the other the hook goes through the drawer's ear",
+      alone == [(3, "reach", {"ear", "hook"})] and K.played(solids, trace, set()) == [], alone)
 print(f"\n{sum(ok)}/{len(ok)} passed   (fixture: {TMP})")
 sys.exit(0 if all(ok) else 1)

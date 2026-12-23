@@ -1031,9 +1031,10 @@ def digest(mdir: Path, md: Path) -> bool:
         "note": "What the documents of the earlier stages give, in the units of the contract (m, rad, N, N*m, kg) and the coordinates of the "
                 "STEP file. Proposals for the contract, each `inferred` with evidence of kind `document`; nothing here is confirmed. The tool "
                 "itself takes from it: the coupling of a motion that moves `with` another (`mimic`), the orbit of a motion of type `orbit`, "
-                "the effort and velocity of a drive the joint does not give, and the masses of the parts (`parts`).",
+                "the effort and velocity of a drive the joint does not give, and the masses of the parts (`parts`). A step with `beside` goes "
+                "at the same time as the step it names: in the motion sequence the two start together (the same `after`).",
         "motions": motions,
-        "steps": [{x: s.get(x) for x in ("n", "text", "motion", "to", "seconds", "operation")} for s in ex.get("steps") or [] if isinstance(s, dict)],
+        "steps": [{x: s.get(x) for x in ("n", "text", "motion", "to", "beside", "seconds", "operation") if x != "beside" or x in s} for s in ex.get("steps") or [] if isinstance(s, dict)],
         "masses": [{"part": p.get("name"), "mass_kg": round(p["mass_g"] / 1000, 6), "from_data_sheet": p.get("source") == "buy", "url": p.get("url")}
                    for p in t.get("parts") or [] if isinstance(p, dict) and isinstance(p.get("mass_g"), (int, float))],
         "parts": [{"part": p.get("name"), "mass_kg": round(p["mass_g"] / 1000, 6) if isinstance(p.get("mass_g"), (int, float)) else None,

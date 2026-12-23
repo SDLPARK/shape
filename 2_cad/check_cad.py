@@ -14,7 +14,9 @@ parts no motion moves that stand beside the item nearer than the placing allowan
 may be when it is put there; 1 mm when the seat gives none): nothing puts an item down exactly, so such a place
 cannot be loaded. With a trace it lists the seats `fits` says nothing about (`fits`: [{seat, parts, closes, room_mm,
 lead_in_mm, how}], what carries, locates or holds the item there; `closes` names the motions that close parts on the
-item and open them again, as jaws and clamps do: only their parts may stand nearer than the allowance).
+item and open them again, as jaws and clamps do: only their parts may stand nearer than the allowance; `pose` says where
+the motions stand while the item is there when a motion brings what carries it, and the seat is looked at with the parts
+there; `on` names the seat whose item it stands on).
 A seat with `hand` ({closing, fingers, body}: the directions a gripper may close along, and [along, across, from, to] of
 its fingers and of its body, from the item's top, in mm) is one an arm takes from above: parts that stay there are listed.
 With a trace it also reads what the trace says beyond the parts: a bought part without its maker, number and page, a
@@ -60,16 +62,17 @@ STRIDE = 15.0
 SCOPE = ["as drawn: every pair of solids for overlap, every part for contact with another, every part against the module's envelope",
          f"each motion alone, the other parts as drawn, at {POSES} places of its range (both ends and between; a rotation without ends "
          f"and an orbit at {TURN} places of one turn); a motion named in `with` moves with the one it names",
-         f"the steps in their order, each motion left where the steps before put it: every {STRIDE:g} mm or degrees of the way a step goes",
+         f"the steps in their order, with each motion starting where the previous steps left it and simultaneous steps (`beside`) running together, at intervals of {STRIDE:g} mm or degrees along each step",
          "each opening: points along its line and on a ring around it against every solid that does not close it",
          f"each cable and hose as drawn: points every {LINE_STEP_MM:g} mm of its route against every solid that is not a line; a stretch "
          f"longer than {FREE_SPAN_MM:g} mm farther than {REST_MM:g} mm beyond its radius from all of them hangs in the air, and so does one longer than {FREE_SHEATH_MM:g} mm that only its own jacket, conduit or carrier holds; a tie that "
          "only lines hold is no support. Its two ends against the parts they name, and its length against how far those go apart at the "
          "ends of the motions between them",
          "each margin: the number the design reaches against the number the requirement needs, as the trace states them",
-         "each seat: the item with what stands on it at some moment of the batch, as drawn, against every solid; a part no motion moves "
-         "that is nearer to them than the clearance without touching them. How near a moving part passes an item is not looked at here: "
-         "the system level knows which body holds which item when, and checks it there",
+         "each seat: the item and whatever stands on it at some point during the batch, checked against every solid, either as drawn or with "
+         "motions in the positions `fits` gives for that moment. The check flags any part that no motion moves if it comes closer to them than "
+         "the clearance allows without touching them. How close a moving part passes to an item is checked at the system level, where the tool "
+         "knows which body holds which item and when",
          "each seat: the item wider by the placing allowance on every side, from that far above its bottom up, against every part no "
          "motion moves: a place that leaves the item less room cannot be loaded by what puts the item there. The lead-in at the mouth "
          "of a place and how wide jaws open are stated in `fits`, not measured",
@@ -185,7 +188,7 @@ def told(t: dict, names: list, concept: dict | None) -> dict:
                                                and isinstance(ranged[s["motion"]], list) and len(ranged[s["motion"]]) == 2
                                                and not min(ranged[s["motion"]]) - 1e-6 <= to[id(s)] <= max(ranged[s["motion"]]) + 1e-6)
             timed = {o["id"]: (o.get("seconds") or 0) + (o.get("wait_s") or 0) for o in ops if number(o.get("seconds")) or number(o.get("wait_s"))}
-            said = {i: sum(s["seconds"] for s in steps if s.get("operation") == i and number(s.get("seconds"))) for i in timed}
+            said = {i: sum(s["seconds"] for s in steps if s.get("operation") == i and number(s.get("seconds")) and s.get("beside") is None) for i in timed}
             out["steps_time_mismatch"] = [{"operation": i, "concept_seconds": timed[i], "steps_seconds": said[i]}
                                           for i in sorted(timed) if abs(said[i] - timed[i]) > 0.5]
             out["steps_repeated"] = rounds(steps, ops)
@@ -499,12 +502,19 @@ def led(q: dict, k: str, ends: dict, leads: dict) -> dict:
     return out
 
 
-def played(solids: list, t: dict, known: set) -> list:
-    """The pairs of parts that meet where two or more motions stand away from the drawn pose, as the steps leave them one after the other
-    (`moved` looks at one motion alone). Each pair is given once, at the first place."""
-    import numpy as np
+def put(shape, T):
     from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
     from OCP.gp import gp_Trsf
+
+    tr = gp_Trsf()
+    tr.SetValues(*(float(v) for v in T[:3].ravel()))
+    return BRepBuilderAPI_Transform(shape, tr, True).Shape()
+
+
+def played(solids: list, t: dict, known: set) -> list:
+    """The pairs of parts that meet where two or more motions stand away from the drawn pose, as the steps leave them one after the other
+    (`moved` looks at one motion alone); a step with `beside` goes along with the step it names. Each pair is given once, at the first place."""
+    import numpy as np
 
     motions, ends, leads, carried, place = poser(t)
     groups = {}
@@ -517,15 +527,25 @@ def played(solids: list, t: dict, known: set) -> list:
         c, h = c @ T[:3, :3].T + T[:3, 3], h @ np.abs(T[:3, :3]).T
         return c - h, c + h
 
-    q, hits, seen, known = dict.fromkeys(motions, 0.0), [], set(), {frozenset(k) for k in known}
+    q, hits, seen, known, moves = dict.fromkeys(motions, 0.0), [], set(), {frozenset(k) for k in known}, []
     for s in (t.get("explain") or {}).get("steps") or []:
         k, to = (s.get("motion"), s["to_cad"] if "to_cad" in s else s.get("to")) if isinstance(s, dict) else (None, None)
-        if k not in motions or not number(to) or to == q[k]:
+        if k not in motions or not number(to):
             continue
-        go, n = [k, *(r for r, lead in leads.items() if lead == k)], max(1, math.ceil(abs(to - q[k]) / STRIDE))
-        start = q[k]
+        if moves and s.get("beside") is not None and s["beside"] in moves[-1][1]:
+            moves[-1][1].append(s.get("n"))
+            moves[-1][2][k] = to
+        else:
+            moves.append((s, [s.get("n")], {k: to}))
+    for s, _, to in moves:
+        start = {k: q[k] for k in to if to[k] != q[k]}
+        if not start:
+            continue
+        k = next(iter(start))
+        go, n = [*start, *(r for r, lead in leads.items() if lead in start)], max(1, *(math.ceil(abs(to[m] - q[m]) / STRIDE) for m in start))
         for i in range(1, n + 1):
-            q = led({**q, k: start + (to - start) * i / n}, k, ends, leads)
+            for m in start:
+                q = led({**q, m: start[m] + (to[m] - start[m]) * i / n}, m, ends, leads)
             for g in groups:
                 for o in groups:
                     apart = [m for m in dict.fromkeys(g + o) if (m in g) != (m in o) and abs(q[m]) > 1e-6]
@@ -541,9 +561,7 @@ def played(solids: list, t: dict, known: set) -> list:
                         a, b = groups[g][x], groups[o][y]
                         if a[0] == b[0] or frozenset((a[0], b[0])) in known:
                             continue
-                        tr = gp_Trsf()
-                        tr.SetValues(*(float(v) for v in T[:3].ravel()))
-                        v, at = shared(BRepBuilderAPI_Transform(a[1], tr, True).Shape(), b[1]) or (0.0, None)
+                        v, at = shared(put(a[1], T), b[1]) or (0.0, None)
                         if v > max(OVERLAP_MM3, OVERLAP_SHARE * min(a[3], b[3])):
                             known.add(frozenset((a[0], b[0])))
                             spot = place(o, q) @ [at.X(), at.Y(), at.Z(), 1.0]
@@ -958,10 +976,27 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         moving = {ids.get(i) for m in ((told_ or {}).get("explain") or {}).get("motions") or [] if isinstance(m, dict) for i in m.get("parts") or []}
         out["seats"], out["seats_blocked"], out["seats_unsupported"], out["seats_tight"], out["seats_snug"] = len(seats), [], [], [], []
         out["seats_no_hand"] = []
-        fits = {f.get("seat"): f for f in (told_ or {}).get("fits") or [] if isinstance(f, dict) and f.get("parts")}
+        fits = {f.get("seat"): f for f in (told_ or {}).get("fits") or [] if isinstance(f, dict) and (f.get("parts") or f.get("on"))}
         if told_ is not None:
             out["seats_without_fit"] = sorted(str(q["id"]) for q in seats if q["id"] not in fits)
+        drawn, (motions, ends, leads, carried, place) = solids, poser(told_ or {})
+
+        def standing(pose) -> list:
+            """The solids with each motion where the record says it stands while the item is there."""
+            at, rows = dict.fromkeys(motions, 0.0), []
+            for k, v in (pose if isinstance(pose, dict) else {}).items():
+                if k not in motions or not number(v) or k in ends and not min(ends[k]) - 1e-6 <= v <= max(ends[k]) + 1e-6:
+                    return drawn
+                at = led({**at, k: v}, k, ends, leads)
+            for x in drawn if any(at.values()) else ():
+                if any(at[k] for k in carried(x[0])):
+                    solid, b = put(x[1], place(carried(x[0]), at)), Bnd_Box()
+                    BRepBndLib.Add_s(solid, b, False)
+                    x = (x[0], solid, b.Get(), *x[3:])
+                rows.append(x)
+            return rows or drawn
         for q in seats:
+            solids = standing(fits.get(q["id"], {}).get("pose"))
             room = q.get("clearance_mm", (concept or {}).get("clearance_mm"))
             room = room if number(room) and told_ is not None else 0.0  # without a trace nothing says which parts stay
             fit = q.get("fit_mm", FIT_MM)
@@ -1013,6 +1048,10 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                         out["seats_blocked"].append({"seat": q["id"], "part": name, "volume_mm3": round(v, 1), **({"rider": rider} if rider else {})})
                     if far is not None and far < near.get(name, (math.inf,))[0]:
                         near[name] = (far, rider)
+            for o in seats if not held else ():  # it stands on the item of another seat
+                if o["id"] == fits.get(q["id"], {}).get("on") and o is not q:
+                    d = BRepExtrema_DistShapeShape(stack[0][1], upright(o["shape"], o["size_mm"], o["at_mm"])[0])
+                    held = d.IsDone() and d.Value() <= TOUCH_MM
             if not held:
                 out["seats_unsupported"].append(q["id"])
             out["seats_tight"] += [{"seat": q["id"], "part": name, "gap_mm": round(far, 2), "clearance_mm": room, **({"rider": rider} if rider else {})}
@@ -1110,6 +1149,8 @@ def main(argv: list[str]) -> int:
         print(f"overlap along {o['motion']} at {o['at']:g}: {o['a']} and {o['b']} share {o['volume_mm3']} mm3")
     for o in out.get("pose_overlaps") or []:
         print(f"overlap in step {o['step']} ({', '.join(f'{m} at {v:g}' for m, v in o['pose'].items())}): {o['a']} and {o['b']} share {o['volume_mm3']} mm3")
+    if out.get("pose_overlaps"):
+        print("(where two motions go at the same time, say so in the later step: `beside`)")
     for o in out.get("motion_outside_envelope") or []:
         print(f"outside the envelope along {o['motion']} at {o['at']:g}: {o['part']} by " + ", ".join(f"{v} mm ({s})" for s, v in o["by_mm"].items()))
     for o in out.get("seats_blocked") or []:
@@ -1125,6 +1166,9 @@ def main(argv: list[str]) -> int:
     for o in out.get("seats_no_hand") or []:
         print(f"in the room of the gripper at seat {o['seat']} (its fingers closing along {o['closing']}): {o['part']} stays there and reaches "
               f"{o['too_high_mm']:g} mm above the lowest the gripper comes")
+    for o in out.get("seats_unsupported") or []:
+        print(f"seat {o}: nothing carries the item there. Where a motion brings what carries it, `fits` says where the motions stand while the item is "
+              "there (`pose`); where it stands on the item of another seat, `on` names that seat")
     for o in out.get("seats_without_fit") or []:
         print(f"seat {o}: `fits` of the record does not say what carries, locates or holds the item there")
     for o in out.get("steps_time_mismatch") or []:
@@ -1147,7 +1191,7 @@ def main(argv: list[str]) -> int:
     for r in out.get("motion_checks") or []:
         print(f"motion {r['motion']}: " + (f"looked at {r['solids']} solids against {r['against']} at {r['places']}" if r.get("places") else
                                            r.get("why") or r["status"]) + ("" if r["status"] == "checked" else " (not looked at)"))
-    for key in ("seats_unsupported", "invalid", "without_solid", "touching_nothing", "names_used_twice", "parts_missing_in_trace",
+    for key in ("invalid", "without_solid", "touching_nothing", "names_used_twice", "parts_missing_in_trace",
                 "trace_parts_not_in_cad", "parts_without_requirement", "unresolved_requirements", "bought_without_source",
                 "official_without_terms", "generated_without_confirmed_size", "routes_with_unknown_end", "explanation_missing",
                 "motions_with_unknown_part", "motions_not_explained", "connections_without_route", "operations_without_step",

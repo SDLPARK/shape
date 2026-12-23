@@ -334,7 +334,7 @@ twice = cc.told(trace([{"n": 1, "operation": "O03", "seconds": 20}, {"n": 2, "op
                        {"n": 3, "operation": "O07", "seconds": 60}, {"n": 4, "operation": "O07"}, {"n": 5, "operation": "O06", "motion": "shake", "seconds": 600},
                        {"n": 6, "operation": "O07", "seconds": 60}]), ["plate"], con)
 once = cc.told(trace([{"n": 1, "operation": "O03", "seconds": 30}, {"n": 2, "operation": "O06", "motion": "shake", "seconds": 600},
-                      {"n": 3, "operation": "O07", "seconds": 60}, {"n": 4, "operation": "O07"}]), ["plate"], con)
+                      {"n": 3, "operation": "O07", "seconds": 60}, {"n": 4, "operation": "O07", "beside": 3, "seconds": 60}]), ["plate"], con)
 check("stage 2 check: the steps of an operation state the time the concept fixes for it (its duration and its wait), and an operation of a "
       "repeat is explained once: a second round written as further steps is listed",
       twice["steps_time_mismatch"] == [{"operation": "O03", "concept_seconds": 30, "steps_seconds": 20}, {"operation": "O06", "concept_seconds": 600, "steps_seconds": 1200},
@@ -430,6 +430,13 @@ check("stage 2 check: without a word of the record every part a motion moves may
       "the item (jaws, a clamp), only their parts may: a part that moves with the item, or past it, leaves it its room like any other",
       [(x["seat"], x["part"]) for x in o5["seats_snug"]] == [("S01", "slide"), ("S02", "post")] and o5["seats_without_fit"] == []
       and [(x["seat"], x["part"]) for x in o6["seats_snug"]] == [("S02", "post")] and o6["seats_without_fit"] == [], (o5.get("seats_snug"), o6.get("seats_snug")))
+OUT = [{"id": f"S0{n}", "item": "I03", "shape": "cylinder", "size_mm": [8, 5], "at_mm": [92, 50, z]} for n, z in ((3, 40), (4, 45))]
+p1, p2, p3 = (fitted(OUT, [{"seat": "S03", "parts": ["P03"], **a}, {"seat": "S04", "parts": [], **b}])
+              for a, b in (({}, {}), ({"pose": {"slide": 10}}, {"on": "S03"}), ({"pose": {"slide": 12}}, {"pose": {"slide": 10}})))
+check("stage 2 check: a seat a motion brings its carrier to is looked at with that motion where the record says it stands then, within its range; an "
+      "item may stand on the item of another seat",
+      p1["seats_unsupported"] == p3["seats_unsupported"] == ["S03", "S04"] and p2["seats_unsupported"] == p2["seats_blocked"] == p2["seats_without_fit"] == [],
+      [(p["seats_unsupported"], p["seats_blocked"]) for p in (p1, p2, p3)])
 HAND = {"fingers": [99, 29, -33, 3], "body": [149, 78, 3, 143]}
 h1, h2 = (fitted([SEATS[0], {**SEATS[1], "hand": {"closing": k, **HAND}}]) for k in (["x"], ["x", "y"]))
 check("stage 2 check: a part that stays in the room of the gripper's fingers at a seat is listed with how far it stands in it; where the gripper "
