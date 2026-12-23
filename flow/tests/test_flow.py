@@ -2539,8 +2539,12 @@ def fake_gate(step, out):
     RI.write_json(out, {"reads": {"solids": 2}, "problems": list(GATE_T["problems"])})
 
 
+LANES_T = []
+
+
 def run_t(p, mdir, model, extra, lane=1):
     RUNS_T.append(extra)
+    LANES_T.append(lane)
     return 0
 
 
@@ -2556,11 +2560,23 @@ try:
           and doc["modules"][0]["cad"]["gate"]["verdict"] == "fail" and doc["todo"]["kind"] == "checks" and doc["todo"]["stage"] == "cad" and doc["todo"]["module"] == "M01"
           and "did not pass the gate" in doc["todo"]["text"] and "have it revised from the video of the set-up (cad M01)" in doc["todo"]["text"]
           and doc["modules"][0]["sim"]["status"] == "idle", (rc_s, last_s, g, doc.get("todo")))
+    older = lambda: RI.write_json(mdir_t / "gpt" / "work" / "cad_gate.json", {**g, "tool": "an older check"}) or flow_t(projt, "sim", "M01")  # noqa: E731
+    tool = lambda: RI.read_json(mdir_t / "gpt" / "work" / "cad_gate.json")["tool"]  # noqa: E731
+    again = (older(), tool())[1]
     rc_c, last_c, doc = flow_t(projt, "cad", "M01", "--confirm")
     rc_s2, last_s2, doc2 = flow_t(projt, "sim", "M01")
     check("the person accepts the CAD as it is (cad --confirm): the acceptance stands for this version of the STEP file, the gate is passed and sim starts",
           rc_c == 0 and doc["modules"][0]["cad"]["gate"]["accepted"] is True and doc["modules"][0]["cad"]["status"] == "done" and doc["todo"] is None
           and rc_s2 == 0 and len(RUNS_T) == 1 and FLOW.cad_accepted(projt, mdir_t), (rc_c, doc["modules"][0]["cad"]["gate"], rc_s2, RUNS_T))
+    busy = RI.RunLock("another viewer", RI.lane(1))
+    busy.take()
+    flow_t(projt, "sim", "M01")
+    busy.release()
+    flow_t(projt, "sim", "M01")
+    check("a lane that another viewer uses is left alone: the run takes the next free one", LANES_T[-2:] == [2, 1], LANES_T)
+    older()
+    check("a CAD that failed the gate is looked at again when the check has changed since, one that the person accepted is not", again == g["tool"] and tool() == "an older check", (again, tool()))
+    RUNS_T[1:] = []
     GATE_T["problems"] = []
     stp2 = mdir_t / "cad" / "device.step"
     stp2.write_bytes(stp2.read_bytes() + b"\n")

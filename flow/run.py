@@ -1137,7 +1137,7 @@ def cad_gate(p: Path, mdir: Path, model: str, log=print) -> dict:
         g = RI.read_json(rec)
     except (OSError, ValueError):
         g = {}
-    if g.get("cad") == v and (g.get("verdict") == "pass" or g.get("tool") == tool):  # what a newer check may settle is looked at again
+    if g.get("cad") == v and (g.get("verdict") == "pass" or g.get("tool") == tool or cad_accepted(p, mdir)):  # what a newer check may settle is looked at again
         return g
     (md / "work").mkdir(parents=True, exist_ok=True)
     log(f"{mdir.name}: the gate before stage 3: the geometry check of {step.name}, then a review of the CAD.")
@@ -2966,6 +2966,8 @@ def main() -> int:
                      "Planning what the existing equipment does" if cmd == "concept" and plans(f) else DOING[cmd].format(of=a.module or "the modules"), p)
         if cmd == "concept" and who(a) == UNATTENDED:
             RI.CACHE_TTL = "1h"
+        if cmd in ("concept", "cad", "sim") and not a.child:  # another viewer may be using this lane
+            a.lane = free_lane(set(range(1, a.lane))) or free_lane(set()) or a.lane
         away = run_elsewhere(p, f, cmd, a)
         if away is not None:
             rc = away
