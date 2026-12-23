@@ -449,12 +449,9 @@
       return out;
     }
 
-    // The covers of a module: from where it is looked at, the wide pieces (a panel, a hood; not a beam or a motor) that hide half of something
-    // that moves in it. A door or a guard, on which nothing rides, is one too and stays solid while it moves itself.
-    covers(mod, poses) {
-      const moves = this.moving && this.moving[mod.id], out = [], groups = {};
-      if (!moves) return out;
-      const at = this.placed(mod), o = new THREE.Vector3(), eye = new THREE.Vector3();
+    // The bodies of a module as they stand, each with the joints that move it, and those of them that move.
+    standing(mod, poses) {
+      const moves = this.moving[mod.id] || {}, groups = {}, at = this.placed(mod), o = new THREE.Vector3();
       const rides = {};  // by body: the joints that move it, from the frame up, and whether one of them moves now
       const chain = (name) => {
         if (rides[name]) return rides[name];
@@ -473,13 +470,18 @@
         if (g.now) this.going.add(mod.id + "/" + name);
         g.pose = g.pose || at.clone().multiply(poses[name] || new THREE.Matrix4());
       });
-      const all = Object.values(groups), large = mod.local.getSize(o).length() / 10;
-      const face = (box) => { const s = box.getSize(o).toArray().sort((a, b) => b - a); return s[0] * s[1]; }, wide = face(mod.local) / 10;
-      const movers = all.filter((g) => g.by.length && g.box.getSize(o).length() > large);
+      const large = mod.local.getSize(o).length() / 10, movers = Object.values(groups).filter((g) => g.by.length && g.box.getSize(o).length() > large);
       movers.forEach((g) => {
         g.points = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? 0.75 : 0.25, i & 2 ? 0.75 : 0.25, i & 4 ? 0.75 : 0.25)
           .multiply(g.box.getSize(o)).add(g.box.min).applyMatrix4(g.pose));
       });
+      return { mod: mod, groups: groups, movers: movers };
+    }
+    // The covers of a module: from where it is looked at, the wide pieces (a panel, a hood; not a beam or a motor) that hide half of something
+    // that moves, in it or behind it. A door or a guard, on which nothing rides, is one too and stays solid while it moves itself.
+    covers(mod, groups, movers) {
+      const out = [], all = Object.values(groups), o = new THREE.Vector3(), eye = new THREE.Vector3();
+      const face = (box) => { const s = box.getSize(o).toArray().sort((a, b) => b - a); return s[0] * s[1]; }, wide = face(mod.local) / 10;
       Object.keys(groups).forEach((own) => {
         const g = groups[own], last = g.by[g.by.length - 1];
         if (g.now || (last && (this.loaded.has(mod.id + "/" + own) || all.some((x) => x.by.length > g.by.length && x.by.indexOf(last) >= 0)))) return;
@@ -511,9 +513,11 @@
       this.going = new Set();  // what moves now
       const open = new Set(), o = new THREE.Vector3(), d = new THREE.Vector3(), inv = new THREE.Matrix4();
       const points = Object.values(this.items).filter((it) => it.mesh.visible).map((it) => it.middle.clone().applyMatrix4(it.mesh.matrix));
+      const poses_ = {}, stood = Object.values(this.modules).map((mod) => { poses_[mod.id] = this.poses(mod); return this.moving ? this.standing(mod, poses_[mod.id]) : null; }).filter(Boolean);
+      const movers = [].concat(...stood.map((x) => x.movers));
+      stood.forEach((x) => this.covers(x.mod, x.groups, movers).forEach((k) => open.add(k)));
       Object.values(this.modules).forEach((mod) => {
-        const near = points.filter((p) => mod.box.distanceToPoint(p) < 0.1), poses = this.poses(mod);
-        this.covers(mod, poses).forEach((k) => open.add(k));
+        const near = points.filter((p) => mod.box.distanceToPoint(p) < 0.1), poses = poses_[mod.id];
         if (!near.length) return;
         Object.keys(mod.bodies).forEach((name) => {
           const b = mod.bodies[name], g = b.mesh.geometry;
@@ -672,19 +676,20 @@
       }
       this._frameBox(box, jump, false, id && this.modules[id] ? id : null);
     }
-    _side(id) {  // of the four corners to look from, the one from which the room and the other modules hide the least of what is shown
+    _side(id) {  // of the four corners to look from, the one from which the room and the other modules hide the least of what is shown; what moves counts twice
       const solids = this.floor.children.filter((c) => "solid" in c.userData).map((c) => new THREE.Box3().setFromObject(c));
       const mods = Object.values(this.modules), shown = mods.filter((m) => (!id || m.owner === id) && !m.box.isEmpty());
+      const counts = (m) => (m.data.joints.some((j) => j.type !== "fixed") ? 2 : 1);
       const hidden = (dir) => shown.reduce((n, m) => {
         const others = solids.concat(mods.filter((o) => o.owner !== m.owner).map((o) => o.box)), way = new THREE.Vector3(...dir).normalize();
         for (let i = 0; i < 27; i++) {
           const at = new THREE.Vector3(i % 3, Math.floor(i / 3) % 3, Math.floor(i / 9)).multiplyScalar(0.4).addScalar(0.1);
           const ray = new THREE.Ray(m.box.getSize(new THREE.Vector3()).multiply(at).add(m.box.min), way);
-          if (others.some((b) => ray.intersectsBox(b))) n++;
+          if (others.some((b) => ray.intersectsBox(b))) n += counts(m);
         }
         return n;
       }, 0);
-      let least = hidden(VIEW_DIR) - 2.7 * shown.length, best = VIEW_DIR; // the usual side stays unless another shows a tenth more
+      let least = hidden(VIEW_DIR) - 2.7 * shown.reduce((n, m) => n + counts(m), 0), best = VIEW_DIR; // the usual side stays unless another shows a tenth more
       [[-1, 1], [1, -1], [-1, -1]].forEach(([x, y]) => {
         const dir = [VIEW_DIR[0] * x, VIEW_DIR[1] * y, VIEW_DIR[2]], n = hidden(dir);
         if (n < least) { least = n; best = dir; }
