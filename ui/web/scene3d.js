@@ -132,7 +132,7 @@
       host.appendChild(this.axes);
       this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
       this.controls.enableDamping = false;
-      this.controls.addEventListener("change", () => { this.flight = null; this.dirty = true; });
+      this.controls.addEventListener("change", () => { this.flight = null; this.dirty = true; if (this.moving) this.seeInside(); });
       this.controls.addEventListener("start", () => { this.held = true; });
       this.raycaster = new THREE.Raycaster();
       this._listen();
@@ -449,6 +449,57 @@
       return out;
     }
 
+    // The covers of a module: from where it is looked at, the wide pieces (a panel, a hood; not a beam or a motor) that hide half of something
+    // that moves in it. A door or a guard, on which nothing rides, is one too and stays solid while it moves itself.
+    covers(mod, poses) {
+      const moves = this.moving && this.moving[mod.id], out = [], groups = {};
+      if (!moves) return out;
+      const at = this.placed(mod), o = new THREE.Vector3(), eye = new THREE.Vector3();
+      const rides = {};  // by body: the joints that move it, from the frame up, and whether one of them moves now
+      const chain = (name) => {
+        if (rides[name]) return rides[name];
+        const r = rides[name] = { by: [], now: false }, j = mod.data.joints.filter((x) => x.child === name)[0];
+        if (!j) return r;
+        const up = chain(j.parent), mine = [j.name, (j.mimic || {}).joint].filter((n) => n in moves);
+        r.by = mine.length ? up.by.concat(j.name) : up.by;
+        r.now = up.now || mine.some((n) => moves[n]);
+        return r;
+      };
+      const drawn = Object.keys(mod.bodies).filter((name) => { const b = mod.bodies[name]; return b.group.visible && !b.standin && !b.ghost && !b.sample && b.mesh.geometry.index; });
+      drawn.forEach((name) => {
+        const own = mod.bodies[name].of || name, g = groups[own] = groups[own] || Object.assign({ box: new THREE.Box3(), parts: [] }, chain(own));
+        g.box.union(mod.bodies[name].mesh.geometry.boundingBox);
+        g.parts.push(name);
+        if (g.now) this.going.add(mod.id + "/" + name);
+        g.pose = g.pose || at.clone().multiply(poses[name] || new THREE.Matrix4());
+      });
+      const all = Object.values(groups), large = mod.local.getSize(o).length() / 10;
+      const face = (box) => { const s = box.getSize(o).toArray().sort((a, b) => b - a); return s[0] * s[1]; }, wide = face(mod.local) / 10;
+      const movers = all.filter((g) => g.by.length && g.box.getSize(o).length() > large);
+      movers.forEach((g) => {
+        g.points = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? 0.75 : 0.25, i & 2 ? 0.75 : 0.25, i & 4 ? 0.75 : 0.25)
+          .multiply(g.box.getSize(o)).add(g.box.min).applyMatrix4(g.pose));
+      });
+      Object.keys(groups).forEach((own) => {
+        const g = groups[own], last = g.by[g.by.length - 1];
+        if (g.now || (last && (this.loaded.has(mod.id + "/" + own) || all.some((x) => x.by.length > g.by.length && x.by.indexOf(last) >= 0)))) return;
+        const inv = g.pose.clone().invert();
+        eye.copy(this.camera.position).applyMatrix4(inv);
+        movers.filter((m) => m !== g).forEach((m) => {
+          const seen = m.points.map((p) => { const from = p.clone().applyMatrix4(inv), to = eye.clone().sub(from); return { from: from, to: to, ray: new THREE.Ray(from, to.clone().normalize()) }; });
+          g.parts.forEach((name) => {
+            const b = mod.bodies[name], geo = b.mesh.geometry, hidden = [];
+            if (face(geo.boundingBox) < wide || seen.filter((x) => x.ray.intersectsBox(geo.boundingBox)).length < 4) return;
+            if (!b.pieces) b.pieces = pieces(geo);
+            seen.forEach((x) => b.pieces.forEach((piece, n) => {
+              if (face(piece.box) > wide && x.ray.intersectsBox(piece.box) && meets(geo, piece, x.from, x.to, 1)) hidden[n] = (hidden[n] || 0) + 1;
+            }));
+            hidden.forEach((k, n) => { if (k >= 4) out.push(mod.id + "/" + name + "/" + n); });
+          });
+        });
+      });
+      return out;
+    }
     seeInside() {
       if (!this.renderer) return;
       const now = performance.now();
@@ -457,12 +508,13 @@
         return;
       }
       this.looked = now;
+      this.going = new Set();  // what moves now
       const open = new Set(), o = new THREE.Vector3(), d = new THREE.Vector3(), inv = new THREE.Matrix4();
       const points = Object.values(this.items).filter((it) => it.mesh.visible).map((it) => it.middle.clone().applyMatrix4(it.mesh.matrix));
       Object.values(this.modules).forEach((mod) => {
-        const near = points.filter((p) => mod.box.distanceToPoint(p) < 0.1);
+        const near = points.filter((p) => mod.box.distanceToPoint(p) < 0.1), poses = this.poses(mod);
+        this.covers(mod, poses).forEach((k) => open.add(k));
         if (!near.length) return;
-        const poses = this.poses(mod);
         Object.keys(mod.bodies).forEach((name) => {
           const b = mod.bodies[name], g = b.mesh.geometry;
           if (b.standin || b.ghost || !g.index || !b.group.visible) return;
@@ -478,7 +530,7 @@
           });
         });
       });
-      const key = Array.from(open).sort().join(" ");
+      const key = Array.from(open).sort().join(" ") + "|" + Array.from(this.going).sort().join(" ");
       if (key === (this.openKey || "")) return;
       this.openKey = key;
       Object.values(this.modules).forEach((mod) => Object.keys(mod.bodies).forEach((name) => {
@@ -517,7 +569,8 @@
         const away = s.active && s.active !== mod.owner, picked = s.pick && s.pick.module === mod.id && s.pick.body === name;
         const dim = !red && (((focus || bad || marked) && !on) || away || mod.boxed || b.ghost || b.standin);
         b.group.visible = !(away && this.options.alone) && !(b.standin && (b.only || []).indexOf(s.show) < 0 && !among(drives, mod, name)) && !(gone && gone.has(key));
-        m.color.setHex(red ? MARK : on || picked ? BLUE : b.sample && this.options.samples ? SAMPLE : has(s.warn, mod.owner) ? 0xf2a3a7 : has(s.tint, mod.owner) ? 0x9db8f2
+        const goes = !focus && !bad && !marked && this.going && this.going.has(key);
+        m.color.setHex(red ? MARK : on || picked || goes ? BLUE : b.sample && this.options.samples ? SAMPLE : has(s.warn, mod.owner) ? 0xf2a3a7 : has(s.tint, mod.owner) ? 0x9db8f2
           : this.options.palette ? b.tone : BODY);
         m.transparent = !!dim || (red && !!marked);
         m.opacity = red && marked ? 0.45 : !dim ? 1 : away ? 0.12 : b.standin ? 0.45 : b.ghost ? 0.35 : mod.boxed ? 0.3 : 0.22;
@@ -795,6 +848,7 @@
           { t0: s.t0 + (m.start_s || 0), dt: m.seconds || s.seconds || 1 })));
       });
       this.moves.sort((x, y) => x.t0 - y.t0);
+      stage.loaded = new Set([].concat(...Object.values(this.tracks)).map((r) => (r.on || {}).module + "/" + (r.on || {}).body));
     }
     heldAt(t) {
       return this.grips.filter((c) => t >= c.t0 && (c.t1 == null || t < c.t1));
@@ -899,6 +953,11 @@
       Object.keys(values).forEach((id) => stage.setValues(id, values[id]));
       Object.keys(shifts).forEach((id) => stage.setShifts(id, shifts[id]));
       this.place(t);
+      stage.moving = {};
+      this.moves.forEach((m) => {
+        const now = t >= m.t0 && t < m.t0 + m.dt, mine = stage.moving[m.module] = stage.moving[m.module] || {};
+        if (m.joint) mine[m.joint] = mine[m.joint] || now;
+      });
       stage.seeInside();
       stage.dirty = true;
     }
