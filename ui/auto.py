@@ -564,9 +564,9 @@ class Autopilot:
         if not n:
             return self.stop(p.root, "done, no problem left.")
         if doc["used"] >= doc["cycles"]:
-            return self.stop(p.root, f"done, {doc['cycles']} rounds of fixes sent; {n} problems left.")
+            return self.stop(p.root, f"done, {doc['cycles']} rounds of fixes sent; {n} problem{'s' * (n != 1)} left.")
         if not items:
-            return self.stop(p.root, f"done, {n} problems left without a fix to send.")
+            return self.stop(p.root, f"done, {n} problem{'s' * (n != 1)} left without a fix to send.")
         with self.lock:
             kept = self.kept(p.root)
             self.write(p.root, {**kept, "used": kept["used"] + 1, "run": {**(kept.get("run") or {}), "batch": {"active": True, "items": items}}})
