@@ -3563,8 +3563,8 @@ for drop in (None, 30):
     falls9.append((wf["steps"][3], {c["id"]: c["reason"] for c in RI.read_json(pf / "system" / "scene.json")["checks"]}[wf["steps"][3]["check"]], wf))
 FLOW.status, FLOW.design = keep9
 check("system: an item that is let go above its seat is not set down there, unless its operation says that it falls: then it lands on the seat",
-      falls9[0][0]["state"] == "missing" and falls9[0][0]["cause"] == "drop" and "30 mm straight above seat S02" in falls9[0][1]
-      and falls9[1][0]["state"] == "shown" and "is let go 30 mm above seat S02 and falls onto it" in falls9[1][1]
+      falls9[0][0]["state"] == "missing" and falls9[0][0]["cause"] == "drop" and "30 mm directly above seat S02" in falls9[0][1]
+      and falls9[1][0]["state"] == "shown" and "is released 30 mm above seat S02 and drops onto it" in falls9[1][1]
       and [round(row[3], 6) for row in falls9[1][2]["tracks"]["I01.1"][-1]["pose"][:3]] == [0.5, 0.1, 0.04]
       and falls9[1][2]["tracks"]["I01.1"][-1]["on"].get("body") == "base" and falls9[1][2]["end_state"][0]["ok"], [x[:2] for x in falls9])
 pr, dr = TMP / "project_row", json.loads(json.dumps(db))

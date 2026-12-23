@@ -1401,7 +1401,7 @@
                 w.per ? chip(w.per === "batch" ? "once a batch" : "each sample") : null, w.requirement ? chip(w.requirement, "id") : null, w.module ? chip(w.module, "id") : null),
               (D.operations || []).filter((o) => o.step === w.n).map((o) => { const b = bad(o); return h("div", { class: "note op", title: o.text || null }, b ? [dot(b.status), " "] : null, chip(o.id, "id"), " ",
                 join([o.kind === "act" ? "the module works" : o.kind === "present" ? "held and brought back" : "moved", o.item, o.from && o.to && o.kind !== "act" ? o.from + " → " + (o.kind === "present" && o.at && o.at.seat ? "over " + o.at.seat + " → " : "") + [].concat(o.to).join(" or ") : "",
-                  o.by && o.kind !== "act" ? "by " + o.by : "", o.drop_mm ? "falls " + o.drop_mm + " mm onto its seat" : "", o.grip === "side" ? "held from the side" : "", (o.motions || []).join(", "),
+                  o.by && o.kind !== "act" ? "by " + o.by : "", o.drop_mm ? "drops " + o.drop_mm + " mm onto its seat" : "", o.grip === "side" ? "held from the side" : "", (o.motions || []).join(", "),
                   o.seconds != null ? secs(o.seconds) : "", o.wait_s ? "waits " + secs(o.wait_s) + " first" : ""]),
                 loopOf(o) ? [" ", chip("repeats · " + loopOf(o).id, "", { title: "Part of a repeat: " + loopOf(o).until })] : null,
                 loopOf(o) && loopOf(o).decided_by === o.id ? [" ", chip("decides", "", { title: "This operation decides whether the repeat goes on." })] : null,

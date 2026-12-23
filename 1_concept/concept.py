@@ -738,7 +738,7 @@ def format_errors(d: dict) -> list[str]:
             o.pop("wait_s", None)
         if o.get("drop_mm") is not None and not (kind == "transfer" and num(o["drop_mm"]) and o["drop_mm"] > 0
                                                  and any(m.get("id") == o.get("by") and not m.get("asset") for m in d["modules"])):
-            err.append(f"operation {i}: drop_mm is a number of mm above 0 on a transfer that a module carries out with its own mechanism")
+            err.append(f"operation {i}: drop_mm is a positive distance in millimeters for a transfer the module performs using its own mechanism")
             o.pop("drop_mm")
         who = o.get("module") if kind == "act" else o.get("by")
         for name in (o.get("motions") or []) if who in names else []:
@@ -2793,7 +2793,7 @@ def system(d: dict) -> str:
               f"one batch is {len((d.get('process') or {}).get('rows') or [])} rows.", "",
               table(["id", "step", "kind", "item", "from", "to", "by", "motions", "held over", *(["wait (s)", "takes (s)", "repeat"] if timed else []),
                      "what happens", *(["basis", "evidence"] if p else [])],
-                    [[o["id"], o["step"], o["kind"], o.get("item"), o.get("from"), f"{o['to']}, falls {o['drop_mm']:g} mm" if o.get("drop_mm") else o.get("to"),
+                    [[o["id"], o["step"], o["kind"], o.get("item"), o.get("from"), f"{o['to']}, drops {o['drop_mm']:g} mm" if o.get("drop_mm") else o.get("to"),
                       o.get("by") or o.get("module"),
                       ", ".join(o.get("motions") or []),
                       (f"{o['at'].get('seat')}, {o['at'].get('above_mm')} mm above, turned {o['at'].get('tilt_deg') or 0} deg, "

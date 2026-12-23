@@ -2570,10 +2570,10 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
         elif kind == "operation" and row.get("state") == "missing":
             who, cause = row.get("module"), row.get("cause")
             if cause == "drop":
-                add("system", "row_drop", "fail", why, ("concept", None), "whether an item is set down on its seat or falls onto it is written in the operations of the concept",
-                    "When the item is meant to fall onto its seat, give the operation `drop_mm` with how far it falls. When it is meant to be set down, change "
-                    "nothing and say so: the steps of the module then have to go lower.", check=c["id"], module=who, item=sel.get("item"), operation=op, row=n, cause=cause,
-                    also=[("cad", who, f"`cad {who} --reply \"...\"`", "when the item is meant to be set down")])
+                add("system", "row_drop", "fail", why, ("concept", None), "the operations of the concept specify whether an item is placed on its seat or dropped onto it",
+                    "If the item should drop onto its seat, set `drop_mm` of the operation to the drop distance in millimeters. If it should be placed on its seat, "
+                    "leave the operation unchanged and say so. The steps of the module must then move the item lower.", check=c["id"], module=who, item=sel.get("item"), operation=op, row=n, cause=cause,
+                    also=[("cad", who, f"`cad {who} --reply \"...\"`", "when the item should be placed on its seat")])
             elif cause in ("concept", "arm"):
                 add("system", "row_" + cause, "fail", why, ("concept", None),
                     "the operations of the concept do not connect at this row" if cause == "concept" else
@@ -4642,7 +4642,7 @@ def run(p: Path, a=None) -> int:
                             carry(row, inst, {"module": who, "body": by}, t + when, None, None, A[n])
                         if give is not None and n == give:
                             if fall:
-                                notes.append(f"{inst} is let go {fall:g} mm above seat {dst} and falls onto it")
+                                notes.append(f"{inst} is released {fall:g} mm above seat {dst} and drops onto it")
                                 let_go(inst, t + when)
                                 when += math.sqrt(2 * fall / 1000 / 9.81)
                             at[inst] = dst
@@ -4709,7 +4709,7 @@ def run(p: Path, a=None) -> int:
                         lost(f"the seats {src} and {dst} never come together (they stay {near * 1000:.0f} mm apart) while {who} moves "
                              f"({names or 'nothing moves'}), and no body of {who} carries the item from one to the other"
                              + (f": {beside[0]} goes that way but stays {beside[3] * 1000:.0f} mm from the item" if beside else "")
-                             + (f"; {who} brings it to {high * 1000:.0f} mm straight above seat {dst}: when it falls from there, its operation has `drop_mm`"
+                             + (f"; {who} moves it to a point {high * 1000:.0f} mm directly above seat {dst}. If it drops from there, give the operation `drop_mm`"
                                 + (f", now {fall:g}" if fall else "") if high else "")
                              + ("; " + "; ".join(notes) if notes else "") + "; the item is set over", "drop" if high else "target" if notes else "apart")
                         jump()
