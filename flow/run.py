@@ -415,6 +415,43 @@ def concept_setup(p: Path, md: Path, model: str) -> str:
         .replace("{REFERENCE}", ref).replace("{WEB}", AF.WEB_ON if web else AF.WEB_OFF)
 
 
+def cad_shown(md: Path, mid: str, step: Path) -> dict:
+    """What the CAD of a module without a model shows the agent that plans: its parts with their boxes, and pictures of it."""
+    out, sha = md / "reference" / "cad" / mid, RI.sha256(step)
+    try:
+        doc = RI.read_json(out / "parts.json")
+    except (OSError, ValueError):
+        doc = {}
+    if doc.get("sha256") != sha:
+        shutil.rmtree(out, ignore_errors=True)
+        out.mkdir(parents=True)
+        LIVE.note(what=f"Reading the CAD of {mid}")
+        parts, boxes = {}, []
+        with tempfile.TemporaryDirectory() as tmp:
+            AF.mcp(md, AF.INVENTORY, step, Path(tmp) / "cad")
+            try:
+                rows = RI.read_json(Path(tmp) / "cad" / "inventory.json").get("occurrences") or []
+            except (OSError, ValueError):
+                return {}
+        for o in rows:
+            if (b := o.get("bbox_world_m")) and not o.get("is_assembly"):
+                boxes.append([b["min"], b["max"]])
+                parts.setdefault("/".join((o.get("names_path") or [o.get("name") or "?"])[-2:]), []).append([[round(v, 4) for v in c] for c in boxes[-1]])
+        if not boxes:
+            return {}
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            subprocess.run([str(RI.PY), str(LIBRARY / "tools" / "render_step.py"), str(step), str(out / "view"), "--views", "iso,iso3,front,side,top"],
+                           capture_output=True, timeout=600)
+        doc = {"sha256": sha, "note": "every part as [[lowest x, y, z], [highest x, y, z]] in metres, in the axes of the CAD file; parts of one name stand under it together",
+               "box_m": [[round(f(b[k][i] for b in boxes), 4) for i in range(3)] for k, f in ((0, min), (1, max))], "parts": parts}
+        lines = ",\n".join(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v)}" for k, v in parts.items())  # one line for each name
+        (out / "parts.json").write_text(json.dumps({**doc, "parts": 0}, ensure_ascii=False)[:-2] + "{\n" + lines + "\n}}\n", encoding="utf-8")
+    lo, hi = doc["box_m"]
+    return {"box_m": doc["box_m"], "place": {"x": round((lo[0] + hi[0]) / 2, 4), "y": round((lo[1] + hi[1]) / 2, 4), "yaw_deg": 0},
+            "size_m": [round(hi[i] - lo[i] + 0.01, 3) for i in range(3)], "parts": f"reference/cad/{mid}/parts.json",
+            "pictures": sorted(f"reference/cad/{mid}/{f.name}" for f in out.glob("*.png"))}
+
+
 def plan_module(p: Path, mdir: Path, model: str) -> dict:
     import system as SY
     md, mid = mdir / model, RI.module_id(mdir)
@@ -430,7 +467,7 @@ def plan_module(p: Path, mdir: Path, model: str) -> dict:
            "planned": {k: info[k] for k in ("steps", "operations") if info.get(k)}, "model": None}
     pkg = md / "result" / "package"
     if not (pkg / "report.json").is_file():
-        return out
+        return out | ({"shown": cad_shown(p / "concept", mid, step)} if step else {})
     try:
         rep = RI.read_json(pkg / "report.json")
         sc = RI.read_json(pkg / "scene.json") if (pkg / "scene.json").is_file() else {}
@@ -469,7 +506,8 @@ def plan_reference(p: Path, md: Path, model: str) -> list:
     (md / "reference").mkdir(parents=True, exist_ok=True)
     RI.write_json(md / "reference" / "modules.json", {"note": "the modules of the project as the flow knows them: keep id and name; `model` is the finished "
                                                              "simulation model where there is one (joints with limits, bodies, seats, the motion sequence it plays "
-                                                             "today, the box of its CAD), in metres and radians, up = +Z", "modules": mods})
+                                                             "today, the box of its CAD), in metres and radians, up = +Z; `shown` is what the CAD of a module without a "
+                                                             "model shows: its box, the list of its parts and pictures of it", "modules": mods})
     return mods
 
 
@@ -506,6 +544,9 @@ def plan_setup(p: Path, md: Path, model: str) -> str:
                   f"`input/files/` ({', '.join(other[:30])}{', ...' if len(other) > 30 else ''}). They can say what the device does and in which order; "
                   "read the ones that help, and name the file as the source of what you take from it.")
     ev.append("- The CAD of every module, and the joints, bodies and seats of its model where one exists: `reference/modules.json`.")
+    if seen := [m["id"] for m in mods if m.get("shown")]:
+        ev.append(f"- The CAD of {', '.join(seen)}, part by part with the box of each (`reference/cad/<module id>/parts.json`), and pictures of it from five sides "
+                  "(`view_*.png` beside it): what the device is, where an item stands in it and what moves how far is read from these.")
     if len(ev) == 1:
         ev.append("No video, description or photos were given: plan from the CAD and the models by your own judgement, and give every operation and "
                   "step an assumption as its evidence.")

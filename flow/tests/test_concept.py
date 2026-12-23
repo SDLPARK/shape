@@ -379,6 +379,16 @@ with quiet():
     {"id": f"P{k:02d}", "name": nm, "source": "make", "requirements": ["M01-R01"]} for k, nm in enumerate(BOXES, 1)],
     "explain": {"summary": "A slide passes the jar.", "steps": [{"n": 1, "text": "it slides", "motion": "slide", "to": 10}],
                 "motions": [{"name": "slide", "type": "prismatic", "parts": ["P03"], "axis": [1, 0, 0], "range": [0, 10], "unit": "mm"}]}}), encoding="utf-8")
+px = TMP / "shown"
+(px / "modules" / "M01_box" / "cad").mkdir(parents=True)
+shutil.copy2(cad / "m.step", px / "modules" / "M01_box" / "cad" / "m.step")
+shown = [FLOW.plan_module(px, px / "modules" / "M01_box", "gpt")["shown"], (px / "concept" / "reference" / "cad" / "M01" / "parts.json").stat().st_mtime_ns]
+again = [FLOW.plan_module(px, px / "modules" / "M01_box", "gpt")["shown"], (px / "concept" / "reference" / "cad" / "M01" / "parts.json").stat().st_mtime_ns]
+sx, lx = shown[0], json.loads((px / "concept" / "reference" / "cad" / "M01" / "parts.json").read_text(encoding="utf-8"))
+check("the plan of an existing device sees the CAD of a module that has no model: every part with its box, the box of the whole and pictures of it, read once for each file",
+      sorted(lx["parts"]) == sorted(BOXES) and lx["parts"]["slide"] == [[[0.066, 0.04, 0.02], [0.086, 0.06, 0.04]]] and sx["box_m"] == [[0.0, 0.0, 0.0], [0.2, 0.1, 0.071]]
+      and sx["place"] == {"x": 0.1, "y": 0.05, "yaw_deg": 0} and sx["size_m"] == [0.21, 0.11, 0.081]
+      and len(sx["pictures"]) == 5 and all((px / "concept" / q).stat().st_size > 5000 for q in sx["pictures"]) and again == shown, (shown, again))
 SEATS = [{"id": "S01", "item": "I01", "shape": "cylinder", "size_mm": [30, 50], "at_mm": [50, 50, 10], "stack_mm": 55.0,
           "riders": [{"item": "I02", "shape": "cylinder", "size_mm": [32, 10], "at_mm": [0, 0, 45]}], "clearance_mm": 2.0},
          {"id": "S02", "item": "I01", "shape": "cylinder", "size_mm": [30, 50], "at_mm": [150, 50, 10]}]
