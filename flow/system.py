@@ -1556,6 +1556,8 @@ def report(p: Path, version: str | None) -> dict | None:
                 sort(m, {"what": f"{name}: {m.get('urdf')}/{m.get('joint')} goes with {m.get('leader')}", "level": m.get("level") or level, "kind": "mimic",
                          **whose(m), "joint": m.get("joint"), "leader": m.get("leader"), "t": plan_s(m.get("start_s"))},
                      f"moved {m.get('moved')} for {m.get('expected')} ({m.get('by')})" + (f", its leader {m['leader_moved']}" if m.get("leader_moved") is not None else ""))
+            skipped += [{"what": f"{name}: the {n} links of {u} against each other", **whose({"urdf": u}),
+                         "why": "they are fixed to each other in the maker's model and move as one body"} for u, n in (r.get("one_body") or {}).items()]
             for x in C.get("rows") or []:
                 urdf = next((str(y).partition("/")[0] for y in (x.get("a"), x.get("b")) if y and "/" in str(y) and ":" not in str(y)), None)
                 item = next((str(y)[5:] for y in (x.get("a"), x.get("b")) if str(y).startswith("item:")), None)
@@ -3161,11 +3163,11 @@ def job_urdf(folder: Path, r: dict, job: Path, dst: Path, top: Path | None = Non
     return dst.relative_to(job).as_posix()
 
 
-def mobile_urdf(robot: dict, folder: Path, job: Path, dst: Path, asset: dict, floor: dict, pkg: tuple | None = None) -> tuple[list, str]:
+def mobile_urdf(robot: dict, folder: Path, job: Path, dst: Path, asset: dict, floor: dict, pkg: tuple | None = None) -> tuple[list, str, list]:
     """The maker's URDF of a mobile robot for the Isaac job, at `dst`: every joint of it fixed, a floor chain (floor_x, floor_y, floor_yaw) in
     front of its root, its lowest point on the floor, and the package of its module (pkg: its URDF and world pose) fixed on the link it carries.
     Its meshes are copied under job/robots/<id>/; its links and joints whose names the package uses get its id in front.
-    Returns the drive rows of the floor joints and the name of the link that carries."""
+    Returns the drive rows of the floor joints, the name of the link that carries, and the links of the robot itself."""
     import importlib.util
     import xml.etree.ElementTree as ET
 
@@ -3209,7 +3211,7 @@ def mobile_urdf(robot: dict, folder: Path, job: Path, dst: Path, asset: dict, fl
     for x in R.iter():
         if x.tag in ("link", "joint") and x.get("name") in ren or x.tag in ("parent", "child") and x.get("link") in ren:
             x.set("name" if x.tag in ("link", "joint") else "link", ren[x.get("name" if x.tag in ("link", "joint") else "link")])
-    mount, new = ren.get(mount, mount), []
+    mount, new, own_links = ren.get(mount, mount), [], [x.get("name") for x in R.findall("link")]
     for name in links:
         L = ET.Element("link", name=name)
         m = ET.SubElement(L, "inertial")
@@ -3243,7 +3245,7 @@ def mobile_urdf(robot: dict, folder: Path, job: Path, dst: Path, asset: dict, fl
     tree.write(dst, encoding="utf-8", xml_declaration=True)
     return [{"name": name, "type": kind, "home": 0.0, "target": 0.0, "target_basis": "home", "velocity": floor["joints"][name]["velocity"],
              "effort": 1000.0, "basis": {"effort": "estimate", "velocity": "source" if asset.get("max_speed_mps") and name != "floor_yaw" else "estimate"}}
-            for name, kind, _ in chain], mount
+            for name, kind, _ in chain], mount, own_links
 
 
 def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict | None = None, of: dict | None = None) -> str:
@@ -3271,10 +3273,10 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
 
     def base(r, dst, pkg=None):
         a = r["asset"]
-        holds, mounts[r["id"]] = mobile_urdf(RI.read_json(FLOW.ROBOTS / a["robot"] / "robot.json"), FLOW.ROBOTS / a["robot"], home / "job", dst, a, r["floor"], pkg)
+        holds, mounts[r["id"]], links = mobile_urdf(RI.read_json(FLOW.ROBOTS / a["robot"] / "robot.json"), FLOW.ROBOTS / a["robot"], home / "job", dst, a, r["floor"], pkg)
         owner.update({(r["id"], j): f"{r['id']}_{a['robot']}" for j in MOTION.FLOOR})
         return {"name": f"{r['id']}_{a['robot']}", "urdf": dst.relative_to(home / "job").as_posix(), "fixed_base": True, "pose_m": spot(a["at"]["x"], a["at"]["y"], 0.0),
-                "drive_hold_targets": holds, **({"usd": a["usd"]} if a.get("usd") else {})}
+                "drive_hold_targets": holds, "one_body": links, **({"usd": a["usd"]} if a.get("usd") else {})}
     for r, e in zip(mine, job["entries"], strict=True):
         e["owners"] = {item["name"]: r["id"] for item in e["urdfs"]}
         pkg = p / r["package"]

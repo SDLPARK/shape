@@ -232,6 +232,11 @@ rep = SY.report(p, "v1")
 check("report: the part that ran is listed as run, and the turn as run in part only, with its module and its row",
       rep["current"] and not rep["failed"] and [(x["kind"], x["module"], x["row"], x["asked"], x["ran"]) for x in rep["skipped"]] == [("partial", "M03", 1, 30.0, 3.0)]
       and "1 reached their targets" in rep["ran"][0]["result"], rep["skipped"])
+p = project("one_body", {"of": {"system": "v1", "job": "j1"}, "entries": [{"name": "system"}]},
+            {"of": {"system": "v1", "job": "j1"}, "entries": {"system": {"status": "complete", "owners": {"R": "M03"}, "one_body": {"R": 19}, "drives": {"moves": []}}}})
+rep = SY.report(p, "v1")
+check("report: the links of a maker's model that were not looked at against each other are named among what was not run",
+      [(x["module"], x["what"]) for x in rep["skipped"]] == [("M03", "system: the 19 links of R against each other")], rep["skipped"])
 
 def bench_job(packages, out):
     out.mkdir(parents=True, exist_ok=True)
