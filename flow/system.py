@@ -2884,15 +2884,22 @@ def routes_of(p: Path, doc: dict, rows: list) -> list:
     at = {r["id"]: r for r in rows}
     for m, r in ((m, at[m["id"]]) for m in doc["modules"] if m["id"] in at):
         try:
-            routes = RI.read_json(p / m["folder"] / doc["model"] / "work" / "trace.json").get("routes") if m["folder"] else None
+            trace = RI.read_json(p / m["folder"] / doc["model"] / "work" / "trace.json") if m["folder"] else {}
+            routes, box = trace.get("routes"), {x.get("name"): x.get("box_m") for x in trace.get("parts") or [] if isinstance(x, dict)}
         except (OSError, ValueError, AttributeError):
             continue
-        P = r["pose"]
+        P, held = r["pose"], AF.line_holds(p / m["folder"] / doc["model"]) if routes and (trace.get("explain") or {}).get("motions") else {}
+        try:
+            body = {str(x).split("/", 1)[-1]: g["name"] for g in RI.read_json(p / r["package"] / "grouping.json")["bodies"] for x in g.get("parts") or []}
+        except (OSError, ValueError, KeyError, TypeError):
+            body = {}
         for w in routes or []:
             pts = [q for q in w.get("path_m") or [] if isinstance(q, list) and len(q) >= 3] if isinstance(w, dict) else []
             if pts:
                 out.append({"module": m["id"], **{k: w.get(k) for k in ("id", "kind", "from", "to", "diameter_mm", "moving", "connection")},
-                            "path_m": [[round(sum(P[i][k] * v for k, v in enumerate([*q[:3], 1.0])), 5) for i in range(3)] for q in pts]})
+                            "path_m": [[round(sum(P[i][k] * v for k, v in enumerate([*q[:3], 1.0])), 5) for i in range(3)] for q in pts],
+                            **({"follow": {"holds": [[x, body.get(n)] for x, n in go["holds"]], "with": [[n, x, box[n]] for n, x in go["with"] if box.get(n)]}}
+                               if (go := held.get(str(w.get("id")))) else {})})
     return out
 
 

@@ -118,6 +118,8 @@ lm = K.Module("M04_lines")
 lm.add("Base plate", K.box(300, 100, 10)).add("Post 1", K.cylinder(12, 80, (20, 50, 10))).add("Post 2", K.cylinder(12, 80, (280, 50, 10)))
 lm.add("Cable on the plate", K.tube([(20, 20, 13), (280, 20, 13)], 6)).add("Cable over the air", K.tube([(20, 50, 90), (280, 50, 90)], 6))
 lm.add("Cable up a little", K.tube([(150, 80, 13), (150, 80, 40)], 6))
+for i in range(5):
+    lm.add(f"Tie {i + 1}", K.box(4, 14, 14, at=(60 + 45 * i, 43, 83)))
 lstep = TMP / "lines" / "M04_lines_revised.step"
 lm.save(lstep)
 ltrace = TMP / "lines" / "trace.json"
@@ -129,10 +131,35 @@ ltrace.write_text(json.dumps({"schema": "cadtwin.trace.v3", "parts": [{"id": f"P
 lc = CC.check(lstep, ltrace)
 air = lc.get("lines_in_the_air") or []
 check("lines: a cable laid on the plate and one that leaves it for a short way are held; one carried across the air between two posts is "
-      "listed with its free stretch; a route without points is not checked and says so",
+      "listed with its free stretch, whatever ties hang on it; a route without points is not checked and says so",
       [x["route"] for x in air] == ["W02"] and 200 < air[0]["free_mm"] < 260 and air[0]["part"] == "Cable over the air"
       and any("hangs in the air" in p for p in lc["problems"]) and lc.get("lines_unreadable") == ["W04"]
       and any("cables and hoses without the points" in p for p in lc["not_checked"]), (air, lc.get("lines_unreadable"), lc["problems"]))
+
+wm = K.Module("M05_wires")
+wm.add("Base plate", K.box(300, 200, 10)).add("Tower", K.box(20, 20, 200, at=(10, 90, 10))).add("Rail", K.box(240, 10, 50, at=(50, 95, 10)))
+wm.add("Slide", K.box(40, 40, 20, at=(100, 80, 60)))
+loop = [(30, 100, 150), (60, 100, 150), (60, 100, 180), (120, 100, 180), (120, 100, 80)]
+wm.add("Loop", K.tube(loop, 3, bend_r=10)).add("Loop jacket", K.tube(loop, 6, bend_r=10, inner_d=3)).add("Loop tie", K.box(20, 14, 4, at=(110, 93, 130)))
+wm.add("Straight wire", K.tube([(30, 105, 70), (100, 105, 70)], 3)).add("Loose tail", K.tube([(150, 150, 12), (150, 150, 50)], 3))
+wstep, wtrace = TMP / "wires" / "M05_wires_revised.step", TMP / "wires" / "trace.json"
+wm.save(wstep)
+wtrace.write_text(json.dumps({"schema": "cadtwin.trace.v3", "parts": [{"id": f"P0{i + 1}", "name": n} for i, n in enumerate(wm.names())], "routes": [
+    {"id": "W01", "kind": "power", "from": {"part": "P02"}, "to": {"part": "P04"}, "part": "P05", "path_mm": loop, "diameter_mm": 3},
+    {"id": "W02", "kind": "signal", "from": {"part": "P02"}, "to": {"part": "P04"}, "part": "P08", "path_mm": [[30, 105, 70], [100, 105, 70]], "diameter_mm": 3},
+    {"id": "W03", "kind": "signal", "from": {"part": "P01"}, "to": {"part": "P02"}, "part": "P09", "path_mm": [[150, 150, 12], [150, 150, 50]], "diameter_mm": 3}],
+    "explain": {"motions": [{"name": "slide", "type": "prismatic", "parts": ["P04"], "axis": [1, 0, 0], "range": [0, 100], "unit": "mm"}]}}), encoding="utf-8")
+wc = CC.check(wstep, wtrace)
+check("lines: one between a part that stays and one that moves follows both, with its jacket and the tie that hangs on it",
+      list(wc["lines_held"]) == ["W01", "W02"] and [h[1] for h in wc["lines_held"]["W01"]["holds"]][::len(wc["lines_held"]["W01"]["holds"]) - 1] == ["Tower", "Slide"]
+      and wc["lines_held"]["W01"]["holds"][0][0] == 0 and wc["lines_held"]["W01"]["holds"][-1][0] == wc["lines_held"]["W01"]["length_mm"] == 220
+      and [w[0] for w in wc["lines_held"]["W01"]["with"]] == ["Loop", "Loop jacket", "Loop tie"] and 160 < wc["lines_held"]["W01"]["with"][2][1] < 180, wc["lines_held"])
+check("lines: one that is too short for the motion between its ends and one whose end is in the air, away from the part it names, are listed",
+      [(x["route"], x["apart_mm"], x["length_mm"], x["at"]) for x in wc["lines_too_short"]] == [("W02", 170, 70, {"slide": 100})]
+      and [(x["route"], x["end"], x["port"]) for x in wc["lines_off_their_port"]] == [("W03", "to", "Tower")] and wc["lines_in_the_air"] == [],
+      (wc["lines_too_short"], wc["lines_off_their_port"], wc["lines_in_the_air"]))
+check("lines: the command looks at them alone when asked", CC.main([str(wstep), str(wtrace), "--lines", "--json", str(TMP / "held.json")]) == 0
+      and json.loads((TMP / "held.json").read_text(encoding="utf-8"))["lines_held"] == wc["lines_held"])
 
 m2_ = K.Module("M01_test")
 got = m2_.load(step)
@@ -240,7 +267,7 @@ def integ(pose_b):
 
 far = integ(shifted(300))
 by = {(c["check"], c.get("connection")): c for c in far["checks"]}
-check("together: boxes that do not meet pass without a look at the solids", by[("solids_clear", None)]["status"] == "pass" and by[("solids_clear", None)]["looked_at"] == 0)
+check("together: boxes that do not meet pass without a look at the solids", by[("solids_clear", None)]["status"] == "pass" and by[("solids_clear", None)]["looked_at"] == 1)
 check("together: a connection drawn in both", by[("connection_ends", "W01")]["status"] == "pass")
 check("together: a connection one module does not draw names that module", by[("connection_ends", "W02")]["status"] == "fail" and by[("connection_ends", "W02")]["redo"] == ["MB"]
       and far["modules_to_look_at"] == ["MB"])

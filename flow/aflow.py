@@ -1693,7 +1693,27 @@ def viewed(t: dict) -> dict:
                       for s in ex.get("steps") or [] if isinstance(s, dict) and "to_cad" in s}}
 
 
-def to_view(t: dict, R, was: dict | None = None) -> None:
+def line_holds(md: Path) -> dict:
+    """{route: what a line follows when an end of it moves} as the check of the CAD found it (check_cad.lines), in metres. A CAD that was checked
+    before the check looked at this is looked at once."""
+    late, step = md / "work" / "cad_lines.json", RI.revised_path(md)
+    for f in (md / "work" / "cad_check.json", late, None):
+        try:
+            if f == late and step and late.stat().st_mtime < step.stat().st_mtime:
+                continue
+            if f is None and step and step.exists():
+                subprocess.run([str(RI.PY), "-I", str(CHECK_CAD), str(step), str(md / "work" / "trace.json"), "--lines", "--json", str(late)],
+                               env=RI.clean_env(), capture_output=True, timeout=600, stdin=subprocess.DEVNULL)
+            held = RI.read_json(f or late).get("lines_held")
+        except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
+            continue
+        if isinstance(held, dict):
+            return {k: {"holds": [[round(x / 1000, 5), part] for x, part in h["holds"]],
+                        "with": [[part, None if x is None else round(x / 1000, 5)] for part, x in h["with"]]} for k, h in held.items()}
+    return {}
+
+
+def to_view(t: dict, R, was: dict | None = None, held: dict | None = None) -> None:
     was = was if isinstance(was, dict) else {}
     num2 = lambda v: isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v)  # noqa: E731
     ex = t.get("explain") if isinstance(t.get("explain"), dict) else {}
@@ -1717,6 +1737,7 @@ def to_view(t: dict, R, was: dict | None = None) -> None:
     for r in t.get("routes") or []:
         if isinstance(r, dict) and isinstance(r.get("path_mm"), list):
             r["path_m"] = [turned(R, p, 0.001) for p in r["path_mm"] if isinstance(p, list) and len(p) == 3]
+            r["follow"] = (held or {}).get(str(r.get("id")))
     unit = {m.get("name"): m.get("unit") for m in ex.get("motions") or [] if isinstance(m, dict)}
     for s in ex.get("steps") or []:
         if isinstance(s, dict) and ("to_cad" in s or s.get("to") is not None):
@@ -1798,7 +1819,7 @@ def trace_finish(md: Path) -> None:
         was = RI.read_json(md / "work" / VIEWED)
     except (OSError, ValueError):
         was = None
-    to_view(t, R, was)
+    to_view(t, R, was, line_holds(md))
     RI.write_json(md / "work" / VIEWED, viewed(t))
     check_view(md, R)
     part_meshes(md, R)

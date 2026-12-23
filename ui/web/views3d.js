@@ -409,9 +409,12 @@
         ({ id: c.id, module: active, position: spot(c), status: c.status, title: c.id + " " + c.problem })).filter((m) => m.position)
         .concat(shut.map((o) => ({ id: o.opening, module: active, position: o.at_m, status: "needs_change", title: o.opening + " is closed here" }))) : [],
       (mk) => { const o = shut.filter((x) => x.opening === mk.id)[0]; if (o) toOpening(o); else { tab = "cautions"; choose({ caution: mk.id }); } });
-      stage3d.setRoutes(active ? (t.routes || []).map((r) => ({ id: r.id, module: active, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) }))
+      const box = {};
+      (t.parts || []).forEach((p) => { box[p.name] = p.box_m; });
+      const follow = (r) => r.follow && { holds: r.follow.holds, with: r.follow.with.map((x) => [x[0], x[1], box[x[0]]]) };
+      stage3d.setRoutes(active ? (t.routes || []).map((r) => ({ id: r.id, module: active, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind), follow: follow(r) }))
         .concat(way.map((o) => ({ id: "opening " + o.id, module: active, points: [o.from_m, o.to_m], diameter_mm: 3, color: "#dc2626" })))
-        : spaceRoutes().map((r) => ({ id: r.key, module: r.pose, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
+        : spaceRoutes().map((r) => ({ id: r.key, module: r.pose, rides: r.module, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
       stage3d.showRoutes(show.routes);
       tools.textContent = "";
       [["labels", "Labels"], ["routes", "Wires and hoses"]].concat(motors.length ? [["motors", "Motors"]] : []).forEach(([k, name]) => tools.appendChild(showChip(name, show[k], () => { show[k] = !show[k]; dress(); mark(); })));
@@ -782,6 +785,11 @@
             ids("maker's model, no terms", check.official_without_terms, "A maker's CAD model used without its terms named", true),
             ids("drawn from a data sheet, no size taken", check.generated_without_confirmed_size, "A model drawn after the product without the sizes taken from its page", true),
             ids("route with an open end", check.routes_with_unknown_end, "A wire or hose that names a part the CAD does not have, or no port"),
+            [["lines_in_the_air", "hangs in the air", "No plate, frame, duct or clip holds this stretch of wire or hose.", (o) => o.free_mm],
+              ["lines_off_their_port", "end away from its part", "An end hangs in the air, away from the part it should connect to.", (o) => o.gap_mm],
+              ["lines_too_short", "too short at end of motion", "At one end of the motion, the distance between the two ends exceeds the length of the wire or hose.", (o) => o.apart_mm - o.length_mm]]
+              .map(([k, text, hint, far]) => (check[k] || []).map((o) => [h("div", { class: "row wrap", title: hint }, pick(key(k, o)), h("span", { class: "sub", text: text }), name(o.part),
+                h("span", { class: "sub num", text: Number(far(o)).toFixed(0) + " mm" })), ask(key(k, o), "How to hold it (empty: the agent decides)")])),
             ids("motion without parts", check.motions_with_unknown_part, "A motion of the explanation that names no part of the CAD"),
             ids("motion not explained", check.motions_not_explained, "A motion of the description that How it works leaves out"),
             ids("connection without a route", check.connections_without_route, "A connection of the concept that no wire or hose of the CAD carries"),
@@ -811,6 +819,7 @@
           const state = (x) => ({ resolved: "pass", needs_check: "unknown" }[x] || "fail");
           const word = { sim: "model", system: "scene", cad: "CAD", isaac: "Isaac run" };
           const found = { openings_blocked: "opening closed", margins_short: "falls short", motion_overlaps: "meet while moving", pose_overlaps: "meet in a step", seats_blocked: "in the room of an item",
+            lines_in_the_air: "hangs in the air", lines_off_their_port: "end away from its part", lines_too_short: "too short at end of motion",
             operations_without_step: "operation without a step", components_without_part: "concept part without a part", made_parts_simplified: "drawn simplified",
             motions_not_checked: "not moved by the check", unresolved_requirements: "not in the CAD yet", outside_envelope: "outside its place" };
           const told = (it) => {
@@ -1388,7 +1397,7 @@
           if (!stage3d.renderer) return;
           stage3d.addItem(it.id, (shapes[k.id] || {}).visual ? { visual: shapes[k.id].visual } : k, it.pose);
         }
-        stage3d.setRoutes((scene.routes || []).map((r) => ({ id: A.join([r.module, r.id]).replace(" · ", "/"), rides: r.module, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
+        stage3d.setRoutes((scene.routes || []).map((r) => ({ id: A.join([r.module, r.id]).replace(" · ", "/"), rides: r.module, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind), follow: r.follow })));
         stage3d.showRoutes(S.query.routes !== "0");
         dress();
         Promise.all(A.modules().filter((m) => (m.cad || {}).trace).map((m) => A.readJson(m.cad.trace).then((x) => { traces[m.id] = x; }).catch(() => {})))

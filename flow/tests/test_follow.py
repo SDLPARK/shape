@@ -1,0 +1,67 @@
+"""3D view: a line whose ends move apart bends between what holds it, and so do its solid and its jacket in the CAD (needs node)."""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+VIEW = (ROOT / "ui" / "web" / "scene3d.js").read_text(encoding="utf-8")
+MATHS = VIEW[VIEW.index("  // The share w of a motion"):VIEW.index("  function meets(")]
+WAYS = VIEW[VIEW.index("    // A line whose ends move apart bends"):VIEW.index("    selectRoute(id) {")]
+JS = r"""
+const [share, between, View] = new Function("THREE", MATHS + "\nclass View { constructor() { this.bends = []; }\n" + WAYS + "}\nreturn [share, between, View];")(THREE);
+const at = (m, p) => new THREE.Vector3(...p).applyMatrix4(m).toArray().map((x) => Math.round(x * 1e4) / 1e4);
+const go = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), still = new THREE.Matrix4();
+const turn = go(1, 0, 0).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)).multiply(go(-1, 0, 0));  // a quarter turn about x = 1
+// a plate and a long thin box (the jacket) drawn as one body, and a line inside the jacket whose far end is on the slide
+const merge = (gs) => { const pos = [], idx = []; gs.forEach((g) => { const n = pos.length / 3; pos.push(...g.attributes.position.array); idx.push(...Array.from(g.index.array, (i) => i + n)); });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeBoundingBox(); return g; };
+const jacket = new THREE.BoxGeometry(1, 0.02, 0.02, 4, 1, 1); jacket.translate(0.5, 0, 0);
+const plate = new THREE.BoxGeometry(2, 2, 0.1); plate.translate(0, 0, -0.5);
+const slide = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+slide.computeBoundingBox();
+const base = merge([plate, jacket]), n = plate.attributes.position.count, mod = { id: "M01", bodies: { base: { mesh: { geometry: base } }, slide: { mesh: { geometry: slide } } } };
+const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0)], tube = new THREE.TubeGeometry(new THREE.LineCurve3(...pts), 10, 0.005, 8, false);
+const ends = pts.map((p) => ({ userData: { home: p.clone(), at: p.clone() } })), view = new View();
+view._follows(mod, { holds: [[0, null], [1, "slide"]], with: [["Jacket", null, [[0, -0.01, -0.01], [1, 0.01, 0.01]]]] }, { g: tube, at: (i) => Math.floor(i / 9) / 10, ends: ends }, pts);
+const span = (g, from, to, keep) => { const p = g.attributes.position.array, out = []; for (let i = from; i < to; i++) if (keep(g.userData.rest[3 * i])) out.push(p[3 * i + 2] - g.userData.rest[3 * i + 2]); return [Math.min(...out), Math.max(...out)].map((x) => Math.round(x * 1e4) / 1e4); };
+const told = () => ({ tube: [0, 0.5, 1].map((x) => span(tube, 0, 99, (r) => Math.abs(r - x) < 1e-4)), jacket: [0, 0.5, 1].map((x) => span(base, n, base.attributes.position.count, (r) => Math.abs(r - x) < 1e-4)),
+  plate: span(base, 0, n, () => true), ends: ends.map((e) => Math.round(e.userData.at.z * 1e4) / 1e4) });
+view._bend({ M01: { base: still, slide: go(0, 0, 0.2) } });
+const moved = told();
+view._bend({ M01: { base: go(0, 0, 0.1), slide: go(0, 0, 0.1) } });  // the body carries its jacket itself: in its own frame nothing bends
+const carried = told();
+view._bend({ M01: { base: still, slide: still } });
+console.log(JSON.stringify({ slide: at(share(go(0.2, 0, 0), 0.25), [1, 1, 1]), half: at(share(turn, 0.5), [2, 0, 0]), whole: at(share(turn, 1), [2, 0, 3]), back: at(share(turn.clone().invert(), 0.5), [2, 0, 0]),
+  first: at(between([[0, still], [0.2, still], [1, turn]], 0.1), [2, 0, 0]), last: at(between([[0, still], [0.2, still], [1, turn]], 1), [2, 0, 0]), past: at(between([[0, still], [1, turn]], 1.01), [2, 0, 0]),
+  moved: moved, carried: carried, rest: told() }));
+"""
+node = shutil.which("node")
+if not node:
+    print("SKIP node is not on this computer")
+    print(json.dumps({"passed": 0, "total": 0}))
+    sys.exit(0)
+three = ROOT / "3_sim" / "src" / "cadtwin" / "rigid" / "review_assets" / "three.min.js"
+done = subprocess.run([node, "-"], input=f"globalThis.window = globalThis;\nconst THREE = require({json.dumps(str(three))}), MATHS = {json.dumps(MATHS)}, WAYS = {json.dumps(WAYS)};\n{JS}",
+                      capture_output=True, text=True, encoding="utf-8")
+if done.returncode:
+    sys.exit(done.stderr[-2000:])
+got = json.loads(done.stdout)
+half = 1 + 0.5 ** 0.5
+flat = {"tube": [[0, 0]] * 3, "jacket": [[0, 0]] * 3, "plate": [0, 0], "ends": [0, 0]}
+checks = {
+    "a share of a slide is that part of the way": got["slide"] == [1.05, 1, 1],
+    "a share of a turn is that part of the angle about its own axis, either way round": got["half"] == [round(half, 4), round(half - 1, 4), 0] and got["whole"] == [1, 1, 3]
+    and got["back"] == [round(half, 4), round(1 - half, 4), 0],
+    "a line stays where both holds stay and goes with the last hold at its end": got["first"] == [2, 0, 0] and got["last"] == got["past"] == [1, 1, 0],
+    "the line and its jacket stay at the end that stays, go with the slide at the other and half the way between; the plate of the same body stays":
+    got["moved"] == {"tube": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "jacket": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "plate": [0, 0], "ends": [0, 0.2]},
+    "a jacket on a body that moves is bent in the frame of that body": got["carried"]["jacket"] == [[-0.1, -0.1], [-0.05, -0.05], [0, 0]] and got["carried"]["plate"] == [0, 0],
+    "back at rest everything is as drawn": got["rest"] == flat,
+}
+for name, good in checks.items():
+    print("ok  " if good else "FAIL", name)
+print(json.dumps({"passed": sum(checks.values()), "total": len(checks)}))
+if not all(checks.values()):
+    sys.exit(json.dumps(got))

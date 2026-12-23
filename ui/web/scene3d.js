@@ -32,6 +32,35 @@
     return JSON.parse(text.slice(text.indexOf("{")).replace(/;\s*$/, ""));
   }
   function ease(x) { x = Math.min(Math.max(x, 0), 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  // The share w of a motion: that part of its turn about its own axis and of its way along it.
+  function share(m, w) {
+    const t = new THREE.Vector3(), q = new THREE.Quaternion(), out = new THREE.Matrix4(), to = (v) => new THREE.Matrix4().makeTranslation(v.x, v.y, v.z);
+    m.decompose(t, q, new THREE.Vector3());
+    const half = Math.acos(Math.min(Math.abs(q.w), 1));
+    if (half < 1e-5) return to(t.multiplyScalar(w));
+    const n = new THREE.Vector3(q.x, q.y, q.z).multiplyScalar(q.w < 0 ? -1 : 1).normalize(), along = n.clone().multiplyScalar(t.dot(n)), flat = t.sub(along);
+    const c = flat.clone().addScaledVector(n.clone().cross(flat), 1 / Math.tan(half)).multiplyScalar(0.5);
+    return out.makeRotationAxis(n, 2 * half * w).premultiply(to(along.multiplyScalar(w).add(c))).multiply(to(c.negate()));
+  }
+  // Where a line goes at length s of it: with the hold before and the hold after, the nearer the more. `holds` are [length, motion].
+  function between(holds, s) {
+    const i = holds.findIndex((h) => h[0] >= s), b = holds[i < 0 ? holds.length - 1 : i], a = i > 0 ? holds[i - 1] : b;
+    if (a[1].equals(b[1]) || b[0] <= a[0]) return b[1].clone();
+    const w = (s - a[0]) / (b[0] - a[0]);
+    return share(a[1].clone().invert().multiply(b[1]), w).premultiply(a[1]);
+  }
+  // The length of a line at which it passes nearest to a point.
+  function lengthAt(pts, p) {
+    const line = new THREE.Line3(), at = new THREE.Vector3();
+    let best = Infinity, out = 0, sum = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const k = line.set(pts[i - 1], pts[i]).closestPointToPointParameter(p, true), d = line.at(k, at).distanceToSquared(p), l = line.distance();
+      if (d < best) { best = d; out = sum + k * l; }
+      sum += l;
+    }
+    return out;
+  }
+  const room = (box) => { const s = box.getSize(new THREE.Vector3()); return Math.max(s.x, 1e-4) * Math.max(s.y, 1e-4) * Math.max(s.z, 1e-4); };
   function pieces(g) {
     const pos = g.attributes.position.array, idx = g.index.array, weld = new Uint32Array(pos.length / 3), ids = new Map();
     for (let i = 0; i < weld.length; i++) {
@@ -91,6 +120,7 @@
       this.state = { focus: null, active: null, tint: null, warn: null, hover: null, show: null, hide: null, bad: null, items: null };
       this.markers = [];
       this.tags = [];
+      this.bends = [];
       this.dirty = true;
       this.onFrame = null;
       host.classList.add("stage3d");
@@ -331,6 +361,8 @@
       this.dirty = true;
     }
     setRoutes(list) {
+      this.bends.forEach((b) => { if (b.body) { b.g.attributes.position.array.set(b.g.userData.rest); b.g.attributes.position.needsUpdate = true; } });
+      this.bends = [];
       while (this.routes.children.length) {
         const child = this.routes.children[0];
         this.routes.remove(child);
@@ -338,25 +370,73 @@
         child.material.dispose();
       }
       (list || []).forEach((r) => {
-        const pose = r.module && this.modules[r.module] ? this.modules[r.module].pose : null;
-        const pts = (r.points || []).map((p) => (pose ? new THREE.Vector3(p[0], p[1], p[2]).applyMatrix4(pose) : new THREE.Vector3(p[0], p[1], p[2])));
+        const mod = this.modules[r.module || r.rides], home = mod && !r.module ? mod.pose.clone().invert() : new THREE.Matrix4(); // drawn in the frame of its module
+        const pts = (r.points || []).map((p) => new THREE.Vector3(p[0], p[1], p[2]).applyMatrix4(home));
         if (pts.length < 2) return;
         const path = new THREE.CurvePath();
         for (let i = 1; i < pts.length; i++) path.add(new THREE.LineCurve3(pts[i - 1], pts[i]));
         const radius = Math.max((r.diameter_mm || 4) / 2000, 0.0022);
         const material = new THREE.MeshStandardMaterial({ color: r.color, roughness: 0.6, metalness: 0 });
-        const mesh = new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(pts.length * 12, 24), radius, 8, false), material);
-        mesh.userData = { route: r.id, color: r.color, rides: r.rides, home: mesh.position.clone() };
+        const rings = Math.max(pts.length * 12, 24), mesh = new THREE.Mesh(new THREE.TubeGeometry(path, rings, radius, 8, false), material);
+        mesh.userData = { route: r.id, color: r.color, mod: mod };
         this.routes.add(mesh);
+        const long = path.getLength(), ends = [];
         [pts[0], pts[pts.length - 1]].forEach((p) => {
           const end = new THREE.Mesh(new THREE.SphereGeometry(Math.min(radius * 1.7, radius + 0.004), 12, 8), material.clone());
           end.position.copy(p);
-          end.userData = { route: r.id, color: r.color, end: true, rides: r.rides, home: p.clone() };
+          end.userData = { route: r.id, color: r.color, end: true, mod: mod, home: p.clone(), at: p.clone() };
           this.routes.add(end);
+          ends.push(end);
         });
+        if (mod && r.follow) this._follows(mod, r.follow, { g: mesh.geometry, at: (i) => Math.floor(i / 9) / rings * long, ends: ends }, pts);
       });
       this.routeOn = null;
       this.dirty = true;
+    }
+    // A line whose ends move apart bends between what holds it, and so does what lies along it in the CAD (its solid, a jacket, a carrier).
+    _follows(mod, follow, tube, pts) {
+      const drawn = Object.keys(mod.bodies).filter((k) => !mod.bodies[k].standin && !mod.bodies[k].ghost && mod.bodies[k].mesh.geometry.index), p = new THREE.Vector3();
+      const named = (name) => drawn.filter((k) => k === name || mod.bodies[k].part === name)[0];
+      const holds = follow.holds.map((h) => [h[0], named(h[1]) || h[1]]);
+      const add = (g, body, verts, at) => {
+        const pos = g.attributes.position.array;
+        if (!g.userData.rest) g.userData.rest = pos.slice();
+        this.bends.push({ mod: mod, holds: holds, g: g, body: body, verts: verts, at: verts.map((v) => Math.round(at(v) * 1000) / 1000), ends: body ? null : tube.ends });
+      };
+      add(tube.g, null, Array.from({ length: tube.g.attributes.position.count }, (_, i) => i), tube.at);
+      follow.with.forEach((x) => {
+        const own = named(x[0]), box = x[2] && new THREE.Box3().setFromArray(x[2].flat()), wide = box && box.clone().expandByScalar(0.001);
+        (own ? [own] : box ? drawn : []).forEach((k) => {
+          const b = mod.bodies[k], g = b.mesh.geometry, idx = g.index.array, verts = new Set();
+          if (!own && !g.boundingBox.intersectsBox(box)) return;
+          if (!own && !b.pieces) b.pieces = pieces(g);
+          (own ? [{ start: 0, count: idx.length }] : b.pieces.filter((c) => wide.containsBox(c.box) && room(c.box) > 0.5 * room(box)))
+            .forEach((c) => { for (let i = c.start; i < c.start + c.count; i++) verts.add(idx[i]); });
+          if (!verts.size || this.bends.some((o) => o.body === k && o.mod === mod && verts.has(o.verts[0]))) return;
+          add(g, k, Array.from(verts), (v) => (x[1] != null ? x[1] : lengthAt(pts, p.fromArray(g.userData.rest, 3 * v))));
+          b.mesh.frustumCulled = false;
+        });
+      });
+    }
+    _bend(poses) {
+      const v = new THREE.Vector3(), still = new THREE.Matrix4();
+      this.bends.forEach((b) => {
+        const pose = poses[b.mod.id], holds = b.holds.map((h) => [h[0], pose[h[1]] || still]), own = b.body ? (pose[b.body] || still).clone().invert() : still;
+        const key = holds.map((h) => h[1].elements.join()).join() + own.elements.join();
+        if (key === b.key) return;
+        b.key = key;
+        const at = new Map(), pos = b.g.attributes.position;
+        b.verts.forEach((i, n) => {
+          const s = b.at[n];
+          if (!at.has(s)) at.set(s, between(holds, s).premultiply(own));
+          v.fromArray(b.g.userData.rest, 3 * i).applyMatrix4(at.get(s)).toArray(pos.array, 3 * i);
+        });
+        pos.needsUpdate = true;
+        if (b.ends) {
+          b.g.boundingSphere = null;
+          b.ends.forEach((e, n) => e.userData.at.copy(e.userData.home).applyMatrix4(holds[n ? holds.length - 1 : 0][1]));
+        }
+      });
     }
     selectRoute(id) {
       this.routeOn = id || null;
@@ -745,20 +825,22 @@
     }
 
     _render() {
+      const stood = {};
       Object.values(this.modules).forEach((mod) => {
-        const poses = this.poses(mod), at = this.placed(mod);
+        const poses = stood[mod.id] = this.poses(mod), at = this.placed(mod);
         Object.keys(mod.bodies).forEach((name) => {
           const g = mod.bodies[name].group;
           g.matrix.multiplyMatrices(at, poses[name] || new THREE.Matrix4());
           g.matrixWorldNeedsUpdate = true;
         });
       });
-      this.routes.children.forEach((c) => { // the wires of a mobile robot drive with it
-        const mod = this.modules[c.userData.rides];
-        if (!mod || !mod.floor) return;
-        const m = this.placed(mod).multiply(mod.pose.clone().invert());
-        c.position.copy(c.userData.home).applyMatrix4(m);
-        c.quaternion.setFromRotationMatrix(m);
+      this._bend(stood);
+      this.routes.children.forEach((c) => {
+        if (!c.userData.mod) return;
+        const m = this.placed(c.userData.mod);
+        c.position.setFromMatrixPosition(m);
+        if (c.userData.end) c.position.copy(c.userData.at).applyMatrix4(m);
+        else c.quaternion.setFromRotationMatrix(m);
       });
       this.renderer.render(this.scene, this.camera);
       if (this.afterRender) this.afterRender();

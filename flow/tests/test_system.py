@@ -389,6 +389,21 @@ check("system: moved apart the same two CADs are clear; a module without a CAD o
       far["solids_clear"]["status"] == "pass" and far["solids_clear"]["checked"] and far["solids_clear"]["select"] is None
       and [m["id"] for m in RI.read_json(tp / "system" / "integration_spec.json")["modules"]] == ["M01", "M02"], far)
 
+mw = module("M04_w", [("plate", CK.box(300, 200, 10)), ("rail", CK.box(200, 10, 50, at=(60, 95, 10))), ("slide", CK.box(40, 40, 20, at=(100, 80, 60))),
+                      ("wire", CK.tube([(30, 50, 10), (30, 50, 120), (120, 90, 120), (120, 90, 80)], 3))],
+            [{"id": "W1", "kind": "signal", "from": {"part": "P1"}, "to": {"part": "P3"}, "part": "P4", "diameter_mm": 3,
+              "path_mm": [[30, 50, 10], [30, 50, 120], [120, 90, 120], [120, 90, 80]], "path_m": [[0.03, 0.05, 0.01], [0.12, 0.09, 0.08]]}])
+tw = {**RI.read_json(mw / "work" / "trace.json"), "parts": [{"id": f"P{i + 1}", "name": n, "box_m": [[0, 0, 0], [1, 1, i]]} for i, n in enumerate(("plate", "rail", "slide", "wire"))],
+      "explain": {"motions": [{"name": "go", "type": "prismatic", "parts": ["P3"], "axis": [1, 0, 0], "range": [0, 60], "unit": "mm"}]}}
+RI.write_json(mw / "work" / "trace.json", tw)
+RI.write_json(tp / "pkg" / "grouping.json", {"bodies": [{"name": "base", "parts": ["M04_w/plate", "M04_w/rail"]}, {"name": "carriage", "parts": ["M04_w/slide", "M04_w/wire"]}]})
+rw = SY.routes_of(tp, {"model": "gpt", "modules": [{"id": "M04", "folder": "M04_w"}]}, [{"id": "M04", "pose": SY.spot(1.0, 0.0, 0.0), "package": "pkg"}])
+AF.to_view(tw, AF.UP["+Z"], None, AF.line_holds(mw))
+check("system: a line between a part that stays and one that moves says what it follows, by the bodies of the model; the record of the CAD says it by parts; "
+      "a CAD checked before that was looked at is looked at once, and not again",
+      [h[1] for h in rw[0]["follow"]["holds"]][0] == "base" and rw[0]["follow"]["holds"][-1] == [0.2485, "carriage"] and rw[0]["follow"]["with"] == [["wire", None, [[0, 0, 0], [1, 1, 3]]]]
+      and tw["routes"][0]["follow"]["holds"][-1] == [0.2485, "slide"] and (mw / "work" / "cad_lines.json").is_file() and rw[0]["path_m"][0] == [1.03, 0.05, 0.01], (rw, tw["routes"]))
+
 import numpy as np  # noqa: E402
 
 C = FLOW.concept_tool()

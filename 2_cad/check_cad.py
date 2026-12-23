@@ -20,7 +20,8 @@ its fingers and of its body, from the item's top, in mm) is one an arm takes fro
 With a trace it also reads what the trace says beyond the parts: a bought part without its maker, number and page, a
 route (cable, hose) that names a part the CAD does not have, a route that hangs in the air (`lines_in_the_air`: a stretch
 longer than FREE_SPAN_MM where its centre line is farther than its radius and REST_MM from every solid that is not a
-line), and for every motion of `explain.motions` (parts, axis,
+line, or longer than FREE_SHEATH_MM where only its own jacket, conduit or carrier lies there), a route that does not end at the
+part it names (`lines_off_their_port`) or is too short for a motion between its ends (`lines_too_short`), and for every motion of `explain.motions` (parts, axis,
 point_mm, range in mm or deg from the drawn pose, all in the coordinates of the STEP file) it moves those parts to the
 ends and the middle of the range and reports where they then overlap a part that stays, or leave the envelope. With
 --concept (`{"motions": [names], "connections": [ids], "operations": [{id, seconds, wait_s, repeat, ...}], "components":
@@ -43,6 +44,7 @@ what was looked at; a motion that could not be looked at is listed under `not_ch
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import math
 import sys
@@ -51,7 +53,8 @@ from pathlib import Path
 
 TOUCH_MM = 0.5  # two solids closer than this count as touching
 FIT_MM = 1.0
-REST_MM, FREE_SPAN_MM, LINE_STEP_MM = 3.0, 50.0, 10.0
+REST_MM, FREE_SPAN_MM, LINE_STEP_MM, BEND_MM = 3.0, 50.0, 10.0, 30.0
+FREE_SHEATH_MM = 500.0  # what a line may cross in a jacket or a conduit that nothing else holds
 POSES, TURN = 5, 12
 STRIDE = 15.0
 SCOPE = ["as drawn: every pair of solids for overlap, every part for contact with another, every part against the module's envelope",
@@ -60,7 +63,9 @@ SCOPE = ["as drawn: every pair of solids for overlap, every part for contact wit
          f"the steps in their order, each motion left where the steps before put it: every {STRIDE:g} mm or degrees of the way a step goes",
          "each opening: points along its line and on a ring around it against every solid that does not close it",
          f"each cable and hose as drawn: points every {LINE_STEP_MM:g} mm of its route against every solid that is not a line; a stretch "
-         f"longer than {FREE_SPAN_MM:g} mm farther than {REST_MM:g} mm beyond its radius from all of them hangs in the air",
+         f"longer than {FREE_SPAN_MM:g} mm farther than {REST_MM:g} mm beyond its radius from all of them hangs in the air, and so does one longer than {FREE_SHEATH_MM:g} mm that only its own jacket, conduit or carrier holds; a tie that "
+         "only lines hold is no support. Its two ends against the parts they name, and its length against how far those go apart at the "
+         "ends of the motions between them",
          "each margin: the number the design reaches against the number the requirement needs, as the trace states them",
          "each seat: the item with what stands on it at some moment of the batch, as drawn, against every solid; a part no motion moves "
          "that is nearer to them than the clearance without touching them. How near a moving part passes an item is not looked at here: "
@@ -214,9 +219,9 @@ CRITERIA = (
     ("motion", "every motion of the description is explained, with its parts, its range and where each step leaves it, and meets no part that stays",
      ("motions_not_explained", "motions_with_unknown_part", "steps_without_target", "steps_out_of_range", "motion_overlaps", "pose_overlaps"), ("motions_not_checked", "motions_never_played")),
     ("layout", "the parts are valid solids that touch and do not overlap, stay in the envelope in every position, leave the items their room and "
-     "clearance, and the cables and hoses rest on what holds them",
+     "clearance, and the cables and hoses rest on what holds them and reach the parts they join",
      ("invalid", "without_solid", "overlaps", "touching_nothing", "outside_envelope", "motion_outside_envelope", "seats_blocked", "seats_unsupported",
-      "seats_tight", "seats_snug", "seats_no_hand", "seats_without_fit", "lines_in_the_air"), ("lines_unreadable",)),
+      "seats_tight", "seats_snug", "seats_no_hand", "seats_without_fit", "lines_in_the_air", "lines_off_their_port", "lines_too_short"), ("lines_unreadable",)),
     ("interfaces", "every line to another module has its route and its ports", ("connections_without_route", "routes_with_unknown_end"), ()),
     ("drive", "every powered motion states what drives it, with force or torque, speed and where the numbers come from", (), ("motions_without_drive", "drives_without_part")),
     ("safety", "every safety note of the description is answered by parts or by a caution (stated, not verified)", ("safety_not_answered",), ()),
@@ -455,12 +460,10 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str, r
     return hits, out, looked
 
 
-def played(solids: list, t: dict, known: set) -> list:
-    """The pairs of parts that meet where two or more motions stand away from the drawn pose, as the steps leave them one after the other
-    (`moved` looks at one motion alone). Each pair is given once, at the first place."""
+def poser(t: dict) -> tuple:
+    """What moves which part: (motions by name, the ends of their ranges, {motion: the motion it moves with}, the motions that carry a part by its
+    name, outermost first, and the place of what those carry when every motion stands at q)."""
     import numpy as np
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
-    from OCP.gp import gp_Trsf
 
     ex = t.get("explain") or {}
     name_of = {p.get("id"): p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)}
@@ -470,10 +473,6 @@ def played(solids: list, t: dict, known: set) -> list:
     parts = {k: {name_of.get(i) for i in m.get("parts") or []} for k, m in motions.items() if k not in turns or num3(m.get("point_mm"))}
     leads = {k: m["with"] for k, m in motions.items() if m.get("with") in ends and m["with"] != k and k in ends}
     outer = sorted(parts, key=lambda k: -len(parts[k]))  # what carries another motion moves all of its parts too
-    groups = {}
-    for x in solids:
-        groups.setdefault(tuple(k for k in outer if x[0] in parts[k]), []).append(x)
-    box = {g: np.array([x[2] for x in xs], float) for g, xs in groups.items()}
 
     def place(g, q):
         T = np.eye(4)
@@ -488,6 +487,30 @@ def played(solids: list, t: dict, known: set) -> list:
                 M[:3, 3] = u * q[k]
             T = T @ M
         return T
+    return motions, ends, leads, lambda name: tuple(k for k in outer if name in parts[k]), place
+
+
+def led(q: dict, k: str, ends: dict, leads: dict) -> dict:
+    """The places of all motions with those that move with `k` taken along."""
+    out = dict(q)
+    for r in (r for r, lead in leads.items() if lead == k):
+        (a, b), (c, d) = ends[k], ends[r]
+        out[r] = c + (q[k] - a) / (b - a) * (d - c) if b != a else 0.0
+    return out
+
+
+def played(solids: list, t: dict, known: set) -> list:
+    """The pairs of parts that meet where two or more motions stand away from the drawn pose, as the steps leave them one after the other
+    (`moved` looks at one motion alone). Each pair is given once, at the first place."""
+    import numpy as np
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+    from OCP.gp import gp_Trsf
+
+    motions, ends, leads, carried, place = poser(t)
+    groups = {}
+    for x in solids:
+        groups.setdefault(carried(x[0]), []).append(x)
+    box = {g: np.array([x[2] for x in xs], float) for g, xs in groups.items()}
 
     def reach(B, T):
         c, h = (B[:, :3] + B[:, 3:]) / 2, (B[:, 3:] - B[:, :3]) / 2
@@ -495,17 +518,14 @@ def played(solids: list, t: dict, known: set) -> list:
         return c - h, c + h
 
     q, hits, seen, known = dict.fromkeys(motions, 0.0), [], set(), {frozenset(k) for k in known}
-    for s in ex.get("steps") or []:
+    for s in (t.get("explain") or {}).get("steps") or []:
         k, to = (s.get("motion"), s["to_cad"] if "to_cad" in s else s.get("to")) if isinstance(s, dict) else (None, None)
         if k not in motions or not number(to) or to == q[k]:
             continue
         go, n = [k, *(r for r, lead in leads.items() if lead == k)], max(1, math.ceil(abs(to - q[k]) / STRIDE))
         start = q[k]
         for i in range(1, n + 1):
-            q[k] = start + (to - start) * i / n
-            for r in go[1:]:
-                (a, b), (c, d) = ends[k], ends[r]
-                q[r] = c + (q[k] - a) / (b - a) * (d - c) if b != a else 0.0
+            q = led({**q, k: start + (to - start) * i / n}, k, ends, leads)
             for g in groups:
                 for o in groups:
                     apart = [m for m in dict.fromkeys(g + o) if (m in g) != (m in o) and abs(q[m]) > 1e-6]
@@ -569,53 +589,180 @@ def passages(solids: list, t: dict) -> tuple[list, list]:
     return blocked, unread
 
 
-def lines(solids: list, t: dict) -> tuple[list, list]:
-    """Cables and hoses that hang in the air."""
+def lines(solids: list, t: dict, up: str = "+Z") -> dict:
+    """What holds each cable and hose: the stretches that hang in the air, the ends that are not at the part they name, and the lines that are too
+    short for a motion between their ends. A solid that lies along a line (its jacket, a conduit, a cable carrier) holds it for a short way only,
+    and one that nothing but lines holds (a tie round a bundle in the air) not at all; what stands on the floor of the module is held. `lines_held` says how a line whose end moves goes along:
+    the part (none: what stays) that holds it at each length, and the parts that lie along it or hang on it."""
+    import numpy as np
+    from OCP.BRep import BRep_Tool
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
     from OCP.gp import gp_Pnt
+    from OCP.TopAbs import TopAbs_VERTEX
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopoDS import TopoDS
 
     name_of = {p.get("id"): p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)}
-    routes = [r for r in t.get("routes") or [] if isinstance(r, dict)]
-    drawn = {name_of.get(x, x) for r in routes for x in [r.get("part"), *(r.get("parts") or [])] if isinstance(x, str)}
-    rest = [(solid, box) for name, solid, box, _, _ in solids if name not in drawn]
-    loose, unread = [], []
-    for r in routes:
-        path = r.get("path_mm") if isinstance(r.get("path_mm"), list) else []
-        d = r.get("diameter_mm")
-        if len(path) < 2 or not all(num3(q) for q in path) or not number(d):
-            unread.append(str(r.get("id")))
+    out = {"lines_in_the_air": [], "lines_off_their_port": [], "lines_too_short": [], "lines_held": {}, "lines_unreadable": []}
+    ways, own = [], set()
+    for r in t.get("routes") or []:
+        if not isinstance(r, dict):
             continue
-        reach = d / 2 + REST_MM
+        parts = [name_of.get(x, x) for x in [r.get("part"), *(r.get("parts") or [])] if isinstance(x, str)]
+        own.update(parts)
+        path, d = r.get("path_mm") if isinstance(r.get("path_mm"), list) else [], r.get("diameter_mm")
+        if len(path) < 2 or not all(num3(q) for q in path) or not number(d):
+            out["lines_unreadable"].append(str(r.get("id")))
+            continue
+        P = np.array(path, float)
+        ways.append({"r": r, "parts": parts, "path": P, "at": np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]), "reach": d / 2 + REST_MM})
 
-        def held(q, reach=reach) -> bool:
-            for solid, b in rest:
-                if max(b[0] - q[0], q[0] - b[3], b[1] - q[1], q[1] - b[4], b[2] - q[2], q[2] - b[5]) > reach:
-                    continue
-                dist = BRepExtrema_DistShapeShape(BRepBuilderAPI_MakeVertex(gp_Pnt(*q)).Vertex(), solid)
-                if dist.IsDone() and dist.Value() <= reach:
-                    return True
+    def beside(q, w) -> tuple:
+        """How far a point is from a line, and at which length of it."""
+        a, v = w["path"][:-1], np.diff(w["path"], axis=0)
+        k = np.clip(((q - a) * v).sum(1) / np.maximum((v * v).sum(1), 1e-12), 0, 1)
+        far = np.linalg.norm(q - a - k[:, None] * v, axis=1)
+        i = int(far.argmin())
+        return float(far[i]), float(w["at"][i] + k[i] * (w["at"][i + 1] - w["at"][i]))
+
+    def near(q, reach, among) -> list:
+        v, on = BRepBuilderAPI_MakeVertex(gp_Pnt(*map(float, q))).Vertex(), []
+        for i in among:
+            b = solids[i][2]
+            if max(b[0] - q[0], q[0] - b[3], b[1] - q[1], q[1] - b[4], b[2] - q[2], q[2] - b[5]) <= reach:
+                d = BRepExtrema_DistShapeShape(v, solids[i][1])
+                if d.IsDone() and d.Value() <= reach:
+                    on.append(i)
+        return on
+
+    motions, ends, leads, carried, place = poser(t)
+    corners, along = {}, {}  # `along`: the solids that lie along a line, each with how near and the line it lies nearest to
+    for w in ways:
+        w["port"] = {e: name_of.get((w["r"].get(e) or {}).get("part")) if isinstance(w["r"].get(e), dict) else None for e in ("from", "to")}
+        apart = carried(w["port"]["from"]) != carried(w["port"]["to"])
+        room, go = BEND_MM if apart else 2 * w["reach"], np.diff(w["path"], axis=0)
+        go /= np.maximum(np.linalg.norm(go, axis=1), 1e-9)[:, None]
+        lo, hi, w["sheath"] = w["path"].min(0) - room, w["path"].max(0) + room, []
+        for i, (name, solid, b, volume, _) in enumerate(solids):
+            if name in own or any(b[k] < lo[k] or b[k + 3] > hi[k] for k in range(3)):
+                continue
+            if i not in corners:
+                corners[i], ex = [], TopExp_Explorer(solid, TopAbs_VERTEX)
+                while ex.More():
+                    v = BRep_Tool.Pnt_s(TopoDS.Vertex_s(ex.Current()))
+                    corners[i].append((v.X(), v.Y(), v.Z()))
+                    ex.Next()
+            at = [beside(np.array(q), w) for q in corners[i]]  # at a bend the solid cuts the corner of the route
+            if not at or max(at)[0] > BEND_MM or np.ptp([x for _, x in at]) <= FREE_SPAN_MM:
+                continue
+            first, last = (max(0, int(np.searchsorted(w["at"], f(x for _, x in at))) - 1) for f in (min, max))
+            chain = apart and go[first] @ go[last] < 0.5 and volume < 0.5 * math.prod(b[k + 3] - b[k] for k in range(3))  # it turns with the line
+            if chain or 2 * sum(gap <= w["reach"] for gap, _ in at) > len(at):
+                w["sheath"].append(i)
+                along[i] = min(along.get(i, (math.inf, None)), (sum(gap for gap, _ in at) / len(at), w["r"].get("id")), key=lambda x: x[0])
+    rest = [i for i, x in enumerate(solids) if x[0] not in own and i not in along]
+    for w in ways:
+        w["rows"] = []
+        for i, (a, b) in enumerate(zip(w["path"], w["path"][1:])):
+            n = max(1, math.ceil(np.linalg.norm(b - a) / LINE_STEP_MM))
+            w["rows"] += [(float(w["at"][i] + (w["at"][i + 1] - w["at"][i]) * k / n), q, near(q, w["reach"], rest), near(q, w["reach"], w["sheath"]))
+                          for k in range(1 if i else 0, n + 1) for q in [a + (b - a) * k / n]]
+    beside_line, skin, loose_ = {i for w in ways for row in w["rows"] for i in row[2]}, {}, {}
+    largest = max(rest, key=lambda i: solids[i][3], default=None)
+    foot = [sum(min(k * b[i], k * b[i + 3]) for i, k in enumerate(UP.get(up, UP["+Z"])[2])) for _, _, b, _, _ in solids]
+
+    def meets(i, j) -> bool:
+        if box_gap(solids[i][2], solids[j][2]) > TOUCH_MM:
             return False
+        for k in (i, j):
+            skin[k] = skin.get(k) or skins(solids[k][1])
+        return touching(skin[i], skin[j]) or (shared(solids[i][1], solids[j][1]) or (0.0,))[0] > OVERLAP_MM3
 
-        run, start, longest, at, prev = 0.0, None, 0.0, None, None
-        for a, b in zip(path, path[1:]):
-            n = max(1, math.ceil(math.dist(a, b) / LINE_STEP_MM))
-            for k in range(0 if prev is None else 1, n + 1):
-                q = tuple(float(a[i] + (b[i] - a[i]) * k / n) for i in range(3))
-                if held(q):
-                    run, start = 0.0, None
-                elif start is None:
-                    run, start = 0.0, q
-                else:
-                    run += math.dist(prev, q)
-                if start is not None and run > longest:
-                    longest, at = run, start
-                prev = q
-        if longest > FREE_SPAN_MM:
-            parts = [name_of.get(x, x) for x in [r.get("part"), *(r.get("parts") or [])] if isinstance(x, str)]
-            loose.append({"part": parts[0] if parts else str(r.get("id")), "route": r.get("id"), "kind": r.get("kind"),
-                          "moving": bool(r.get("moving")), "free_mm": round(longest, 1), "from_mm": [round(v, 1) for v in at]})
-    return loose, unread
+    def loose(i) -> bool:
+        """Whether nothing but lines holds a part: neither it nor what it touches reaches a part away from every line."""
+        if i not in loose_:
+            seen, todo, free = {i}, [i], True
+            while todo and free:
+                k = todo.pop()
+                free = k != largest and foot[k] > min(foot) + REST_MM and loose_.get(k) is not False
+                for j in rest if free else []:
+                    if j not in seen and meets(k, j):
+                        seen.add(j)
+                        todo.append(j)
+                        if j not in beside_line:
+                            free = False
+                            break
+            loose_.update(dict.fromkeys(seen, True) if free else {i: False})
+        return loose_[i]
+
+    tied = set()
+    for w in ways:
+        r, rows, long, port = w["r"], w["rows"], float(w["at"][-1]), w["port"]
+        A, B, at = carried(port["from"]), carried(port["to"]), np.array([row[0] for row in rows])
+        what = {"part": w["parts"][0] if w["parts"] else str(r.get("id")), "route": r.get("id"), "kind": r.get("kind"), "moving": bool(r.get("moving"))}
+        on = [{i for i in row[2] if not loose(i)} for row in rows]
+        free = []  # the longest stretch that nothing holds, and the longest one that only what lies along it does (a carrier may, where the ends move apart)
+        for most, held in ((FREE_SPAN_MM, [bool(x or row[3]) for x, row in zip(on, rows)]), (FREE_SHEATH_MM if A == B else math.inf, [bool(x) for x in on])):
+            start, longest, there = None, 0.0, None
+            for (x, q, *_), h in zip(rows, held):
+                start = None if h else start or (x, q)
+                if start and x - start[0] > longest:
+                    longest, there = x - start[0], start[1]
+            if longest > most:
+                free.append({"free_mm": round(longest, 1), "from_mm": [round(float(v), 1) for v in there]})
+        if free and not any((x["part"], x["from_mm"]) == (what["part"], free[-1]["from_mm"]) for x in out["lines_in_the_air"]):  # a trunk of several lines
+            out["lines_in_the_air"].append({**what, **free[-1]})
+        for end, q, x in (("from", rows[0][1], on[0]), ("to", rows[-1][1], on[-1])):
+            among = [i for i, s in enumerate(solids) if s[0] == port[end]]
+            if among and not x and not near(q, w["reach"], among):  # nor at a plug or a terminal of it
+                v = BRepBuilderAPI_MakeVertex(gp_Pnt(*map(float, q))).Vertex()
+                out["lines_off_their_port"].append({**what, "end": end, "port": port[end], "at_mm": [round(float(x), 1) for x in q],
+                                                    "gap_mm": round(min(BRepExtrema_DistShapeShape(v, solids[i][1]).Value() for i in among), 1)})
+        if not (A or B):
+            continue
+        # a line goes from what carries its one end over what stays to what carries its other: `i` and `j` are where it changes over
+        by, last = [{carried(solids[i][0]) for i in x} for x in on], len(rows) - 1
+        n = [np.concatenate([[0], np.cumsum([g in x for x in by])]) for g in (A, (), B)]
+        _, i, j = max((n[0][i] + n[1][j] - n[1][i] + n[2][-1] - n[2][j], i, j) for i in range(last + 2) for j in range(i, last + 2))
+        held = [np.array(sorted({k for k in range(a, b) if g in by[k]} | more), int) for g, a, b, more in ((A, 0, i, {0}), ((), i, j, set()), (B, j, last + 1, {last}))]
+        q0, named = dict.fromkeys(motions, 0.0), [k for k in dict.fromkeys(A + B) if k in ends and (k in A) != (k in B)]
+        qs = []
+        for q in itertools.product(*(ends[k] for k in named)):
+            q = {**q0, **dict(zip(named, q))}
+            for k in named:
+                q = led(q, k, ends, leads)
+            qs.append(q)
+        pts = np.array([row[1] for row in rows], float)
+        X = [np.array([pts @ T[:3, :3].T + T[:3, 3] for q in [q0, *qs] for T in [place(g, q)]]) for g in (A, (), B)]
+
+        def between(g, h, a, b):
+            """The nearest two places where parts `g` and `h` may hold a line that is long enough between them wherever they stand."""
+            far = np.linalg.norm(X[g][:, a][:, :, None] - X[h][:, b][:, None], axis=3).max(0)
+            free = at[b][None] - at[a][:, None]
+            free = np.where((far <= free + w["reach"]) & (free >= 0), free, np.inf)
+            return (a[np.unravel_index(free.argmin(), free.shape)[0]], b[np.unravel_index(free.argmin(), free.shape)[1]]) if np.isfinite(free).any() else None
+        one = between(0, 1, held[0], held[1]) if len(held[1]) else None
+        two = between(1, 2, held[1][held[1] >= one[1]], held[2]) if one else None
+        if two:
+            holds = [(0, port["from"]), (one[0], port["from"]), (one[1], None), (two[0], None), (two[1], port["to"]), (last, port["to"])]
+        elif A == B:
+            holds = [(0, port["from"]), (last, port["to"])]
+        else:
+            one = between(0, 2, held[0], held[2])
+            if one is None:
+                far = np.linalg.norm(X[0][:, 0] - X[2][:, last], axis=1)
+                q = [q0, *qs][int(far.argmax())]
+                out["lines_too_short"].append({**what, "ends": [port["from"], port["to"]], "at": {k: q[k] for k in named},
+                                               "apart_mm": round(float(far.max()), 1), "length_mm": round(long, 1)})
+            i, j = one or (0, last)
+            holds = [(0, port["from"]), (i, port["from"]), (j, port["to"]), (last, port["to"])]
+        ties = {i: [row[0] for row in rows if i in row[2]] for row in rows for i in row[2] if loose(i) and i not in tied}
+        tied.update(ties)
+        out["lines_held"][str(r.get("id"))] = {"length_mm": round(long, 1), "holds": [[round(float(at[k]), 1), part] for k, part in dict.fromkeys(holds)],
+                                               "with": [[n, None] for n in dict.fromkeys(w["parts"] + [solids[i][0] for i in w["sheath"] if along[i][1] == r.get("id")])]
+                                               + [[solids[i][0], round((x[0] + x[-1]) / 2, 1)] for i, x in ties.items()]}
+    return out
 
 
 def numbers(t: dict) -> tuple[list, list]:
@@ -656,7 +803,7 @@ class Memo:
 
 
 def check(step: Path, trace: Path | None = None, envelope: list | None = None, seats: list | None = None, concept: dict | None = None,
-          memo: Path | None = None) -> dict:
+          memo: Path | None = None, only_lines: bool = False) -> dict:
     from OCP.Bnd import Bnd_Box
     from OCP.BRepBndLib import BRepBndLib
     from OCP.BRepCheck import BRepCheck_Analyzer
@@ -704,6 +851,12 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
 
     def full() -> list:
         return [(name, s, *row[2:]) for (name, s), row in zip(shapes(), flat, strict=True)]
+    try:
+        up = json.loads((trace.parent / "cad_revisions.json").read_text(encoding="utf-8")).get("up_axis") if trace else None
+    except (OSError, ValueError, AttributeError):
+        up = None
+    if only_lines:
+        return {"reads": True, **lines(full(), json.loads(trace.read_text(encoding="utf-8")), up or "+Z")}
     empty, n = whole["empty"], len(flat)
 
     def pairs():
@@ -762,10 +915,6 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                                                       if isinstance(p, dict) and not p.get("requirements"))
             out["unresolved_requirements"] = [u.get("requirement") for u in t.get("unresolved") or [] if isinstance(u, dict)]
             out |= told(t, names, concept)
-    try:
-        up = json.loads((trace.parent / "cad_revisions.json").read_text(encoding="utf-8")).get("up_axis") if trace else None
-    except (OSError, ValueError, AttributeError):
-        up = None
     if envelope and solids:
         out["envelope_mm"], out["outside_envelope"] = outside([(s[0], s[2]) for s in solids], envelope, up or "+Z")
     if trace and trace.exists() and isinstance(t, dict) and solids:
@@ -779,7 +928,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         out["openings_blocked"], out["openings_unreadable"] = kept.get("openings", t, lambda: passages(full(), t))
         out["margins"] = len(t.get("margins") or [])
         out["margins_short"], out["margins_unreadable"] = numbers(t)
-        out["lines_in_the_air"], out["lines_unreadable"] = kept.get("lines", t, lambda: lines(full(), t))
+        out |= kept.get("lines", [t, up], lambda: lines(full(), t, up or "+Z"))
     out["scope"] = SCOPE
 
     def seated() -> dict:
@@ -876,6 +1025,8 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                       ("routes_with_unknown_end", "routes that name a part the trace does not have, or no port"),
                       ("lines_in_the_air", "cables and hoses with a stretch that hangs in the air (no plate, frame, wall, duct, carrier "
                                            "or clip under or beside it)"),
+                      ("lines_off_their_port", "ends of cables and hoses in the air, away from the part they name"),
+                      ("lines_too_short", "cables and hoses shorter than the way between their ends when a motion stands at an end of its range"),
                       ("explanation_missing", "missing explanation of how the module works"),
                       ("motions_with_unknown_part", "motions of the explanation without parts of the trace"),
                       ("motions_not_explained", "motions of the description the explanation leaves out"),
@@ -918,7 +1069,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
 
 
 def main(argv: list[str]) -> int:
-    opt, args = {}, list(argv)
+    opt, args = {}, [a for a in argv if a != "--lines"]
     for key in ("--json", "--envelope", "--seats", "--concept", "--memo"):
         if key in args:
             i = args.index(key)
@@ -931,12 +1082,14 @@ def main(argv: list[str]) -> int:
     seats = json.loads(Path(opt["--seats"]).read_text(encoding="utf-8")) if opt.get("--seats") else None
     concept = json.loads(Path(opt["--concept"]).read_text(encoding="utf-8")) if opt.get("--concept") else None
     out = check(Path(args[0]), Path(args[1]) if len(args) > 1 else None, env, seats, concept,
-                Path(opt["--memo"]) if opt.get("--memo") else None)
+                Path(opt["--memo"]) if opt.get("--memo") else None, only_lines="--lines" in argv)
     if "--json" in opt:
         Path(opt["--json"]).write_bytes(json.dumps(out, ensure_ascii=False, indent=1).encode("utf-8"))
     if not out["reads"]:
         print(out["problems"][0])
         return 1
+    if "--lines" in argv:
+        return 0
     print(f"{out['parts']} parts, {out['solids']} solids, box {out['box_mm']} mm")
     for o in out["overlaps"]:
         print(f"overlap: {o['a']} and {o['b']} share {o['volume_mm3']} mm3")
@@ -968,6 +1121,13 @@ def main(argv: list[str]) -> int:
     for o in out.get("steps_repeated") or []:
         print(f"{o['operation']} belongs to repeat {o['repeat']} and is explained more than once (steps {', '.join(map(str, o['steps']))}): "
               "explain it once, the repeat is carried out by the control")
+    for o in out.get("lines_in_the_air") or []:
+        print(f"in the air: {o['route']} {o['part']}, {o['free_mm']:g} mm from {o['from_mm']} on")
+    for o in out.get("lines_off_their_port") or []:
+        print(f"line {o['route']} {o['part']}: its end `{o['end']}` at {o['at_mm']} is {o['gap_mm']:g} mm from {o['port']}, which it names")
+    for o in out.get("lines_too_short") or []:
+        print(f"line {o['route']} {o['part']} is {o['length_mm']:g} mm long; {' and '.join(map(str, o['ends']))} are {o['apart_mm']:g} mm apart with "
+              + ", ".join(f"{k} at {v:g}" for k, v in o["at"].items()))
     for o in out.get("openings_blocked") or []:
         print(f"opening {o['opening']} ({o.get('what') or 'no name'}) is blocked by {o['part']} at {o['at_mm']} mm")
     for o in out.get("margins_short") or []:
