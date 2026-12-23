@@ -2723,12 +2723,13 @@ def moving_checks(p: Path, doc: dict, checks: list) -> None:
         if not motions:
             continue
         out, hit, looked = found.get("motion_outside_envelope"), found.get("motion_overlaps"), found.get("motion_checks")
+        hit = hit if hit is None else hit + (found.get("pose_overlaps") or [])
         blank = out is None or hit is None or looked is None
         seen = [r for r in looked or [] if r.get("status") == "checked"]
         blind = [str(r.get("motion")) for r in looked or [] if r.get("status") != "checked"]
         state = "unknown" if blank else "fail" if out or hit else "unknown" if blind or not seen else "pass"
         why = "the CAD check did not look at the motions" if blank else \
-            f"{len(seen)} of {len(looked)} motions looked at, each alone at several places of its range: " + ("; ".join(
+            f"{len(seen)} of {len(looked)} motions looked at, each alone at several places of its range{', and the steps in their order' if 'pose_overlaps' in found else ''}: " + ("; ".join(
                 [f"{x.get('part')} leaves the module's envelope in {x.get('motion')}" for x in out[:3]]
                 + [f"{x.get('a')} meets {x.get('b')} in {x.get('motion')}" for x in hit[:3]])
                 + (f"; and {len(out) + len(hit) - len(out[:3]) - len(hit[:3])} more" if len(out) > 3 or len(hit) > 3 else "")

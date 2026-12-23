@@ -665,6 +665,12 @@
             else if (mo && (mo.free || at < Math.min(lo, hi) - 1e-9 || at > Math.max(lo, hi) + 1e-9)) at = turn ? at * Math.PI / 180 : at / 1000;
             return { at: at, text: "at " + Math.round(at * (turn ? 180 / Math.PI : 1000)) + (turn ? "\u00b0" : " mm") };
           };
+          const stand = (o) => {
+            move(null);
+            const values = {};
+            Object.keys(o.pose).forEach((m) => { values[m] = place({ motion: m, at: o.pose[m] }).at; });
+            if (stage3d) stage3d.setValues(active, values);
+          };
           const ids = (title, rows, hint, parts, list) => ((rows || []).length ? [h("div", { class: "row wrap", title: hint }, h("span", { class: "sub", text: title }),
             rows.map((x) => [list ? pick(key(list, x)) : null, parts && typeof x === "string" ? name(x) : A.chip(typeof x === "string" ? x : x.id || x.name || x.part || JSON.stringify(x), "id")])),
           list ? rows.map((x) => ask(key(list, x), "How to solve it (empty: the agent decides)")) : null] : null);
@@ -745,6 +751,13 @@
               spots.length > 3 ? h("details", { class: "explain", open: sel.motion === mo }, h("summary", { text: "The " + spots.length + " places" }), spots.map(line)) : spots.map(line),
               ask(k, "How to clear it (empty: the agent decides)")];
             }),
+            (check.pose_overlaps || []).map((o, i, all) => {
+              const k = all.findIndex((x) => x.motion === o.motion) === i ? key("pose_overlaps", o) : null, on = sel.pose === o;
+              return h("div", { class: "row wrap" }, pick(k), A.dot("fail"), h("span", { class: "sub", text: "meet in step " + o.step }),
+                h("button", { class: "chip" + (on ? " on" : ""), text: Object.keys(o.pose).map((m) => m + " " + place({ motion: m, at: o.pose[m] }).text).join(", "),
+                  onclick: () => { sel = { names: [o.a, o.b], pose: o }; near(o.at_m, 0.08); mark(); stand(o); panel(); } }),
+                name(o.a), name(o.b), h("span", { class: "sub num", text: Number(o.volume_mm3).toFixed(0) + " mm\u00b3" }), ask(k, "How to clear it (empty: the agent decides)"));
+            }),
             (check.motion_outside_envelope || []).map((o) => {
               const p = place(o);
               return h("div", { class: "row wrap" }, h("span", { class: "sub", text: "leaves its place while moving" }),
@@ -784,7 +797,7 @@
           const fresh = ((f.check_after || {}).new || []).filter((x) => !/^(box_mm|envelope_mm):/.test(x));
           const state = (x) => ({ resolved: "pass", needs_check: "unknown" }[x] || "fail");
           const word = { sim: "model", system: "scene", cad: "CAD", isaac: "Isaac run" };
-          const found = { openings_blocked: "opening closed", margins_short: "falls short", motion_overlaps: "meet while moving", seats_blocked: "in the room of an item",
+          const found = { openings_blocked: "opening closed", margins_short: "falls short", motion_overlaps: "meet while moving", pose_overlaps: "meet in a step", seats_blocked: "in the room of an item",
             operations_without_step: "operation without a step", components_without_part: "concept part without a part", made_parts_simplified: "drawn simplified",
             motions_not_checked: "not moved by the check", unresolved_requirements: "not in the CAD yet", outside_envelope: "outside its place" };
           const told = (it) => {

@@ -118,5 +118,24 @@ rows, _ = K.review({}, {"parts": [{"id": "P01", "name": "X servo motor"}], "expl
     {"name": n, "type": "prismatic", "parts": ["P01"], "drive": {**v, "force_n": 50, "speed": 100, "basis": "source"}} for n, v in drives.items()]}})
 row = next(r for r in rows if r["id"] == "drive")
 check("a motion whose drive names no part of the CAD (its motor) is listed", row["status"] == "unknown" and row["note"].endswith("(`drive.part`): y, z"), row)
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox  # noqa: E402
+from OCP.gp import gp_Pnt  # noqa: E402
+
+ends = {"rail": (0, 0, 0, 100, 10, 10), "slide": (0, 0, 40, 10, 10, 50), "ram": (2, -8, 30, 8, -2, 60), "arm": (2, 12, 50, 6, 32, 54), "post": (60, -10, 10, 70, 10, 25), "wall": (78, 10, 50, 88, 20, 54)}
+solids = [(n, BRepPrimAPI_MakeBox(gp_Pnt(*b[:3]), gp_Pnt(*b[3:])).Shape(), b, float(np.prod(np.subtract(b[3:], b[:3]))), None) for n, b in ends.items()]
+trace = {"parts": [{"id": n, "name": n} for n in ends], "explain": {"motions": [
+    {"name": "x", "type": "prismatic", "parts": ["slide", "ram", "arm"], "axis": [1, 0, 0], "range": [0, 60], "unit": "mm"},
+    {"name": "z", "type": "prismatic", "parts": ["ram"], "axis": [0, 0, 1], "range": [-20, 0], "unit": "mm"},
+    {"name": "turn", "type": "revolute", "parts": ["arm"], "axis": [0, 0, 1], "point_mm": [4, 14, 50], "range": [-90, 0], "unit": "deg"}]}}
+
+
+def met(*steps):
+    trace["explain"]["steps"] = [{"n": i, "motion": m, "to": to} for i, (m, to) in enumerate(steps, 1)]
+    return [(o["step"], o["motion"], {o["a"], o["b"]}) for o in K.played(solids, trace, set())]
+
+
+check("axes that meet nothing one by one are looked at together, as the steps leave them: the ram down at the far end, an arm turned on the slide",
+      not K.moved(solids, trace, None, None, "+Z")[0] and met(("x", 60), ("z", -20)) == [(2, "z", {"ram", "post"})] and met(("x", 60), ("turn", -90)) == [(2, "turn", {"arm", "wall"})]
+      and met(("z", -20), ("z", 0), ("x", 60), ("x", 0), ("turn", -90)) == [], (met(("x", 60), ("z", -20)), met(("x", 60), ("turn", -90))))
 print(f"\n{sum(ok)}/{len(ok)} passed   (fixture: {TMP})")
 sys.exit(0 if all(ok) else 1)

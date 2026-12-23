@@ -53,9 +53,11 @@ TOUCH_MM = 0.5  # two solids closer than this count as touching
 FIT_MM = 1.0
 REST_MM, FREE_SPAN_MM, LINE_STEP_MM = 3.0, 50.0, 10.0
 POSES, TURN = 5, 12
+STRIDE = 15.0
 SCOPE = ["as drawn: every pair of solids for overlap, every part for contact with another, every part against the module's envelope",
          f"each motion alone, the other parts as drawn, at {POSES} places of its range (both ends and between; a rotation without ends "
          f"and an orbit at {TURN} places of one turn); a motion named in `with` moves with the one it names",
+         f"the steps in their order, each motion left where the steps before put it: every {STRIDE:g} mm or degrees of the way a step goes",
          "each opening: points along its line and on a ring around it against every solid that does not close it",
          f"each cable and hose as drawn: points every {LINE_STEP_MM:g} mm of its route against every solid that is not a line; a stretch "
          f"longer than {FREE_SPAN_MM:g} mm farther than {REST_MM:g} mm beyond its radius from all of them hangs in the air",
@@ -210,7 +212,7 @@ CRITERIA = (
       "openings_blocked", "margins_short", "steps_time_mismatch", "steps_repeated", "explanation_missing", "ways_not_answered"),
      ("openings_unreadable", "margins_unreadable")),
     ("motion", "every motion of the description is explained, with its parts, its range and where each step leaves it, and meets no part that stays",
-     ("motions_not_explained", "motions_with_unknown_part", "steps_without_target", "steps_out_of_range", "motion_overlaps"), ("motions_not_checked", "motions_never_played")),
+     ("motions_not_explained", "motions_with_unknown_part", "steps_without_target", "steps_out_of_range", "motion_overlaps", "pose_overlaps"), ("motions_not_checked", "motions_never_played")),
     ("layout", "the parts are valid solids that touch and do not overlap, stay in the envelope in every position, leave the items their room and "
      "clearance, and the cables and hoses rest on what holds them",
      ("invalid", "without_solid", "overlaps", "touching_nothing", "outside_envelope", "motion_outside_envelope", "seats_blocked", "seats_unsupported",
@@ -453,6 +455,83 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str, r
     return hits, out, looked
 
 
+def played(solids: list, t: dict, known: set) -> list:
+    """The pairs of parts that meet where two or more motions stand away from the drawn pose, as the steps leave them one after the other
+    (`moved` looks at one motion alone). Each pair is given once, at the first place."""
+    import numpy as np
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+    from OCP.gp import gp_Trsf
+
+    ex = t.get("explain") or {}
+    name_of = {p.get("id"): p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)}
+    motions = {m.get("name"): m for m in map(as_drawn, ex.get("motions") or []) if num3(m.get("axis")) and any(m["axis"]) and m.get("type") not in ("orbit", "other")}
+    ends = {k: m["range"] for k, m in motions.items() if isinstance(m.get("range"), list) and len(m["range"]) == 2 and all(map(number, m["range"]))}
+    turns = {k for k, m in motions.items() if m.get("unit") == "deg" or (m.get("unit") is None and m.get("type") in ("revolute", "continuous"))}
+    parts = {k: {name_of.get(i) for i in m.get("parts") or []} for k, m in motions.items() if k not in turns or num3(m.get("point_mm"))}
+    leads = {k: m["with"] for k, m in motions.items() if m.get("with") in ends and m["with"] != k and k in ends}
+    outer = sorted(parts, key=lambda k: -len(parts[k]))  # what carries another motion moves all of its parts too
+    groups = {}
+    for x in solids:
+        groups.setdefault(tuple(k for k in outer if x[0] in parts[k]), []).append(x)
+    box = {g: np.array([x[2] for x in xs], float) for g, xs in groups.items()}
+
+    def place(g, q):
+        T = np.eye(4)
+        for k in g:
+            u, M = np.array(motions[k]["axis"], float), np.eye(4)
+            u /= np.linalg.norm(u)
+            if k in turns:
+                a, K, p = math.radians(q[k]), np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]]), np.array(motions[k]["point_mm"], float)
+                M[:3, :3] += math.sin(a) * K + (1 - math.cos(a)) * K @ K
+                M[:3, 3] = p - M[:3, :3] @ p
+            else:
+                M[:3, 3] = u * q[k]
+            T = T @ M
+        return T
+
+    def reach(B, T):
+        c, h = (B[:, :3] + B[:, 3:]) / 2, (B[:, 3:] - B[:, :3]) / 2
+        c, h = c @ T[:3, :3].T + T[:3, 3], h @ np.abs(T[:3, :3]).T
+        return c - h, c + h
+
+    q, hits, seen, known = dict.fromkeys(motions, 0.0), [], set(), {frozenset(k) for k in known}
+    for s in ex.get("steps") or []:
+        k, to = (s.get("motion"), s["to_cad"] if "to_cad" in s else s.get("to")) if isinstance(s, dict) else (None, None)
+        if k not in motions or not number(to) or to == q[k]:
+            continue
+        go, n = [k, *(r for r, lead in leads.items() if lead == k)], max(1, math.ceil(abs(to - q[k]) / STRIDE))
+        start = q[k]
+        for i in range(1, n + 1):
+            q[k] = start + (to - start) * i / n
+            for r in go[1:]:
+                (a, b), (c, d) = ends[k], ends[r]
+                q[r] = c + (q[k] - a) / (b - a) * (d - c) if b != a else 0.0
+            for g in groups:
+                for o in groups:
+                    apart = [m for m in dict.fromkeys(g + o) if (m in g) != (m in o) and abs(q[m]) > 1e-6]
+                    if not set(go) & (set(g) - set(o)) or len({leads.get(m, m) for m in apart}) < 2:
+                        continue
+                    key = (g, o, tuple((m, round(q[m], 3)) for m in apart))
+                    if key in seen or (o, g, key[2]) in seen:
+                        continue
+                    seen.add(key)
+                    T = np.linalg.inv(place(o, q)) @ place(g, q)
+                    lo, hi = reach(box[g], T)
+                    for x, y in np.argwhere(((lo[:, None] < box[o][None, :, 3:]) & (hi[:, None] > box[o][None, :, :3])).all(2)):
+                        a, b = groups[g][x], groups[o][y]
+                        if a[0] == b[0] or frozenset((a[0], b[0])) in known:
+                            continue
+                        tr = gp_Trsf()
+                        tr.SetValues(*(float(v) for v in T[:3].ravel()))
+                        v, at = shared(BRepBuilderAPI_Transform(a[1], tr, True).Shape(), b[1]) or (0.0, None)
+                        if v > max(OVERLAP_MM3, OVERLAP_SHARE * min(a[3], b[3])):
+                            known.add(frozenset((a[0], b[0])))
+                            spot = place(o, q) @ [at.X(), at.Y(), at.Z(), 1.0]
+                            hits.append({"step": s.get("n"), "motion": k, "at": round(q[k], 2), "a": a[0], "b": b[0], "volume_mm3": round(v, 1),
+                                         "at_mm": [round(float(c), 2) for c in spot[:3]], "pose": {m: round(v, 2) for m, v in q.items() if abs(v) > 1e-6}})
+    return hits
+
+
 def passages(solids: list, t: dict) -> tuple[list, list]:
     from OCP.BRepClass3d import BRepClass3d_SolidClassifier
     from OCP.gp import gp_Pnt
@@ -693,6 +772,8 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         out["motion_overlaps"], out["motion_outside_envelope"], out["motion_checks"] = kept.get(
             "motions", [t, envelope, out.get("envelope_mm"), up, *(goes := (concept or {}).get("reaches_out") or [])],
             lambda: moved(full(), t, envelope, out.get("envelope_mm"), up or "+Z", goes))
+        met = {(o["a"], o["b"]) for k in ("overlaps", "motion_overlaps") for o in out.get(k) or []}
+        out["pose_overlaps"] = kept.get("poses", [t, sorted(map(sorted, met))], lambda: played(full(), t, met))
         out["motions_not_checked"] = [r["motion"] for r in out["motion_checks"] if r["status"] != "checked"]
         out["openings"] = len(t.get("openings") or [])
         out["openings_blocked"], out["openings_unreadable"] = kept.get("openings", t, lambda: passages(full(), t))
@@ -787,6 +868,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                       ("trace_parts_not_in_cad", "trace parts the CAD does not have"),
                       ("outside_envelope", "parts that reach out of the module's envelope"),
                       ("motion_overlaps", "places where a moving part meets a part that stays, somewhere along its motion"),
+                      ("pose_overlaps", "pairs of parts that meet when the steps are played in their order, with several motions away from the drawn pose"),
                       ("motion_outside_envelope", "moving parts that leave the module's envelope along their motion"),
                       ("bought_without_source", "bought parts without maker, part number, page or the kind of their model"),
                       ("official_without_terms", "maker's models used without their terms named"),
@@ -862,6 +944,8 @@ def main(argv: list[str]) -> int:
         print(f"outside the envelope: {o['part']} by " + ", ".join(f"{v} mm ({s})" for s, v in o["by_mm"].items()))
     for o in out.get("motion_overlaps") or []:
         print(f"overlap along {o['motion']} at {o['at']:g}: {o['a']} and {o['b']} share {o['volume_mm3']} mm3")
+    for o in out.get("pose_overlaps") or []:
+        print(f"overlap in step {o['step']} ({', '.join(f'{m} at {v:g}' for m, v in o['pose'].items())}): {o['a']} and {o['b']} share {o['volume_mm3']} mm3")
     for o in out.get("motion_outside_envelope") or []:
         print(f"outside the envelope along {o['motion']} at {o['at']:g}: {o['part']} by " + ", ".join(f"{v} mm ({s})" for s, v in o["by_mm"].items()))
     for o in out.get("seats_blocked") or []:
