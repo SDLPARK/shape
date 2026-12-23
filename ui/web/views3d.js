@@ -1170,7 +1170,7 @@
       const conds = [].concat.apply([], ((design || {}).modules || []).map((m) => ((m.method || {}).conditions || []).concat((m.method || {}).quality || [])));
       const count = (b) => conds.filter((c) => c.basis === b).length, cited = ((design || {}).evidence || []).length;
       const problems = cads.reduce((s, c) => s + ((c || {}).problems || []).length, 0), bad = checks.filter((c) => told(c) === "fail").length;
-      const dark = checks.filter((c) => told(c) === "unknown").length, gaps = (wf.missing || []).length;
+      const dark = checks.filter((c) => told(c) === "unknown").length, freed = checks.filter((c) => told(c) === "pass" && c.released).length, gaps = (wf.missing || []).length;
       const tallies = records.map((r) => A.tally(r)), answers = tallies.reduce((n, T) => n + T.rows.length, 0);
       const byPerson = tallies.reduce((n, T) => n + T.set.length + T.looked.length, 0), names = A.standIns(said, "sim", null, "submit");
       const s = isaac.status;
@@ -1179,7 +1179,7 @@
           : A.join([cited + (cited === 1 ? " source" : " sources"), conds.length ? "conditions: " + count("source") + " from a source, " + count("estimate") + " estimated, " + count("open") + " open" : ""])],
         ["CAD and kinematic review", problems || bad ? "fail" : dark || gaps || (answers && byPerson < answers) ? "unknown" : "pass",
           A.join([cads.length ? (problems ? problems + (problems === 1 ? " CAD problem" : " CAD problems") : "CAD checks pass") : "",
-            checks.length ? "scene checks" + (run && wf.checks ? " of the run " + run.tag : "") + ": " + checks.filter((c) => told(c) === "pass").length + " of " + checks.length + " pass" + (bad ? ", " + bad + " fail" : "") + (dark ? ", " + dark + " could not be told" : "") : "",
+            checks.length ? "scene checks" + (run && wf.checks ? " of the run " + run.tag : "") + ": " + (checks.length - bad - dark - freed) + " of " + checks.length + " pass" + (freed ? ", " + freed + " flagged but dismissed by the review agent" : "") + (bad ? ", " + bad + " fail" : "") + (dark ? ", " + dark + " could not be told" : "") : "",
             gaps ? gaps + " of " + ((wf.steps || []).length) + " rows of the workflow are not shown" : "",
             answers ? byPerson + " of " + answers + " answers set or looked at by a person" + (names.length ? " (sent by " + names.join(", ") + " in the person's place)" : "") : ""])],
         ["Isaac run", s === "done" ? (isaac.stale ? "unknown" : "pass") : s === "failed" ? "fail" : s === "running" ? "running" : "",

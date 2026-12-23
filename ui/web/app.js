@@ -117,10 +117,10 @@
   }
   function verdictNote(v) {
     if (!v) return null;
-    const c = v.checks || {}, open = v.open || [];
+    const c = v.checks || {}, open = v.open || [], held = c.pass - (c.released || 0);
     return h("div", { class: "verdict" + (v.verified ? " ok" : "") },
       h("div", { class: "row wrap" }, dot(v.verified ? "pass" : c.fail ? "fail" : "made"), h("b", { text: v.verified ? "Verified" : v.made ? "Made, not verified" : "Not made" }),
-        h("span", { class: "sub num", text: join([c.pass != null ? c.pass + (c.pass === 1 ? " check passes" : " checks pass") : "", c.fail ? c.fail + " fail" : "",
+        h("span", { class: "sub num", text: join([c.pass != null ? held + (held === 1 ? " check passes" : " checks pass") : "", c.released ? c.released + " flagged but dismissed by the review agent" : "", c.fail ? c.fail + " fail" : "",
           c.unknown ? c.unknown + " could not be told" : ""]) })),
       open.length > 4 ? h("details", {}, h("summary", { text: open.length + " points are open" }), h("ul", {}, open.map((t) => h("li", { text: t }))))
         : open.length ? h("ul", {}, open.map((t) => h("li", { text: t }))) : null);

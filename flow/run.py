@@ -1485,9 +1485,9 @@ def decisions(p: Path) -> dict:
             "on_behalf": sum(r.get("by") != "person" for r in rows)}
 
 
-def verdict(made: bool, states: list, open_: list) -> dict:
+def verdict(made: bool, states: list, open_: list, freed: int = 0) -> dict:
     n = {k: sum(s == k for s in states) for k in ("pass", "fail", "unknown")}
-    return {"made": bool(made), "verified": bool(made) and not n["fail"] and not n["unknown"] and not open_, "checks": n, "open": open_}
+    return {"made": bool(made), "verified": bool(made) and not n["fail"] and not n["unknown"] and not open_, "checks": {**n, **({"released": freed} if freed else {})}, "open": open_}
 
 
 def fix_check(md: Path, path: str) -> None:
@@ -1995,7 +1995,7 @@ def status(p: Path) -> dict:
             marks.setdefault((x.get("status"), x.get("reason")), x)
     marks = list(marks.values())
     c["verdict"] = verdict(bool(d) and cst in ("ready", "done"), [x.get("status") for x in marks],
-                           [f"{x.get('id')} ({x.get('kind') or 'check'}, {x.get('status')}): {str(x.get('reason'))[:200]}" for x in marks if x.get("status") != "pass"])
+                           [f"{x.get('id')} ({x.get('kind') or 'check'}, {x.get('status')}): {str(x.get('reason'))[:200]}" for x in marks if x.get("status") != "pass"], sum(bool(x.get("released")) for x in marks))
     if c["status"] == "waiting":
         asks, none = bool(d and d.get("status") == "questions"), bool(d and d.get("status") == "infeasible")
         c["infeasible"] = d.get("infeasible") if none else None
@@ -2106,7 +2106,7 @@ def status(p: Path) -> dict:
                                  *([f"{len(gone)} rows of the workflow are not shown: nothing in the assets carries them out"] if gone else []),
                                  *([f"{len(late)} items do not end where the batch says"] if late else []),
                                  *(["the motion was replayed from the joints; contact, force and timing were not run in Isaac Sim"]
-                                   if system["isaac"]["status"] != "done" else [])])
+                                   if system["isaac"]["status"] != "done" else [])], sum(bool(x.get("released")) for x in marks))
     bad = [x.get("id") for x in marks if x.get("status") == "fail"]
     if system["status"] == "done" and not system["stale"] and c["status"] == "done" and (bad or gone or late):
         todos.append({"kind": "checks", "stage": "system", "module": None, "failed": bad,
