@@ -121,6 +121,53 @@ both += [{**m, "after": 6 + n} for n, m in enumerate(goes("O02", 0.6, 0.24))]
 w, rows = system("apart", design=apart, moves=both)
 check("places written one by one are served like a grid: the CAD explains the way to the first of them, the others follow along the slides",
       len(rows) == 12 and {r[2] for r in rows if r[2] != "S02"} == set(apart["operations"][1]["to"]) and all(r[3] == "shown" for r in rows) and all(e["ok"] for e in w["end_state"]), rows)
+# A rack (M01) whose two drawers are pulled one by one by a hook that goes to their height. Its CAD explains the upper one, and says for each seat where the motions stand.
+AXES |= {"high": ([0, -1, 0], [0.0, 0.2]), "low": ([0, -1, 0], [0.0, 0.2]), "pick": ([0, 0, 1], [0.0, 0.1])}
+rack = json.loads(json.dumps(design))
+shelf = {"item": "I01", "x": 0.2}
+rack["modules"] = [module("M01", "rack", [0.2, 0.2, 0.3], {"x": 0.2, "y": 0.35}, [
+    {"id": "S10", "name": "upper, out", **shelf, "y": 0.15, "z": 0.13}, {"id": "S11", "name": "lower, out", **shelf, "y": 0.15, "z": 0.03},
+    {"id": "S20", "name": "upper, in", **shelf, "y": 0.35, "z": 0.13}, {"id": "S21", "name": "lower, in", **shelf, "y": 0.35, "z": 0.03}],
+    motions=[{"name": "high", "type": "prismatic", "axis": "y"}, {"name": "pick", "type": "prismatic", "axis": "z"}]),
+    module("M02", "tray", [0.2, 0.1, 0.1], {"x": 0.55, "y": 0.1}, [{"id": "S01", "name": "in", "item": "I01", "x": 0.5, "y": 0.1, "z": 0.03, "grid": [2, 1], "pitch_mm": [100, 0], "filled": True}])]
+rack["items"][0]["count"] = 2
+rack["batch"] = {"item": "I01", "count": 2, "ends": [{"item": "I01", "seat": ["S20", "S21"]}]}
+rack["operations"] = [{"id": "O00", "step": 1, "kind": "act", "text": "Go to its height.", "module": "M01", "motions": ["pick"]},
+                      {"id": "O01", "step": 1, "kind": "act", "text": "Pull the next drawer.", "module": "M01", "motions": ["high"]},
+                      {"id": "O02", "step": 1, "kind": "transfer", "text": "Set it in.", "item": "I01", "from": "S01", "to": ["S10", "S11"], "by": "operator"},
+                      {"id": "O03", "step": 1, "kind": "transfer", "text": "Push it home.", "item": "I01", "from": ["S10", "S11"], "to": ["S20", "S21"], "by": "M01", "motions": ["high"]},
+                      {"id": "O04", "step": 1, "kind": "act", "text": "Park.", "module": "M01", "motions": ["pick"]}]
+pulls = [{"joint": j, "to": to, "operation": op} for op, j, to in (("O00", "pick", 0.1), ("O01", "high", 0.2), ("O03", "high", 0.0), ("O04", "pick", 0.0))]
+stood = [{"seat": s, "parts": ["P01"], "pose": at} for s, at in (("S10", {"high": 200, "pick": 100}), ("S11", {"low": 200, "pick": 40}), ("S20", {"pick": 100}), ("S21", {"pick": 40}))]
+
+
+def drawers(name, fits, pulls=pulls):
+    p = TMP / name
+    package(p, "M01", {"case": [[[-0.1, -0.1, 0], [-0.09, 0.1, 0.3]]], "upper": [[[-0.08, -0.08, 0.11], [0.08, 0.08, 0.13]]], "lower": [[[-0.08, -0.08, 0.01], [0.08, 0.08, 0.03]]],
+                       "hook": [[[0.085, -0.1, 0.0], [0.095, -0.09, 0.02]]]}, [("high", "case", "upper"), ("low", "case", "lower"), ("pick", "case", "hook")], pulls)
+    package(p, "M02", {"tray": [[[-0.1, -0.05, 0], [0.1, 0.05, 0.03]]]})
+    RI.write_json(p / "m1" / "gpt" / "work" / "trace.json", {"parts": [{"id": "P01", "name": "upper"}], "fits": fits, "explain": {"motions": [], "steps": []}})
+    keep = FLOW.status, FLOW.design
+    FLOW.status = lambda q: {"model": "gpt", "modules": [{"id": i, "name": i, "kind": "new", "folder": f, "cad": None, "sim": {"package": i, "review": f"{i}/review/review.html"}}
+                                                         for i, f in (("M01", "m1"), ("M02", None))]}
+    FLOW.design = lambda q: json.loads(json.dumps(rack))
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            SY.run(p)
+    finally:
+        FLOW.status, FLOW.design = keep
+    w = RI.read_json(p / "system" / "workflow.json")
+    return [(x["operation"], x["to_seat"], x["state"], [(m["joint"], m["to"]) for m in x["moves"]], x.get("for_seat")) for x in w["steps"]]
+
+
+said, silent = drawers("drawers", stood), drawers("drawers_silent", [])
+every = drawers("drawers_every", [{**f, "pose": {"high": 0, "low": 0, **f["pose"]}} for f in stood],
+                [m for p in pulls for m in (p, *([{**p, "joint": "low", "to": 0.0}] if p["joint"] == "high" else []))])
+check("places of a row that are each served by a motion of their own: the record says where the motions stand at each seat, and the moves explained for the first one are played with those of the next",
+      [r[2] for r in said] == ["shown"] * 10 and [r[3] for r in said] == [
+          [("pick", 0.1)], [("high", 0.2)], [], [("high", 0.0)], [("pick", 0.0)], [("pick", 0.04)], [("low", 0.2)], [], [("low", 0.0)], [("pick", 0.0)]]
+      and [r[3] for r in every] == [r[3] for r in said] and [r[4] for r in said[5:7]] == ["pick to 0.04 at seat S11", "low in place of high at seat S11"]
+      and said[0][4] is None and [r[2] for r in silent] == ["shown"] * 8 + ["missing", "shown"], (said, silent, every))
 K = FLOW.AF.check_cad_module()
 drives = {"x": {"part": "P01"}, "y": {}, "z": {"part": "P09"}}
 rows, _ = K.review({}, {"parts": [{"id": "P01", "name": "X servo motor"}], "explain": {"motions": [

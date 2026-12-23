@@ -343,15 +343,21 @@ def cad_check(md: Path) -> dict:
     return rec
 
 
+BUSY_TRIES, BUSY_WAIT_S = 20, 2.0
+
+
 def move_aside(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.exists():
         raise SystemExit(f"Could not move {src} to {dst.name}: a folder of that name is there already (left by an earlier run); nothing was moved.")
-    try:
-        os.rename(src, dst)
-    except OSError as e:
-        raise SystemExit(f"Could not move {src} ({e.strerror}): a file inside is in use, for example open in a viewer. "
-                         "Close that program and run the same command again.") from None
+    for left in range(BUSY_TRIES - 1, -1, -1):  # a copy, a backup or a virus scan holds a file for a moment
+        try:
+            return os.rename(src, dst)
+        except OSError as e:
+            if not left:
+                raise SystemExit(f"Could not move {src} ({e.strerror}): a file inside is in use, for example open in a viewer. "
+                                 "Close that program and run the same command again.") from None
+            time.sleep(BUSY_WAIT_S)
 
 
 def ready_dirs(md: Path) -> list[str]:

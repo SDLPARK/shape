@@ -560,13 +560,15 @@
       return { mod: mod, groups: groups, movers: movers };
     }
     // The covers of a module: from where it is looked at, the wide pieces (a panel, a hood; not a beam or a motor) that hide half of something
-    // that moves, in it or behind it. A door or a guard, on which nothing rides, is one too and stays solid while it moves itself.
+    // that moves, in it or behind it. A door or a guard, on which nothing rides but its own rollers and latches (less than a tenth as wide), is one
+    // too and stays solid while it moves itself. A robot is none.
     covers(mod, groups, movers) {
+      if (mod.owner !== mod.id) return [];
       const out = [], all = Object.values(groups), o = new THREE.Vector3(), eye = new THREE.Vector3();
-      const face = (box) => { const s = box.getSize(o).toArray().sort((a, b) => b - a); return s[0] * s[1]; }, wide = face(mod.local) / 10;
+      const sides = (box) => box.getSize(o).toArray().sort((a, b) => b - a), face = (box) => sides(box)[0] * sides(box)[1], wide = face(mod.local) / 10;
       Object.keys(groups).forEach((own) => {
         const g = groups[own], last = g.by[g.by.length - 1];
-        if (g.now || (last && (this.loaded.has(mod.id + "/" + own) || all.some((x) => x.by.length > g.by.length && x.by.indexOf(last) >= 0)))) return;
+        if (g.now || (last && (this.loaded.has(mod.id + "/" + own) || all.some((x) => x.by.length > g.by.length && x.by.indexOf(last) >= 0 && sides(x.box)[1] > sides(g.box)[1] / 10)))) return;
         const inv = g.pose.clone().invert();
         eye.copy(this.camera.position).applyMatrix4(inv);
         movers.filter((m) => m !== g).forEach((m) => {
@@ -1050,6 +1052,7 @@
         const now = t >= m.t0 && t < m.t0 + m.dt, mine = stage.moving[m.module] = stage.moving[m.module] || {};
         if (m.joint) mine[m.joint] = mine[m.joint] || now;
       });
+      Object.values(this.arms).forEach((arm) => { stage.moving[arm.id] = Object.fromEntries(arm.joints.map((name) => [name, false])); });  // an arm moves too, in its own colour
       stage.seeInside();
       stage.dirty = true;
     }

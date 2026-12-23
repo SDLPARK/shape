@@ -667,7 +667,37 @@ def geared(plays: list, joints: dict, trace: dict) -> dict:
     return out
 
 
-def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | None = None) -> list[dict]:
+def seat_poses(joints: dict, trace: dict) -> dict:
+    """{seat: {joint: where it stands while the item is there}}, as the record of the CAD says (`fits[].pose`, mm or deg from the drawn pose)."""
+    out = {}
+    for f in trace.get("fits") or []:
+        if isinstance(f, dict) and isinstance(f.get("pose"), dict):
+            at = {joint_of(joints, k): v for k, v in f["pose"].items() if isinstance(v, (int, float))}
+            out[f.get("seat")] = {j: v * (0.001 if joints[j].get("type") == "prismatic" else math.pi / 180) for j, v in at.items() if j}
+    return out
+
+
+def for_place(op: str, plays: list, first: dict, here: dict, axes: dict) -> tuple[list, str]:
+    """The moves the CAD explains for the first place of a row, for another place of it, and what changed: a motion goes as far as the record says
+    for this place, and one that only serves the first place changes places with the one of the same kind and direction that only serves this one
+    (axes: {joint: (kind, unit axis)})."""
+    swap, out, said = {}, [], []
+    for j in (j for j in first if first[j] and not here.get(j) and j in axes):
+        twin = next((k for k in here if here[k] and not first.get(k) and k in axes and k not in swap and axes[k][0] == axes[j][0] and axes[k][1] @ axes[j][1] > 0.999), None)
+        swap |= {j: twin, twin: j} if twin else {}
+    for s in plays:
+        j, to = s.get("joint"), s.get("to")
+        k = swap.get(j, j)
+        if first.get(j) and k in here and abs(to - first[j]) < 5e-4 < abs(to - here[k]):
+            to = here[k]
+        if (k, to) != (j, s.get("to")):
+            said += [f"{k} in place of {j}" if k != j else f"{j} to {to:g}"] if s.get("operation") == op else []
+            s = {**s, "joint": k, "to": to, "for_seat": True}
+        out.append(s)
+    return out, ", ".join(dict.fromkeys(said))
+
+
+def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | None = None, gear: dict | None = None) -> list[dict]:
     """The moves of an operation in their order. What starts with another move goes with it (`beside`), and so does what the CAD record moves with it."""
     ex = trace.get("explain") if isinstance(trace.get("explain"), dict) else {}
     kinds, before, named, along = {m.get("name"): m for m in ex.get("motions") or [] if isinstance(m, dict)}, 0, {s.get("joint") for s in plays}, {}
@@ -679,7 +709,7 @@ def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | N
 
     def wait(s):  # what a module waits for between two operations are rows of their own here (the arm, another module, a time the concept states)
         return (s.get("wait_s") or 0.0) if s.get("generated") or s.get("after") is not None and plays[s["after"]].get("operation") == op else 0.0
-    out, starts, gear = [], {}, geared(plays, joints, trace)
+    out, starts, gear = [], {}, geared(plays, joints, trace) if gear is None else gear
     for s in plays:
         if s.get("operation") != op or s.get("joint") not in joints:
             continue
@@ -691,8 +721,7 @@ def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | N
                                                   **({"passive": True} if s.get("passive") else {})})
             continue
         out.append({"joint": s["joint"], "to": s["to"], "speed": s.get("speed"), "wait_s": wait(s), **({"wave": s["wave"]} if s.get("wave") else {}),
-                    **({"along": along[s["joint"]]} if along.get(s["joint"]) else {}), **({"passive": True} if s.get("passive") else {}),
-                    **({"generated": True} if s.get("generated") else {})})
+                    **({"along": along[s["joint"]]} if along.get(s["joint"]) else {}), **{x: True for x in ("passive", "generated", "for_seat") if s.get(x)}})
         starts.setdefault(when, out[-1])
     told = {}
     for s in ex.get("steps") or []:
@@ -990,6 +1019,9 @@ def blocked_words(b: dict, op: str) -> str:
     if b["how"] == "passive" and not b["operations"]:
         return (f"{what}, which nothing drives (it moves by contact only). The replay moves no part by contact, so it stands where it is drawn: "
                 "whether the item or the gripper pushes it aside is not shown here (not supported)")
+    if b.get("first"):
+        return (f"{what}. The CAD record for {b['module']} gives steps for seat {b['first']}, the first seat in the row. It does not specify the positions of "
+                f"the moving parts at seat {b['seat']} (`pose` in `fits`). So the replay moved {b['module']} as it would for the first seat")
     if b["operations"]:
         return (f"{what}, which the batch moves in {', '.join(b['operations'])}; when this row starts it stands at {b['at']:g}, as the last of them "
                 f"left it: the operation of {b['module']} that frees the seat must come before {op}")
@@ -1358,11 +1390,14 @@ def off_faces(o, faces, far: float) -> float:
 def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None = None, rides: dict | None = None) -> tuple[list, int]:
     import numpy as np
     from scipy.spatial import cKDTree
-    P, box = {}, {}
+    P, box, moving = {}, {}, {}  # moving: what a joint carries, on which an arm may stand (the slide of a rail)
     for mid, mod in mods.items():
-        F = frames(mod, mod["home"])
-        for name in fixed_bodies(mod):
+        F, still = frames(mod, mod["home"]), fixed_bodies(mod)
+        for name in mod["bodies"] if mid in bases or mid in (rides or {}).values() else still:
             X = mod["bodies"][name]["points"] @ F[name][:3, :3].T + F[name][:3, 3]
+            if name not in still:
+                moving[mid, name] = X
+                continue
             P[mid, name], box[mid, name] = X, (X.min(0) - tol, X.max(0) + tol)
     for name, X in (arms or {}).items():
         P["", name], box["", name] = np.asarray(X, float), (np.min(X, 0) - tol, np.max(X, 0) + tol)
@@ -1370,7 +1405,7 @@ def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None
 
     def tree(k):
         if k not in trees:
-            trees[k] = cKDTree(P[k])
+            trees[k] = cKDTree(P[k] if k in P else moving[k])
         return trees[k]
 
     def face(X, s, z):
@@ -1378,13 +1413,13 @@ def held_up(mods: dict, solids: list, bases: dict, tol: float, arms: dict | None
 
     def seat(mid, B):  # what is near the base of an arm: (how far, its name, the body of a module)
         o, up, got = B[:3, 3], B[:3, 2], []
-        for k in P:
+        for k in (*P, *moving):
             if k[0] in (mid, (rides or {}).get(mid)):
                 d, body = float(tree(k).query(o)[0]), mods[k[0]]["bodies"][k[1]]
                 if body.get("faces") is not None:
                     T = frames(mods[k[0]], mods[k[0]]["home"])[k[1]]
                     d = off_faces(T[:3, :3].T @ (o - T[:3, 3]), body["faces"], d)
-                got.append((d, f"{k[1]} of {k[0]}", k))
+                got.append((d, f"{k[1]} of {k[0]}", k if k in P else None))
         for s in solids:
             for h in s["z_m"]:
                 if in_outline([o], s["outline_m"])[0] and h > tol and (h <= o[2] + tol if up[2] > 0 else h >= o[2] - tol):
@@ -2535,6 +2570,13 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                 seat=sel.get("seat"), item=sel.get("item"), tool=["--rebuild"],
                 also=[("cad", sel.get("module"), f"`cad {sel.get('module')} --reply \"...\"`",
                        "when the package built again still narrows the seat: a part is drawn where the item stands, or the seat is drawn too narrow")])
+        elif kind == "transfer" and (b := next((b for b in c.get("blocked_by") or [] if b.get("first")), None)):
+            add("system", "row_target", "fail", why, ("cad", b["module"]), "The record explains the steps for the first seat in a row. It does not give the "
+                "positions of the moving parts at the other seats.",
+                "For each seat in the row, specify the positions of the moving parts while the item is there. Enter these positions as `pose` in the record's "
+                "`fits` section. Include the drawer, shelf or slide that serves the seat and the part that reaches for it. The tool then replays the steps for "
+                "each seat using those values. Change a part only if a seat is out of reach.",
+                check=c["id"], module=b["module"], body=b["body"], joint=b["joint"], item=sel.get("item"), operation=op, row=n, cause="target")
         elif kind == "transfer" and any((b.get("module"), b.get("body")) == (sel.get("module"), sel.get("body")) and b.get("how") != "passive"
                                         and not b.get("operations") for b in c.get("blocked_by") or []):
             b = next(b for b in c["blocked_by"] if (b.get("module"), b.get("body")) == (sel.get("module"), sel.get("body")))
@@ -2603,7 +2645,8 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                      "no_model": "Explain the motion that carries this operation out (`explain.motions` with its parts, axis and range, and the "
                                  "steps that use it), so that the model gets a joint for it."}.get(
                          cause, "Correct the targets of the steps or the range of the motion so that the item is taken at the one seat and set down "
-                                "at the other."),
+                                "at the other. When a row has several seats, also specify the positions of the moving parts at each seat (`pose` in the "
+                                "record's `fits` section)."),
                     check=c["id"], module=who, item=sel.get("item"), operation=op, row=n, cause=cause,
                     also=[("sim", who, set_.format(m=who), "when only a number of the model is wrong")] if cause in ("target", "apart") else
                     [("motion", None, "`motion --reply \"...\"`", "when the module has the joints for it and the design's motion script left it out")]
@@ -3998,6 +4041,27 @@ def run(p: Path, a=None) -> int:
 
     on_rider = {}
 
+    def first_place(key, places):  # the CAD explains the way to the first of several places
+        names = [str(x).split(".")[0] for x in places] if isinstance(places, list) else []
+        name = names[0] if key.split(".")[0] in names else key.split(".")[0]
+        return next((x for x in (f"{name}.1", name) if x in spots), key)
+    stands, visits = {mid: seat_poses(joints[mid], tr) for mid, tr in traces.items() if mid in mods and tr}, {}
+    for r in W["rows"]:
+        for key, places in ((r[k], (ways_of.get(r["operation"]) or {}).get(k)) for k in ("from", "to") if r.get(k) in spots):
+            mid, first = home_module(key), first_place(key, places)
+            if {key, first} <= set(stands.get(mid) or ()):
+                visits.setdefault(mid, {}).setdefault(r["n"], (key, first))
+
+    def place_now(who, n):
+        """The place of a row that a module serves in row n, and the first place of that row: the last one while a motion that stands otherwise at the
+        next one still stands there, else the next one."""
+        mine = visits.get(who) or {}
+        last, coming = max((k for k in mine if k <= n), default=None), min((k for k in mine if k >= n), default=None)
+        if last is None or coming is None or last == n:
+            return mine.get(coming if last is None else last)
+        a, b = (stands[who][mine[k][0]] for k in (last, coming))
+        return mine[last if any(x and abs(x - b.get(j, 0.0)) > 1e-4 and abs(q[who].get(j, 0.0) - x) < 5e-4 for j, x in a.items()) else coming]
+
     def riders(inst, locked=False):
         mine = [i for i, k in at.items() if spots[k]["on"] == inst and (spots[k].get("locked") or not locked)]
         return mine + [r for i in mine for r in riders(i, locked)]
@@ -4379,7 +4443,10 @@ def run(p: Path, a=None) -> int:
                             m_, b_name = split(w)
                             g = gives_way(mods[m_], joints.get(m_) or {}, plays.get(m_) or [], b_name) if m_ else None
                             if g:
-                                blocked.append({"module": m_, "body": b_name, **g, "at": round(q[m_].get(g.get("follows") or g["joint"], 0.0), 6)})
+                                places = ((key, first_place(key, (ways_of.get(op) or {}).get(k))) for key, k in ((dst, "to"), (src, "from")) if home_module(key) == m_)
+                                other = next(({"seat": key, "first": f} for key, f in places if key != f and key not in (stands.get(m_) or {})
+                                              and any(x["operation"] == op and x["state"] == "shown" and f in (x["from_seat"], x["to_seat"]) for x in steps)), {})
+                                blocked.append({"module": m_, "body": b_name, **g, **(other if g["operations"] else {}), "at": round(q[m_].get(g.get("follows") or g["joint"], 0.0), 6)})
                         row.update(state="collides", meets=mv["meets"], why=ARM.met_words(mv), **({"blocked_by": blocked} if blocked else {}))
                         if not planner.collect:
                             same = (op, inst.split(".")[0], mv["meets"])
@@ -4408,7 +4475,13 @@ def run(p: Path, a=None) -> int:
                     lost(f"{who} has no model with joints: nothing in the assets carries this out", "no_model")
                     jump()
             else:
-                seq = sequence(op, plays.get(who) or [], joints.get(who) or {}, traces.get(who) or {}, stated)
+                mine, here = plays.get(who) or [], place_now(who, r["n"])
+                turning = geared(mine, joints.get(who) or {}, traces.get(who) or {})
+                if here:
+                    mine, words = for_place(op, mine, stands[who][here[1]], stands[who][here[0]], {
+                        j["name"]: (j.get("type"), np.asarray(j["axis"], float) / np.linalg.norm(j["axis"])) for j in mods[who]["joints"].values() if j.get("axis")})
+                    row.update({"for_seat": f"{words} at seat {here[0]}"} if words else {})
+                seq = sequence(op, mine, joints.get(who) or {}, traces.get(who) or {}, stated, turning)
                 stop = next((x for x in (mobiles.get(who) or {}).get("stops") or [] if x["name"] == r.get("stop")), None)
                 ways = drive_ways(mobiles[who]["at"], stop, q[who], joints[who], mobiles[who]["stops"]) if stop and not seq else []
                 seq = seq or (ways[-1][1] if ways else [])
@@ -4537,11 +4610,7 @@ def run(p: Path, a=None) -> int:
                         return (near, got[1], got[2], got[0], got, F) if got and got[3] <= MEET_M else (near, None, None, None, got, F)
 
                     def other_seat(seq, shots, ends, who=who, src=src, dst=dst, fall=fall):
-                        first = {}
-                        for key, places in ((src, ways_of.get(op, {}).get("from")), (dst, ways_of.get(op, {}).get("to"))):  # the CAD explains the way to the first of several places
-                            names = [str(x).split(".")[0] for x in places] if isinstance(places, list) else []
-                            name = names[0] if key.split(".")[0] in names else key.split(".")[0]
-                            first[key] = next((x for x in (f"{name}.1", name) if x in spots), key)
+                        first = {key: first_place(key, ways_of.get(op, {}).get(k)) for key, k in ((src, "from"), (dst, "to"))}
                         if first[src] == src and first[dst] == dst:
                             return None, None
                         over = [above(first[dst], s[1], fall) for s in shots]

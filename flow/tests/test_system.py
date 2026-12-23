@@ -504,6 +504,10 @@ check("system: what holds up each body that no joint moves: a body on the top of
       fixed == ["base", "shelf", "lamp"] and looked == 7
       and [(x["module"], x.get("body"), x.get("arm", False), x["gap_mm"], x["on"], x["below"]) for x in loose] == [
           ("M01", "lamp", False, 150.0, "shelf of M01", True), ("M02", None, True, 30.0, "base of M02", True)], loose)
+on_slide = [np.eye(4) for _ in range(2)]
+on_slide[0][:3, 3], on_slide[1][:3, 3] = [0.55, 0.55, 1.6], [0.55, 0.55, 1.65]
+ridden = [[(x["gap_mm"], x["on"]) for x in SY.held_up(mods, sol, {"M01": b}, 0.005)[0] if x.get("arm")] for b in on_slide]
+check("system: an arm may stand on what a joint carries, as the slide of a rail; 50 mm over it, it stands on nothing", ridden == [[], [(50.0, "slide of M01")]], ridden)
 loose2, _ = SY.held_up(mods, [], {"M03": hang}, 0.005)
 loose3, _ = SY.held_up({"M04": module({"tool": slab([2.0, 1.0, 1.0], [2.1, 1.1, 1.1])})}, [], {}, 0.005,
                        {"the arm of M04 (link6)": slab([2.0, 1.0, 1.1], [2.1, 1.1, 1.3])})

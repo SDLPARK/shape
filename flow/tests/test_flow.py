@@ -496,6 +496,7 @@ check("photo question in the terminal: yes or no, and no question about a CAD pr
 held = root / "A96_lock" / "gpt"
 (held / "logs").mkdir(parents=True)
 fh = open(held / "open_in_cad.par", "w")
+RI.BUSY_WAIT_S = 0.05
 try:
     RI.move_aside(held, root / "A96_lock" / "_old" / "gpt_x")
     why = "moved"
@@ -505,6 +506,11 @@ fh.close()
 check("a folder with an open file is not half-moved", "in use" in why and (held / "open_in_cad.par").exists()
       and not (root / "A96_lock" / "_old" / "gpt_x").exists() if _os.name == "nt" else
       why == "moved" and (root / "A96_lock" / "_old" / "gpt_x" / "open_in_cad.par").exists(), why)
+(root / "A97_copied" / "gpt").mkdir(parents=True)
+fh = open(root / "A97_copied" / "gpt" / "being_copied.step", "w")
+threading.Timer(0.2, fh.close).start()
+RI.move_aside(root / "A97_copied" / "gpt", root / "A97_copied" / "_old")
+check("a file that is only held for a moment, by a copy or a backup, does not stop a stage", (root / "A97_copied" / "_old" / "being_copied.step").exists())
 (mdn / "#EGE-001.stp.par").write_bytes(b"x")
 AF.tidy(mdn, RI.Log(mdn))
 check("stray files leave the model folder", not (mdn / "#EGE-001.stp.par").exists()

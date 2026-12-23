@@ -1,4 +1,5 @@
-"""3D view: a line whose ends move apart bends between what holds it, and so do its solid and its jacket in the CAD (needs node)."""
+"""3D view: a line whose ends move apart bends between what holds it, and so do its solid and its jacket in the CAD; a door that hides what moves is
+seen through (needs node)."""
 import json
 import shutil
 import subprocess
@@ -8,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 VIEW = (ROOT / "ui" / "web" / "scene3d.js").read_text(encoding="utf-8")
 MATHS = VIEW[VIEW.index("  // The share w of a motion"):VIEW.index("  function meets(")]
+COVERS = VIEW[VIEW.index("  function pieces("):VIEW.index("  class Stage3D")] + "class Look {\n" + VIEW[VIEW.index("    covers(mod, "):VIEW.index("    seeInside() {")] + "}\nreturn Look;"
 WAYS = VIEW[VIEW.index("    // A line whose ends move apart bends"):VIEW.index("    selectRoute(id) {")]
 JS = r"""
 const [share, between, View] = new Function("THREE", MATHS + "\nclass View { constructor() { this.bends = []; }\n" + WAYS + "}\nreturn [share, between, View];")(THREE);
@@ -33,7 +35,20 @@ const moved = told();
 view._bend({ M01: { base: go(0, 0, 0.1), slide: go(0, 0, 0.1) } });  // the body carries its jacket itself: in its own frame nothing bends
 const carried = told();
 view._bend({ M01: { base: still, slide: still } });
-console.log(JSON.stringify({ slide: at(share(go(0.2, 0, 0), 0.25), [1, 1, 1]), half: at(share(turn, 0.5), [2, 0, 0]), whole: at(share(turn, 1), [2, 0, 3]), back: at(share(turn.clone().invert(), 0.5), [2, 0, 0]),
+// a door before a slide, and what rides on the door: rollers as wide as w
+const Look = new Function("THREE", COVERS)(THREE), look = new Look();
+look.camera = { position: new THREE.Vector3(0, -5, 0) };
+look.loaded = new Set();
+const hides = (w, owner) => {
+  const box = (x, y, z, at) => { const g = new THREE.BoxGeometry(x, y, z); g.translate(...at); g.computeBoundingBox(); return g; };
+  const group = (g, by) => ({ by: by, now: false, box: g.boundingBox, parts: [by[by.length - 1]], pose: new THREE.Matrix4() });
+  const door = box(2, 0.02, 1, [0, -1, 0]), roller = box(w, w, w, [0, -1.1, 0.5]), slide = box(0.4, 0.4, 0.4, [0, 0, 0]), mover = group(slide, ["slide"]);
+  mover.points = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? 0.1 : -0.1, i & 2 ? 0.1 : -0.1, i & 4 ? 0.1 : -0.1));
+  const parts = { access: door, roll: roller, slide: slide }, bodies = Object.fromEntries(Object.entries(parts).map(([k, g]) => [k, { mesh: { geometry: g } }]));
+  return look.covers({ id: "M05", owner: owner, local: new THREE.Box3(new THREE.Vector3(-1, -1.2, -0.5), new THREE.Vector3(1, 0.2, 0.5)), bodies: bodies },
+    { access: group(door, ["access"]), roll: group(roller, ["access", "roll"]), slide: mover }, [mover]);
+};
+console.log(JSON.stringify({ hides: [hides(0.03, "M05"), hides(0.3, "M05"), hides(0.03, "M02")], slide: at(share(go(0.2, 0, 0), 0.25), [1, 1, 1]), half: at(share(turn, 0.5), [2, 0, 0]), whole: at(share(turn, 1), [2, 0, 3]), back: at(share(turn.clone().invert(), 0.5), [2, 0, 0]),
   first: at(between([[0, still], [0.2, still], [1, turn]], 0.1), [2, 0, 0]), last: at(between([[0, still], [0.2, still], [1, turn]], 1), [2, 0, 0]), past: at(between([[0, still], [1, turn]], 1.01), [2, 0, 0]),
   moved: moved, carried: carried, rest: told() }));
 """
@@ -43,7 +58,7 @@ if not node:
     print(json.dumps({"passed": 0, "total": 0}))
     sys.exit(0)
 three = ROOT / "3_sim" / "src" / "cadtwin" / "rigid" / "review_assets" / "three.min.js"
-done = subprocess.run([node, "-"], input=f"globalThis.window = globalThis;\nconst THREE = require({json.dumps(str(three))}), MATHS = {json.dumps(MATHS)}, WAYS = {json.dumps(WAYS)};\n{JS}",
+done = subprocess.run([node, "-"], input=f"globalThis.window = globalThis;\nconst THREE = require({json.dumps(str(three))}), MATHS = {json.dumps(MATHS)}, COVERS = {json.dumps(COVERS)}, WAYS = {json.dumps(WAYS)};\n{JS}",
                       capture_output=True, text=True, encoding="utf-8")
 if done.returncode:
     sys.exit(done.stderr[-2000:])
@@ -59,6 +74,7 @@ checks = {
     got["moved"] == {"tube": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "jacket": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "plate": [0, 0], "ends": [0, 0.2]},
     "a jacket on a body that moves is bent in the frame of that body": got["carried"]["jacket"] == [[-0.1, -0.1], [-0.05, -0.05], [0, 0]] and got["carried"]["plate"] == [0, 0],
     "back at rest everything is as drawn": got["rest"] == flat,
+    "a door with its own rollers is seen through where it hides what moves; one that carries something wide, and a robot, are not": got["hides"] == [["M05/access/0"], [], []],
 }
 for name, good in checks.items():
     print("ok  " if good else "FAIL", name)

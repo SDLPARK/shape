@@ -400,6 +400,10 @@ def way(blocked):
 clamp = {"module": "M04", "body": "clamp", "joint": "clamp", "how": "driven", "operations": [], "unbound": 4, "at": 0.0}
 none, late_, lone = way([clamp]), way([{**clamp, "operations": ["O01"], "unbound": 0}]), way([{**clamp, "how": "passive"}])
 other = way([{**clamp, "body": "lid", "joint": "lid"}])
+later = way([{**clamp, "operations": ["O01"], "unbound": 0, "first": "S03", "seat": "S04"}])
+check("problems: a drawer that stands out for the first seat of a row and not for this one is a gap in the record of its CAD, not a question of the layout",
+      [(q["kind"], q["back_to"]["stage"], q["back_to"]["module"], q["fix"]["stage"]) for q in later] == [("row_target", "cad", "M04", "cad")]
+      and "gives steps for seat S03, the first seat in the row" in SY.blocked_words({**clamp, "operations": ["O01"], "first": "S03", "seat": "S04"}, "O02"), later)
 check("problems: when what the way shown meets is a part that only its own joint moves and no operation moves, the process lacks an action "
       "(stage 1, confirmed, with the CAD of that module as the other way); a part an operation does move, one met on another way only, and one "
       "that moves by contact only stay a question of layout and order",
