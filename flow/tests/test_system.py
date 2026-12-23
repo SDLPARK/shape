@@ -314,9 +314,9 @@ check("an item keeps an inside however thin it is: the margins at its bottom and
       == ["the arm's own upper", None],
       (REACH.inner_height(0.001), SY.inside_item(mid, np.eye(4), disc).tolist()))
 
-into = SY.bore(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.002], [0.019, 0.0, 0.03], [0.022, 0.0, 0.03]]), np.eye(4), [0.046, 0.075], {"wall_mm": 3, "floor_mm": 4})
-check("a cup is empty inside: what hangs in its bore is measured to its wall and its floor, and what is in them is outside the bore",
-      np.allclose(into, [0.02, -0.002, 0.001, -0.002]), into.tolist())
+into = SY.bore(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.002], [0.019, 0.0, 0.03], [0.022, 0.0, 0.03], [0.019, 0.0, 0.083]]), np.eye(4), [0.046, 0.075], {"wall_mm": 3, "floor_mm": 4})
+check("a cup is empty inside: what hangs in its bore is measured to its wall and its floor, what is in them is outside the bore, and what "
+      "is over its mouth is measured to its rim", np.allclose(into, [0.02, -0.002, 0.001, -0.002, np.hypot(0.001, 0.008)]), into.tolist())
 
 import trimesh  # noqa: E402
 

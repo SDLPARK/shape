@@ -970,10 +970,11 @@ def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, ski
 
 
 def bore(P, T, size: list, hollow: dict):
-    """How far each point is from the wall and the floor of a cup, seen from inside its bore; below 0 outside the bore."""
+    """How far each point in the bore of a cup or over its mouth is from the wall and the floor; below 0 elsewhere."""
     import numpy as np
     X = (P - T[:3, 3]) @ T[:3, :3]
-    return np.minimum(size[0] / 2 - hollow["wall_mm"] / 1000 - np.hypot(X[:, 0], X[:, 1]), X[:, 2] - hollow["floor_mm"] / 1000)
+    wall, over = size[0] / 2 - hollow["wall_mm"] / 1000 - np.hypot(X[:, 0], X[:, 1]), X[:, 2] - size[-1]
+    return np.where((wall > 0) & (over > 0), np.hypot(wall, over), np.minimum(wall, X[:, 2] - hollow["floor_mm"] / 1000))
 
 
 def inside_item(P, T, size: list, slim: float = 0.001, axis: str | None = None):
