@@ -435,6 +435,35 @@ check("idle skip: the stretches between moves, arm motions and expected places (
 P9, end9 = IM.schedule([{"name": n, **({"played": True} if n == "slide" else {})} for n in ("slide", *"abcdefghi")])
 check("the test of a module moves each joint alone, without those the batch moves, and none of that time is skipped as idle",
       [[m["name"] for m in g] for _, g in P9] == [[n] for n in "abcdefghi"] and IM.quiet_spans({}, t_end=end9) != [] and IM.quiet_spans({}, t_end=end9, plan=P9) == [], (P9, end9))
+
+
+def plates(*boxes):  # one mesh of boxes, each its own piece
+    V = np.array([[(lo, hi)[k >> 2 & 1][0], (lo, hi)[k >> 1 & 1][1], (lo, hi)[k & 1][2]] for lo, hi in boxes for k in range(8)], float)
+    F = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]])
+    return V, np.concatenate([F + 8 * k for k in range(len(boxes))])
+
+
+CARRIAGE, EYE, DEVICE = [(np.array([0.4, 0.4, 0.4]), np.array([0.6, 0.6, 0.6]))], np.array([0.5, -3.0, 0.5]), np.ones(3)
+V10, F10 = plates(((0, 0, 0), (1, 0.01, 1)), ((0, 0.02, 0.47), (1, 0.05, 0.53)), ((0, 0.99, 0), (1, 1, 1)), ((0.35, 0.1, 0.35), (0.65, 0.2, 0.65)))
+C10 = IM.covers(V10, F10, CARRIAGE, EYE, DEVICE).reshape(4, 12)
+V11, F11 = plates(((0, 0, 0), (1, 1, 1)))
+C11 = IM.covers(V11, F11, CARRIAGE, EYE, DEVICE)
+check("covers: of what stands before a carriage only the wide panel is left out of the picture, not a beam, a motor or the panel behind it; of a housing in one "
+      "piece the side the camera looks through; nothing when nothing moves in it",
+      C10.all(axis=1).tolist() == [False] * 4 and C10[0].any() and not C10[1:].any() and C11.sum() == 2 and np.allclose(V11[F11[C11]][..., 1], 0)
+      and not IM.covers(V10, F10, [], EYE, DEVICE).any(), (C10.sum(axis=1).tolist(), C11.tolist()))
+
+
+def seen(lo, hi, aspect):  # how far out in the picture the corners of a box are: 1 is its edge
+    eye, at = IM.framing(np.array(lo), np.array(hi), aspect)
+    f = (at - eye) / np.linalg.norm(at - eye)
+    r = np.cross(f, [0, 0, 1]) / np.linalg.norm(f[:2])
+    P = np.array([[a, b, c] for a in (lo[0], hi[0]) for b in (lo[1], hi[1]) for c in (lo[2], hi[2])]) - eye
+    return max(np.abs(P @ r / (P @ f)).max() / 0.6, np.abs(P @ np.cross(r, f) / (P @ f)).max() * aspect / 0.6)
+
+
+SEEN = [seen(*x) for x in (((-0.1, -0.1, 0), (0.6, 0.6, 0.9), 16 / 9), ((0, 0, 0), (4, 1, 0.3), 16 / 9), ((0, 0, 0), (0.1, 0.1, 3), 4 / 3))]
+check("view: the camera takes in the whole of a tall cabinet, of a long table and of a column, and fills the picture with it", all(abs(x - 0.85) < 0.001 for x in SEEN), SEEN)
 I4 = np.eye(4).tolist()
 M4 = np.eye(4)
 M4[0, 3] = 0.01
