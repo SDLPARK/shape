@@ -448,7 +448,10 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `transfer`: an item goes from the seat `from` to the seat `to`. `by` is who moves it: a robot arm (the module
    with the `asset`), `operator`, or a module that moves the item between two of its own seats with its own
    mechanism (a lid lifter, a shuttle); then `motions` names the motions of that module that do it, in
-   order.
+   order. One movement that takes several items on at once (a turntable, a belt with pockets) is one transfer per item,
+   written one after the other, the item in front first, all with the same `motions`: the first has the time of the
+   movement, the others `seconds` 0. The seats of such a module are stations, places in the space that stay where they are:
+   the pockets go from one to the next, and the drawn pose has a pocket at every station.
    `present`: who carries the item (`by`) takes it from `from`, holds it over the seat `at.seat` with the centre
    of its top `above_mm` above the top of what stands there, turned `tilt_deg` from upright, for `hold_s`, and sets
    it on `to` (often the seat it came from): pouring one container into another, showing a sample to a camera.

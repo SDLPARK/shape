@@ -352,6 +352,19 @@ def twin(d: dict) -> bool:
     return isinstance(d.get("plan"), dict)
 
 
+def shared(ops: list) -> dict:
+    """Transfers that one movement of a module makes together (a turntable takes on all that stands on it): those after the first have the same
+    motions and `seconds` 0. {operation: the first}"""
+    out, lead = {}, {}
+    for o in ops:
+        mine = o.get("kind") == "transfer" and o.get("motions")
+        if mine and lead and o.get("seconds") == 0 and (o.get("by"), mine) == (lead.get("by"), lead["motions"]):
+            out[o["id"]] = lead["id"]
+        else:
+            lead = o if mine else {}
+    return out
+
+
 def along(at: dict) -> str:
     return (", moved meanwhile in straight lines through " + ", ".join("(" + ", ".join(f"{v:g}" for v in q) + ")" for q in at["path_mm"])
             + " mm from there") if at.get("path_mm") else ""
@@ -2413,6 +2426,7 @@ def description(d: dict, m: dict) -> str:
     ops = {o["id"]: o for o in d.get("operations") or []}
     per = {w.get("n"): w.get("per") for w in d["workflow"]}
     loop = {i: x for x in d.get("repeats") or [] for i in x["operations"]}
+    joined = shared(d.get("operations") or [])
 
     def said(o):
         a, what = o.get("at") or {}, f"one {o.get('item')}"
@@ -2427,7 +2441,8 @@ def description(d: dict, m: dict) -> str:
                    f"{o['module']} works" + (f" on the {o['item']} on seat {o['from']}" if o.get("item") else "")
                    + (f" with {', then '.join(o['motions'])}" if o.get("motions") else " (nothing of it moves)")) + f". {o['text']}"
                 + (f" Fixed wait before it acts: {o['wait_s']:g} s." if num(o.get("wait_s")) else "")
-                + (f" Fixed duration: {o['seconds']:g} s." if num(o.get("seconds")) else "")
+                + (f" It goes along in the one movement of {joined[o['id']]}: give it no step of its own." if o["id"] in joined else
+                   f" Fixed duration: {o['seconds']:g} s." if num(o.get("seconds")) else "")
                 + (f" Part of repeat {loop[o['id']]['id']}." if o["id"] in loop else ""))
     mine_loops = [x for x in d.get("repeats") or [] if any(r["operation"] in x["operations"] for r in rows)]
     order = list(dict.fromkeys(r["operation"] for r in rows))
