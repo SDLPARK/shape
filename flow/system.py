@@ -1102,8 +1102,8 @@ def inside_item(P, T, size: list, slim: float = 0.001, axis: str | None = None):
     X = (P - T[:3, 3]) @ T[:3, :3]
     if axis:
         r, a, radius, half = lying(X, size, axis)
-        return (r < max(radius - slim, 0.001)) & (a < max(half - slim, 0.001))
-    half = [max(v / 2 - slim, 0.001) for v in size[:-1]]
+        return (r < REACH.inner_half(2 * radius, slim)) & (a < REACH.inner_half(2 * half, slim))
+    half = [REACH.inner_half(v, slim) for v in size[:-1]]
     z0, z1 = REACH.inner_height(size[-1], slim)
     ok = (X[:, 2] > z0) & (X[:, 2] < z1)
     return ok & ((X[:, 0] ** 2 + X[:, 1] ** 2 < half[0] ** 2) if len(half) == 1 else (np.abs(X[:, 0]) < half[0]) & (np.abs(X[:, 1]) < half[1]))
