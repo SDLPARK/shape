@@ -507,7 +507,7 @@
       const s = this.state;
       const keys = (list) => (list && list.length ? new Set(list.map((f) => f.module + "/" + (f.body || "*"))) : null);
       const among = (set, mod, name) => !!set && [name, mod.bodies[name].of, "*"].some((k) => set.has(mod.id + "/" + k));
-      const focus = keys(s.focus), bad = keys(s.bad), marked = s.items && s.items.length ? s.items : null;
+      const focus = keys(s.focus) || (s.bad || s.items ? null : keys(s.drives)), bad = keys(s.bad), marked = s.items && s.items.length ? s.items : null;
       const has = (ids, id) => [].concat(ids || []).indexOf(id) >= 0;
       const MARK = s.mark === "unknown" ? 0xe8590c : s.mark === "pass" ? 0x2f9e44 : 0xe0202a;
       const gone = s.hide && s.hide.length ? new Set(s.hide.map((f) => f.module + "/" + f.body)) : null;
@@ -588,7 +588,9 @@
         node.title = tag.title || tag.text;
         node.addEventListener("click", () => this.onTag && this.onTag(tag));
         this.overlay.appendChild(node);
-        this.pins.push({ node: node, part: true, at: new THREE.Vector3(tag.position[0], tag.position[1], tag.position[2]).applyMatrix4(mod.pose) });
+        const body = mod.bodies[tag.body], box = body && body.mesh.geometry.boundingBox, c = box && box.getCenter(new THREE.Vector3());
+        this.pins.push(box ? { node: node, part: true, rides: body.group, at: c.setZ(box.max.z) }
+          : { node: node, part: true, at: new THREE.Vector3(tag.position[0], tag.position[1], tag.position[2]).applyMatrix4(mod.pose) });
       });
       this.markers.forEach((mk) => {
         const mod = this.modules[mk.module];
@@ -703,7 +705,7 @@
       const w = this.host.clientWidth, h = this.host.clientHeight;
       const taken = [];
       (this.pins || []).forEach((pin) => {
-        const p = pin.at.clone().project(this.camera), x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h - 6;
+        const p = (pin.rides ? pin.at.clone().applyMatrix4(pin.rides.matrix) : pin.at.clone()).project(this.camera), x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h - 6;
         let show = p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05;
         if (show && pin.part) {
           if (!pin.w) { pin.node.style.display = ""; pin.w = pin.node.offsetWidth; pin.h = pin.node.offsetHeight; }

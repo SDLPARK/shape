@@ -164,7 +164,15 @@
     title: off ? "Show it again" : "Hide it in the view, to see what is behind it", "aria-label": (off ? "Show " : "Hide ") + name,
     onclick: (e) => { e.stopPropagation(); flip(); } });
   const showAllChip = (n, show) => h("button", { class: "chip stale", type: "button", text: n + " hidden \u00b7 Show all", title: "Put the hidden parts back into the view", onclick: show });
-  const showChip = (name, on, flip) => h("button", { class: "chip" + (on ? " on" : ""), type: "button", text: name, "aria-pressed": String(on), onclick: flip });
+  const showChip = (name, on, flip) => h("button", { class: "chip" + (on ? " on" : ""), type: "button", text: name,
+    title: name === "Motors" ? "Highlight motors and other actuators and show which motion each one drives." : null, "aria-pressed": String(on), onclick: flip });
+  function motorsOf(id, trace, mod) {  // the parts that drive a motion, as tags that ride on them
+    const by = {}, bodies = (mod && mod.bodies) || {};
+    (((trace || {}).explain || {}).motions || []).forEach((m) => { const p = (m.drive || {}).part; if (p) (by[p] = by[p] || []).push(m.name); });
+    return (trace && trace.parts || []).filter((p) => by[p.id]).map((p) => ({ id: p.id, module: id, motion: by[p.id][0],
+      body: Object.keys(bodies).filter((k) => k === p.name || bodies[k].part === p.name)[0], text: by[p.id].join(", ") + ": " + (p.part_number || p.product || p.name),
+      title: A.join([p.id + " " + p.name, p.maker, p.part_number || p.product]) })).filter((x) => x.body);
+  }
   function motionControl(m, value, set) {
     const deg = m.unit === "rad", k = deg ? 180 / Math.PI : 1000, lo = m.range[0], hi = m.range[1];
     const word = (v) => (v * k).toFixed(deg ? 0 : 1) + (deg ? "°" : " mm");
@@ -207,7 +215,7 @@
     const reqs = U.reqs.pane({ mode: "cad", edit: true, picked: !active ? S.query.req || null : null, onPick: (r) => litAll(r),
       toModule: (q) => { setActive(q.module); if (q.id && (traces[q.module] || {}).parts) { tab = "requirements"; choose({ requirement: q.id }); } } });
     const traces = {}, texts = {}, checks = {}, fixes = {}, fixlogs = {}, picks = {}, had = {}, whole = {}, slides = {}, pdfs = {}, revised = {};
-    const show = { labels: S.query.labels !== "0", routes: S.query.routes !== "0" };
+    const show = { labels: S.query.labels !== "0", routes: S.query.routes !== "0", motors: S.query.motors === "1" };
     const hidden = {};
     let spots = {};
     const crumbs = h("div", { class: "crumbs" }), tools = h("div", { class: "row" }), view = h("div"), caption = h("div", { class: "caption3d" });
@@ -377,12 +385,14 @@
         return c.position_m || (p && p.box_m ? p.box_m[0].map((v, i) => (v + p.box_m[1][i]) / 2) : null);
       };
       stage3d.setLabels(!active && show.labels);
-      stage3d.setTags(active && show.labels ? (t.parts || []).filter((p) => p.label && p.box_m && !off(p)).map((p) => ({ id: p.id, module: active, text: p.label,
+      const motors = active ? motorsOf(active, t, stage3d.modules[active]).filter((x) => !((hidden[active] || {})[x.body])) : [], driven = show.motors ? motors : [];
+      stage3d.emphasise({ drives: driven });
+      stage3d.setTags(driven.length ? driven : active && show.labels ? (t.parts || []).filter((p) => p.label && p.box_m && !off(p)).map((p) => ({ id: p.id, module: active, text: p.label,
         title: A.join([p.id + " " + p.name, p.function]), position: [(p.box_m[0][0] + p.box_m[1][0]) / 2, (p.box_m[0][1] + p.box_m[1][1]) / 2, p.box_m[1][2]] })) : [],
-      (tag) => { tab = "parts"; choose({ part: tag.id }); });
+      (tag) => { if (!tag.motion) { tab = "parts"; return choose({ part: tag.id }); } tab = "explain"; sel = { motion: tag.motion }; mark(); panel(); move(tag.motion, null); });
       const shut = active ? ((checks[active] || {}).openings_blocked || []).filter((o) => o.at_m) : [];
       const way = active && sel.opening ? (t.openings || []).filter((o) => o.id === sel.opening && o.from_m && o.to_m) : [];
-      stage3d.setMarkers(active ? (t.cautions || []).map((c) =>
+      stage3d.setMarkers(active && !driven.length ? (t.cautions || []).map((c) =>
         ({ id: c.id, module: active, position: spot(c), status: c.status, title: c.id + " " + c.problem })).filter((m) => m.position)
         .concat(shut.map((o) => ({ id: o.opening, module: active, position: o.at_m, status: "needs_change", title: o.opening + " is closed here" }))) : [],
       (mk) => { const o = shut.filter((x) => x.opening === mk.id)[0]; if (o) toOpening(o); else { tab = "cautions"; choose({ caution: mk.id }); } });
@@ -391,7 +401,7 @@
         : spaceRoutes().map((r) => ({ id: r.key, module: r.pose, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
       stage3d.showRoutes(show.routes);
       tools.textContent = "";
-      [["labels", "Labels"], ["routes", "Wires and hoses"]].forEach(([k, name]) => tools.appendChild(showChip(name, show[k], () => { show[k] = !show[k]; dress(); mark(); })));
+      [["labels", "Labels"], ["routes", "Wires and hoses"]].concat(motors.length ? [["motors", "Motors"]] : []).forEach(([k, name]) => tools.appendChild(showChip(name, show[k], () => { show[k] = !show[k]; dress(); mark(); })));
       const n = active ? hiddenIn(active) : Object.keys(hidden).reduce((s, id) => s + hiddenIn(id), 0);
       if (n) tools.insertBefore(showAllChip(n, () => showAll(active)), tools.firstChild);
     }
@@ -489,7 +499,9 @@
         const told = (ex.motions || []).filter((x) => !ms.some((o) => o.name === x.name));
         const drive = (x) => {
           const d = x.drive, per = x.unit === "rad" ? " deg/s" : " mm/s";
-          return d ? h("div", { class: "note sub" }, "Drive: " + (A.join([d.force_n != null ? d.force_n + " N" : "", d.torque_nm != null ? d.torque_nm + " N m" : "", d.speed != null ? d.speed + per : ""]) || "not known") + " ",
+          const by = d && parts.filter((p) => p.id === d.part)[0];
+          return d ? h("div", { class: "note sub" }, "Drive: ", by ? h("button", { class: "chip", type: "button", text: A.join([by.name, by.maker, by.part_number || by.product]),
+            onclick: (e) => { e.stopPropagation(); choose({ part: by.id }); } }) : null, by ? " " : "", (A.join([d.force_n != null ? d.force_n + " N" : "", d.torque_nm != null ? d.torque_nm + " N m" : "", d.speed != null ? d.speed + per : ""]) || "not known") + " ",
             A.basis(d.basis), (d.evidence || []).map(source)) : null;
         };
         body.appendChild(h("div", { class: "stack", style: "gap:12px" },
@@ -1003,7 +1015,8 @@
     const skip = h("button", { type: "button", style: "display:none", text: ">>",
       onclick: () => { const s = idleAt(); if (s) { pinned = null; t = s[1] - 0.3; last = 0; show(); } } });
     const tools = h("div", { class: "row" }), picked = h("div", { class: "row" }), hidden = {};
-    let pick = null, labels = S.query.labels !== "0";
+    const traces = {};
+    let pick = null, labels = S.query.labels !== "0", motors = S.query.motors === "1";
     const left = h("section", { class: "box" }, h("header", {}, picked, h("span", { class: "grow" }), tools), h("div", { class: "body", style: "display:flex;padding:8px" }, view),
       h("div", { class: "player" }, play, slider, clock, speed, skip, U.film ? U.film.button({ stage: () => stage3d, total: () => replay && replay.total, rate: () => rate,
         title: () => S.name, caption: () => caption.textContent.split("  ·  ")[0], clock: () => clock.textContent, idle: () => idleAt(), playing: () => playing,
@@ -1055,12 +1068,14 @@
     function dress() {
       const n = Object.keys(hidden).length, key = pick && pick.module + "/" + pick.body, mod = pick && stage3d.modules[pick.module];
       const name = pick && mod.owner + " " + (mod.bodies[pick.body].part || pick.body);
-      stage3d.emphasise({ pick: pick, hide: Object.values(hidden) });
-      stage3d.setLabels(labels);
+      const all = [].concat.apply([], Object.keys(traces).map((id) => motorsOf(id, traces[id], stage3d.modules[id]))), driven = motors ? all.filter((x) => !hidden[x.module + "/" + x.body]) : [];
+      stage3d.emphasise({ pick: pick, hide: Object.values(hidden), drives: driven });
+      stage3d.setLabels(labels && !driven.length);
+      stage3d.setTags(driven, (tag) => { pick = { module: tag.module, body: tag.body }; dress(); });
       picked.replaceChildren(...(pick ? [h("span", { text: name + (hidden[key] ? " (hidden)" : "") }),
         hideButton(name, !!hidden[key], () => { if (hidden[key]) delete hidden[key]; else hidden[key] = pick; dress(); })] : []));
       tools.replaceChildren(...(n ? [showAllChip(n, () => { Object.keys(hidden).forEach((k) => delete hidden[k]); dress(); })] : []),
-        showChip("Labels", labels, () => { labels = !labels; dress(); }));
+        showChip("Labels", labels, () => { labels = !labels; dress(); }), ...(all.length ? [showChip("Motors", motors, () => { motors = !motors; dress(); })] : []));
     }
     view.appendChild(caption);
     const arms = {};
@@ -1348,6 +1363,8 @@
         stage3d.setRoutes((scene.routes || []).map((r) => ({ id: A.join([r.module, r.id]).replace(" · ", "/"), rides: r.module, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
         stage3d.showRoutes(S.query.routes !== "0");
         dress();
+        Promise.all(A.modules().filter((m) => (m.cad || {}).trace).map((m) => A.readJson(m.cad.trace).then((x) => { traces[m.id] = x; }).catch(() => {})))
+          .then(() => { if (stage3d.renderer) dress(); });
         if (workflow.arms) workflow.arms = workflow.arms.map((x) => (arms[x.module] ? Object.assign({}, x, { id: arms[x.module] }) : x));
         if (workflow.arm && arms[workflow.arm.module]) workflow.arm = Object.assign({}, workflow.arm, { id: arms[workflow.arm.module] });
         replay = new U.Replay(stage3d, workflow);
