@@ -676,7 +676,10 @@ def concept(p: Path, a, log) -> int:
             log(f"The session of reply {n} reached material outside its folder: that reply is taken back (asked by {who(a)}), and stage 1 stands as "
                 f"it was before it (logs\\CONTAMINATED_reply_{n}.json keeps what it reached). The reply can be sent again.")
             return 0
-        if st == "new" or (st == "failed" and a.retry and not a.reply):
+        if st == "failed" and a.retry and not a.reply and AF.at_limit(md) and not (md / "logs" / "CONTAMINATED.json").exists():
+            more = len(list((md / "logs").glob("concept_more_*_run.json"))) + 1
+            concept_session(md, p.name, model, 0, AF.MORE0.replace("round0/READY", "READY"), f"concept_more_{more}", log)
+        elif st == "new" or (st == "failed" and a.retry and not a.reply):
             if st == "failed":
                 RI.move_aside(md, p / "_old" / f"concept_failed_{AF.stamp()}")
             prompt = plan_setup(p, md, model) if plans(facts(p)) else concept_setup(p, md, model)

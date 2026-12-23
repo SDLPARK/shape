@@ -158,6 +158,7 @@ fake.write_text("import json, subprocess, sys, time\n"
                 "if sys.argv[1] == 'busy':\n"
                 "    subprocess.run([sys.executable, '-c', 'import time\\nt = time.time()\\nwhile time.time() - t < 3: pass'])\n"
                 "else:\n    time.sleep(60)\n")
+RI.write_json(md / "logs" / "session.json", {"flow": "kept"})
 real_cmd, metas = RI.session_cmd, {}
 try:
     for mode in ("idle", "busy"):
@@ -175,6 +176,13 @@ check("guard in the flow: a session that writes nothing while its programs are i
       mi.get("stalled") and set(mi["stalled"]) == {"minutes", "record_kb", "cpu_s"} and "stalled" in mi["problems"] and mi["exit"] != 0 and ti < 20
       and "wrote nothing for" in logged and "--retry" in logged and "stalled" not in mb and mb["exit"] == 0 and "stalled" not in mb["problems"]
       and not mine.exists(), (mi.get("stalled"), mi.get("problems"), mi.get("exit"), ti, mb.get("exit"), mb.get("problems"), tb))
+noted = AF.session(md)
+RI.write_json(md / "logs" / "session.json", {**noted, "last_tag": "round0_lost"})
+here = AF.at_limit(md)
+RI.write_json(md / "logs" / "session.json", {**noted, "last_tag": "round0_lost", "by": {"pid": 999999}})
+check("a first session is written down while it runs: when its process is lost with the computer, the step says that it was cut off and can go on",
+      noted["flow"] == "kept" and noted["session_id"] == "sid-busy" and noted["last_tag"] == "round0_busy" and LIVE.alive(noted["by"])
+      and here is None and AF.at_limit(md) == "stop", (noted, here, AF.at_limit(md)))
 RI.write_json(md / "logs" / "session.json", {"session_id": "sid-idle", "last_tag": "round0_idle"})
 check("guard in the flow: the to-do of a stopped CAD session says why it stopped and offers to go on",
       AF.at_limit(md) == "stall" and "wrote nothing for 90 min" in AF.limit_text("stall"), AF.at_limit(md))

@@ -86,8 +86,8 @@ def state(md: Path) -> str:
     if session(md).get("flow") != FLOW:
         return "old"
     if revised_first(md):
-        if not (L / "round0_run.json").exists():
-            return "new"
+        if not any(L.glob("round0*_run.json")):
+            return "failed0" if at_limit(md) else "new"
         if not ((r0 / "READY").exists() or (r0 / "NO_CHANGE").exists()):
             return "failed0"
         if (r0 / "READY").exists() and not (r0 / "DONE").exists():
@@ -727,6 +727,7 @@ def run(md: Path, mdir: Path, model: str, n: int, prompt: str, tag: str, log) ->
     if not resume or meta.get("handover"):
         s["session_id"] = meta.get("session_id") or sid
     s["last_tag"] = tag
+    s.pop("by", None)
     if models:
         s.pop("extensions", None)
         s |= {"extensions": own} if (own := EXT.bound("sim")) else {}
@@ -874,7 +875,8 @@ def at_limit(md: Path) -> str | None:
     try:
         r = RI.read_json(md / "logs" / f"{last_tag(md)}_run.json")
     except (OSError, ValueError):
-        return None
+        by = session(md).get("by")
+        return "stop" if by and not RI.LIVE.alive(by) else None
     res = r.get("result") or {}
     sub = res.get("subtype")
     cut = bool(r.get("interrupted") or r.get("exit")) and not res.get("num_turns") and sub in (None, "success")

@@ -597,6 +597,12 @@ def codex_cmd(md: Path, model: str, sid: str | None, resume: bool, rnd: int | st
                           state_dir=md / "work" / "_jobs", workers=COACD_WORKERS, web=web_on(md, tag))
 
 
+def begun(L: Path, tag: str, sid: str) -> None:
+    """Written as soon as the first session has its id, so that a process lost with the computer leaves a session that can go on."""
+    write_json(L / "session.json", {**read_json(L / "session.json"), "session_id": sid, "last_tag": tag,
+                                    "by": {"pid": os.getpid(), "started": LIVE._born()}})
+
+
 def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str | None, resume: bool, log: Log,
                 tag: str | None = None, prev_tag: str | None = None) -> dict:
     L = md / "logs"
@@ -673,13 +679,16 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
         p = start(cmd, prompt)
         meta["claude_pid" if harness == "claude" else "codex_pid"] = p.pid
         rule, watch, said, read, stopped = usage_rule() if harness == "claude" else None, UsageWatch(raw), t0, t0, None
-        alive = LIVE.Watch(p.pid, raw, tg, harness)
+        alive, noted = LIVE.Watch(p.pid, raw, tg, harness), resume or not (L / "session.json").is_file()
         try:
             while True:
                 try:
                     p.wait(timeout=min(PAUSE_POLL_S, USAGE_POLL_S) if rule else PAUSE_POLL_S)
                     break
                 except subprocess.TimeoutExpired:
+                    if not noted and (own := meta["session_id"] or CX.summarize(records(raw))["thread_id"]):
+                        begun(L, tg, own)
+                        noted = True
                     if time.time() - said >= 115:
                         said = time.time()
                         print(f"  running {(said - t0 - idle) / 60:.0f} min (record {raw.stat().st_size // 1024} KB)", flush=True)

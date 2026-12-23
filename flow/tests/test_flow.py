@@ -1059,6 +1059,39 @@ check("round 0 whose process was cut off (stopped by hand, lost) goes on in the 
       and [t for m, t, _ in SEEN if m == "A79"] == ["round0", "round0_more_1"] and not (mc.parent / "_old").exists(), (st_c, lim_c, err_c, AF.state(mc), [t for m, t, _ in SEEN if m == "A79"], (mc.parent / "_old").exists()))
 
 
+class Lost(BaseException):
+    pass
+
+
+def lost(md, tag, prompt, seen):
+    """The process of the flow is gone in the middle of its first session: no line of it runs after that."""
+    seen.append((tag, prompt))
+    RI.begun(md / "logs", tag, "thread-5")
+    RI.write_json(md / "logs" / "session.json", {**AF.session(md), "by": {"pid": 999999}})
+    raise Lost
+
+
+def session_lost(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None):
+    if tag == "round0":
+        lost(md, tag, prompt, LOST)
+    LOST.append((tag, sid, resume))
+    return session_cut(md, mid, model, rnd, prompt, sid, resume, log, tag, prev_tag)
+
+
+LOST = []
+RI.run_session = session_lost
+ml = text_module("A78_lost", reference=False) / "gpt"
+try:
+    main(root, "A78", "--prepare")
+except Lost:
+    pass
+st_l, row_l, todo_l = AF.state(ml), *FLOW.module_status(root, ml.parent, "gpt", {})
+main(root, "A78", "--prepare", "--retry")
+check("round 0 whose whole process was lost (memory, power) before it could write its end goes on in the same session too",
+      st_l == "failed0" and row_l["cad"]["stopped"] == "stop" and todo_l["kind"] == "resume" and AF.state(ml) == "chat0"
+      and LOST[1:] == [("round0_more_1", "thread-5", True)] and not (ml.parent / "_old").exists() and "by" not in AF.session(ml), (st_l, row_l["cad"], todo_l, LOST[1:]))
+
+
 def rate(five, week=0.3, extra=False):
     return {"type": "rate_limit_event", "rate_limit_info": {
         "status": "allowed_warning", "rateLimitType": "overage", "utilization": 0.77, "isUsingOverage": extra,
@@ -1350,6 +1383,30 @@ doc = RI.read_json(proj / "project.json")
 check("project: new makes the folder and project.json, nothing to do yet", doc["schema"] == "cadtwin.project.v3"
       and doc["entry"] == "workflow" and doc["stages"]["concept"]["status"] == "idle" and doc["todo"] is None
       and doc["input"]["workflow"] == "input/workflow.md", doc)
+pl = TMP / "lost"
+shutil.copytree(proj, pl)
+gone, kept_4 = [], RI.run_session
+RI.run_session = lambda md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None: lost(md, tag, prompt, gone)
+try:
+    flow(pl, "concept")
+except Lost:
+    pass
+
+
+def session_on(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None):
+    gone.append((tag, prompt, sid, resume))
+    RI.write_json(md / "design.json", DESIGN)
+    (md / "READY").write_text("")
+    return {"session_id": sid}
+
+
+RI.run_session = session_on
+st_pl = FLOW.concept_state(pl)
+flow(pl, "concept", "--retry")
+RI.run_session = kept_4
+check("stage 1 whose process was lost in its first session goes on in that session, with what it made, instead of starting over",
+      st_pl == "failed" and FLOW.concept_state(pl) == "ready" and [(g[0], *g[2:]) for g in gone] == [("concept",), ("concept_more_1", "thread-5", True)]
+      and "write `READY` last" in gone[1][1] and not (pl / "_old").exists(), (st_pl, FLOW.concept_state(pl), [(g[0], *g[2:]) for g in gone]))
 rc, last, doc = flow(proj, "concept")
 cm = proj / "concept"
 d4 = RI.read_json(cm / "design.json")
