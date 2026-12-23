@@ -1081,6 +1081,13 @@ def outline(file: Path, size: list) -> list | None:
     return [float(x.max()) if len(x) else size[0] / 2 for x in at]
 
 
+def over_neck(low: dict, top: dict | None, at_mm: list) -> bool:
+    """Whether a round item set on that place of another goes over its neck, as a cap does: it ends lower than the top and is too wide for the bore."""
+    if any(len((x or {}).get("size_mm") or []) != 2 or x.get("round") for x in (low, top)):
+        return False
+    return max(abs(v) for v in at_mm[:2]) < 1 and at_mm[2] < low["size_mm"][1] - 1 and top["size_mm"][0] > (low["size_mm"][0] - 2 * low["hollow"]["wall_mm"] if low.get("hollow") else 0)
+
+
 def off_outline(P, T, size: list, radii: list):
     """How far each point at the height of a round item is from what is drawn of it; below 0 in it and over or under it."""
     import numpy as np
@@ -1721,7 +1728,7 @@ def report(p: Path, version: str | None) -> dict | None:
                          "why": "not simulated: the body takes this item and reaches into it, and the simple shape the simulator gives the item "
                                 "has no opening for it" if (x.get("urdf"), x.get("link"), x.get("item")) in takes else
                                 "not simulated: the body works on an item that stands on this one, and the simple shape the simulator gives "
-                                "the item cannot say whether they meet (the replay lists the same pair as not decided)"}
+                                "the item cannot say whether they meet"}
                         for x in r.get("apart") or []]
             if not holds and not moved and not K:
                 ran.append({"what": f"{name}: {len(r.get('moving') or [])} joints moved through their ranges", "level": level, "entry": name,
@@ -4010,14 +4017,23 @@ def run(p: Path, a=None) -> int:
     sinks = {}
     forms = {k: outline(p / f, size(k)) for k, f in drawn.items() if len(kinds[k]["size_mm"]) == 2 and not kinds[k].get("round")}
 
-    looks = {}
+    for k, it in kinds.items():
+        for s_ in it.get("seats") or []:
+            if k not in forms and over_neck(it, kinds.get(s_.get("item")), s_["at_mm"]):  # above that place it is a neck, no wider than what goes over it
+                (wide_, high), z = it["size_mm"], int(s_["at_mm"][2])
+                forms[k] = [wide_ / 2000] * z + [min(wide_, kinds[s_["item"]]["size_mm"][0] - 2) / 2000] * (math.ceil(high) - z)
+    looks, veiled = {}, set()
 
-    def look(mid, name, inst, T):  # how far a body is from an item that stands at T in its frame: None when it is not near, below 0 when it is in it
-        key, at_ = (mid, name, inst), (np.round(T, 9) + 0.0).tobytes()
+    def look(mid, name, inst, T, capped):  # how far a body is from an item that stands at T in its frame: None when it is not near, below 0 when it is in it
+        key, at_ = (mid, name, inst), (capped, (np.round(T, 9) + 0.0).tobytes())
         if looks.get(key, (None,))[0] != at_:
             kind, s, gap = inst.split(".")[0], size(inst), 1.0
             P = mods[mid]["bodies"][name]["points"][trees(mid)[name].query_ball_point(T[:3, 3] + T[:3, 2] * s[-1] / 2, np.linalg.norm(s) / 2 + 0.010)]
             near, cup, form = len(P), kinds[kind].get("hollow"), forms.get(kind)
+            if capped is not None:  # what is under the cap is met through the cap, which is looked at itself
+                if inside_item(P, T, s, slim=0.0).any():
+                    veiled.add((mid, name, inst))
+                form = [*(form or [s[0] / 2] * math.ceil(s[1] * 1000))[:int(capped)], *[-1.0] * (math.ceil(s[1] * 1000) - int(capped))]
             if near and (cup or form):  # what reaches into its bore, or stands beside its neck, is not in the item itself
                 into = np.maximum(bore(P, T, s, cup) if cup else -1.0, off_outline(P, T, s, form) if form else -1.0)
                 if (into > 0).any():
@@ -4031,6 +4047,8 @@ def run(p: Path, a=None) -> int:
         if not there:
             return None, close, pressed
         names = list(trees(mid))
+        capped = {on_: spots[key]["at_mm"][2] for i, key in at.items() for on_ in [spots[key]["on"]] if on_ and i not in held
+                  and over_neck(kinds[on_.split(".")[0]], kinds[i.split(".")[0]], spots[key]["at_mm"])}
         rel = np.linalg.inv(np.array([F[name] for name in names]))[:, None] @ np.array([T for _, T, _ in there])
         c = rel[..., :3, 3] + rel[..., :3, 2] * np.array([[s[-1] / 2] for _, _, s in there])
         lo, hi = mods[mid]["boxes"][:, :1], mods[mid]["boxes"][:, 1:]
@@ -4038,7 +4056,7 @@ def run(p: Path, a=None) -> int:
         for k, (inst, _, _) in enumerate(there):
             for b in np.flatnonzero(near[:, k]):
                 name = names[b]
-                gap = None if name in skip.get(inst, ()) else look(mid, name, inst, rel[b, k])
+                gap = None if name in skip.get(inst, ()) else look(mid, name, inst, rel[b, k], capped.get(inst))
                 if gap is not None and gap < 0:
                     f = press_force(mid, name)
                     if f is None:
@@ -4793,7 +4811,7 @@ def run(p: Path, a=None) -> int:
                        "row": s["n"], **({"operation": s["operation"]} if s.get("operation") else {})}
                       for s in steps for m in s["moves"] if m.get("wave") and m.get("joint")],
             "attach": attach, "sets": [{"item": c["item"], "t": c["t0"], "pose": c["pose"]} for c in carries if c["by"].get("set")],
-            "expect": set_downs(carries, steps), "apart": no_contact(checks) + reached, "seconds": round(t, 2), **({"tool_ghosts": whole} if whole else {}),
+            "expect": set_downs(carries, steps), "apart": no_contact(checks) + reached + [{"module": m, "body": b, "item": i} for m, b, i in sorted(veiled)], "seconds": round(t, 2), **({"tool_ghosts": whole} if whole else {}),
             **({"solids": [{"name": x["id"], "title": x["name"], **x["mesh"]} for x in room]} if room else {})}
     job_items = [{**i, "shape": kinds[i["type"]]["shape"], "size_m": [v / 1000 for v in kinds[i["type"]]["size_mm"]],
                   "mass_kg": (kinds[i["type"]].get("mass_g") or 0) / 1000,

@@ -45,9 +45,10 @@ JOINTS = [("x", "base", "truck", [1, 0, 0], [0, 0.2], None), ("z", "truck", "han
           ("clamp", "slide", "pad_l", [0, 1, 0], [0, 0.005], None), ("clamp_r", "slide", "pad_r", [0, -1, 0], [0, 0.005], "clamp")]
 
 
-def bodies(lip):
+def bodies(lip, floor):
     (ax, ay), (bx, by) = A, B
-    hole = [box([bx - 0.03, by - 0.03, Z - 0.008], [bx - 0.0102, by + 0.03, Z]), box([bx + 0.0102, by - 0.03, Z - 0.008], [bx + 0.03, by + 0.03, Z])]
+    hole = [box([bx - 0.03, by - 0.03, Z - 0.008], [bx - 0.0102, by + 0.03, Z]), box([bx + 0.0102, by - 0.03, Z - 0.008], [bx + 0.03, by + 0.03, Z]),
+            *([box([bx - 0.03, by - 0.03, Z - floor - 0.002], [bx + 0.03, by + 0.03, Z - floor])] if floor else [])]
     pads = [[box([bx - 0.004, by + s * 0.013 - 0.0005 * (s < 0), Z + 0.005], [bx + 0.004, by + s * 0.013 + 0.0005 * (s > 0), Z + 0.03]),
              box([bx - 0.004, min(by + s * lip, by + s * 0.0135), Z + 0.05], [bx + 0.004, max(by + s * lip, by + s * 0.0135), Z + 0.055])] for s in (-1, 1)]
     jaws = [[box([min(ax + s * 0.012, ax + s * 0.016), ay - 0.004, Z + 0.09], [max(ax + s * 0.012, ax + s * 0.016), ay + 0.004, Z + 0.12])] for s in (-1, 1)]
@@ -82,8 +83,13 @@ design = {"schema": "cadtwin.concept.v5", "goal": "twin", "requirements": [{"id"
           "space": {"outline_m": [[0, 0], [0.4, 0], [0.4, 0.3], [0, 0.3]], "height_m": 0.5, "blocked": []}}
 
 
-def system(name, lip=0.0105):
-    p, own = TMP / name, bodies(lip)
+DRAWN = design
+
+
+def system(name, lip=0.0105, floor=None, design=design):
+    p, own = TMP / name, bodies(lip, floor)
+    if design is not DRAWN:
+        own.pop("drawn_vial")
     (p / "M01" / "review").mkdir(parents=True)
     joints = [{"name": n, "type": "prismatic", "parent": a, "child": b, "axis": ax, "origin": [0, 0, 0], **({"mimic": {"joint": m, "multiplier": 1.0, "offset": 0.0}} if m else {})}
               for n, a, b, ax, _, m in JOINTS]
@@ -91,7 +97,7 @@ def system(name, lip=0.0105):
         {"bodies": [{"name": n, "visual": mesh(*v), **({"detachable": True} if n == "drawn_vial" else {})} for n, v in own.items()], "joints": joints}) + ";\n", encoding="utf-8")
     RI.write_json(p / "M01" / "report.json", {"joints": [{**j, "limits": {"lower": r[4][0], "upper": r[4][1], "velocity": 0.1}, "home": 0.0, "actuated": True}
                                                          for j, r in zip(joints, JOINTS, strict=True)], "counts": {}})
-    arts = [("robot", [n for n in own if n != "drawn_vial"], True), ("vial", ["drawn_vial"], False)]
+    arts = [("robot", [n for n in own if n != "drawn_vial"], True), *([("vial", ["drawn_vial"], False)] if "drawn_vial" in own else [])]
     RI.write_json(p / "M01" / "scene.json", {"up_axis": {"axis": "+Z"}, "motions": [{"joint": j, "to": to, "operation": o} for j, to, o in STEPS], "articulations": [
         {"name": n, "urdf": f"{n}.urdf", "fixed_base": fixed, "bodies": b, "pose_m": np.eye(4).tolist()} for n, b, fixed in arts]})
     for n, b, _ in arts:
@@ -128,6 +134,25 @@ check("an item the CAD draws where it starts is that item and not one more thing
 _, _, _, tight = system("tight", lip=0.0085)
 check("lips that close round the neck of an item are clear of it, and lips that reach into the neck are found", all(r[1] == "shown" for r in rows)
       and [r[0] for r in tight if r[1] == "collides"][:1] == ["O01"] and "of M01" in next(r[2] for r in tight if r[1] == "collides"), tight)
+_, deep, _, _ = system("deep", floor=0.01)
+low = [c for x in (s, deep) for c in x["checks"] if c["check"] == "seat_height"]
+check("a seat given level with the rim of a pocket is found: the item stands on the floor of it", [(c["status"], c["reason"].endswith("lies 10 mm lower"), c["select"]["row"]) for c in low]
+      == [("fail", True, 1)], low)
+capped = json.loads(json.dumps(design))
+capped["items"].append({"id": "I02", "name": "cap", "shape": "cylinder", "size_mm": [14, 15], "mass_g": 2, "count": 1})
+bare = json.loads(json.dumps(capped))
+capped["items"][0]["seats"] = [{"id": "S09", "name": "on the neck", "item": "I02", "at_mm": [0, 0, 48], "filled": True}]
+got = {n: [(r[0], r[1]) for r in system(n, design=d)[3]] for n, d in (("capped", capped), ("bare", bare))}
+check("under a cap that comes down over it a vial is a neck: lips that close round the cap do not meet the vial, which is a plain cylinder without the cap",
+      [x[1] for x in got["capped"]] == ["shown"] * 6 and ("O02", "collides") in got["bare"], got)
+J = {"slide": {"type": "prismatic", "home": 0.0}, "screw": {"type": "revolute", "home": 0.0}, "lift": {"type": "prismatic", "home": 0.0}}
+told = {"explain": {"motions": [{"name": "slide", "type": "prismatic"}, {"name": "screw", "type": "revolute", "with": "slide"}]}}
+seq = [{"joint": "slide", "to": 0.1, "start_s": 0.0, "operation": "O01"}, {"joint": "screw", "to": 50.0, "after": 0, "operation": "O01"}, {"joint": "slide", "to": 0.0, "after": 1, "operation": "O02"},
+       {"joint": "lift", "to": 0.2, "after": 1, "operation": "O02"}, {"joint": "screw", "to": 0.0, "after": 2, "operation": "O02"}, {"joint": "lift", "to": 0.0, "after": 4, "operation": "O02"}]
+got = [[(m["joint"], [b["joint"] for b in m.get("beside", [])]) for m in SY.sequence(o, seq, J, told)] for o in ("O01", "O02")]
+check("a screw turns while its slide goes, also when the model gives it a step after it, and axes that start together go together",
+      got == [[("slide", ["screw"])], [("slide", ["lift", "screw"]), ("lift", [])]] and SY.geared(seq, J, told) == {"screw": ("slide", 500.0, 0.0)}
+      and [[(m["joint"], m.get("beside")) for m in SY.sequence("O01", [{**x, "after": None, "start_s": n} for n, x in enumerate(seq)], J, {})]] == [[("slide", None), ("screw", None)]], got)
 
 probs = [SY.problems(p, design, s["checks"] + [{"id": "S90", "check": "operation", "status": "fail", "reason": "row 1 (O01): I01.1 would be met by jaw_l of M01", "modules": ["M01"],
                                                 "select": {"row": 1, "module": "M01", "body": "jaw_l", "item": "I01.1"}}],
