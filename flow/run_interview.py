@@ -1068,7 +1068,7 @@ RENDER_CODE = "import sys; from cadtwin.rigid.review import render_package; rend
 
 def reuse_review_build(md: Path, contract: Path, out: Path, log: Log, seats: Path | None = None) -> dict | None:
     recs = sorted((md / "logs").glob("build_review_*.json"), key=lambda p: p.stat().st_mtime)
-    if not recs:
+    if not recs or any(p.stat().st_mtime > recs[-1].stat().st_mtime for p in (CODE / "src").rglob("*.py")):  # the tool changed since that build
         return None
     try:
         rec = read_json(recs[-1])
