@@ -432,6 +432,9 @@ check("idle skip: the stretches between moves, arm motions and expected places (
       all(any(abs(a - x) < 1e-9 and abs(b - y) < 1e-9 for a, b in q9) for x, y in want9)
       and not any(a < R9 + e < b for a, b in q9 for e in (10.0, 12.0, 20.0, 21.0, 1800.0, 3600.0, 3605.0))
       and IM.quiet_spans({"moves": [{"start_s": 1.0, "seconds": 1.0}, {"start_s": 6.0, "seconds": 1.0}]}) == [], q9)
+P9, end9 = IM.schedule([{"name": n, **({"played": True} if n == "slide" else {})} for n in ("slide", *"abcdefghi")])
+check("the test of a module moves each joint alone, without those the batch moves, and none of that time is skipped as idle",
+      [[m["name"] for m in g] for _, g in P9] == [[n] for n in "abcdefghi"] and IM.quiet_spans({}, t_end=end9) != [] and IM.quiet_spans({}, t_end=end9, plan=P9) == [], (P9, end9))
 I4 = np.eye(4).tolist()
 M4 = np.eye(4)
 M4[0, 3] = 0.01

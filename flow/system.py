@@ -1731,7 +1731,9 @@ def report(p: Path, version: str | None) -> dict | None:
                                 "the item cannot say whether they meet"}
                         for x in r.get("apart") or []]
             if not holds and not moved and not K:
-                ran.append({"what": f"{name}: {len(r.get('moving') or [])} joints moved through their ranges", "level": level, "entry": name,
+                n = sum(len(g) for _, g in r.get("plan") or [])
+                ran.append({"what": f"{name}: {n} joints moved through their ranges" + (", each alone; the batch moves the others" if n < len(r.get("moving") or []) else ""),
+                            "level": level, "entry": name,
                             "result": "complete" + ("" if r.get("video") else ", no video")})
         skipped += [{"what": f"{name}: {x}", "why": "not part of the Isaac job"} for x in e.get("left_out") or []]
     again = ": run the job again, or read it again (isaac), which judges its recordings with the runner as it is"
@@ -3535,7 +3537,7 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
                                                 t.get("root") or kt["mount"]["child"], names, listed["kinematics"].get("meshes"))}
         if arm.get("tool_folder"):
             shutil.copytree(arm["tool_folder"], home / "job" / "tools" / arm["tool_folder"].name, dirs_exist_ok=True)
-    fixed = [{"item": x["item"], "t0": x["t0"], "t1": x["t1"], **({"at": x["at"]} if x.get("at") else {}),
+    fixed = [{"item": x["item"], "t0": x["t0"], "t1": x["t1"], **{k: x[k] for k in ("at", "rel") if x.get(k)},
               "to": {"item": x["to"]["item"], **({"locked": True} if x["to"].get("locked") else {})} if x["to"].get("item") else
               {"urdf": bodies[(x["to"]["module"], x["to"]["body"])], "link": x["to"]["body"]}}
              for x in more.get("attach") or [] if x["to"].get("item") or (x["to"].get("module"), x["to"].get("body")) in bodies]
@@ -3582,6 +3584,8 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
         **({"tool_ghosts": [{"urdf": bodies[(x["module"], x["body"])], "link": x["body"]} for x in more["tool_ghosts"] if (x["module"], x["body"]) in bodies]}
            if (more or {}).get("tool_ghosts") else {}),
         "seconds": more.get("seconds"), "left_out": list(left)})
+    for r, e in zip(mine, job["entries"], strict=False):
+        e["played"] = sorted({m["joint"] for k in ("moves", "waves") for m in job["entries"][-1][k] if m["module"] == r["id"]})
     note = runner_update(p)
     job["of"] = {**(of or {}), "runner": code_version(runner_of(p)), "job": hashlib.sha256(json.dumps(job["entries"], sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]}
     if fixed_view(p):
@@ -4036,7 +4040,7 @@ def run(p: Path, a=None) -> int:
             P = mods[mid]["bodies"][name]["points"][trees(mid)[name].query_ball_point(T[:3, 3] + T[:3, 2] * s[-1] / 2, np.linalg.norm(s) / 2 + 0.010)]
             near, cup, form = len(P), kinds[kind].get("hollow"), forms.get(kind)
             if capped is not None:  # what is under the cap is met through the cap, which is looked at itself
-                if inside_item(P, T, s, slim=0.0).any():
+                if inside_item(P[(P - T[:3, 3]) @ T[:3, 2] > capped / 1000], T, s, slim=0.0).any():
                     veiled.add((mid, name, inst))
                 form = [*(form or [s[0] / 2] * math.ceil(s[1] * 1000))[:int(capped)], *[-1.0] * (math.ceil(s[1] * 1000) - int(capped))]
             if near and (cup or form):  # what reaches into its bore, or stands beside its neck, is not in the item itself
@@ -4769,7 +4773,7 @@ def run(p: Path, a=None) -> int:
                 if attach and attach[-1]["item"] == inst and attach[-1]["to"] == to and attach[-1]["t1"] == m["t"]:
                     attach[-1]["t1"] = t1
                 else:
-                    attach.append({"item": inst, "to": to, "t0": m["t"], "t1": t1, "at": m["pose"]})
+                    attach.append({"item": inst, "to": to, "t0": m["t"], "t1": t1, "at": m["pose"], **({"rel": m["rel"]} if to.get("item") else {})})
     reached = reaching_in(steps, carries, checks)
     flow_doc = {
         "schema": "cadtwin.workflow.v3", "time": RI.now(), "seconds": round(t, 2), "samples": W["samples"],
