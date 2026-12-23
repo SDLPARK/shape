@@ -125,7 +125,8 @@ def _override(key: str) -> str | None:
         return None
     f = _BOUND["project"] / "agent.json"
     try:
-        stamp = f.stat().st_mtime_ns
+        st = f.stat()
+        stamp = (st.st_mtime_ns, st.st_size)
     except OSError:
         return None
     if stamp != _BOUND["seen"]:
