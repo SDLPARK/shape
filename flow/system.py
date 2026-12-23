@@ -638,7 +638,25 @@ def joint_of(joints: dict, motion: str) -> str | None:
         isinstance(e, dict) and e.get("kind") == "document" and norm(e.get("ref")) == norm(motion) for e in j.get("evidence") or [])), None)
 
 
+def geared(plays: list, joints: dict, trace: dict) -> dict:
+    """What moves with another joint in the CAD record and has steps of its own in the model (a screw with its slide): {it: (the other, k, o)}, it
+    stands at k times where the other stands + o."""
+    ex, out, at, far = trace.get("explain") if isinstance(trace.get("explain"), dict) else {}, {}, {}, {}
+    home = {n: float(j.get("home") or 0.0) for n, j in joints.items()}
+    leads = {mine: lead for m in ex.get("motions") or [] if isinstance(m, dict) and m.get("with") for lead, mine in [(joint_of(joints, m["with"]), joint_of(joints, m.get("name")))]
+             if lead and mine and mine != lead and not joints[mine].get("mimic")}
+    for s in plays:
+        lead, mine = leads.get(s.get("joint")), s.get("joint")
+        if lead in at and abs(at[lead] - home[lead]) > far.get(mine, 1e-9):
+            far[mine] = abs(at[lead] - home[lead])
+            k = (s["to"] - home[mine]) / (at[lead] - home[lead])
+            out[mine] = lead, k, home[mine] - k * home[lead]
+        at[mine] = s["to"]
+    return out
+
+
 def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | None = None) -> list[dict]:
+    """The moves of an operation in their order. What starts with another move goes with it (`beside`), and so does what the CAD record moves with it."""
     ex = trace.get("explain") if isinstance(trace.get("explain"), dict) else {}
     kinds, before, named, along = {m.get("name"): m for m in ex.get("motions") or [] if isinstance(m, dict)}, 0, {s.get("joint") for s in plays}, {}
     for m in kinds.values():
@@ -648,10 +666,21 @@ def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | N
 
     def wait(s):  # what a module waits for between two operations are rows of their own here (the arm, another module, a time the concept states)
         return (s.get("wait_s") or 0.0) if s.get("generated") or s.get("after") is not None and plays[s["after"]].get("operation") == op else 0.0
-    out = [{"joint": s["joint"], "to": s["to"], "speed": s.get("speed"), "wait_s": wait(s), **({"wave": s["wave"]} if s.get("wave") else {}),
-            **({"along": along[s["joint"]]} if along.get(s["joint"]) else {}), **({"passive": True} if s.get("passive") else {}),
-            **({"generated": True} if s.get("generated") else {})}
-           for s in plays if s.get("operation") == op and s.get("joint") in joints]
+    out, starts, gear = [], {}, geared(plays, joints, trace)
+    for s in plays:
+        if s.get("operation") != op or s.get("joint") not in joints:
+            continue
+        lead, *turns = gear.get(s["joint"], (None,))
+        when = ("at", s["start_s"]) if s.get("start_s") is not None else ("after", s.get("after"), s.get("wait_s") or 0.0)
+        host = None if s.get("wave") or s.get("generated") else next((e for e in reversed(out) if e["joint"] == lead), None) or (starts.get(when) if len(when) == 2 or when[1] is not None else None)
+        if host and not host.get("wave") and s["joint"] not in (host["joint"], *(b["joint"] for b in host.get("beside", []))):
+            host.setdefault("beside", []).append({"joint": s["joint"], "to": s["to"], "speed": s.get("speed"), **({"gear": turns} if lead == host["joint"] else {}),
+                                                  **({"passive": True} if s.get("passive") else {})})
+            continue
+        out.append({"joint": s["joint"], "to": s["to"], "speed": s.get("speed"), "wait_s": wait(s), **({"wave": s["wave"]} if s.get("wave") else {}),
+                    **({"along": along[s["joint"]]} if along.get(s["joint"]) else {}), **({"passive": True} if s.get("passive") else {}),
+                    **({"generated": True} if s.get("generated") else {})})
+        starts.setdefault(when, out[-1])
     told = {}
     for s in ex.get("steps") or []:
         if not isinstance(s, dict) or s.get("operation") != op:
@@ -996,15 +1025,23 @@ def stands_on(P, T, size: list) -> bool:
     return bool(((np.hypot(X[:, 0], X[:, 1]) < max(size[:-1]) / 2) & (X[:, 2] > -MEET_M) & (X[:, 2] < 0.001)).any())
 
 
+def drop(clouds: list, P, size: list) -> float | None:
+    """How far under its foot an item that stands at P finds what it stands on, when that is further than it may be out and nearer than the item is high."""
+    import numpy as np
+    X = (np.vstack(clouds) - P[:3, 3]) @ P[:3, :3]
+    z = X[(np.hypot(X[:, 0], X[:, 1]) < max(size[:-1]) / 2 - 0.001) & (X[:, 2] < 0.001), 2]
+    return float(-z.max()) if len(z) and MEET_M < -z.max() < size[-1] else None
+
+
 def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, skip=(), axis: str | None = None) -> tuple | None:
     import numpy as np
     best = None
     for name, pts in bodies.items():
         if name in skip or not len(pts):
             continue
-        inv = [np.linalg.inv(f[name]) for f in F]
-        a, d, gap = [m @ x for m, x in zip(inv, A, strict=True)], [m @ x for m, x in zip(inv, D, strict=True)], {}
-        to, up = np.array([x[:3, 3] for x in d]), np.array([x[:3, 2] for x in d])
+        inv = np.linalg.inv(np.array([f[name] for f in F]))
+        a, d, gap = inv @ np.array(A), inv @ np.array(D), {}
+        to, up = d[:, :3, 3], d[:, :3, 2]
         for i in range(len(F) - 1):
             off = np.linalg.norm(to[i + 1:] - a[i][:3, 3], axis=1)
             for k in np.flatnonzero((off <= MEET_M) & (up[i + 1:] @ a[i][:3, 2] >= 0.996)):
@@ -2548,6 +2585,12 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                 check=c["id"], module=who, body=sel.get("body"), item=sel.get("item"), operation=op, row=n,
                 also=[("cad", who, f"`cad {who} --reply \"...\"`", "when the shape of the part or the place of a seat is what is wrong"),
                       ("concept", None, "`concept --reply \"...\"`", "when the seats stand too close or the clearance asked for is not the right one")])
+        elif kind == "seat_height":
+            who = sel.get("module")
+            add("system", kind, "fail", why, ("cad", who), "what an item stands on at a seat is drawn in the CAD of this module",
+                "Bring the height of the seat and what carries the item there together: in a pocket the item stands on the floor, not level with the rim. "
+                "The steps that set it down there and take it from there go with it.", check=c["id"], module=who, body=sel.get("body"), item=sel.get("item"), operation=op, row=n,
+                also=[("concept", None, "`concept --reply \"...\"`", "when the seat is given at the wrong height")])
         elif kind in ("operation", "clearance"):
             who = sel.get("module") or row.get("module")
             add("system", "collides" if kind == "operation" else "clearance", "fail", why, ("cad", who),
@@ -3817,6 +3860,7 @@ def run(p: Path, a=None) -> int:
         for name in lim:
             mods[mid]["home"][name] = q.setdefault(mid, {})[name] = 0.0
         next(r for r in rows if r["id"] == mid)["floor"] = {**mods[mid]["floor"], "joints": {k: v["limits"] for k, v in lim.items()}}
+    ways_of = {o["id"]: o for o in d.get("operations") or []}
     begins = {}  # (module, joint without ends, operation) -> where the joint stands in the sequence when the operation begins: it counts from there every time it runs
     for mid, seq_ in plays.items():
         stood = {}
@@ -3849,12 +3893,14 @@ def run(p: Path, a=None) -> int:
 
     placed = {}
 
-    def frames_of(mid, state):  # kept for the last state: every item on the module asks for it
+    def frames_of(mid, state):  # kept: every item on the module and every look at a move asks for the same ones again
         values = state.get(mid) or {}
-        key = tuple(values.items())
-        if placed.get(mid, (None,))[0] != key:
-            placed[mid] = (key, frames(mods[mid], values))
-        return placed[mid][1]
+        key = (mid, *values.items())
+        if key not in placed:
+            if len(placed) > 5000:
+                placed.clear()
+            placed[key] = frames(mods[mid], values)
+        return placed[key]
 
     def seat_pose(key, state=None):
         s, state = spots[key], q if state is None else state
@@ -3954,43 +4000,51 @@ def run(p: Path, a=None) -> int:
         mod = mods[mid]
         if "trees" not in mod:
             mod["trees"] = {name: cKDTree(b["points"]) for name, b in mod["bodies"].items()}
+            mod["boxes"] = np.array([[b["points"].min(0), b["points"].max(0)] if len(b["points"]) else np.full((2, 3), np.inf) for b in mod["bodies"].values()])
         return mod["trees"]
 
     def press_force(mid, name):
         f, unit = (mods[mid].get("effort") or {}).get(name) or (None, "")
         return f"{float(f):g} {unit}" if isinstance(f, (int, float)) and f > 0 else None
 
+    sinks = {}
     forms = {k: outline(p / f, size(k)) for k, f in drawn.items() if len(kinds[k]["size_mm"]) == 2 and not kinds[k].get("round")}
+
+    looks = {}
+
+    def look(mid, name, inst, T):  # how far a body is from an item that stands at T in its frame: None when it is not near, below 0 when it is in it
+        key, at_ = (mid, name, inst), (np.round(T, 9) + 0.0).tobytes()
+        if looks.get(key, (None,))[0] != at_:
+            kind, s, gap = inst.split(".")[0], size(inst), 1.0
+            P = mods[mid]["bodies"][name]["points"][trees(mid)[name].query_ball_point(T[:3, 3] + T[:3, 2] * s[-1] / 2, np.linalg.norm(s) / 2 + 0.010)]
+            near, cup, form = len(P), kinds[kind].get("hollow"), forms.get(kind)
+            if near and (cup or form):  # what reaches into its bore, or stands beside its neck, is not in the item itself
+                into = np.maximum(bore(P, T, s, cup) if cup else -1.0, off_outline(P, T, s, form) if form else -1.0)
+                if (into > 0).any():
+                    gap, P = float(into[into > 0].min()), P[into <= 0]
+            looks[key] = at_, None if not near else -1.0 if inside_item(P, T, s, axis=round_(inst)).any() else min(gap, apart(P, T, s, round_(inst))) if len(P) else gap
+        return looks[key][1]
 
     def bumps(mid, state, skip: dict):
         F, close, pressed = frames_of(mid, state), {}, {}
         there = [(i, item_pose(i, state), size(i)) for i, key in at.items() if i not in soon and (home_module(key) == mid or mods[mid].get("floor") or mid in roam)]
         if not there:
             return None, close, pressed
-        c = np.array([T[:3, 3] + T[:3, 2] * s[-1] / 2 for _, T, s in there])
-        r = np.array([np.linalg.norm(s) / 2 + 0.010 for _, _, s in there])
-        found = {name: tree.query_ball_point((c - F[name][:3, 3]) @ F[name][:3, :3], r) for name, tree in trees(mid).items()}
-        for k, (inst, T, s) in enumerate(there):
-            cup = kinds[inst.split(".")[0]].get("hollow")
-            for name in found:
-                near = found[name][k]
-                if not near or name in skip.get(inst, ()):
-                    continue
-                P = mods[mid]["bodies"][name]["points"][near] @ F[name][:3, :3].T + F[name][:3, 3]
-                gap = 1.0
-                form = forms.get(inst.split(".")[0])
-                if cup or form:  # what reaches into its bore, or stands beside its neck, is not in the item itself
-                    into = np.maximum(bore(P, T, s, cup) if cup else -1.0, off_outline(P, T, s, form) if form else -1.0)
-                    if (into > 0).any():
-                        gap, P = float(into[into > 0].min()), P[into <= 0]
-                if inside_item(P, T, s, axis=round_(inst)).any():
+        names = list(trees(mid))
+        rel = np.linalg.inv(np.array([F[name] for name in names]))[:, None] @ np.array([T for _, T, _ in there])
+        c = rel[..., :3, 3] + rel[..., :3, 2] * np.array([[s[-1] / 2] for _, _, s in there])
+        lo, hi = mods[mid]["boxes"][:, :1], mods[mid]["boxes"][:, 1:]
+        near = np.linalg.norm(np.maximum(np.maximum(lo - c, c - hi), 0), axis=2) <= [np.linalg.norm(s) / 2 + 0.010 for _, _, s in there]
+        for k, (inst, _, _) in enumerate(there):
+            for b in np.flatnonzero(near[:, k]):
+                name = names[b]
+                gap = None if name in skip.get(inst, ()) else look(mid, name, inst, rel[b, k])
+                if gap is not None and gap < 0:
                     f = press_force(mid, name)
                     if f is None:
                         return (inst, name), close, pressed
                     pressed[(inst, name)] = f
-                    continue
-                gap = min(gap, apart(P, T, s, round_(inst))) if len(P) else gap
-                if gap < 0.010:
+                elif gap is not None and gap < 0.010:
                     close[(inst, name)] = gap
         return None, close, pressed
 
@@ -4002,12 +4056,12 @@ def run(p: Path, a=None) -> int:
         return C.min(0), C.max(0)
 
     def crash(mid, state, skip=(), every=False):
-        F, met = frames(mods[mid], state.get(mid) or {}), set()
+        F, met = frames_of(mid, state), set()
         mine = {name: (body_box(mid, name, M), M) for name, M in F.items()}
         for other in mods:
             if other == mid:
                 continue
-            for oname, G in frames(mods[other], state.get(other) or {}).items():
+            for oname, G in frames_of(other, state).items():
                 glo, ghi = body_box(other, oname, G)
                 for name, ((lo, hi), M) in mine.items():
                     if (name, other, oname) in skip or (lo > ghi + GRID).any() or (glo > hi + GRID).any():
@@ -4303,7 +4357,7 @@ def run(p: Path, a=None) -> int:
                     def play(seq, who=who, op=op, lead=lead, stated=stated):
                         least = 0.5 if stated is None or 0.5 * len(seq) <= stated else 0.01  # many quick strokes are not drawn out past the time of the row
                         state, tt, gone, notes, moves, ends, left = {m: dict(v) for m, v in q.items()}, lead, [], [], [], [], dict(turns)
-                        for j in {mv["joint"] for mv in seq if (who, mv.get("joint"), op) in begins}:
+                        for j in {x["joint"] for mv in seq for x in (mv, *mv.get("beside", [])) if (who, x.get("joint"), op) in begins}:
                             left[who, j] = math.tau * round((state[who].get(j, 0.0) - begins[who, j, op]) / math.tau)
                         shots = [(0.0, {m: dict(v) for m, v in q.items()})]
                         for mv in seq:
@@ -4348,19 +4402,40 @@ def run(p: Path, a=None) -> int:
                                 notes.append(f"{who} {j}: a turn of {far:.4g} rad at its speed takes {turn_s:.0f} s; "
                                              f"{sec:.0f} s of it are replayed ({far * share:.4g} rad)")
                                 far *= share
-                            sec = sec if goes else 0.0
+                            sec, group = sec if goes else 0.0, []
+                            for b in mv.get("beside") or []:
+                                name, blim = b["joint"], joints[who][b["joint"]].get("limits") or {}
+                                x0, to = state[who].get(name, 0.0), b["to"] + left.get((who, name), 0.0)
+                                if b.get("gear") and mv.get("for_seat"):
+                                    lo, hi = (blim.get(x) if isinstance(blim.get(x), (int, float)) else math.inf * w for x, w in (("lower", -1), ("upper", 1)))
+                                    to = min(max(b["gear"][0] * x1 + b["gear"][1], lo), hi)
+                                if abs(to - x0) <= 1e-9:
+                                    continue
+                                top_b, end = speed_limit(blim), to
+                                part, sec_b = move_time(abs(to - x0), b.get("speed") or top_b, top_b, (joints[who][name].get("type") or "") == "continuous", None, least)
+                                if part < 1.0:
+                                    end = x0 + (to - x0) * part
+                                    left[who, name] = left.get((who, name), 0.0) + end - to
+                                group.append((name, x0, end, sec if b.get("gear") and sec else sec_b, {**({"turn_of": round(to, 6), "turn_s": round(sec_b / part, 3)} if part < 1.0 else {}),
+                                                                                                       **({"passive": True} if b.get("passive") else {})}))
                             tt += mv["wait_s"]
-                            if goes:
+                            if goes or group:
                                 moves += [{"module": who, "joint": name, "from": round(x0, 6), "to": round(both.get(name, x1), 6), "start_s": round(tt, 3), "seconds": round(sec, 3),
                                            **({"turn_of": round(whole, 6), "turn_s": round(turn_s, 3)} if whole is not None else {}),
                                            **({"passive": True} if mv.get("passive") and name == j else {}),
                                            **({"for_seat": mv["for_seat"]} if mv.get("for_seat") else {})} for name, x0 in goes]
-                                fine = STEP_M if (joints[who][j].get("type") or "") == "prismatic" else STEP_RAD
-                                for u in [(k + 1) / n_ for n_ in [min(200, max(5, math.ceil(far / fine)))] for k in range(n_)]:
+                                moves += [{"module": who, "joint": name, "from": round(x0, 6), "to": round(x, 6), "start_s": round(tt, 3), "seconds": round(sec_b, 3), **more}
+                                          for name, x0, x, sec_b, more in group]
+                                whole_s = max([sec, *(g[3] for g in group)])
+                                n_ = max(math.ceil(d / (STEP_M if (joints[who][name].get("type") or "") == "prismatic" else STEP_RAD))
+                                         for name, d in [(j, far), *((g[0], abs(g[2] - g[1])) for g in group)])
+                                for u in [(k + 1) / n_ for n_ in [min(200, max(5, n_))] for k in range(n_)]:
                                     for name, x0 in goes:
-                                        state[who][name] = x0 + (both.get(name, x1) - x0) * u
-                                    shots.append((tt + sec * u, {m: dict(v) for m, v in state.items()}))
-                                tt += sec
+                                        state[who][name] = x0 + (both.get(name, x1) - x0) * min(1.0, u * whole_s / sec)
+                                    for name, x0, x, sec_b, _ in group:
+                                        state[who][name] = x0 + (x - x0) * min(1.0, u * whole_s / sec_b)
+                                    shots.append((tt + whole_s * u, {m: dict(v) for m, v in state.items()}))
+                                tt += whole_s
                             if mv.get("wave"):
                                 moves.append({"module": who, "joint": j, "wave": {x: mv["wave"][x] for x in ("amplitude", "frequency_hz")},
                                               "start_s": round(tt, 3), "seconds": mv["wave"]["seconds"]})
@@ -4375,13 +4450,17 @@ def run(p: Path, a=None) -> int:
                         if near <= MEET_M:
                             n = [n for n, g in enumerate(gaps) if g <= near + 0.0005][-1]
                             return near, n, n, None, None, F
-                        F = [frames(mods[who], s[1].get(who) or {}) for s in shots]
+                        F = [frames_of(who, s[1]) for s in shots]
                         got = bearer(F, A, D, {name: b["points"] for name, b in mods[who]["bodies"].items()}, size(inst), [s[0] for s in shots],
                                       skip.get(inst, ()), round_(inst))
                         return (near, got[1], got[2], got[0], got, F) if got and got[3] <= MEET_M else (near, None, None, None, got, F)
 
                     def other_seat(seq, shots, ends, who=who, src=src, dst=dst):
-                        first = {key: (f"{key.split('.')[0]}.1" if "." in key and not key.endswith(".1") and f"{key.split('.')[0]}.1" in spots else key) for key in (src, dst)}
+                        first = {}
+                        for key, places in ((src, ways_of.get(op, {}).get("from")), (dst, ways_of.get(op, {}).get("to"))):  # the CAD explains the way to the first of several places
+                            names = [str(x).split(".")[0] for x in places] if isinstance(places, list) else []
+                            name = names[0] if key.split(".")[0] in names else key.split(".")[0]
+                            first[key] = next((x for x in (f"{name}.1", name) if x in spots), key)
                         if first[src] == src and first[dst] == dst:
                             return None, None
                         ref = taken(shots, [seat_pose(first[src], s[1]) for s in shots], [seat_pose(first[dst], s[1]) for s in shots])
@@ -4410,19 +4489,24 @@ def run(p: Path, a=None) -> int:
                                 said.append(f"{name} {dx * 1000:+.1f} mm at seat {key}")
                             if np.linalg.norm(d) > 0.001:
                                 return None, why or f"no slide of {who} that carries the item ({', '.join(slides) or 'none'}) runs along the row to seat {key}"
-                        out, front, back = [dict(m) for m in seq], [], []
+                        out, front, back = [{**m, **({"beside": [dict(b) for b in m["beside"]]} if m.get("beside") else {})} for m in seq], [], []
 
                         def last(names, lo, hi):
-                            return max((i for i, m in enumerate(seq) if m.get("joint") in names and lo + 1e-6 < ends[i] <= hi + 1e-6), default=None)
+                            return max((i for i, m in enumerate(seq) if {m.get("joint"), *(b["joint"] for b in m.get("beside", []))} & set(names) and lo + 1e-6 < ends[i] <= hi + 1e-6),
+                                       default=None)
+
+                        def aim(m, name, to):
+                            next(b for b in (m, *m.get("beside", [])) if b.get("joint") == name)["to"] = to
+                            m["for_seat"] = True
                         for name in dict.fromkeys(name for _, name in goal):
                             here, there = (goal.get((n, name), shots[n][1][who].get(name, 0.0)) for n in (take, give))
                             k, k2 = last([name], -1.0, shots[take][0]), last([name], shots[take][0], shots[give][0])
                             if (take, name) in goal and k is None:
                                 front.append({"joint": name, "to": here, "speed": None, "wait_s": 0.0, "for_seat": True})
                             elif (take, name) in goal:
-                                out[k] |= {"to": here, "for_seat": True}
+                                aim(out[k], name, here)
                             if k2 is not None:
-                                out[k2] |= {"to": there, "for_seat": True}
+                                aim(out[k2], name, there)
                             elif abs(there - here) > 1e-6:  # it goes along while another slide crosses to the seat
                                 k2 = last([x for x, ax in slides.items() if x != name and abs(ax[2]) < 0.5], shots[take][0], shots[give][0])
                                 if k2 is None:
@@ -4491,6 +4575,11 @@ def run(p: Path, a=None) -> int:
                                     round(gaps[x] * 1000)))
                                 if by and stay and (after[by] <= MEET_M or after[stay] > MEET_M):
                                     stay = None
+                                if stay and not round_(inst) and min(g for x, g in after.items() if x != by) > 0.0001 and dst not in sinks:  # nothing grips it either
+                                    low = drop([mods[who]["bodies"][x]["points"] @ M[:3, :3].T + M[:3, 3] for x, M in Fn.items() if x != by], P, size(inst))
+                                    if low:
+                                        sinks[dst] = add_check("seat_height", "fail", f"row {row['n']} ({op}): {inst} is set down at seat {dst}, where {stay} of {who} is only round "
+                                                               f"it: what it stands on lies {low * 1000:.0f} mm lower", row, "poses", 1, module=who, body=stay, item=inst, where=P[:3, 3], when=t + when)
                             if not by or c != {"world": True} or other or stay:
                                 held.pop(inst, None)
                                 if c == {"world": True} and not other:

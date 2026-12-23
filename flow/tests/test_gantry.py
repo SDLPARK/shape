@@ -73,12 +73,12 @@ def package(p, name, bodies, joints=(), motions=()):
         encoding="utf-8")
 
 
-def system(name, wall=()):
+def system(name, wall=(), design=design, moves=None):
     p = TMP / name
     legs = [[[x - 0.02, y - 0.02, 0], [x + 0.02, y + 0.02, 0.5]] for x in (-0.38, 0.38) for y in (-0.23, 0.23)]
     package(p, "M01", {"frame": legs, "beam": [[[-0.02, -0.2, 0.44], [0.02, 0.2, 0.48]]], "carriage": [[[-0.03, -0.03, 0.40], [0.03, 0.03, 0.43]]],
                        "tool": [[[-0.01, -0.01, 0.3], [0.01, 0.01, 0.6]]]},
-            [("x", "frame", "beam"), ("y", "beam", "carriage"), ("z", "carriage", "tool")], goes("O01", 0.06, 0.6) + goes("O02", 0.6, 0.24))
+            [("x", "frame", "beam"), ("y", "beam", "carriage"), ("z", "carriage", "tool")], moves or goes("O01", 0.06, 0.6) + goes("O02", 0.6, 0.24))
     package(p, "M02", {"tray": [[[-0.2, -0.1, 0], [0.2, 0.1, 0.03]], *wall]})
     package(p, "M03", {"pan": [[[-0.05, -0.05, 0], [0.05, 0.05, 0.03]]]})
     keep = FLOW.status, FLOW.design
@@ -112,6 +112,15 @@ check("places that lie apart along two slides: each slide goes its share, also t
       all(r[3] == "shown" for r in rows) and all(e["ok"] for e in w["end_state"]) and len(rows) == 12, rows)
 w, rows = system("wall", [[[-0.02, -0.1, 0], [0.02, 0.1, 0.35]]])
 check("what the mechanism runs into in another module is found", rows[0][3] == "collides" and "tool of M01 runs into tray of M02" in rows[0][4], rows[:2])
+apart = json.loads(json.dumps(design))
+places = [{"id": f"S{3 + n:02d}", "name": f"out {n}", "item": "I01", "x": 0.24 + 0.05 * (n % 3), "y": 0.225 + 0.05 * (n // 3), "z": 0.03} for n in range(COUNT)]
+apart["modules"][1]["seats"][1:] = places
+apart["operations"][1]["to"] = apart["batch"]["ends"][0]["seat"] = [x["id"] for x in places]
+both = [{**m, **({"start_s": 0.0} if not n else {"after": max(0, n - 1) if n != 5 else 3})} for n, m in enumerate(goes("O01", 0.06, 0.6))]
+both += [{**m, "after": 6 + n} for n, m in enumerate(goes("O02", 0.6, 0.24))]
+w, rows = system("apart", design=apart, moves=both)
+check("places written one by one are served like a grid: the CAD explains the way to the first of them, the others follow along the slides",
+      len(rows) == 12 and {r[2] for r in rows if r[2] != "S02"} == set(apart["operations"][1]["to"]) and all(r[3] == "shown" for r in rows) and all(e["ok"] for e in w["end_state"]), rows)
 K = FLOW.AF.check_cad_module()
 drives = {"x": {"part": "P01"}, "y": {}, "z": {"part": "P09"}}
 rows, _ = K.review({}, {"parts": [{"id": "P01", "name": "X servo motor"}], "explain": {"motions": [
