@@ -141,6 +141,14 @@ go(lambda: not A.kept(broke)["on"])
 asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
 check("a concept that failed or was stopped is tried once more, as a CAD is, and the project goes on",
       mine("broke")[:3] == [["concept", None, ["--retry"]], ["concept", None, ["--proceed"]], ["cad", None, []]] and A.shown(broke)["why"] == "done, no problem left.", (mine("broke"), A.shown(broke)))
+given = project("given")
+(given / "project.json").write_text(json.dumps({"name": "given", "model": "opus", "entry": "cad", "stages": {"concept": {"status": "idle"}, "system": {"status": "idle"}},
+                                                "modules": [{"id": "M01", "needs_cad": True, "cad": {"status": "done"}, "sim": {"status": "idle"}}], "todos": []}))
+A.change(given, {"on": True, "cycles": 1})
+go(lambda: not A.kept(given)["on"])
+asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
+check("equipment given as CAD: its plan is made first, then its models", mine("given")[:3] == [["concept", None, []], ["concept", None, ["--proceed"]], ["sim", None, []]]
+      and A.shown(given)["why"] == "done, no problem left.", (mine("given"), A.shown(given)))
 asks = project("asks")
 (asks / "project.json").write_text(json.dumps({**json.loads((asks / "project.json").read_text()), "stages": {k: {"status": "done", "stale": k == "system"} for k in ("concept", "cad", "sim", "system")},
     "modules": [{"id": "M01", "needs_cad": True, "cad": {"status": "done"}, "sim": {"status": "done"}}],

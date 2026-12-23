@@ -591,6 +591,8 @@ class Autopilot:
             return self.again(p, doc, "concept", None, ["--retry"], "concept", "the concept failed: see its log.")
         if batch.get("active"):
             return self.send(p, doc, batch)
+        if concept == "idle" and p.plans():  # the plan of existing equipment needs no choice of the person first
+            return self.run(p, doc, "concept") or True
         if concept != "done":
             return False
 
