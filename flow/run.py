@@ -1132,12 +1132,12 @@ def cad_gate(p: Path, mdir: Path, model: str, log=print) -> dict:
     import review as REV
     md, mid = mdir / model, RI.module_id(mdir)
     step = RI.module_step(mdir)
-    v, out, rec = ver(step), md / "work" / "cad_check.json", md / "work" / GATE
+    v, tool, out, rec = ver(step), ver(AF.CHECK_CAD), md / "work" / "cad_check.json", md / "work" / GATE
     try:
         g = RI.read_json(rec)
     except (OSError, ValueError):
         g = {}
-    if g.get("cad") == v:
+    if g.get("cad") == v and (g.get("verdict") == "pass" or g.get("tool") == tool):  # what a newer check may settle is looked at again
         return g
     (md / "work").mkdir(parents=True, exist_ok=True)
     log(f"{mdir.name}: the gate before stage 3: the geometry check of {step.name}, then a review of the CAD.")
@@ -1156,7 +1156,7 @@ def cad_gate(p: Path, mdir: Path, model: str, log=print) -> dict:
     files = [rel(p, q) for q in (out, step, RI.module_info(mdir), *RI.pictures(mdir)) if q.is_file()]
     verdicts = REV.review(p, "cad", f"{mid}_gate", model, failed, files, log, about=GATE_ABOUT)
     bad = [c for c in failed if (verdicts.get(c["id"]) or {}).get("verdict") != "not_a_violation"] if verdicts else [c for c in failed if c["id"] != "G0"]
-    g = {"time": RI.now(), "cad": v, "step": rel(p, step), "check": rel(p, out), "problems": probs, "reviewed": bool(verdicts),
+    g = {"time": RI.now(), "cad": v, "tool": tool, "step": rel(p, step), "check": rel(p, out), "problems": probs, "reviewed": bool(verdicts),
          "review": REV.record_of(p, "cad", f"{mid}_gate", model, failed) if verdicts else None,
          "verdict": "fail" if bad else "pass", "reasons": [(verdicts.get(c["id"]) or {}).get("reason") or c["reason"] for c in bad]}
     RI.write_json(rec, g)
