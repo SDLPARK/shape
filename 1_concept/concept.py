@@ -352,6 +352,11 @@ def twin(d: dict) -> bool:
     return isinstance(d.get("plan"), dict)
 
 
+def along(at: dict) -> str:
+    return (", moved meanwhile in straight lines through " + ", ".join("(" + ", ".join(f"{v:g}" for v in q) + ")" for q in at["path_mm"])
+            + " mm from there") if at.get("path_mm") else ""
+
+
 def evidence_text(e: dict) -> str:
     k, t = e.get("kind"), e.get("t_s")
     if k == "video":
@@ -679,6 +684,11 @@ def format_errors(d: dict) -> list[str]:
         if kind == "present" and not (isinstance(at, dict) and ref(at.get("seat")) and num(at.get("above_mm"))
                                       and all(at.get(x) is None or num(at[x]) for x in ("tilt_deg", "hold_s"))):
             err.append(f"operation {i}: a present needs at {{seat, above_mm, tilt_deg, hold_s}}")
+        elif kind == "present" and at.get("path_mm") is not None and not (
+                isinstance(at["path_mm"], list) and len(at["path_mm"]) > 1 and num(at.get("hold_s")) and at["hold_s"] > 0
+                and all(isinstance(q, list) and len(q) in (2, 3) and all(map(num, q)) for q in at["path_mm"])):
+            err.append(f"operation {i}: at.path_mm is a list of two or more points [dx, dy] or [dx, dy, dz] in mm, and hold_s the seconds the whole path takes")
+            at.pop("path_mm")
         if kind == "act" and not (o.get("module") in mid and isinstance(o.get("motions") or [], list)
                                   and (o.get("item") is None or (o["item"] in items and ref(o.get("from"))))):
             err.append(f"operation {i}: an act needs module (a module id), motions (names of its motions; may be empty) and, when it "
@@ -1445,7 +1455,8 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
             aim = None
             if kind == "present":
                 aim = pick(o["at"].get("seat"), k, "any")
-                r["at"], r["at_module"] = {"seat": aim, **{x: o["at"].get(x) for x in ("above_mm", "tilt_deg", "hold_s")}}, module_of(aim)
+                r["at"], r["at_module"] = {"seat": aim, **{x: o["at"].get(x) for x in ("above_mm", "tilt_deg", "hold_s")},
+                                           **({"path_mm": o["at"]["path_mm"]} if o["at"].get("path_mm") else {})}, module_of(aim)
                 if aim is None or xyz(aim) is None:
                     why.append(f"there is no seat {o['at'].get('seat')} to hold it over")
             if not why:
@@ -1464,7 +1475,9 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
                                 "from_seat": src, "to_seat": dst, "from": list(p), "to": list(q),
                                 "at": {"over": [over[0], over[1], over[2] + (top(on(aim)) if on(aim) else 0)],
                                        "above": (o["at"].get("above_mm") or 0) / 1000, "tilt_deg": o["at"].get("tilt_deg") or 0,
-                                       "hold_s": o["at"].get("hold_s") or 0} if over else None,
+                                       "hold_s": o["at"].get("hold_s") or 0,
+                                       **({"path": [[v / 1000 for v in [*q, 0][:3]] for q in o["at"]["path_mm"]]} if o["at"].get("path_mm") else {})}
+                                if over else None,
                                 "others": [[f"{i} on {key}", items[i.split(".")[0]]["shape"], [v / 1000 for v in items[i.split(".")[0]]["size_mm"]],
                                             list(xyz(key))] for i, key in at.items() if i != inst and i not in riders(inst) and xyz(key)]})
                 at[inst] = dst
@@ -2409,7 +2422,7 @@ def description(d: dict, m: dict) -> str:
         return (f"{o['id']} (step {o['step']}, once per {per.get(o['step'])}): "
                 + (f"{who}{how} moves {what} from seat {o['from']} to seat {o['to']}{grip}" if o["kind"] == "transfer" else
                    f"{who} takes {what} from seat {o['from']}{grip}, holds it over seat {a.get('seat')} with the centre of its top {a.get('above_mm'):g} mm "
-                   f"above what stands there, turned {a.get('tilt_deg') or 0:g} deg from upright, for {a.get('hold_s') or 0:g} s, and sets it on seat "
+                   f"above what stands there, turned {a.get('tilt_deg') or 0:g} deg from upright, for {a.get('hold_s') or 0:g} s{along(a)}, and sets it on seat "
                    f"{o.get('to') or o['from']}" if o["kind"] == "present" else
                    f"{o['module']} works" + (f" on the {o['item']} on seat {o['from']}" if o.get("item") else "")
                    + (f" with {', then '.join(o['motions'])}" if o.get("motions") else " (nothing of it moves)")) + f". {o['text']}"
@@ -2724,7 +2737,7 @@ def system(d: dict) -> str:
                     [[o["id"], o["step"], o["kind"], o.get("item"), o.get("from"), o.get("to"), o.get("by") or o.get("module"),
                       ", ".join(o.get("motions") or []),
                       (f"{o['at'].get('seat')}, {o['at'].get('above_mm')} mm above, turned {o['at'].get('tilt_deg') or 0} deg, "
-                       f"{o['at'].get('hold_s') or 0} s") if o.get("at") else "",
+                       f"{o['at'].get('hold_s') or 0} s{along(o['at'])}") if o.get("at") else "",
                       *([o.get("wait_s"), o.get("seconds"), next((x["id"] for x in reps if o["id"] in x["operations"]), "")] if timed else []),
                       o.get("text"), *([o.get("basis"), "; ".join(evidence_text(e) for e in o.get("evidence") or [] if isinstance(e, dict))] if p else [])]
                      for o in d.get("operations") or []]), "",

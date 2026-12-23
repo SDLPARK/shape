@@ -373,7 +373,7 @@ def in_the_way(obstacles: list, r: dict) -> tuple[list, list]:
     seats, parts, away = [r["from"], r["to"]], [], []
     radius = max(r["size_m"][:-1]) / 2 + POCKET
     for o in obstacles:
-        near = [p for p in [*seats, *([r["at"]["over"]] if r.get("at") else [])]
+        near = [p for p in [*seats, *([np.add(r["at"]["over"], q) for q in r["at"].get("path") or [[0, 0, 0]]] if r.get("at") else [])]
                 if o["lo"][0] < p[0] + 0.06 and o["hi"][0] > p[0] - 0.06 and o["lo"][1] < p[1] + 0.06 and o["hi"][1] > p[1] - 0.06
                 and o["hi"][2] > p[2] + 0.002]
         if o["moving"] and near:

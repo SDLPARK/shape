@@ -100,7 +100,7 @@ that this was done before any module existed.
                 {"id": "O03", "step": 2, "kind": "act", "module": "M02", "motions": ["press"], "item": "I01", "from": "S01", "text": "...",
                  "wait_s": 60, "seconds": 600, "basis": "source" | "estimate" | "open"},
                 {"id": "O04", "step": 3, "kind": "present", "item": "I03", "from": "S10", "to": "S10", "by": "M05", "grip": "top" | "side",
-                 "at": {"seat": "S01", "above_mm": 20, "tilt_deg": 90, "hold_s": 5}, "text": "..."}],
+                 "at": {"seat": "S01", "above_mm": 20, "tilt_deg": 90, "hold_s": 5, "path_mm": [[-20, 0], [20, 0]]}, "text": "..."}],
  "repeats": [{"id": "X01", "operations": ["O05", "O06"], "until": "<the condition in words>", "decided_by": "O06", "max": 6, "expect": 1,
               "basis": "source" | "estimate" | "open", "else": "fail"}],
  "clearances": {"passing_mm": 2.0, "placing_mm": 1.0, "basis": "source" | "estimate" | "open", "why": "..."},
@@ -452,6 +452,12 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `present`: who carries the item (`by`) takes it from `from`, holds it over the seat `at.seat` with the centre
    of its top `above_mm` above the top of what stands there, turned `tilt_deg` from upright, for `hold_s`, and sets
    it on `to` (often the seat it came from): pouring one container into another, showing a sample to a camera.
+   When the work is a movement (brushing, wiping, spreading, scraping, stirring, pouring along a line), `at.path_mm` gives
+   it: two or more points `[dx, dy]` or `[dx, dy, dz]` in mm from that place, along x, y and z of the layout. The item
+   comes down over the first point, goes through the others in straight lines, held as it is, and leaves from the last;
+   `hold_s` is then what the whole path takes. A stroke there and back is written out point by point. A tool that touches
+   the work has `above_mm` equal to its own height, less by what it is pressed in (2 mm at most). Without `path_mm` the
+   item stays still: a movement that only the text or a note describes is never carried out.
    `act`: a module (`module`) works with the motions it names in `motions` while the item (`item`, on the seat
    `from`) stays where it is: clamping, sealing it, heating it, measuring it. `motions` is empty when
    nothing of the module moves. When a person does it by hand (opens a door that has no drive), `by` is `operator`.

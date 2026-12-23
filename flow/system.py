@@ -4050,7 +4050,8 @@ def run(p: Path, a=None) -> int:
                                   **({"t_at": [round(ta + v, 2) for v in mv["t_at"]]} if mv.get("t_at") else {}), **({"pads": pads} if pads else {})}
                     way = (f"{mv['path']}, the tool {mv['clear_z'] * 1000:.0f} mm high on the way, the item held from the {row['arm']['grip']}"
                            + (f", the arm coming to the item {mv['approach']}" if mv.get("approach") else "")
-                           + (f", shown over seat {r['at']['seat']} for {mv['t_at'][1] - mv['t_at'][0]:.1f} s" if mv.get("t_at") else "")
+                           + (f", {'moved along its path' if r['at'].get('path_mm') else 'shown'} over seat {r['at']['seat']} for {mv['t_at'][1] - mv['t_at'][0]:.1f} s"
+                              if mv.get("t_at") else "")
                            + (f"; taken to have moved away: {', '.join(away)}" if away else "")
                            + (f"; not checked: {ARM.NO_PADS}" if ARM.NO_PADS in got["not_checked"] else "")
                            + (f"; {ARM.pads_words(pads)}" if pads else ""))

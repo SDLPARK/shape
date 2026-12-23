@@ -2037,6 +2037,16 @@ check("stage 1: an item may carry a seat (a cap on a vial): it exists once per i
       and all(e["ok"] for e in dc["process"]["end"]) and len(dc["process"]["end"]) == 4
       and [c["status"] for c in dc["checks"] if c["reason"].startswith("link L01")] == ["pass"]
       and "carried out by O03, O04" in [c["reason"] for c in dc["checks"] if c["reason"].startswith("link L01")][0], ([r["status"] for r in rc4], dc["checks"][:9]))
+dw = json.loads(json.dumps(dc))
+ow = next(o for o in dw["operations"] if o["id"] == "O04")
+ow["at"]["path_mm"] = [[-20, 0], [20, 0, 5]]
+dw = CT.check(dw, {"r1": {"reach_mm": 650, "name": "Arm 1", "tools": [{"name": "Grip", "opening_mm": [0, 85]}]}})
+errs_w = [CT.format_errors({**json.loads(json.dumps(dc)), "operations": [{**o, "at": {**o["at"], **x}} if o["id"] == "O04" else o for o in dc["operations"]]})
+          for x in ({"path_mm": [[0, 0], [5, 0]]}, {"path_mm": [[0, 0]]}, {"path_mm": [[0, 0], [5, 0]], "hold_s": 0}, {"path_mm": [[0, 0], [5]]})]
+check("stage 1: the path an item is moved along over a place goes with the operation into the rows and into the words for the CAD; a path of one "
+      "point, one without its seconds and a point without two numbers are named",
+      dw["process"]["rows"][2]["at"]["path_mm"] == [[-20, 0], [20, 0, 5]] and CT.along(ow["at"]) == ", moved meanwhile in straight lines through (-20, 0), (20, 0, 5) mm from there"
+      and [any("at.path_mm is a list" in e for e in x) for x in errs_w] == [False, True, True, True], (dw["process"]["rows"][2], errs_w))
 ROOM4 = {"approach_wider": 20, "grasp_below_top": 15, "fingers": {"along_plus_opening": 33, "across": 34, "below_grasp": 21, "above_grasp": 30},
          "body": {"along": 136, "along_per_opening": 0.45, "across": 77, "above_grasp": 195}}
 kn4 = {"r1": {"reach_mm": 600, "name": "Arm 1", "tools": [{"name": "Grip", "opening_mm": [0, 85], "room_mm": ROOM4}]}}

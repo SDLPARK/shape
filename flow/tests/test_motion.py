@@ -136,6 +136,32 @@ check("plan: a pour from the side turns the item about the same grip: the centre
       not pour.get("problems") and np.abs(pour["shown"]["top"] - [0.30, -0.15, 0.09]).max() < 1e-3 and abs(pour["shown"]["tilt_deg"] - 120) < 0.1
       and np.abs(pour["end"] - [0, 0, 0.001]).max() < 5e-4 and pour["upright"] > 1 - 1e-6 and np.hypot(*pour["pad"][:2]) < 5e-4, pour.get("shown"))
 
+
+
+def worked(move):
+    """Where the middle of the item's top is along its path (every 0.05 s), how far it leans there, and how fast it goes on the longest stretch of even speed."""
+    got = carried(arm, move)
+    t0, t1 = got["got"]["moves"][0]["t_at"]
+    T = [at_time(arm, got["got"], t)["tcp"] @ got["rel"] for t in np.arange(t0, t1 + 1e-6, 0.05)]
+    top_ = np.array([x[:3, 3] + x[:3, 2] * move["size_m"][-1] for x in T])
+    lean = [math.degrees(math.acos(max(-1.0, min(1.0, x[2, 2])))) for x in T]
+    return got, top_, lean, t1 - t0, np.linalg.norm(np.diff(top_, axis=0), axis=1) / 0.05
+
+
+BRUSH = {**VESSEL, "grip": "top", "to": VESSEL["from"], "at": {"over": [0.30, -0.15, 0.08], "above": 0.059, "hold_s": 10,
+                                                               "path": [[-0.02, 0, 0], [0.02, 0, 0], [-0.02, 0, 0], [0.02, 0, 0]]}}
+LINE = {**POUR, "at": {**POUR["at"], "hold_s": 4, "path": [[0, -0.03, 0], [0, 0.03, 0.01]]}}
+b_, bt, bl, bs, bv = worked(BRUSH)
+l_, lt, ll, ls, _ = worked(LINE)
+check("plan: an item is worked along a path over the place: it comes down over the first point, goes through the others in straight lines at an even "
+      "speed in the time the path is given, held as it is (upright, or leaning for a pour), leaves from the last and comes back to where it was taken from",
+      all(np.abs(bt[k] - [0.30 + x, -0.15, 0.139]).max() < 1e-3 for k, x in ((0, -0.02), (len(bt) // 2, 0.0), (-1, 0.02))) and np.ptp(bt[:, 1:], axis=0).max() < 1e-3
+      and sum(np.diff(np.sign(np.diff(bt[:, 0])[np.abs(np.diff(bt[:, 0])) > 1e-5])) != 0) == 2 and abs(bs - 10) < 0.2 and max(bl) < 0.1
+      and 0.012 < np.median(bv) < 0.0135 and bv.max() < 0.0145
+      and np.abs(lt[0] - [0.30, -0.18, 0.09]).max() < 1e-3 and np.abs(lt[-1] - [0.30, -0.12, 0.10]).max() < 1e-3 and abs(ls - 4) < 0.1 and np.abs(np.array(ll) - 120).max() < 0.2
+      and all(np.abs(x["end"] - [0, 0, 0.001]).max() < 5e-4 and x["upright"] > 1 - 1e-6 for x in (b_, l_)),
+      (bt[[0, len(bt) // 2, -1]].round(4).tolist(), bs, max(bl), float(np.median(bv)), float(bv.max()), lt[[0, -1]].round(4).tolist(), ls, ll[:3]))
+
 room = C.side_room(GRIPPER, {"shape": "cylinder", "size_mm": [30, 60]})
 check("plan: a tool that states no pad faces is not given any: a grip from the side is planned with its TCP on the axis and the plan says "
       "that this was not checked; with the pads stated, or from above, it does not",

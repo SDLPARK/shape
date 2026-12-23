@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 SPEED = math.radians(60)
-STEP, ROW_S, MIN_S, GRIP_S, DWELL_S, RISE = 0.01, 0.05, 0.5, 0.8, 0.3, 0.02
+STEP, ROW_S, MIN_S, RAMP_S, GRIP_S, DWELL_S, RISE = 0.01, 0.05, 0.5, 0.2, 0.8, 0.3, 0.02
 LIFTS = (0.05, 0.10, 0.15)
 RISES = (0.002, 0.004, 0.006, 0.01, 0.015, 0.025, 0.04)  # m over a place while the tool goes in from the side
 SLIDE, REACH_IN = 0.03, 0.24
@@ -497,8 +497,10 @@ def _transit(arm: dict, B: np.ndarray, hits, q0, q1, grip: float, m: dict, turns
 
 def _shows(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, grasp: float, up: np.ndarray, over_a: np.ndarray, q: list,
            side: bool):
+    """The item over the place it is shown at: (across, down, turned, the legs of its path there, turned back, up again, the way in words)."""
     at, height = m["at"], m["size_m"][-1]
-    o, angle = np.array(at["over"], float), math.radians(at.get("tilt_deg") or 0)
+    angle, stops = math.radians(at.get("tilt_deg") or 0), [np.add(at["over"], p) for p in at.get("path") or [[0.0, 0.0, 0.0]]]
+    o, end = stops[0], stops[-1]
     c = np.linalg.inv(Bi)[:2, 3]
     out = math.atan2(o[1] - c[1], o[0] - c[0])
     n = max(2, math.ceil(abs(angle) / 0.04), math.ceil(abs(RISE + height - at["above"]) / STEP))
@@ -507,8 +509,18 @@ def _shows(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, grasp
         for d in (0, 45, -45, 90, -90, 135, -135, 180) if lower else ():
             lean = _follow(arm, [_lean(Bi, G, o + [0, 0, (1 - u) * (RISE + height) + u * at["above"]], height, out + math.radians(d), u * angle)
                                  for u in np.linspace(0, 1, n + 1)[1:]], lower[-1], 0.2)
-            if lean:
-                yield across, lower, lean, f"{way}, turned toward {round(math.degrees(out) + d) % 360} deg from x"
+            legs, rise, lift = [], lean and lean[::-1], lower[::-1]
+            for a, b in zip(stops, stops[1:], strict=False) if lean else ():
+                legs.append(_follow(arm, [_lean(Bi, G, p + [0, 0, at["above"]], height, out + math.radians(d), angle) for p in _straight(a, b)[1:]],
+                                    legs[-1][-1] if legs else lean[-1]))
+                if not legs[-1]:
+                    break
+            if legs and legs[-1]:
+                rise = _follow(arm, [_lean(Bi, G, end + [0, 0, (1 - u) * (RISE + height) + u * at["above"]], height, out + math.radians(d), u * angle)
+                                     for u in np.linspace(1, 0, n + 1)[1:]], legs[-1][-1], 0.2)
+                lift = rise and _line(arm, Bi, _straight(end + [0, 0, RISE + grasp], np.array([end[0], end[1], up[2]])), turn, rise[-1], side)
+            if lean and all(legs) and rise and lift:
+                yield across, lower, lean, legs, rise, lift, f"{way}, turned toward {round(math.degrees(out) + d) % 360} deg from x"
             if not angle:
                 break
 
@@ -522,13 +534,15 @@ def _carries(arm: dict, Bi: np.ndarray, m: dict, turn: float, G: np.ndarray, gra
             if drop:
                 yield [("across", across)], drop, way
         return
-    up = np.array([*m["at"]["over"][:2], z], float)
-    for across, lower, lean, way in _shows(arm, Bi, m, turn, G, grasp, up, over_a, q, side):
-        for back, _ in _across(arm, Bi, up, over_b, turn, across[-1], side):
+    (first, *_, last), over = m["at"].get("path") or [[0.0, 0.0]] * 2, m["at"]["over"]
+    up, off = (np.array([over[0] + p[0], over[1] + p[1], z], float) for p in (first, last))
+    for across, lower, lean, legs, rise, lift, way in _shows(arm, Bi, m, turn, G, grasp, up, over_a, q, side):
+        for back, _ in _across(arm, Bi, off, over_b, turn, lift[-1], side):
             drop = _line(arm, Bi, _straight(over_b, place), turn, back[-1], side)
             if drop:
-                yield [("across", across), ("down", lower), ("turn", lean), ("hold", float(m["at"].get("hold_s") or 0)),
-                       ("turn", lean[::-1]), ("down", lower[::-1]), ("across", back)], drop, way
+                yield [("across", across), ("down", lower), ("turn", lean),
+                       *([("work", qs) for qs in legs] or [("hold", float(m["at"].get("hold_s") or 0))]),
+                       ("turn", rise), ("down", lift), ("across", back)], drop, way
                 break
 
 
@@ -812,7 +826,7 @@ def _free_move(arm: dict, Bi: np.ndarray, m: dict, q0: list, clear_z: float | No
     return None
 
 
-WHERE = {"across": "on the way across", "down": "on the way down over the place it is shown at", "turn": "while it is turned"}
+WHERE = {"across": "on the way across", "down": "on the way down over the place it is shown at", "turn": "while it is turned", "work": "on its path over the place"}
 NO_PADS = ("where the pad faces hold an item taken from the side: the tool's entry in `tools` states none (`room_mm.pads`), so its TCP is put on the item's axis")
 TRIES = 120
 NEAREST = 12
@@ -921,6 +935,18 @@ def _go(rows: list, qs: list, speed: np.ndarray, grip: float | None = None) -> N
         rows.append([t0 + ROW_S * i, *(qs[j] + (qs[j + 1] - qs[j]) * (u - j)), g0 if grip is None else g0 + (grip - g0) * u / n])
 
 
+def _along(rows: list, qs: list, speed: np.ndarray, seconds: float) -> None:
+    """Adds the rows of a leg an item is worked along, at an even speed with short ramps, in `seconds` or as fast as the joints can."""
+    t0, g0, qs, n = rows[-1][0], rows[-1][-1], np.asarray(qs, float), len(qs) - 1
+    s = max(seconds, MIN_S, (np.abs(np.diff(qs, axis=0)) / speed).max() * n + RAMP_S)
+    k, r = math.ceil(s / ROW_S - 1e-9), RAMP_S / s
+    for i in range(1, k + 1):
+        x = i / k
+        u = n / (1 - r) * (x * x / (2 * r) if x < r else 1 - r - (1 - x) ** 2 / (2 * r) if x > 1 - r else x - r / 2)
+        j = min(int(u), n - 1)
+        rows.append([t0 + ROW_S * i, *(qs[j] + (qs[j + 1] - qs[j]) * (u - j)), g0])
+
+
 def _grip(rows: list, grip: float) -> float:
     """Adds the rows of the gripper going to a value with the arm still, then the dwell; the time it got there."""
     t0, *q, g0 = rows[-1]
@@ -993,8 +1019,15 @@ def plan(arm: dict, base, moves: list, clear_z: float | None = None, hits=None) 
         _go(rows, got["down"], speed)
         t0 = _grip(rows, arm["open"] if cup else grip_value(arm, width))  # a cup: the time the vacuum takes
         _go(rows, got["down"][::-1], speed)
+        path = np.asarray((m.get("at") or {}).get("path") or [[0.0, 0.0, 0.0]], float)
+        legs = np.linalg.norm(np.diff(path, axis=0), axis=1)
+        share = iter(legs / (legs.sum() or 1) * float((m.get("at") or {}).get("hold_s") or 0))
         for name, qs in got["carry"]:
-            if name == "hold":
+            if name == "work":
+                t_work = rows[-1][0]
+                _along(rows, qs, speed, next(share))
+                t_at = [t_at[0] if t_at else round(t_work, 6), round(rows[-1][0], 6)]
+            elif name == "hold":
                 t_at = [round(rows[-1][0], 6), round(rows[-1][0] + qs, 6)]
                 rows.append([rows[-1][0] + qs, *rows[-1][1:]])
             else:
