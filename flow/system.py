@@ -303,6 +303,11 @@ def solid(file: Path, pose: list, report: dict, packaged: bool = True) -> dict |
              for j in data.get("joints") or []}
     effort = {j["child"]: ((j.get("limits") or {}).get("effort"), "N" if j.get("type") == "prismatic" else "N m")
               for j in report.get("joints") or [] if isinstance(j, dict) and j.get("child")}
+
+    def depth(name, n=0):
+        up = (drawn.get(name) or {}).get("parent") or (bodies.get(name) or {}).get("support")
+        return depth(up, n + 1) if up and n < 64 else n
+    bodies = {name: bodies[name] for name in sorted(bodies, key=depth)}  # of two that hold an item alike, the one the other rides on comes first
     return {"pose": np.asarray(pose, float), "bodies": bodies, "joints": drawn, "effort": effort,
             "home": {n: j.get("home") or 0.0 for n, j in joints.items()}, "zero": dict.fromkeys(joints, 0.0)} if bodies else None
 
@@ -347,6 +352,42 @@ def drawings(p: Path, kinds: dict, rel) -> dict:
         if dst.exists():
             out[x["id"]] = rel(p, dst)
     return out
+
+
+def drawn_items(p: Path, rows: list, mods: dict, items: list, kinds: dict, drawn: dict, rel) -> None:
+    """A loose part of a module's CAD that stands where an item of the batch starts is that item, drawn a second time: it is taken out of the module,
+    and what holds one item only gives its kind the drawn shape. {part: [items]} stays with the module (`as_items`)."""
+    import base64
+
+    import numpy as np
+    for r in rows:
+        mod, loose = mods.get(r["id"]), {}
+        for name in r["detachable"] if mod else []:
+            b, F = mod["bodies"].get(name), frames(mod, mod["zero"]).get(name)
+            if b is None:
+                continue
+            P = b["points"] @ F[:3, :3].T + F[:3, 3]
+            mid = {i["id"]: (np.asarray(i["pose"], float) @ [0, 0, kinds[i["type"]]["size_mm"][-1] / 2000, 1])[:3] for i in items}
+            if here := [k for k, c in mid.items() if (c >= P.min(axis=0)).all() and (c <= P.max(axis=0)).all()]:
+                loose[name] = here
+        if not loose:
+            continue
+        text = (p / r["review_data"]).read_text(encoding="utf-8")
+        shapes = {b["name"]: b.get("visual") for b in json.loads(text[text.index("{"):].rstrip().rstrip(";")).get("bodies") or []}
+        for name, here in loose.items():
+            it, v = next(i for i in items if i["id"] == here[0]), shapes.get(name)
+            if len(here) == 1 and v and it["type"] not in drawn:
+                M = np.linalg.inv(np.asarray(it["pose"], float)) @ frames(mod, mod["zero"])[name]
+                V = np.frombuffer(base64.b64decode(v["p"]), "<f4").reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+                page = {"bodies": [{"name": name, "visual": {**v, "p": base64.b64encode(V.astype("<f4").tobytes()).decode()}}], "joints": []}
+                dst = p / "system" / "items" / f"{it['type']}_review_data.js"
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_text(f"window.CADTWIN_REVIEW = {json.dumps(page)};\n", encoding="utf-8")
+                drawn[it["type"]] = rel(p, dst)
+        for name in loose:
+            del mod["bodies"][name]
+            mod["joints"].pop(name, None)
+        r["as_items"] = loose
 
 
 def frames(mod: dict, values: dict) -> dict:
@@ -948,6 +989,13 @@ def apart(P, T, size: list, axis: str | None = None) -> float:
     return float(gaps(P, T, size, axis).min())
 
 
+def stands_on(P, T, size: list) -> bool:
+    """Whether an item that stands at T stands on these points."""
+    import numpy as np
+    X = (P - T[:3, 3]) @ T[:3, :3]
+    return bool(((np.hypot(X[:, 0], X[:, 1]) < max(size[:-1]) / 2) & (X[:, 2] > -MEET_M) & (X[:, 2] < 0.001)).any())
+
+
 def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, skip=(), axis: str | None = None) -> tuple | None:
     import numpy as np
     best = None
@@ -962,10 +1010,11 @@ def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, ski
             for k in np.flatnonzero((off <= MEET_M) & (up[i + 1:] @ a[i][:3, 2] >= 0.996)):
                 j, err = i + 1 + int(k), float(off[k])
                 if i not in gap:
-                    gap[i] = apart(pts @ F[i][name][:3, :3].T + F[i][name][:3, 3], A[i], size, axis)
-                key = (round(gap[i] * 1000), round(err * 1000), -(times[j] - times[i]))
+                    P = pts @ F[i][name][:3, :3].T + F[i][name][:3, 3]
+                    gap[i] = apart(P, A[i], size, axis), not axis and stands_on(P, A[i], size)
+                key = (round(gap[i][0] * 1000), not gap[i][1], round(err * 1000), -(times[j] - times[i]))
                 if best is None or key < best[0]:
-                    best = (key, name, i, j, gap[i])
+                    best = (key, name, i, j, gap[i][0])
     return best and best[1:]
 
 
@@ -975,6 +1024,32 @@ def bore(P, T, size: list, hollow: dict):
     X = (P - T[:3, 3]) @ T[:3, :3]
     wall, over = size[0] / 2 - hollow["wall_mm"] / 1000 - np.hypot(X[:, 0], X[:, 1]), X[:, 2] - size[-1]
     return np.where((wall > 0) & (over > 0), np.hypot(wall, over), np.minimum(wall, X[:, 2] - hollow["floor_mm"] / 1000))
+
+
+def outline(file: Path, size: list) -> list | None:
+    """The drawn radius of a round item that stands, mm by mm from its foot up; None when what is drawn is not of the size the design gives."""
+    import base64
+
+    import numpy as np
+    import trimesh
+    text = file.read_text(encoding="utf-8")
+    v = json.loads(text[text.index("{"):].rstrip().rstrip(";"))["bodies"][0]["visual"]
+    V = np.frombuffer(base64.b64decode(v["p"]), "<f4").reshape(-1, 3).astype(float)
+    F = np.frombuffer(base64.b64decode(v["i"]), "<u2" if v["it"] == "u16" else "<u4").reshape(-1, 3).astype(np.int64)
+    P = np.vstack([V, trimesh.sample.sample_surface(trimesh.Trimesh(V, F, process=False), 40000, seed=0)[0]])
+    r, z, n = np.hypot(P[:, 0], P[:, 1]), P[:, 2], math.ceil(size[-1] * 1000)
+    if abs(z.min()) > 0.002 or abs(z.max() - size[-1]) > 0.002 or abs(r.max() - size[0] / 2) > 0.002:
+        return None
+    at = [r[(z >= (k - 1) / 1000) & (z <= (k + 2) / 1000)] for k in range(n)]
+    return [float(x.max()) if len(x) else size[0] / 2 for x in at]
+
+
+def off_outline(P, T, size: list, radii: list):
+    """How far each point at the height of a round item is from what is drawn of it; below 0 in it and over or under it."""
+    import numpy as np
+    X = (P - T[:3, 3]) @ T[:3, :3]
+    k = np.floor(X[:, 2] * 1000).astype(int)
+    return np.where((k >= 0) & (k < len(radii)), np.hypot(X[:, 0], X[:, 1]) - np.asarray(radii)[np.clip(k, 0, len(radii) - 1)], -1.0)
 
 
 def inside_item(P, T, size: list, slim: float = 0.001, axis: str | None = None):
@@ -1962,7 +2037,8 @@ def verification(p: Path, d: dict, doc: dict, checks: list, steps: list, version
                     "judged": judged, "evidence": ev})
     whole = [{"check": c["check"], "id": c["id"], "status": c["status"], "reason": str(c["reason"])[:240]}
              for c in checks if c.get("check") in ("end_state", "workflow_shown", "workflow_complete")]
-    probs = problems(p, d, checks, steps, links(p, d, doc, steps), isaac, cad, said, C.digest)
+    probs = problems(p, d, checks, steps, links(p, d, doc, steps), isaac, cad, said, C.digest,
+                     {i for i, m in mods.items() if m.get("folder") and FLOW.as_given(p, p / m["folder"], doc["model"])})
     for x in out:
         x["problems"] = [q["id"] for q in probs if x["id"] in q["requirements"]]
     stand = sorted({str(x["by"]) for x in accepted if x["by"] != "person"})
@@ -2126,7 +2202,8 @@ SURE = ("concept_check", "margin", "cad_check_error", "seat_room", "joint_not_fo
 TOOL = ("cad_check_error", "joint_not_found", "entry", "run", "unmapped", "blowup", "contact_report", "carrier_filter")
 
 
-def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, cad: dict, said: list, digest) -> list:
+def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, cad: dict, said: list, digest, asis=()) -> list:
+    """`asis`: the modules whose CAD was given and is taken as it is. What fails on them goes to the plan, never to stage 2."""
     reqs = {r["id"]: r for r in d.get("requirements") or []}
     dm = {m["id"]: m for m in d.get("modules") or []}
     ops = {o["id"]: o for o in d.get("operations") or []}
@@ -2164,7 +2241,13 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
         if back and back[0] not in ("concept", "motion") and back[1] not in dm:
             no_fix = no_fix or f"The finding names {back[1]!r}, which is no module of the design: no change can be sent for it."
             back, ask, tool, sure = None, None, None, False
-        also = [x for x in also if x[0] in ("concept", "motion") or x[1] in dm and dm[x[1]].get("needs_cad", True)]
+        if back and back[0] == "cad" and back[1] in asis:
+            also = [x for x in also if x[0] != "concept"] + [("sim", back[1], f"`sim {back[1]} --reply \"...\"`", "when the model joins or limits its bodies wrongly")]
+            why = f"the CAD of {back[1]} was given and stays as it is; the steps it carries out, their targets and the seats are written in the plan"
+            ask = ask and f"{ask} The CAD of {back[1]} was given and stays as it is: what can change is the plan, the steps with their targets and their order, and the seats."
+            back, tool, sure = ("concept", None), None, False
+        also = [x for x in also if x[0] in ("concept", "motion") or x[1] in dm and dm[x[1]].get("needs_cad", True) and not (x[0] == "cad" and x[1] in asis)]
+        also = [x for n, x in enumerate(also) if tuple(x[:2]) not in [tuple(y[:2]) for y in also[:n]]]
         key = digest([found_at, kind, module, None if body or joint else operation, body, str(item).split(".")[0] if item else None, seat, joint, cause,
                       want[0] if want else None])
         q = out.setdefault(key, {"key": key, "severity": severity, "found_at": found_at, "kind": kind, "reason": reason, "checks": [], "rows": [], "_": {
@@ -3356,6 +3439,8 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
         known, basis = {j["name"]: j for j in rep.get("joints") or [] if isinstance(j, dict)}, (rep.get("dynamics") or {}).get("joints") or {}
         arts = {usd_name(x["name"]): x for x in RI.read_json(pkg / "scene.json").get("articulations") or []}
         for item in e["urdfs"]:
+            if r.get("as_items") and set((arts.get(item["name"]) or {}).get("bodies") or ["-"]) <= set(r["as_items"]):
+                continue  # the items of the batch stand there
             item["drive_hold_targets"] = [{**h, **drive_of(known.get(h["name"]) or {}, basis.get(h["name"]) or {})} for h in item["drive_hold_targets"]]
             carries = (r.get("asset") or {}).get("body") and r.get("floor") and item.get("fixed_base", True)
             name = f"{r['id']}_{r['asset']['robot']}" if carries else f"{r['id']}_{item['name']}"
@@ -3536,6 +3621,7 @@ def run(p: Path, a=None) -> int:
     kinds, (spots, items), arms = {x["id"]: x for x in d.get("items") or []}, things(d, C), {}
     mods = {r["id"]: solid(p / r["review_data"], r["pose"], reports[r["id"]], bool(r["package"])) for r in rows if r["review_data"]}
     mods, drawn = {k: v for k, v in mods.items() if v}, drawings(p, kinds, FLOW.rel)
+    drawn_items(p, rows, mods, items, kinds, drawn, FLOW.rel)
     checks = [{**c, "scope": "static", "checked": 1, "select": {"module": c["modules"][0]} if c["status"] == "fail" else None, "at_m": None}
               for c in box_checks(d.get("space") or {}, rows, C)]
     shape_checks(p, rows, mods, reports, checks)
@@ -3858,6 +3944,11 @@ def run(p: Path, a=None) -> int:
         settle(i["id"])
         mark(i["id"], 0.0, carrier(i["seat"]), item_pose(i["id"]))
 
+    def closes_with(mid, body):  # the fingers that one drive closes together
+        js = [j for j in mods[mid]["joints"].values() if isinstance(j, dict)]
+        lead = {j["child"]: (j.get("mimic") or {}).get("joint") or j["name"] for j in js}
+        return {b for b, n in lead.items() if n == lead.get(body)}
+
     def trees(mid):
         from scipy.spatial import cKDTree
         mod = mods[mid]
@@ -3868,6 +3959,8 @@ def run(p: Path, a=None) -> int:
     def press_force(mid, name):
         f, unit = (mods[mid].get("effort") or {}).get(name) or (None, "")
         return f"{float(f):g} {unit}" if isinstance(f, (int, float)) and f > 0 else None
+
+    forms = {k: outline(p / f, size(k)) for k, f in drawn.items() if len(kinds[k]["size_mm"]) == 2 and not kinds[k].get("round")}
 
     def bumps(mid, state, skip: dict):
         F, close, pressed = frames_of(mid, state), {}, {}
@@ -3885,8 +3978,9 @@ def run(p: Path, a=None) -> int:
                     continue
                 P = mods[mid]["bodies"][name]["points"][near] @ F[name][:3, :3].T + F[name][:3, 3]
                 gap = 1.0
-                if cup:  # what reaches into its bore is not in the cup itself
-                    into = bore(P, T, s, cup)
+                form = forms.get(inst.split(".")[0])
+                if cup or form:  # what reaches into its bore, or stands beside its neck, is not in the item itself
+                    into = np.maximum(bore(P, T, s, cup) if cup else -1.0, off_outline(P, T, s, form) if form else -1.0)
                     if (into > 0).any():
                         gap, P = float(into[into > 0].min()), P[into <= 0]
                 if inside_item(P, T, s, axis=round_(inst)).any():
@@ -4378,7 +4472,7 @@ def run(p: Path, a=None) -> int:
                     for n, (when, shot) in enumerate(shots):
                         if by and n == take:
                             held[inst] = (who, by, np.linalg.inv(F[n][by]) @ A[n])
-                            skip.setdefault(inst, set()).add(by)
+                            skip.setdefault(inst, set()).update({by} | closes_with(who, by))
                             mark(inst, t + when, {"module": who, "body": by}, A[n], shot, held=True)
                             carry(row, inst, {"module": who, "body": by}, t + when, None, None, A[n])
                         if give is not None and n == give:
@@ -4387,14 +4481,21 @@ def run(p: Path, a=None) -> int:
                             other = on.get(dst) if c == {"world": True} else None
                             if other:
                                 notes.append(f"{other['body']} of {other['module']} stands under seat {dst}: {inst} is let go there")
-                            if not by or c != {"world": True} or other:
+                            stay = None
+                            if c == {"world": True} and not other:  # what touches it there, and still does when the hand that set it down is gone
+                                Fn, Fe = (frames(mods[who], x.get(who) or {}) for x in (shot, shots[-1][1]))
+                                gaps, after = ({name: apart(b["points"] @ G[name][:3, :3].T + G[name][:3, 3], P, size(inst), round_(inst)) for name, b in mods[who]["bodies"].items()}
+                                               for G in (Fn, Fe))
+                                stay = min((x for x, gap in gaps.items() if gap <= MEET_M), default=None, key=lambda x: (
+                                    after[x] > MEET_M, bool(round_(inst)) or not stands_on(mods[who]["bodies"][x]["points"] @ Fn[x][:3, :3].T + Fn[x][:3, 3], P, size(inst)),
+                                    round(gaps[x] * 1000)))
+                                if by and stay and (after[by] <= MEET_M or after[stay] > MEET_M):
+                                    stay = None
+                            if not by or c != {"world": True} or other or stay:
                                 held.pop(inst, None)
                                 if c == {"world": True} and not other:
-                                    Fn = frames(mods[who], shot.get(who) or {})
-                                    gaps = {name: apart(b["points"] @ Fn[name][:3, :3].T + Fn[name][:3, 3], P, size(inst), round_(inst)) for name, b in mods[who]["bodies"].items()}
-                                    name = min(gaps, key=gaps.get) if gaps else None
-                                    if name is not None and gaps[name] <= MEET_M:
-                                        c, held[inst] = {"module": who, "body": name, "holds": True}, (who, name, np.linalg.inv(Fn[name]) @ P)
+                                    if stay:
+                                        c, held[inst] = {"module": who, "body": stay, "holds": True}, (who, stay, np.linalg.inv(Fn[stay]) @ P)
                                     else:
                                         notes.append(f"nothing of {who} is under or around {inst} at seat {dst}: it is left where it is")
                                 if c.get("holds"):

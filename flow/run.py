@@ -487,7 +487,7 @@ def plan_module(p: Path, mdir: Path, model: str) -> dict:
     out["model"] = {"up": up, "box_m": box,
                     **({"place": {"x": round((box[0][0] + box[1][0]) / 2, 4), "y": round((box[0][1] + box[1][1]) / 2, 4), "yaw_deg": 0},
                         "size_m": [round(box[1][i] - box[0][i] + 0.01, 3) for i in range(3)]} if box else {}),
-                    "joints": [{**{k: j.get(k) for k in ("name", "type", "parent", "child", "axis", "home", "mimic", "actuated", "status")},
+                    "joints": [{**{k: j.get(k) for k in ("name", "type", "parent", "child", "home", "mimic", "actuated", "driver", "status")}, "axis": turn(j.get("axis")),
                                 "lower": (j.get("limits") or {}).get("lower"), "upper": (j.get("limits") or {}).get("upper"),
                                 "unit": "m" if j.get("type") == "prismatic" else "rad"}
                                for j in rep.get("joints") or [] if isinstance(j, dict) and j.get("type") != "fixed"],
@@ -505,7 +505,8 @@ def plan_reference(p: Path, md: Path, model: str) -> list:
     mods = [plan_module(p, m, model) for m in modules(p)]
     (md / "reference").mkdir(parents=True, exist_ok=True)
     RI.write_json(md / "reference" / "modules.json", {"note": "the modules of the project as the flow knows them: keep id and name; `model` is the finished "
-                                                             "simulation model where there is one (joints with limits, bodies, seats, the motion sequence it plays "
+                                                             "simulation model where there is one (joints with limits, the body each moves, `child`, and the way that body "
+                                                             "goes when the value grows, `axis`; bodies, seats, the motion sequence it plays "
                                                              "today, the box of its CAD), in metres and radians, up = +Z; `shown` is what the CAD of a module without a "
                                                              "model shows: its box, the list of its parts and pictures of it", "modules": mods})
     return mods
@@ -1065,7 +1066,7 @@ def plan_told(left: dict, reply: bool = True) -> str:
         return ""
     return ("The flow tried the motion steps of the plan on the models that are finished now. These did not fit and are not in the model:\n"
             + "\n".join(f"- {x['module']} ({x['steps']} steps): {x['why']}" for x in left["refused"])
-            + "\n`reference/modules.json` is written anew: it lists the moving joints of every finished model (name, type, unit, limits, home) and "
+            + "\n`reference/modules.json` is written anew: it lists the moving joints of every finished model (name, type, unit, limits, home, `axis`: the way the body goes when the value grows) and "
             "the motion sequence the model plays today. The steps of these modules cannot be played as they are: write them again with the "
             "joints of their models, each target in the unit of its joint and within its limits, and keep what the steps show (the order, how "
             "far, the moves back)." + (" What the reply says about a step comes first." if reply else "")

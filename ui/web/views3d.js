@@ -169,6 +169,8 @@
   const showAllChip = (n, show) => h("button", { class: "chip stale", type: "button", text: n + " hidden \u00b7 Show all", title: "Put the hidden parts back into the view", onclick: show });
   const showChip = (name, on, flip) => h("button", { class: "chip" + (on ? " on" : ""), type: "button", text: name,
     title: name === "Motors" ? "Highlight motors and other actuators and show which motion each one drives." : null, "aria-pressed": String(on), onclick: flip });
+  // What the CAD draws of the batch itself is drawn as the items of the batch.
+  const asItems = (data, own) => (own ? Object.assign({}, data, { bodies: data.bodies.filter((b) => !(b.name in own || b.support in own)) }) : data);
   // The motors a simulation model names for its joints: a box where each one sits, on the body that carries it, shown with the motors.
   function withDrivers(data) {
     const js = data.joints.filter((j) => (j.driver || {}).body), name = (j) => "driver of " + j.name;
@@ -1354,7 +1356,7 @@
             const [data, meshes, grouping] = await Promise.all([U.loadReview(A.fileUrl(mod.review_data)), apart ? U.loadReview(A.fileUrl(cad.parts)) : null,
               apart ? partsOfBodies(mod.id, cad, sim) : null].map((x) => Promise.resolve(x).catch(() => null)));
             if (!stage3d.renderer) return;
-            if (data) stage3d.addModule(mod.id, withDrivers(meshes && grouping ? asParts(data, meshes.parts.filter((p) => p.visual), grouping) : data), { pose: mod.pose, floor: mod.floor }, label);
+            if (data) stage3d.addModule(mod.id, withDrivers(asItems(meshes && grouping ? asParts(data, meshes.parts.filter((p) => p.visual), grouping) : data, mod.as_items)), { pose: mod.pose, floor: mod.floor }, label);
             else lost.push(mod.id);
           } else if (mod.size_m && mod.place && !robot.review_data) stage3d.addPlaceholder(mod.id, mod.size_m, mod.place, label);
           if (robot.review_data && robot.pose && robot.kind === "mobile") { // the maker's model of a mobile robot, moved with its module's floor joints
