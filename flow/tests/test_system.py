@@ -289,6 +289,10 @@ check("replay: a move takes the time its joint needs at its speed limit when it 
       and SY.move_time(0.3, 0.3, 0.3, False) == (1.0, math.pi / 2) and SY.move_time(0.001, 0.3, 0.3, False) == (1.0, 0.5)
       and SY.move_time(0.03, 0.3, None, False, least=0.01) == (1.0, 0.03 / 0.3)
       and SY.move_time(1.0, None, None, True) == (1.0, SY.MOVE_S), (share, sec))
+fan = SY.move_time(1047.2, 333.3, 523.6, True, 360.0)[1]
+check("replay: a fan is brought to its speed no faster than its motor can", abs(math.pi ** 2 / 2 * 1047.2 / fan ** 2 - 360.0) < 1e-6, fan)
+grip = SY.ARM.robot_of(Path(SY.__file__).resolve().parents[1] / "robots", {"robot": "ufactory_xarm6"})["kinematics"]["tool"]["opening_mm"]
+check("arm: a gripper closes as far as its maker says, also when the faces of its meshes stay apart", grip == {"at_open": 87.3, "at_closed": 0.0}, grip)
 check("replay: the speed limit of a joint is the one its model states, also a high one (a spinner); only the value the model writer puts "
       "where nothing gives the speed counts as no limit",
       SY.speed_limit({"velocity": 0.3}) == 0.3 and SY.speed_limit({"velocity": 125.0}) == 125.0 and SY.speed_limit({"velocity": 999.0}) == 999.0
