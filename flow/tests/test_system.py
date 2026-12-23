@@ -289,6 +289,10 @@ check("replay: a move takes the time its joint needs at its speed limit when it 
       and SY.move_time(0.3, 0.3, 0.3, False) == (1.0, math.pi / 2) and SY.move_time(0.001, 0.3, 0.3, False) == (1.0, 0.5)
       and SY.move_time(0.03, 0.3, None, False, least=0.01) == (1.0, 0.03 / 0.3)
       and SY.move_time(1.0, None, None, True) == (1.0, SY.MOVE_S), (share, sec))
+fan = SY.move_time(1047.2, 333.3, 523.6, True, 360.0)[1]
+check("replay: a fan is brought to its speed no faster than its motor can", abs(math.pi ** 2 / 2 * 1047.2 / fan ** 2 - 360.0) < 1e-6, fan)
+grip = SY.ARM.robot_of(Path(SY.__file__).resolve().parents[1] / "robots", {"robot": "ufactory_xarm6"})["kinematics"]["tool"]["opening_mm"]
+check("arm: a gripper closes as far as its maker says, also when the faces of its meshes stay apart", grip == {"at_open": 87.3, "at_closed": 0.0}, grip)
 check("replay: the speed limit of a joint is the one its model states, also a high one (a spinner); only the value the model writer puts "
       "where nothing gives the speed counts as no limit",
       SY.speed_limit({"velocity": 0.3}) == 0.3 and SY.speed_limit({"velocity": 125.0}) == 125.0 and SY.speed_limit({"velocity": 999.0}) == 999.0
@@ -313,6 +317,25 @@ check("an item keeps an inside however thin it is: the margins at its bottom and
           {"tool": np.array(SY.spot(0.0, 0.0, 0.5)), "upper": np.array(SY.spot(0.0, 0.0, z))}, np.eye(4), {"size_m": disc}) for z in (0.0005, 0.0012)]
       == ["the arm's own upper", None],
       (REACH.inner_height(0.001), SY.inside_item(mid, np.eye(4), disc).tolist()))
+
+into = SY.bore(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.002], [0.019, 0.0, 0.03], [0.022, 0.0, 0.03], [0.019, 0.0, 0.083]]), np.eye(4), [0.046, 0.075], {"wall_mm": 3, "floor_mm": 4})
+check("a cup is empty inside: what hangs in its bore is measured to its wall and its floor, what is in them is outside the bore, and what "
+      "is over its mouth is measured to its rim", np.allclose(into, [0.02, -0.002, 0.001, -0.002, np.hypot(0.001, 0.008)]), into.tolist())
+
+import trimesh  # noqa: E402
+
+pieces_dir = Path(tempfile.mkdtemp(prefix="shape_pieces_"))
+_os.environ["CADTWIN_COACD_CACHE"] = str(pieces_dir)
+sys.path.insert(0, str(SY.SIM / "src"))
+block = lambda lo, hi: trimesh.creation.box(bounds=[lo, hi])
+trimesh.util.concatenate([block([0, 0, 0], [90, 30, 40]), block([0, 25, 0], [30, 60, 40]), block([60, 25, 0], [90, 60, 40])]).export(pieces_dir / "arch.stl")
+block([0, 0, 0], [4, 5, 6]).export(pieces_dir / "box.stl")
+bits = [trimesh.load(f, force="mesh") for f in SY.convex_pieces(pieces_dir / "arch.stl")]
+filled = [any(trimesh.proximity.signed_distance(b.convex_hull, [p])[0] > 0 for b in bits) for p in ([15, 50, 20], [75, 50, 20], [45, 10, 20], [45, 50, 20])]
+check("a collision mesh with a hollow goes to Isaac Sim as convex pieces that leave the hollow free and stay within its hull; a convex one stays as it is",
+      len(bits) > 1 and filled == [True, True, True, False] and all((b.bounds[0] > -0.01).all() and (b.bounds[1] < [90.01, 60.01, 40.01]).all() for b in bits)
+      and SY.convex_pieces(pieces_dir / "box.stl") == [], (filled, [b.bounds.tolist() for b in bits]))
+_os.environ.pop("CADTWIN_COACD_CACHE")
 
 slow = SY.move_time(10.0, 0.1, 0.1, False)
 check("replay: a long slide, or a long turn of a joint with ends, is not cut and not squeezed: it takes the time it needs",
@@ -363,7 +386,7 @@ check("system: the CADs of the modules are set together at their places: a solid
       and near["connection_ends"]["connection"] == "C01" and [c["id"] for c in all_near[1:]] == ["S02", "S03"]
       and RI.read_json(tp / "system" / "integration.json")["schema"] == "cadtwin.integration.v1", near)
 check("system: moved apart the same two CADs are clear; a module without a CAD of its own is left out",
-      far["solids_clear"]["status"] == "pass" and far["solids_clear"]["select"] is None
+      far["solids_clear"]["status"] == "pass" and far["solids_clear"]["checked"] and far["solids_clear"]["select"] is None
       and [m["id"] for m in RI.read_json(tp / "system" / "integration_spec.json")["modules"]] == ["M01", "M02"], far)
 
 import numpy as np  # noqa: E402
@@ -465,6 +488,12 @@ check("system: without the given table and beam the same module floats (its base
       "nothing over it; a tool drawn at the flange of an arm rests on the arm",
       {(x["module"], x.get("body"), x["gap_mm"], x["on"]) for x in loose2} >= {("M01", "base", 900.0, "the floor"), ("M03", "plate", 2180.0, "the floor")}
       and loose3 == [], (loose2, loose3))
+pad_, foot_ = module({"base": slab([2.0, 1.0, 0.5], [2.1, 1.1, 0.52])}), np.eye(4)
+foot_[:3, 3] = [2.0, 1.0, 0.52]
+loose4 = [SY.held_up({"M04": m}, [], {"M04": foot_}, 0.005, {"the arm of M04 (link1)": slab([2.0, 1.0, 0.52], [2.1, 1.1, 0.7])})[0]
+          for m in (pad_, module({"base": slab([2.0, 1.0, 0.0], [2.1, 1.1, 0.52])}))]
+check("system: a plate in the air does not hang from the arm that stands on it; the same arm on a pedestal that reaches the floor is held",
+      [(x["body"], x["gap_mm"], x["on"]) for x in loose4[0]] == [("base", 500.0, "the floor")] and loose4[1] == [], loose4)
 wide = module({"base": np.array([[0.0, 0.0, 0.3], [1.0, 0.0, 0.3], [0.0, 1.0, 0.3], [1.0, 1.0, 0.0]])})
 wide["bodies"]["base"]["faces"] = np.array([[[0.0, 0.0, 0.3], [1.0, 0.0, 0.3], [0.0, 1.0, 0.3]]])
 on_ = [np.eye(4) for _ in range(2)]

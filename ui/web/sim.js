@@ -368,7 +368,7 @@
         if (j && names.indexOf(j.child) < 0 && model.body(j.child)) names.push(j.child);
         stage3d.emphasise({ focus: names.length ? names.map((n) => ({ module: active, body: n })) : null });
         stage3d.showAxis(j && j.axis && j.origin ? { module: active, origin: j.origin, axis: j.axis } : null);
-        caption.textContent = A.join([j ? "joint " + j.name + ", " + j.type + ", along the orange axis" : "", names.join(", ")]);
+        caption.textContent = A.join([j ? "joint " + j.name + ", " + j.type + ", along the orange axis" + (j.driver ? ", driven by " + j.driver.part : "") : "", names.join(", ")]);
       },
     };
     if (U.available) {

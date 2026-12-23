@@ -342,6 +342,7 @@ def main(argv: list | None = None) -> int:
             return 0
         reg = load()
         if what == "serve":
+            ThreadingHTTPServer.request_queue_size = 128
             server = ThreadingHTTPServer(("127.0.0.1", reg["hub"]), Hub)
             print(f"SHAPE {hub_url(reg)}", flush=True)
             server.serve_forever()

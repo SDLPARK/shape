@@ -256,6 +256,17 @@ check("stage 1: a tool the robot does not list, another robot than the module's 
       and (rb / "m" / "g.stl").unlink() is None and asset()[1]["status"] == "fail" and "1 of 1 mesh files of the tool Grip 1 are missing" in asset()[1]["reason"]
       and "provided_by needs robot" in first(asset(lambda m: m["components"][1].update(provided_by={"robot": "r1", "part": "hand"}))[0])[1])
 (rb / "m" / "g.stl").write_text("solid", encoding="utf-8")
+gl = rb.parent / "_tools"
+(gl / "g2").mkdir(parents=True)
+(gl / "g2.json").write_text(json.dumps({"id": "g2", "tool": {"name": "Grip 2"}, "kinematics": {"mount": {"parent": "l1"}, "joints": [{"name": "f"}],
+                                                                                              "meshes": {"f": {"file": "f.stl"}, "p": {"file": "p.stl"}}}}), encoding="utf-8")
+other = lambda m: (m["asset"].update(gripper="g2"), m["components"][1]["provided_by"].update(tool="Grip 2"))  # noqa: E731
+far = asset(other)[1]
+(gl / "g2" / "f.stl").write_text("solid", encoding="utf-8")
+half = asset(other)[1]
+check("stage 1: the files of a gripper of the list are fetched on their own: none here yet is no failure although the arm's are, one missing of them is",
+      far["status"] == "pass" and "the tool Grip 2 is part of r1: 1 joints and 2 link meshes in its kinematics, mounted on l1, the mesh files are not looked at here" in far["reason"]
+      and half["status"] == "fail" and "1 of 2 mesh files of the tool Grip 2 are missing" in half["reason"], (far, half))
 dl, cl = asset(lambda m: m["components"].append({"id": "C04", "name": "camera", "source": "existing"}))
 check("stage 1: an existing component of a module with a robot asset that names no link is listed (unknown: nothing is guessed from its "
       "name); a module without an asset is not asked",
@@ -368,6 +379,16 @@ with quiet():
     {"id": f"P{k:02d}", "name": nm, "source": "make", "requirements": ["M01-R01"]} for k, nm in enumerate(BOXES, 1)],
     "explain": {"summary": "A slide passes the jar.", "steps": [{"n": 1, "text": "it slides", "motion": "slide", "to": 10}],
                 "motions": [{"name": "slide", "type": "prismatic", "parts": ["P03"], "axis": [1, 0, 0], "range": [0, 10], "unit": "mm"}]}}), encoding="utf-8")
+px = TMP / "shown"
+(px / "modules" / "M01_box" / "cad").mkdir(parents=True)
+shutil.copy2(cad / "m.step", px / "modules" / "M01_box" / "cad" / "m.step")
+shown = [FLOW.plan_module(px, px / "modules" / "M01_box", "gpt")["shown"], (px / "concept" / "reference" / "cad" / "M01" / "parts.json").stat().st_mtime_ns]
+again = [FLOW.plan_module(px, px / "modules" / "M01_box", "gpt")["shown"], (px / "concept" / "reference" / "cad" / "M01" / "parts.json").stat().st_mtime_ns]
+sx, lx = shown[0], json.loads((px / "concept" / "reference" / "cad" / "M01" / "parts.json").read_text(encoding="utf-8"))
+check("the plan of an existing device sees the CAD of a module that has no model: every part with its box, the box of the whole and pictures of it, read once for each file",
+      sorted(lx["parts"]) == sorted(BOXES) and lx["parts"]["slide"] == [[[0.066, 0.04, 0.02], [0.086, 0.06, 0.04]]] and sx["box_m"] == [[0.0, 0.0, 0.0], [0.2, 0.1, 0.071]]
+      and sx["place"] == {"x": 0.1, "y": 0.05, "yaw_deg": 0} and sx["size_m"] == [0.21, 0.11, 0.081]
+      and len(sx["pictures"]) == 5 and all((px / "concept" / q).stat().st_size > 5000 for q in sx["pictures"]) and again == shown, (shown, again))
 SEATS = [{"id": "S01", "item": "I01", "shape": "cylinder", "size_mm": [30, 50], "at_mm": [50, 50, 10], "stack_mm": 55.0,
           "riders": [{"item": "I02", "shape": "cylinder", "size_mm": [32, 10], "at_mm": [0, 0, 45]}], "clearance_mm": 2.0},
          {"id": "S02", "item": "I01", "shape": "cylinder", "size_mm": [30, 50], "at_mm": [150, 50, 10]}]
@@ -565,6 +586,12 @@ mu = mobile(lambda d: d["operations"][2].update(motions=["to C"]))
 check("a mobile robot: a stop where its footprint reaches out of the space fails; a drive to a stop it does not have is a format error that names its stops",
       about(mo, "M02")[0][0] == "fail" and "stop B: its footprint reaches out of the space" in about(mo, "M02")[0][1]
       and first(mu)[0] == "fail" and "operation O03: M02 has no stop named C (its stops: A, B)" in first(mu)[1], (about(mo, "M02"), first(mu)))
+def folds(d):
+    d["modules"][2].update(needs_cad=False, motions=[{"name": "fold", "type": "other"}])
+
+
+check("the arm of the list has no motions of its own: the way back to its rest pose belongs to its transfer",
+      first(mobile(folds))[0] == "fail" and "module M03: a robot arm works only through `transfer` and `present`" in first(mobile(folds))[1], first(mobile(folds)))
 mn = mobile(lambda d: d["operations"].pop(0))
 mt = mobile(lambda d: d["operations"].insert(2, {"id": "O09", "step": 1, "kind": "transfer", "item": "I01", "from": "S02", "to": "S01", "by": "M02", "text": "x"}))
 check("an arm reaches a seat on a mobile robot only where the robot was driven to: without the drive to stop A the seat stays where the robot "
@@ -689,6 +716,31 @@ got = [roll(size_mm=[250, 100, 100], round="x"), roll(size_mm=[100, 250, 100], r
        roll(shape="cylinder", size_mm=[100, 250], axis="x")]
 check("an item that is round about a lying axis is a box with `round`, whose other two sizes are its diameter; anything else is told so",
       got[:2] == [None, None] and all(got[2:]) and "diameter 100 mm, length 250 mm" in CT.item_text({"id": "I09", "shape": "box", "size_mm": [250, 100, 100], "round": "x"}), got)
+
+
+def needs(source):
+    d = design(lambda d: d["modules"][0].update(requires=[{"id": f"{d['modules'][0]['id']}-R01", "text": "34 mm clear for the fingers", "from": ["R01", source]}]))
+    return [c["reason"] for c in d["checks"] if "names unknown requirement" in str(c["reason"])]
+
+
+check("requires: an entry may come from a request of another module of the design besides the requirements; any other name is an error",
+      needs("M02:Q01") == [] and needs("M77:Q01") and needs("R99"), (needs("M02:Q01"), needs("M77:Q01"), needs("R99")))
+
+
+def strip(made_by):
+    d, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "default"},
+                 lambda d: d["items"].append({"id": "I09", "name": "strip", "shape": "box", "size_mm": [90, 20, 1], "made_by": made_by}))
+    return next((c["reason"] for c in d["checks"] if "made_by must be" in str(c["reason"])), None), next(o for o in d["operations"] if o["kind"] == "act")["id"]
+
+
+act = strip(None)[1]
+got = [strip(None)[0], strip(act)[0], strip("O99")[0]]
+check("an item that is made during the batch names the act that makes it; anything else is told so", got[:2] == [None, None] and got[2]
+      and "unavailable until O04 makes it" in CT.item_text({"id": "I09", "shape": "box", "size_mm": [90, 20, 1], "made_by": "O04"}), got)
+g5, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "urdf": "g.urdf"}}, own_tool(suction=True, opening_mm=None, closes=None))
+cup_ = [x for x in g5["checks"] if "my_gripper (M04, the person's own)" in x["reason"]]
+check("a gripper that holds with a vacuum cup has no opening to ask for and no fingers that need room", any(x["status"] == "pass" and "from above with its vacuum cup" in x["reason"] for x in cup_)
+      and not any("the opening of" in x["reason"] or "no outer size for the gripper" in x["reason"] for x in g5["checks"]), cup_)
 g3, gc3 = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool())
 g4, _ = chose({"arm": "auto", "mobile": "auto", "gripper": "own", "own": {"name": "my gripper", "text": "two fingers"}}, own_tool(urdf=None, needs_cad=True))
 gd = CT.description(g4, g4["modules"][3])

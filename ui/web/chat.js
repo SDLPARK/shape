@@ -766,7 +766,7 @@
       const m = say(w("autoOff") + (miss ? "\n\n" + w("getOnNow", { n: miss }) : ""), { actions: [{ label: w("turnOn"), primary: true, fn: () =>
         A().setAuto({ on: true, used: 0, cycles: Math.max(0, Math.min(20, Math.round(Number(rounds.value) || 0))), model: cfg.model, effort: cfg.effort, cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null,
           cad_wait_h: Math.max(0, Math.min(168, Math.round(Number(files.value) || 0))) })
-          .then((ok) => ok && say(w("autoTurnedOn", { model: nameOf(cfg.model) }), { thread: MAIN })) }] });
+          .then((ok) => ok && say(w("autoTurnedOn", { model: nameOf(cfg.model) }) + (A().applies("input") && A().stage("concept").status === "idle" ? "\n\n" + w("autoFirst") : ""), { thread: MAIN })) }] });
       m.node.querySelector(".acts").prepend(h("label", { class: "row sub" }, w("rounds"), rounds), h("label", { class: "row sub" }, w("cap"), cap), h("label", { class: "row sub" }, w("cadWait"), files));
     },
     async agent() {

@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cadkit import bbox as box  # noqa: E402
-from check_cad import load  # noqa: E402
+from check_cad import load, shared  # noqa: E402
 
 TOLERANCE_MM3 = 1.0
 
@@ -22,19 +22,6 @@ def placed(shape, pose):
 
 def apart(a: list, b: list) -> bool:
     return any(a[i] > b[i + 3] or b[i] > a[i + 3] for i in range(3))
-
-
-def shared(a, b) -> float:
-    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
-    from OCP.BRepGProp import BRepGProp
-    from OCP.GProp import GProp_GProps
-
-    c = BRepAlgoAPI_Common(a, b)
-    if not c.IsDone():
-        raise RuntimeError("the common volume was not found")
-    g = GProp_GProps()
-    BRepGProp.VolumeProperties_s(c.Shape(), g)
-    return g.Mass()
 
 
 def routes(trace: Path | None) -> list:
@@ -69,7 +56,7 @@ def run(spec: dict) -> dict:
                 add("solids_clear", [a, b], "unknown", f"the CAD of {' and '.join(x for x in (a, b) if x in unread)} could not be read")
                 continue
             if apart(parts[a]["box"], parts[b]["box"]):
-                add("solids_clear", [a, b], "pass", "the boxes of the two CADs do not meet", looked_at=0)
+                add("solids_clear", [a, b], "pass", "the bounding boxes of the two CAD models do not touch", looked_at=1)
                 continue
             hits, looked, failed = [], 0, 0
             for na, sa, ba in parts[a]["rows"]:
@@ -79,13 +66,11 @@ def run(spec: dict) -> dict:
                     if apart(ba, bb):
                         continue
                     looked += 1
-                    try:
-                        v = shared(sa, sb)
-                    except Exception:  # noqa: BLE001
+                    v = shared(sa, sb)
+                    if v is None:
                         failed += 1
-                        continue
-                    if v > TOLERANCE_MM3:
-                        hits.append({"a": na, "b": nb, "volume_mm3": round(v, 1)})
+                    elif v[0] > TOLERANCE_MM3:
+                        hits.append({"a": na, "b": nb, "volume_mm3": round(v[0], 1)})
             if hits:
                 worst = max(hits, key=lambda h: h["volume_mm3"])
                 add("solids_clear", [a, b], "fail", f"{len(hits)} pairs of solids of {a} and {b} share volume; the largest: {worst['a']} ({a}) and "
@@ -93,7 +78,7 @@ def run(spec: dict) -> dict:
             elif failed:
                 add("solids_clear", [a, b], "unknown", f"{failed} of {looked} pairs of solids could not be compared", looked_at=looked)
             else:
-                add("solids_clear", [a, b], "pass", f"{looked} pairs of solids whose boxes meet share no volume", looked_at=looked)
+                add("solids_clear", [a, b], "pass", f"{looked} pairs of solids whose boxes meet share no volume", looked_at=looked or 1)
     drawn = {m["id"]: routes(m.get("trace")) for m in spec["modules"]}
     has_trace = {m["id"] for m in spec["modules"] if m.get("trace") and Path(m["trace"]).exists()}
     for c in spec.get("connections") or []:

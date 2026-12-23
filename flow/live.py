@@ -11,6 +11,7 @@ import atexit
 import json
 import os
 import re
+import shlex
 import threading
 import time
 from collections import deque
@@ -307,6 +308,23 @@ def first_line(text) -> str:
     return next((x.strip() for x in str(text or "").splitlines() if x.strip()), "")
 
 
+SHELL = re.compile(r"(?:^|[\\/])(?:\w*sh|powershell|cmd)(?:\.exe)?$", re.I)
+SETTINGS = re.compile(r"^(?:\s*(?:\$[\w:]+|\[[\w.]+\]::\w+)\s*=\s*[^;\r\n]*(?:[;\r\n]+|$))+")
+
+
+def plain_command(command) -> str:
+    """What a command does, without the shell it is handed to and the settings before it."""
+    try:
+        args = shlex.split(str(command or ""))
+    except ValueError:
+        args = []
+    text = SETTINGS.sub("", args[-1] if len(args) > 2 and SHELL.search(args[0]) else str(command or "")).strip()
+    if text[:2] in ("@'", '@"'):  # a script typed in: the file it goes to, when it goes to one
+        file = re.search(r"['\"]@\s*\|\s*(?:Set-Content|Out-File)\b[^;|\r\n]*?([\w./\\-]+\.\w+)", text)
+        return f"script {file.group(1)}" if file else "inline script"
+    return re.sub(r"^& *\$py\b", "python", text)
+
+
 def tool_words(name, given) -> str:
     name, given = str(name or "tool"), given if isinstance(given, dict) else {}
     if name.startswith("mcp__"):
@@ -333,11 +351,11 @@ def activity(events: list, root=None) -> list[str]:
             if it.get("id") is not None and it.get("id") in seen:
                 continue
             kind = it.get("type")
-            words = (tool_words("Bash", {"command": it.get("command")}) if kind == "command_execution" else
+            words = (tool_words("Bash", {"command": plain_command(it.get("command"))}) if kind == "command_execution" else
                      tool_words("Edit", {"file_path": ", ".join(str(c.get("path")) for c in it.get("changes") or [] if isinstance(c, dict))})
                      if kind == "file_change" else
                      tool_words(f"mcp__{it.get('server')}__{it.get('tool')}", it.get("arguments")) if kind == "mcp_tool_call" else
-                     tool_words("WebSearch", {"query": it.get("query")}) if kind == "web_search" else
+                     tool_words("WebSearch", {"query": it["query"]}) if kind == "web_search" and it.get("query") else
                      first_line(it.get("text")) if kind == "agent_message" else "")
             if words:
                 seen.add(it.get("id"))

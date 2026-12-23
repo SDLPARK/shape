@@ -117,7 +117,7 @@
         [["arm", "an arm", arm, armFacts, armPrivate], ["mobile", "a mobile robot", mobile, mobileFacts, mobilePrivate]].forEach(([kind, one, menu, line, warn]) => {
           const r = byId[menu.value], names = menu.value === "auto" ? asked[kind] : [];
           line.textContent = r ? facts(r) : names.length ? "Your request specifies " + names.map(label).join(", ") + "."
-            : menu.value === "auto" ? "If you don't specify " + one + " in your request, SHAPE chooses one that can be shared publicly." : "";
+            : menu.value === "auto" ? "SHAPE uses " + one + " only if you request one. If you don't specify a model, SHAPE chooses one that can be shared publicly." : "";
           warn.hidden = r ? r.share : !names.length;
         });
         grip.options[1].text = "Default" + (a && a.gripper ? ": " + a.gripper : arm.value === "none" ? "" : ": the arm's gripper");
@@ -153,6 +153,7 @@
         h("div", { class: "field" }, h("label", { text: "Mobile robot (if used)" }), mobile, mobileFacts, mobilePrivate),
         h("div", { class: "field" }, h("label", { text: "Gripper" }), grip, gripFacts),
         ownBox, error,
+        h("p", { class: "sub", text: "You don't need to select a Cartesian robot. SHAPE designs gantries and linear axes, including their motors, as part of a module." }),
         h("p", { class: "sub" }, "Not listed? Find manufacturer files in the ",
           h("a", { href: data.docs, target: "_blank", rel: "noopener", text: "Robots documentation" }), "."),
         h("div", { class: "row" }, h("span", { class: "grow" }),

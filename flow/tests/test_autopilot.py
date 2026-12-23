@@ -57,6 +57,7 @@ if cmd == "cad":
     S["system"]["stale"] = S["system"]["status"] == "done"
 elif cmd == "sim":
     M["sim"]["status"] = "done" if "--submit" in rest else "waiting"
+    S["system"]["stale"] = S["system"]["status"] == "done"
     todos = [] if "--submit" in rest else [{"kind": "answers", "stage": "sim", "module": "M01", "text": "answers"}]
 elif cmd == "concept":
     S["concept"]["status"] = "done" if "--proceed" in rest else "waiting"
@@ -127,6 +128,36 @@ check("one round of fixes goes upstream first, one change for each stage and mod
 check("what an agent proposed is accepted between the changes", mine("one")[6:11] == [["concept", None, ["--reply", "--problem"]], ["concept", None, ["--proceed"]],
       ["cad", "M01", ["--reply", "--problem"]], ["cad", "M01", ["--proceed"]], ["sim", None, []]], mine("one"))
 check("a project whose autopilot was turned on before this version, or in another viewer, is not run", mine("off") == [] and A.shown(off)["on"] is False and "Turn it on here" in A.shown(off)["why"])
+free = project("free", [{"id": "PB01", "key": "k1", "reason": "r1", "fix": {"stage": "sim", "module": "M01", "args": ["--rebuild"], "text": None, "paid": False}}])
+A.change(free, {"on": True, "cycles": 2})
+go(lambda: not A.kept(free)["on"])
+asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
+check("a fix that needs no session, the model built again, is sent as well",
+      mine("free")[4:8] == [["system", None, []], ["isaac", None, ["--yes"]], ["sim", "M01", ["--rebuild"]], ["sim", "M01", ["--submit"]]] and A.shown(free)["why"] == "done, no problem left.", (mine("free"), A.shown(free)))
+broke = project("broke")
+(broke / "project.json").write_text(json.dumps({**json.loads((broke / "project.json").read_text()), "stages": {"concept": {"status": "failed"}, "system": {"status": "idle"}}}))
+A.change(broke, {"on": True, "cycles": 1})
+go(lambda: not A.kept(broke)["on"])
+asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
+check("a concept that failed or was stopped is tried once more, as a CAD is, and the project goes on",
+      mine("broke")[:3] == [["concept", None, ["--retry"]], ["concept", None, ["--proceed"]], ["cad", None, []]] and A.shown(broke)["why"] == "done, no problem left.", (mine("broke"), A.shown(broke)))
+given = project("given")
+(given / "project.json").write_text(json.dumps({"name": "given", "model": "opus", "entry": "cad", "stages": {"concept": {"status": "idle"}, "system": {"status": "idle"}},
+                                                "modules": [{"id": "M01", "needs_cad": True, "cad": {"status": "done"}, "sim": {"status": "idle"}}], "todos": []}))
+A.change(given, {"on": True, "cycles": 1})
+go(lambda: not A.kept(given)["on"])
+asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
+check("equipment given as CAD: its plan is made first, then its models", mine("given")[:3] == [["concept", None, []], ["concept", None, ["--proceed"]], ["sim", None, []]]
+      and A.shown(given)["why"] == "done, no problem left.", (mine("given"), A.shown(given)))
+asks = project("asks")
+(asks / "project.json").write_text(json.dumps({**json.loads((asks / "project.json").read_text()), "stages": {k: {"status": "done", "stale": k == "system"} for k in ("concept", "cad", "sim", "system")},
+    "modules": [{"id": "M01", "needs_cad": True, "cad": {"status": "done"}, "sim": {"status": "done"}}],
+    "todos": [{"kind": "review", "stage": s, "module": "M01", "request": f"M02:Q0{i}", "text": "M02 asks of M01"} for i, s in enumerate(("concept", "cad"), 1)]}))
+A.change(asks, {"on": True, "cycles": 1})
+go(lambda: not A.kept(asks)["on"])
+asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
+check("with every model made, a system that is out of date is made again before what the modules ask of each other is answered: those go together, as its problems",
+      mine("asks") == [["system", None, []], ["isaac", None, ["--yes"]]], (mine("asks"), A.shown(asks)))
 told = A.told(one)
 check("what it did is kept for the alerts of the page", any(x.get("fixes") == 4 and x["round"] == 1 for x in told) and any((x.get("todo") or {}).get("kind") == "answers" for x in told))
 
@@ -195,6 +226,21 @@ for row in (None, "failed", "applied"):  # the viewer was closed during a fix: w
     A.ended(cut, A.kept(cut)["run"])
     ends.append(A.kept(cut)["run"]["batch"]["items"][0]["state"])
 check("a fix that was cut off is sent again, one that ended is not", ends == ["waiting", "failed", "sent"], ends)
+kept_run, asked_for = A.run, []
+A.run = lambda p, doc, stage, module, args, i: asked_for.append((stage, module)) or True
+for why in (["concept"], ["concept", "tools"]):  # the concept was changed for PB01; nothing was sent for PB02 yet
+    row = {"stage": "cad", "module": "M01", "args": ["--reply", "Move the post."]}
+    left = {"active": True, "items": [{"ids": ["PB01"], "stage": "concept", "module": None, "state": "sent"}, {**row, "ids": ["PB01"], "state": "waiting"}, {**row, "ids": ["PB02"], "module": "M02", "state": "waiting"}]}
+    P_ = APP.auto.Project(A.host, cut)
+    P_.stage = lambda key, why=why: {"status": "done", "stale": True, "stale_why": why}
+    for _ in range(3):
+        A.send(P_, {}, left)
+        for x in left["items"]:
+            x["state"] = "sent" if x["state"] == "running" else x["state"]
+    asked_for.append(A.kept(cut)["run"]["batch"]["active"])
+A.run = kept_run
+check("when the tools changed in the middle of a round, what was begun is finished and the other problems wait for the next System",
+      asked_for == [("cad", "M01"), ("cad", "M02"), False, ("cad", "M01"), False], asked_for)
 A.note(cut, batch={"active": True, "items": [dict(item)]})
 A.change(cut, {"on": False})
 check("turned off in the middle of a round, the page offers the fixes again", A.shown(cut)["batch"]["active"] is False and A.kept(cut)["run"]["batch"]["active"] is True)

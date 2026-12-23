@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import ipaddress
 import json
 import os
@@ -86,7 +87,7 @@ def download(url: str) -> tuple[bytes, str]:
                 url = urllib.parse.urljoin(url, e.headers["Location"])
                 continue
             raise Refused(f"the server answered {e.code}") from None
-        except (urllib.error.URLError, TimeoutError, OSError) as e:
+        except (OSError, http.client.HTTPException) as e:
             raise Refused(f"no answer ({getattr(e, 'reason', e)})") from None
     else:
         raise Refused(f"more than {HOPS} redirects")

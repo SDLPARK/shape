@@ -1093,7 +1093,7 @@ def concept_facts(mdir: Path) -> dict | None:
            "operations": [{**{k: o.get(k) for k in ("id", "kind", "motions", "text")},
                            **{k: o[k] for k in ("seconds", "wait_s", "repeat") if k in o}} for o in f.get("operations") or []],
            "components": f.get("components") or []}
-    out |= {k: f[k] for k in ("repeats", "components_from_asset", "handovers") if f.get(k)}
+    out |= {k: f[k] for k in ("repeats", "components_from_asset", "handovers", "reaches_out") if f.get(k)}
     out |= {"safety": f["safety"]} if "safety" in f else {}
     out |= {"ways": f["ways"]} if f.get("ways") else {}
     out |= {"given": g} if (g := [c for c in f.get("given") or {} if (mdir / GIVEN / f"{c}.step").is_file()]) else {}

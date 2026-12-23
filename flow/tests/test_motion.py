@@ -45,6 +45,16 @@ check("rest: the pose an arm rests in is its record's (`kinematics.home`): the x
       and ARM.load({**ROBOT, "kinematics": {k: v for k, v in ROBOT["kinematics"].items() if k != "home"}})["home"] == [0.0] * 6, (arm["home"], lab["home"]))
 PART = {"item": "I04.1", "shape": "cylinder", "size_m": [0.02, 0.012], "from": [0.35, 0.10, 0.02], "to": [0.30, -0.20, 0.05]}
 held = {g: ARM.plan(lab, np.eye(4), [{**PART, "grip": g}])["holds"][0] for g in ("top", "side", "suction", "rods")}
+CUP, SHEET = ARM.robot_of(ROOT / "robots", {"robot": "ufactory_lite_6", "gripper": "ufactory_vacuum_gripper_lite"}), []
+CUP_BOXES, TABLE = REACH.link_boxes(ROOT / "robots" / "ufactory_lite_6", "ufactory_vacuum_gripper_lite"), REACH.box_points([0.5, 0.6, 0.1], {"x": 0.0, "y": -0.3, "z": -0.1})
+for high in (0.00002, 0.03):
+    for grip in ("top", None, "suction"):
+        got = ARM.plan(ARM.load(CUP), np.eye(4), [{"item": "I01.1", "shape": "box", "size_m": [0.1, 0.08, high], "from": [-0.1, -0.25, 0.0], "to": [0.1, -0.25, 0.0], **({"grip": grip} if grip else {})}],
+                       hits=REACH.tester([("the table", TABLE)], CUP_BOXES))
+        h, f = got["holds"][0], next(f for f in got["frames"] if f[0] >= got["holds"][0]["t0"] - 1e-6)
+        SHEET.append((h.get("by"), got["moves"][0]["grip"], got["moves"][0].get("meets"), round(float(ARM.fk(ARM.load(CUP), f[1:-1], f[-1])["tcp"][2][3]) - high, 3)))
+check("a tool with a cup and no fingers holds with the cup on the top of the item, whatever the move names, and takes a sheet thinner than the margin of "
+      "its boxes from a table without touching the table", SHEET == [("suction", "suction", None, 0.001)] * 3 + [("suction", "suction", None, 0.0)] * 3, SHEET)
 LAB_BOXES = REACH.link_boxes(ROOT / "robots" / "ufactory_xarm6_lab")
 check("tool points: a tool whose record has a vacuum cup and rods (`kinematics.tool.suction`, `.rods`) holds an item with them, and the hold "
       "names the point (`by`), which the system level takes as an item that goes with the tool; a hold of the fingers names none, and the "
@@ -125,6 +135,32 @@ check("plan: a pour from the side turns the item about the same grip: the centre
       "angle asked, and it comes back upright to the place it was taken from",
       not pour.get("problems") and np.abs(pour["shown"]["top"] - [0.30, -0.15, 0.09]).max() < 1e-3 and abs(pour["shown"]["tilt_deg"] - 120) < 0.1
       and np.abs(pour["end"] - [0, 0, 0.001]).max() < 5e-4 and pour["upright"] > 1 - 1e-6 and np.hypot(*pour["pad"][:2]) < 5e-4, pour.get("shown"))
+
+
+
+def worked(move):
+    """Where the middle of the item's top is along its path (every 0.05 s), how far it leans there, and how fast it goes on the longest stretch of even speed."""
+    got = carried(arm, move)
+    t0, t1 = got["got"]["moves"][0]["t_at"]
+    T = [at_time(arm, got["got"], t)["tcp"] @ got["rel"] for t in np.arange(t0, t1 + 1e-6, 0.05)]
+    top_ = np.array([x[:3, 3] + x[:3, 2] * move["size_m"][-1] for x in T])
+    lean = [math.degrees(math.acos(max(-1.0, min(1.0, x[2, 2])))) for x in T]
+    return got, top_, lean, t1 - t0, np.linalg.norm(np.diff(top_, axis=0), axis=1) / 0.05
+
+
+BRUSH = {**VESSEL, "grip": "top", "to": VESSEL["from"], "at": {"over": [0.30, -0.15, 0.08], "above": 0.059, "hold_s": 10,
+                                                               "path": [[-0.02, 0, 0], [0.02, 0, 0], [-0.02, 0, 0], [0.02, 0, 0]]}}
+LINE = {**POUR, "at": {**POUR["at"], "hold_s": 4, "path": [[0, -0.03, 0], [0, 0.03, 0.01]]}}
+b_, bt, bl, bs, bv = worked(BRUSH)
+l_, lt, ll, ls, _ = worked(LINE)
+check("plan: an item is worked along a path over the place: it comes down over the first point, goes through the others in straight lines at an even "
+      "speed in the time the path is given, held as it is (upright, or leaning for a pour), leaves from the last and comes back to where it was taken from",
+      all(np.abs(bt[k] - [0.30 + x, -0.15, 0.139]).max() < 1e-3 for k, x in ((0, -0.02), (len(bt) // 2, 0.0), (-1, 0.02))) and np.ptp(bt[:, 1:], axis=0).max() < 1e-3
+      and sum(np.diff(np.sign(np.diff(bt[:, 0])[np.abs(np.diff(bt[:, 0])) > 1e-5])) != 0) == 2 and abs(bs - 10) < 0.2 and max(bl) < 0.1
+      and 0.012 < np.median(bv) < 0.0135 and bv.max() < 0.0145
+      and np.abs(lt[0] - [0.30, -0.18, 0.09]).max() < 1e-3 and np.abs(lt[-1] - [0.30, -0.12, 0.10]).max() < 1e-3 and abs(ls - 4) < 0.1 and np.abs(np.array(ll) - 120).max() < 0.2
+      and all(np.abs(x["end"] - [0, 0, 0.001]).max() < 5e-4 and x["upright"] > 1 - 1e-6 for x in (b_, l_)),
+      (bt[[0, len(bt) // 2, -1]].round(4).tolist(), bs, max(bl), float(np.median(bv)), float(bv.max()), lt[[0, -1]].round(4).tolist(), ls, ll[:3]))
 
 room = C.side_room(GRIPPER, {"shape": "cylinder", "size_mm": [30, 60]})
 check("plan: a tool that states no pad faces is not given any: a grip from the side is planned with its TCP on the axis and the plan says "
@@ -396,6 +432,38 @@ check("idle skip: the stretches between moves, arm motions and expected places (
       all(any(abs(a - x) < 1e-9 and abs(b - y) < 1e-9 for a, b in q9) for x, y in want9)
       and not any(a < R9 + e < b for a, b in q9 for e in (10.0, 12.0, 20.0, 21.0, 1800.0, 3600.0, 3605.0))
       and IM.quiet_spans({"moves": [{"start_s": 1.0, "seconds": 1.0}, {"start_s": 6.0, "seconds": 1.0}]}) == [], q9)
+P9, end9 = IM.schedule([{"name": n, **({"played": True} if n == "slide" else {})} for n in ("slide", *"abcdefghi")])
+check("the test of a module moves each joint alone, without those the batch moves, and none of that time is skipped as idle",
+      [[m["name"] for m in g] for _, g in P9] == [[n] for n in "abcdefghi"] and IM.quiet_spans({}, t_end=end9) != [] and IM.quiet_spans({}, t_end=end9, plan=P9) == [], (P9, end9))
+
+
+def plates(*boxes):  # one mesh of boxes, each its own piece
+    V = np.array([[(lo, hi)[k >> 2 & 1][0], (lo, hi)[k >> 1 & 1][1], (lo, hi)[k & 1][2]] for lo, hi in boxes for k in range(8)], float)
+    F = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]])
+    return V, np.concatenate([F + 8 * k for k in range(len(boxes))])
+
+
+CARRIAGE, EYE, DEVICE = [(np.array([0.4, 0.4, 0.4]), np.array([0.6, 0.6, 0.6]))], np.array([0.5, -3.0, 0.5]), np.ones(3)
+V10, F10 = plates(((0, 0, 0), (1, 0.01, 1)), ((0, 0.02, 0.47), (1, 0.05, 0.53)), ((0, 0.99, 0), (1, 1, 1)), ((0.35, 0.1, 0.35), (0.65, 0.2, 0.65)))
+C10 = IM.covers(V10, F10, CARRIAGE, EYE, DEVICE).reshape(4, 12)
+V11, F11 = plates(((0, 0, 0), (1, 1, 1)))
+C11 = IM.covers(V11, F11, CARRIAGE, EYE, DEVICE)
+check("covers: of what stands before a carriage only the wide panel is left out of the picture, not a beam, a motor or the panel behind it; of a housing in one "
+      "piece the side the camera looks through; nothing when nothing moves in it",
+      C10.all(axis=1).tolist() == [False] * 4 and C10[0].any() and not C10[1:].any() and C11.sum() == 2 and np.allclose(V11[F11[C11]][..., 1], 0)
+      and not IM.covers(V10, F10, [], EYE, DEVICE).any(), (C10.sum(axis=1).tolist(), C11.tolist()))
+
+
+def seen(lo, hi, aspect):  # how far out in the picture the corners of a box are: 1 is its edge
+    eye, at = IM.framing(np.array(lo), np.array(hi), aspect)
+    f = (at - eye) / np.linalg.norm(at - eye)
+    r = np.cross(f, [0, 0, 1]) / np.linalg.norm(f[:2])
+    P = np.array([[a, b, c] for a in (lo[0], hi[0]) for b in (lo[1], hi[1]) for c in (lo[2], hi[2])]) - eye
+    return max(np.abs(P @ r / (P @ f)).max() / 0.6, np.abs(P @ np.cross(r, f) / (P @ f)).max() * aspect / 0.6)
+
+
+SEEN = [seen(*x) for x in (((-0.1, -0.1, 0), (0.6, 0.6, 0.9), 16 / 9), ((0, 0, 0), (4, 1, 0.3), 16 / 9), ((0, 0, 0), (0.1, 0.1, 3), 4 / 3))]
+check("view: the camera takes in the whole of a tall cabinet, of a long table and of a column, and fills the picture with it", all(abs(x - 0.85) < 0.001 for x in SEEN), SEEN)
 I4 = np.eye(4).tolist()
 M4 = np.eye(4)
 M4[0, 3] = 0.01

@@ -56,7 +56,7 @@ that this was done before any module existed.
                "doi": "10...." | null, "read": "abstract" | "full text" | "page", "checked": "2026-11-15", "note": "<what you took from it>"}],
  "modules": [{"id": "M01", "name": "plate_sealer", "title": "Plate sealer",
               "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility" | "tool",
-              "tool": {"opening_mm": [0, 40] | null, "grasp_mm": 120 | null, "closes": "<name in motions>" | null,
+              "tool": {"opening_mm": [0, 40] | null, "grasp_mm": 120 | null, "closes": "<name in motions>" | null, "suction": true | false,
                        "step": "<file in input/robots/>" | null, "urdf": "<file in input/robots/>" | null},
               "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "quote": "<only for a robot marked `share: no`>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0, "on": "M04"},
                         "stops": [{"name": "at_sealer", "x": 1.40, "y": 0.60, "yaw_deg": 90}]},
@@ -85,6 +85,7 @@ that this was done before any module existed.
               "input_state": "...", "output_state": "...",
               "requires": [{"id": "M01-R01", "text": "...", "from": ["R01"]}],
               "size_m": [0.45, 0.30, 0.25], "place": {"x": 0.20, "y": 0.20, "yaw_deg": 0},
+              "over": {"modules": ["M02", "M03"], "clear_m": 0.35} | null,
               "seats": [{"id": "S01", "name": "nest of the sealer", "item": "I01", "x": 0.20, "y": 0.22, "z": 0.085, "filled": false},
                         {"id": "S02", "name": "shelf", "item": "I01", "x": 0.12, "y": 0.10, "z": 0.02, "grid": [3, 2], "pitch_mm": [140, 100], "filled": true}],
               "power_w": 40, "cost": {"low": 0, "high": 0, "basis": "..."},
@@ -100,7 +101,7 @@ that this was done before any module existed.
                 {"id": "O03", "step": 2, "kind": "act", "module": "M02", "motions": ["press"], "item": "I01", "from": "S01", "text": "...",
                  "wait_s": 60, "seconds": 600, "basis": "source" | "estimate" | "open"},
                 {"id": "O04", "step": 3, "kind": "present", "item": "I03", "from": "S10", "to": "S10", "by": "M05", "grip": "top" | "side",
-                 "at": {"seat": "S01", "above_mm": 20, "tilt_deg": 90, "hold_s": 5}, "text": "..."}],
+                 "at": {"seat": "S01", "above_mm": 20, "tilt_deg": 90, "hold_s": 5, "path_mm": [[-20, 0], [20, 0]]}, "text": "..."}],
  "repeats": [{"id": "X01", "operations": ["O05", "O06"], "until": "<the condition in words>", "decided_by": "O06", "max": 6, "expect": 1,
               "basis": "source" | "estimate" | "open", "else": "fail"}],
  "clearances": {"passing_mm": 2.0, "placing_mm": 1.0, "basis": "source" | "estimate" | "open", "why": "..."},
@@ -191,8 +192,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    its tool, its condition), `result` when only its outcome is asked and the way is yours to choose. When the
    request does not say, take `result` and say so in `assumptions`. Every `must` requirement has `source`,
    `rationale`, `accept` and `verify`; the checker leaves one without them undecided. An entry of a module's
-   `requires` names the requirements it comes from in `from`, and may carry its own `rationale`, `accept` and `verify`
-   when its check differs from that of its parent.
+   `requires` names the requirements it comes from in `from` (and the key of a request of another module it answers, as
+   `M02:Q01`), and may carry its own `rationale`, `accept` and `verify` when its check differs from that of its parent.
 2. `evidence`: every paper, standard, manual, catalogue or product page you took a method, a condition, a size or a
    price from, once, with an id. `read` says how much of it you read: `abstract` when only the abstract or a summary
    was open to you, `full text` when you read the section the value stands in, `page` for a product or catalogue
@@ -251,7 +252,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    it (`input_state` and `output_state` may stay empty) and `size_m` is its envelope. `tool` gives what the system stage
    needs to mount it on the arm: `opening_mm`, the smallest and the largest distance between its fingers; `grasp_mm`,
    the distance from its mounting face to the line where it holds an item; `closes`, the name of the motion that
-   closes it. Take each from the person's text or files. A value they do not give is `null`: never estimate it. The
+   closes it. A gripper that holds with a vacuum cup has `suction` true and no motions: its `opening_mm` and `closes`
+   are `null` and `grasp_mm` is the distance from its mounting face to the face of the cup. Take each from the person's text or files. A value they do not give is `null`: never estimate it. The
    system stage measures it on the gripper's model. With a URDF (`urdf`: its file name, a `.zip` with its meshes included;
    `needs_cad` false) the model is that file, its motions are named as its joints, and the CAD and simulation stages
    pass it by. With a STEP (`step`: its file name; `needs_cad` true) the CAD stage takes the file as it is. With a
@@ -343,6 +345,12 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    stroke inside a bought device need no range. A part that goes round a small circle without turning has the type `orbit` and its `radius_mm`. Any other motion that is neither one slide along
    a line nor one turn about an axis (a vibration) has the type `other`: its `note` says what it is and how large.
    Do not write either as a rotation.
+   A Cartesian robot (a gantry, an XY table, a lift with a gripper, a linear transfer) is not taken from
+   `reference/ROBOTS.md` and has no `asset`: it is a mechanism of the module it is built into, and it needs no choice
+   and no question of the person. It has one entry in `motions` for each axis, in the order they carry each other
+   (the first on the frame) and with its travel, and one for what grips. Its `components` name for each axis the guide,
+   what moves it (a ball screw, a belt, a linear actuator), its motor with maker and model (a brake where it would fall
+   without power), and the driver of that motor in the control cabinet.
    `sequence`: one use of the module, step by step, including who brings and who takes the item.
    `input_state`, `output_state`: the item as it arrives and as it leaves: container, open or closed, upright or
    not, held or standing free, what it contains.
@@ -361,7 +369,9 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    lid, an extended slide, a raised lift) and the covers, clamps, cables and connectors. No part of a module reaches
    into the envelope of another one or out of the space. The one exception is a carrier (a robot arm, a gantry),
    which must reach into other modules: its envelope holds its fixed parts and its rest pose, and the places it
-   reaches are named in the `links`. Where two modules meet (a cover over the gap between them, a hand-over
+   reaches are named in the `links`. A gantry whose frame stands over the modules it serves says so in `over`: their
+   ids in `modules`, and in `clear_m` how high above the floor of the space the room under its frame and its raised
+   axes is free; those modules stand inside its footprint and are lower than that. Where two modules meet (a cover over the gap between them, a hand-over
    place), say in the `requires` of both on which side of the border each part ends, with the sizes both need.
    The fixed things of the room that the modules stand on or hang from, and that are not drawn by a module (a given
    table, the beam of an overhead frame), are `space.solids`: an outline (or `size_m` [w, d] about `at`), `top_m` and
@@ -397,6 +407,11 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    size along that axis is its length and the other two are its diameter. The checks then turn it as a round body;
    without `round` its corners are taken to sweep out as it turns. An item with a square section that turns on a
    spindle and is not round says `round`: false.
+   `made_by` (optional): the operation (an `act`) that makes an item which is not there as a body of its own when the
+   batch starts: a sheet drawn off a roll, a piece cut from a strip, a powder poured out. Such an item still starts on
+   a `filled` seat, the place where it lies once it is made, and no operation before that `act` has this `item`; the
+   `act` itself may be written for the item it is made from. It is shown, and other things have to keep clear of it,
+   only once that operation is over.
    Everything that is handled apart at any moment is an item of its own: a lid that comes off its plate, a cover, a
    filter, a tip. An item that stands on another one has a seat there: `seats` of the carrying item, with
    `at_mm`, the centre of its bottom face seen from the centre of the carrier's bottom face (a lid on a plate:
@@ -407,6 +422,12 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    is not locked, and a gripper must hold the item below it.
    `grip_below_top_mm` (optional): how far below the item's top a gripper holds it, when 15 mm does not suit (an
    item that is poured from is held near its middle, so that the gripper stays clear of its mouth).
+   `hollow` (a cylinder that is open at its top: a jar, a beaker, an uncapped vial): `{"wall_mm": 2, "floor_mm": 3}`, the
+   thickness of its wall and of its floor. Without it the item is solid in every check and in the simulation, and a probe, a
+   stirrer or a needle that goes into it stops on its mouth.
+   `neck` (a cylinder that is narrower at its top: a vial, a bottle, a flask): `{"d_mm": 22, "from_mm": 45}`, the diameter of
+   the neck and the height above the item's bottom where it starts. Without it the item is as wide at its top as at its foot,
+   and it cannot be told whether what works on its cap or stopper clears its shoulder. Give it for every item that carries one.
    `seats` (in a module): every place where an item stands or is held in that module: a rack slot, the nest of an
    instrument, the holder of a heater, the gripper of a lid lifter that holds the lid while the plate is open, and the place
    where every item waits when a batch starts and where it must be when the batch ends. `x`, `y`, `z` are the centre of the item's bottom face in the frame of
@@ -426,7 +447,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    state, and who carries it (`by`: a module, or `operator`). Who carries follows the request: a robot arm, a
    mobile robot or another carrier only when the request asks for it or has it; a person (`operator`) wherever the
    request allows manual work; nobody where two modules hand over directly. Do not add a carrier the request did
-   not ask for. If the request allows no manual work at that point and names no carrier, ask the person. The moves
+   not ask for. If the request allows no manual work at that point and names no carrier, axes built into a module carry
+   the item where the places lie along straight lines from each other; otherwise ask the person. The moves
    themselves are written as `operations`.
    `batch`: which item is the sample (`item`), how many of it one batch has (`count`), and where every kind of item
    must stand when the batch is over (`ends`: the kind and a seat, the id of a row of seats, or a list of them when it may be any of several). A request that
@@ -437,15 +459,28 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    understood: taking a lid off and where it waits, putting it back, every carry between two seats, every pour,
    the way back to the store. Three kinds:
    `transfer`: an item goes from the seat `from` to the seat `to`. `by` is who moves it: a robot arm (the module
-   with the `asset`), `operator`, or a module that moves the item between two of its own seats with its own
-   mechanism (a lid lifter, a shuttle); then `motions` names the motions of that module that do it, in
-   order.
+   with the `asset`), `operator`, or a module that moves the item with its own
+   mechanism (a lid lifter, a shuttle, a gantry) between seats that mechanism reaches, its own or those of other
+   modules; then `motions` names the motions of that module that do it, in
+   order. One movement that takes several items on at once (a turntable, a belt with pockets) is one transfer per item,
+   written one after the other, the item in front first, all with the same `motions`: the first has the time of the
+   movement, the others `seconds` 0. The seats of such a module are stations, places in the space that stay where they are:
+   the pockets go from one to the next, and the drawn pose has a pocket at every station.
    `present`: who carries the item (`by`) takes it from `from`, holds it over the seat `at.seat` with the centre
    of its top `above_mm` above the top of what stands there, turned `tilt_deg` from upright, for `hold_s`, and sets
    it on `to` (often the seat it came from): pouring one container into another, showing a sample to a camera.
+   When the work is a movement (brushing, wiping, spreading, scraping, stirring, pouring along a line), `at.path_mm` gives
+   it: two or more points `[dx, dy]` or `[dx, dy, dz]` in mm from that place, along x, y and z of the layout. The item
+   comes down over the first point, goes through the others in straight lines, held as it is, and leaves from the last;
+   `hold_s` is then what the whole path takes. A stroke there and back is written out point by point. A tool that touches
+   the work has `above_mm` equal to its own height, less by what it is pressed in (2 mm at most). Without `path_mm` the
+   item stays still: a movement that only the text or a note describes is never carried out.
    `act`: a module (`module`) works with the motions it names in `motions` while the item (`item`, on the seat
    `from`) stays where it is: clamping, sealing it, heating it, measuring it. `motions` is empty when
-   nothing of the module moves. When a person does it by hand (opens a door that has no drive), `by` is `operator`. A mobile robot drives with an `act` of its module whose `motions` is
+   nothing of the module moves. When a person does it by hand (opens a door that has no drive), `by` is `operator`.
+   A robot arm works only through `transfer` and `present`: the way there, taking hold, letting go and the way back to its
+   rest pose belong to them. Its `motions` hold only what the CAD of its own module moves, and an `act` that waits until the arm is
+   out of the way has none. A mobile robot drives with an `act` of its module whose `motions` is
    `["to <stop name>"]`; it stays at that stop until it drives again.
    A seat is named by its key (`S01`, `S06.3`), by the id of a row, a grid or a seat on an item that exists several
    times (`S06`, `S15`: for the n-th sample the n-th one), or by a list of keys, one per sample.
@@ -465,9 +500,9 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    pour from an item it holds from the top: its gripper is in front of the mouth. A pour by an arm needs `side`,
    and a seat with free room beside the item where the gripper's body can be. A tool that has them offers two more
    (the robot's record says so): `suction` (the tool's vacuum cup on the middle of the item's top; the gripper stays
-   as it is) and `rods` (the item held from above between the tips of the tool's two finger rods, which lie beside
-   the tool's axis, so that the gripper's body stays outside a frame the item goes into; the rods close with the
-   fingers). Use `rods` where the device's own program holds the part that way.
+   as it is; a vacuum gripper always holds this way) and `rods` (the item held from above between the tips of the
+   tool's two finger rods, which lie beside the tool's axis, so that the gripper's body stays outside a frame the item
+   goes into; the rods close with the fingers). Use `rods` where the device's own program holds the part that way.
    A part that covers, clamps or blocks a seat another module serves (a lid, a door, a clamp, a hood) moves only in an
    operation of its own module. Write the whole order as operations: the `act` that opens it (with its motion), the
    `transfer` of the arm, the `act` that closes it, the work, the `act` that opens it again, the `transfer` that takes

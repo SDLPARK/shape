@@ -432,7 +432,7 @@ def evidence(p: Path) -> dict:
     record = home_i / "results" / "system_timeline.json"
     T = read(record) if record.is_file() else None
     lead = lead_s(home_i, T)
-    skipped = (T or {}).get("skipped") or [] if sim and sim.name == "system.mp4" else []
+    skipped = (T or {}).get("skipped") or []
     if T:
         T["t"] = [t - lead for t in T["t"]]
     ways = read(p / "system" / "workflow.json").get("tracks") or {}

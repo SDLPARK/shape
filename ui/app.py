@@ -5,6 +5,7 @@ r"""SHAPE UI: a local web page over project folders.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.util
 import io
 import json
@@ -514,6 +515,8 @@ class Job:
                 subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True)
             else:
                 self.proc.terminate()
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                self.proc.wait(10)
 
 
 JOB = Job()
@@ -530,6 +533,15 @@ def inside(root: Path, rel: str) -> Path:
     if not path.is_relative_to(root.resolve()):
         raise ValueError("path outside the project")
     return path
+
+
+def kept(path: Path) -> Path:
+    """The file, or while the result of a module is being made again, the one of the result before: the system was made from that."""
+    top = next((p for p in path.parents if p.name == "result"), None)
+    if path.is_file() or top is None or (top / "DONE").is_file():
+        return path
+    old = [f for d in top.parent.glob("result_before_*") if (f := d / path.relative_to(top)).is_file()]
+    return max(old, key=lambda f: f.stat().st_mtime, default=path)
 
 
 def read_json(path: Path):
@@ -1249,7 +1261,7 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "library"]:
             return self.json({"mine": list_library(), "community": list_library(COMMUNITY), "folder": str(CFG.library)})
         if parts[0] == "f" and len(parts) > 2:
-            path = inside(project_dir(parts[1]), "/".join(parts[2:]))
+            path = kept(inside(project_dir(parts[1]), "/".join(parts[2:])))
             if "tail" in query and path.is_file():
                 with open(path, "rb") as fh:
                     fh.seek(max(0, path.stat().st_size - 65536))
@@ -1354,6 +1366,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(helper(None, json.loads(self.body() or b"{}")))
         if method == "POST" and parts == ["api", "stop"]:
             JOB.stop()
+            if (name := JOB.info.get("project")) and not JOB.state()["running"]:
+                fresh_status(project_dir(name))
             return self.json(JOB.state())
         if method == "POST" and parts == ["api", "library", "upload"]:
             return self.json(upload_item(picked_name(query), self.body(MAX_UPLOAD)))
@@ -1556,6 +1570,7 @@ def main() -> None:
     CFG.hub = a.hub if a.hub and re.fullmatch(r"http://127\.0\.0\.1:\d{2,5}/", a.hub) else None
     if not (CFG.assets / "three.min.js").is_file():
         print(f"three.min.js not found in {CFG.assets}: name its folder with --assets (the 3D views need it)")
+    ThreadingHTTPServer.request_queue_size = 128  # one page asks for some twenty files at once; with 5 waiting, several pages are refused some
     LIVE["server"] = server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}/"
     print(f"SHAPE UI {url}\nprojects    {CFG.projects}\nflow        {CFG.runner}", flush=True)

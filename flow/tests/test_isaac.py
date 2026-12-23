@@ -463,8 +463,8 @@ check("blowup: with the plan an item that flies off is a failed row like any bod
 row13, near13, far13 = {"t0": 2.0, "at": at(0.3, 0.0, 0.1).tolist()}, at(0.305, 0.0, 0.1), at(0.3, 0.085, 0.1)
 check("attach: a body of a module takes an item as the cup does, within attach_m of where the plan has it; further off it is not taken, with how far and from "
       "what; a row without the plan's place is not judged",
-      IM.attach_gap({"urdf": "U", "link": "jaw"}, row13, near13, None, []) is None and IM.attach_gap({"urdf": "U", "link": "jaw"}, row13, far13, None, []) == (85.0, "where the plan has U/jaw take it")
-      and IM.attach_gap({"arm": "link6"}, row13, far13, None, []) == (85.0, "where the plan has the cup take it") and IM.attach_gap({"urdf": "U", "link": "jaw"}, {"t0": 2.0}, far13, None, []) is None)
+      IM.attach_gap({"urdf": "U", "link": "jaw"}, row13, near13, None) is None and IM.attach_gap({"urdf": "U", "link": "jaw"}, row13, far13, None) == (85.0, "where the plan has U/jaw take it")
+      and IM.attach_gap({"arm": "link6"}, row13, far13, None) == (85.0, "where the plan has the cup take it") and IM.attach_gap({"urdf": "U", "link": "jaw"}, {"t0": 2.0}, far13, None) is None)
 
 check("report: an entry that ran to its end with a failed row is a failed entry; one without is not; one that did not end is",
       IM.failed_entries({"a": {"status": "complete", "failed_rows": 2}, "b": {"status": "complete", "failed_rows": 0, "events": 5}, "c": {"status": "incomplete", "failed_rows": 0}}) == ["a", "c"])

@@ -102,6 +102,12 @@
     const leads = (m) => all.some((o) => o !== m && o.name === m.with && !o.with);
     return all.map((m) => Object.assign({}, m, { lead: leads(m) ? m.with : null, point_m: m.point_m || middle(m) }, m.range ? {} : { range: [0, 2 * Math.PI], free: true }));
   }
+  const boxOf = (b) => {
+    const g = new THREE.BoxGeometry(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2]);
+    g.translate((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2);
+    g.computeBoundingBox();
+    return g;
+  };
   function cadData(review, trace, meshes) {
     const motions = motionsIn(trace);
     const byId = {}, hung = {}, whole = !!(meshes && meshes.length);
@@ -121,11 +127,8 @@
       let name = p.name;
       if (!whole) {
         if (!p.box_m || !THREE) return;
-        const b = p.box_m, g = new THREE.BoxGeometry(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2]);
-        g.translate((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2);
-        g.computeBoundingBox();
         name = "~" + p.name;
-        bodies.push({ name: name, geometry: g, standin: true, only: moved[id].map((m) => m.name).concat(moved[id].map((m) => m.lead).filter(Boolean)) });
+        bodies.push({ name: name, geometry: boxOf(p.box_m), standin: true, only: moved[id].map((m) => m.name).concat(moved[id].map((m) => m.lead).filter(Boolean)) });
       }
       if (hung[name]) return;
       hung[name] = true;
@@ -164,7 +167,25 @@
     title: off ? "Show it again" : "Hide it in the view, to see what is behind it", "aria-label": (off ? "Show " : "Hide ") + name,
     onclick: (e) => { e.stopPropagation(); flip(); } });
   const showAllChip = (n, show) => h("button", { class: "chip stale", type: "button", text: n + " hidden \u00b7 Show all", title: "Put the hidden parts back into the view", onclick: show });
-  const showChip = (name, on, flip) => h("button", { class: "chip" + (on ? " on" : ""), type: "button", text: name, "aria-pressed": String(on), onclick: flip });
+  const showChip = (name, on, flip) => h("button", { class: "chip" + (on ? " on" : ""), type: "button", text: name,
+    title: name === "Motors" ? "Highlight motors and other actuators and show which motion each one drives." : null, "aria-pressed": String(on), onclick: flip });
+  // What the CAD draws of the batch itself is drawn as the items of the batch.
+  const asItems = (data, own) => (own ? Object.assign({}, data, { bodies: data.bodies.filter((b) => !(b.name in own || b.support in own)) }) : data);
+  // The motors a simulation model names for its joints: a box where each one sits, on the body that carries it, shown with the motors.
+  function withDrivers(data) {
+    const js = data.joints.filter((j) => (j.driver || {}).body), name = (j) => "driver of " + j.name;
+    return Object.assign({}, data, { bodies: data.bodies.concat(js.map((j) => ({ name: name(j), geometry: boxOf(j.driver.box_m), standin: true }))),
+      joints: data.joints.concat(js.map((j) => ({ name: name(j), type: "fixed", parent: j.driver.body, child: name(j) }))) });
+  }
+  function motorsOf(id, trace, mod) {  // the parts that drive a motion, as tags that ride on them
+    const by = {}, bodies = (mod && mod.bodies) || {};
+    (((trace || {}).explain || {}).motions || []).forEach((m) => { const p = (m.drive || {}).part; if (p) (by[p] = by[p] || []).push(m.name); });
+    return (trace && trace.parts || []).filter((p) => by[p.id]).map((p) => ({ id: p.id, module: id, motion: by[p.id][0],
+      body: Object.keys(bodies).filter((k) => k === p.name || bodies[k].part === p.name)[0], text: by[p.id].join(", ") + ": " + (p.part_number || p.product || p.name),
+      title: A.join([p.id + " " + p.name, p.maker, p.part_number || p.product]) })).filter((x) => x.body)
+      .concat((mod ? mod.data.joints : []).filter((j) => bodies["driver of " + j.name] && ![].concat(...Object.values(by)).includes(j.name))
+        .map((j) => ({ id: j.name, module: id, motion: j.name, body: "driver of " + j.name, text: j.name + ": " + j.driver.part, title: j.driver.part })));
+  }
   function motionControl(m, value, set) {
     const deg = m.unit === "rad", k = deg ? 180 / Math.PI : 1000, lo = m.range[0], hi = m.range[1];
     const word = (v) => (v * k).toFixed(deg ? 0 : 1) + (deg ? "°" : " mm");
@@ -207,7 +228,7 @@
     const reqs = U.reqs.pane({ mode: "cad", edit: true, picked: !active ? S.query.req || null : null, onPick: (r) => litAll(r),
       toModule: (q) => { setActive(q.module); if (q.id && (traces[q.module] || {}).parts) { tab = "requirements"; choose({ requirement: q.id }); } } });
     const traces = {}, texts = {}, checks = {}, fixes = {}, fixlogs = {}, picks = {}, had = {}, whole = {}, slides = {}, pdfs = {}, revised = {};
-    const show = { labels: S.query.labels !== "0", routes: S.query.routes !== "0" };
+    const show = { labels: S.query.labels !== "0", routes: S.query.routes !== "0", motors: S.query.motors === "1" };
     const hidden = {};
     let spots = {};
     const crumbs = h("div", { class: "crumbs" }), tools = h("div", { class: "row" }), view = h("div"), caption = h("div", { class: "caption3d" });
@@ -377,12 +398,14 @@
         return c.position_m || (p && p.box_m ? p.box_m[0].map((v, i) => (v + p.box_m[1][i]) / 2) : null);
       };
       stage3d.setLabels(!active && show.labels);
-      stage3d.setTags(active && show.labels ? (t.parts || []).filter((p) => p.label && p.box_m && !off(p)).map((p) => ({ id: p.id, module: active, text: p.label,
+      const motors = active ? motorsOf(active, t, stage3d.modules[active]).filter((x) => !((hidden[active] || {})[x.body])) : [], driven = show.motors ? motors : [];
+      stage3d.emphasise({ drives: driven });
+      stage3d.setTags(driven.length ? driven : active && show.labels ? (t.parts || []).filter((p) => p.label && p.box_m && !off(p)).map((p) => ({ id: p.id, module: active, text: p.label,
         title: A.join([p.id + " " + p.name, p.function]), position: [(p.box_m[0][0] + p.box_m[1][0]) / 2, (p.box_m[0][1] + p.box_m[1][1]) / 2, p.box_m[1][2]] })) : [],
-      (tag) => { tab = "parts"; choose({ part: tag.id }); });
+      (tag) => { if (!tag.motion) { tab = "parts"; return choose({ part: tag.id }); } tab = "explain"; sel = { motion: tag.motion }; mark(); panel(); move(tag.motion, null); });
       const shut = active ? ((checks[active] || {}).openings_blocked || []).filter((o) => o.at_m) : [];
       const way = active && sel.opening ? (t.openings || []).filter((o) => o.id === sel.opening && o.from_m && o.to_m) : [];
-      stage3d.setMarkers(active ? (t.cautions || []).map((c) =>
+      stage3d.setMarkers(active && !driven.length ? (t.cautions || []).map((c) =>
         ({ id: c.id, module: active, position: spot(c), status: c.status, title: c.id + " " + c.problem })).filter((m) => m.position)
         .concat(shut.map((o) => ({ id: o.opening, module: active, position: o.at_m, status: "needs_change", title: o.opening + " is closed here" }))) : [],
       (mk) => { const o = shut.filter((x) => x.opening === mk.id)[0]; if (o) toOpening(o); else { tab = "cautions"; choose({ caution: mk.id }); } });
@@ -391,7 +414,7 @@
         : spaceRoutes().map((r) => ({ id: r.key, module: r.pose, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
       stage3d.showRoutes(show.routes);
       tools.textContent = "";
-      [["labels", "Labels"], ["routes", "Wires and hoses"]].forEach(([k, name]) => tools.appendChild(showChip(name, show[k], () => { show[k] = !show[k]; dress(); mark(); })));
+      [["labels", "Labels"], ["routes", "Wires and hoses"]].concat(motors.length ? [["motors", "Motors"]] : []).forEach(([k, name]) => tools.appendChild(showChip(name, show[k], () => { show[k] = !show[k]; dress(); mark(); })));
       const n = active ? hiddenIn(active) : Object.keys(hidden).reduce((s, id) => s + hiddenIn(id), 0);
       if (n) tools.insertBefore(showAllChip(n, () => showAll(active)), tools.firstChild);
     }
@@ -426,7 +449,7 @@
       crumbs.appendChild(h("span", { class: "sub", text: "›" }));
       crumbs.appendChild(h("span", { text: m.id + " " + titleOf(m, design) }));
       if (cad.stale) crumbs.appendChild(A.staleChip(cad, m.id));
-      crumbs.appendChild(A.standChip("cad", m.id));
+      if (cad.status === "done") crumbs.appendChild(A.standChip("cad", m.id));
       if (had[active]) crumbs.appendChild(h("div", { class: "seg", style: "margin-left:8px;font-weight:400;flex:none;flex-wrap:nowrap;white-space:nowrap" }, [["", "After the fix"], ["1", "Before"]].map(([v, name]) =>
         h("button", { class: (S.query.before || "") === v ? "on" : "", text: name, onclick: () => {
           S.query = Object.assign({}, S.query, { before: v });
@@ -489,7 +512,9 @@
         const told = (ex.motions || []).filter((x) => !ms.some((o) => o.name === x.name));
         const drive = (x) => {
           const d = x.drive, per = x.unit === "rad" ? " deg/s" : " mm/s";
-          return d ? h("div", { class: "note sub" }, "Drive: " + (A.join([d.force_n != null ? d.force_n + " N" : "", d.torque_nm != null ? d.torque_nm + " N m" : "", d.speed != null ? d.speed + per : ""]) || "not known") + " ",
+          const by = d && parts.filter((p) => p.id === d.part)[0];
+          return d ? h("div", { class: "note sub" }, "Drive: ", by ? h("button", { class: "chip", type: "button", text: A.join([by.name, by.maker, by.part_number || by.product]),
+            onclick: (e) => { e.stopPropagation(); choose({ part: by.id }); } }) : null, by ? " " : "", (A.join([d.force_n != null ? d.force_n + " N" : "", d.torque_nm != null ? d.torque_nm + " N m" : "", d.speed != null ? d.speed + per : ""]) || "not known") + " ",
             A.basis(d.basis), (d.evidence || []).map(source)) : null;
         };
         body.appendChild(h("div", { class: "stack", style: "gap:12px" },
@@ -653,6 +678,12 @@
             else if (mo && (mo.free || at < Math.min(lo, hi) - 1e-9 || at > Math.max(lo, hi) + 1e-9)) at = turn ? at * Math.PI / 180 : at / 1000;
             return { at: at, text: "at " + Math.round(at * (turn ? 180 / Math.PI : 1000)) + (turn ? "\u00b0" : " mm") };
           };
+          const stand = (o) => {
+            move(null);
+            const values = {};
+            Object.keys(o.pose).forEach((m) => { values[m] = place({ motion: m, at: o.pose[m] }).at; });
+            if (stage3d) stage3d.setValues(active, values);
+          };
           const ids = (title, rows, hint, parts, list) => ((rows || []).length ? [h("div", { class: "row wrap", title: hint }, h("span", { class: "sub", text: title }),
             rows.map((x) => [list ? pick(key(list, x)) : null, parts && typeof x === "string" ? name(x) : A.chip(typeof x === "string" ? x : x.id || x.name || x.part || JSON.stringify(x), "id")])),
           list ? rows.map((x) => ask(key(list, x), "How to solve it (empty: the agent decides)")) : null] : null);
@@ -733,6 +764,13 @@
               spots.length > 3 ? h("details", { class: "explain", open: sel.motion === mo }, h("summary", { text: "The " + spots.length + " places" }), spots.map(line)) : spots.map(line),
               ask(k, "How to clear it (empty: the agent decides)")];
             }),
+            (check.pose_overlaps || []).map((o, i, all) => {
+              const k = all.findIndex((x) => x.motion === o.motion) === i ? key("pose_overlaps", o) : null, on = sel.pose === o;
+              return h("div", { class: "row wrap" }, pick(k), A.dot("fail"), h("span", { class: "sub", text: "meet in step " + o.step }),
+                h("button", { class: "chip" + (on ? " on" : ""), text: Object.keys(o.pose).map((m) => m + " " + place({ motion: m, at: o.pose[m] }).text).join(", "),
+                  onclick: () => { sel = { names: [o.a, o.b], pose: o }; near(o.at_m, 0.08); mark(); stand(o); panel(); } }),
+                name(o.a), name(o.b), h("span", { class: "sub num", text: Number(o.volume_mm3).toFixed(0) + " mm\u00b3" }), ask(k, "How to clear it (empty: the agent decides)"));
+            }),
             (check.motion_outside_envelope || []).map((o) => {
               const p = place(o);
               return h("div", { class: "row wrap" }, h("span", { class: "sub", text: "leaves its place while moving" }),
@@ -772,7 +810,7 @@
           const fresh = ((f.check_after || {}).new || []).filter((x) => !/^(box_mm|envelope_mm):/.test(x));
           const state = (x) => ({ resolved: "pass", needs_check: "unknown" }[x] || "fail");
           const word = { sim: "model", system: "scene", cad: "CAD", isaac: "Isaac run" };
-          const found = { openings_blocked: "opening closed", margins_short: "falls short", motion_overlaps: "meet while moving", seats_blocked: "in the room of an item",
+          const found = { openings_blocked: "opening closed", margins_short: "falls short", motion_overlaps: "meet while moving", pose_overlaps: "meet in a step", seats_blocked: "in the room of an item",
             operations_without_step: "operation without a step", components_without_part: "concept part without a part", made_parts_simplified: "drawn simplified",
             motions_not_checked: "not moved by the check", unresolved_requirements: "not in the CAD yet", outside_envelope: "outside its place" };
           const told = (it) => {
@@ -1003,7 +1041,8 @@
     const skip = h("button", { type: "button", style: "display:none", text: ">>",
       onclick: () => { const s = idleAt(); if (s) { pinned = null; t = s[1] - 0.3; last = 0; show(); } } });
     const tools = h("div", { class: "row" }), picked = h("div", { class: "row" }), hidden = {};
-    let pick = null, labels = S.query.labels !== "0";
+    const traces = {};
+    let pick = null, labels = S.query.labels !== "0", motors = S.query.motors === "1";
     const left = h("section", { class: "box" }, h("header", {}, picked, h("span", { class: "grow" }), tools), h("div", { class: "body", style: "display:flex;padding:8px" }, view),
       h("div", { class: "player" }, play, slider, clock, speed, skip, U.film ? U.film.button({ stage: () => stage3d, total: () => replay && replay.total, rate: () => rate,
         title: () => S.name, caption: () => caption.textContent.split("  ·  ")[0], clock: () => clock.textContent, idle: () => idleAt(), playing: () => playing,
@@ -1055,12 +1094,14 @@
     function dress() {
       const n = Object.keys(hidden).length, key = pick && pick.module + "/" + pick.body, mod = pick && stage3d.modules[pick.module];
       const name = pick && mod.owner + " " + (mod.bodies[pick.body].part || pick.body);
-      stage3d.emphasise({ pick: pick, hide: Object.values(hidden) });
-      stage3d.setLabels(labels);
+      const all = [].concat.apply([], Object.keys(stage3d.modules).map((id) => motorsOf(id, traces[id], stage3d.modules[id]))), driven = motors ? all.filter((x) => !hidden[x.module + "/" + x.body]) : [];
+      stage3d.emphasise({ pick: pick, hide: Object.values(hidden), drives: driven });
+      stage3d.setLabels(labels && !driven.length);
+      stage3d.setTags(driven, (tag) => { pick = { module: tag.module, body: tag.body }; dress(); });
       picked.replaceChildren(...(pick ? [h("span", { text: name + (hidden[key] ? " (hidden)" : "") }),
         hideButton(name, !!hidden[key], () => { if (hidden[key]) delete hidden[key]; else hidden[key] = pick; dress(); })] : []));
       tools.replaceChildren(...(n ? [showAllChip(n, () => { Object.keys(hidden).forEach((k) => delete hidden[k]); dress(); })] : []),
-        showChip("Labels", labels, () => { labels = !labels; dress(); }));
+        showChip("Labels", labels, () => { labels = !labels; dress(); }), ...(all.length ? [showChip("Motors", motors, () => { motors = !motors; dress(); })] : []));
     }
     view.appendChild(caption);
     const arms = {};
@@ -1104,10 +1145,10 @@
           isaac.report ? h("a", { href: A.fileUrl(isaac.report), target: "_blank", rel: "noopener", text: "report" }) : null),
         isaac.note ? h("p", { class: "sub", text: isaac.note }) : null, h("div", { class: "row wrap" }, film, h("span", { class: "grow" }), yes("Run again", "ghost"))]
           : s === "failed" ? [h("div", { class: "row" }, A.dot("fail"), h("b", { text: "The Isaac Sim test failed" })), isaac.note ? h("p", { class: "sub", text: isaac.note }) : null,
-            h("div", { class: "row" }, h("span", { class: "grow sub", text: "The assets are complete without it." }), yes("Try again"))]
+            h("div", { class: "row wrap" }, h("span", { class: "grow sub", text: "The assets are complete without it." }), yes("Try again"))]
             : s === "unavailable" ? [h("div", { class: "row" }, A.dot(""), h("b", { text: "Isaac Sim is not set up here" })),
               h("p", { class: "sub", text: (isaac.note ? isaac.note + " " : "") + "The assets are complete without it." })]
-              : s === "declined" ? [h("div", { class: "row" }, h("span", { class: "grow", text: "Assets only: not tested in Isaac Sim." }), yes("Test in Isaac Sim"))]
+              : s === "declined" ? [h("div", { class: "row wrap" }, h("span", { class: "grow", text: "Assets only: not tested in Isaac Sim." }), yes("Test in Isaac Sim"))]
                 : made && !(A.S.example || A.S.received) ? [h("b", { text: "Test the generated assets in Isaac Sim?" }),
                   h("p", { class: "sub", text: "The final assets run this workflow there and the run is recorded. The assets are complete either way." }),
                   h("div", { class: "row" }, h("span", { class: "grow sub", text: A.waitNote() }),
@@ -1121,7 +1162,7 @@
           (todo.failed || []).length > 8 ? h("div", {}, h("button", { class: "chip", type: "button", text: "Show the " + todo.failed.length + " checks", onclick: () => { tab = "checks"; check = null; side(); } }))
             : h("div", { class: "row wrap" }, (todo.failed || []).map((id) => h("button", { class: "chip id", type: "button", text: id, onclick: () => { tab = "checks"; check = id; side(); } })))) : null,
         rows, ranAt(), A.standChip("system", null, ["isaac_yes", "isaac_no"]),
-        h("div", { class: "row", style: "border-top:1px solid var(--line);padding-top:8px" },
+        h("div", { class: "row wrap", style: "border-top:1px solid var(--line);padding-top:8px" },
           h("span", { class: "grow sub", text: st.assets ? "Packages of all modules, the scene and the workflow." : "The assets are bundled once every package is made." }),
           st.assets ? h("a", { class: "button", href: A.fileUrl(st.assets), download: "", text: "Download the assets (.zip)" }) : null)));
     }
@@ -1129,7 +1170,7 @@
       const conds = [].concat.apply([], ((design || {}).modules || []).map((m) => ((m.method || {}).conditions || []).concat((m.method || {}).quality || [])));
       const count = (b) => conds.filter((c) => c.basis === b).length, cited = ((design || {}).evidence || []).length;
       const problems = cads.reduce((s, c) => s + ((c || {}).problems || []).length, 0), bad = checks.filter((c) => told(c) === "fail").length;
-      const dark = checks.filter((c) => told(c) === "unknown").length, gaps = (wf.missing || []).length;
+      const dark = checks.filter((c) => told(c) === "unknown").length, freed = checks.filter((c) => told(c) === "pass" && c.released).length, gaps = (wf.missing || []).length;
       const tallies = records.map((r) => A.tally(r)), answers = tallies.reduce((n, T) => n + T.rows.length, 0);
       const byPerson = tallies.reduce((n, T) => n + T.set.length + T.looked.length, 0), names = A.standIns(said, "sim", null, "submit");
       const s = isaac.status;
@@ -1138,7 +1179,7 @@
           : A.join([cited + (cited === 1 ? " source" : " sources"), conds.length ? "conditions: " + count("source") + " from a source, " + count("estimate") + " estimated, " + count("open") + " open" : ""])],
         ["CAD and kinematic review", problems || bad ? "fail" : dark || gaps || (answers && byPerson < answers) ? "unknown" : "pass",
           A.join([cads.length ? (problems ? problems + (problems === 1 ? " CAD problem" : " CAD problems") : "CAD checks pass") : "",
-            checks.length ? "scene checks" + (run && wf.checks ? " of the run " + run.tag : "") + ": " + checks.filter((c) => told(c) === "pass").length + " of " + checks.length + " pass" + (bad ? ", " + bad + " fail" : "") + (dark ? ", " + dark + " could not be told" : "") : "",
+            checks.length ? "scene checks" + (run && wf.checks ? " of the run " + run.tag : "") + ": " + (checks.length - bad - dark - freed) + " of " + checks.length + " pass" + (freed ? ", " + freed + " flagged but dismissed by the review agent" : "") + (bad ? ", " + bad + " fail" : "") + (dark ? ", " + dark + " could not be told" : "") : "",
             gaps ? gaps + " of " + ((wf.steps || []).length) + " rows of the workflow are not shown" : "",
             answers ? byPerson + " of " + answers + " answers set or looked at by a person" + (names.length ? " (sent by " + names.join(", ") + " in the person's place)" : "") : ""])],
         ["Isaac run", s === "done" ? (isaac.stale ? "unknown" : "pass") : s === "failed" ? "fail" : s === "running" ? "running" : "",
@@ -1262,7 +1303,9 @@
       skip.style.display = still ? "" : "none";
       if (still) skip.title = "Nothing moves here: skip the wait to " + fmt(still[1]);
       const i = pinned !== null ? pinned : replay.stepAt(t), step = replay.steps[i], lost = !!step && step.state === "missing";
-      const held = replay.heldAt(t).filter((c) => !(c.by && c.by.set)).map((c) => c.item + " held by " + who(c.by)).join(", ");
+      const hold = {};  // by what holds it: the items of a kind it holds, named when they are few
+      replay.heldAt(t).filter((c) => !(c.by && c.by.set)).forEach((c) => { const k = who(c.by), kind = c.item.split(".")[0]; ((hold[k] = hold[k] || {})[kind] = hold[k][kind] || []).push(c.item); });
+      const held = Object.keys(hold).map((k) => Object.keys(hold[k]).map((n) => (hold[k][n].length > 2 ? hold[k][n].length + " × " + n : hold[k][n].join(", "))).join(", ") + " held by " + k).join(" · ");
       caption.textContent = step ? (step.label ? step.label + ": " : step.n + ". ") + step.text + (step.kind === "transfer" && step.from_seat && step.to_seat ? "  ·  " + step.from_seat + " → " + step.to_seat : "")
         + (held ? "  ·  " + held : "") + (step.meets ? "  ·  meets " + step.meets : "")
         + (lost ? "  ·  not shown" + (step.why ? ": " + step.why : "") : "") : "";
@@ -1315,7 +1358,7 @@
             const [data, meshes, grouping] = await Promise.all([U.loadReview(A.fileUrl(mod.review_data)), apart ? U.loadReview(A.fileUrl(cad.parts)) : null,
               apart ? partsOfBodies(mod.id, cad, sim) : null].map((x) => Promise.resolve(x).catch(() => null)));
             if (!stage3d.renderer) return;
-            if (data) stage3d.addModule(mod.id, meshes && grouping ? asParts(data, meshes.parts.filter((p) => p.visual), grouping) : data, { pose: mod.pose, floor: mod.floor }, label);
+            if (data) stage3d.addModule(mod.id, withDrivers(asItems(meshes && grouping ? asParts(data, meshes.parts.filter((p) => p.visual), grouping) : data, mod.as_items)), { pose: mod.pose, floor: mod.floor }, label);
             else lost.push(mod.id);
           } else if (mod.size_m && mod.place && !robot.review_data) stage3d.addPlaceholder(mod.id, mod.size_m, mod.place, label);
           if (robot.review_data && robot.pose && robot.kind === "mobile") { // the maker's model of a mobile robot, moved with its module's floor joints
@@ -1348,6 +1391,8 @@
         stage3d.setRoutes((scene.routes || []).map((r) => ({ id: A.join([r.module, r.id]).replace(" · ", "/"), rides: r.module, points: r.path_m, diameter_mm: r.diameter_mm, color: hex(r.kind) })));
         stage3d.showRoutes(S.query.routes !== "0");
         dress();
+        Promise.all(A.modules().filter((m) => (m.cad || {}).trace).map((m) => A.readJson(m.cad.trace).then((x) => { traces[m.id] = x; }).catch(() => {})))
+          .then(() => { if (stage3d.renderer) dress(); });
         if (workflow.arms) workflow.arms = workflow.arms.map((x) => (arms[x.module] ? Object.assign({}, x, { id: arms[x.module] }) : x));
         if (workflow.arm && arms[workflow.arm.module]) workflow.arm = Object.assign({}, workflow.arm, { id: arms[workflow.arm.module] });
         replay = new U.Replay(stage3d, workflow);

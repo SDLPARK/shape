@@ -139,6 +139,11 @@ write(cad=["M01"])
 full = {x["key"]: x for x in state()}["M03:Q02"]
 check("the new connection is found as its answer; with the asking module alone it is open, with both it is ready",
       half["answer"] == "W17" and half["status"] == "open" and "M01 has not followed" in half["reason"] and full["status"] == "ready", (half, full))
+traces["M03"]["requests"][1]["connection"] = "W17"
+write()
+named = {x["key"]: x for x in state()}["M03:Q02"]
+check("the asking module that writes the connection it was answered with into its request does not ask anew",
+      named["status"] == "ready" and named["answered"] == full["answered"] and named["seen"] == full["seen"], named)
 traces["M03"]["requests"] = [Q]
 write()
 rows = {x["key"]: x for x in state()}
@@ -156,6 +161,64 @@ check("the todo of an answered request names the module that has not followed (t
       "module; a request that cannot be read waits for no session",
       t2[0]["stage"] == "cad" and t2[0]["module"] == "M03" and [x["key"] for x in REQ.waiting(p, "cad", "M03")] == ["M03:Q01"]
       and REQ.waiting(p, "cad", "M05") == [] and REQ.waiting(p, "concept") == [], t2)
+
+(p / REQ.FILE).unlink()
+traces["M03"]["requests"] = [{"id": "Q05", "of": "M01", "connection": None, "what": "keep 34 mm clear for the fingers", "why": "the fingers are 20 mm wide"}]
+design["modules"] = [{"id": "M01", "requires": [{"id": "M01-R01", "text": "32 mm clear for the fingers", "from": ["R01"]}]}, {"id": "M03"}]
+write()
+s0 = state([])[0]
+led = RI.read_json(p / REQ.FILE)
+led["requests"][0]["seen"]["cad"]["M01"] = None
+RI.write_json(p / REQ.FILE, led)
+first_ = state([])[0]
+check("the first CAD of the asked module, made after the request, is no change of it", first_["now"]["of_changed"] is False and "on its own" not in first_["reason"], first_)
+b_ = REQ.brief(REQ.waiting(p, "concept"), "concept")
+design["modules"][0]["requires"][0].update(text="34 mm clear for the fingers", **{"from": ["R01", "M03:Q05"]})
+write()
+s1 = state([])[0]
+w1, b1 = REQ.waiting(p, "cad", "M01"), REQ.brief(REQ.waiting(p, "cad", "M01"), "cad")
+write(cad=["M01"])
+out = []
+REQ.checks(p, design, doc, out)
+s2 = RI.read_json(p / REQ.FILE)["requests"][0]
+s3 = state()[0]
+check("a request that is not about a line is answered in what the asked module requires, without a connection: it is open until such an entry names it, waits "
+      "for the asked module alone, and is closed once that module changed its CAD",
+      s0["status"] == "open" and "no requirement for M01 linked to this request" in s0["reason"] and "add no connection" in b_
+      and s1["answer"] == "M01" and s1["now"] == {"concept": True, "of": False, "from": True, "of_changed": False} and len(w1) == 1
+      and REQ.waiting(p, "cad", "M03") == [] and "(the concept answered it with what this module requires): keep 34 mm clear" in b1
+      and s2["status"] == "closed" and out[-1]["status"] == "pass" and "connection" not in out[-1] and s3["status"] == "closed",
+      (s0, s1, s2, s3["status"], b1))
+
+(p / REQ.FILE).unlink()
+traces["M03"]["requests"] = [{"id": "Q06", "of": "M02", "connection": None, "what": "come 20 mm higher over the hood", "why": "the lid stands there"}]
+design["modules"].append({"id": "M02", "needs_cad": False, "asset": {"robot": "r1"}})
+write()
+a0, wa = state([])[0], REQ.waiting(p, "concept")
+design["modules"][-1]["requires"] = [{"id": "M02-R01", "text": "20 mm higher over the hood", "from": ["M03:Q06"]}]
+write()
+a1 = state([])[0]
+check("what a module asks of one that has no CAD (a robot arm) can be read, waits for the concept, and is closed by its answer",
+      a0["status"] == "open" and "cannot be read" not in a0["reason"] and [x["key"] for x in wa] == ["M03:Q06"] and a1["status"] == "closed"
+      and a1["reason"] == "the concept addressed the request" and state()[0]["status"] == "closed", (a0, a1))
+
+(p / REQ.FILE).unlink()
+design["connections"] = [W09]
+traces["M03"]["requests"], traces["M03"]["routes"] = [Q], []
+write()
+state([])
+W09["note"] = "two valves"
+write()
+b0 = state([])[0]
+traces["M03"].update(requests=[{**Q, "what": "a second 5/2 valve and two more 4 mm tubes, as W09 now gives them"}], routes=[{"connection": "W09", "kind": "air"}])
+write(cad=["M03", "M05"])
+b1 = state(out_ := [{"id": "S01", "check": "connection_ends", "status": "pass", "connection": "W09"}])[0]
+traces["M03"]["requests"] = [{**Q, "what": "a third valve"}]
+write()
+b2 = state(out_)[0]
+check("an open request that is put in other words keeps its answer, so asking and answering ends; a closed one with other words asks anew",
+      b0["now"]["concept"] and b0["status"] == "open" and b1["status"] == "closed" and b1["seen"] == b0["seen"] and "as W09 now gives them" in b1["what"]
+      and b2["status"] == "open" and not b2["now"]["concept"], (b0, b1, b2))
 
 print(f"\n{sum(ok)}/{len(ok)} passed   (fixture: {TMP})")
 sys.exit(0 if all(ok) else 1)

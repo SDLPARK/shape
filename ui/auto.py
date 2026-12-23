@@ -160,6 +160,12 @@ class Fixes:
                 stages = {x.get("stage") for x in self.fresh(q)}
                 if "concept" in stages and "cad" not in stages:
                     ends(q)
+        for q in self.rows:  # a fix without words (the model built again) costs no session; a change of the same step does it too
+            f = self.fix(q)
+            if f and f.get("paid") is False and f.get("args") and f.get("stage") in ORDER and not self.fresh(q):
+                g = groups.setdefault((f["stage"], f.get("module")), {"stage": f["stage"], "module": f.get("module"), "parts": {}, "keys": [], "entries": [], "args": f["args"]})
+                if "args" in g:
+                    g["parts"][q.get("id") or q.get("key")] = ""
         # The model of a module whose CAD changes, and the motion script, read what changes in this round: they are left for the next one.
         go = [g for (stage, module), g in groups.items() if not (stage == "sim" and ("cad", module) in groups)
               and not (stage == "motion" and any(s in ("cad", "sim") for s, _ in groups))]
@@ -169,7 +175,7 @@ class Fixes:
             text = parts[0][1] if len(parts) == 1 else (f"This change answers {len(parts)} problems of the system check at once: make one change that settles all of them.\n\n"
                                                         + "\n\n".join(f"{i}. Problem {k}: {v}" for i, (k, v) in enumerate(parts, 1)))
             out.append({"ids": list(g["parts"]), "stage": g["stage"], "module": g["module"], "state": "waiting",
-                        "args": ["--reply", text, *(["--problem", "+".join(g["keys"])] if g["keys"] else []), *(["--diagnosis", "+".join(g["entries"])] if g["entries"] else [])]})
+                        "args": g.get("args") or ["--reply", text, *(["--problem", "+".join(g["keys"])] if g["keys"] else []), *(["--diagnosis", "+".join(g["entries"])] if g["entries"] else [])]})
         return out
 
 
@@ -534,7 +540,10 @@ class Autopilot:
 
     def send(self, p: Project, doc: dict, batch: dict) -> bool:
         """The next change of the round that is under way."""
-        i = next((i for i, x in enumerate(batch["items"]) if x["state"] != "sent"), None)
+        items, begun = batch["items"], {k for x in batch["items"] if x["state"] == "sent" for k in x["ids"]}
+        if "tools" in (p.stage("system").get("stale_why") or []):  # newer tools judge the problems nothing was sent for anew
+            items = [x for x in items if begun & set(x["ids"])]
+        i = next((batch["items"].index(x) for x in items if x["state"] != "sent"), None)
         if i is None:
             self.note(p.root, batch={**batch, "active": False})
             return True
@@ -542,7 +551,7 @@ class Autopilot:
         if x["stage"] != "concept" and p.applies("concept") and p.status("concept") != "done":
             return False
         args = x["args"]
-        if x["stage"] != "concept" and any(y["stage"] == "concept" and y["state"] == "sent" for y in batch["items"]):
+        if args[0] == "--reply" and x["stage"] != "concept" and any(y["stage"] == "concept" and y["state"] == "sent" for y in batch["items"]):
             args = ["--reply", AFTER + args[1], *args[2:]]
         if self.run(p, doc, x["stage"], x["module"], args, i):
             x["state"] = "running"
@@ -551,13 +560,13 @@ class Autopilot:
 
     def fixes(self, p: Project, doc: dict) -> bool:
         found = Fixes(p)
-        n, items = len(found.rows), found.plan()
+        n, items = len(found.rows), [x for x in found.plan() if x["args"][0] == "--reply" or self.once(p.root, f"{x['stage']} {x['module']} {x['args']}")]
         if not n:
             return self.stop(p.root, "done, no problem left.")
         if doc["used"] >= doc["cycles"]:
-            return self.stop(p.root, f"done, {doc['cycles']} rounds of fixes sent; {n} problems left.")
+            return self.stop(p.root, f"done, {doc['cycles']} rounds of fixes sent; {n} problem{'s' * (n != 1)} left.")
         if not items:
-            return self.stop(p.root, f"done, {n} problems left without a fix to send.")
+            return self.stop(p.root, f"done, {n} problem{'s' * (n != 1)} left without a fix to send.")
         with self.lock:
             kept = self.kept(p.root)
             self.write(p.root, {**kept, "used": kept["used"] + 1, "run": {**(kept.get("run") or {}), "batch": {"active": True, "items": items}}})
@@ -570,17 +579,20 @@ class Autopilot:
             return self.stop(p.root, f"project spending (${p.spent():.2f}) has reached the cap of ${doc['cap_usd']:.2f}.")
         batch, made, concept = (doc.get("run") or {}).get("batch") or {}, p.stage("system"), p.status("concept")
         whole = made.get("status") == "done" and not made.get("stale")
-        # Once the system is made, what one module asks of another stands among its problems and goes with their round of fixes.
-        todos = [t for t in p.todos if not p.held(t) and not (t.get("request") and whole)]
+        # What one module asks of another stands among the problems of the system and goes with their round of fixes: once every model is made, that comes first.
+        ready = all(p.status(k) == "done" for k in ("concept", "cad", "sim") if p.applies(k))
+        todos = [t for t in p.todos if not p.held(t) and not (t.get("request") and ready)]
         first = next((t for t in todos if t.get("stage") == "concept"), None)
         if not first and not batch.get("active"):
             first = next((t for t in todos if not (t.get("kind") == "checks" and t.get("stage") == "system")), None)
         if first:
             return self.answer(p, doc, first)
         if concept == "failed":
-            return self.stop(p.root, "the concept failed: see its log.")
+            return self.again(p, doc, "concept", None, ["--retry"], "concept", "the concept failed: see its log.")
         if batch.get("active"):
             return self.send(p, doc, batch)
+        if concept == "idle" and p.plans():  # the plan of existing equipment needs no choice of the person first
+            return self.run(p, doc, "concept") or True
         if concept != "done":
             return False
 
