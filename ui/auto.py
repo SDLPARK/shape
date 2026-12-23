@@ -573,8 +573,9 @@ class Autopilot:
             return self.stop(p.root, f"project spending (${p.spent():.2f}) has reached the cap of ${doc['cap_usd']:.2f}.")
         batch, made, concept = (doc.get("run") or {}).get("batch") or {}, p.stage("system"), p.status("concept")
         whole = made.get("status") == "done" and not made.get("stale")
-        # Once the system is made, what one module asks of another stands among its problems and goes with their round of fixes.
-        todos = [t for t in p.todos if not p.held(t) and not (t.get("request") and whole)]
+        # What one module asks of another stands among the problems of the system and goes with their round of fixes: once every model is made, that comes first.
+        ready = all(p.status(k) == "done" for k in ("concept", "cad", "sim") if p.applies(k))
+        todos = [t for t in p.todos if not p.held(t) and not (t.get("request") and ready)]
         first = next((t for t in todos if t.get("stage") == "concept"), None)
         if not first and not batch.get("active"):
             first = next((t for t in todos if not (t.get("kind") == "checks" and t.get("stage") == "system")), None)

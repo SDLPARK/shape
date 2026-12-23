@@ -134,6 +134,15 @@ go(lambda: not A.kept(broke)["on"])
 asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
 check("a concept that failed or was stopped is tried once more, as a CAD is, and the project goes on",
       mine("broke")[:3] == [["concept", None, ["--retry"]], ["concept", None, ["--proceed"]], ["cad", None, []]] and A.shown(broke)["why"] == "done, no problem left.", (mine("broke"), A.shown(broke)))
+asks = project("asks")
+(asks / "project.json").write_text(json.dumps({**json.loads((asks / "project.json").read_text()), "stages": {k: {"status": "done", "stale": k == "system"} for k in ("concept", "cad", "sim", "system")},
+    "modules": [{"id": "M01", "needs_cad": True, "cad": {"status": "done"}, "sim": {"status": "done"}}],
+    "todos": [{"kind": "review", "stage": s, "module": "M01", "request": f"M02:Q0{i}", "text": "M02 asks of M01"} for i, s in enumerate(("concept", "cad"), 1)]}))
+A.change(asks, {"on": True, "cycles": 1})
+go(lambda: not A.kept(asks)["on"])
+asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
+check("with every model made, a system that is out of date is made again before what the modules ask of each other is answered: those go together, as its problems",
+      mine("asks") == [["system", None, []], ["isaac", None, ["--yes"]]], (mine("asks"), A.shown(asks)))
 told = A.told(one)
 check("what it did is kept for the alerts of the page", any(x.get("fixes") == 4 and x["round"] == 1 for x in told) and any((x.get("todo") or {}).get("kind") == "answers" for x in told))
 
