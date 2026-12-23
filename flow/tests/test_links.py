@@ -444,6 +444,21 @@ check("fix: after the CAD is accepted again the model takes over the range and t
       and [x["to"] for x in rows9["motions"]["answer"]] == [0.095, 0.0, 0.07] and len(note9["took"]) == 2 and note9["round"] == "roundm1"
       and len(note9["left"]) == 2 and "steps of lift in O03" in note9["left"][0] and "a person gave this value" in note9["left"][1]
       and any("not taken over" in x for x in said9) and AF.record_table(md, "tester", said9.append) is None, (rows9, note9))
+t9n, c9n = copy.deepcopy(t9), RI.read_json(W / "contract.json")
+t9n["explain"]["motions"][0]["name"] = "hoist"
+for s in t9n["explain"]["steps"]:
+    s["motion"] = "hoist"
+RI.write_json(W / "trace.json", t9n)
+RI.write_json(md / "logs" / "reopen_f3.json", {"round": "f3", "record": seen9})
+blind = AF.record_table(md, "tester", lambda x: None)
+RI.write_json(md / "logs" / "reopen_f3.json", {"round": "f3", "record": seen9})
+RI.write_json(W / "contract.json", {**c9n, "joints": [{**c9n["joints"][0], "evidence": [*c9n["joints"][0]["evidence"], {"kind": "document", "ref": "hoist"}]}]})
+rows9n = {r["rule"]: r for r in RI.read_json(AF.record_table(md, "tester", lambda x: None))["answers"]}
+(md / "logs" / "reopen_f3.json").unlink()
+RI.write_json(W / "trace.json", t9)
+RI.write_json(W / "contract.json", c9n)
+check("fix: a motion that got another name in the same change is the one it was: the model takes over its new range and targets",
+      blind is None and rows9n["limits"]["answer"] == [0.0, 0.12] and [x["to"] for x in rows9n["motions"]["answer"]] == [0.095, 0.0, 0.07], (blind, rows9n))
 def drive9(newton, held, n):
     """What the model takes over when the record changes the drive of the lift from 20 N to `newton` and the model holds `held`."""
     was, now_ = copy.deepcopy(t9), copy.deepcopy(t9)

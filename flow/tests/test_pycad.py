@@ -273,6 +273,21 @@ doc = RI.read_json(contract)
 check("selectors of the model take the new name of a part; nothing else that happens to carry the name does",
       res.get("ok") is True and res.get("renamed") == 2 and doc["flexible"] == [{"name": "lead", "parts": [{"name": "Lead"}]}] and doc["bodies"][0]["select"] == [{"name": "Guide post"}, {"name": "Base plate"}]
       and doc["joints"] == [{"name": "Post"}] and doc["bodies"][0]["name"] == "post", (res, doc))
+names_ = ["Frame", "Upper nest", "Upper ear", "Lower nest", "Lower ear"]
+inv_ = {"source": {"sha256": "s"}, "occurrences": [{"occurrence_id": f"o{i}", "parent_id": None, "name": n, "is_assembly": False, "error": None, "world_matrix": [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], "bbox_world_m": {"min": [i, 0, 0], "max": [i + 1, 1, 1]}}
+                                                   for i, n in enumerate(names_)]}
+slide_ = lambda name, body: {"name": name, "type": "prismatic", "parent": "base", "child": body, "axis": [0, 1, 0], "evidence": [{"kind": "document", "ref": name}]}  # noqa: E731
+RI.write_json(contract, {"schema": "rigid_contract.v2", "step_sha256": "s", "default_body": "base", "bodies": [
+    {"name": "base", "select": [{"name": "Frame"}]}, {"name": "upper", "select": [{"name": "Upper nest"}, {"name": "Upper ear"}]},
+    {"name": "lower", "select": [{"name": "Lower nest"}, {"name": "Lower ear"}]}], "joints": [slide_("shelf", "upper"), slide_("second", "lower")]})
+RI.write_json(TMP / "inventory.json", inv_)
+move_ = lambda name, *parts: {"name": name, "type": "prismatic", "parts": list(parts)}  # noqa: E731
+called = [(g_ := AF.mcp(md, AF.CALLED, contract, TMP / "inventory.json", json.dumps(m))).get("names", g_) for m in (
+    [move_("lower_shelf", "Lower nest", "Lower ear"), move_("upper_shelf", "Upper nest", "Upper ear"), move_("door", "Frame")],
+    [move_("lower_shelf", "Lower nest", "Lower ear"), move_("upper_shelf", "Upper nest", "Upper ear")])]
+refs = [[e["ref"] for e in j["evidence"]] for j in RI.read_json(contract)["joints"]]
+check("a motion with another name in the record of the fixed CAD is the joint that moves the same parts; one that moves the parts of no joint stays without",
+      called == [{"second": "lower_shelf", "shelf": "upper_shelf"}, {}] and refs == [["shelf", "upper_shelf"], ["second", "lower_shelf"]], (called, refs))
 AF.mcp = fake_mcp
 
 proj = TMP / "project"

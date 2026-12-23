@@ -1233,6 +1233,39 @@ def record_turns(md: Path) -> list[str]:
     return out
 
 
+CALLED = ("import json,sys; from cadtwin.jsonio import read_json, write_json; from cadtwin.rigid.contract import resolve_contract, record_version\n"
+          "from cadtwin.rigid.couple import joints_of\n"
+          "from cadtwin.rigid.select import Index\n"
+          "doc, inv, named = read_json(sys.argv[1]), read_json(sys.argv[2]), {m['name']: m for m in json.loads(sys.argv[3])}\n"
+          "index = Index(inv)\n"
+          "held = {n: {index.occurrences[x]['name'] for x in b.leaves} for n, b in resolve_contract(doc, index, inv['source']['sha256']).bodies.items()}\n"
+          "found, names = joints_of(doc.get('joints'), named), {}\n"
+          "for m in (m for n, m in named.items() if n not in found):\n"
+          "    free = [j for j in doc.get('joints') or [] if not any(j is x for x in found.values()) and (j.get('type') == 'prismatic') == (m['type'] == 'prismatic')]\n"
+          "    share = lambda j: len(set(m['parts']) & held.get(j.get('child'), set()))\n"
+          "    best = max(free, key=share, default=None)\n"
+          "    if best is not None and 2 * share(best) > len(set(m['parts'])):\n"
+          "        best.setdefault('evidence', []).append({'kind': 'document', 'ref': m['name'], 'text': 'The record of the CAD gives this motion another name after its fix.', 'basis': 'estimate'})\n"
+          "        found[m['name']] = best; names[str(best.get('name'))] = m['name']\n"
+          "if names:\n"
+          "    write_json(sys.argv[1], doc); record_version(sys.argv[1], 'agent', 'the tool: motions the record of the CAD now names otherwise: ' + json.dumps(names, ensure_ascii=False))\n"
+          "print(json.dumps({'ok': True, 'names': names}))")
+
+
+def called_now(md: Path, log) -> None:
+    """A motion that got another name in the record of the fixed CAD is still the joint that moves the same parts."""
+    try:
+        t = RI.read_json(md / "work" / "trace.json")
+    except (OSError, ValueError):
+        return
+    part = {p.get("id"): p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)}
+    motions = [{"name": m["name"], "type": m.get("type"), "parts": [part.get(i, i) for i in m.get("parts") or []]}
+               for m in (t.get("explain") if isinstance(t.get("explain"), dict) else {}).get("motions") or [] if isinstance(m, dict) and m.get("name") and m.get("type") != "orbit"]
+    names = mcp(md, CALLED, md / "work" / "contract.json", next((md / "work" / "inventory").rglob("inventory.json")), json.dumps(motions, ensure_ascii=False)).get("names") if motions else {}
+    if names:
+        log("Motions with another name in the record of the fixed CAD, each the joint that moves the same parts: " + ", ".join(f"{a} -> {b}" for a, b in names.items()))
+
+
 def carry_over(md: Path, log) -> bool | None:
     contract = md / "work" / "contract.json"
     was = RI.read_json(contract).get("step_sha256") if contract.exists() else None
@@ -1247,9 +1280,10 @@ def carry_over(md: Path, log) -> bool | None:
         log("The model of stage 3 is not taken over to the fixed CAD by itself: the record of the CAD now leads a motion another way ("
             + "; ".join(turned[:3]) + "). Stage 3 makes the model again from the record.")
         return False
-    if was == RI.sha256(RI.base_step(md)):
-        return None
     inventories(md, log)
+    if was == RI.sha256(RI.base_step(md)):
+        called_now(md, log)
+        return None
     opened = touched_since(md, was)["open"]
     if opened:
         log(f"The model of stage 3 is not taken over to the fixed CAD by itself: {len(opened)} parts cannot be followed for certain ("
@@ -1267,6 +1301,7 @@ def carry_over(md: Path, log) -> bool | None:
             log("The model of stage 3 is not taken over to the fixed CAD by itself: the collision pieces of " + ", ".join(boxed) + " were given as numbers "
                 "for the CAD before the fix. Stage 3 makes the model again.")
             return False
+        called_now(md, log)
         return True
     log("The model of stage 3 does not fit the fixed CAD any more: " + "; ".join((got.get("errors") or [str(got.get("error"))])[:4]))
     return False
@@ -1285,6 +1320,10 @@ def record_table(md: Path, by: str, log) -> Path | None:
     joints = {str(j.get("name") or f"{j.get('parent')}_{j.get('child')}"): j for j in doc.get("joints") or [] if isinstance(j, dict)}
     by_ref = {str(e.get("ref")): n for n, j in joints.items() for e in j.get("evidence") or [] if isinstance(e, dict) and e.get("ref")}
     near = lambda a, b: isinstance(a, (int, float)) and isinstance(b, (int, float)) and abs(a - b) <= 1e-6 + 1e-3 * abs(b)  # noqa: E731
+    fresh = {n: by_ref.get(n) for n in now["motions"] if n not in (before.get("motions") or {})}
+    called = {o: n for o in before.get("motions") or {} if o not in now["motions"] for n, j in fresh.items() if j and j == (o if o in joints else by_ref.get(o))}  # another name since
+    before = {**before, **{k: {called.get(n, n): v for n, v in (before.get(k) or {}).items()} for k in ("motions", "drives")},
+              "steps": {n: [*v[:2], called.get(v[2], v[2]), *v[3:]] for n, v in (before.get("steps") or {}).items()}}
     rows, took, left, held = [], [], [], {}
     for name, (rng, _) in now["motions"].items():
         old = (before.get("motions") or {}).get(name, [None])[0]
