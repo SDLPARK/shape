@@ -413,6 +413,9 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    is not locked, and a gripper must hold the item below it.
    `grip_below_top_mm` (optional): how far below the item's top a gripper holds it, when 15 mm does not suit (an
    item that is poured from is held near its middle, so that the gripper stays clear of its mouth).
+   `hollow` (a cylinder that is open at its top: a jar, a beaker, an uncapped vial): `{"wall_mm": 2, "floor_mm": 3}`, the
+   thickness of its wall and of its floor. Without it the item is solid in every check and in the simulation, and a probe, a
+   stirrer or a needle that goes into it stops on its mouth.
    `seats` (in a module): every place where an item stands or is held in that module: a rack slot, the nest of an
    instrument, the holder of a heater, the gripper of a lid lifter that holds the lid while the plate is open, and the place
    where every item waits when a batch starts and where it must be when the batch ends. `x`, `y`, `z` are the centre of the item's bottom face in the frame of

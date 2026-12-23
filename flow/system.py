@@ -948,6 +948,13 @@ def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, ski
     return best and best[1:]
 
 
+def bore(P, T, size: list, hollow: dict):
+    """How far each point is from the wall and the floor of a cup, seen from inside its bore; below 0 outside the bore."""
+    import numpy as np
+    X = (P - T[:3, 3]) @ T[:3, :3]
+    return np.minimum(size[0] / 2 - hollow["wall_mm"] / 1000 - np.hypot(X[:, 0], X[:, 1]), X[:, 2] - hollow["floor_mm"] / 1000)
+
+
 def inside_item(P, T, size: list, slim: float = 0.001, axis: str | None = None):
     import numpy as np
     import reach as REACH
@@ -3780,7 +3787,7 @@ def run(p: Path, a=None) -> int:
         for inst, key in at.items():
             if inst in soon or home_module(key) != mid and not mods[mid].get("floor"):
                 continue
-            T, s = item_pose(inst, state), size(inst)
+            T, s, cup = item_pose(inst, state), size(inst), kinds[inst.split(".")[0]].get("hollow")
             c, r = T[:3, 3] + T[:3, 2] * s[-1] / 2, float(np.linalg.norm(s)) / 2 + 0.010
             for name, tree in trees(mid).items():
                 if name in skip.get(inst, ()):
@@ -3790,13 +3797,18 @@ def run(p: Path, a=None) -> int:
                 if not near:
                     continue
                 P = mods[mid]["bodies"][name]["points"][near] @ F[name][:3, :3].T + F[name][:3, 3]
+                gap = 1.0
+                if cup:  # what reaches into its bore is not in the cup itself
+                    into = bore(P, T, s, cup)
+                    if (into > 0).any():
+                        gap, P = float(into[into > 0].min()), P[into <= 0]
                 if inside_item(P, T, s, axis=round_(inst)).any():
                     f = press_force(mid, name)
                     if f is None:
                         return (inst, name), close, pressed
                     pressed[(inst, name)] = f
                     continue
-                gap = apart(P, T, s, round_(inst))
+                gap = min(gap, apart(P, T, s, round_(inst))) if len(P) else gap
                 if gap < 0.010:
                     close[(inst, name)] = gap
         return None, close, pressed

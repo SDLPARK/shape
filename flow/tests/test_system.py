@@ -314,6 +314,10 @@ check("an item keeps an inside however thin it is: the margins at its bottom and
       == ["the arm's own upper", None],
       (REACH.inner_height(0.001), SY.inside_item(mid, np.eye(4), disc).tolist()))
 
+into = SY.bore(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.002], [0.019, 0.0, 0.03], [0.022, 0.0, 0.03]]), np.eye(4), [0.046, 0.075], {"wall_mm": 3, "floor_mm": 4})
+check("a cup is empty inside: what hangs in its bore is measured to its wall and its floor, and what is in them is outside the bore",
+      np.allclose(into, [0.02, -0.002, 0.001, -0.002]), into.tolist())
+
 slow = SY.move_time(10.0, 0.1, 0.1, False)
 check("replay: a long slide, or a long turn of a joint with ends, is not cut and not squeezed: it takes the time it needs",
       slow[0] == 1.0 and abs(slow[1] - math.pi / 2 * 100.0) < 1e-9 and SY.move_time(40.0, 1.0, None, False) == (1.0, 40.0), slow)
