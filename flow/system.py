@@ -2140,7 +2140,7 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
         if back and back[0] not in ("concept", "motion") and back[1] not in dm:
             no_fix = no_fix or f"The finding names {back[1]!r}, which is no module of the design: no change can be sent for it."
             back, ask, tool, sure = None, None, None, False
-        also = [x for x in also if x[0] in ("concept", "motion") or x[1] in dm]
+        also = [x for x in also if x[0] in ("concept", "motion") or x[1] in dm and dm[x[1]].get("needs_cad", True)]
         key = digest([found_at, kind, module, None if body or joint else operation, body, str(item).split(".")[0] if item else None, seat, joint, cause,
                       want[0] if want else None])
         q = out.setdefault(key, {"key": key, "severity": severity, "found_at": found_at, "kind": kind, "reason": reason, "checks": [], "rows": [], "_": {
@@ -3398,9 +3398,9 @@ def scenario(words) -> dict:
 
 def review_checks(p: Path, model: str, checks: list, steps: list, missing: list) -> list[str]:
     import review as REV
-    gone = {s.get("check") for s in steps if s.get("state") == "missing"}  # that nothing carries a row out is no judgement
+    gone = {s.get("check") for s in steps if s.get("state") == "missing"}  # that nothing carries a row out is no judgement, nor is what a module asks for
     failed = [{"id": c["id"], "rule": c["check"], "reason": c["reason"]} for c in checks
-              if c.get("status") == "fail" and c.get("check") != "workflow_shown" and c["id"] not in gone]
+              if c.get("status") == "fail" and c.get("check") not in ("workflow_shown", "change_request") and c["id"] not in gone]
     if not failed:
         return []
     files = ["system/scene.json", "system/workflow.json", "concept/design.json", "modules/<id>_<name>/<model>/result/package/report.json (the model of each module)"]

@@ -60,6 +60,11 @@ def ledger(p: Path, d: dict, mods: dict, checks: list | None = None) -> list:
     except OSError:
         concept = None
 
+    known = {*mods, *(m["id"] for m in d.get("modules") or [] if isinstance(m, dict) and m.get("id"))}
+
+    def cad_of(m):  # a module the set-up buys (an arm) has none: the concept alone answers for it
+        return (mods.get(m) or (None, None))[1]
+
     def draws(m, c):
         return any(isinstance(r, dict) and r.get("connection") == c for r in ((mods.get(m) or (None, None))[0] or {}).get("routes") or [])
 
@@ -70,7 +75,7 @@ def ledger(p: Path, d: dict, mods: dict, checks: list | None = None) -> list:
                 continue
             row = {"key": f"{mid}:{q.get('id') or n + 1}", "from": mid, **{k: q.get(k) for k in ("of", "connection", "what", "why", "part", "caution")}}
             of, c = row["of"], row["connection"]
-            bad = ("it names no other module of the design (`of`)" if of not in mods or of == mid else
+            bad = ("it names no other module of the design (`of`)" if of not in known or of == mid else
                    "it does not say what must change (`what`)" if not (isinstance(row["what"], str) and row["what"].strip()) else
                    f"the concept has no connection {c}" if c is not None and c not in conns else None)
             was = old.pop(row["key"], None)
@@ -80,7 +85,7 @@ def ledger(p: Path, d: dict, mods: dict, checks: list | None = None) -> list:
             same = was and was.get("seen") and all(was.get(k) == row[k] for k in ("of", "what")) and (
                 was.get("connection") == c or was.get("connection") is None and c not in was["seen"]["between"])  # the module may write the answer into it
             seen = was["seen"] if same else {"time": RI.now(), "concept": concept, "connection": digest(conns[c]) if c else None,
-                                              "between": between(d, mid, of), "asked": asked(d, of, row["key"]), "cad": {mid: cad, of: mods[of][1]}}
+                                              "between": between(d, mid, of), "asked": asked(d, of, row["key"]), "cad": {mid: cad, of: cad_of(of)}}
             answer = (c if digest(conns[c]) != seen["connection"] else None) if c else next((x for x in between(d, mid, of) if x not in seen["between"]), None)
             need = asked(d, of, row["key"])
             if not answer and need and need != seen.get("asked"):
@@ -88,21 +93,21 @@ def ledger(p: Path, d: dict, mods: dict, checks: list | None = None) -> list:
             line, told = answer in conns, was.get("answered") if same else None
             answered = None if not answer else told if told and told.get("answer") == answer else (
                 {"answer": answer, "time": None, "cad": seen["cad"].get(of)} if same and was.get("answer") == answer
-                else {"answer": answer, "time": RI.now(), "cad": mods[of][1]})
-            moved = bool(answer) and mods[of][1] != answered["cad"]
-            now = {"concept": bool(answer), "of": moved and (not line or draws(of, answer)),
-                   "from": bool(answer) and (not line or draws(mid, answer)), "of_changed": seen["cad"].get(of) not in (None, mods[of][1])}
-            ready, at = now["concept"] and now["of"] and now["from"], {"connection": digest(conns[answer]) if line else need, "cad": {mid: cad, of: mods[of][1]}}
+                else {"answer": answer, "time": RI.now(), "cad": cad_of(of)})
+            moved = bool(answer) and cad_of(of) != answered["cad"]
+            now = {"concept": bool(answer), "of": moved and (not line or draws(of, answer)) if of in mods else bool(answer),
+                   "from": bool(answer) and (not line or draws(mid, answer)), "of_changed": seen["cad"].get(of) not in (None, cad_of(of))}
+            ready, at = now["concept"] and now["of"] and now["from"], {"connection": digest(conns[answer]) if line else need, "cad": {mid: cad, of: cad_of(of)}}
             looked = [x for x in checks or [] if x.get("connection") == answer and x.get("check") in ("connection_ends", "connection_kind")] if ready else []
-            closed = (ready and not line or bool(looked) and all(x.get("status") == "pass" for x in looked)) if checks is not None else bool(
+            closed = (ready and (not line or of not in mods) or bool(looked) and all(x.get("status") == "pass" for x in looked)) if checks is not None else bool(
                 ready and same and was.get("status") == "closed" and was.get("at") == at)
             left = ([f"{of} has not followed: its CAD " + (f"draws no route of {answer}" if moved else "is as it was when the concept answered")] * (not now["of"])
                     + [f"{mid} draws no route of {answer}"] * (not now["from"])) if answer else [
                 f"the concept still has {'connection ' + c + ' as it was' if c else f'no new connection between {mid} and {of} and no requirement for {of} linked to this request'}"
                 + (f" ({of} changed its CAD on its own: that alone does not answer it)" if now["of_changed"] else "")]
             rows.append({**row, "seen": seen, "now": now, "answer": answer, "answered": answered, "at": at, "status": "closed" if closed else "ready" if ready else "open",
-                         "reason": ("answered in the concept and in both modules, and the connection is drawn in both" if line else
-                                    f"the concept addressed the request, and {of} then updated its CAD") if closed else
+                         "reason": ("answered in the concept and in both modules, and the connection is drawn in both" if line and of in mods else
+                                    "the concept addressed the request" + (f", and {of} then updated its CAD" if of in mods else "")) if closed else
                                    "answered in the concept and in both modules; the check of the connection has not passed yet" if ready else "; ".join(left)})
     rows += [{**r, "status": "withdrawn", "reason": "the record of the module no longer asks for it"} if r.get("status") != "closed" else r for r in old.values()]
     if rows or f.exists():

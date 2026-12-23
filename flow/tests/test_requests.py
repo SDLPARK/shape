@@ -190,5 +190,17 @@ check("a request that is not about a line is answered in what the asked module r
       and s2["status"] == "closed" and out[-1]["status"] == "pass" and "connection" not in out[-1] and s3["status"] == "closed",
       (s0, s1, s2, s3["status"], b1))
 
+(p / REQ.FILE).unlink()
+traces["M03"]["requests"] = [{"id": "Q06", "of": "M02", "connection": None, "what": "come 20 mm higher over the hood", "why": "the lid stands there"}]
+design["modules"].append({"id": "M02", "needs_cad": False, "asset": {"robot": "r1"}})
+write()
+a0, wa = state([])[0], REQ.waiting(p, "concept")
+design["modules"][-1]["requires"] = [{"id": "M02-R01", "text": "20 mm higher over the hood", "from": ["M03:Q06"]}]
+write()
+a1 = state([])[0]
+check("what a module asks of one that has no CAD (a robot arm) can be read, waits for the concept, and is closed by its answer",
+      a0["status"] == "open" and "cannot be read" not in a0["reason"] and [x["key"] for x in wa] == ["M03:Q06"] and a1["status"] == "closed"
+      and a1["reason"] == "the concept addressed the request" and state()[0]["status"] == "closed", (a0, a1))
+
 print(f"\n{sum(ok)}/{len(ok)} passed   (fixture: {TMP})")
 sys.exit(0 if all(ok) else 1)
