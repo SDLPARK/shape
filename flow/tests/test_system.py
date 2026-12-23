@@ -318,6 +318,14 @@ check("an item keeps an inside however thin it is: the margins at its bottom and
       == ["the arm's own upper", None],
       (REACH.inner_height(0.001), SY.inside_item(mid, np.eye(4), disc).tolist()))
 
+sheet, walls = [0.001, 0.025, 0.075], np.array([[x, y, 0.02] for x in (-0.00075, 0.00075) for y in (-0.01, 0.0, 0.01)])
+check("a sheet is tested at its own thickness: 1 mm glass goes down a slot of 1.5 mm, and what is in the glass is still found, in the hand and in the scene",
+      [round(REACH.inner_half(v), 6) for v in (0.025, 0.004, 0.001)] == [0.0115, 0.001, 0.00025]
+      and REACH.tester([("M01 slot", walls)], {})(grip, np.eye(4), {"size_m": sheet}) is None
+      and not SY.inside_item(walls, np.eye(4), sheet).any()
+      and REACH.tester([("M01 pin", walls * [0, 1, 1])], {})(grip, np.eye(4), {"size_m": sheet}) == "M01 pin"
+      and SY.inside_item(walls * [0, 1, 1], np.eye(4), sheet).all())
+
 into = SY.bore(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.002], [0.019, 0.0, 0.03], [0.022, 0.0, 0.03], [0.019, 0.0, 0.083]]), np.eye(4), [0.046, 0.075], {"wall_mm": 3, "floor_mm": 4})
 check("a cup is empty inside: what hangs in its bore is measured to its wall and its floor, what is in them is outside the bore, and what "
       "is over its mouth is measured to its rim", np.allclose(into, [0.02, -0.002, 0.001, -0.002, np.hypot(0.001, 0.008)]), into.tolist())
