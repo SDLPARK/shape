@@ -124,7 +124,11 @@ def robot_of(robots, asset: dict | None) -> dict:
     f = Path(robots) / str((asset or {}).get("robot")) / "robot.json"
     robot = json.loads(f.read_text(encoding="utf-8")) if asset and f.is_file() else {}
     gid = (asset or {}).get("gripper")
-    return with_tool(robot, gripper(robots, gid)) if robot and gid and gid != robot.get("gripper") else robot
+    robot = with_tool(robot, gripper(robots, gid)) if robot and gid and gid != robot.get("gripper") else robot
+    own, tool = (robot.get("tools") or [{}])[0].get("opening_mm"), ((robot.get("kinematics") or {}).get("tool") or {}).get("opening_mm")
+    if own and tool and (short := tool["at_closed"] - own[0]) > 0:  # the maker's gripper closes further than the faces of its meshes do
+        robot["kinematics"]["tool"]["opening_mm"] = {s: round(v - short, 3) for s, v in tool.items()}
+    return robot
 
 
 def extend(robot: dict, parts: dict | None) -> dict:

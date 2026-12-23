@@ -1699,6 +1699,9 @@ def report(p: Path, version: str | None) -> dict | None:
                      f"moved {m.get('moved')} for {m.get('expected')} ({m.get('by')})" + (f", its leader {m['leader_moved']}" if m.get("leader_moved") is not None else ""))
             skipped += [{"what": f"{name}: the {n} links of {u} against each other", **whose({"urdf": u}),
                          "why": "they are fixed to each other in the maker's model and move as one body"} for u, n in (r.get("one_body") or {}).items()]
+            skipped += [{"what": f"{name}: {x['a']} with {x['b']}", "kind": "fixed", **whose({"urdf": next((y.partition("/")[0] for y in (x["a"], x["b"]) if "/" in y and ":" not in y), None)}),
+                         "why": f"both are fixed to the world, so neither can push the other; their collision shapes overlap by {x['penetration_mm']:g} mm"}
+                        for x in C.get("fixed") or []]
             for x in C.get("rows") or []:
                 urdf = next((str(y).partition("/")[0] for y in (x.get("a"), x.get("b")) if y and "/" in str(y) and ":" not in str(y)), None)
                 item = next((str(y)[5:] for y in (x.get("a"), x.get("b")) if str(y).startswith("item:")), None)
@@ -2835,7 +2838,7 @@ def speed_limit(lim: dict) -> float | None:
 
 def move_time(far: float, speed: float | None, top: float | None, endless: bool, accel: float | None = None, least: float = 0.5) -> tuple[float, float]:
     """The share of a move that is replayed and its time. The replay eases each move in and out (half a cosine): its peak speed is pi/2 times
-    the mean speed and stays within `top`; with `accel` (a mobile base's floor joints) its peak acceleration pi²/2 far/T² stays within that.
+    the mean speed and stays within `top`; with `accel` (a mobile base's floor joints, a fan) its peak acceleration pi²/2 far/T² stays within that.
     A turn without ends that needs longer than LONG_S is shown without some of its full turns, so it stops at the angle where the whole turn stops.
     A short move is shown for at least `least` seconds."""
     need = max(far / speed if speed else 0.0, math.pi / 2 * far / top if top else 0.0, math.pi * math.sqrt(far / (2 * accel)) if accel else 0.0)
@@ -4411,7 +4414,8 @@ def run(p: Path, a=None) -> int:
                             far = max((abs(both.get(name, x1) - x0) for name, x0 in goes), default=0.0)
                             path = math.hypot(*(both.get(name, x1) - x0 for name, x0 in goes if name in MOTION.FLOOR[:2])) or far
                             share, sec = move_time(far, speed, top, len(goes) == 1 and (joints[who][j].get("type") or "") == "continuous",
-                                                   lim["acceleration"] * far / path if joints[who][j].get("floor") and lim.get("acceleration") else None, least)
+                                                   lim["acceleration"] * far / path if joints[who][j].get("floor") and lim.get("acceleration") else
+                                                   0.9 * lim["acceleration"] if joints[who][j].get("type") == "continuous" and lim.get("acceleration") else None, least)
                             whole = None
                             if share < 1.0:
                                 whole, x0, turn_s = x1, goes[0][1], far / min(speed, top or speed)
