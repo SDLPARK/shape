@@ -637,30 +637,40 @@ def lines(solids: list, t: dict, up: str = "+Z") -> dict:
         return on
 
     motions, ends, leads, carried, place = poser(t)
+    of = {}
+    for i, x in enumerate(solids):
+        of.setdefault(x[0], []).append(i)
+    pieces = [[i] for i in range(len(solids))] + [x for x in of.values() if len(x) > 1]  # each solid, and a part of several (a cable carrier drawn as walls) as one
     corners, along = {}, {}  # `along`: the solids that lie along a line, each with how near and the line it lies nearest to
     for w in ways:
         w["port"] = {e: name_of.get((w["r"].get(e) or {}).get("part")) if isinstance(w["r"].get(e), dict) else None for e in ("from", "to")}
         apart = carried(w["port"]["from"]) != carried(w["port"]["to"])
         room, go = BEND_MM if apart else 2 * w["reach"], np.diff(w["path"], axis=0)
         go /= np.maximum(np.linalg.norm(go, axis=1), 1e-9)[:, None]
-        lo, hi, w["sheath"] = w["path"].min(0) - room, w["path"].max(0) + room, []
-        for i, (name, solid, b, volume, _) in enumerate(solids):
-            if name in own or any(b[k] < lo[k] or b[k + 3] > hi[k] for k in range(3)):
+        lo, hi, w["sheath"], w["inside"] = w["path"].min(0) - room, w["path"].max(0) + room, [], []
+        for piece in pieces:
+            b = [f(solids[i][2][k] for i in piece) for f, ks in ((min, range(3)), (max, range(3, 6))) for k in ks]
+            if solids[piece[0]][0] in own or any(b[k] < lo[k] or b[k + 3] > hi[k] for k in range(3)):
                 continue
-            if i not in corners:
-                corners[i], ex = [], TopExp_Explorer(solid, TopAbs_VERTEX)
-                while ex.More():
-                    v = BRep_Tool.Pnt_s(TopoDS.Vertex_s(ex.Current()))
-                    corners[i].append((v.X(), v.Y(), v.Z()))
-                    ex.Next()
-            at = [beside(np.array(q), w) for q in corners[i]]  # at a bend the solid cuts the corner of the route
-            if not at or max(at)[0] > BEND_MM or np.ptp([x for _, x in at]) <= FREE_SPAN_MM:
+            for i in piece:
+                if i not in corners:
+                    corners[i], ex = [], TopExp_Explorer(solids[i][1], TopAbs_VERTEX)
+                    while ex.More():
+                        v = BRep_Tool.Pnt_s(TopoDS.Vertex_s(ex.Current()))
+                        corners[i].append((v.X(), v.Y(), v.Z()))
+                        ex.Next()
+            at = [beside(np.array(q), w) for i in piece for q in corners[i]]  # at a bend the solid cuts the corner of the route
+            far = np.ptp([x for _, x in at]) if at else 0.0
+            if far <= FREE_SPAN_MM or max(at)[0] > BEND_MM:
                 continue
             first, last = (max(0, int(np.searchsorted(w["at"], f(x for _, x in at))) - 1) for f in (min, max))
-            chain = apart and go[first] @ go[last] < 0.5 and volume < 0.5 * math.prod(b[k + 3] - b[k] for k in range(3))  # it turns with the line
-            if chain or 2 * sum(gap <= w["reach"] for gap, _ in at) > len(at):
-                w["sheath"].append(i)
-                along[i] = min(along.get(i, (math.inf, None)), (sum(gap for gap, _ in at) / len(at), w["r"].get("id")), key=lambda x: x[0])
+            chain = (apart and 3 * far > w["at"][-1] and go[first] @ go[last] < 0.5  # it turns with the line for a good part of its way
+                     and sum(solids[i][3] for i in piece) < 0.5 * math.prod(b[k + 3] - b[k] for k in range(3)))
+            if chain:
+                w["inside"].append((min(x for _, x in at), max(x for _, x in at)))
+            if chain or len(piece) == 1 and 2 * sum(gap <= w["reach"] for gap, _ in at) > len(at):
+                w["sheath"] += [i for i in piece if i not in w["sheath"]]
+                along |= {i: min(along.get(i, (math.inf, None)), (sum(gap for gap, _ in at) / len(at), w["r"].get("id")), key=lambda x: x[0]) for i in piece}
     rest = [i for i, x in enumerate(solids) if x[0] not in own and i not in along]
     for w in ways:
         w["rows"] = []
@@ -703,7 +713,8 @@ def lines(solids: list, t: dict, up: str = "+Z") -> dict:
         what = {"part": w["parts"][0] if w["parts"] else str(r.get("id")), "route": r.get("id"), "kind": r.get("kind"), "moving": bool(r.get("moving"))}
         on = [{i for i in row[2] if not loose(i)} for row in rows]
         free = []  # the longest stretch that nothing holds, and the longest one that only what lies along it does (a carrier may, where the ends move apart)
-        for most, held in ((FREE_SPAN_MM, [bool(x or row[3]) for x, row in zip(on, rows)]), (FREE_SHEATH_MM if A == B else math.inf, [bool(x) for x in on])):
+        for most, held in ((FREE_SPAN_MM, [bool(x or row[3] or any(a <= row[0] <= b for a, b in w["inside"])) for x, row in zip(on, rows)]),
+                           (FREE_SHEATH_MM if A == B else math.inf, [bool(x) for x in on])):
             start, longest, there = None, 0.0, None
             for (x, q, *_), h in zip(rows, held):
                 start = None if h else start or (x, q)

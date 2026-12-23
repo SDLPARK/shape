@@ -158,6 +158,38 @@ check("lines: one that is too short for the motion between its ends and one whos
       [(x["route"], x["apart_mm"], x["length_mm"], x["at"]) for x in wc["lines_too_short"]] == [("W02", 170, 70, {"slide": 100})]
       and [(x["route"], x["end"], x["port"]) for x in wc["lines_off_their_port"]] == [("W03", "to", "Tower")] and wc["lines_in_the_air"] == [],
       (wc["lines_too_short"], wc["lines_off_their_port"], wc["lines_in_the_air"]))
+from OCP.BRep import BRep_Builder  # noqa: E402
+from OCP.TopoDS import TopoDS_Compound  # noqa: E402
+
+
+def loose_solids(solids):
+    out, b = TopoDS_Compound(), BRep_Builder()
+    b.MakeCompound(out)
+    for x in solids:
+        b.Add(out, x)
+    return out
+
+
+cm = K.Module("M06_chain")
+cm.add("Base plate", K.box(400, 100, 10)).add("Tower", K.box(20, 40, 100, at=(330, 30, 10))).add("Slide", K.box(40, 40, 60, at=(250, 30, 12)))
+turn = [(330, 50, 100), (60, 50, 100), (60, 50, 40), (250, 50, 40)]
+cm.add("Loop", K.tube(turn, 6, bend_r=10))
+chain = [K.box(*size, at=at) for y in (40, 58) for size, at in (((270, 2, 20), (60, y, 90)), ((190, 2, 20), (60, y, 30)), ((20, 2, 80), (40, y, 30)))]
+cleat = [K.box(4, 20, 60, at=(40, 40, 40)), K.box(60, 20, 4, at=(44, 40, 60))]
+cstep, ctrace = TMP / "chain" / "M06_chain_revised.step", TMP / "chain" / "trace.json"
+hung = []
+for name, solids in (("Cable carrier", chain), ("Bracket in the air", cleat)):
+    one = K.Module("M06_chain")
+    for n in cm.names():
+        one.add(n, cm.get(n))
+    one.add(name, loose_solids(solids))
+    one.save(cstep)
+    ctrace.write_text(json.dumps({"schema": "cadtwin.trace.v3", "parts": [{"id": f"P0{i + 1}", "name": n} for i, n in enumerate(one.names())], "routes": [
+        {"id": "W01", "kind": "power", "from": {"part": "P02"}, "to": {"part": "P03"}, "part": "P04", "path_mm": turn, "diameter_mm": 6}],
+        "explain": {"motions": [{"name": "slide", "type": "prismatic", "parts": ["P03"], "axis": [-1, 0, 0], "range": [0, 100], "unit": "mm"}]}}), encoding="utf-8")
+    hung.append(CC.check(cstep, ctrace, only_lines=True)["lines_in_the_air"])
+check("lines: a cable carrier drawn as walls round the line is one carrier and holds it all the way; a bracket at its bend is none",
+      hung[0] == [] and [x["route"] for x in hung[1]] == ["W01"], hung)
 check("lines: the command looks at them alone when asked", CC.main([str(wstep), str(wtrace), "--lines", "--json", str(TMP / "held.json")]) == 0
       and json.loads((TMP / "held.json").read_text(encoding="utf-8"))["lines_held"] == wc["lines_held"])
 
