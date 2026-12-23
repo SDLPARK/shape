@@ -309,7 +309,7 @@ def concept_checked(md: Path, log, by: str) -> None:
         log(f"Stage 1 is ready: no design is proposed. {d['infeasible']}\n  Change the request with --reply \"...\".")
         return
     log(f"Stage 1 is ready: {len(d['modules'])} modules, status {d['status']}"
-        + (f", {len(bad)} checks not passed" if bad else "") + f".\n  Read {md / 'system.md'}\n"
+        + (f", {len({c['reason'] for c in bad})} checks not passed" if bad else "") + f".\n  Read {md / 'system.md'}\n"
         "  Ask for changes with --reply \"...\", or accept with --proceed.")
 
 
@@ -1987,7 +1987,11 @@ def status(p: Path) -> dict:
          "seconds": sec, "cost_usd": cost, "cost_unknown": unpriced(md / "logs", lambda tag: True), "agents": agents(md / "logs", lambda tag: True), **({"skipped": True} if skipped else {})}
     iv, used = given(p / "input"), given(md / "input")
     c |= {"version": ver(md / "design.json"), "from": {"input": used}, "stale": bool(iv and used and iv != used)}
-    marks = [x for x in (d or {}).get("checks") or [] if isinstance(x, dict)]
+    marks = {}
+    for x in (d or {}).get("checks") or []:  # what is said of several requirements counts once
+        if isinstance(x, dict):
+            marks.setdefault((x.get("status"), x.get("reason")), x)
+    marks = list(marks.values())
     c["verdict"] = verdict(bool(d) and cst in ("ready", "done"), [x.get("status") for x in marks],
                            [f"{x.get('id')} ({x.get('kind') or 'check'}, {x.get('status')}): {str(x.get('reason'))[:200]}" for x in marks if x.get("status") != "pass"])
     if c["status"] == "waiting":

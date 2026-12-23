@@ -125,6 +125,8 @@
       open.length > 4 ? h("details", {}, h("summary", { text: open.length + " points are open" }), h("ul", {}, open.map((t) => h("li", { text: t }))))
         : open.length ? h("ul", {}, open.map((t) => h("li", { text: t }))) : null);
   }
+  // Checks that say the same of several requirements, together.
+  const once = (checks) => [...(checks || []).reduce((m, c) => m.set(c.status + c.reason, (m.get(c.status + c.reason) || []).concat(c)), new Map()).values()];
   let decided = { key: "", rows: Promise.resolve([]) };
   function decisions() {
     const log = ((S.P || {}).decisions || {}).log, key = S.name + "|" + log + "|" + ((S.P || {}).updated || "");
@@ -1440,17 +1442,20 @@
       const rank = (c) => ["fail", "unknown"].indexOf(c.status) + 1 || 3;
       if (tab === "checks") {
         const kinds = Object.keys(KIND).filter((k) => (D.checks || []).some((c) => c.kind === k));
+        const told = once(D.checks);
         return h("div", { class: "stack", style: "gap:8px" }, verdictNote(st.verdict),
           kinds.length ? h("table", { class: "t tight scopes" }, h("tbody", {}, kinds.map((k) => {
-            const mine = D.checks.filter((c) => c.kind === k), n = (s) => mine.filter((c) => c.status === s).length;
+            const mine = told.map((g) => g[0]).filter((c) => c.kind === k), n = (s) => mine.filter((c) => c.status === s).length;
             return h("tr", { title: KIND[k][1] }, h("td", {}, chip(KIND[k][0], "scope " + k)), h("td", { class: "num" }, n("pass") ? [dot("pass"), " " + n("pass")] : ""),
               h("td", { class: "num" }, n("fail") ? [dot("fail"), " " + n("fail")] : ""), h("td", { class: "num sub" }, n("unknown") ? [dot("unknown"), " " + n("unknown") + " not told"] : ""));
           }))) : null,
-          h("ul", { class: "list" }, (D.checks || []).slice().sort((a, b) => rank(a) - rank(b)).map((c) =>
-            h("li", { class: "pick" + (picked.check === c.id ? " on" : ""), onclick: () => pick({ check: picked.check === c.id ? null : c.id, requirement: c.requirement, module: c.module }) },
-              h("div", { class: "head" }, dot(c.status), chip(c.id, "id"), c.kind ? chip((KIND[c.kind] || [c.kind])[0], "scope " + c.kind, { title: (KIND[c.kind] || [])[1] || null }) : null,
-                h("span", { class: picked.check === c.id ? "" : "one", text: c.reason }),
-                h("span", { class: "grow" }), c.requirement ? chip(c.requirement, "id") : null, c.module ? chip(c.module, "id") : null)))));
+          h("ul", { class: "list" }, told.sort((a, b) => rank(a[0]) - rank(b[0])).map((g) => {
+            const c = g[0], on = g.some((x) => x.id === picked.check);
+            return h("li", { class: "pick" + (on ? " on" : ""), onclick: () => pick({ check: on ? null : c.id, requirement: c.requirement, module: c.module }) },
+              h("div", { class: "head" }, dot(c.status), chip(c.id, "id", { title: g.map((x) => x.id).join(", ") }), c.kind ? chip((KIND[c.kind] || [c.kind])[0], "scope " + c.kind, { title: (KIND[c.kind] || [])[1] || null }) : null,
+                h("span", { class: on ? "" : "one", text: c.reason }),
+                h("span", { class: "grow" }), g.map((x) => x.requirement ? chip(x.requirement, "id") : null), c.module ? chip(c.module, "id") : null));
+          })));
       }
       return reqs.node;
     }
@@ -1475,8 +1480,8 @@
       left.textContent = "";
       right.textContent = "";
       right.appendChild(backBox);
-      const t = D.totals || {}, fails = (D.checks || []).filter((c) => c.status === "fail").length,
-        unknown = (D.checks || []).filter((c) => c.status === "unknown").length;
+      const t = D.totals || {}, fails = once(D.checks).filter((g) => g[0].status === "fail").length,
+        unknown = once(D.checks).filter((g) => g[0].status === "unknown").length;
       const near = zoom && D.modules.filter((m) => m.id === picked.module)[0];
       left.appendChild(h("header", { class: "wrap" }, near ? h("div", { class: "crumbs" }, h("button", { class: "ghost", text: "Layout", onclick: () => { zoom = false; draw(); } }),
         h("span", { class: "sub", text: "›" }), h("span", { text: near.id + " " + (near.title || near.name) })) : h("h2", { text: "Layout" }),
