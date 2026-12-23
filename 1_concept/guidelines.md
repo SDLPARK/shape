@@ -425,6 +425,9 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `hollow` (a cylinder that is open at its top: a jar, a beaker, an uncapped vial): `{"wall_mm": 2, "floor_mm": 3}`, the
    thickness of its wall and of its floor. Without it the item is solid in every check and in the simulation, and a probe, a
    stirrer or a needle that goes into it stops on its mouth.
+   `neck` (a cylinder that is narrower at its top: a vial, a bottle, a flask): `{"d_mm": 22, "from_mm": 45}`, the diameter of
+   the neck and the height above the item's bottom where it starts. Without it the item is as wide at its top as at its foot,
+   and it cannot be told whether what works on its cap or stopper clears its shoulder. Give it for every item that carries one.
    `seats` (in a module): every place where an item stands or is held in that module: a rack slot, the nest of an
    instrument, the holder of a heater, the gripper of a lid lifter that holds the lid while the plate is open, and the place
    where every item waits when a batch starts and where it must be when the batch ends. `x`, `y`, `z` are the centre of the item's bottom face in the frame of

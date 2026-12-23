@@ -145,6 +145,10 @@ capped["items"][0]["seats"] = [{"id": "S09", "name": "on the neck", "item": "I02
 got = {n: [(r[0], r[1]) for r in system(n, design=d)[3]] for n, d in (("capped", capped), ("bare", bare))}
 check("under a cap that comes down over it a vial is a neck: lips that close round the cap do not meet the vial, which is a plain cylinder without the cap",
       [x[1] for x in got["capped"]] == ["shown"] * 6 and ("O02", "collides") in got["bare"], got)
+necked = json.loads(json.dumps(bare))
+necked["items"][0]["neck"] = {"d_mm": 12, "from_mm": 45}
+check("a vial whose neck is given by numbers is met as one that is drawn: lips that close round the neck are clear of it",
+      [(r[0], r[1]) for r in system("necked", design=necked)[3]] == got["capped"], got)
 J = {"slide": {"type": "prismatic", "home": 0.0}, "screw": {"type": "revolute", "home": 0.0}, "lift": {"type": "prismatic", "home": 0.0}}
 told = {"explain": {"motions": [{"name": "slide", "type": "prismatic"}, {"name": "screw", "type": "revolute", "with": "slide"}]}}
 seq = [{"joint": "slide", "to": 0.1, "start_s": 0.0, "operation": "O01"}, {"joint": "screw", "to": 50.0, "after": 0, "operation": "O01"}, {"joint": "slide", "to": 0.0, "after": 1, "operation": "O02"},

@@ -3831,7 +3831,7 @@ def run(p: Path, a=None) -> int:
                  "draft": draft, "version": version, "from": made, "clearance_mm": need,
                  "space": {**(d.get("space") or {}), **({"solids": [{k: x[k] for k in ("id", "name", "outline_m", "z_m")} for x in room]} if room else {})},
                  "modules": rows, "routes": routes_of(p, doc, rows),
-                 "item_types": [{**{key: x.get(key) for key in ("id", "name", "title", "shape", "size_mm", "mass_g", *(["round"] if x.get("round") else []))},
+                 "item_types": [{**{key: x.get(key) for key in ("id", "name", "title", "shape", "size_mm", "mass_g", *(k for k in ("round", "neck") if x.get(k)))},
                                  **({"review_data": drawn[x["id"]]} if x["id"] in drawn else {})} for x in kinds.values()],
                  "items": items, "seats": on, "checks": checks}
     if draft:
@@ -4017,6 +4017,11 @@ def run(p: Path, a=None) -> int:
     sinks = {}
     forms = {k: outline(p / f, size(k)) for k, f in drawn.items() if len(kinds[k]["size_mm"]) == 2 and not kinds[k].get("round")}
 
+    for k, it in kinds.items():
+        if it.get("neck") and k not in forms:
+            z = round(it["neck"]["from_mm"])
+            forms[k] = [it["size_mm"][0] / 2000] * z + [it["neck"]["d_mm"] / 2000] * (math.ceil(it["size_mm"][1]) - z)
+    told = set(forms)
     for k, it in kinds.items():
         for s_ in it.get("seats") or []:
             if k not in forms and over_neck(it, kinds.get(s_.get("item")), s_["at_mm"]):  # above that place it is a neck, no wider than what goes over it
@@ -4665,13 +4670,13 @@ def run(p: Path, a=None) -> int:
                         for gap, when, it, body in sorted(passing):
                             if gap * 1000 >= need - 1e-6:
                                 break
-                            if it == inst:
-                                continue
                             own = it in under
+                            if it == inst or own and it.split(".")[0] in told:  # its shape is known, so touching it is found as a collision
+                                continue
                             row["tight"] = row.get("tight") or not own
                             add_check("clearance", "unknown" if own else "fail", f"row {row['n']} ({op}): {body} of {who} " + (
-                                f"works on {inst}, which stands on {it}, and comes within {gap * 1000:.1f} mm of {it} taken as its simple shape "
-                                f"({kinds[it.split('.')[0]]['shape']}); only the drawn shape of the item can decide" if own else
+                                f"works on {inst}, which stands on {it}, and comes within {gap * 1000:.1f} mm of {it} modeled as a simple {kinds[it.split('.')[0]]['shape']}; "
+                                "to check the actual clearance, draw the true shape of the item or give its `neck`" if own else
                                 f"passes {it} at {gap * 1000:.1f} mm, {when:.1f} s into the operation; the design asks {need:g} mm between a part and an "
                                 "item it passes and does not hold"), row, "poses", len(shots) - 1, module=who, body=body, item=it,
                                 where=item_pose(it)[:3, 3], when=t + when, works_on=inst if own else None)

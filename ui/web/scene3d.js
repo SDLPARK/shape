@@ -277,9 +277,11 @@
     addItem(id, type, pose, opts) {
       const s = (type.size_mm || []).map((v) => v / 1000);
       let g = type.visual ? geometry(type.visual) : null;
-      if (!g && type.shape === "cylinder" && type.hollow) {
-        const R = s[0] / 2, H = s[1], r = Math.max(R - type.hollow.wall_mm / 1000, 0.0005), f = type.hollow.floor_mm / 1000;
-        g = new THREE.LatheGeometry([[0, 0], [R, 0], [R, H], [r, H], [r, f], [0, f]].map((p) => new THREE.Vector2(p[0], p[1])), 32);
+      if (!g && type.shape === "cylinder" && (type.hollow || type.neck)) {
+        const R = s[0] / 2, H = s[1], n = type.neck, cup = type.hollow;
+        const side = n ? [[R, 0], [R, n.from_mm / 1000], [n.d_mm / 2000, n.from_mm / 1000], [n.d_mm / 2000, H]] : [[R, 0], [R, H]];
+        const inside = cup ? side.map((p, i) => [Math.max(p[0] - cup.wall_mm / 1000, 0.0005), i ? p[1] : cup.floor_mm / 1000]).reverse() : [];
+        g = new THREE.LatheGeometry([[0, 0], ...side, ...inside, [0, cup ? cup.floor_mm / 1000 : H]].map((p) => new THREE.Vector2(p[0], p[1])), 32);
         g.rotateX(Math.PI / 2);
       }
       if (!g && type.shape === "cylinder") { g = new THREE.CylinderGeometry(s[0] / 2, s[0] / 2, s[1], 24); g.rotateX(Math.PI / 2); g.translate(0, 0, s[1] / 2); }
