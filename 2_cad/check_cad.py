@@ -216,7 +216,7 @@ CRITERIA = (
      ("invalid", "without_solid", "overlaps", "touching_nothing", "outside_envelope", "motion_outside_envelope", "seats_blocked", "seats_unsupported",
       "seats_tight", "seats_snug", "seats_no_hand", "seats_without_fit", "lines_in_the_air"), ("lines_unreadable",)),
     ("interfaces", "every line to another module has its route and its ports", ("connections_without_route", "routes_with_unknown_end"), ()),
-    ("drive", "every powered motion states what drives it, with force or torque, speed and where the numbers come from", (), ("motions_without_drive",)),
+    ("drive", "every powered motion states what drives it, with force or torque, speed and where the numbers come from", (), ("motions_without_drive", "drives_without_part")),
     ("safety", "every safety note of the description is answered by parts or by a caution (stated, not verified)", ("safety_not_answered",), ()),
     ("access", "how the module is put together and what must be reached later is stated; no tool looks at it", ("access_not_stated",), ()),
     ("simplification", "what is drawn simpler than it is built is declared, bought parts name their source, and the record lists the parts of the CAD",
@@ -233,7 +233,9 @@ def review(out: dict, t: dict | None) -> tuple[list, dict]:
     moves = [as_drawn(m) for m in (t.get("explain") or {}).get("motions") or [] if isinstance(m, dict)] if isinstance(t.get("explain"), dict) else []
     bare = sorted(str(m.get("name")) for m in moves if m.get("type") != "other" and not m.get("with") and not (
         isinstance(m.get("drive"), dict) and m["drive"].get("basis") in ("source", "estimate")))
-    found = {**out, "motions_without_drive": bare}
+    nobody = sorted(str(m.get("name")) for m in moves if isinstance(m.get("drive"), dict) and not m.get("with") and str(m.get("name")) not in bare
+                    and m["drive"].get("part") not in {p.get("id") for p in parts})
+    found = {**out, "motions_without_drive": bare, "drives_without_part": nobody}
     rows = []
     for key, asks, fails, opens in CRITERIA:
         seen = [k for k in (*fails, *opens) if k in found]
@@ -241,7 +243,9 @@ def review(out: dict, t: dict | None) -> tuple[list, dict]:
         state = "fail" if bad else "unknown" if soft or not seen else "stated" if key in ("safety", "access") or key == "simplification" and found.get("made_parts_simplified") else "pass"
         rows.append({"id": key, "asks": asks, "status": state, "found": {k: len(v) for k, v in {**bad, **soft}.items()},
                      **({"note": "not looked at: the record of the CAD or the description does not carry what this needs"} if not seen else
-                        {"note": f"without a stated drive: {', '.join(bare)} (a motion moved by hand has none)"} if key == "drive" and bare else {})})
+                        {"note": "; ".join([*([f"without a stated drive: {', '.join(bare)} (a motion moved by hand has none)"] if bare else []),
+                                            *([f"no part is identified as driving these motions (`drive.part`): {', '.join(nobody)}"] if nobody else [])])}
+                        if key == "drive" and (bare or nobody) else {})})
     made = [p for p in parts if p.get("source") == "make"]
     scope = {"covered": [f"the shape of every part that carries a function ({len(parts)} parts)",
                          f"interfaces: {len(t.get('routes') or [])} routes with their ports, {len(t.get('openings') or [])} openings, the mounting faces "
@@ -291,25 +295,63 @@ def box_gap(a, b) -> float:
     return max(a[0] - b[3], b[0] - a[3], a[1] - b[4], b[1] - a[4], a[2] - b[5], b[2] - a[5])
 
 
+def shared(a, b) -> tuple | None:
+    """The volume two shapes have in common and its centre; None when it cannot be told. Boxes that lie along the faces, not along the axes of the file,
+    tell most faces apart: the same volume, much sooner."""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    from OCP.TopTools import TopTools_ListOfShape
+
+    c, ends = BRepAlgoAPI_Common(), (TopTools_ListOfShape(), TopTools_ListOfShape())
+    for shape, end in zip((a, b), ends, strict=True):
+        end.Append(shape)
+    try:
+        c.SetArguments(ends[0])
+        c.SetTools(ends[1])
+        c.SetUseOBB(True)
+        c.Build()
+        g = GProp_GProps()
+        BRepGProp.VolumeProperties_s(c.Shape(), g)
+        return (g.Mass(), g.CentreOfMass()) if c.IsDone() else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def skins(solid) -> list:
+    """The faces of a solid, each with its box and the box that lies along it: [(box, face, box along it)]."""
+    from OCP.Bnd import Bnd_Box, Bnd_OBB
+    from OCP.BRepBndLib import BRepBndLib
+    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopExp import TopExp_Explorer
+
+    out, ex = [], TopExp_Explorer(solid, TopAbs_FACE)
+    while ex.More():
+        b, o = Bnd_Box(), Bnd_OBB()
+        BRepBndLib.Add_s(ex.Current(), b, False)
+        BRepBndLib.AddOBB_s(ex.Current(), o, False, False, False)
+        o.Enlarge(TOUCH_MM)
+        out.append((b.Get(), ex.Current(), o))
+        ex.Next()
+    return out
+
+
 def touching(a: list, b: list) -> bool:
-    """Whether two solids that do not reach into each other touch; each is given as its faces [(box, face)]. Only faces that lie near each other are
+    """Whether two solids that do not reach into each other touch; each is given as its faces (`skins`). Only faces that lie near each other are
     measured, and only until two of them touch."""
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 
     def close(p, q) -> bool:
         d = BRepExtrema_DistShapeShape(p, q)
         return d.IsDone() and d.Value() <= TOUCH_MM
-    return any(box_gap(p, q) <= TOUCH_MM and close(f, g) for p, f in a for q, g in b)
+    return any(box_gap(p, q) <= TOUCH_MM and not o.IsOut(u) and close(f, g) for p, f, o in a for q, g, u in b)
 
 
-def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -> tuple[list, list, list]:
+def moved(solids: list, t: dict, env: list | None, room: list | None, up: str, reaches_out=()) -> tuple[list, list, list]:
     from OCP.Bnd import Bnd_Box
-    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
     from OCP.BRepBndLib import BRepBndLib
     from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
-    from OCP.BRepGProp import BRepGProp
     from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
-    from OCP.GProp import GProp_GProps
 
     name_of = {p.get("id"): p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)}
     motions = [as_drawn(m) for m in (t.get("explain") or {}).get("motions") or [] if isinstance(m, dict)]
@@ -387,21 +429,14 @@ def moved(solids: list, t: dict, env: list | None, room: list | None, up: str) -
                 b = Bnd_Box()
                 BRepBndLib.Add_s(s, b, False)
                 a = b.Get()
-                if room:
+                if room and m.get("name") not in reaches_out:  # what carries items to the seats of another module leaves its own room
                     far = outside([(name, a)], env, up, room)[1]
                     if far:
                         out.append({"motion": m.get("name"), "at": q, "part": name, "by_mm": far[0]["by_mm"]})
                 for other, solid2, c, vol2, _ in stay:
                     if box_gap(a, c) > -1e-6:
                         continue
-                    try:
-                        common = BRepAlgoAPI_Common(s, solid2)
-                        g = GProp_GProps()
-                        BRepGProp.VolumeProperties_s(common.Shape(), g)
-                        v = g.Mass() if common.IsDone() else 0.0
-                        at = g.CentreOfMass() if v > 0 else None
-                    except Exception:  # noqa: BLE001
-                        v, at = 0.0, None
+                    v, at = shared(s, solid2) or (0.0, None)
                     if v > max(OVERLAP_MM3, OVERLAP_SHARE * min(vol, vol2)):
                         hits.append({"motion": m.get("name"), "at": q, "a": name, "b": other, "volume_mm3": round(v, 1),
                                      "at_mm": [round(at.X(), 2), round(at.Y(), 2), round(at.Z(), 2)] if at else None})
@@ -544,13 +579,12 @@ class Memo:
 def check(step: Path, trace: Path | None = None, envelope: list | None = None, seats: list | None = None, concept: dict | None = None,
           memo: Path | None = None) -> dict:
     from OCP.Bnd import Bnd_Box
-    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
     from OCP.BRepBndLib import BRepBndLib
     from OCP.BRepCheck import BRepCheck_Analyzer
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
     from OCP.BRepGProp import BRepGProp
     from OCP.GProp import GProp_GProps
-    from OCP.TopAbs import TopAbs_FACE, TopAbs_SOLID
+    from OCP.TopAbs import TopAbs_SOLID
     from OCP.TopExp import TopExp_Explorer
 
     def volume(shape) -> float:
@@ -594,19 +628,13 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
     empty, n = whole["empty"], len(flat)
 
     def pairs():
-        solids, skins = full(), {}
+        solids, faces = full(), {}
 
         def skin(i, box) -> list:
-            if i not in skins:
-                skins[i] = []
-                ex = TopExp_Explorer(solids[i][1], TopAbs_FACE)
-                while ex.More():
-                    b = Bnd_Box()
-                    BRepBndLib.Add_s(ex.Current(), b, False)
-                    skins[i].append((b.Get(), ex.Current()))
-                    ex.Next()
-            return [x for x in skins[i] if box_gap(x[0], box) <= TOUCH_MM]
-        overlaps, touched = [], [False] * n
+            if i not in faces:
+                faces[i] = skins(solids[i][1])
+            return [x for x in faces[i] if box_gap(x[0], box) <= TOUCH_MM]
+        overlaps, touched, near = [], [False] * n, []
         for i in range(n):
             a = solids[i][2]
             for j in range(i + 1, n):
@@ -615,17 +643,20 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                 if gap > TOUCH_MM:
                     continue
                 if gap < -1e-6:
-                    try:
-                        common = BRepAlgoAPI_Common(solids[i][1], solids[j][1])
-                        v = volume(common.Shape()) if common.IsDone() else 0.0
-                    except Exception:  # noqa: BLE001
-                        v = 0.0
+                    v = (shared(solids[i][1], solids[j][1]) or (0.0,))[0]
                     if v > max(OVERLAP_MM3, OVERLAP_SHARE * min(solids[i][3], solids[j][3])):
                         overlaps.append({"a": solids[i][0], "b": solids[j][0], "volume_mm3": round(v, 1)})
                         touched[i] = touched[j] = True
                         continue
-                if not (touched[i] and touched[j]) and (v > 0 or touching(skin(i, b), skin(j, a))):
+                if v > 0:
                     touched[i] = touched[j] = True
+                else:
+                    near.append((i, j))
+        near = [(len(p) * len(q), i, j) for i, j in near if not (touched[i] and touched[j])
+                for p, q in [(skin(i, solids[j][2]), skin(j, solids[i][2]))]]
+        for _, i, j in sorted(near):  # the pairs with few faces first: a pair whose parts both touch something by then is not measured
+            if not (touched[i] and touched[j]) and touching(skin(i, solids[j][2]), skin(j, solids[i][2])):
+                touched[i] = touched[j] = True
         return overlaps, touched
     overlaps, touched = kept.get("pairs", None, pairs)
     solids = flat
@@ -636,7 +667,8 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
            "invalid": sorted({s[0] for s in solids if not s[4] or s[3] <= 0}), "without_solid": empty,
            "overlaps": overlaps, "touching_nothing": sorted({solids[i][0] for i in range(n) if not touched[i]}) if n > 1 else [],
            "unnamed": sum(1 for x in names if not x.strip()),
-           "names_used_twice": sorted(k for k, v in Counter(names).items() if v > 1 and k.strip())}
+           "names_used_twice": sorted(k for k, v in Counter(names).items() if v > 1 and k.strip()),
+           **({} if trace else {"part_names": dict(Counter(names))})}  # a CAD that came as a file has no record that tells its parts
     if trace and trace.exists():
         try:
             t = json.loads(trace.read_text(encoding="utf-8"))
@@ -659,7 +691,8 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         out["envelope_mm"], out["outside_envelope"] = outside([(s[0], s[2]) for s in solids], envelope, up or "+Z")
     if trace and trace.exists() and isinstance(t, dict) and solids:
         out["motion_overlaps"], out["motion_outside_envelope"], out["motion_checks"] = kept.get(
-            "motions", [t, envelope, out.get("envelope_mm"), up], lambda: moved(full(), t, envelope, out.get("envelope_mm"), up or "+Z"))
+            "motions", [t, envelope, out.get("envelope_mm"), up, *(goes := (concept or {}).get("reaches_out") or [])],
+            lambda: moved(full(), t, envelope, out.get("envelope_mm"), up or "+Z", goes))
         out["motions_not_checked"] = [r["motion"] for r in out["motion_checks"] if r["status"] != "checked"]
         out["openings"] = len(t.get("openings") or [])
         out["openings_blocked"], out["openings_unreadable"] = kept.get("openings", t, lambda: passages(full(), t))
@@ -701,11 +734,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                 for name, solid, b, _, _ in solids:
                     if name in opening or box_gap(wb, b) > 0:
                         continue
-                    try:
-                        common = BRepAlgoAPI_Common(wide, solid)
-                        v = volume(common.Shape()) if common.IsDone() else 0.0
-                    except Exception:  # noqa: BLE001
-                        v = 0.0
+                    v = (shared(wide, solid) or (0.0,))[0]
                     if v > OVERLAP_MM3:
                         out["seats_snug"].append({"seat": q["id"], "part": name, "fit_mm": fit, "volume_mm3": round(v, 1)})
             if q.get("hand") and told_ is not None:  # the gripper comes straight down round the item: the closing direction that meets least
@@ -717,11 +746,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                         for name, solid, b, _, _ in solids:
                             if name in moving or box_gap(zb, b) > -1e-6:
                                 continue
-                            try:
-                                common = BRepAlgoAPI_Common(zone, solid)
-                                v = volume(common.Shape()) if common.IsDone() else 0.0
-                            except Exception:  # noqa: BLE001
-                                v = 0.0
+                            v = (shared(zone, solid) or (0.0,))[0]
                             if v > OVERLAP_MM3:
                                 met[name] = max(met.get(name, 0.0), b[5] - max(zb[2], b[2]))
                     ways.append((sum(met.values()), axis, met))
@@ -735,13 +760,12 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                     gap = box_gap(a, b)
                     if gap > max(TOUCH_MM, room):
                         continue
+                    v = (shared(item, solid) or (0.0,))[0] if gap < -1e-6 else 0.0
                     try:
-                        common = BRepAlgoAPI_Common(item, solid)
-                        v = volume(common.Shape()) if gap < -1e-6 and common.IsDone() else 0.0
                         d = BRepExtrema_DistShapeShape(item, solid)
                         far = d.Value() if d.IsDone() else None
                     except Exception:  # noqa: BLE001
-                        v, far = 0.0, None
+                        far = None
                     if rider is None:
                         held = held or v > OVERLAP_MM3 or (far is not None and far <= TOUCH_MM)
                     if v > OVERLAP_MM3:

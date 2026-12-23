@@ -365,6 +365,22 @@ def shared(ops: list) -> dict:
     return out
 
 
+def reaches(d: dict, mid: str) -> dict:
+    """The seats of other modules a module serves with its own mechanism (a gantry, a slide). {seat: the motions that go there}"""
+    out = {}
+    for r in (d.get("process") or {}).get("rows") or []:
+        if r["kind"] != "act" and r["by"] == mid and not any(m["id"] == mid and m.get("asset") for m in d["modules"]):
+            for key, home in ((r["from"], r["from_module"]), (r["to"], r["to_module"]), ((r.get("at") or {}).get("seat"), r["at_module"])):
+                if key and home not in (None, mid):
+                    out[key] = list(dict.fromkeys([*out.get(key, []), *r["motions"]]))
+    return out
+
+
+def spans(m: dict) -> list:
+    """The modules that stand under the frame of this one (a gantry over the devices it serves)."""
+    return m["over"]["modules"] if isinstance(m.get("over"), dict) else []
+
+
 def along(at: dict) -> str:
     return (", moved meanwhile in straight lines through " + ", ".join("(" + ", ".join(f"{v:g}" for v in q) + ")" for q in at["path_mm"])
             + " mm from there") if at.get("path_mm") else ""
@@ -641,6 +657,10 @@ def format_errors(d: dict) -> list[str]:
             err.append(f"module {i}: place needs x and y in metres")
         if m.get("outside") is not None and (not isinstance(m["outside"], str) or not m["outside"].strip() or m.get("needs_cad") or p is not None):
             err.append(f"module {i}: outside says in words where a module stands that is not in the space; such a module has no place and is not drawn")
+        o = m.get("over")
+        if o is not None and not (isinstance(o, dict) and isinstance(o.get("modules"), list) and o["modules"] and set(o["modules"]) <= set(mid) - {i} and num(o.get("clear_m"))):
+            err.append(f"module {i}: over needs modules (the ids of the modules under its frame) and clear_m (how high its frame leaves the room under it free)")
+            m.pop("over")
         a = m.get("asset")
         if a is not None and not (isinstance(a, dict) and isinstance(a.get("robot"), str) and isinstance(a.get("at"), dict)
                                   and num(a["at"].get("x")) and num(a["at"].get("y"))
@@ -1463,8 +1483,6 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
             elif by is not None and not by.get("asset"):  # the module's own mechanism carries the item
                 if not r["motions"]:
                     why.append(f"{by['id']} is no robot arm: the operation must name the motions of {by['id']} that carry the item")
-                if not why and {r["from_module"], r["to_module"]} != {by["id"]}:
-                    why.append(f"{by['id']} can move an item only between its own seats ({src} is in {r['from_module']}, {dst} in {r['to_module']})")
             aim = None
             if kind == "present":
                 aim = pick(o["at"].get("seat"), k, "any")
@@ -1776,7 +1794,10 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     ids = sorted(placed)
     for i, a in enumerate(ids) if not tw else []:
         for b in ids[i + 1:]:
-            if overlap(placed[a], placed[b]) and not any(((mods[x].get("asset") or {}).get("at") or {}).get("on") == y for x, y in ((a, b), (b, a))):
+            top, low = (a, b) if b in spans(mods[a]) else (b, a) if a in spans(mods[b]) else (None, None)
+            if top and mods[low]["size_m"][2] * 1000 + ((d.get("clearances") or {}).get("passing_mm") or 0) > mods[top]["over"]["clear_m"] * 1000:
+                results.append(("fail", f"{low} is {mods[low]['size_m'][2]:g} m tall and sits under {top}, whose frame provides only {mods[top]['over']['clear_m']:g} m of clearance"))
+            elif not top and overlap(placed[a], placed[b]) and not any(((mods[x].get("asset") or {}).get("at") or {}).get("on") == y for x, y in ((a, b), (b, a))):
                 results.append(("fail", f"the footprints of {a} and {b} overlap"))
     if not outline:
         results.append(("unknown", "the space has no outline_m"))
@@ -2387,6 +2408,8 @@ def description(d: dict, m: dict) -> str:
     gap, fit = (d.get("clearances") or {}).get("passing_mm"), placing(d)
     here = sorted({v["item"] for v in mine.values()} | {r["item"].split(".")[0] for r in rows if r.get("item")})
     rooms = {k: r for k, r in (d.get("rooms") or {}).items() if k in mine}
+    served, own_way = reaches(d, mid), {x["id"]: not x.get("asset") for x in d["modules"]}
+    into = {k: x["id"] for x in d["modules"] if x["id"] != mid for k in reaches(d, x["id"]) if k in mine}
 
     def side(k, r):
         t = r["side"]
@@ -2408,6 +2431,11 @@ def description(d: dict, m: dict) -> str:
                    + (", there when a batch starts" if v["filled"] else "")
                    + (f"; at some moment of the batch {' and '.join(sorted({r['item'] for r in tall[k]['riders']}))} stands on it: together they "
                       f"are {tall[k]['stack_mm']:g} mm high, and that whole height is the item's room" if k in tall else "") for k, v in mine.items()]),
+            *([lines([f"seat {k} of {v['module']}" + (f" ({v['name']})" if v.get("name") else "") + f": this module goes there with {', '.join(served[k])}; one "
+                      f"{v['item']} stands upright with the centre of its bottom at x {v['x'] * 1000:g} mm, y {v['y'] * 1000:g} mm, z {v['z'] * 1000:g} mm in the space"
+                      for k, v in seats(d).items() if k in served])] if served else []),
+            *([f"The mechanism of {' and '.join(sorted(set(into.values())))} takes and sets the items on {', '.join(into)}: keep the room "
+               "over these seats, and beside the item for its gripper, free."] if into else []),
             "The items are not drawn: the system stage sets them on these seats. The CAD carries each item at its seat and "
             "leaves its volume, and the room the requirements name above and around it, free.",
             *([f"Clearance: a moving part that passes an item it does not hold, or what stands on that item, stays at least {gap:g} mm from "
@@ -2430,7 +2458,8 @@ def description(d: dict, m: dict) -> str:
 
     def said(o):
         a, what = o.get("at") or {}, f"one {o.get('item')}"
-        who = "this module, with its own mechanism" if o.get("by") == mid else "the operator" if o.get("by") == "operator" else f"the arm of {o.get('by')}"
+        who = "this module, with its own mechanism" if o.get("by") == mid else "the operator" if o.get("by") == "operator" else \
+            f"the {'mechanism' if own_way.get(o.get('by')) else 'arm'} of {o.get('by')}"
         how = " (" + ", then ".join(o["motions"]) + ")" if o.get("motions") else ""
         grip = ", holding it from the side" if o.get("grip") == "side" else ""
         return (f"{o['id']} (step {o['step']}, once per {per.get(o['step'])}): "
@@ -2476,12 +2505,18 @@ def description(d: dict, m: dict) -> str:
         if not o:
             continue
         dx, dy = max(o[0] - me[1], me[0] - o[1]), max(o[2] - me[3], me[2] - o[3])
-        if max(dx, dy) < 0.25:
+        if x["id"] in spans(m) or mid in spans(x):
+            beside_.append(f"{x['id']} {x.get('title') or x['name']}: envelope x {o[0] * 1000:g} to {o[1] * 1000:g} mm, y {o[2] * 1000:g} to {o[3] * 1000:g} mm, "
+                           f"up to {x['size_m'][2] * 1000:g} mm; it " + (f"stands under the frame of this module, which leaves {m['over']['clear_m'] * 1000:g} mm "
+                           "above the floor of the space free there" if x["id"] in spans(m) else f"reaches over this module and leaves {x['over']['clear_m'] * 1000:g} mm free"))
+        elif max(dx, dy) < 0.25:
             where = ("+x" if o[0] >= me[1] - 1e-9 else "-x") if dx >= dy else ("+y" if o[2] >= me[3] - 1e-9 else "-y")
             beside_.append(f"{x['id']} {x.get('title') or x['name']}: envelope x {o[0] * 1000:g} to {o[1] * 1000:g} mm, y {o[2] * 1000:g} to {o[3] * 1000:g} mm, "
                         f"up to {x['size_m'][2] * 1000:g} mm; {max(dx, dy, 0) * 1000:g} mm away on the {where} side")
     beside = ["Neighbours (read only)", "What stands next to this module in the space. No part of this module reaches into these envelopes in any "
-              "position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour.", lines(beside_), ""] if near else []
+              "position of its motions, and a cable or a hose leaves through the gap or over the bench, not through a neighbour."
+              + (" What carries the items is the one exception: it goes to the seats it serves there, crosses above all that stands there by the clearance and "
+                 "comes down only over the seat." if served else ""), lines(beside_), ""] if near else []
     sp, p, s = d["space"], m.get("place") or {}, m.get("size_m")
     a = m.get("asset")
     given = ["Provided by its maker (not drawn)",

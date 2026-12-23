@@ -85,6 +85,7 @@ that this was done before any module existed.
               "input_state": "...", "output_state": "...",
               "requires": [{"id": "M01-R01", "text": "...", "from": ["R01"]}],
               "size_m": [0.45, 0.30, 0.25], "place": {"x": 0.20, "y": 0.20, "yaw_deg": 0},
+              "over": {"modules": ["M02", "M03"], "clear_m": 0.35} | null,
               "seats": [{"id": "S01", "name": "nest of the sealer", "item": "I01", "x": 0.20, "y": 0.22, "z": 0.085, "filled": false},
                         {"id": "S02", "name": "shelf", "item": "I01", "x": 0.12, "y": 0.10, "z": 0.02, "grid": [3, 2], "pitch_mm": [140, 100], "filled": true}],
               "power_w": 40, "cost": {"low": 0, "high": 0, "basis": "..."},
@@ -344,6 +345,12 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    stroke inside a bought device need no range. A part that goes round a small circle without turning has the type `orbit` and its `radius_mm`. Any other motion that is neither one slide along
    a line nor one turn about an axis (a vibration) has the type `other`: its `note` says what it is and how large.
    Do not write either as a rotation.
+   A Cartesian robot (a gantry, an XY table, a lift with a gripper, a linear transfer) is not taken from
+   `reference/ROBOTS.md` and has no `asset`: it is a mechanism of the module it is built into, and it needs no choice
+   and no question of the person. It has one entry in `motions` for each axis, in the order they carry each other
+   (the first on the frame) and with its travel, and one for what grips. Its `components` name for each axis the guide,
+   what moves it (a ball screw, a belt, a linear actuator), its motor with maker and model (a brake where it would fall
+   without power), and the driver of that motor in the control cabinet.
    `sequence`: one use of the module, step by step, including who brings and who takes the item.
    `input_state`, `output_state`: the item as it arrives and as it leaves: container, open or closed, upright or
    not, held or standing free, what it contains.
@@ -362,7 +369,9 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    lid, an extended slide, a raised lift) and the covers, clamps, cables and connectors. No part of a module reaches
    into the envelope of another one or out of the space. The one exception is a carrier (a robot arm, a gantry),
    which must reach into other modules: its envelope holds its fixed parts and its rest pose, and the places it
-   reaches are named in the `links`. Where two modules meet (a cover over the gap between them, a hand-over
+   reaches are named in the `links`. A gantry whose frame stands over the modules it serves says so in `over`: their
+   ids in `modules`, and in `clear_m` how high above the floor of the space the room under its frame and its raised
+   axes is free; those modules stand inside its footprint and are lower than that. Where two modules meet (a cover over the gap between them, a hand-over
    place), say in the `requires` of both on which side of the border each part ends, with the sizes both need.
    The fixed things of the room that the modules stand on or hang from, and that are not drawn by a module (a given
    table, the beam of an overhead frame), are `space.solids`: an outline (or `size_m` [w, d] about `at`), `top_m` and
@@ -435,7 +444,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    state, and who carries it (`by`: a module, or `operator`). Who carries follows the request: a robot arm, a
    mobile robot or another carrier only when the request asks for it or has it; a person (`operator`) wherever the
    request allows manual work; nobody where two modules hand over directly. Do not add a carrier the request did
-   not ask for. If the request allows no manual work at that point and names no carrier, ask the person. The moves
+   not ask for. If the request allows no manual work at that point and names no carrier, axes built into a module carry
+   the item where the places lie along straight lines from each other; otherwise ask the person. The moves
    themselves are written as `operations`.
    `batch`: which item is the sample (`item`), how many of it one batch has (`count`), and where every kind of item
    must stand when the batch is over (`ends`: the kind and a seat, the id of a row of seats, or a list of them when it may be any of several). A request that
@@ -446,8 +456,9 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    understood: taking a lid off and where it waits, putting it back, every carry between two seats, every pour,
    the way back to the store. Three kinds:
    `transfer`: an item goes from the seat `from` to the seat `to`. `by` is who moves it: a robot arm (the module
-   with the `asset`), `operator`, or a module that moves the item between two of its own seats with its own
-   mechanism (a lid lifter, a shuttle); then `motions` names the motions of that module that do it, in
+   with the `asset`), `operator`, or a module that moves the item with its own
+   mechanism (a lid lifter, a shuttle, a gantry) between seats that mechanism reaches, its own or those of other
+   modules; then `motions` names the motions of that module that do it, in
    order. One movement that takes several items on at once (a turntable, a belt with pockets) is one transfer per item,
    written one after the other, the item in front first, all with the same `motions`: the first has the time of the
    movement, the others `seconds` 0. The seats of such a module are stations, places in the space that stay where they are:

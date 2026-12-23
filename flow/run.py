@@ -891,6 +891,7 @@ def concept_accept(p: Path, log, keep: set = frozenset(), a=None) -> int:
                                              "operations": ops, "repeats": loops, "clearance_mm": (d.get("clearances") or {}).get("passing_mm"),
                                              "components": [c["id"] for c in m.get("components") or [] if c.get("id") and c["id"] not in {g["id"] for g in given}],
                                              "components_from_asset": given,
+                                             **({"reaches_out": sorted({x for v in served.values() for x in v})} if (served := C.reaches(d, m["id"])) else {}),
                                              **({"given": shapes} if (shapes := {c["id"]: c["given"] for c in m.get("components") or [] if c.get("given") and c.get("id")}) else {}),
                                              "safety": C.notes(m),
                                              "unknowns": [u for u in d.get("unknowns") or [] if m["id"] in (u.get("modules") or [])],
@@ -1124,7 +1125,7 @@ def gate_check(step: Path, out: Path) -> None:
 GATE_ABOUT = ("the CAD of an existing device goes to stage 3 (its simulation model) only when it is complete and free of problems: every "
               "part of the device is in the file, no two parts run into each other where they should not, and the parts that move can be told "
               "from the parts that stay. G0 asks exactly that of the whole CAD; the other rows are what the geometry check found. Read the "
-              "check (the solids, the overlaps, the loose parts), the module file and the photos of the module, if any, under picture/.")
+              "check (the names of the parts, the solids, the overlaps, the loose parts), the module file and the photos of the module, if any, under picture/.")
 
 
 def cad_gate(p: Path, mdir: Path, model: str, log=print) -> dict:

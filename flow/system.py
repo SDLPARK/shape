@@ -3852,6 +3852,7 @@ def run(p: Path, a=None) -> int:
             open_[inst] = c
 
     stops = stations(W["rows"], on, mods, joints, plays)
+    roam = {r["by"] for r in W["rows"] if r["kind"] != "act" and r["by"] in mods and r["by"] not in arms and {r["from_module"], r["to_module"]} - {None} != {r["by"]}}
     for i in items:
         settle(i["id"])
         mark(i["id"], 0.0, carrier(i["seat"]), item_pose(i["id"]))
@@ -3869,7 +3870,7 @@ def run(p: Path, a=None) -> int:
 
     def bumps(mid, state, skip: dict):
         F, close, pressed = frames_of(mid, state), {}, {}
-        there = [(i, item_pose(i, state), size(i)) for i, key in at.items() if i not in soon and (home_module(key) == mid or mods[mid].get("floor"))]
+        there = [(i, item_pose(i, state), size(i)) for i, key in at.items() if i not in soon and (home_module(key) == mid or mods[mid].get("floor") or mid in roam)]
         if not there:
             return None, close, pressed
         c = np.array([T[:3, 3] + T[:3, 2] * s[-1] / 2 for _, T, s in there])
@@ -3917,7 +3918,9 @@ def run(p: Path, a=None) -> int:
                     if (name, other, oname) in skip or (lo > ghi + GRID).any() or (glo > hi + GRID).any():
                         continue
                     P = mods[mid]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]
-                    Gi = np.linalg.inv(G)
+                    P, Gi = P[((P >= glo - GRID) & (P <= ghi + GRID)).all(1)], np.linalg.inv(G)
+                    if not len(P):
+                        continue
                     d, _ = trees(other)[oname].query(P @ Gi[:3, :3].T + Gi[:3, 3], distance_upper_bound=GRID)
                     k = np.flatnonzero(np.isfinite(d))
                     if k.size and every:
@@ -4289,48 +4292,50 @@ def run(p: Path, a=None) -> int:
                         ref = taken(shots, [seat_pose(first[src], s[1]) for s in shots], [seat_pose(first[dst], s[1]) for s in shots])
                         if ref[3] is None:
                             return None, f"the moves do not carry an item from seat {first[src]} to seat {first[dst]} either"
-                        F0, slides = frames(mods[who], q.get(who) or {}), {}
-                        for name in dict.fromkeys(m["joint"] for m in seq if m.get("joint")):
-                            jd = next((x for x in mods[who]["joints"].values() if x.get("name") == name and x.get("type") == "prismatic"), None)
-                            if jd:
+                        F0, slides, body = frames(mods[who], q.get(who) or {}), {}, ref[3]
+                        while jd := next((x for x in mods[who]["joints"].values() if x.get("child") == body), None):  # the slides under what carries the item
+                            if jd.get("type") == "prismatic" and jd.get("name") in q[who]:
                                 R = F0[jd["parent"]][:3, :3] if jd.get("parent") in F0 else mods[who]["pose"][:3, :3]
-                                slides[name] = R @ (np.asarray(jd.get("axis") or [0, 0, 1], float) / (np.linalg.norm(jd.get("axis") or [0, 0, 1]) or 1.0))
-                        change, said, why = {}, [], None
-
-                        def reach_(name, k, dx):
-                            lim, to = joints[who][name].get("limits") or {}, (q[who].get(name, 0.0) if k is None else seq[k]["to"]) + dx
-                            return to, not any(isinstance(lim.get(e), (int, float)) and (to - lim[e]) * s_ > 1e-6 for e, s_ in (("lower", -1), ("upper", 1)))
-                        for key, n in ((src, ref[1]), (dst, ref[2])):
-                            d = seat_pose(key)[:3, 3] - seat_pose(first[key])[:3, 3]
-                            if np.linalg.norm(d) < 1e-6:
-                                continue
-                            for name, ax in slides.items():
-                                dx = float(ax @ d)
-                                k = max((i for i, m in enumerate(seq) if m.get("joint") == name and ends[i] <= shots[n][0] + 1e-6), default=None)
-                                if np.linalg.norm(d - dx * ax) > 0.001:
+                                ax = np.asarray(jd.get("axis") or [0, 0, 1], float)
+                                slides = {jd["name"]: R @ (ax / np.linalg.norm(ax)), **slides}
+                            body = jd.get("parent")
+                        take, give = ref[1:3]
+                        goal, said = {}, []
+                        for key, n in ((src, take), (dst, give)):
+                            d, why = seat_pose(key)[:3, 3] - seat_pose(first[key])[:3, 3], None
+                            for name, ax in sorted(slides.items(), key=lambda x: -round(abs(float(x[1] @ d)), 5)):
+                                dx, lim = float(ax @ d), joints[who][name].get("limits") or {}
+                                to = shots[n][1][who].get(name, 0.0) + dx
+                                if abs(dx) < 1e-5:
                                     continue
-                                to, ok = reach_(name, k, dx)
-                                if not ok:
-                                    lim = joints[who][name].get("limits") or {}
+                                if any(isinstance(lim.get(e), (int, float)) and (to - lim[e]) * s_ > 1e-6 for e, s_ in (("lower", -1), ("upper", 1))):
                                     why = f"{name} would have to stand at {to:g} m for seat {key}, outside its range {lim.get('lower')} to {lim.get('upper')}"
                                     continue
-                                if k in change.get(name, {}) and abs(change[name][k] - dx) > 1e-6:
-                                    why = f"{name} does not move between seat {src} and seat {dst}, which lie apart along it"
-                                    continue
-                                change.setdefault(name, {})[k] = dx
+                                goal[n, name], d = round(to, 6), d - dx * ax
                                 said.append(f"{name} {dx * 1000:+.1f} mm at seat {key}")
-                                break
-                            else:
-                                return None, why or (f"no slide of {who} that moves in this operation ({', '.join(slides) or 'none'}) runs along the row to seat {key}")
-                        out, front = [dict(m) for m in seq], []
-                        for name, rows_ in change.items():
-                            for k, dx in rows_.items():
-                                to = round(reach_(name, k, dx)[0], 6)
-                                if k is None:
-                                    front.append({"joint": name, "to": to, "speed": None, "wait_s": 0.0, "for_seat": True})
-                                else:
-                                    out[k] |= {"to": to, "for_seat": True}
-                        return front + out, "; ".join(said)
+                            if np.linalg.norm(d) > 0.001:
+                                return None, why or f"no slide of {who} that carries the item ({', '.join(slides) or 'none'}) runs along the row to seat {key}"
+                        out, front, back = [dict(m) for m in seq], [], []
+
+                        def last(names, lo, hi):
+                            return max((i for i, m in enumerate(seq) if m.get("joint") in names and lo + 1e-6 < ends[i] <= hi + 1e-6), default=None)
+                        for name in dict.fromkeys(name for _, name in goal):
+                            here, there = (goal.get((n, name), shots[n][1][who].get(name, 0.0)) for n in (take, give))
+                            k, k2 = last([name], -1.0, shots[take][0]), last([name], shots[take][0], shots[give][0])
+                            if (take, name) in goal and k is None:
+                                front.append({"joint": name, "to": here, "speed": None, "wait_s": 0.0, "for_seat": True})
+                            elif (take, name) in goal:
+                                out[k] |= {"to": here, "for_seat": True}
+                            if k2 is not None:
+                                out[k2] |= {"to": there, "for_seat": True}
+                            elif abs(there - here) > 1e-6:  # it goes along while another slide crosses to the seat
+                                k2 = last([x for x, ax in slides.items() if x != name and abs(ax[2]) < 0.5], shots[take][0], shots[give][0])
+                                if k2 is None:
+                                    return None, f"{name} does not move between seat {src} and seat {dst}, which lie apart along it"
+                                out[k2] |= {"with": {**(out[k2].get("with") or {}), name: there}, "for_seat": True}
+                            if last([name], -1.0, math.inf) is None:  # no step of the design brings it back
+                                back.append({"joint": name, "to": round(shots[-1][1][who].get(name, 0.0), 6), "speed": None, "wait_s": 0.0, "for_seat": True})
+                        return front + out + back, "; ".join(said)
 
                     swept = None
                     for (back, ahead), way in ways:
@@ -4368,7 +4373,7 @@ def run(p: Path, a=None) -> int:
                                 notes.append(said)
                     row["seconds"] = round(max(tt, lead + (stated or 0.0), 0.5 if seq else 0.0 if lead or stated is not None else MOVE_S), 2)
                     hit, close, nearby, presses, crashed = None, None, {}, {}, None
-                    touching = crash(who, shots[0][1], every=True) if mods[who].get("floor") else set()
+                    touching = crash(who, shots[0][1], every=True) if mods[who].get("floor") or who in roam else set()
                     for n, (when, shot) in enumerate(shots):
                         if by and n == take:
                             held[inst] = (who, by, np.linalg.inv(F[n][by]) @ A[n])
@@ -4397,7 +4402,7 @@ def run(p: Path, a=None) -> int:
                                     let_go(inst, t + when, P)
                                 mark(inst, t + when, c, P, shot)
                                 settle(inst, shot)
-                        if crashed is None and n and mods[who].get("floor"):
+                        if crashed is None and n and (mods[who].get("floor") or who in roam):
                             ran_into = crash(who, shot, touching)
                             crashed = (when, *ran_into) if ran_into else None
                         if hit is None:
@@ -4475,7 +4480,7 @@ def run(p: Path, a=None) -> int:
                         if row["moves"]:  # a row that waits or reads has nothing to look at
                             row["check"] = add_check("operation", "pass", f"row {row['n']} ({op}): {len(row['moves'])} moves of {who} ({names or 'nothing moves'})"
                                                      + over + (f"; {pressing}" if pressing else "")
-                                                     + f"; none of its bodies reaches into an item standing in {who}"
+                                                     + f"; none of its bodies reaches into an item standing {'in the way' if who in roam else f'in {who}'}"
                                                      + (" otherwise" if pressing else "") + f", at {len(shots) - 1} places of the moves"
                                                      + (f" (the nearest: {close[3]} comes within {close[0] * 1000:.1f} mm of {close[2]}, {close[1]:.1f} s in)" if close else "")
                                                      + (f"; {route_words(row.get('route'))}, and the boxes of its links and of the arms on it keep {need:g} mm from "

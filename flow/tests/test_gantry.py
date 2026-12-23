@@ -1,0 +1,122 @@
+import os as _os; _os.environ.setdefault("SHAPE_REVIEW", "off"); _os.environ.setdefault("SHAPE_KEPT", "off")
+import base64
+import contextlib
+import io
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOL))
+import numpy as np  # noqa: E402
+
+import run as FLOW  # noqa: E402
+import system as SY  # noqa: E402
+
+RI, C, TMP, ok = FLOW.RI, FLOW.concept_tool(), Path(tempfile.mkdtemp(prefix="cadtwin_gantry_")).resolve(), []
+
+
+def check(name, cond, extra=""):
+    ok.append(bool(cond))
+    print(("PASS " if cond else "FAIL ") + name + (f"  [{extra}]" if extra and not cond else ""))
+
+
+def boxes(*ends):
+    V = np.array([[x, y, z] for lo, hi in ends for z in (lo[2], hi[2]) for y in (lo[1], hi[1]) for x in (lo[0], hi[0])], "<f4")
+    F = np.array([[0, 2, 1], [1, 2, 3], [4, 5, 6], [5, 7, 6], [0, 1, 4], [1, 5, 4], [2, 6, 3], [3, 6, 7], [0, 4, 2], [2, 4, 6], [1, 3, 5], [3, 7, 5]], "<u2")
+    F = np.concatenate([F + 8 * k for k in range(len(ends))]).astype("<u2")
+    return {"p": base64.b64encode(V.tobytes()).decode(), "i": base64.b64encode(F.tobytes()).decode(), "it": "u16", "n": len(F)}
+
+
+# A gantry (M01) over a tray of 3 x 2 places on each side (M02) and a station (M03). Its CAD explains the moves for the first place of each row.
+COUNT, AXES = 6, {"x": ([1, 0, 0], [-0.36, 0.30]), "y": ([0, 1, 0], [-0.10, 0.10]), "z": ([0, 0, 1], [-0.22, 0.0])}
+
+
+def module(mid, name, size, at, seats, **more):
+    return {"id": mid, "name": name, "kind": "new", "needs_cad": True, "requirements": ["R01"], "purpose": name, "principle": name, "components": [{"name": name}], "sequence": ["it works"],
+            "motions": [], "input_state": "vial", "output_state": "vial", "requires": [{"id": f"{mid}-R01", "text": name, "from": ["R01"]}], "size_m": size, "place": {**at, "yaw_deg": 0}, "power_w": 10,
+            "cost": {"low": 1, "high": 2}, "seats": seats, **more}
+
+
+grid = {"item": "I01", "y": 0.225, "z": 0.03, "grid": [3, 2], "pitch_mm": [50, 50]}
+design = {"schema": "cadtwin.concept.v5", "requirements": [{"id": "R01", "text": "vials are moved", "group": "workflow", "level": "must"}],
+          "modules": [module("M01", "gantry", [0.8, 0.5, 0.5], {"x": 0.4, "y": 0.25}, [], motions=[{"name": n, "type": "prismatic", "axis": n} for n in AXES],
+                             over={"modules": ["M02", "M03"], "clear_m": 0.2}),
+                      module("M02", "tray", [0.4, 0.2, 0.1], {"x": 0.2, "y": 0.25}, [{"id": "S01", "name": "in", "x": 0.06, **grid, "filled": True},
+                                                                                   {"id": "S03", "name": "out", "x": 0.24, **grid}]),
+                      module("M03", "scale", [0.1, 0.1, 0.1], {"x": 0.6, "y": 0.225}, [{"id": "S02", "name": "pan", "item": "I01", "x": 0.6, "y": 0.225, "z": 0.03}])],
+          "items": [{"id": "I01", "name": "vial", "shape": "cylinder", "size_mm": [28, 57], "mass_g": 18, "count": COUNT}],
+          "batch": {"item": "I01", "count": COUNT, "ends": [{"item": "I01", "seat": "S03"}]}, "links": [],
+          "operations": [{"id": "O01", "step": 1, "kind": "transfer", "text": "To the scale.", "item": "I01", "from": "S01", "to": "S02", "by": "M01", "motions": list(AXES)},
+                         {"id": "O02", "step": 1, "kind": "transfer", "text": "Back.", "item": "I01", "from": "S02", "to": "S03", "by": "M01", "motions": list(AXES)}],
+          "workflow": [{"n": 1, "text": "weigh", "requirement": "R01", "module": "M01", "per": "sample"}],
+          "space": {"outline_m": [[0, 0], [0.8, 0], [0.8, 0.5], [0, 0.5]], "height_m": 0.6, "blocked": []}}
+
+
+def goes(op, a, b):
+    down = -(0.3 - 0.087)
+    return [{"joint": j, "to": round(v, 4), "operation": op} for j, v in (("x", a - 0.4), ("y", 0.225 - 0.25), ("z", down), ("z", 0.0), ("x", b - 0.4), ("z", down), ("z", 0.0))]
+
+
+def package(p, name, bodies, joints=(), motions=()):
+    (p / name / "review").mkdir(parents=True)
+    (p / name / "review" / "review_data.js").write_text("window.CADTWIN_REVIEW = " + json.dumps({
+        "bodies": [{"name": n, "visual": boxes(*v)} for n, v in bodies.items()],
+        "joints": [{"name": n, "type": "prismatic", "parent": a, "child": b, "axis": AXES[n][0], "origin": [0, 0, 0]} for n, a, b in joints]}) + ";\n", encoding="utf-8")
+    RI.write_json(p / name / "report.json", {"joints": [{"name": n, "type": "prismatic", "limits": {"lower": AXES[n][1][0], "upper": AXES[n][1][1], "velocity": 0.5},
+                                                         "home": 0.0, "actuated": True} for n, _, _ in joints], "counts": {}})
+    RI.write_json(p / name / "scene.json", {"up_axis": {"axis": "+Z"}, "articulations": [
+        {"name": "robot", "urdf": "robot.urdf", "fixed_base": True, "bodies": list(bodies), "pose_m": np.eye(4).tolist()}], "motions": list(motions)})
+    (p / name / "robot.urdf").write_text('<robot name="robot">' + "".join(f'<link name="{n}"/>' for n in bodies) + "".join(
+        f'<joint name="{n}" type="prismatic"><parent link="{a}"/><child link="{b}"/><axis xyz="{" ".join(map(str, AXES[n][0]))}"/></joint>' for n, a, b in joints) + "</robot>",
+        encoding="utf-8")
+
+
+def system(name, wall=()):
+    p = TMP / name
+    legs = [[[x - 0.02, y - 0.02, 0], [x + 0.02, y + 0.02, 0.5]] for x in (-0.38, 0.38) for y in (-0.23, 0.23)]
+    package(p, "M01", {"frame": legs, "beam": [[[-0.02, -0.2, 0.44], [0.02, 0.2, 0.48]]], "carriage": [[[-0.03, -0.03, 0.40], [0.03, 0.03, 0.43]]],
+                       "tool": [[[-0.01, -0.01, 0.3], [0.01, 0.01, 0.6]]]},
+            [("x", "frame", "beam"), ("y", "beam", "carriage"), ("z", "carriage", "tool")], goes("O01", 0.06, 0.6) + goes("O02", 0.6, 0.24))
+    package(p, "M02", {"tray": [[[-0.2, -0.1, 0], [0.2, 0.1, 0.03]], *wall]})
+    package(p, "M03", {"pan": [[[-0.05, -0.05, 0], [0.05, 0.05, 0.03]]]})
+    keep = FLOW.status, FLOW.design
+    FLOW.status = lambda q: {"model": "gpt", "modules": [{"id": m["id"], "name": m["name"], "kind": "new", "folder": None, "cad": None,
+                                                          "sim": {"package": m["id"], "review": f"{m['id']}/review/review.html"}} for m in design["modules"]]}
+    FLOW.design = lambda q: json.loads(json.dumps(design))
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            SY.run(p)
+    finally:
+        FLOW.status, FLOW.design = keep
+    w, s = RI.read_json(p / "system" / "workflow.json"), RI.read_json(p / "system" / "scene.json")
+    why = {c["id"]: c["reason"] for c in s["checks"]}
+    return w, [(x["n"], x["from_seat"], x["to_seat"], x["state"], why.get(x["check"], x["why"])) for x in w["steps"]]
+
+
+d = C.check(json.loads(json.dumps(design)))
+bad = [c["reason"] for c in d["checks"] if c["status"] == "fail"]
+check("a module's own mechanism moves items between the seats of other modules, no robot and no arm named, and may stand over them", not bad and len(d["process"]["rows"]) == 12, bad)
+said = C.description(d, d["modules"][0])
+check("the CAD session of the mechanism gets every seat it goes to with its place, and the ones it stands over",
+      all(x in said for x in ("seat S01.6 of M02 (in): this module goes there with x, y, z", "x 160 mm, y 275 mm, z 30 mm in the space", "seat S02 of M03",
+                              "stands under the frame of this module, which leaves 200 mm", "What carries the items is the one exception")), said)
+low = json.loads(json.dumps(design))
+low["modules"][0]["over"]["clear_m"] = 0.08
+check("a module higher than the room under the frame fails", any("whose frame provides only 0.08 m of clearance" in c["reason"] for c in C.check(low)["checks"] if c["status"] == "fail"))
+w, rows = system("grid")
+if "-v" in sys.argv:
+    print(*rows, sep="\n")
+check("places that lie apart along two slides: each slide goes its share, also the one the first place needs no move of between taking and setting down",
+      all(r[3] == "shown" for r in rows) and all(e["ok"] for e in w["end_state"]) and len(rows) == 12, rows)
+w, rows = system("wall", [[[-0.02, -0.1, 0], [0.02, 0.1, 0.35]]])
+check("what the mechanism runs into in another module is found", rows[0][3] == "collides" and "tool of M01 runs into tray of M02" in rows[0][4], rows[:2])
+K = FLOW.AF.check_cad_module()
+drives = {"x": {"part": "P01"}, "y": {}, "z": {"part": "P09"}}
+rows, _ = K.review({}, {"parts": [{"id": "P01", "name": "X servo motor"}], "explain": {"motions": [
+    {"name": n, "type": "prismatic", "parts": ["P01"], "drive": {**v, "force_n": 50, "speed": 100, "basis": "source"}} for n, v in drives.items()]}})
+row = next(r for r in rows if r["id"] == "drive")
+check("a motion whose drive names no part of the CAD (its motor) is listed", row["status"] == "unknown" and row["note"].endswith("(`drive.part`): y, z"), row)
+print(f"\n{sum(ok)}/{len(ok)} passed   (fixture: {TMP})")
+sys.exit(0 if all(ok) else 1)
