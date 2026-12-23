@@ -57,6 +57,7 @@ if cmd == "cad":
     S["system"]["stale"] = S["system"]["status"] == "done"
 elif cmd == "sim":
     M["sim"]["status"] = "done" if "--submit" in rest else "waiting"
+    S["system"]["stale"] = S["system"]["status"] == "done"
     todos = [] if "--submit" in rest else [{"kind": "answers", "stage": "sim", "module": "M01", "text": "answers"}]
 elif cmd == "concept":
     S["concept"]["status"] = "done" if "--proceed" in rest else "waiting"
@@ -127,6 +128,12 @@ check("one round of fixes goes upstream first, one change for each stage and mod
 check("what an agent proposed is accepted between the changes", mine("one")[6:11] == [["concept", None, ["--reply", "--problem"]], ["concept", None, ["--proceed"]],
       ["cad", "M01", ["--reply", "--problem"]], ["cad", "M01", ["--proceed"]], ["sim", None, []]], mine("one"))
 check("a project whose autopilot was turned on before this version, or in another viewer, is not run", mine("off") == [] and A.shown(off)["on"] is False and "Turn it on here" in A.shown(off)["why"])
+free = project("free", [{"id": "PB01", "key": "k1", "reason": "r1", "fix": {"stage": "sim", "module": "M01", "args": ["--rebuild"], "text": None, "paid": False}}])
+A.change(free, {"on": True, "cycles": 2})
+go(lambda: not A.kept(free)["on"])
+asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
+check("a fix that needs no session, the model built again, is sent as well",
+      mine("free")[4:8] == [["system", None, []], ["isaac", None, ["--yes"]], ["sim", "M01", ["--rebuild"]], ["sim", "M01", ["--submit"]]] and A.shown(free)["why"] == "done, no problem left.", (mine("free"), A.shown(free)))
 broke = project("broke")
 (broke / "project.json").write_text(json.dumps({**json.loads((broke / "project.json").read_text()), "stages": {"concept": {"status": "failed"}, "system": {"status": "idle"}}}))
 A.change(broke, {"on": True, "cycles": 1})

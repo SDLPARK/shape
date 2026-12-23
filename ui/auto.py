@@ -160,6 +160,12 @@ class Fixes:
                 stages = {x.get("stage") for x in self.fresh(q)}
                 if "concept" in stages and "cad" not in stages:
                     ends(q)
+        for q in self.rows:  # a fix without words (the model built again) costs no session; a change of the same step does it too
+            f = self.fix(q)
+            if f and f.get("paid") is False and f.get("args") and f.get("stage") in ORDER and not self.fresh(q):
+                g = groups.setdefault((f["stage"], f.get("module")), {"stage": f["stage"], "module": f.get("module"), "parts": {}, "keys": [], "entries": [], "args": f["args"]})
+                if "args" in g:
+                    g["parts"][q.get("id") or q.get("key")] = ""
         # The model of a module whose CAD changes, and the motion script, read what changes in this round: they are left for the next one.
         go = [g for (stage, module), g in groups.items() if not (stage == "sim" and ("cad", module) in groups)
               and not (stage == "motion" and any(s in ("cad", "sim") for s, _ in groups))]
@@ -169,7 +175,7 @@ class Fixes:
             text = parts[0][1] if len(parts) == 1 else (f"This change answers {len(parts)} problems of the system check at once: make one change that settles all of them.\n\n"
                                                         + "\n\n".join(f"{i}. Problem {k}: {v}" for i, (k, v) in enumerate(parts, 1)))
             out.append({"ids": list(g["parts"]), "stage": g["stage"], "module": g["module"], "state": "waiting",
-                        "args": ["--reply", text, *(["--problem", "+".join(g["keys"])] if g["keys"] else []), *(["--diagnosis", "+".join(g["entries"])] if g["entries"] else [])]})
+                        "args": g.get("args") or ["--reply", text, *(["--problem", "+".join(g["keys"])] if g["keys"] else []), *(["--diagnosis", "+".join(g["entries"])] if g["entries"] else [])]})
         return out
 
 
@@ -545,7 +551,7 @@ class Autopilot:
         if x["stage"] != "concept" and p.applies("concept") and p.status("concept") != "done":
             return False
         args = x["args"]
-        if x["stage"] != "concept" and any(y["stage"] == "concept" and y["state"] == "sent" for y in batch["items"]):
+        if args[0] == "--reply" and x["stage"] != "concept" and any(y["stage"] == "concept" and y["state"] == "sent" for y in batch["items"]):
             args = ["--reply", AFTER + args[1], *args[2:]]
         if self.run(p, doc, x["stage"], x["module"], args, i):
             x["state"] = "running"
@@ -554,7 +560,7 @@ class Autopilot:
 
     def fixes(self, p: Project, doc: dict) -> bool:
         found = Fixes(p)
-        n, items = len(found.rows), found.plan()
+        n, items = len(found.rows), [x for x in found.plan() if x["args"][0] == "--reply" or self.once(p.root, f"{x['stage']} {x['module']} {x['args']}")]
         if not n:
             return self.stop(p.root, "done, no problem left.")
         if doc["used"] >= doc["cycles"]:
