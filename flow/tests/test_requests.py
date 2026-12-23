@@ -202,5 +202,23 @@ check("what a module asks of one that has no CAD (a robot arm) can be read, wait
       a0["status"] == "open" and "cannot be read" not in a0["reason"] and [x["key"] for x in wa] == ["M03:Q06"] and a1["status"] == "closed"
       and a1["reason"] == "the concept addressed the request" and state()[0]["status"] == "closed", (a0, a1))
 
+(p / REQ.FILE).unlink()
+design["connections"] = [W09]
+traces["M03"]["requests"], traces["M03"]["routes"] = [Q], []
+write()
+state([])
+W09["note"] = "two valves"
+write()
+b0 = state([])[0]
+traces["M03"].update(requests=[{**Q, "what": "a second 5/2 valve and two more 4 mm tubes, as W09 now gives them"}], routes=[{"connection": "W09", "kind": "air"}])
+write(cad=["M03", "M05"])
+b1 = state(out_ := [{"id": "S01", "check": "connection_ends", "status": "pass", "connection": "W09"}])[0]
+traces["M03"]["requests"] = [{**Q, "what": "a third valve"}]
+write()
+b2 = state(out_)[0]
+check("an open request that is put in other words keeps its answer, so asking and answering ends; a closed one with other words asks anew",
+      b0["now"]["concept"] and b0["status"] == "open" and b1["status"] == "closed" and b1["seen"] == b0["seen"] and "as W09 now gives them" in b1["what"]
+      and b2["status"] == "open" and not b2["now"]["concept"], (b0, b1, b2))
+
 print(f"\n{sum(ok)}/{len(ok)} passed   (fixture: {TMP})")
 sys.exit(0 if all(ok) else 1)

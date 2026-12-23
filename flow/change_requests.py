@@ -82,7 +82,8 @@ def ledger(p: Path, d: dict, mods: dict, checks: list | None = None) -> list:
             if bad:
                 rows.append({**row, "seen": None, "now": None, "answer": None, "status": "open", "reason": f"the request cannot be read: {bad}"})
                 continue
-            same = was and was.get("seen") and all(was.get(k) == row[k] for k in ("of", "what")) and (
+            # An open request may be put in other words (a module writes the answer into it); a closed one with other words asks anew.
+            same = was and was.get("seen") and was.get("of") == of and (was.get("what") == row["what"] or was.get("status") in ("open", "ready")) and (
                 was.get("connection") == c or was.get("connection") is None and c not in was["seen"]["between"])  # the module may write the answer into it
             seen = was["seen"] if same else {"time": RI.now(), "concept": concept, "connection": digest(conns[c]) if c else None,
                                               "between": between(d, mid, of), "asked": asked(d, of, row["key"]), "cad": {mid: cad, of: cad_of(of)}}
@@ -152,7 +153,8 @@ def brief(rows: list, stage: str) -> str:
     return head + ("For a request the reply takes up: draw what the request and the answer of the concept ask of this module; a connection as a route of `work/trace.json` "
                    "whose `connection` is the connection the concept answered it with. A request counts as followed by this module when its CAD has changed and, "
                    "for a connection, such a route is there. Where this module already draws what a request asks, change nothing for it and say so in its line: such a request "
-                   "ends when the module that asks takes it out of its record. A request the reply does not speak of stays as it is. In your answer add "
+                   "ends when the module that asks takes it out of its record. Leave the words of a request in the record as they are: what this module needs beyond "
+                   "it is a new request with an id of its own. A request the reply does not speak of stays as it is. In your answer add "
                    "one line per request above, with its key: what you drew, or that you left it and why.")
 
 
