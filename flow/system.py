@@ -4404,7 +4404,7 @@ def run(p: Path, a=None) -> int:
                                if pair not in grips and pair != (inst, by) and all(min(v.values())[0] < v.get(n, (1.0,))[0] - 0.001 for n in (0, len(shots) - 1))]
                     close = min(passing) if passing and not hit else None
                     if came and not row["moves"]:
-                        notes.append("carried here by the motion of an earlier row, together with another item")
+                        notes.append("moved here with another item by the motion in an earlier row")
                     q.update(state)
                     turns.update(left)
                     names = ", ".join(dict.fromkeys(str(m.get("joint") or m.get("body")) for m in row["moves"]))

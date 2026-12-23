@@ -109,6 +109,6 @@ C = FLOW.concept_tool()
 both = C.shared(OPS)
 check("the transfers one movement makes together are told apart from the first, and the CAD session is told to give them no step of their own",
       both == {"O05": "O04", "O08": "O07", "O09": "O07", "O12": "O11"} and [x["why"] for x in w["steps"] if x["operation"] in both]
-      == ["carried here by the motion of an earlier row, together with another item"] * 4, both)
+      == ["moved here with another item by the motion in an earlier row"] * 4, both)
 print(f"\n{sum(ok)}/{len(ok)} passed   (fixture: {TMP})")
 sys.exit(0 if all(ok) else 1)
