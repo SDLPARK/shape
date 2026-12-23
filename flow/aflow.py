@@ -357,16 +357,16 @@ def couple(md: Path, log) -> None:
         log(f"Note: the CAD record could not be applied to the contract: {got.get('error')}", show=False)
 
 
-def extras(md: Path, interview: str | None) -> dict:
+def extras(md: Path, interview: str | None, view: bool = False) -> dict:
     W = md / "work"
-    out = {"interview_dir": str(md / f"round{interview}")} if interview else {}
+    out = ({"interview_dir": str(md / f"round{interview}")} if interview else {}) | ({"view": True} if view else {})
     if (W / DIGEST).exists():
         out["documents_path"] = str(W / DIGEST)
     if (W / "cad_revisions.json").exists():
         out["revisions_path"] = str(W / "cad_revisions.json")
     if (W / "inventory_original" / "inventory.json").exists():
         out["compare_inventory_path"] = str(W / "inventory_original" / "inventory.json")
-    if seats := seats_file(md):
+    if (seats := seats_file(md)) and not view:  # to look at only: no room is cut into its collision shape
         out["seats_path"] = str(seats)
     return out
 
@@ -377,7 +377,7 @@ def page(md: Path, contract: Path, name: str, log, interview: str | None = None,
         shutil.move(str(d), str(md / "work" / f"review_build_{name}_old_{stamp()}"))
     d.mkdir(parents=True)
     shutil.copy2(contract, d / "contract_used.json")
-    rec = RI.build(md, d / "contract_used.json", d / "package", f"review page {name}", log, extras(md, interview) | ({"view": True} if view else {}))
+    rec = RI.build(md, d / "contract_used.json", d / "package", f"review page {name}", log, extras(md, interview, view))
     RI.write_json(md / "logs" / f"build_review_{name}.json", rec)
     src = d / "package" / "contract" / "review"
     if not src.is_dir():

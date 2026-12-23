@@ -103,6 +103,11 @@ AF.couple(md, log)
 check("it says what it wrote, records it as a version of its own, and writes nothing the second time",
       "second jaw follows jaws" in said[0] and "the tool, from the CAD record" in (md / "work" / "contract.log.jsonl").read_text(encoding="utf-8")
       and len(said) == n and RI.read_json(md / "work" / "contract.json") == doc, said)
+seated = AF.seats_file
+AF.seats_file = lambda md_: md_ / "seats.json"
+check("the page of the CAD alone is built without the rooms of the items, the model with them",
+      "seats_path" not in AF.extras(md, None, view=True) and AF.extras(md, None, view=True)["view"] and "view" not in AF.extras(md, "1") and "seats_path" in AF.extras(md, "1"))
+AF.seats_file = seated
 check("the review-page build is given the record", AF.extras(md, "1")["documents_path"] == str(md / "work" / AF.DIGEST), AF.extras(md, "1"))
 
 dyn = {"bodies": {"lid": {"mass_kg": 0.522341, "basis": "source", "from": "0.5 kg: the mass the CAD record gives from the part's page"},
