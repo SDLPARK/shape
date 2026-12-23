@@ -700,7 +700,7 @@ def format_errors(d: dict) -> list[str]:
         elif kind == "present" and at.get("path_mm") is not None and not (
                 isinstance(at["path_mm"], list) and len(at["path_mm"]) > 1 and num(at.get("hold_s")) and at["hold_s"] > 0
                 and all(isinstance(q, list) and len(q) in (2, 3) and all(map(num, q)) for q in at["path_mm"])):
-            err.append(f"operation {i}: at.path_mm is a list of two or more points [dx, dy] or [dx, dy, dz] in mm, and hold_s the seconds the whole path takes")
+            err.append(f"operation {i}: at.path_mm is a list of two or more points [dx, dy] or [dx, dy, dz] in mm and requires hold_s, the time in seconds to complete the entire path")
             at.pop("path_mm")
         if kind == "act" and not (o.get("module") in mid and isinstance(o.get("motions") or [], list)
                                   and (o.get("item") is None or (o["item"] in items and ref(o.get("from"))))):

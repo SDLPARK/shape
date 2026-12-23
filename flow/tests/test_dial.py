@@ -54,6 +54,8 @@ for k in range(1, COUNT + 4):
     for v in [v for v in where if where[v] == "S05"]:
         carry("S05", f"S06.{v}", "operator")
         del where[v]
+OPS.append({"id": f"O{len(OPS) + 1:02d}", "step": 1, "kind": "act", "text": "The plate goes to its last station.", "module": "M01", "motions": ["index"], "seconds": 2})
+TURN.append((OPS[-1]["id"], TURN[-1][1]))
 design = {"schema": "cadtwin.concept.v5", "requirements": [{"id": "R01", "text": "vials go round", "group": "workflow", "level": "must"}],
           "modules": [{"id": "M01", "name": "dial", "kind": "new", "needs_cad": True, "requirements": ["R01"], "purpose": "Turns.", "principle": "A plate.",
                        "components": [], "sequence": [], "motions": [{"name": "index", "type": "continuous"}], "input_state": "", "output_state": "",
@@ -110,5 +112,8 @@ both = C.shared(OPS)
 check("the transfers one movement makes together are told apart from the first, and the CAD session is told to give them no step of their own",
       both == {"O05": "O04", "O08": "O07", "O09": "O07", "O12": "O11"} and [x["why"] for x in w["steps"] if x["operation"] in both]
       == ["moved here with another item by the motion in an earlier row"] * 4, both)
+check("an operation whose joints already stand where it leaves them says so and has no check, not one that looked at nothing",
+      [(x["state"], x["check"], x["why"]) for x in w["steps"] if x["operation"] == OPS[-1]["id"]]
+      == [("shown", None, "nothing moves because the joints are already in their final positions")], rows[-1])
 print(f"\n{sum(ok)}/{len(ok)} passed   (fixture: {TMP})")
 sys.exit(0 if all(ok) else 1)

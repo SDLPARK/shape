@@ -4444,7 +4444,7 @@ def run(p: Path, a=None) -> int:
                         row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names})", row, "poses", len(shots) - 1,
                                                  module=who, body=hit[2], item=hit[1], where=hit[3], when=t + hit[0])
                     else:
-                        row["why"] = "; ".join(notes) or None
+                        row["why"] = "; ".join(notes) or ("nothing moves because the joints are already in their final positions" if seq and not row["moves"] else None)
                         if close:
                             row["nearest"] = {"mm": round(close[0] * 1000, 1), "item": close[2], "module": who, "body": close[3], "t": round(t + close[1], 2)}
                         under = {spots[key]["on"] for key in (src, dst) if key and spots[key]["on"]}
@@ -4472,7 +4472,7 @@ def run(p: Path, a=None) -> int:
                                               for (it, body), (when, f) in sorted(presses.items(), key=lambda kv: kv[1][0])]
                         pressing = "; ".join(f"{body} presses {it} from {when:.1f} s in (the model limits its joint to {f}: {STOPS})"
                                              for (it, body), (when, f) in sorted(presses.items(), key=lambda kv: kv[1][0]))
-                        if seq:  # a row that waits or reads has nothing to look at
+                        if row["moves"]:  # a row that waits or reads has nothing to look at
                             row["check"] = add_check("operation", "pass", f"row {row['n']} ({op}): {len(row['moves'])} moves of {who} ({names or 'nothing moves'})"
                                                      + over + (f"; {pressing}" if pressing else "")
                                                      + f"; none of its bodies reaches into an item standing in {who}"
