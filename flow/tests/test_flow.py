@@ -3446,8 +3446,17 @@ check("system: a joint whose motion the CAD says moves with another goes along w
       "or the contract made it a fixed joint",
       SY.sequence("O01", plays6, jo7, tr7) == [{"joint": "lid", "to": 0.2, "speed": None, "wait_s": 0.0, "along": ["lid_right"]}]
       and "along" not in SY.sequence("O01", [*plays6, {"joint": "lid_right", "to": 0.1, "operation": "O05"}], jo7, tr7)[0]
+      and "along" not in SY.sequence("O01", plays6, {**jo7, "lid": {"type": "continuous"}}, tr7)[0]
       and SY.joint_of({"Lid Right": {}}, "lid-right") == "Lid Right" and SY.joint_of(jo7, "lid (right)") == "lid_right" and SY.joint_of(jo7, "door") is None,
       SY.sequence("O01", plays6, jo7, tr7))
+
+
+tr8 = {"explain": {"motions": [{"name": "crank", "type": "continuous"}, {"name": "shake", "type": "orbit", "with": "crank", "radius_mm": 2.0, "frequency_hz": 5.0}],
+                   "steps": [{"n": 1, "motion": "shake", "operation": "O01"}, {"n": 2, "motion": "crank", "operation": "O01"}]}}
+jo8 = {"crank": {"type": "continuous"}, "shake (u)": {"type": "prismatic", "evidence": [{"kind": "document", "ref": "shake"}]}}
+se8 = SY.sequence("O01", [{"joint": "crank", "to": 60.0, "start_s": 0.0, "operation": "O01"}], jo8, tr8)
+check("system: a table that a crank drives goes round while the crank turns, and does not slide as far as the crank turns",
+      [x.get("joint") or x.get("motion") for x in se8] == ["crank", "shake"] and se8[1]["with"] == "crank" and "along" not in se8[0], se8)
 
 
 def at9(x, z):
@@ -3535,6 +3544,29 @@ check("system: a module that hands an item on by itself: the body that grips it 
       and sc9["seats"] == {"S01": {"module": "M01", "body": "base"}, "S02": {"module": "M01", "body": "base"}}
       and wk9["end_state"] == [{"item": "I01.1", "wanted": "S02", "at": "S02", "ok": True}] and [m["row"] for m in wk9["missing"]] == [2]
       and all("nearest" not in x for x in st9), ([(x["operation"], x["state"], x.get("nearest")) for x in st9], why9, tk9))
+falls9 = []
+for drop in (None, 30):
+    pf, df = TMP / f"project_drop_{drop}", json.loads(json.dumps(db))
+    shutil.copytree(pb, pf, ignore=shutil.ignore_patterns("system"))
+    sf = RI.read_json(pf / "pkg" / "scene.json")
+    for m in sf["motions"]:
+        m["to"] = 0.03 if (m["operation"], m["joint"], m["to"]) == ("O04", "lift", 0.0) else m["to"]
+    RI.write_json(pf / "pkg" / "scene.json", sf)
+    df["operations"][3].update({"drop_mm": drop} if drop else {})
+    FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "doser", "kind": "new", "folder": "mb", "cad": None,
+                                                          "sim": {"package": "pkg", "review": "pkg/review/review.html"}},
+                                                         {"id": "M02", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}
+    FLOW.design = lambda p, df=df: df
+    with contextlib.redirect_stdout(io.StringIO()):
+        SY.run(pf)
+    wf = RI.read_json(pf / "system" / "workflow.json")
+    falls9.append((wf["steps"][3], {c["id"]: c["reason"] for c in RI.read_json(pf / "system" / "scene.json")["checks"]}[wf["steps"][3]["check"]], wf))
+FLOW.status, FLOW.design = keep9
+check("system: an item that is let go above its seat is not set down there, unless its operation says that it falls: then it lands on the seat",
+      falls9[0][0]["state"] == "missing" and falls9[0][0]["cause"] == "drop" and "30 mm straight above seat S02" in falls9[0][1]
+      and falls9[1][0]["state"] == "shown" and "is let go 30 mm above seat S02 and falls onto it" in falls9[1][1]
+      and [round(row[3], 6) for row in falls9[1][2]["tracks"]["I01.1"][-1]["pose"][:3]] == [0.5, 0.1, 0.04]
+      and falls9[1][2]["tracks"]["I01.1"][-1]["on"].get("body") == "base" and falls9[1][2]["end_state"][0]["ok"], [x[:2] for x in falls9])
 pn, dn = TMP / "project_strip", json.loads(json.dumps(db))
 shutil.copytree(pb, pn, ignore=shutil.ignore_patterns("system"))
 dn["items"].append({"id": "I08", "name": "strip", "shape": "box", "size_mm": [14, 24, 160], "mass_g": 5, "made_by": "O03"})

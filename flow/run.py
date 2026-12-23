@@ -768,7 +768,7 @@ def seats_of(d: dict, mid: str) -> list[dict]:
 def times_of(d: dict, mid: str) -> tuple[list, list]:
     loop = {i: x for x in d.get("repeats") or [] for i in x["operations"]}
     ops = [{**{k: o.get(k) for k in ("id", "step", "kind", "item", "from", "to", "by", "motions", "at", "text")},
-            **{k: o[k] for k in ("seconds", "wait_s") if o.get(k) is not None}, **({"repeat": loop[o["id"]]["id"]} if o["id"] in loop else {})}
+            **{k: o[k] for k in ("seconds", "wait_s", "drop_mm") if o.get(k) is not None}, **({"repeat": loop[o["id"]]["id"]} if o["id"] in loop else {})}
            for o in d.get("operations") or [] if mid in (o.get("module"), o.get("by"))]
     mine = {o["repeat"] for o in ops if o.get("repeat")}
     return ops, [{k: x.get(k) for k in ("id", "operations", "until", "decided_by", "max", "expect")} for x in d.get("repeats") or [] if x["id"] in mine]

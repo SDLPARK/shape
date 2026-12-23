@@ -736,6 +736,10 @@ def format_errors(d: dict) -> list[str]:
             err.append(f"operation {i}: seconds and wait_s are numbers of seconds (0 or more), basis one of {BASES}")
             o.pop("seconds", None)
             o.pop("wait_s", None)
+        if o.get("drop_mm") is not None and not (kind == "transfer" and num(o["drop_mm"]) and o["drop_mm"] > 0
+                                                 and any(m.get("id") == o.get("by") and not m.get("asset") for m in d["modules"])):
+            err.append(f"operation {i}: drop_mm is a number of mm above 0 on a transfer that a module carries out with its own mechanism")
+            o.pop("drop_mm")
         who = o.get("module") if kind == "act" else o.get("by")
         for name in (o.get("motions") or []) if who in names else []:
             if name not in names[who]:
@@ -1452,7 +1456,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
              "by": o.get("by"), "module": o.get("module") or (o.get("by") if o.get("by") in mods else None) or w.get("module"),
              "from_module": module_of(src), "to_module": None, "at_module": None, "motions": list(o.get("motions") or []), "at": None,
              "grip": o.get("grip") if kind != "act" else None, "text": o.get("text"),
-             **{x: o[x] for x in ("seconds", "wait_s") if num(o.get(x))}}
+             **{x: o[x] for x in ("seconds", "wait_s", "drop_mm") if num(o.get(x))}}
         rows.append(r)
         if what is not None:
             if src is None:
@@ -2467,7 +2471,8 @@ def description(d: dict, m: dict) -> str:
         how = " (" + ", then ".join(o["motions"]) + ")" if o.get("motions") else ""
         grip = ", holding it from the side" if o.get("grip") == "side" else ""
         return (f"{o['id']} (step {o['step']}, once per {per.get(o['step'])}): "
-                + (f"{who}{how} moves {what} from seat {o['from']} to seat {o['to']}{grip}" if o["kind"] == "transfer" else
+                + (f"{who}{how} moves {what} from seat {o['from']} to seat {o['to']}{grip}"
+                   + (f", where it lets go {o['drop_mm']:g} mm above the seat and the item falls" if o.get("drop_mm") else "") if o["kind"] == "transfer" else
                    f"{who} takes {what} from seat {o['from']}{grip}, holds it over seat {a.get('seat')} with the centre of its top {a.get('above_mm'):g} mm "
                    f"above what stands there, turned {a.get('tilt_deg') or 0:g} deg from upright, for {a.get('hold_s') or 0:g} s{along(a)}, and sets it on seat "
                    f"{o.get('to') or o['from']}" if o["kind"] == "present" else
@@ -2788,7 +2793,8 @@ def system(d: dict) -> str:
               f"one batch is {len((d.get('process') or {}).get('rows') or [])} rows.", "",
               table(["id", "step", "kind", "item", "from", "to", "by", "motions", "held over", *(["wait (s)", "takes (s)", "repeat"] if timed else []),
                      "what happens", *(["basis", "evidence"] if p else [])],
-                    [[o["id"], o["step"], o["kind"], o.get("item"), o.get("from"), o.get("to"), o.get("by") or o.get("module"),
+                    [[o["id"], o["step"], o["kind"], o.get("item"), o.get("from"), f"{o['to']}, falls {o['drop_mm']:g} mm" if o.get("drop_mm") else o.get("to"),
+                      o.get("by") or o.get("module"),
                       ", ".join(o.get("motions") or []),
                       (f"{o['at'].get('seat')}, {o['at'].get('above_mm')} mm above, turned {o['at'].get('tilt_deg') or 0} deg, "
                        f"{o['at'].get('hold_s') or 0} s{along(o['at'])}") if o.get("at") else "",

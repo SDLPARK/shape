@@ -154,6 +154,8 @@ check("stage 1: a repeat names operations that follow each other in one pass, th
       and "repeat X01: needs" in (wrong(lambda d: d["repeats"][0].update(max=0)) or "")
       and "one repeat only" in (wrong(lambda d: d["repeats"][1].update(operations=["O06"], decided_by="O06")) or "")
       and "seconds and wait_s" in (wrong(lambda d: d["operations"][5].update(seconds="10 min")) or "")
+      and "drop_mm" in (wrong(lambda d: d["operations"][5].update(drop_mm=20)) or "") and "drop_mm" in (wrong(lambda d: d["operations"][0].update(drop_mm=0)) or "")
+      and "falls 20 mm" in CT.system(design(lambda d: d["operations"][0].update(drop_mm=20)))
       and "clearances needs" in (wrong(lambda d: d.update(clearances={"passing_mm": "2 mm"})) or "")
       and first(design(lambda d: d["operations"][6].update(text="after 90 s the camera looks")))[0] == "pass")
 t1, s4 = CT.description(d4, d4["modules"][0]), CT.system(d4)

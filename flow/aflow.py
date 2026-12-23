@@ -1093,7 +1093,7 @@ def concept_facts(mdir: Path) -> dict | None:
     f = RI.module_facts(mdir)
     out = {"motions": [m.get("name") for m in f.get("motions") or [] if m.get("name")], "connections": f.get("connections") or [],
            "operations": [{**{k: o.get(k) for k in ("id", "kind", "motions", "text")},
-                           **{k: o[k] for k in ("seconds", "wait_s", "repeat") if k in o}} for o in f.get("operations") or []],
+                           **{k: o[k] for k in ("seconds", "wait_s", "drop_mm", "repeat") if k in o}} for o in f.get("operations") or []],
            "components": f.get("components") or []}
     out |= {k: f[k] for k in ("repeats", "components_from_asset", "handovers", "reaches_out") if f.get(k)}
     out |= {"safety": f["safety"]} if "safety" in f else {}

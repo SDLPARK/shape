@@ -466,6 +466,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    written one after the other, the item in front first, all with the same `motions`: the first has the time of the
    movement, the others `seconds` 0. The seats of such a module are stations, places in the space that stay where they are:
    the pockets go from one to the next, and the drawn pose has a pocket at every station.
+   An item that such a module lets go above its seat, so that it falls onto it (a used tip into a waste well), has
+   `drop_mm`: how many mm it falls. Without it the item is set down on the seat.
    `present`: who carries the item (`by`) takes it from `from`, holds it over the seat `at.seat` with the centre
    of its top `above_mm` above the top of what stands there, turned `tilt_deg` from upright, for `hold_s`, and sets
    it on `to` (often the seat it came from): pouring one container into another, showing a sample to a camera.
