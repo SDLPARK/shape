@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -3163,6 +3164,43 @@ def job_urdf(folder: Path, r: dict, job: Path, dst: Path, top: Path | None = Non
     return dst.relative_to(job).as_posix()
 
 
+SPLIT = {"threshold": 0.05, "preprocess_resolution": 30, "mcts_iterations": 60, "mcts_max_depth": 2, "resolution": 1000, "seed": 0}
+
+
+def convex_pieces(src: Path) -> list[Path]:
+    """The convex pieces of a collision mesh that is not convex itself (a chassis with wheel wells), as files; [] for a convex one. Isaac Sim
+    takes the hull of one mesh, which fills its hollows. No piece reaches out of that hull. They are worked out once and kept."""
+    import numpy as np
+    import trimesh
+    if src.suffix.lower() not in (".stl", ".obj"):
+        return []
+    from cadtwin.rigid.geometry import cache_dir
+    out = (cache_dir() or Path(tempfile.gettempdir())) / "meshes" / hashlib.sha256(src.read_bytes() + json.dumps(SPLIT).encode()).hexdigest()[:24]
+    if not (out / "done").is_file():
+        m = trimesh.load(src, force="mesh")
+        pieces = []
+        if not m.is_convex:
+            import coacd
+            coacd.set_log_level("off")
+            print(f"  {src.name}: worked into convex pieces (some minutes, once)", flush=True)
+            pieces = [x for x in (within(v, m.convex_hull) for v, _ in coacd.run_coacd(coacd.Mesh(m.vertices, m.faces), **SPLIT)) if x is not None]
+        out.mkdir(parents=True, exist_ok=True)
+        for k, V in enumerate(pieces):
+            trimesh.Trimesh(np.asarray(V)).convex_hull.export(out / f"{k:03d}.stl")
+        (out / "done").touch()
+    return sorted(out.glob("*.stl"))
+
+
+def within(points, hull):
+    """The corners of the part of a convex piece (its points) that lies in a convex mesh, or None when nothing of it does."""
+    import numpy as np
+    from scipy.optimize import linprog
+    from scipy.spatial import ConvexHull, HalfspaceIntersection
+    H = np.unique(np.vstack([ConvexHull(points).equations, ConvexHull(hull.vertices).equations]).round(9), axis=0)
+    r = linprog([0, 0, 0, -1], A_ub=np.hstack([H[:, :3], np.linalg.norm(H[:, :3], axis=1)[:, None]]), b_ub=-H[:, 3], bounds=[(None, None)] * 3 + [(0, None)])
+    return HalfspaceIntersection(H, r.x[:3]).intersections if r.status == 0 and r.x[3] > 1e-5 * hull.scale else None
+
+
 def mobile_urdf(robot: dict, folder: Path, job: Path, dst: Path, asset: dict, floor: dict, pkg: tuple | None = None) -> tuple[list, str, list]:
     """The maker's URDF of a mobile robot for the Isaac job, at `dst`: every joint of it fixed, a floor chain (floor_x, floor_y, floor_yaw) in
     front of its root, its lowest point on the floor, and the package of its module (pkg: its URDF and world pose) fixed on the link it carries.
@@ -3199,6 +3237,14 @@ def mobile_urdf(robot: dict, folder: Path, job: Path, dst: Path, asset: dict, fl
             elif m is not None:
                 to = job / "robots" / folder.name / rel
                 m.set("filename", os.path.relpath(to.with_name(job_mesh(m, folder / rel, to)), dst.parent).replace("\\", "/"))
+                pieces = convex_pieces(folder / rel) if v.tag == "collision" else []
+                for f in pieces:
+                    one = copy.deepcopy(v)
+                    shutil.copy2(f, to.with_name(f"{to.stem}_{f.name}"))
+                    one.find("geometry/mesh").set("filename", os.path.relpath(to.with_name(f"{to.stem}_{f.name}"), dst.parent).replace("\\", "/"))
+                    link.append(one)
+                if pieces:
+                    link.remove(v)
     for j in R.findall("joint"):
         if j.get("type") != "fixed":
             j.set("type", "fixed")

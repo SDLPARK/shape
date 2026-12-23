@@ -318,6 +318,21 @@ into = SY.bore(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.002], [0.019, 0.0, 0.03]
 check("a cup is empty inside: what hangs in its bore is measured to its wall and its floor, and what is in them is outside the bore",
       np.allclose(into, [0.02, -0.002, 0.001, -0.002]), into.tolist())
 
+import trimesh  # noqa: E402
+
+pieces_dir = Path(tempfile.mkdtemp(prefix="shape_pieces_"))
+_os.environ["CADTWIN_COACD_CACHE"] = str(pieces_dir)
+sys.path.insert(0, str(SY.SIM / "src"))
+block = lambda lo, hi: trimesh.creation.box(bounds=[lo, hi])
+trimesh.util.concatenate([block([0, 0, 0], [90, 30, 40]), block([0, 25, 0], [30, 60, 40]), block([60, 25, 0], [90, 60, 40])]).export(pieces_dir / "arch.stl")
+block([0, 0, 0], [4, 5, 6]).export(pieces_dir / "box.stl")
+bits = [trimesh.load(f, force="mesh") for f in SY.convex_pieces(pieces_dir / "arch.stl")]
+filled = [any(trimesh.proximity.signed_distance(b.convex_hull, [p])[0] > 0 for b in bits) for p in ([15, 50, 20], [75, 50, 20], [45, 10, 20], [45, 50, 20])]
+check("a collision mesh with a hollow goes to Isaac Sim as convex pieces that leave the hollow free and stay within its hull; a convex one stays as it is",
+      len(bits) > 1 and filled == [True, True, True, False] and all((b.bounds[0] > -0.01).all() and (b.bounds[1] < [90.01, 60.01, 40.01]).all() for b in bits)
+      and SY.convex_pieces(pieces_dir / "box.stl") == [], (filled, [b.bounds.tolist() for b in bits]))
+_os.environ.pop("CADTWIN_COACD_CACHE")
+
 slow = SY.move_time(10.0, 0.1, 0.1, False)
 check("replay: a long slide, or a long turn of a joint with ends, is not cut and not squeezed: it takes the time it needs",
       slow[0] == 1.0 and abs(slow[1] - math.pi / 2 * 100.0) < 1e-9 and SY.move_time(40.0, 1.0, None, False) == (1.0, 40.0), slow)
