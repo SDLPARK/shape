@@ -3567,6 +3567,36 @@ check("system: an item that is let go above its seat is not set down there, unle
       and falls9[1][0]["state"] == "shown" and "is let go 30 mm above seat S02 and falls onto it" in falls9[1][1]
       and [round(row[3], 6) for row in falls9[1][2]["tracks"]["I01.1"][-1]["pose"][:3]] == [0.5, 0.1, 0.04]
       and falls9[1][2]["tracks"]["I01.1"][-1]["on"].get("body") == "base" and falls9[1][2]["end_state"][0]["ok"], [x[:2] for x in falls9])
+pr, dr = TMP / "project_row", json.loads(json.dumps(db))
+shutil.copytree(pb, pr, ignore=shutil.ignore_patterns("system"))
+wide = pr / "pkg" / "review" / "review_data.js"
+page = json.loads(wide.read_text(encoding="utf-8").split(" = ", 1)[1].rstrip(";\n"))
+page["bodies"][0]["visual"] = box6([0.05, -0.2, 0.0], [0.45, 0.0, 0.04])
+wide.write_text("window.CADTWIN_REVIEW = " + json.dumps(page) + ";\n", encoding="utf-8")
+rr = RI.read_json(pr / "pkg" / "report.json")
+rr["joints"][0]["limits"]["upper"] = 0.3
+RI.write_json(pr / "pkg" / "report.json", rr)
+RI.write_json(pr / "pkg" / "scene.json", {**RI.read_json(pr / "pkg" / "scene.json"), "motions": [
+    {"joint": j, "to": x, "operation": op} for op, steps in (
+        ("O03", [("travel", 0.0), ("lift", 0.0), ("jaws", 0.0), ("lift", 0.06), ("travel", 0.1)]),
+        ("O04", [("travel", 0.15), ("lift", 0.0), ("jaws", 0.008), ("lift", 0.08)])) for j, x in steps]})
+dr["modules"][0]["seats"] = [{"id": "S01", "name": "cups", "item": "I01", "x": 0.40, "y": 0.1, "z": 0.04, "filled": True, "grid": [2, 1], "pitch_mm": [60, 60]},
+                             {"id": "S02", "name": "pads", "item": "I01", "x": 0.55, "y": 0.1, "z": 0.04, "grid": [2, 1], "pitch_mm": [60, 60]},
+                             {"id": "S03", "name": "held in the air", "item": "I01", "x": 0.50, "y": 0.1, "z": 0.10}]
+dr["batch"], dr["operations"] = {"item": "I01", "count": 2, "ends": [{"item": "I01", "seat": "S02"}]}, dr["operations"][2:]
+FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "doser", "kind": "new", "folder": "mb", "cad": None,
+                                                      "sim": {"package": "pkg", "review": "pkg/review/review.html"}},
+                                                     {"id": "M02", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}
+FLOW.design = lambda p: dr
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.run(pr)
+FLOW.status, FLOW.design = keep9
+wr = RI.read_json(pr / "system" / "workflow.json")
+check("system: the steps the CAD explains for the first place of a row reach the next places of it, also when the item is in the hold of what carries it already",
+      [(x["from_seat"], x["to_seat"], x["state"], x.get("for_seat")) for x in wr["steps"]] == [
+          ("S01.1", "S03", "shown", None), ("S03", "S02.1", "shown", None),
+          ("S01.2", "S03", "shown", "travel +60.0 mm at seat S01.2"), ("S03", "S02.2", "shown", "travel +60.0 mm at seat S02.2")]
+      and all(e["ok"] for e in wr["end_state"]), [(x["from_seat"], x["to_seat"], x["state"], x.get("for_seat"), x["why"]) for x in wr["steps"]])
 pn, dn = TMP / "project_strip", json.loads(json.dumps(db))
 shutil.copytree(pb, pn, ignore=shutil.ignore_patterns("system"))
 dn["items"].append({"id": "I08", "name": "strip", "shape": "box", "size_mm": [14, 24, 160], "mass_g": 5, "made_by": "O03"})

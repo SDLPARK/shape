@@ -391,25 +391,34 @@ def drawn_items(p: Path, rows: list, mods: dict, items: list, kinds: dict, drawn
 
 
 def frames(mod: dict, values: dict) -> dict:
+    """Where every body stands. What did not move since the last look is the same array again: nobody writes into it."""
     import numpy as np
-    q, T = {**mod["home"], **values}, {}
+    q, T, still, one = {**mod["home"], **values}, {}, mod.setdefault("still", {}), mod.setdefault("one", np.eye(4))
 
     def at(name, depth=0):
         if name not in T:
             j, up = mod["joints"].get(name), (mod["bodies"].get(name) or {}).get("support")
-            T[name] = np.eye(4)
+            T[name] = one
             if j and depth < 64:
-                k, o, a = j.get("mimic"), np.asarray(j.get("origin") or [0, 0, 0], float), np.asarray(j.get("axis") or [0, 0, 1], float)
+                k = j.get("mimic")
                 x = q.get(k["joint"], 0.0) * k.get("multiplier", 1) + k.get("offset", 0) if k else q.get(j["name"], 0.0)
-                M = ARM._motion(a, j["type"], x) if j["type"] in ("revolute", "continuous", "prismatic") else np.eye(4)
-                M[:3, 3] += o - M[:3, :3] @ o
-                T[name] = at(j["parent"], depth + 1) @ M
+                on, was = at(j["parent"], depth + 1), still.get(name)
+                if not was or was[0] is not j or was[1] != x or was[2] is not on:
+                    o, a = np.asarray(j.get("origin") or [0, 0, 0], float), np.asarray(j.get("axis") or [0, 0, 1], float)
+                    M = ARM._motion(a, j["type"], x) if j["type"] in ("revolute", "continuous", "prismatic") else np.eye(4)
+                    M[:3, 3] += o - M[:3, :3] @ o
+                    was = still[name] = j, x, on, on @ M
+                T[name] = was[3]
             elif up in mod["bodies"] and depth < 64:
                 T[name] = at(up, depth + 1)
         return T[name]
 
-    base = floor_of(mod, q) @ mod["pose"] if mod.get("floor") else mod["pose"]
-    return {name: base @ at(name) for name in mod["bodies"]}
+    base, stands = floor_of(mod, q) @ mod["pose"] if mod.get("floor") else mod["pose"], mod.setdefault("stands", {})
+    for name in mod["bodies"]:
+        t, was = at(name), stands.get(name)
+        if not was or was[0] is not base or was[1] is not t:
+            stands[name] = base, t, base @ t
+    return {name: stands[name][2] for name in mod["bodies"]}
 
 
 def floor_of(mod: dict, values: dict):
@@ -1040,23 +1049,28 @@ def drop(clouds: list, P, size: list) -> float | None:
 
 def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, skip=(), axis: str | None = None) -> tuple | None:
     import numpy as np
-    best = None
+    from scipy.spatial.distance import cdist
+    best, A, D, t = None, np.array(A), np.array(D), np.array(times)
     for name, pts in bodies.items():
         if name in skip or not len(pts):
             continue
-        inv = np.linalg.inv(np.array([f[name] for f in F]))
-        a, d, gap = inv @ np.array(A), inv @ np.array(D), {}
-        to, up = d[:, :3, 3], d[:, :3, 2]
-        for i in range(len(F) - 1):
-            off = np.linalg.norm(to[i + 1:] - a[i][:3, 3], axis=1)
-            for k in np.flatnonzero((off <= MEET_M) & (up[i + 1:] @ a[i][:3, 2] >= 0.996)):
-                j, err = i + 1 + int(k), float(off[k])
-                if i not in gap:
-                    P = pts @ F[i][name][:3, :3].T + F[i][name][:3, 3]
-                    gap[i] = apart(P, A[i], size, axis), not axis and stands_on(P, A[i], size)
-                key = (round(gap[i][0] * 1000), not gap[i][1], round(err * 1000), -(times[j] - times[i]))
-                if best is None or key < best[0]:
-                    best = (key, name, i, j, gap[i][0])
+        inv, seen = np.linalg.inv(np.array([f[name] for f in F])), {}
+        a, d = inv @ A, inv @ D  # the item where it is and where it goes, as the body sees them
+        x, y = a[:, :3, 3], d[:, :3, 3]
+        if (np.maximum(x.min(0) - y.max(0), y.min(0) - x.max(0)) > MEET_M).any():
+            continue
+        off = cdist(x, y)
+        near = np.triu((off <= MEET_M) & (a[:, :3, 2] @ d[:, :3, 2].T >= 0.996), 1)
+        for i in np.flatnonzero(near.any(axis=1)):
+            j = np.flatnonzero(near[i])
+            err = np.round(off[i, j] * 1000)
+            j = j[err == err.min()]
+            j, k = int(j[t[j].argmax()]), a[i].round(9).tobytes()
+            if k not in seen:
+                seen[k] = apart(pts, a[i], size, axis), not axis and stands_on(pts, a[i], size)
+            key = (round(seen[k][0] * 1000), not seen[k][1], int(err.min()), -float(t[j] - t[i]))
+            if best is None or key < best[0]:
+                best = (key, name, int(i), j, seen[k][0])
     return best and best[1:]
 
 
@@ -3933,16 +3947,24 @@ def run(p: Path, a=None) -> int:
             placed[key] = frames(mods[mid], values)
         return placed[key]
 
-    def seat_pose(key, state=None):
+    local, sat = {}, {}  # where each seat is in the frame of the body it is on, and where it was at the last look
+
+    def seat_pose(key, state=None, F=None):
         s, state = spots[key], q if state is None else state
         if s["on"] is not None:
-            P = item_pose(s["on"], state).copy()
+            P = item_pose(s["on"], state, F).copy()
             P[:3, 3] += P[:3, :3] @ (np.asarray(s["at_mm"], float) / 1000)
             return P
-        P, c = np.asarray(spot(s["x"], s["y"], s["z"]), float), on.get(key)
+        c = on.get(key)
         if c and c.get("body") and c["module"] == s["module"] and key not in stops:
             mid = s["module"]
-            return frames_of(mid, state)[c["body"]] @ np.linalg.inv(rest[mid][c["body"]]) @ P
+            if key not in local:
+                local[key] = np.linalg.inv(rest[mid][c["body"]]) @ np.asarray(spot(s["x"], s["y"], s["z"]), float)
+            G = (F[1] if F and F[0] == mid else frames_of(mid, state))[c["body"]]
+            if key not in sat or sat[key][0] is not G:
+                sat[key] = G, G @ local[key]
+            return sat[key][1]
+        P = np.asarray(spot(s["x"], s["y"], s["z"]), float)
         if (mods.get(s["module"]) or {}).get("floor"):
             return floor_of(mods[s["module"]], state.get(s["module"]) or {}) @ P
         return P
@@ -3952,11 +3974,11 @@ def run(p: Path, a=None) -> int:
         P[2, 3] += mm / 1000
         return P
 
-    def item_pose(inst, state=None):
+    def item_pose(inst, state=None, F=None):
         if inst in held:
             mid, body, rel = held[inst]
-            return frames_of(mid, q if state is None else state)[body] @ rel
-        return seat_pose(at[inst], state)
+            return (F[1] if F and F[0] == mid else frames_of(mid, q if state is None else state))[body] @ rel
+        return seat_pose(at[inst], state, F)
 
     def settle(inst, state=None):  # what is set down at a station rides on the body that is there now
         if at[inst] in stops:
@@ -4077,20 +4099,21 @@ def run(p: Path, a=None) -> int:
 
     def bumps(mid, state, skip: dict):
         F, close, pressed = frames_of(mid, state), {}, {}
-        there = [(i, item_pose(i, state), size(i)) for i, key in at.items() if i not in soon and (home_module(key) == mid or mods[mid].get("floor") or mid in roam)]
+        there = [(i, item_pose(i, state, (mid, F)), size(i)) for i, key in at.items() if i not in soon and (home_module(key) == mid or mods[mid].get("floor") or mid in roam)]
         if not there:
             return None, close, pressed
         names = list(trees(mid))
         capped = {on_: spots[key]["at_mm"][2] for i, key in at.items() for on_ in [spots[key]["on"]] if on_ and i not in held
                   and over_neck(kinds[on_.split(".")[0]], kinds[i.split(".")[0]], spots[key]["at_mm"])}
-        rel = np.linalg.inv(np.array([F[name] for name in names]))[:, None] @ np.array([T for _, T, _ in there])
-        c = rel[..., :3, 3] + rel[..., :3, 2] * np.array([[s[-1] / 2] for _, _, s in there])
+        B, T = np.array([F[name] for name in names]), np.array([T for _, T, _ in there])
+        c = T[:, :3, 3] + T[:, :3, 2] * np.array([[s[-1] / 2] for _, _, s in there])
+        c = (c[None] - B[:, None, :3, 3]) @ B[:, :3, :3]  # the middle of every item as each body sees it
         lo, hi = mods[mid]["boxes"][:, :1], mods[mid]["boxes"][:, 1:]
         near = np.linalg.norm(np.maximum(np.maximum(lo - c, c - hi), 0), axis=2) <= [np.linalg.norm(s) / 2 + 0.010 for _, _, s in there]
         for k, (inst, _, _) in enumerate(there):
             for b in np.flatnonzero(near[:, k]):
                 name = names[b]
-                gap = None if name in skip.get(inst, ()) else look(mid, name, inst, rel[b, k], capped.get(inst))
+                gap = None if name in skip.get(inst, ()) else look(mid, name, inst, np.linalg.inv(B[b]) @ T[k], capped.get(inst))
                 if gap is not None and gap < 0:
                     f = press_force(mid, name)
                     if f is None:
@@ -4518,19 +4541,22 @@ def run(p: Path, a=None) -> int:
                             first[key] = next((x for x in (f"{name}.1", name) if x in spots), key)
                         if first[src] == src and first[dst] == dst:
                             return None, None
-                        ref = taken(shots, [seat_pose(first[src], s[1]) for s in shots], [above(first[dst], s[1], fall) for s in shots])
-                        if ref[3] is None:
+                        over = [above(first[dst], s[1], fall) for s in shots]
+                        ref = taken(shots, [seat_pose(first[src], s[1]) for s in shots], over)
+                        take, give, body = ref[1:4]
+                        if body is None and held.get(inst, (None,))[0] == who:  # what carries it has it already
+                            take, give, body = 0, taken(shots, [item_pose(inst, s[1]) for s in shots], over)[2], held[inst][1]
+                        if body is None or give is None:
                             return None, f"the moves do not carry an item from seat {first[src]} to seat {first[dst]} either"
-                        F0, slides, body = frames(mods[who], q.get(who) or {}), {}, ref[3]
+                        F0, slides = frames(mods[who], q.get(who) or {}), {}
                         while jd := next((x for x in mods[who]["joints"].values() if x.get("child") == body), None):  # the slides under what carries the item
                             if jd.get("type") == "prismatic" and jd.get("name") in q[who]:
                                 R = F0[jd["parent"]][:3, :3] if jd.get("parent") in F0 else mods[who]["pose"][:3, :3]
                                 ax = np.asarray(jd.get("axis") or [0, 0, 1], float)
                                 slides = {jd["name"]: R @ (ax / np.linalg.norm(ax)), **slides}
                             body = jd.get("parent")
-                        take, give = ref[1:3]
                         goal, said = {}, []
-                        for key, n in ((src, take), (dst, give)):
+                        for key, n in ((src, take), (dst, give))[ref[3] is None:]:
                             d, why = seat_pose(key)[:3, 3] - seat_pose(first[key])[:3, 3], None
                             for name, ax in sorted(slides.items(), key=lambda x: -round(abs(float(x[1] @ d)), 5)):
                                 dx, lim = float(ax @ d), joints[who][name].get("limits") or {}
@@ -4683,7 +4709,8 @@ def run(p: Path, a=None) -> int:
                         lost(f"the seats {src} and {dst} never come together (they stay {near * 1000:.0f} mm apart) while {who} moves "
                              f"({names or 'nothing moves'}), and no body of {who} carries the item from one to the other"
                              + (f": {beside[0]} goes that way but stays {beside[3] * 1000:.0f} mm from the item" if beside else "")
-                             + (f"; {who} brings it to {high * 1000:.0f} mm straight above seat {dst}: when it falls from there, its operation has `drop_mm`" if high else "")
+                             + (f"; {who} brings it to {high * 1000:.0f} mm straight above seat {dst}: when it falls from there, its operation has `drop_mm`"
+                                + (f", now {fall:g}" if fall else "") if high else "")
                              + ("; " + "; ".join(notes) if notes else "") + "; the item is set over", "drop" if high else "target" if notes else "apart")
                         jump()
                     elif crashed:
