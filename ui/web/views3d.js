@@ -1303,7 +1303,9 @@
       skip.style.display = still ? "" : "none";
       if (still) skip.title = "Nothing moves here: skip the wait to " + fmt(still[1]);
       const i = pinned !== null ? pinned : replay.stepAt(t), step = replay.steps[i], lost = !!step && step.state === "missing";
-      const held = replay.heldAt(t).filter((c) => !(c.by && c.by.set)).map((c) => c.item + " held by " + who(c.by)).join(", ");
+      const hold = {};  // by what holds it: the items of a kind it holds, named when they are few
+      replay.heldAt(t).filter((c) => !(c.by && c.by.set)).forEach((c) => { const k = who(c.by), kind = c.item.split(".")[0]; ((hold[k] = hold[k] || {})[kind] = hold[k][kind] || []).push(c.item); });
+      const held = Object.keys(hold).map((k) => Object.keys(hold[k]).map((n) => (hold[k][n].length > 2 ? hold[k][n].length + " × " + n : hold[k][n].join(", "))).join(", ") + " held by " + k).join(" · ");
       caption.textContent = step ? (step.label ? step.label + ": " : step.n + ". ") + step.text + (step.kind === "transfer" && step.from_seat && step.to_seat ? "  ·  " + step.from_seat + " → " + step.to_seat : "")
         + (held ? "  ·  " + held : "") + (step.meets ? "  ·  meets " + step.meets : "")
         + (lost ? "  ·  not shown" + (step.why ? ": " + step.why : "") : "") : "";
