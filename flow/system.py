@@ -956,11 +956,11 @@ def bearer(F: list, A: list, D: list, bodies: dict, size: list, times: list, ski
             continue
         inv = [np.linalg.inv(f[name]) for f in F]
         a, d, gap = [m @ x for m, x in zip(inv, A, strict=True)], [m @ x for m, x in zip(inv, D, strict=True)], {}
+        to, up = np.array([x[:3, 3] for x in d]), np.array([x[:3, 2] for x in d])
         for i in range(len(F) - 1):
-            for j in range(i + 1, len(F)):
-                err = float(np.linalg.norm(a[i][:3, 3] - d[j][:3, 3]))
-                if err > MEET_M or float(a[i][:3, 2] @ d[j][:3, 2]) < 0.996:
-                    continue
+            off = np.linalg.norm(to[i + 1:] - a[i][:3, 3], axis=1)
+            for k in np.flatnonzero((off <= MEET_M) & (up[i + 1:] @ a[i][:3, 2] >= 0.996)):
+                j, err = i + 1 + int(k), float(off[k])
                 if i not in gap:
                     gap[i] = apart(pts @ F[i][name][:3, :3].T + F[i][name][:3, 3], A[i], size, axis)
                 key = (round(gap[i] * 1000), round(err * 1000), -(times[j] - times[i]))
@@ -3760,6 +3760,15 @@ def run(p: Path, a=None) -> int:
     def height(inst):
         return max([size(inst)[-1]] + [spots[k]["at_mm"][2] / 1000 + height(i) for i, k in at.items() if spots[k]["on"] == inst])
 
+    placed = {}
+
+    def frames_of(mid, state):  # kept for the last state: every item on the module asks for it
+        values = state.get(mid) or {}
+        key = tuple(values.items())
+        if placed.get(mid, (None,))[0] != key:
+            placed[mid] = (key, frames(mods[mid], values))
+        return placed[mid][1]
+
     def seat_pose(key, state=None):
         s, state = spots[key], q if state is None else state
         if s["on"] is not None:
@@ -3769,7 +3778,7 @@ def run(p: Path, a=None) -> int:
         P, c = np.asarray(spot(s["x"], s["y"], s["z"]), float), on.get(key)
         if c and c.get("body") and c["module"] == s["module"] and key not in stops:
             mid = s["module"]
-            return frames(mods[mid], state.get(mid) or {})[c["body"]] @ np.linalg.inv(rest[mid][c["body"]]) @ P
+            return frames_of(mid, state)[c["body"]] @ np.linalg.inv(rest[mid][c["body"]]) @ P
         if (mods.get(s["module"]) or {}).get("floor"):
             return floor_of(mods[s["module"]], state.get(s["module"]) or {}) @ P
         return P
@@ -3777,7 +3786,7 @@ def run(p: Path, a=None) -> int:
     def item_pose(inst, state=None):
         if inst in held:
             mid, body, rel = held[inst]
-            return frames(mods[mid], (q if state is None else state).get(mid) or {})[body] @ rel
+            return frames_of(mid, q if state is None else state)[body] @ rel
         return seat_pose(at[inst], state)
 
     def settle(inst, state=None):  # what is set down at a station rides on the body that is there now
@@ -3859,18 +3868,18 @@ def run(p: Path, a=None) -> int:
         return f"{float(f):g} {unit}" if isinstance(f, (int, float)) and f > 0 else None
 
     def bumps(mid, state, skip: dict):
-        F, close, pressed = frames(mods[mid], state.get(mid) or {}), {}, {}
-        for inst, key in at.items():
-            if inst in soon or home_module(key) != mid and not mods[mid].get("floor"):
-                continue
-            T, s, cup = item_pose(inst, state), size(inst), kinds[inst.split(".")[0]].get("hollow")
-            c, r = T[:3, 3] + T[:3, 2] * s[-1] / 2, float(np.linalg.norm(s)) / 2 + 0.010
-            for name, tree in trees(mid).items():
-                if name in skip.get(inst, ()):
-                    continue
-                M = np.linalg.inv(F[name])
-                near = tree.query_ball_point(M[:3, :3] @ c + M[:3, 3], r)
-                if not near:
+        F, close, pressed = frames_of(mid, state), {}, {}
+        there = [(i, item_pose(i, state), size(i)) for i, key in at.items() if i not in soon and (home_module(key) == mid or mods[mid].get("floor"))]
+        if not there:
+            return None, close, pressed
+        c = np.array([T[:3, 3] + T[:3, 2] * s[-1] / 2 for _, T, s in there])
+        r = np.array([np.linalg.norm(s) / 2 + 0.010 for _, _, s in there])
+        found = {name: tree.query_ball_point((c - F[name][:3, 3]) @ F[name][:3, :3], r) for name, tree in trees(mid).items()}
+        for k, (inst, T, s) in enumerate(there):
+            cup = kinds[inst.split(".")[0]].get("hollow")
+            for name in found:
+                near = found[name][k]
+                if not near or name in skip.get(inst, ()):
                     continue
                 P = mods[mid]["bodies"][name]["points"][near] @ F[name][:3, :3].T + F[name][:3, 3]
                 gap = 1.0
