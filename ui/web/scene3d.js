@@ -207,7 +207,7 @@
       Object.values(this.items).forEach((it) => { this.scene.remove(it.mesh); it.mesh.geometry.dispose(); it.material.dispose(); });
       this.modules = {};
       this.items = {};
-      this.openKey = "";
+      this.openKey = ""; this.from = "";
       this.markers = [];
       this.tags = [];
       this.setRoutes([]);
@@ -597,7 +597,10 @@
       const points = Object.values(this.items).filter((it) => it.mesh.visible).map((it) => it.middle.clone().applyMatrix4(it.mesh.matrix));
       const poses_ = {}, stood = Object.values(this.modules).map((mod) => { poses_[mod.id] = this.poses(mod); return this.moving ? this.standing(mod, poses_[mod.id]) : null; }).filter(Boolean);
       const movers = [].concat(...stood.map((x) => x.movers));
-      stood.forEach((x) => this.covers(x.mod, x.groups, movers).forEach((k) => open.add(k)));
+      const from = this.camera.position.toArray().map((x) => x.toFixed(3)).join();
+      if (from !== this.from) { this.from = from; this.kept = new Set(); }  // a cover once seen through stays so until it is looked at from elsewhere
+      stood.forEach((x) => this.covers(x.mod, x.groups, movers).forEach((k) => this.kept.add(k)));
+      this.kept.forEach((k) => { if (!this.going.has(k.slice(0, k.lastIndexOf("/")))) open.add(k); });
       Object.values(this.modules).forEach((mod) => {
         const near = points.filter((p) => mod.box.distanceToPoint(p) < 0.1), poses = poses_[mod.id];
         if (!near.length) return;
