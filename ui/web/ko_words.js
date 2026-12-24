@@ -1721,6 +1721,8 @@ window.SHAPE_KO = {
   "At one end of the motion, the distance between the two ends exceeds the length of the wire or hose.": "동작 범위의 한쪽 끝에 이르면 전선이나 호스의 양 끝 사이 거리가 전선이나 호스의 길이보다 길어집니다.",
   "How to hold it (empty: the agent decides)": "고정 방법 (비워 두면 에이전트가 결정)",
   "hangs in the air": "공중에 떠 있음",
+  "on top of an item that must leave": "옮겨야 할 물건 위에 남아 있음",
+  "A part that remains in place on top of an item that must leave its seat": "자리를 떠나야 할 물건 위에 그대로 남아 있는 부품입니다.",
   "end away from its part": "끝이 연결할 부품에서 떨어져 있음",
   "too short at end of motion": "동작 범위 끝에서 길이 부족",
   "meet in a step": "한 단계에서 부딪힘",

@@ -1,10 +1,14 @@
 """3D view: a line whose ends move apart bends between what holds it, and so do its solid and its jacket in the CAD; a door that hides what moves is
 seen through (needs node)."""
+import importlib.util
 import json
+import math
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEW = (ROOT / "ui" / "web" / "scene3d.js").read_text(encoding="utf-8")
@@ -14,7 +18,7 @@ WAYS = VIEW[VIEW.index("    // A line whose ends move apart bends"):VIEW.index("
 POSES = VIEW[VIEW.index("    placed(mod) {"):VIEW.index("    addReach(")] + VIEW[VIEW.index("    poses(mod) {"):VIEW.index("    // The bodies of a module as they stand")]
 JS = r"""
 const Tie = new Function("THREE", "const jointMatrix = () => new THREE.Matrix4();\nreturn class {\n" + POSES + "}")(THREE);
-const [share, between, View] = new Function("THREE", MATHS + "\nclass View { constructor() { this.bends = []; }\n" + WAYS + "}\nreturn [share, between, View];")(THREE);
+const [share, between, View, measured, lies] = new Function("THREE", MATHS + "\nclass View { constructor() { this.bends = []; }\n" + WAYS + "}\nreturn [share, between, View, measured, lies];")(THREE);
 const at = (m, p) => new THREE.Vector3(...p).applyMatrix4(m).toArray().map((x) => Math.round(x * 1e4) / 1e4);
 const go = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), still = new THREE.Matrix4();
 const turn = go(1, 0, 0).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)).multiply(go(-1, 0, 0));  // a quarter turn about x = 1
@@ -60,7 +64,8 @@ const seen = () => Object.values(tie.poses(port)).map((m) => at(port.pose.clone(
 const tied = [seen()];
 tie.items.I01.mesh.matrix = go(0.7, 0.2, 0.35);
 tied.push(seen());
-console.log(JSON.stringify({ tied: tied, hides: [hides(0.03, "M05"), hides(0.3, "M05"), hides(0.03, "M02")], slide: at(share(go(0.2, 0, 0), 0.25), [1, 1, 1]), half: at(share(turn, 0.5), [2, 0, 0]), whole: at(share(turn, 1), [2, 0, 3]), back: at(share(turn.clone().invert(), 0.5), [2, 0, 0]),
+const hose = measured(HOSE.path.map((p) => new THREE.Vector3(...p))), bow = lies(hose, [[0, still], [HOSE.long, go(...HOSE.move)]]);
+console.log(JSON.stringify({ hose: HOSE.at.map((s) => bow(s).elements), tied: tied, hides: [hides(0.03, "M05"), hides(0.3, "M05"), hides(0.03, "M02")], slide: at(share(go(0.2, 0, 0), 0.25), [1, 1, 1]), half: at(share(turn, 0.5), [2, 0, 0]), whole: at(share(turn, 1), [2, 0, 3]), back: at(share(turn.clone().invert(), 0.5), [2, 0, 0]),
   first: at(between([[0, still], [0.2, still], [1, turn]], 0.1), [2, 0, 0]), last: at(between([[0, still], [0.2, still], [1, turn]], 1), [2, 0, 0]), past: at(between([[0, still], [1, turn]], 1.01), [2, 0, 0]),
   moved: moved, carried: carried, rest: told() }));
 """
@@ -70,21 +75,33 @@ if not node:
     print(json.dumps({"passed": 0, "total": 0}))
     sys.exit(0)
 three = ROOT / "3_sim" / "src" / "cadtwin" / "rigid" / "review_assets" / "three.min.js"
-done = subprocess.run([node, "-"], input=f"globalThis.window = globalThis;\nconst THREE = require({json.dumps(str(three))}), MATHS = {json.dumps(MATHS)}, COVERS = {json.dumps(COVERS)}, WAYS = {json.dumps(WAYS)}, POSES = {json.dumps(POSES)};\n{JS}",
+spec = importlib.util.spec_from_file_location("isaac_motion", ROOT / "3_sim" / "simulator" / "isaac_motion.py")
+film = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(film)
+path = [[0.05 * (1 - math.cos(a)), 0.02 * a, 0.05 * a + 0.03 * math.sin(a)] for a in (0.1 * i for i in range(32))]
+line = film.measured(np.array(path))
+HOSE = {"path": path, "long": float(line[0][-1]), "move": [-0.06, 0.02, -0.05], "at": [0.0, 0.03, 0.08, 0.12, 0.15]}
+end = np.eye(4)
+end[:3, 3] = HOSE["move"]
+bow = film.lies(line, [(0.0, np.eye(4)), (HOSE["long"], end)])
+done = subprocess.run([node, "-"], input=f"const HOSE = {json.dumps(HOSE)};\nglobalThis.window = globalThis;\nconst THREE = require({json.dumps(str(three))}), MATHS = {json.dumps(MATHS)}, COVERS = {json.dumps(COVERS)}, WAYS = {json.dumps(WAYS)}, POSES = {json.dumps(POSES)};\n{JS}",
                       capture_output=True, text=True, encoding="utf-8")
 if done.returncode:
     sys.exit(done.stderr[-2000:])
 got = json.loads(done.stdout)
 half = 1 + 0.5 ** 0.5
 flat = {"tube": [[0, 0]] * 3, "jacket": [[0, 0]] * 3, "next": [0, 0], "plate": [0, 0], "ends": [0, 0]}
+near = lambda a, b: all(np.allclose(a[k], b[k], atol=1e-3) for k in b)  # noqa: E731  # a section of the line turns a little with it
 checks = {
+    "a hose lies in the view as it does in the Isaac film": np.allclose([np.reshape(m, (4, 4)).T for m in got["hose"]], [bow(s) for s in HOSE["at"]], atol=2e-3)
+    and not np.allclose(bow(0.08)[:3, 3], film.between([(0.0, np.eye(4)), (HOSE["long"], end)], 0.08)[:3, 3], atol=2e-3),
     "a share of a slide is that part of the way": got["slide"] == [1.05, 1, 1],
     "a share of a turn is that part of the angle about its own axis, either way round": got["half"] == [round(half, 4), round(half - 1, 4), 0] and got["whole"] == [1, 1, 3]
     and got["back"] == [round(half, 4), round(1 - half, 4), 0],
     "a line stays where both holds stay and goes with the last hold at its end": got["first"] == [2, 0, 0] and got["last"] == got["past"] == [1, 1, 0],
     "the line and its jacket stay at the end that stays, go with the slide at the other and half the way between; the plate and the next line of the same body stay":
-    got["moved"] == {"tube": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "jacket": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "next": [0, 0], "plate": [0, 0], "ends": [0, 0.2]},
-    "a jacket on a body that moves is bent in the frame of that body": got["carried"]["jacket"] == [[-0.1, -0.1], [-0.05, -0.05], [0, 0]] and got["carried"]["plate"] == [0, 0],
+    near(got["moved"], {"tube": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "jacket": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "next": [0, 0], "plate": [0, 0], "ends": [0, 0.2]}),
+    "a jacket on a body that moves is bent in the frame of that body": near(got["carried"], {"jacket": [[-0.1, -0.1], [-0.05, -0.05], [0, 0]], "plate": [0, 0]}),
     "back at rest everything is as drawn": got["rest"] == flat,
     "what is fastened to an item, and the parts drawn on that body, go where the item goes; the module stays": got["tied"] == [
         [[0.5, 0.2, 0.4]] * 3, [[0.5, 0.2, 0.4], [0.7, 0.2, 0.45], [0.7, 0.2, 0.45]]],

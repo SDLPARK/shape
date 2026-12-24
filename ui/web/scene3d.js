@@ -59,16 +59,70 @@
     const w = (s - a[0]) / (b[0] - a[0]);
     return share(a[1].clone().invert().multiply(b[1]), w).premultiply(a[1]);
   }
-  // The length of a line at which it passes nearest to a point.
-  function lengthAt(pts, p) {
-    const line = new THREE.Line3(), at = new THREE.Vector3();
-    let best = Infinity, out = 0, sum = 0;
-    for (let i = 1; i < pts.length; i++) {
-      const k = line.set(pts[i - 1], pts[i]).closestPointToPointParameter(p, true), d = line.at(k, at).distanceToSquared(p), l = line.distance();
-      if (d < best) { best = d; out = sum + k * l; }
-      sum += l;
+  // A line as points that know their length on it (`s`); `long`: the length of the last one.
+  function measured(pts) { let s = 0; pts.forEach((p, i) => { p.s = s += i ? p.distanceTo(pts[i - 1]) : 0; }); return pts; }
+  const long = (line) => line[line.length - 1].s;
+  function along(line, s) {
+    const i = Math.max(1, line.findIndex((p) => p.s >= s)), a = line[i - 1], b = line[i];
+    return s >= long(line) ? line[line.length - 1].clone() : a.clone().lerp(b, b.s > a.s ? Math.max(s - a.s, 0) / (b.s - a.s) : 0);
+  }
+  // The length of a line at which it passes nearest to a point, and how near.
+  function lengthAt(line, p) {
+    const seg = new THREE.Line3(), at = new THREE.Vector3();
+    let best = Infinity, out = 0;
+    for (let i = 1; i < line.length; i++) {
+      const k = seg.set(line[i - 1], line[i]).closestPointToPointParameter(p, true), d = seg.at(k, at).distanceToSquared(p);
+      if (d < best) { best = d; out = line[i - 1].s + k * (line[i].s - line[i - 1].s); }
     }
-    return out;
+    return [out, Math.sqrt(best)];
+  }
+  // The line with its corners as round as they are drawn: the one of these that keeps nearest to all of the points.
+  function rounded(line, points) {
+    const end = long(line), n = Math.ceil(end / 0.004), some = points.filter((_, i) => i % Math.ceil(points.length / 80) === 0);
+    const tries = [0, 0.01, 0.02, 0.03, 0.045, 0.06, 0.08].map((reach) => Array.from({ length: n + 1 }, (_, i) => {
+      const s = end * i / n, h = Math.min(reach, s, end - s), p = new THREE.Vector3();
+      for (let k = -4; k <= 4; k++) p.add(along(line, s + h * k / 4));
+      return Object.assign(p.divideScalar(9), { s: s });
+    }));
+    const far = tries.map((t) => Math.max(...some.map((p) => lengthAt(t, p)[1])));
+    return tries[far.indexOf(Math.min(...far))];
+  }
+  // Where each length of a line goes: with its hold, and between two that move apart its share of the way, eased into a bow that keeps the length of the
+  // line and bends as little as it can. One that lies mostly along the way it is pulled (a cable carrier in its trough) rolls and needs no easing.
+  function lies(line, holds) {
+    const N = 24, e = 0.008, old = (s) => along(line, s), to = (s) => old(s).applyMatrix4(between(holds, s));
+    const dir = (at, s) => at(Math.min(s + e, long(line))).sub(at(Math.max(s - e, 0))).normalize();
+    const free = holds.map((b, i) => {
+      const a = holds[i - 1], L = a ? b[0] - a[0] : 0;
+      if (L <= 1e-6 || a[1].equals(b[1])) return null;
+      const q = old(b[0]), far = q.clone().applyMatrix4(b[1]).sub(q.applyMatrix4(a[1])), S = Array.from({ length: N + 1 }, (_, k) => a[0] + L * k / N);
+      const way = far.clone().normalize(), led = S.filter((s, k) => k && Math.abs(old(s).sub(old(S[k - 1])).transformDirection(a[1]).dot(way)) > 0.95);
+      if (led.length > N / 2) return null;
+      const X = S.map((s, k) => (k < 2 ? old(s).applyMatrix4(a[1]) : k > N - 2 ? old(s).applyMatrix4(b[1]) : to(s))), fixed = (k) => k < 2 || k > N - 2;
+      const size = S.map((s, k) => (k ? old(s).distanceTo(old(S[k - 1])) : 0)), soft = Math.min(1, far.length() / (0.2 * L)) / 2, v = new THREE.Vector3();
+      for (let n = 0; n < 300; n++) {
+        for (let c = 2; c < 5; c++) for (let k = c; k < N - 1; k += 3) X[k].addScaledVector(v.copy(X[k - 1]).add(X[k + 1]).multiplyScalar(4).sub(X[k - 2]).sub(X[k + 2]).divideScalar(6).sub(X[k]), soft);
+        for (let c = 1; c < 3; c++) for (let k = c; k <= N; k += 2) {
+          const w = [fixed(k - 1) ? 0 : 1, fixed(k) ? 0 : 1], d = v.copy(X[k]).sub(X[k - 1]).length();
+          if (!(w[0] + w[1]) || !d) continue;
+          v.multiplyScalar((d - size[k]) / d / (w[0] + w[1]));
+          X[k - 1].addScaledVector(v, w[0]);
+          X[k].addScaledVector(v, -w[1]);
+        }
+      }
+      return { a: a[0], L: L, more: X.map((x, k) => x.sub(to(S[k]))) };
+    });
+    const part = (s) => free[holds.findIndex((h) => h[0] >= s)];
+    const now = (s) => {
+      const f = part(s), x = f ? (s - f.a) / f.L * N : 0, k = Math.min(Math.floor(x), N - 1);
+      return f ? to(s).add(f.more[k].clone().lerp(f.more[k + 1], x - k)) : to(s);
+    };
+    return (s) => {
+      const M = between(holds, s);
+      if (!part(s)) return M;
+      const p = old(s), R = M.clone().setPosition(0, 0, 0), q = new THREE.Quaternion().setFromUnitVectors(dir(old, s).applyMatrix4(R), dir(now, s));
+      return new THREE.Matrix4().makeRotationFromQuaternion(q).setPosition(now(s)).multiply(R).multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z));
+    };
   }
   const room = (box) => { const s = box.getSize(new THREE.Vector3()); return Math.max(s.x, 1e-4) * Math.max(s.y, 1e-4) * Math.max(s.z, 1e-4); };
   function pieces(g) {
@@ -409,10 +463,11 @@
       const drawn = Object.keys(mod.bodies).filter((k) => !mod.bodies[k].standin && !mod.bodies[k].ghost && mod.bodies[k].mesh.geometry.index), p = new THREE.Vector3();
       const named = (name) => drawn.filter((k) => k === name || mod.bodies[k].part === name)[0];
       const holds = follow.holds.map((h) => [h[0], named(h[1]) || h[1]]);
-      const add = (g, body, verts, at) => {
+      measured(pts);
+      const add = (g, body, verts, at, line) => {
         const pos = g.attributes.position.array;
         if (!g.userData.rest) g.userData.rest = pos.slice();
-        this.bends.push({ mod: mod, holds: holds, g: g, body: body, verts: verts, at: verts.map((v) => Math.round(at(v) * 1000) / 1000), ends: body ? null : tube.ends });
+        this.bends.push({ mod: mod, line: line || pts, holds: holds, g: g, body: body, verts: verts, at: verts.map((v) => Math.round(at(v) * 1000) / 1000), ends: body ? null : tube.ends });
       };
       add(tube.g, null, Array.from({ length: tube.g.attributes.position.count }, (_, i) => i), tube.at);
       follow.with.forEach((x) => {
@@ -423,7 +478,8 @@
           const taken = new Set(this.bends.filter((o) => o.body === k && o.mod === mod).flatMap((o) => o.verts));
           const verts = Array.from(new Set(own ? idx : filling(g.userData.rest || g.attributes.position.array, idx, box).flat())).filter((v) => !taken.has(v));
           if (!verts.length) return;
-          add(g, k, verts, (v) => (x[1] != null ? x[1] : lengthAt(pts, p.fromArray(g.userData.rest, 3 * v))));
+          const rest = g.userData.rest || g.attributes.position.array, line = x[1] == null && rounded(pts, verts.map((v) => new THREE.Vector3().fromArray(rest, 3 * v)));
+          add(g, k, verts, (v) => (line ? lengthAt(line, p.fromArray(rest, 3 * v))[0] : x[1]), line);
           b.mesh.frustumCulled = false;
         });
       });
@@ -435,10 +491,10 @@
         const key = holds.map((h) => h[1].elements.join()).join() + own.elements.join();
         if (key === b.key) return;
         b.key = key;
-        const at = new Map(), pos = b.g.attributes.position;
+        const at = new Map(), pos = b.g.attributes.position, to = lies(b.line, holds);
         b.verts.forEach((i, n) => {
           const s = b.at[n];
-          if (!at.has(s)) at.set(s, between(holds, s).premultiply(own));
+          if (!at.has(s)) at.set(s, to(s).premultiply(own));
           v.fromArray(b.g.userData.rest, 3 * i).applyMatrix4(at.get(s)).toArray(pos.array, 3 * i);
         });
         pos.needsUpdate = true;
