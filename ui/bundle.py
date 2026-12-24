@@ -535,7 +535,8 @@ def make_card(root: Path, title: str, summary: str, files: int, raw: int, third_
             "shape_commit": (index.get("code") or {}).get("commit"),
             "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "stage": {k: stages.get(k) or "none" for k in ("concept", "cad", "sim", "system")}, "modules": modules,
-            "counts": {"modules": len(modules), "files": files}, "bundle_bytes_raw": raw, "third_party": third_party}
+            "counts": {"modules": len(modules), "files": files}, "bundle_bytes_raw": raw, "third_party": third_party,
+            **({"excerpt": {"modules": [m["id"] for m in modules]}} if isinstance(index.get("excerpt"), dict) else {})}  # only some modules (excerpt.py)
 
 
 # Parts that may not be passed on (a maker's or a given model whose CAD record does not say `"share": true`, `"share": false` or "no" in the CAD

@@ -472,6 +472,7 @@
     $("open").hidden = !S.share;
     $("tutorial").hidden = !!window.SHAPE_UI.practice;
     $("share").hidden = !(S.share && S.name);
+    $("excerpt").hidden = !(S.excerpt && S.name && !S.received);
     const ap = $("autopilot");
     const on = !!(S.auto && S.auto.on);
     ap.hidden = !(S.name && S.auto) || (!on && S.example);
@@ -700,6 +701,7 @@
     S.flow = data.flow;
     S.remove = data.remove;
     S.share = !!data.share;
+    S.excerpt = !!data.excerpt;
     const brand = document.querySelector("#top .brand");
     if (data.hub && brand.tagName !== "A") brand.replaceWith(h("a", { class: "brand", href: data.hub, title: "All workspaces" }, "SHAPE", h("span", { class: "home", text: "Dashboard" })));
     S.hub = data.hub || null;

@@ -82,6 +82,7 @@ class Config:
     read_only: bool
     lane: int
     by: str | None = None
+    excerpt: bool = True  # the page can save some modules of a project as a file for somebody who helps (excerpt.py)
     hub: str | None = None  # the first screen that lists the workspaces, when this viewer is one of them
 
 
@@ -98,6 +99,7 @@ if r.returncode:
 
 
 LIVE: dict = {}
+EXCERPTS: dict = {}  # id of a packed excerpt -> the name of its file
 LOADING = threading.Lock()
 STARTED = time.time()
 
@@ -1430,6 +1432,16 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             tmp.unlink(missing_ok=True)
 
+    def save_excerpt(self, root: Path, data: dict) -> dict:
+        """Some modules of the project as one file (excerpt.py); it goes to Downloads by the second step of save_bundle."""
+        import excerpt
+        made = uuid.uuid4()
+        words = [w.strip() for w in str(data.get("words") or "").split(",") if w.strip()]
+        got = excerpt.make(root, CFG.incoming / f"{made.hex}.pack", [str(m) for m in data.get("modules") or []][:100], str(data.get("title") or ""),
+                           str(data.get("ask") or "")[:4000], str(data.get("kind") or "review"), words)
+        EXCERPTS[str(made)] = "help_" + "_".join(got["modules"][:5])  # the name of the file does not tell the project either
+        return {"id": str(made), **got}
+
     def save_bundle(self, root: Path, data: dict) -> dict:
         """Two steps: pack the project and say what went in and what to look at; then, when the person says so, put the file into Downloads."""
         if (made := data.get("id")) is not None:
@@ -1437,9 +1449,10 @@ class Handler(BaseHTTPRequestHandler):
             if not data.get("save"):
                 tmp.unlink(missing_ok=True)
                 return {}
-            dest, n = downloads() / f"{root.name}_{datetime.now():%Y%m%d_%H%M}.shape", 2
+            stem = f"{EXCERPTS.pop(str(made), root.name)}_{datetime.now():%Y%m%d_%H%M}"
+            dest, n = downloads() / f"{stem}.shape", 2
             while dest.exists():
-                dest, n = dest.with_name(f"{root.name}_{datetime.now():%Y%m%d_%H%M}_{n}.shape"), n + 1
+                dest, n = dest.with_name(f"{stem}_{n}.shape"), n + 1
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(tmp, dest)
             return {"file": str(dest)}
@@ -1481,7 +1494,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(path, {"Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff"} if apart else None)
         if parts == ["api", "projects"]:
             return self.json({"projects": list_projects(), "job": JOB.state(), "parallel": default_parallel(), "machine": machine(),
-                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only,
+                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only, "excerpt": CFG.excerpt and not CFG.read_only,
                               "hub": CFG.hub})
         if parts == ["api", "where"]:
             return self.json({"projects": str(CFG.projects), "lane": CFG.lane, "read_only": CFG.read_only, "hub": CFG.hub, "pid": os.getpid(), "started": STARTED})
@@ -1625,6 +1638,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.fail(404, "no such project")
         if method == "POST" and what == "bundle":
             return self.json(self.save_bundle(root, json.loads(self.body() or b"{}")))
+        if method == "POST" and what == "excerpt" and CFG.excerpt and not received(root):
+            return self.json(self.save_excerpt(root, json.loads(self.body() or b"{}")))
         if method == "POST" and what == "chat":
             return self.json(helper(root, json.loads(self.body() or b"{}")))
         if method == "PUT" and what == "ko":  # the texts of the page that are not in Korean yet
@@ -1786,6 +1801,7 @@ def main() -> None:
                     help="folder of the person's CAD library; under 2_cad/library the CAD sessions can open its files")
     ap.add_argument("--lane", type=int, choices=range(1, 17), metavar="1-16", default=1, help="the lane of the flow that the commands run in")
     ap.add_argument("--read-only", action="store_true", help="show the projects; run nothing and write nothing")
+    ap.add_argument("--no-excerpt", action="store_true", help="leave out Ask for help, which saves some modules of a project as a file for somebody who helps")
     ap.add_argument("--by", help="the page is used by someone in the person's place (a run without a person): every command is recorded with this name")
     ap.add_argument("--hub", help="address of the first screen that lists the workspaces (ui/shape.py); the name SHAPE at the top leads back there")
     ap.add_argument("--no-browser", action="store_true")
@@ -1798,7 +1814,7 @@ def main() -> None:
                  "Start the page with the interpreter of the environment the flow is installed in "
                  r"(3_sim\.venv\Scripts\python.exe ui\app.py ...), name that interpreter with --python, or add --read-only to look only.")
     CFG.incoming, CFG.read_only, CFG.lane = Path(tempfile.mkdtemp(prefix="shape_ui_")), a.read_only, a.lane
-    CFG.by = a.by
+    CFG.by, CFG.excerpt = a.by, not a.no_excerpt
     CFG.hub = a.hub if a.hub and re.fullmatch(r"http://127\.0\.0\.1:\d{2,5}/", a.hub) else None
     if not (CFG.assets / "three.min.js").is_file():
         print(f"three.min.js not found in {CFG.assets}: name its folder with --assets (the 3D views need it)")
