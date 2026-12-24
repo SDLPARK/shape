@@ -14,6 +14,7 @@ import json
 import re
 import sys
 import time
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -346,7 +347,7 @@ def main() -> None:
                            shape=shape)
     keep = ROOT / ".runtime" / "chat"
     keep.mkdir(parents=True, exist_ok=True)
-    rec = keep / f"{time.strftime('%Y%m%d_%H%M%S')}_{mode}.json"
+    rec = keep / f"{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}_{mode}.json"
     try:
         answer, cost, err = RV._ask(home, model, prompt, rec, CAP_USD * (3 if told or spots else 1), TURNS * (2 if told or pics or spots else 1),
                                     tuple(dict.fromkeys(p.parent for p in [*pics, *([view] if view else [])])), effort=data.get("effort"))
