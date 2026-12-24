@@ -1926,6 +1926,8 @@ def rejudge(p: Path) -> list[str]:
             found[name] = json.loads(r.stdout)
         except ValueError:
             raise RuntimeError(f"the runner could not judge {name} again: {(r.stderr.strip().splitlines() or ['no output'])[-1][:300]}") from None
+        if found[name].get("windows") != entries[name].get("windows"):
+            raise RuntimeError(f"only a part of {name} was run, and the job as it ran is not beside its recording: system/isaac/results/job.json")
     shutil.copy2(res_dir / "motion_report.json", res_dir / f"motion_report_judged_by_{old}.json")
     for name, f in found.items():
         e = entries[name]
