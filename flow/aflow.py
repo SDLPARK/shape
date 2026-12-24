@@ -1005,7 +1005,11 @@ def digest(mdir: Path, md: Path) -> bool:
     except (OSError, ValueError):
         return False
     ex = t.get("explain") if isinstance(t.get("explain"), dict) else {}
-    if not ex.get("motions"):
+    ride = {}
+    for x in t.get("parts") or []:
+        if isinstance(x, dict) and x.get("goes_with") and x.get("name"):
+            ride.setdefault(str(x["goes_with"]), []).append(x["name"])
+    if not ex.get("motions") and not ride:
         return False
     name = {p.get("id"): p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)}
     ev = {e.get("id"): e for e in t.get("evidence") or [] if isinstance(e, dict)}
@@ -1013,7 +1017,7 @@ def digest(mdir: Path, md: Path) -> bool:
     def cited(x):
         return [{"id": i, "title": (ev.get(i) or {}).get("title"), "url": (ev.get(i) or {}).get("url")} for i in (x or {}).get("evidence") or []]
     motions = []
-    for m in ex["motions"]:
+    for m in ex.get("motions") or []:
         if not isinstance(m, dict):
             continue
         raw, turn = m.get("cad") or {}, m.get("unit") == "rad" or m.get("type") == "orbit"
@@ -1031,9 +1035,10 @@ def digest(mdir: Path, md: Path) -> bool:
         "note": "What the documents of the earlier stages give, in the units of the contract (m, rad, N, N*m, kg) and the coordinates of the "
                 "STEP file. Proposals for the contract, each `inferred` with evidence of kind `document`; nothing here is confirmed. The tool "
                 "itself takes from it: the coupling of a motion that moves `with` another (`mimic`), the orbit of a motion of type `orbit`, "
-                "the effort and velocity of a drive the joint does not give, and the masses of the parts (`parts`). A step with `beside` goes "
+                "the effort and velocity of a drive the joint does not give, the masses of the parts (`parts`), and a body on a fixed joint for "
+                "the parts that are fastened to an item and travel with it (`goes_with`: {the seat of the item: its parts}). A step with `beside` goes "
                 "at the same time as the step it names: in the motion sequence the two start together (the same `after`).",
-        "motions": motions,
+        "motions": motions, **({"goes_with": ride} if ride else {}),
         "steps": [{x: s.get(x) for x in ("n", "text", "motion", "to", "beside", "seconds", "operation") if x != "beside" or x in s} for s in ex.get("steps") or [] if isinstance(s, dict)],
         "masses": [{"part": p.get("name"), "mass_kg": round(p["mass_g"] / 1000, 6), "from_data_sheet": p.get("source") == "buy", "url": p.get("url")}
                    for p in t.get("parts") or [] if isinstance(p, dict) and isinstance(p.get("mass_g"), (int, float))],
@@ -1809,7 +1814,9 @@ def line_holds(md: Path) -> dict:
             if f == late and step and late.stat().st_mtime < step.stat().st_mtime:
                 continue
             if f is None and step and step.exists():
-                subprocess.run([str(RI.PY), "-I", str(CHECK_CAD), str(step), str(md / "work" / "trace.json"), "--lines", "--json", str(late)],
+                seats = md / "tools" / "seats.json"
+                subprocess.run([str(RI.PY), "-I", str(CHECK_CAD), str(step), str(md / "work" / "trace.json"), "--lines", "--json", str(late),
+                                *(["--seats", str(seats)] if seats.exists() else [])],
                                env=RI.clean_env(), capture_output=True, timeout=600, stdin=subprocess.DEVNULL)
             held = RI.read_json(f or late).get("lines_held")
         except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):

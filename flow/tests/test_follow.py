@@ -11,7 +11,9 @@ VIEW = (ROOT / "ui" / "web" / "scene3d.js").read_text(encoding="utf-8")
 MATHS = VIEW[VIEW.index("  // The share w of a motion"):VIEW.index("  function meets(")]
 COVERS = VIEW[VIEW.index("  function pieces("):VIEW.index("  class Stage3D")] + "class Look {\n" + VIEW[VIEW.index("    covers(mod, "):VIEW.index("    seeInside() {")] + "}\nreturn Look;"
 WAYS = VIEW[VIEW.index("    // A line whose ends move apart bends"):VIEW.index("    selectRoute(id) {")]
+POSES = VIEW[VIEW.index("    placed(mod) {"):VIEW.index("    addReach(")] + VIEW[VIEW.index("    poses(mod) {"):VIEW.index("    // The bodies of a module as they stand")]
 JS = r"""
+const Tie = new Function("THREE", "const jointMatrix = () => new THREE.Matrix4();\nreturn class {\n" + POSES + "}")(THREE);
 const [share, between, View] = new Function("THREE", MATHS + "\nclass View { constructor() { this.bends = []; }\n" + WAYS + "}\nreturn [share, between, View];")(THREE);
 const at = (m, p) => new THREE.Vector3(...p).applyMatrix4(m).toArray().map((x) => Math.round(x * 1e4) / 1e4);
 const go = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), still = new THREE.Matrix4();
@@ -49,7 +51,16 @@ const hides = (w, owner) => {
   return look.covers({ id: "M05", owner: owner, local: new THREE.Box3(new THREE.Vector3(-1, -1.2, -0.5), new THREE.Vector3(1, 0.2, 0.5)), bodies: bodies },
     { access: group(door, ["access"]), roll: group(roller, ["access", "roll"]), slide: mover }, [mover]);
 };
-console.log(JSON.stringify({ hides: [hides(0.03, "M05"), hides(0.3, "M05"), hides(0.03, "M02")], slide: at(share(go(0.2, 0, 0), 0.25), [1, 1, 1]), half: at(share(turn, 0.5), [2, 0, 0]), whole: at(share(turn, 1), [2, 0, 3]), back: at(share(turn.clone().invert(), 0.5), [2, 0, 0]),
+// a cap that is taken to another place, and the tube on it: a body of a module that stands elsewhere, and a part drawn on that body
+const tie = new Tie(), cap = new THREE.Matrix4().multiplyMatrices(go(0.5, 0.2, 0.3), new THREE.Matrix4());
+tie.items = { I01: { rest: cap, mesh: { matrix: cap.clone() } } };
+const port = { id: "M01", pose: go(1, 0, 0).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)), values: {}, goesWith: { with_S01: "I01" },
+  data: { joints: [{ name: "with_S01", type: "fixed", parent: "base", child: "with_S01" }], bodies: [{ name: "base" }, { name: "with_S01" }, { name: "tube", support: "with_S01" }] } };
+const seen = () => Object.values(tie.poses(port)).map((m) => at(port.pose.clone().multiply(m).multiply(port.pose.clone().invert()), [0.5, 0.2, 0.4]));
+const tied = [seen()];
+tie.items.I01.mesh.matrix = go(0.7, 0.2, 0.35);
+tied.push(seen());
+console.log(JSON.stringify({ tied: tied, hides: [hides(0.03, "M05"), hides(0.3, "M05"), hides(0.03, "M02")], slide: at(share(go(0.2, 0, 0), 0.25), [1, 1, 1]), half: at(share(turn, 0.5), [2, 0, 0]), whole: at(share(turn, 1), [2, 0, 3]), back: at(share(turn.clone().invert(), 0.5), [2, 0, 0]),
   first: at(between([[0, still], [0.2, still], [1, turn]], 0.1), [2, 0, 0]), last: at(between([[0, still], [0.2, still], [1, turn]], 1), [2, 0, 0]), past: at(between([[0, still], [1, turn]], 1.01), [2, 0, 0]),
   moved: moved, carried: carried, rest: told() }));
 """
@@ -59,7 +70,7 @@ if not node:
     print(json.dumps({"passed": 0, "total": 0}))
     sys.exit(0)
 three = ROOT / "3_sim" / "src" / "cadtwin" / "rigid" / "review_assets" / "three.min.js"
-done = subprocess.run([node, "-"], input=f"globalThis.window = globalThis;\nconst THREE = require({json.dumps(str(three))}), MATHS = {json.dumps(MATHS)}, COVERS = {json.dumps(COVERS)}, WAYS = {json.dumps(WAYS)};\n{JS}",
+done = subprocess.run([node, "-"], input=f"globalThis.window = globalThis;\nconst THREE = require({json.dumps(str(three))}), MATHS = {json.dumps(MATHS)}, COVERS = {json.dumps(COVERS)}, WAYS = {json.dumps(WAYS)}, POSES = {json.dumps(POSES)};\n{JS}",
                       capture_output=True, text=True, encoding="utf-8")
 if done.returncode:
     sys.exit(done.stderr[-2000:])
@@ -75,6 +86,8 @@ checks = {
     got["moved"] == {"tube": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "jacket": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "next": [0, 0], "plate": [0, 0], "ends": [0, 0.2]},
     "a jacket on a body that moves is bent in the frame of that body": got["carried"]["jacket"] == [[-0.1, -0.1], [-0.05, -0.05], [0, 0]] and got["carried"]["plate"] == [0, 0],
     "back at rest everything is as drawn": got["rest"] == flat,
+    "what is fastened to an item, and the parts drawn on that body, go where the item goes; the module stays": got["tied"] == [
+        [[0.5, 0.2, 0.4]] * 3, [[0.5, 0.2, 0.4], [0.7, 0.2, 0.45], [0.7, 0.2, 0.45]]],
     "a door with its own rollers is seen through where it hides what moves; one that carries something wide, and a robot, are not": got["hides"] == [["M05/access/0"], [], []],
 }
 for name, good in checks.items():

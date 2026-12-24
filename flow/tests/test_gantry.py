@@ -59,6 +59,9 @@ def goes(op, a, b):
     return [{"joint": j, "to": round(v, 4), "operation": op} for j, v in (("x", a - 0.4), ("y", 0.225 - 0.25), ("z", down), ("z", 0.0), ("x", b - 0.4), ("z", down), ("z", 0.0))]
 
 
+TAG = [[[-0.145, -0.03, 0.087], [-0.135, -0.02, 0.12]]]  # on top of the first vial
+
+
 def package(p, name, bodies, joints=(), motions=()):
     (p / name / "review").mkdir(parents=True)
     (p / name / "review" / "review_data.js").write_text("window.CADTWIN_REVIEW = " + json.dumps({
@@ -73,7 +76,7 @@ def package(p, name, bodies, joints=(), motions=()):
         encoding="utf-8")
 
 
-def system(name, wall=(), design=design, moves=None, drawn=None, tool=([[-0.01, -0.01, 0.3], [0.01, 0.01, 0.6]],)):
+def system(name, wall=(), design=design, moves=None, drawn=None, tool=([[-0.01, -0.01, 0.3], [0.01, 0.01, 0.6]],), tag=None, explain=None):
     p = TMP / name
     for mid, parts in (drawn or {}).items():
         (p / "modules" / f"{mid}_x" / "gpt" / "work").mkdir(parents=True)
@@ -83,10 +86,15 @@ def system(name, wall=(), design=design, moves=None, drawn=None, tool=([[-0.01, 
     package(p, "M01", {"frame": legs, "beam": [[[-0.02, -0.2, 0.44], [0.02, 0.2, 0.48]]], "carriage": [[[-0.03, -0.03, 0.40], [0.03, 0.03, 0.43]]],
                        "tool": tool},
             [("x", "frame", "beam"), ("y", "beam", "carriage"), ("z", "carriage", "tool")], moves or goes("O01", 0.06, 0.6) + goes("O02", 0.6, 0.24))
-    package(p, "M02", {"tray": [[[-0.2, -0.1, 0], [0.2, 0.1, 0.03]], *wall]})
+    package(p, "M02", {"tray": [[[-0.2, -0.1, 0], [0.2, 0.1, 0.03]], *wall], **({"with_S01_1": TAG} if tag is not None else {})})
+    if tag is not None:
+        RI.write_json(p / "modules" / "M02_x" / "gpt" / "work" / "trace.json", {"parts": [{"name": "tray"}, {"name": "tag", **tag}]})
+    if explain:
+        RI.write_json(p / "modules" / "M03_x" / "gpt" / "work" / "trace.json", {"parts": [{"name": "pan"}], "explain": explain})
     package(p, "M03", {"pan": [[[-0.05, -0.05, 0], [0.05, 0.05, 0.03]]]})
     keep = FLOW.status, FLOW.design
-    FLOW.status = lambda q: {"model": "gpt", "modules": [{"id": m["id"], "name": m["name"], "kind": "new", "folder": None, "cad": None,
+    FLOW.status = lambda q: {"model": "gpt", "modules": [{"id": m["id"], "name": m["name"], "kind": "new", "cad": None,
+                                                          "folder": f"modules/{m['id']}_x" if (p / "modules" / f"{m['id']}_x" / "gpt" / "work" / "trace.json").exists() and not drawn else None,
                                                           "sim": {"package": m["id"], "review": f"{m['id']}/review/review.html"}} for m in design["modules"]]}
     FLOW.design = lambda q: json.loads(json.dumps(design))
     try:
@@ -130,6 +138,19 @@ for locked in (True, False):
     seen[locked] = states, [c["reason"] for c in RI.read_json(TMP / f"cap_{locked}" / "system" / "scene.json")["checks"] if c["check"] == "clearance" and c["status"] == "fail"]
 check("what is locked on the item a mechanism holds is part of it: the grip may come nearer to it than the clearance; what only stands on it is passed",
       all(s == {"shown"} for s, _ in seen.values()) and not seen[True][1] and "tool of M01 passes I02.1 at 2.0 mm" in str(seen[False][1]), seen)
+worn = {k: (system(f"tag_{k}", tag=t)[1], RI.read_json(TMP / f"tag_{k}" / "system" / "scene.json")["modules"][1].get("goes_with")) for k, t in (("stays", {}), ("goes", {"goes_with": "S01.1"}))}
+check("what the CAD record says is fastened to an item goes with it: it is no obstacle over the item, and the scene names the item it follows",
+      worn["stays"][0][0][3] == "collides" and "with_S01_1 of M02" in worn["stays"][0][0][4] and worn["stays"][1] is None
+      and all(r[3] == "shown" for r in worn["goes"][0]) and worn["goes"][1] == {"with_S01_1": "I01.1"}, (worn["stays"][0][:1], worn["goes"][0][:1], worn["goes"][1]))
+pumped = json.loads(json.dumps(design))
+pumped["modules"][2]["motions"] = [{"name": "Pump", "type": "other", "note": "a membrane inside"}]
+pumped["operations"].insert(1, {"id": "O03", "step": 1, "kind": "act", "text": "Draw it off.", "by": "M03", "motions": ["Pump"]})
+hum = {kind: system(f"pump_{kind}", design=pumped, explain={"motions": [{"name": "Pump", "type": kind}],
+                                                              "steps": [{"n": 1, "motion": "Pump", "operation": "O03", "seconds": 40}]}) for kind in ("other", "prismatic")}
+acts = {kind: next(x for x in w["steps"] if x["operation"] == "O03") for kind, (w, _) in hum.items()}
+check("an operation that only makes a part shake in its place needs no joint: it is shown for the time its step states; one that slides a part still needs it",
+      (acts["other"]["state"], acts["other"]["seconds"]) == ("shown", 40) and "the model holds it still" in acts["other"]["why"]
+      and acts["prismatic"]["state"] == "missing", {k: (x["state"], x["seconds"], x["why"]) for k, x in acts.items()})
 apart = json.loads(json.dumps(design))
 places = [{"id": f"S{3 + n:02d}", "name": f"out {n}", "item": "I01", "x": 0.24 + 0.05 * (n % 3), "y": 0.225 + 0.05 * (n // 3), "z": 0.03} for n in range(COUNT)]
 apart["modules"][1]["seats"][1:] = places

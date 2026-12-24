@@ -5,6 +5,7 @@ import copy
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -50,7 +51,6 @@ def box_of(md: Path, up: str) -> list | None:
 
 
 def urdf_meshes(pkg: Path, tag: str) -> dict:
-    import re
     out = {}
     for urdf in sorted(pkg.glob("*.urdf")):
         for link, body in re.findall(r'<link name="([^"]+)">(.*?)</link>', urdf.read_text(encoding="utf-8"), re.S):
@@ -388,6 +388,22 @@ def drawn_items(p: Path, rows: list, mods: dict, items: list, kinds: dict, drawn
             del mod["bodies"][name]
             mod["joints"].pop(name, None)
         r["as_items"] = loose
+
+
+def tied(rows: list, mods: dict, traces: dict, items: list) -> None:
+    """What the CAD record says is fastened to an item and travels with it is no obstacle that stays: it is taken out of the module for the checks,
+    and the views move it with the item (`goes_with`: {body: item})."""
+    at = {i["seat"]: i["id"] for i in items}
+    for r in rows:
+        mod, go = mods.get(r["id"]), {}
+        for x in (traces.get(r["id"]) or {}).get("parts") or []:
+            if mod and isinstance(x, dict) and x.get("goes_with") in at:
+                go.update({b: at[x["goes_with"]] for b in ("with_" + re.sub(r"\W", "_", x["goes_with"]), x.get("name")) if b in mod["bodies"]})
+        for b in go:
+            del mod["bodies"][b]
+            mod["joints"].pop(b, None)
+        if go:
+            r["goes_with"] = go
 
 
 def item_sizes(p: Path, d: dict, rows: list, kinds: dict, drawn: dict, C) -> list[dict]:
@@ -767,6 +783,16 @@ def sequence(op: str, plays: list, joints: dict, trace: dict, seconds: float | N
         elif m.get("type") in ("prismatic", "revolute", "continuous"):
             before += 1
     return out
+
+
+def shakes(op: str, trace: dict) -> dict | None:
+    """An operation whose steps only make a part shake in its place (a motion of type `other`): the model keeps that part still, so there is no joint to move."""
+    ex = trace.get("explain") if isinstance(trace.get("explain"), dict) else {}
+    kinds = {m.get("name"): m.get("type") for m in ex.get("motions") or [] if isinstance(m, dict)}
+    told = [s for s in ex.get("steps") or [] if isinstance(s, dict) and s.get("operation") == op and s.get("motion")]
+    if not told or any(kinds.get(s["motion"]) != "other" for s in told):
+        return None
+    return {"motions": list(dict.fromkeys(s["motion"] for s in told)), "seconds": sum(s.get("seconds") or 0 for s in told)}
 
 
 def floor_ok(p: Path, row: dict) -> bool | str:
@@ -2994,7 +3020,8 @@ def routes_of(p: Path, doc: dict, rows: list) -> list:
             routes, box = trace.get("routes"), {x.get("name"): x.get("box_m") for x in trace.get("parts") or [] if isinstance(x, dict)}
         except (OSError, ValueError, AttributeError):
             continue
-        P, held = r["pose"], AF.line_holds(p / m["folder"] / doc["model"]) if routes and (trace.get("explain") or {}).get("motions") else {}
+        P, held = r["pose"], AF.line_holds(p / m["folder"] / doc["model"]) if routes and (
+                (trace.get("explain") or {}).get("motions") or any(isinstance(x, dict) and x.get("goes_with") for x in trace.get("parts") or [])) else {}
         try:
             body = {str(x).split("/", 1)[-1]: g["name"] for g in RI.read_json(p / r["package"] / "grouping.json")["bodies"] for x in g.get("parts") or []}
         except (OSError, ValueError, KeyError, TypeError):
@@ -3715,6 +3742,7 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
         "attach": fixed, "sets": more.get("sets") or [], "expect": more.get("expect") or [],
         "apart": [{"urdf": bodies[(x["module"], x["body"])], "link": x["body"], "item": x["item"], **({"takes": True} if x.get("takes") else {})}
                   for x in more.get("apart") or [] if (x["module"], x["body"]) in bodies],
+        "goes_with": [{"urdf": bodies[(r["id"], b)], "link": b, "item": i} for r in mine for b, i in (r.get("goes_with") or {}).items() if (r["id"], b) in bodies],
         **({"tool_ghosts": [{"urdf": bodies[(x["module"], x["body"])], "link": x["body"]} for x in more["tool_ghosts"] if (x["module"], x["body"]) in bodies]}
            if (more or {}).get("tool_ghosts") else {}),
         "seconds": more.get("seconds"), "left_out": list(left)})
@@ -3810,6 +3838,7 @@ def run(p: Path, a=None) -> int:
     mods = {r["id"]: solid(p / r["review_data"], r["pose"], reports[r["id"]], bool(r["package"])) for r in rows if r["review_data"]}
     mods, drawn = {k: v for k, v in mods.items() if v}, drawings(p, kinds, FLOW.rel)
     drawn_items(p, rows, mods, items, kinds, drawn, FLOW.rel)
+    tied(rows, mods, traces, items)
     checks = [{**c, "scope": "static", "checked": 1, "select": {"module": c["modules"][0]} if c["status"] == "fail" else None, "at_m": None}
               for c in box_checks(d.get("space") or {}, rows, C)]
     for c in item_sizes(p, d, rows, kinds, drawn, C):
@@ -4573,7 +4602,11 @@ def run(p: Path, a=None) -> int:
                 ways = drive_ways(mobiles[who]["at"], stop, q[who], joints[who], mobiles[who]["stops"]) if stop and not seq else []
                 seq = seq or (ways[-1][1] if ways else [])
                 came = kind != "act" and float(np.linalg.norm(item_pose(inst)[:3, 3] - seat_pose(dst)[:3, 3])) <= MEET_M  # with what an earlier row moved
-                if not seq and (r["motions"] or kind != "act") and not came:
+                quiver = shakes(op, traces.get(who) or {}) if kind == "act" and not seq else None
+                if quiver:
+                    row["seconds"] = span(quiver["seconds"] or MOVE_S)
+                    row["why"] = f"During {', '.join(quiver['motions'])} of {who}, a part vibrates in place, but the model holds it still"
+                elif not seq and (r["motions"] or kind != "act") and not came:
                     row["seconds"] = span(MOVE_S)
                     lost(f"the motion sequence of {who} has no step for {op}" + (f" (the concept names: {', '.join(r['motions'])})" if r["motions"] else "")
                          + ": nothing in the asset carries this out", "no_step")

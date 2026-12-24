@@ -271,6 +271,7 @@
         mod.floor = where.floor;
         ["floor_x", "floor_y", "floor_yaw"].forEach((k) => { mod.values[k] = 0; });
       }
+      mod.goesWith = where && where.goesWith;
       if (where && where.follow) mod.follow = where.follow; // a mobile robot's base or an arm on it: moved with that module's floor joints
       data.bodies.forEach((b, n) => {
         const g = b.visual ? geometry(b.visual) : b.geometry;
@@ -534,6 +535,8 @@
           : b.support && body[b.support] ? visit(b.support, depth + 1).clone() : new THREE.Matrix4();
         const s = mod.shifts && mod.shifts[name];
         if (s) out[name] = new THREE.Matrix4().makeTranslation(s[0], s[1], s[2]).multiply(out[name]);
+        const it = mod.goesWith && this.items[mod.goesWith[name]];  // fastened to an item: it goes where the item goes
+        if (it) out[name] = this.placed(mod).clone().invert().multiply(it.mesh.matrix).multiply(it.rest.clone().invert()).multiply(this.placed(mod)).multiply(out[name]);
         return out[name];
       };
       mod.data.bodies.forEach((b) => visit(b.name, 0));
