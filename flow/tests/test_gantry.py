@@ -73,7 +73,7 @@ def package(p, name, bodies, joints=(), motions=()):
         encoding="utf-8")
 
 
-def system(name, wall=(), design=design, moves=None, drawn=None):
+def system(name, wall=(), design=design, moves=None, drawn=None, tool=([[-0.01, -0.01, 0.3], [0.01, 0.01, 0.6]],)):
     p = TMP / name
     for mid, parts in (drawn or {}).items():
         (p / "modules" / f"{mid}_x" / "gpt" / "work").mkdir(parents=True)
@@ -81,7 +81,7 @@ def system(name, wall=(), design=design, moves=None, drawn=None):
         RI.write_json(p / "modules" / f"{mid}_x" / "gpt" / "work" / "trace.json", {"parts": [{"name": n, "box_m": b} for n, b in parts.items()]})
     legs = [[[x - 0.02, y - 0.02, 0], [x + 0.02, y + 0.02, 0.5]] for x in (-0.38, 0.38) for y in (-0.23, 0.23)]
     package(p, "M01", {"frame": legs, "beam": [[[-0.02, -0.2, 0.44], [0.02, 0.2, 0.48]]], "carriage": [[[-0.03, -0.03, 0.40], [0.03, 0.03, 0.43]]],
-                       "tool": [[[-0.01, -0.01, 0.3], [0.01, 0.01, 0.6]]]},
+                       "tool": tool},
             [("x", "frame", "beam"), ("y", "beam", "carriage"), ("z", "carriage", "tool")], moves or goes("O01", 0.06, 0.6) + goes("O02", 0.6, 0.24))
     package(p, "M02", {"tray": [[[-0.2, -0.1, 0], [0.2, 0.1, 0.03]], *wall]})
     package(p, "M03", {"pan": [[[-0.05, -0.05, 0], [0.05, 0.05, 0.03]]]})
@@ -120,6 +120,16 @@ w, rows = system("wall", [[[-0.02, -0.1, 0], [0.02, 0.1, 0.35]]], drawn={
 check("what the mechanism runs into in another module is found, with the parts that meet and where the moving one is then",
       rows[0][3] == "collides" and "tool of M01 runs into tray of M02" in rows[0][4] and "; there ram (from x " in rows[0][4]
       and " mm in the space while they meet) of M01 meets wall of M02" in rows[0][4], rows[:2])
+capped, posts = json.loads(json.dumps(design)), [[[x - 0.002, -0.004, 0.3], [x + 0.002, 0.004, 0.6]] for x in (-0.014, 0.014)]
+capped["items"] += [{"id": "I02", "name": "cap", "shape": "cylinder", "size_mm": [20, 12], "mass_g": 2, "count": COUNT}]
+capped["clearances"] = {"passing_mm": 3, "placing_mm": 0, "basis": "assumption", "why": "test"}
+seen = {}
+for locked in (True, False):
+    capped["items"][0]["seats"] = [{"id": "T1", "name": "neck", "item": "I02", "at_mm": [0, 0, 57], "filled": True, "locked": locked}]
+    states = {r[3] for r in system(f"cap_{locked}", design=capped, tool=posts)[1]}
+    seen[locked] = states, [c["reason"] for c in RI.read_json(TMP / f"cap_{locked}" / "system" / "scene.json")["checks"] if c["check"] == "clearance" and c["status"] == "fail"]
+check("what is locked on the item a mechanism holds is part of it: the grip may come nearer to it than the clearance; what only stands on it is passed",
+      all(s == {"shown"} for s, _ in seen.values()) and not seen[True][1] and "tool of M01 passes I02.1 at 2.0 mm" in str(seen[False][1]), seen)
 apart = json.loads(json.dumps(design))
 places = [{"id": f"S{3 + n:02d}", "name": f"out {n}", "item": "I01", "x": 0.24 + 0.05 * (n % 3), "y": 0.225 + 0.05 * (n // 3), "z": 0.03} for n in range(COUNT)]
 apart["modules"][1]["seats"][1:] = places

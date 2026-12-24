@@ -4891,12 +4891,12 @@ def run(p: Path, a=None) -> int:
                         row["why"] = "; ".join(notes) or ("nothing moves because the joints are already in their final positions" if seq and not row["moves"] else None)
                         if close:
                             row["nearest"] = {"mm": round(close[0] * 1000, 1), "item": close[2], "module": who, "body": close[3], "t": round(t + close[1], 2)}
-                        under = {spots[key]["on"] for key in (src, dst) if key and spots[key]["on"]}
+                        under, whole = {spots[key]["on"] for key in (src, dst) if key and spots[key]["on"]}, {inst, *(riders(inst, locked=True) if inst else [])}
                         for gap, when, it, body in sorted(passing):
                             if gap * 1000 >= need - 1e-6:
                                 break
                             own = it in under
-                            if it == inst or own and it.split(".")[0] in told:  # its shape is known, so touching it is found as a collision
+                            if it in whole or own and it.split(".")[0] in told:  # its shape is known, so touching it is found as a collision
                                 continue
                             row["tight"] = row.get("tight") or not own
                             add_check("clearance", "unknown" if own else "fail", f"row {row['n']} ({op}): {body} of {who} " + (
