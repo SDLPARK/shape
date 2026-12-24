@@ -805,6 +805,27 @@ check("the height of a grip goes by the item itself, whatever stands on it: so f
       [grasps(50, 12), grasps(50, 12, 33), grasps(24, 12), grasps(24, 12, 44), grasps(20, None), grasps(20, None, 44)] == [38, 38, 12, 12, 10, 10],
       [grasps(50, 12), grasps(50, 12, 33), grasps(24, 12), grasps(24, 12, 44), grasps(20, None), grasps(20, None, 44)])
 
+check("the lengths of a text come out in mm: an area written side by side is two lengths, an area or a volume in one number is none",
+      [CT.lengths(s) for s in ("2x2 cm² glass, 0.7 mm thick", "2 cm x 3 cm", "4 cm² of foil in 20 mL at 5 m/s", "1,200 mm", "20 × 20 (mm)", "50 µm")]
+      == [[20, 20, 0.7], [20, 30], [], [1200], [20, 20], [0.05]])
+sized = TMP / "sized"
+(sized / "input").mkdir(parents=True)
+(sized / "reference" / "given").mkdir(parents=True)
+(sized / "input" / "workflow.md").write_text("The arm moves four 2x2 cm² glass plates, 0.7 mm thick.", encoding="utf-8")
+(sized / "reference" / "given" / "a.step.tsv").write_text("n\tassembly\tname\tx0\ty0\tz0\tx1\ty1\tz1\n1\t\tglass\t0\t0\t0\t200\t200\t7\n", encoding="utf-8")
+
+
+def sizes(size, file=None, quote=None):
+    return CT.size_checks({"items": [{"id": "I01", "title": "Glass", "shape": "box", "size_mm": size, "file": file, "quote": quote}]}, sized)
+
+
+told, wrong, cad, both, free, none = (sizes([20, 20, 0.7], quote="2x2 cm² glass plates, 0.7 mm"), sizes([200, 200, 0.7], quote="2x2 cm² glass"),
+                                      sizes([20, 20, 0.7], "input/files/a.step"), sizes([200, 200, 7], "input/files/a.step"),
+                                      sizes([20, 20, 0.7], quote="3x3 cm glass"), sizes([5, 5, 5]))
+check("an item is of the size the request gives and of the size of its file; ten times off fails and says it looks like a wrong unit",
+      [[s for s, _ in x] for x in (told, wrong, cad, both, free, none)] == [["pass"], ["fail"], ["fail"], ["pass"], ["unknown"], []]
+      and all("10 times larger: a wrong unit?" in x[0][1] for x in (wrong, cad)), (told, wrong, cad, both, free))
+
 if all(ok):
     shutil.rmtree(TMP, ignore_errors=True)
 else:

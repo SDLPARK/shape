@@ -91,7 +91,8 @@ that this was done before any module existed.
               "power_w": 40, "cost": {"low": 0, "high": 0, "basis": "..."},
               "safety": ["..."], "sources": ["..."], "assumptions": ["..."], "open": ["..."]}],
  "items": [{"id": "I01", "name": "plate", "title": "96-well plate", "shape": "cylinder" | "box", "size_mm": [128, 86, 14],
-            "mass_g": 40, "file": "input/files/plate.step", "basis": "...", "grip_below_top_mm": 8,
+            "mass_g": 40, "file": "input/files/plate.step", "quote": "<the words of the request that give its size>" | null, "basis": "...",
+            "grip_below_top_mm": 8,
             "seats": [{"id": "S15", "name": "lid on the plate", "item": "I02", "at_mm": [0, 0, 12], "filled": true}]}],
  "batch": {"item": "I01", "count": 6, "ends": [{"item": "I01", "seat": "S07"}, {"item": "I02", "seat": "S15"}]},
  "links": [{"id": "L01", "from": "M01", "to": "M02", "item": "...", "by": "M05" | "operator", "note": "..."}],
@@ -401,7 +402,10 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
 9. `items`: the things the system handles and moves: a plate, a tip rack, a tube, a lid. One entry per kind with its
    outer shape (`cylinder`: `size_mm` is [diameter, height]; `box`: [width, depth, height]), its mass and, when the
    request comes with a drawing or a STEP file of it, that file in `file`. Take the sizes from the request and its
-   files; a size they do not give is your estimate, and `basis` says so. An item is not a module and no module
+   files; a size they do not give is your estimate, and `basis` says so. `quote` copies the words of the request
+   that give the size, with their unit (six letters or more): the checker turns them into mm and compares them with
+   `size_mm`, and it compares `size_mm` with what the file in `file` measures. "2x2 cm²" is a square of 20 x 20 mm.
+   When the file and the request differ, take neither by yourself: ask the person. An item is not a module and no module
    draws it: the system stage sets the items on their seats. A cylinder stands upright. An item that is round about a
    lying axis (a roll on its spindle, a spool, a drum) is a `box` with `round`: "x" or "y", the axis it lies along: its
    size along that axis is its length and the other two are its diameter. The checks then turn it as a round body;

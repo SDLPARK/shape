@@ -711,6 +711,22 @@ check("add_robot fetch: files that lack a mesh the kinematics name are fetched a
       "up to date" in said_[0] and said_[1] == "no network" and kept_ == ([".fetched", "palm.stl"], ["g", "g.json"]) and "up to date" not in said_[2]
       and "up to date" in said_[3] and now_ == [".fetched", "coupling.stl", "palm.stl"] and palm_ == "new", (said_, kept_, now_, palm_))
 
+import base64 as b64_  # noqa: E402
+
+
+def drawn_as(name, sides):
+    pts = np_.array([[x * sides[0], y * sides[1], z * sides[2]] for x in (0, 1) for y in (0, 1) for z in (0, 1)], "<f4") / 1000
+    (TMP / name).write_text("window.CADTWIN_REVIEW = " + json.dumps({"bodies": [{"visual": {"p": b64_.b64encode(pts.tobytes()).decode()}}]}) + ";\n", encoding="utf-8")
+    return name
+
+
+kinds_ = {i: {"id": i, "shape": "box", "size_mm": [20, 20, 5], **x} for i, x in (("I01", {"file": "a.step"}), ("I02", {"file": "b.step"}), ("I03", {}), ("I04", {}))}
+pages_ = {"I01": drawn_as("i1.js", (200, 200, 50)), "I02": drawn_as("i2.js", (20, 20, 5)), "I03": drawn_as("i3.js", (20, 20, 7)), "I04": drawn_as("i4.js", (200, 200, 5))}
+sized_ = SY.item_sizes(TMP, {}, [{"id": "M02", "as_items": {"plate": ["I03.1"], "wafer": ["I04.1"]}}], kinds_, pages_, FLOW.concept_tool())
+check("system: an item whose file or whose drawing in a CAD is of another size than the design fails and is shown in the size of the design; "
+      "a CAD that leaves a cap off does not fail",
+      [(c["status"], c["modules"]) for c in sized_] == [("fail", []), ("pass", []), ("pass", ["M02"]), ("fail", ["M02"])] and list(pages_) == ["I02", "I03"], sized_)
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 if all(ok):
     shutil.rmtree(TMP, ignore_errors=True)

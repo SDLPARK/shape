@@ -390,6 +390,29 @@ def drawn_items(p: Path, rows: list, mods: dict, items: list, kinds: dict, drawn
         r["as_items"] = loose
 
 
+def item_sizes(p: Path, d: dict, rows: list, kinds: dict, drawn: dict, C) -> list[dict]:
+    """Is what is drawn of an item of the size the design gives it? All checks take the size of the design, so a drawing of another size is not
+    shown: it is taken out of `drawn`. A module's CAD may leave a cap or a label off the item, so there only a side twice as long or half counts."""
+    import base64
+
+    import numpy as np
+    out = []
+    for i, page in list(drawn.items()):
+        text = (p / page).read_text(encoding="utf-8")
+        v = json.loads(text[text.index("{"):].rstrip().rstrip(";"))["bodies"][0]["visual"]
+        box = [round(float(a) * 1000, 1) for a in np.ptp(np.frombuffer(base64.b64decode(v["p"]), "<f4").reshape(-1, 3), axis=0)]
+        mid = None if kinds[i].get("file") else next((r["id"] for r in rows if any(k.split(".")[0] == i for ks in (r.get("as_items") or {}).values() for k in ks)), None)
+        wrong = C.drawn_size(kinds[i], box)
+        if wrong and mid and all(0.5 < a / b < 2 for a, b in zip(sorted(box), C.size_of(kinds[i]))):
+            wrong = None
+        if wrong:
+            del drawn[i]
+        out.append({"check": "item_size", "status": "fail" if wrong else "pass", "modules": [mid] if mid else [], "level": "kinematic",
+                    "reason": f"{wrong}{f' ({mid} draws it)' if mid else ''}; the replay shows the item in the size of the design" if wrong else
+                    f"{i} is drawn in the size of the design", "scope": "static", "checked": 1, "select": {"item": i} if wrong else None, "at_m": None})
+    return out
+
+
 def frames(mod: dict, values: dict) -> dict:
     """Where every body stands. What did not move since the last look is the same array again: nobody writes into it."""
     import numpy as np
@@ -2304,7 +2327,7 @@ def write_links(p: Path, d: dict, doc: dict) -> str:
 
 
 BACK = {"concept": "stage 1 (concept)", "cad": "stage 2 (CAD)", "sim": "stage 3 (simulation model)", "motion": "the design's motion script"}
-SURE = ("concept_check", "margin", "cad_check_error", "seat_room", "joint_not_found", "row_no_step", "row_no_model", "row_concept")
+SURE = ("concept_check", "margin", "cad_check_error", "seat_room", "joint_not_found", "row_no_step", "row_no_model", "row_concept", "item_size")
 TOOL = ("cad_check_error", "joint_not_found", "entry", "run", "unmapped", "blowup", "contact_report", "carrier_filter")
 
 
@@ -2529,6 +2552,12 @@ def problems(p: Path, d: dict, checks: list, steps: list, L: dict, isaac: dict, 
                 + ([("concept", None, "`concept --reply \"...\"`", "when the rooms the concept gives the two modules overlap")] if kind == "solids_clear" else []))
         elif kind == "change_request":
             add("system", kind, "fail", why, **REQ.problem(c))
+        elif kind == "item_size":
+            if not any(x.get("status") == "fail" and str(sel.get("item")) in str(x.get("reason")) and "its drawing measures" in str(x.get("reason")) for x in d.get("checks") or []):
+                add("system", kind, "fail", why, ("cad", ms[0]) if ms else ("concept", None), "the CAD of this module draws the item with its parts" if ms else
+                    "the size of an item and the file that shows it are in the concept", "Draw the item in the size the concept gives it, or leave it out." if ms else
+                    "Find out from the request which size is right. Correct `size_mm`, or leave `file` out when the file has a wrong unit and say so.",
+                    check=c["id"], module=ms[0] if ms else None, item=sel.get("item"))
         elif kind == "moving_clear":
             add("system", kind, "fail", why, ("cad", ms[0]) if ms else None, "the motions and the parts they meet are drawn and explained in the CAD of "
                 "this module", "Change the parts or the range of the motion so that the moving parts stay inside the envelope and meet no other part.",
@@ -3758,6 +3787,8 @@ def run(p: Path, a=None) -> int:
     drawn_items(p, rows, mods, items, kinds, drawn, FLOW.rel)
     checks = [{**c, "scope": "static", "checked": 1, "select": {"module": c["modules"][0]} if c["status"] == "fail" else None, "at_m": None}
               for c in box_checks(d.get("space") or {}, rows, C)]
+    for c in item_sizes(p, d, rows, kinds, drawn, C):
+        checks.append({"id": f"S{len(checks) + 1:02d}", **c})
     shape_checks(p, rows, mods, reports, checks)
     moving_checks(p, doc, checks)
     together_checks(p, d, doc, rows, ups, checks)

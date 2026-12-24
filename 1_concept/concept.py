@@ -31,6 +31,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -79,6 +80,8 @@ PERS = ("sample", "batch")
 GRIPS = ("top", "side", "suction", "rods")
 TEXT_FIELDS = ("purpose", "principle", "input_state", "output_state")
 LIST_FIELDS = ("components", "sequence", "requires")
+LENGTH_MM = {"mm": 1, "cm": 10, "m": 1000, "um": 0.001, "µm": 0.001, "μm": 0.001, "inch": 25.4, "inches": 25.4}
+LENGTHS = re.compile(r"(\d+(?:\.\d+)?(?:\s*[x×*]\s*\d+(?:\.\d+)?)*)\s*\(?(mm|cm|µm|μm|um|inch(?:es)?|m)(?![a-z/])(\s*(?:\^?[23]|[²³]))?", re.I)
 SHAPES = {"cylinder": 2, "box": 3}  # size_mm: [diameter, height] and [width, depth, height]
 BASES = ("source", "estimate", "open")
 ROLES = ("process", "carrier", "utility", "tool")  # tool: a gripper of the person's own that an arm carries (asset.gripper)
@@ -484,6 +487,9 @@ def format_errors(d: dict) -> list[str]:
                                                                 and num(s[2]) and num(s["yx".index(x["round"])]) and abs(s[2] - s["yx".index(x["round"])]) < 0.01):
             err.append(f"item {x.get('id')}: an item that is round about a lying axis (a roll, a spool) is a box with `round`: \"x\" or \"y\", the axis it "
                        "lies along; its other two sizes are its diameter")
+        if x.get("quote") is not None and not isinstance(x["quote"], str):
+            err.append(f"item {x.get('id')}: `quote` is the words of the request that give its size, or null")
+            x["quote"] = None
         if x.get("grip_below_top_mm") is not None and not (num(x["grip_below_top_mm"]) and x["grip_below_top_mm"] > 0):
             err.append(f"item {x.get('id')}: grip_below_top_mm must be a positive number")
         for t in x.get("seats") or []:
@@ -947,6 +953,61 @@ def said_by(folder, words) -> str | None:
     except (OSError, ValueError):
         rows = []
     return next((str(r.get("by") or "person") for r in reversed(rows) if isinstance(r, dict) and w in flat(r.get("text"))), None)
+
+
+def lengths(text) -> list[float]:
+    """The lengths a text gives, in mm. "2x2 cm²" is two of 2 cm; an area or a volume in one number is none."""
+    return [float(v) * LENGTH_MM[unit.lower()] for row, unit, power in LENGTHS.findall(re.sub(r"(?<=\d),(?=\d{3})", "", str(text)))
+            for sides in [re.split(r"\s*[x×*]\s*", row, flags=re.I)] if len(sides) > 1 or not power for v in sides]
+
+
+def differs(a: float, b: float) -> bool:
+    return abs(a - b) > max(0.2, 0.1 * b)
+
+
+def size_of(x: dict) -> list[float]:
+    s = x["size_mm"]
+    return sorted([s[0], s[0], s[1]] if x["shape"] == "cylinder" else s)
+
+
+def times(now: list, want: list) -> str:
+    """How many times larger or smaller, when that is one round number for every side: the sign of a wrong unit."""
+    r = [a / b for a, b in zip(now, want) if b]
+    k = next((k for k in (10, 100, 1000, 25.4) for r_ in (r, [1 / v for v in r]) if r_ and all(abs(v / k - 1) < 0.02 for v in r_)), None)
+    return f" ({k:g} times {'larger' if r[0] > 1 else 'smaller'}: a wrong unit?)" if k else ""
+
+
+def drawn_size(x: dict, box: list) -> str | None:
+    """What is wrong when the drawing of an item is not of the size the design gives it (`box`: the sides of what is drawn, mm)."""
+    have, want = sorted(box), size_of(x)
+    if not any(differs(a, b) for a, b in zip(have, want)):
+        return None
+    return (f"{item_text(x)}: its drawing measures {' x '.join(f'{v:g}' for v in box)} mm{times(have, want)}. The size in the design and the "
+            "drawing must be the same")
+
+
+def size_checks(d: dict, folder) -> list[tuple[str, str]]:
+    """Is every item of the size its drawing has and the request gives?"""
+    out = []
+    for x in d.get("items") or []:
+        name = str(x.get("file") or "").replace("\\", "/").removeprefix("input/files/")
+        listed = Path(folder or ".") / "reference" / "given" / f"{name.replace('/', '_')}.tsv"
+        if folder and name and listed.is_file():
+            n = [row.split("\t")[0] for row in listed.read_text(encoding="utf-8").splitlines()[1:]]
+            b = given_box(folder, {"file": name, "parts": n})
+            wrong = drawn_size(x, [round(b[k + 3] - b[k], 2) for k in range(3)])
+            out.append(("fail", wrong + ": correct `size_mm`, or ask the person which one is right.") if wrong else ("pass", f"{x['id']} has the size of its drawing {name}"))
+        if (quote := str(x.get("quote") or "").strip()) and folder:
+            said, size = lengths(quote), size_of(x)
+            gone = [v for v in said if not any(not differs(v, s) for s in size)]
+            if not said_by(folder, quote):
+                out.append(("unknown", f"{item_text(x)}: \"{quote}\" is not in the request or a reply; does an attached file say it?"))
+            elif gone:
+                slip = next((w for s in size for v in gone if (w := times([s], [v]))), "")
+                out.append(("fail", f"{item_text(x)}: the request says \"{quote}\", so {' and '.join(f'{v:g} mm' for v in dict.fromkeys(gone))} should be a side of it{slip}"))
+            elif said:
+                out.append(("pass", f"{x['id']} has the size the request gives: \"{quote}\""))
+    return out
 
 
 def morph(d: dict, folder=None) -> dict | None:
@@ -1701,6 +1762,8 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         add(*choice_check(d, pick, known))
     for row in share_check(d, known, pick, folder):
         add(*row)
+    for row in size_checks(d, folder):
+        add(*row, kind="geometry")
 
     def group(g):
         return [r for r in reqs if r["group"] == g]
