@@ -119,7 +119,7 @@ window.SHAPE_KO = {
   "Memory {} of {} GB in use, {} GB free · CPU {}%": "메모리 {2} GB 중 {1} GB 사용, {3} GB 남음, CPU {4}%",
   "Memory {}/{} GB · {} free · CPU {}%": "메모리 {1}/{2} GB, {3} 남음, CPU {4}%",
   "{}: close other programs.": "{1}: 다른 프로그램을 닫아 주세요.",
-  "This computer: memory in use of the total, free memory and CPU load. A step waits until {} GB is free (at most 30 min).": "전체 메모리 중 사용량과 잔여량, CPU 부하입니다. {1} GB가 확보될 때까지 대기합니다(최대 30분).",
+  "This computer: memory in use of the total, free memory and CPU load. A run starts once {} GB is free (it waits at most 30 min).": "이 컴퓨터의 전체 메모리 대비 사용량과 남은 메모리, CPU 부하입니다. 남은 메모리가 {1} GB 이상이면 실행을 시작하며, 최대 30분간 기다립니다.",
   "{}: {} min, CPU {}%": "{1}: {2}분, CPU {3}%",
   "last activity {}": "마지막 활동 {1}",
   "No new step for {}; a program it started is working, so the session goes on.": "{1} 동안 새 단계가 없습니다. 실행한 프로그램이 작동 중이라 작업을 계속합니다.",

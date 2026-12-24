@@ -36,8 +36,10 @@ def tree_kill(p):
     p.wait()
 
 
-check("memory: a step waits for 20 % of the machine's memory, and never for less than 2 GB",
-      [LIVE.need_gb(x) for x in (64, 40, 16, 8, 4)] == [12.8, 8.0, 3.2, 2.0, 2.0], [LIVE.need_gb(x) for x in (64, 40, 16, 8, 4)])
+check("memory: a run starts with 7 GB free, or with 30 % of the memory of a computer where that is less; one that is going on needs half of it, "
+      "and nothing starts with less than 2 GB",
+      [LIVE.need_gb(x) for x in (64, 40, 24, 16, 8, 4)] == [7.0, 7.0, 7.0, 4.8, 2.4, 2.0]
+      and [LIVE.need_gb(x, True) for x in (64, 40, 24, 16, 8, 4)] == [3.5, 3.5, 3.5, 2.4, 2.0, 2.0], [LIVE.need_gb(x) for x in (64, 40, 24, 16, 8, 4)])
 cases = [((89.9, 0.0), False), ((90, 0.0), True), ((120, 59.9), True), ((120, 60.0), False), ((600, 5000.0), False), ((95, None), True), ((10, None), False)]
 check("guard: a session stops only when its record has not grown for 90 min and its programs used under 60 s of CPU in that time; "
       "where the CPU cannot be read, the record alone decides", all(LIVE.stalled(*a) is b for a, b in cases), [(a, LIVE.stalled(*a)) for a, _ in cases])
@@ -187,16 +189,51 @@ RI.write_json(md / "logs" / "session.json", {"session_id": "sid-idle", "last_tag
 check("guard in the flow: the to-do of a stopped CAD session says why it stopped and offers to go on",
       AF.at_limit(md) == "stall" and "wrote nothing for 90 min" in AF.limit_text("stall"), AF.at_limit(md))
 
-real_mem, real_free, lines = RI.memory_gb, RI.free_gb, []
-RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S = (lambda: (1.0, 8.0)), (lambda: 1.0), 0
+REAL = RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S, RI.time.sleep, LIVE.others_working, LIVE.at_ease
+
+
+def waits(total, free, going=None, others=lambda at: False, ease=False, most=1800):
+    """What wait_free logs with these readings of the free memory (one more each time it looks again), and what it leaves for the next step."""
+    said, left, clock = [], iter(free[1:]), [0.0]
+    os.environ.pop("SHAPE_GOING", None)
+    if going is not None:
+        os.environ["SHAPE_GOING"] = going
+    RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S = (lambda: (free[0], total)), (lambda: next(left)), most
+    RI.time.sleep, LIVE.others_working, LIVE.at_ease = (lambda s: None), others, (lambda: ease)
+    try:
+        return RI.wait_free(said.append), said, os.environ.get("SHAPE_GOING")
+    finally:
+        RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S, RI.time.sleep, LIVE.others_working, LIVE.at_ease = REAL
+        os.environ.pop("SHAPE_GOING", None)
+
+
+check("memory: a 40 GB machine with 7 GB free and a 16 GB machine with 5 GB free start at once", waits(40.0, [7.0]) == (7.0, [], "1") and waits(16.0, [5.0]) == (5.0, [], "1"))
+low = waits(40.0, [6.3, 6.6, 7.1])
+check("memory: a run waits before it starts until there is enough", low[0] == 7.1 and len(low[1]) == 2 and "until 7.0 GB is free" in low[1][0] and low[2] == "1", low)
+check("memory: a run that has started does not stop for the memory it uses itself, nor does a module while another one of the project works",
+      waits(40.0, [4.0], "1") == (4.0, [], "1") and waits(40.0, [4.0], others=lambda at: True) == (4.0, [], "1")
+      and len(waits(40.0, [3.0, 3.6], "1")[1]) == 1)
+short_of = waits(40.0, [1.0], most=0)
+check("memory: with too little free memory the wait ends after its time with one warning line, and the later steps of the run do not wait again",
+      short_of[0] == 1.0 and len(short_of[1]) == 1 and "Going on with little free memory" in short_of[1][0] and "7.0 GB wanted" in short_of[1][0]
+      and short_of[2] == "0" and waits(40.0, [1.0], "0") == (1.0, [], "0"), short_of)
+check("memory: on macOS the system's own word that memory is not short is enough", waits(24.0, [4.6], ease=True) == (4.6, [], "1") and (sys.platform == "darwin" or not LIVE.at_ease()))
+real_platform, real_run, asked = LIVE.sys.platform, LIVE.subprocess.run, []
 try:
-    short_of = RI.wait_free(lines.append)
-    RI.memory_gb = lambda: (5.0, 16.0)
-    enough = RI.wait_free(lines.append)
+    LIVE.sys.platform = "darwin"
+    LIVE.subprocess.run = lambda cmd, **k: asked.append(cmd) or subprocess.CompletedProcess(cmd, 0, said_level, "")
+    levels = []
+    for said_level in ("1\n", "2\n", "4\n", ""):
+        levels.append(LIVE.at_ease())
 finally:
-    RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S = real_mem, real_free, 1800
-check("memory: a 16 GB machine with 5 GB free starts at once; with too little free memory the wait ends after its time with one warning line",
-      short_of == 1.0 and enough == 5.0 and len(lines) == 1 and "Going on with little free memory" in lines[0] and "2.0 GB wanted" in lines[0], lines)
+    LIVE.sys.platform, LIVE.subprocess.run = real_platform, real_run
+check("memory: macOS says 1 when memory is not short, 2 or 4 when it is", levels == [True, False, False, False] and asked[0][1:] == ["-n", "kern.memorystatus_vm_pressure_level"], (levels, asked))
+RI.memory_gb = lambda: (30.0, 40.0)
+wide = RI.mem_cap_gb()
+RI.memory_gb = lambda: (8.0, 40.0)
+narrow = RI.mem_cap_gb()
+RI.memory_gb = REAL[0]
+check("memory: the programs of a step may take 10 GB together, and more where more is free", (wide, narrow) == (23.0, 10.0), (wide, narrow))
 
 check("modules at once: about one per 8 GB of memory when the person has not said, at least one and at most six",
       [LIVE.parallel_for(g) for g in (4, 7.8, 15.9, 31.8, 39.8, 64)] == [1, 1, 2, 4, 5, 6])
@@ -210,22 +247,14 @@ try:
     idle_other = LIVE.others_working(root / "modules" / "M01_a" / "logs" / "run.log")
     other.write_text(json.dumps({**doc, "session": {"started": time.time(), "record": None}}), encoding="utf-8")
     session_other = LIVE.others_working(root / "modules" / "M01_a" / "logs" / "run.log")
-    seen, said = iter([True, True, False]), []
-    real_others, real_sleep = LIVE.others_working, RI.time.sleep
-    LIVE.others_working, RI.time.sleep = (lambda at: next(seen)), (lambda s: None)
-    RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S = (lambda: (1.0, 16.0)), (lambda: 1.0), 0
-    try:
-        RI.wait_free(said.append)
-    finally:
-        LIVE.others_working, RI.time.sleep = real_others, real_sleep
-        RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S = real_mem, real_free, 1800
+    seen = iter([True] * 5 + [False] * 5)
+    held = waits(16.0, [1.0] * 4, others=lambda at: next(seen), most=0)[1]
     other.unlink(missing_ok=True)
 finally:
     busy.kill()
 check("memory: a module waits on while another module of the project runs an agent session (its memory comes back) and goes on only "
       "after its time with none running",
-      not idle_other and session_other and len(said) == 3 and "one runs now" in said[0] and "one runs now" in said[1]
-      and "Going on with little free memory" in said[2], said)
+      not idle_other and session_other and len(held) > 1 and all("one runs now" in x for x in held[:-1]) and "Going on with little free memory" in held[-1], held)
 
 import keep as KEEP  # noqa: E402
 home = KEEP.HOME
@@ -278,7 +307,19 @@ LIVE.done()
 check("viewer: the project's poll carries what runs (with the limits the page names) and the memory and CPU of this computer, with the free "
       "memory a step waits for",
       [x["what"] for x in shown["running"]] == ["Building the system: placing the modules"] and shown["stall_min"] == 90 and shown["quiet_min"] == 15
-      and set(m) == {"total_gb", "used_gb", "free_gb", "need_gb", "cpu"} and m["need_gb"] == LIVE.need_gb(m["total_gb"]), (shown, m))
+      and set(m) == {"total_gb", "used_gb", "free_gb", "need_gb", "low", "cpu"} and m["need_gb"] == LIVE.need_gb(m["total_gb"]), (shown, m))
+
+teller = TMP / "teller.py"
+teller.write_text("import os\nprint(os.environ.get('SHAPE_GOING'))\n", encoding="utf-8")
+APP.CFG.python, APP.CFG.runner, APP.CFG.lane, APP.CFG.by = sys.executable, teller, 1, None
+job, told_ = APP.Job(), []
+for name, late in (("one", 0), ("one", 0), ("two", 0), ("two", APP.GOING_S + 1)):
+    job.over = (job.over[0], job.over[1] - late)
+    job.start(TMP / name, "cad", None, [])
+    job.reader.join(30)
+    told_.append(job.lines[-1])
+check("viewer: a command that follows the last one of its project goes on with the same run; one of another project or a later one starts anew",
+      told_ == ["None", "1", "None", "None"], told_)
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))

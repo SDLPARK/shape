@@ -508,7 +508,7 @@
     if (!$("log").hidden) renderLog();
   }
   const ago = (s) => (s < 60 ? "just now" : span(s) + " ago");
-  const low = (m) => m.free_gb < m.need_gb;
+  const low = (m) => m.low;
   function machineText(m, long) {
     return long ? "Memory " + m.used_gb + " of " + m.total_gb + " GB in use, " + m.free_gb + " GB free · CPU " + m.cpu + "%"
       : "Memory " + m.used_gb + "/" + m.total_gb + " GB · " + m.free_gb + " free · CPU " + m.cpu + "%";
@@ -519,7 +519,7 @@
     if (!m) return;
     node.textContent = machineText(m);
     node.classList.toggle("live-warn", low(m));
-    node.title = "This computer: memory in use of the total, free memory and CPU load. A step waits until " + m.need_gb + " GB is free (at most 30 min)"
+    node.title = "This computer: memory in use of the total, free memory and CPU load. A run starts once " + m.need_gb + " GB is free (it waits at most 30 min)"
       + (low(m) ? ": close other programs." : ".");
   }
   function phaseWords(x) { return x.what + (x.total ? " (" + (x.done || 0) + " of " + x.total + (x.unit ? " " + x.unit : "") + ")" : ""); }

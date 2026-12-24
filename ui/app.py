@@ -66,6 +66,7 @@ TYPES = {".js": "text/javascript", ".json": "application/json", ".md": "text/mar
 TEXT = ("text/", "application/json")
 DOCS_ROBOTS = "https://shape-docs.shape-docs.workers.dev/robots.html"
 LONG = 8000  # longer words of --reply go to the runner on stdin
+GOING_S = 600  # a command that follows the last one of its project within this time goes on with the same run
 POPEN = {"stdin": subprocess.DEVNULL, "text": True, "encoding": "utf-8", "errors": "replace",
          "env": {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
          "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
@@ -476,6 +477,7 @@ class Job:
         self.reader: threading.Thread | None = None
         self.closed = False  # no command starts any more: SHAPE is being updated
         self.ended: dict = {}  # project -> how the last command the autopilot started there ended
+        self.over = (None, 0.0)  # the project of the last command and when it ended
 
     def busy(self) -> bool:
         return self.closed or self.reader is not None and self.reader.is_alive()
@@ -508,21 +510,23 @@ class Job:
             cmd = [CFG.python, str(CFG.runner), str(project), stage] + ([module] if module else []) + extra + (["--by", by] if by else []) \
                 + (["--by-model", by_model] if by and by_model else []) + ["--lane", str(CFG.lane), "--json"]
             self.lines.clear()
-            opts = POPEN | ({"env": {**POPEN["env"], "SHAPE_PARALLEL": str(parallel)}} if parallel else {})
+            going = self.over[0] == project and time.time() - self.over[1] < GOING_S
+            opts = POPEN | {"env": {**POPEN["env"], **({"SHAPE_PARALLEL": str(parallel)} if parallel else {}), **({"SHAPE_GOING": "1"} if going else {})}}
             self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **(opts | {"stdin": subprocess.PIPE} if words is not None else opts))
             if words is not None:
                 self.proc.stdin.write(words)
                 self.proc.stdin.close()
             self.info = {"project": project.name, "stage": stage, "module": module, **({"by": by} if by else {}),
                          "since": datetime.now().astimezone().isoformat(timespec="seconds")}
-            self.reader = threading.Thread(target=self._read, args=(self.proc, self.info), daemon=True)
+            self.reader = threading.Thread(target=self._read, args=(self.proc, self.info, project), daemon=True)
             self.reader.start()
         return self.state()
 
-    def _read(self, proc: subprocess.Popen, info: dict) -> None:
+    def _read(self, proc: subprocess.Popen, info: dict, project: Path) -> None:
         for line in proc.stdout:  # type: ignore[union-attr]
             self.lines.append(line.rstrip("\n"))
         proc.wait()
+        self.over = (project, time.time())
         if info.get("by") == auto.NAME:
             self.ended[info["project"]] = {"since": info["since"], **{k: v for k, v in self.state().items() if k in ("exit", "result", "tail")}}
 

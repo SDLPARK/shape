@@ -180,27 +180,40 @@ class Log:
             print(msg, flush=True)
 
 
-def wait_free(log: Log) -> float:
+def mem_cap_gb() -> float:
+    """What a flow process and the programs it starts may take together: MEM_CAP_GB, more where more is free."""
     f, total = memory_gb()
-    need, at = LIVE.need_gb(total), getattr(log, "path", None)
-    if f >= need:
-        return f
+    return max(MEM_CAP_GB, round(f - LIVE.need_gb(total), 1))
+
+
+def wait_free(log: Log) -> float:
+    """Waits for free memory before a step. SHAPE_GOING says to this process and the ones it starts that their run has started ("1"), or
+    that it went on without the memory it wanted ("0"): then nothing waits again."""
+    (f, total), at, going = memory_gb(), getattr(log, "path", None), os.environ.get("SHAPE_GOING")
+
+    def short() -> float:
+        need = LIVE.need_gb(total, bool(going) or LIVE.others_working(at))
+        return 0.0 if going == "0" or f >= need or LIVE.at_ease() else need
+
     def words() -> str:
         return f"Waiting for free memory: {f:.1f} of {total:.0f} GB free, needs {need} GB. Close other programs."
     quiet = 0.0  # the wait counts only while no other agent session of the project runs: one that does gives its memory back when it ends
-    with LIVE.doing(words(), at):
-        while f < need:
-            busy = LIVE.others_working(at)
-            if not busy and quiet >= FREE_WAIT_S:
-                log(f"Going on with little free memory ({f} of {total:.0f} GB free, {need} GB wanted): it may run slowly.")
-                break
-            LIVE.note(what=words())
-            log(f"Free memory {f} GB: waiting until {need} GB is free (checked every 2 minutes, for at most {FREE_WAIT_S // 60} minutes "
-                f"while no other module of this project runs{'; one runs now' if busy else ''}).")
-            t0 = time.time()
-            time.sleep(120)
-            quiet += 0.0 if busy else time.time() - t0
-            f = free_gb()
+    if need := short():
+        with LIVE.doing(words(), at, needs_gb=need):
+            while need := short():
+                busy = LIVE.others_working(at)
+                if not busy and quiet >= FREE_WAIT_S:
+                    log(f"Going on with little free memory ({f} of {total:.0f} GB free, {need} GB wanted): it may run slowly.")
+                    going = "0"
+                    break
+                LIVE.note(what=words(), needs_gb=need)
+                log(f"Free memory {f} GB: waiting until {need} GB is free (checked every 2 minutes, for at most {FREE_WAIT_S // 60} minutes "
+                    f"while no other module of this project runs{'; one runs now' if busy else ''}).")
+                t0 = time.time()
+                time.sleep(120)
+                quiet += 0.0 if busy else time.time() - t0
+                f = free_gb()
+    os.environ["SHAPE_GOING"] = going or "1"
     return f
 
 
@@ -1499,7 +1512,7 @@ def _main() -> int:
         raise SystemExit(f"Another run is in progress (only one at a time in lane {a.lane}): {lock.holder()}\n  Run the same command again after it ends. "
                          "If a questionnaire to answer already exists, the questions start at once without waiting.")
     below_normal()
-    cap = MemCap(MEM_CAP_GB)
+    cap = MemCap(mem_cap_gb())
     cap.assign_self()
     if a.restart and md.exists():
         if not a.yes and input(f"{md} will be moved to {mdir / '_old'} and everything starts again. Continue? (yes): ").strip() != "yes":
@@ -1511,7 +1524,7 @@ def _main() -> int:
         return AF.loop(mdir, md, a, log, lock, interactive, photo)
     finally:
         rep = cap.report()
-        log(f"peak memory {rep.get('peak_job_memory_gb')} GB (cap {MEM_CAP_GB:.0f} GB, cap reached {rep.get('mem_cap_hits')} times)", show=False)
+        log(f"peak memory {rep.get('peak_job_memory_gb')} GB (cap {rep.get('mem_cap_gb', MEM_CAP_GB):.0f} GB, cap reached {rep.get('mem_cap_hits')} times)", show=False)
         write_json(md / "logs" / f"memory_{AF.stamp()}.json", rep)
         lock.release()
 

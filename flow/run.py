@@ -711,7 +711,7 @@ def concept(p: Path, a, log) -> int:
     lock = RI.RunLock(f"{p.name} concept", RI.lane(a.lane))
     lock.take(wait=True)
     RI.below_normal()
-    cap = RI.MemCap(RI.MEM_CAP_GB)
+    cap = RI.MemCap(RI.mem_cap_gb())
     cap.assign_self()
     try:
         RI.wait_free(log)

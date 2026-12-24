@@ -811,6 +811,8 @@
     if (A().stage("system").status !== "done") add("system", 1);
     return { seconds: sec, usd: cost, none: none, missing: missing, early: early && (typical.sim || 0) };
   }
+  // The free memory a step waits for now, if one does.
+  const held = (s) => ((s.live || {}).running || []).reduce((n, x) => n || x.needs_gb, 0);
   function problems() {
     const s = S(), out = [], j = s.job || {}, m = s.machine, a = s.auto || {};
     const add = (full, brief, action) => out.push({ text: brief || short(full), detail: full, action: action });
@@ -822,7 +824,7 @@
       const q = x.session && x.session.quiet_s, L = s.live || {};
       if (q && q >= (L.quiet_min || 15) * 60 && !(x.session.busy)) add(w("wrongQuiet", { who: x.module || stageWord(x.stage || ""), quiet: hm(q), stop: L.stall_min || 90 }));
     });
-    if (m && m.free_gb < m.need_gb) add(w("wrongMemory", { free: m.free_gb, need: m.need_gb }));
+    if (m && held(s)) add(w("wrongMemory", { free: m.free_gb, need: held(s) }));
     if (!a.on && a.why && a.time) add(w("wrongAuto", { why: a.why }), w("wrongAuto", { why: short(a.why, 70) }), todoNow() ? { label: w("showMe"), fn: () => point(todoNow()) } : null);
     return out;
   }
@@ -1537,9 +1539,9 @@
     if (a.on) news.threads.filter((t) => t.kind === "auto" && !t.done).forEach(resolve);
     if (!a.until) news.threads.filter((t) => t.kind === "wait" && !t.done).forEach(resolve);
     const m = s.machine;
-    low = m && m.free_gb < m.need_gb ? low + 1 : 0;
+    low = m && held(s) ? low + 1 : 0;
     if (low === 3) {
-      const said_ = w("wrongMemory", { free: m.free_gb, need: m.need_gb });
+      const said_ = w("wrongMemory", { free: m.free_gb, need: held(s) });
       notify({ said: "mem:" + Math.floor(Date.now() / 1800000), key: "mem", kind: "mem", warn: true, title: w("memTitle"), sub: short(said_, 70), text: said_ });
     }
     if (m && !low) news.threads.filter((t) => t.kind === "mem" && !t.done).forEach(resolve);
