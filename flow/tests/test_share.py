@@ -390,7 +390,7 @@ check("viewer: each product leads to the page where its maker's CAD is downloade
       and len(asked) == 2 and "N84" in asked[1] and "MGN12H" not in asked[1] and "MGN12H" in asked[0] and "Korean" in asked[0] and "N84" not in asked[0]
       and {"WebFetch(domain:3dfindit.com)", "WebFetch(domain:*.partcommunity.com)"} <= set(APP.CADPAGE.DENY) and APP.CADPAGE.WEB == ["WebSearch", "WebFetch"], (found, asked))
 check("viewer: a page of the maker is read for the file itself, and the row gets its address", {g: (p[0]["direct"] or {}).get("file") for g, p in found.items() if p[0]["page"] == "maker"}
-      == {"hiwin|mgn12h": "https://hiwin.example/f/MGN12H.step"} and json.loads((kit / "to_get.json").read_text(encoding="utf-8"))["direct"]["knf|n84"]["state"] in ("gone", "far"), found)
+      == {"hiwin|mgn12h": "https://hiwin.example/f/MGN12H.step"} and APP.read_json(kit / "to_get.json")["direct"]["knf|n84"]["state"] in ("gone", "far"), found)
 for _ in range(100):
     instead = rows(ask("GET", "/api/p/kit/get"))["knf|n84"][0]
     if instead["page"] == "maker" and (instead["direct"] or {}).get("state") not in (None, "looking"):

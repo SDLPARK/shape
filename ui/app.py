@@ -578,7 +578,7 @@ def kept(path: Path) -> Path:
 def read_json(path: Path):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except ValueError:
+    except (ValueError, PermissionError):  # it is being written
         time.sleep(0.2)
         return json.loads(path.read_text(encoding="utf-8"))
 
