@@ -37,6 +37,7 @@
       if (r.hid.length) body.appendChild(line("We hid these words: " + r.hid.map((x) => x[0] + " (" + x[1] + ")").join(", ") + "."));
       if (r.asked.length) body.appendChild(h("p", { class: "err", text: "Your question mentions something you're not sharing: " + r.asked.join(", ") + "." }));
       if (r.hints.length) body.appendChild(line("These words from your request are still in the parts list and may reveal what the system is for: " + r.hints.map((x) => x[0]).join(", ") + ". To hide any of them, please go back and add them to the list of words to hide."));
+      if (r.told.length) body.appendChild(line("These names from other parts of your project also appear in the names of the modules you're sharing, so they'll stay in the file: " + r.told.join(", ") + "."));
       if (r.near.length) body.appendChild(line("These words are still in the file and are similar to the ones you hid: " + r.near.join(", ") + ". To hide any of them, please go back and add them to the list of words to hide."));
       if (r.sharing === "private_only") body.appendChild(h("p", { class: "err", text: "These modules contain files that the manufacturer hasn't licensed for sharing, so you can't send this file." }));
       const save = h("button", { class: "primary", text: "Save to Downloads", onclick: async () => {

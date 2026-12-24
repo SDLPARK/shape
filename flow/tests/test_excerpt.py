@@ -125,6 +125,14 @@ def main():
         step.write_bytes(was + b"#9=PRODUCT('" + raw + b" tray','','',(#2));\n")
         data = next(d for n, d in X.contents(make(root, "ko.shape", hide=[ko])[0]) if n.endswith(".step"))
         check(f"a Korean name in the STEP is hidden: {how}", not any(x in data for x in (ko.encode(), ko.encode("cp949"), twice, ko.encode("cp949").decode("latin-1").encode(), b"B9ACD2AC")) and b"[hidden] tray" in data, data[-200:])
+    step.write_bytes(was + b"/* it's */\n#9=PRODUCT('" + "Ätzbad".encode("latin-1") + b"','\\X2\\B9ACD2AC\\X0\\','',(#2));\n")
+    data = next(d for n, d in X.contents(make(root, "ko.shape", hide=[ko, "Ätzbad"])[0]) if n.endswith(".step"))
+    check("a name in Latin-1, and names after a comment with a quote in it", b"tzbad" not in data and b"B9ACD2AC" not in data and b"it's" not in data, data[-200:])
+    step_was = X.Veil.step
+    X.Veil.step = lambda self, text: text  # the hiding fails: the last check reads the names by itself
+    said = [refused(lambda: make(root, "ko.shape", hide=[w])) for w in (ko, "Ätzbad")]
+    X.Veil.step = step_was
+    check("the last check finds both when the hiding does not", all("rest of the project" in x for x in said), str(said))
     step.write_bytes(was)
     rows = bom.read_text(encoding="utf-8")
     bom.write_text(rows + f"P09,{ko}이온 통,탄산{ko}을 xArm6으로 vials 옮김,,\n", encoding="utf-8")
@@ -135,12 +143,17 @@ def main():
     old = trace.read_text(encoding="utf-8")
     trace.write_text(old.replace("Closes on the cap", "Closes on the capped vials"), encoding="utf-8")
     check("another form of a hidden word is told", make(root, "ko.shape", hide=["vial"])[1]["near"] == ["vials"])
+    trace.write_text(old.replace("Closes on the cap", "Line for LiCl"), encoding="utf-8")
+    check("and for a word of two letters", make(root, "ko.shape", hide=["Li"])[1]["near"] == ["LiCl", "Line"])
     trace.write_text(old, encoding="utf-8")
+    check("a Latin letter alone and too many words are refused", all("up to 50 words" in refused(lambda: make(root, "ko.shape", hide=h)) for h in (["x"], [f"word{i}" for i in range(51)])))
     index = json.loads((root / "project.json").read_text(encoding="utf-8"))
     (TMP / "private.txt").write_text("private", encoding="utf-8")
     for what, change in {"step": {"cad": {**index["modules"][0]["cad"], "step": "../private.txt"}}, "whole path": {"cad": {**index["modules"][0]["cad"], "bom": str(TMP / "private.txt")}}, "folder": {"folder": "../x"}}.items():
         write(root / "project.json", {**index, "modules": [{**index["modules"][0], **change}, index["modules"][1]]})
         check(f"a module that points out of the project is refused: {what}", "outside the project folder" in refused(lambda: make(root, "out.shape")))
+    write(root / "project.json", {**index, "title": "Capper"})
+    check("the owner is told when the name of a shared module gives the project away", make(root, "ko.shape")[1]["told"] == ["Capper"] and make(project("second"), "ko.shape")[1]["told"] == [])
     write(root / "project.json", index)
     check("a title that mentions something hidden is refused", "the title mentions" in refused(lambda: make(root, "d.shape", title="For the feather dryer")))
     for what, chosen in (("no module", []), ("a module that is not there", ["M09"]), ("all modules", ["M01", "M02"])):

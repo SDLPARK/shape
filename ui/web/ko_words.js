@@ -208,6 +208,8 @@ window.SHAPE_KO = {
   "Please upload the file to SDLHub as a new project, then press Ask for help.": "SDLHub에 파일을 새 프로젝트로 업로드한 뒤 도움 요청을 눌러 주세요.",
   "These words are still in the file and are similar to the ones you hid: {}. To hide any of them, please go back and add them to the list of words to hide.": "가린 단어와 비슷한 단어가 파일에 남아 있습니다: {1}. 이 중 가리고 싶은 단어가 있으시면 이전 화면으로 돌아가 가릴 단어에 추가해 주세요.",
   "one of the selected modules uses a file outside the project folder": "선택하신 모듈 중 하나가 프로젝트 폴더 밖에 있는 파일을 사용합니다",
+  "These names from other parts of your project also appear in the names of the modules you're sharing, so they'll stay in the file: {}.": "프로젝트의 다른 부분에 쓰인 이름이 공유할 모듈 이름에도 포함되어 있어 파일에 그대로 남습니다: {1}.",
+  "please enter up to 50 words to hide, each at least two letters long": "가릴 단어는 최대 50개까지 입력하실 수 있습니다. 영문 단어는 두 글자 이상으로 입력해 주세요.",
   "choose one or more modules of this project": "프로젝트의 모듈을 하나 이상 선택해 주세요",
   "these are all modules of the project: save the whole project instead": "모든 모듈을 선택하셨습니다. 프로젝트 전체를 저장해 주세요",
   "the CAD model for one of the selected modules isn't complete yet": "선택하신 모듈 중 CAD 모델이 아직 완성되지 않은 모듈이 있습니다",

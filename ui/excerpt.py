@@ -28,7 +28,7 @@ PART = ("id", "name", "label", "source", "function", "maker", "product", "part_n
 ROW = ("id", "pieces", "name", "source", "function", "maker", "product", "part_number", "model", "share", "terms", "url", "to_get", "method")
 MODULE = ("id", "name", "kind", "needs_cad", "role", "static", "folder", "state")
 ASK, KINDS, HIDDEN = "request.md", ("solve", "support", "review"), "[hidden]"
-STEP_TEXT, STEP_CODE = re.compile(r"'((?:[^']|'')*)'"), re.compile(r"\\X([24])\\((?:[0-9A-Fa-f]{4})+)\\X0\\")
+STEP_TEXT, STEP_CODE = re.compile(r"/\*.*?\*/|'((?:[^']|'')*)'", re.S), re.compile(r"\\X([24])\\((?:[0-9A-Fa-f]{4})+)\\X0\\")
 CJK = "\u3040-\u30ff\u3400-\u9fff가-힣"  # written without spaces: an ending or another word stands right beside a word
 COMMON = set("about above after again against also another around because been before begin below between both bottom cannot could does done down each either every from front "
              "have here high into itself just kept keep leave left less like long made make many more most much must need needs next none only onto open other over part parts "
@@ -51,30 +51,24 @@ def said(name) -> str:
     return " ".join(re.split(r"[\s_]+", str(name or ""))).strip()
 
 
-def step_text(data: bytes) -> str:
-    """CAD programs write a name in UTF-8 or in the code page of the computer, sometimes both in one file."""
-    def line(b):
-        for code in ("utf-8", "cp949", "latin-1"):
+def codes(text: str) -> str:
+    """The letters that a STEP file writes as codes."""
+    text = STEP_CODE.sub(lambda c: bytes.fromhex(c[2]).decode("utf-16-be" if c[1] == "2" else "utf-32-be", "replace"), text)
+    return re.sub(r"\\X\\([0-9A-Fa-f]{2})", lambda c: chr(int(c[1], 16)), text)
+
+
+def readings(name: str) -> list[str]:
+    """A name of a STEP file (read byte by byte, as Latin-1) in every way it can be meant: CAD programs write UTF-8 or the code page of the computer."""
+    out = [codes(re.sub(r"\r?\n", "", name))]
+    for t in out:  # it grows: a name can have been taken for Latin letters more than once
+        for code in ("utf-8", "cp949"):
             try:
-                return b.decode(code)
-            except UnicodeDecodeError:
-                pass
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError:
-        return "".join(line(b) for b in data.splitlines(keepends=True))
-
-
-def step_name(text: str) -> str:
-    """A name of a STEP file as people read it: its codes, and bytes that were taken for Latin letters."""
-    text = STEP_CODE.sub(lambda c: bytes.fromhex(c[2]).decode("utf-16-be" if c[1] == "2" else "utf-32-be", "replace"), re.sub(r"\r?\n", "", text))
-    text = re.sub(r"\\X\\([0-9A-Fa-f]{2})", lambda c: chr(int(c[1], 16)), text)
-    for code in ("utf-8", "cp949"):
-        try:
-            return text.encode("latin-1").decode(code)
-        except UnicodeError:
-            pass
-    return text
+                new = t.encode("latin-1").decode(code)
+            except UnicodeError:
+                continue
+            if new not in out:
+                out.append(new)
+    return [unicodedata.normalize("NFC", t) for t in out]
 
 
 def records(root: Path, m: dict) -> list[dict]:
@@ -100,8 +94,8 @@ def split(root: Path, chosen: list[str]) -> tuple[dict, list[dict], list[dict]]:
     return index, inside, rest
 
 
-def secrets(root: Path, chosen: list[str], hide=()) -> dict[str, str]:
-    """The words that must not be in the file -> what they are of."""
+def secrets(root: Path, chosen: list[str], hide=(), told: list | None = None) -> dict[str, str]:
+    """The words that must not be in the file -> what they are of. told: gets the words that the names of the chosen modules give away."""
     index, inside, rest = split(root, chosen)
     design = read(root / "concept/design.json", {}) or {}
     titles = {m.get("id"): m.get("title") for m in design.get("modules") or [] if isinstance(m, dict)}
@@ -123,7 +117,11 @@ def secrets(root: Path, chosen: list[str], hide=()) -> dict[str, str]:
                 if w.lower() not in ours and (len(w.split()) > 2 or re.search(r"\d", w) and len(w) > 4 or k != "name" and len(w) > 4):
                     out.setdefault(w, "a part of another module")
     own = " ; ".join(str(x) for m in inside for x in (m.get("id"), m.get("name"), said(m.get("name"))))
-    return {w: why for w, why in out.items() if len(w) > 1 and (why == "a word of yours" or not Veil({w: why}).rx.search(own))}
+    flat = lambda t: re.sub(r"[\s_]+", " ", t).lower()  # noqa: E731
+    known = {w for w, why in out.items() if w and why != "a word of yours" and flat(w) in flat(own) and Veil({w: why}).rx.search(own)}
+    if told is not None:
+        told += sorted(known)
+    return {w: why for w, why in out.items() if w and w not in known}
 
 
 class Veil:
@@ -133,8 +131,11 @@ class Veil:
         self.why = {unicodedata.normalize("NFC", w).lower(): why for w, why in words.items()}
         by_length = sorted(self.why, key=lambda w: (-len(w), w))
         # M05 also begins M05-R03 and M05_cabinet, so a word ends where letters and digits end
-        before, after, cjk = rf"(?<![^\W_{CJK}])", rf"(?![^\W_{CJK}])", re.compile(f"[{CJK}]")
-        self.rx = re.compile("(?i)" + "|".join(("" if cjk.match(w[0]) else before) + re.escape(w).replace(r"\ ", r"[\s_]+") + ("" if cjk.match(w[-1]) else after) for w in by_length)) if by_length else None
+        before, after, cjk = rf"(?-i:(?<![^\W_{CJK}]))", rf"(?-i:(?![^\W_{CJK}]))", re.compile(f"[{CJK}]")
+        one = lambda w: re.escape(w).replace(r"\ ", r"[\s_]+") + ("" if cjk.match(w[-1]) else after)  # noqa: E731
+        both = [(edge, [w for w in by_length if bool(cjk.match(w[0])) is not bool(edge)]) for edge in (before, "")]
+        # the first letters and the look back once for all words: many times faster than with each word
+        self.rx = re.compile("(?i)" + "|".join(f"(?=[{re.escape(''.join({w[0] for w in ws}))}]){edge}(?:{'|'.join(map(one, ws))})" for edge, ws in both if ws)) if by_length else None
         self.hits: dict[str, int] = {}
 
     def __call__(self, text: str) -> str:
@@ -152,10 +153,12 @@ class Veil:
         return [self.of(v) for v in value] if isinstance(value, list) else value
 
     def step(self, text: str) -> str:
-        """The names in a STEP file. A name with letters written as codes is read first."""
+        """The names in a STEP file, and no comments."""
         def one(m):
-            new = self(plain := unicodedata.normalize("NFC", step_name(m.group(1))))
-            return m.group() if new == plain else "'" + "".join(c if 31 < ord(c) < 127 else "_" for c in new) + "'"
+            if m[1] is None:
+                return ""
+            new = next((new for t in readings(m[1]) if (new := self(t)) != t), None)
+            return m.group() if new is None else "'" + "".join(c if 31 < ord(c) < 127 else "_" for c in new) + "'"
         return STEP_TEXT.sub(one, text)
 
 
@@ -170,9 +173,8 @@ def hints(text: str, request: str, veil: Veil, ask: str) -> list[list]:
 
 
 def near(text: str, hide) -> list[str]:
-    """Words of the file that hold a word the person wanted hidden and are not that word: vials for vial."""
-    theirs = [w.lower() for w in hide if len(w) > 2]
-    return sorted({x for x in re.findall(r"[^\W\d_]+", text.lower()) if any(w in x and w != x for w in theirs)})[:14]
+    """Words of the file that hold a word the person wanted hidden and are not that word: vials for vial, LiCl for Li."""
+    return sorted({x for x in re.findall(r"[^\W\d_]+", text) if any(w.lower() != x.lower() and (w.lower() in x.lower() if len(w) > 2 else x.startswith(w)) for w in hide)})[:14]
 
 
 def build(root: Path, to: Path, chosen: list[str], title: str, ask: str, kind: str, veil: Veil) -> str:
@@ -187,8 +189,9 @@ def build(root: Path, to: Path, chosen: list[str], title: str, ask: str, kind: s
         put(f"{base}/work/trace.json", json.dumps(record, ensure_ascii=False, indent=1))
         kept["trace"] = f"{base}/work/trace.json"
         texts += [str(p.get(k) or "") for p in record["parts"] for k in ("name", "function", "method")]
-        put(f"{base}/{m['id']}.step", step := veil.step(step_text((root / cad["step"]).read_bytes())))
-        texts += sorted({step_name(t) for t in set(STEP_TEXT.findall(step))})
+        step = veil.step((root / cad["step"]).read_bytes().decode("latin-1"))
+        (to / base / f"{m['id']}.step").write_bytes(step.encode("latin-1"))
+        texts += sorted({t for name in set(STEP_TEXT.findall(step)) for t in readings(name)})
         kept["step"] = f"{base}/{m['id']}.step"
         if (bom := root / str(cad.get("bom") or "-")).is_file():
             rows, out = csv.DictReader(io.StringIO(bom.read_text(encoding="utf-8-sig"), newline=None)), io.StringIO()
@@ -242,7 +245,9 @@ def leaks(file: Path, root: Path, chosen: list[str], hide=(), seen: list | None 
             out.append(f"{name}: a copy of {copy.relative_to(root).as_posix()}")
         text = data.decode("utf-8", errors="replace")
         if name.endswith(".step"):
-            text = STEP_TEXT.sub(lambda m: f"'{step_name(m[1])}'", text)
+            names = set(STEP_TEXT.findall(data.decode("latin-1")))
+            whole = dict.fromkeys(codes(data.decode(code, "replace")) for code in ("utf-8", "cp949", "latin-1"))
+            text = "\n".join([*whole, *sorted({t for x in names for t in readings(x)} - names)])
         if name.endswith(".js"):  # not inside the numbers of the drawing
             text = re.sub(r'"[A-Za-z0-9+/=]{200,}"', '""', text)
         veil.hits.clear()
@@ -252,14 +257,17 @@ def leaks(file: Path, root: Path, chosen: list[str], hide=(), seen: list | None 
 
 
 def make(root: Path, out: Path, chosen: list[str], title: str, ask: str, kind: str = "review", hide=()) -> dict:
-    root, title, hide = root.resolve(), " ".join(title.split())[:120], [w.strip() for w in hide if len(w.strip()) > 1][:50]
+    root, title, hide = root.resolve(), " ".join(title.split())[:120], [w.strip() for w in hide if w.strip()]
     if not title or not ask.strip():
         raise ValueError("a title and a question are needed")
     if kind not in KINDS:
         raise ValueError(f"the kind is one of {', '.join(KINDS)}")
+    if len(hide) > 50 or any(re.fullmatch(r"[\x00-\x7f]", w) for w in hide):
+        raise ValueError("please enter up to 50 words to hide, each at least two letters long")
     if out.exists():
         raise ValueError(f"already there: {out}")
-    veil = Veil(secrets(root, chosen, hide))
+    told: list = []
+    veil = Veil(secrets(root, chosen, hide, told))
     if veil.rx and (m := veil.rx.search(title)):
         raise ValueError(f"the title mentions something you're not sharing: {m.group()}")
     work = Path(tempfile.mkdtemp(prefix="excerpt_"))
@@ -272,7 +280,7 @@ def make(root: Path, out: Path, chosen: list[str], title: str, ask: str, kind: s
         with_ask = [m.group() for m in veil.rx.finditer(ask)] if veil.rx else []
         request = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in sorted((root / "input").glob("*.md")))
         return {**got, "modules": chosen, "kind": kind, "hid": [[w, n, veil.why.get(w, "")] for w, n in sorted(veil.hits.items(), key=lambda x: -x[1])],
-                "asked": sorted(set(with_ask)), "hints": hints(texts, request, veil, ask), "near": near(texts, hide), "shown": [x for x in seen if x[0] != "names in the zip"]}
+                "asked": sorted(set(with_ask)), "hints": hints(texts, request, veil, ask), "near": near(texts, hide), "told": told, "shown": [x for x in seen if x[0] != "names in the zip"]}
     except BaseException:
         out.unlink(missing_ok=True)
         raise
