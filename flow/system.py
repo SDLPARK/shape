@@ -3560,6 +3560,20 @@ def mobile_urdf(robot: dict, folder: Path, job: Path, dst: Path, asset: dict, fl
             for name, kind, _ in chain], mount, own_links
 
 
+def job_lines(r: dict, routes: list, urdfs: list, whose: dict, frame: list) -> list:
+    """The lines of a module whose ends move apart, for the picture of the Isaac run: the way of each in the frame of the module, what holds it at which
+    length, and the boxes of what is drawn along it. What holds it and is in no body of the model stands with the first body of the module."""
+    out, base = [], next(((u, b) for b, u in whose.items()), None)
+    for w in routes:
+        if w.get("module") != r["id"] or not w.get("follow") or not base:
+            continue
+        P, holds = r["pose"], [[s, *((whose[b], b) if b in whose else base)] for s, b in w["follow"]["holds"]]
+        if len({tuple(h[1:]) for h in holds}) > 1:
+            out.append({"id": w.get("id"), "module": r["id"], "urdfs": urdfs, "pose_m": frame, "holds": holds, "with": [[s, box] for _, s, box in w["follow"]["with"]],
+                        "path_m": [[round(sum(P[k][i] * (q[k] - P[k][3]) for k in range(3)), 5) for i in range(3)] for q in w["path_m"]]})
+    return out
+
+
 def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict | None = None, of: dict | None = None) -> str:
     home, mine, more = p / "system" / "isaac", [r for r in rows if r["package"]], more or {}
     videos(p, rows)
@@ -3620,6 +3634,8 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
                 u["urdf"] = dst.relative_to(home / "job").as_posix()
                 owner.update({(r["id"], j): name for j in MOTION.FLOOR})
             bodies.update({(r["id"], b): name for b in (arts.get(item["name"]) or {}).get("bodies") or []})
+        own = {b: x["name"] for x in e["urdfs"] for b in (arts.get(x["name"]) or {}).get("bodies") or []}
+        e["lines"] = job_lines(r, more.get("routes") or [], [x["name"] for x in e["urdfs"]], own, I4)
     for r in rows:
         if (r.get("asset") or {}).get("body") and r.get("floor") and not r["package"]:
             (home / "job" / "robots").mkdir(parents=True, exist_ok=True)
@@ -3677,6 +3693,8 @@ def isaac(p: Path, rows: list, steps: list, carried: dict, left=(), more: dict |
                    **({"collides": True} if r.get("seats") else {})}
                   for r in rows if not r["package"] and r["size_m"] and not (r.get("asset") or {}).get("usd") and r["id"] not in ride],
         **({"solids": more["solids"]} if (more or {}).get("solids") else {}),
+        "lines": [x for r in mine for x in job_lines(r, more.get("routes") or [], [n for n, m in whose.items() if m == r["id"]],
+                                                     {b: n for (m, b), n in bodies.items() if m == r["id"]}, r["pose"])],
         "moves": [{"urdf": owner[(m["module"], m["joint"])], "joint": m["joint"], "from": m["from"], "to": m["to"],
                    "start_s": round(s["start_s"] + m["start_s"], 2), "seconds": m["seconds"], "module": m["module"], "row": s["n"],
                    **({"operation": s["operation"]} if s.get("operation") else {}),
@@ -5019,7 +5037,7 @@ def run(p: Path, a=None) -> int:
         carried = {**({"arm": recs[0]} if carried.get("arm") else {"arms": recs}), "holds": carried["holds"]}
     carried["items"] = job_items
     bad = [c for c in checks if c["status"] != "pass"]
-    job = isaac(p, rows, steps, carried, left, more, {'system': version, **made})
+    job = isaac(p, rows, steps, carried, left, {**more, "routes": scene_doc["routes"]}, {'system': version, **made})
     read_run(p, version)
     met = verification(p, d, doc, checks, steps, version)["counts"] if d.get("requirements") else {}
     print(f"System written: {len(rows)} modules and {len(items)} items in the scene, {len(steps)} rows of one batch "

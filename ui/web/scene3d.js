@@ -42,6 +42,16 @@
     const c = flat.clone().addScaledVector(n.clone().cross(flat), 1 / Math.tan(half)).multiplyScalar(0.5);
     return out.makeRotationAxis(n, 2 * half * w).premultiply(to(along.multiplyScalar(w).add(c))).multiply(to(c.negate()));
   }
+  // The points of the pieces that fill a box, of the faces in it: a line that touches the next one is one piece with it in the mesh.
+  function filling(pos, idx, box) {
+    const wide = box.clone().expandByScalar(0.0002), p = new THREE.Vector3(), from = [], at = [];
+    const inside = (v) => wide.containsPoint(p.fromArray(pos, 3 * v));
+    for (let t = 0; t < idx.length; t += 3) if (inside(idx[t]) && inside(idx[t + 1]) && inside(idx[t + 2])) from.push(idx[t], idx[t + 1], idx[t + 2]);
+    from.forEach((v) => at.push(pos[3 * v], pos[3 * v + 1], pos[3 * v + 2]));
+    const order = Uint32Array.from(from.keys());
+    return pieces({ attributes: { position: { array: at } }, index: { array: order } }).filter((c) => room(c.box) > 0.5 * room(box))
+      .map((c) => Array.from(order.subarray(c.start, c.start + c.count), (i) => from[i]));
+  }
   // Where a line goes at length s of it: with the hold before and the hold after, the nearer the more. `holds` are [length, motion].
   function between(holds, s) {
     const i = holds.findIndex((h) => h[0] >= s), b = holds[i < 0 ? holds.length - 1 : i], a = i > 0 ? holds[i - 1] : b;
@@ -405,15 +415,14 @@
       };
       add(tube.g, null, Array.from({ length: tube.g.attributes.position.count }, (_, i) => i), tube.at);
       follow.with.forEach((x) => {
-        const own = named(x[0]), box = x[2] && new THREE.Box3().setFromArray(x[2].flat()), wide = box && box.clone().expandByScalar(0.001);
+        const own = named(x[0]), box = x[2] && new THREE.Box3().setFromArray(x[2].flat());
         (own ? [own] : box ? drawn : []).forEach((k) => {
-          const b = mod.bodies[k], g = b.mesh.geometry, idx = g.index.array, verts = new Set();
+          const b = mod.bodies[k], g = b.mesh.geometry, idx = g.index.array;
           if (!own && !g.boundingBox.intersectsBox(box)) return;
-          if (!own && !b.pieces) b.pieces = pieces(g);
-          (own ? [{ start: 0, count: idx.length }] : b.pieces.filter((c) => wide.containsBox(c.box) && room(c.box) > 0.5 * room(box)))
-            .forEach((c) => { for (let i = c.start; i < c.start + c.count; i++) verts.add(idx[i]); });
-          if (!verts.size || this.bends.some((o) => o.body === k && o.mod === mod && verts.has(o.verts[0]))) return;
-          add(g, k, Array.from(verts), (v) => (x[1] != null ? x[1] : lengthAt(pts, p.fromArray(g.userData.rest, 3 * v))));
+          const taken = new Set(this.bends.filter((o) => o.body === k && o.mod === mod).flatMap((o) => o.verts));
+          const verts = Array.from(new Set(own ? idx : filling(g.userData.rest || g.attributes.position.array, idx, box).flat())).filter((v) => !taken.has(v));
+          if (!verts.length) return;
+          add(g, k, verts, (v) => (x[1] != null ? x[1] : lengthAt(pts, p.fromArray(g.userData.rest, 3 * v))));
           b.mesh.frustumCulled = false;
         });
       });

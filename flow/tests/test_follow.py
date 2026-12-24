@@ -20,16 +20,17 @@ const turn = go(1, 0, 0).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)
 const merge = (gs) => { const pos = [], idx = []; gs.forEach((g) => { const n = pos.length / 3; pos.push(...g.attributes.position.array); idx.push(...Array.from(g.index.array, (i) => i + n)); });
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeBoundingBox(); return g; };
 const jacket = new THREE.BoxGeometry(1, 0.02, 0.02, 4, 1, 1); jacket.translate(0.5, 0, 0);
+const next = new THREE.BoxGeometry(0.5, 0.02, 0.02); next.translate(-0.25, 0, 0);  // the line before it touches its end
 const plate = new THREE.BoxGeometry(2, 2, 0.1); plate.translate(0, 0, -0.5);
 const slide = new THREE.BoxGeometry(0.1, 0.1, 0.1);
 slide.computeBoundingBox();
-const base = merge([plate, jacket]), n = plate.attributes.position.count, mod = { id: "M01", bodies: { base: { mesh: { geometry: base } }, slide: { mesh: { geometry: slide } } } };
+const base = merge([plate, jacket, next]), n = plate.attributes.position.count, mod = { id: "M01", bodies: { base: { mesh: { geometry: base } }, slide: { mesh: { geometry: slide } } } };
 const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0)], tube = new THREE.TubeGeometry(new THREE.LineCurve3(...pts), 10, 0.005, 8, false);
 const ends = pts.map((p) => ({ userData: { home: p.clone(), at: p.clone() } })), view = new View();
 view._follows(mod, { holds: [[0, null], [1, "slide"]], with: [["Jacket", null, [[0, -0.01, -0.01], [1, 0.01, 0.01]]]] }, { g: tube, at: (i) => Math.floor(i / 9) / 10, ends: ends }, pts);
 const span = (g, from, to, keep) => { const p = g.attributes.position.array, out = []; for (let i = from; i < to; i++) if (keep(g.userData.rest[3 * i])) out.push(p[3 * i + 2] - g.userData.rest[3 * i + 2]); return [Math.min(...out), Math.max(...out)].map((x) => Math.round(x * 1e4) / 1e4); };
-const told = () => ({ tube: [0, 0.5, 1].map((x) => span(tube, 0, 99, (r) => Math.abs(r - x) < 1e-4)), jacket: [0, 0.5, 1].map((x) => span(base, n, base.attributes.position.count, (r) => Math.abs(r - x) < 1e-4)),
-  plate: span(base, 0, n, () => true), ends: ends.map((e) => Math.round(e.userData.at.z * 1e4) / 1e4) });
+const told = () => ({ tube: [0, 0.5, 1].map((x) => span(tube, 0, 99, (r) => Math.abs(r - x) < 1e-4)), jacket: [0, 0.5, 1].map((x) => span(base, n, n + jacket.attributes.position.count, (r) => Math.abs(r - x) < 1e-4)),
+  next: span(base, n, base.attributes.position.count, (r) => r < -0.4), plate: span(base, 0, n, () => true), ends: ends.map((e) => Math.round(e.userData.at.z * 1e4) / 1e4) });
 view._bend({ M01: { base: still, slide: go(0, 0, 0.2) } });
 const moved = told();
 view._bend({ M01: { base: go(0, 0, 0.1), slide: go(0, 0, 0.1) } });  // the body carries its jacket itself: in its own frame nothing bends
@@ -64,14 +65,14 @@ if done.returncode:
     sys.exit(done.stderr[-2000:])
 got = json.loads(done.stdout)
 half = 1 + 0.5 ** 0.5
-flat = {"tube": [[0, 0]] * 3, "jacket": [[0, 0]] * 3, "plate": [0, 0], "ends": [0, 0]}
+flat = {"tube": [[0, 0]] * 3, "jacket": [[0, 0]] * 3, "next": [0, 0], "plate": [0, 0], "ends": [0, 0]}
 checks = {
     "a share of a slide is that part of the way": got["slide"] == [1.05, 1, 1],
     "a share of a turn is that part of the angle about its own axis, either way round": got["half"] == [round(half, 4), round(half - 1, 4), 0] and got["whole"] == [1, 1, 3]
     and got["back"] == [round(half, 4), round(1 - half, 4), 0],
     "a line stays where both holds stay and goes with the last hold at its end": got["first"] == [2, 0, 0] and got["last"] == got["past"] == [1, 1, 0],
-    "the line and its jacket stay at the end that stays, go with the slide at the other and half the way between; the plate of the same body stays":
-    got["moved"] == {"tube": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "jacket": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "plate": [0, 0], "ends": [0, 0.2]},
+    "the line and its jacket stay at the end that stays, go with the slide at the other and half the way between; the plate and the next line of the same body stay":
+    got["moved"] == {"tube": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "jacket": [[0, 0], [0.1, 0.1], [0.2, 0.2]], "next": [0, 0], "plate": [0, 0], "ends": [0, 0.2]},
     "a jacket on a body that moves is bent in the frame of that body": got["carried"]["jacket"] == [[-0.1, -0.1], [-0.05, -0.05], [0, 0]] and got["carried"]["plate"] == [0, 0],
     "back at rest everything is as drawn": got["rest"] == flat,
     "a door with its own rollers is seen through where it hides what moves; one that carries something wide, and a robot, are not": got["hides"] == [["M05/access/0"], [], []],

@@ -267,7 +267,12 @@ RI.write_json(pj / "pkg" / "M03" / "flexible.json", {"parts": [{"name": "wire", 
 rows_j = [{"id": mid, "package": f"pkg/{mid}", "pose": SY.I4, "asset": None, "size_m": None, "place": None} for mid in ("M03", "M04")]
 steps_j = [{"n": 3, "operation": "O01", "start_s": 5.0, "moves": [
     {"module": "M04", "joint": "stir", "from": 0.0, "to": 3.0, "turn_of": 30.0, "start_s": 0.0, "seconds": 20.0}]}]
-said_j = SY.isaac(pj, rows_j, steps_j, {}, (), {"waves": [{"module": "M03", "joint": "stir", "amplitude": 0.1, "frequency_hz": 1.0, "start_s": 30.0, "seconds": 5.0, "row": 4}]},
+rows_j[1]["pose"] = quarter_j = [[0.0, -1.0, 0.0, 2.0], [1.0, 0.0, 0.0, 1.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
+wire_j = {"module": "M04", "id": "L1", "path_m": [[2.0, 1.0, 0.0], [2.0, 1.5, 0.0]]}
+bends_j = [{**wire_j, "follow": {"holds": [[0.0, None], [0.5, "stir"]], "with": [["wire", None, [[0, 0, 0], [0.5, 0, 0]]]]}},
+           {**wire_j, "id": "L2", "follow": {"holds": [[0.0, None], [0.5, "base"]], "with": []}}, {**wire_j, "id": "L3"}]
+said_j = SY.isaac(pj, rows_j, steps_j, {}, (), {"routes": bends_j,
+                  "waves": [{"module": "M03", "joint": "stir", "amplitude": 0.1, "frequency_hz": 1.0, "start_s": 30.0, "seconds": 5.0, "row": 4}]},
                   {"system": "v1"})
 for k, v in kept.items():
     sys.modules.pop(k) if v is None else sys.modules.update({k: v})
@@ -275,6 +280,11 @@ J = RI.read_json(pj / "system" / "isaac" / "job" / "job.json")
 sysj = J["entries"][-1]
 at_job = {f.relative_to(pj / "system" / "isaac" / "job" / "packages").as_posix() for f in (pj / "system" / "isaac" / "job" / "packages").rglob("*") if f.is_file()}
 check("job: the flexible parts of a package go along, next to its bodies", at_job == {"M03__module/flexible.json", "M03__module/flexible/wire.stl"}, at_job)
+line_j = {"id": "L1", "module": "M04", "urdfs": ["M04_base"], "pose_m": quarter_j, "holds": [[0.0, "M04_base", "base"], [0.5, "M04_base", "stir"]],
+          "with": [[None, [[0, 0, 0], [0.5, 0, 0]]]], "path_m": [[0.0, 0.0, 0.0], [0.5, 0.0, 0.0]]}
+check("job: a line whose ends move apart goes along with what holds it, in the frame of its module, also in the job of the module alone; one that nothing pulls does not",
+      sysj["lines"] == [line_j] and [e["lines"] for e in J["entries"][:2]] == [
+          [], [{**line_j, "urdfs": ["base"], "pose_m": SY.I4, "holds": [[0.0, "base", "base"], [0.5, "base", "stir"]]}]], [e["lines"] for e in J["entries"]])
 check("job: every entry says which module each articulation belongs to; a move says its module, its row and its operation, and the turn it is a "
       "part of; the job names the runner that goes with it",
       [e["owners"] for e in J["entries"]] == [{"base": "M03"}, {"base": "M04"}, {"M03_base": "M03", "M04_base": "M04"}]
