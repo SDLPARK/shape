@@ -120,7 +120,6 @@
       const n = devices().length, row = host.querySelector('.field[data-key="space"] .files');
       entry.textContent = "";
       entry.append(mini(n ? S.input.layout : SAMPLE), n ? "Equipment layout" : "Place your equipment", n ? h("span", { class: "sub", text: n + " placed" }) : "");
-      entry.title = n ? "Equipment you placed on the floor plan" : "Place your equipment and robot arm on the floor plan. SHAPE designs the rest around them.";
       entry.hidden = !n && locked();
       if (row) row.appendChild(entry);
       if (asked && !entry.hidden) open();
@@ -154,7 +153,7 @@
     const key = (cls, text) => h("span", { class: "chip" }, h("i", { class: "lay-key " + cls }), text);
     const plan = h("div", { class: "body lay-plan" }, svg);
     const left = h("section", { class: "box" },
-      h("header", { class: "wrap" }, h("div", { class: "crumbs" }, h("button", { class: "ghost", type: "button", text: "Request", title: "Back to your request", onclick: () => o.leave() }),
+      h("header", { class: "wrap" }, h("div", { class: "crumbs" }, h("button", { class: "ghost", type: "button", text: "Request", onclick: () => o.leave() }),
         h("span", { class: "sub", text: "›" }), h("span", { text: "Equipment layout" })), h("span", { class: "grow" }), note, ro ? null : undoB),
       plan, h("div", { class: "legend" }, key("point", "in-out point"), key("reach", "arm reach"), h("span", { class: "grow" }), hint),
       h("footer", {}, says, need, go));
@@ -336,13 +335,12 @@
       about.textContent = "";
       if (!d) {
         about.append(h("div", { class: "row" }, h("b", { class: "grow", text: "Work area" }),
-          ro || !L.devices.length ? null : h("button", { class: "ghost", type: "button", text: "Clear layout", onclick: () => A.confirmThen("Clear the layout? SHAPE will design the concept using only your written request.", "Remove", () => {
+          ro || !L.devices.length ? null : h("button", { class: "ghost", type: "button", text: "Clear layout", onclick: () => A.confirmThen("Clear the layout?", "Remove", () => {
             touch(); L.devices = []; aim = false; changed(true); }) })),
           h("div", { class: "lay-form" }, h("b", { text: "Size" }),
             num("W (m)", "Work area width (meters)", () => S3[0], (v) => { L.space.size_m[0] = v; }, { min: 0.1, max: 100 }),
             num("D (m)", "Work area depth (meters)", () => S3[1], (v) => { L.space.size_m[1] = v; }, { min: 0.1, max: 100 }),
-            num("H (m)", "Clearance above the work area (meters). Leave blank if there is no height limit.", () => S3[2], (v) => { L.space.size_m[2] = v; }, { min: 0.1, max: 100, empty: true })),
-          ro ? "" : h("p", { class: "sub", text: "x and y are measured from the lower left corner." }));
+            num("H (m)", "Clearance above the work area (meters). Leave blank if there is no height limit.", () => S3[2], (v) => { L.space.size_m[2] = v; }, { min: 0.1, max: 100, empty: true })));
         return;
       }
       const name = h("input", { type: "text", class: "lay-name", value: d.name, disabled: ro, maxlength: 80, "aria-label": "Name of " + d.id });
@@ -375,7 +373,7 @@
           num("y (m)", (d.robot ? "Base" : "Center") + " from the lower edge of the work area, in metres", () => d.place.y, (v) => { d.place.y = v; }, { min: 0, max: D }),
           num("turn (°)", "Counterclockwise rotation (degrees)", () => d.place.yaw_deg, (v) => { d.place.yaw_deg = ((v % 360) + 360) % 360; }, { step: 15, min: -360, max: 360, fmt: degrees })),
         d.robot ? "" : h("div", { class: "lay-points" },
-          h("div", { class: "row" }, h("b", { text: "In and out" }), h("span", { class: "grow sub", text: aim ? "Click it on the floor plan." : d.points.length ? "" : "Where items go in and out of the device." }),
+          h("div", { class: "row" }, h("b", { text: "In and out" }), h("span", { class: "grow sub", text: aim ? "Click it on the floor plan." : "" }),
             ro ? null : aim ? [h("button", { type: "button", text: "At the center", onclick: () => point(d, { x: 0, y: 0 }) }), h("button", { class: "ghost", type: "button", text: "Cancel", onclick: () => { aim = false; refresh(true); } })]
               : h("button", { type: "button", text: "Add a point", onclick: () => { aim = true; refresh(true); } })),
           d.points.map((p, i) => {
@@ -409,17 +407,16 @@
       });
     }
     function drawFoot() {
-      const rows = [], st = A.stage("concept").status, points = L.devices.reduce((n, d) => n + J.by[d.id].points.length, 0);  // one line, so that the plan keeps its size while a device is dragged
+      const rows = [], points = L.devices.reduce((n, d) => n + J.by[d.id].points.length, 0);  // one line, so that the plan keeps its size while a device is dragged
       L.devices.forEach((d) => faults(d, J, true).forEach((t) => rows.push([d, " " + t])));
       says.textContent = "";
-      hint.textContent = ro ? "" : aim ? "Click where items go in and out of the equipment. Press Esc to cancel." : "Use the arrow keys to move 10 mm. Hold Shift to move 100 mm. Hold Alt while dragging to turn off snapping.";
-      if (ro) return says.appendChild(h("span", { class: "sub", text: st === "running" ? "SHAPE is designing the concept using this layout." : S.example || S.received ? "" : "SHAPE used this layout to design the concept." }));
+      hint.textContent = ro ? "" : aim ? "Press Esc to cancel." : "Arrow keys: 10 mm. Shift: 100 mm. Alt: no snapping.";
+      if (ro) return;
       if (rows.length) says.appendChild(h("button", { type: "button", class: "row lay-fault", onclick: () => select(rows[0][0].id) }, A.dot("fail"),
         h("span", { class: "one" }, h("b", { text: rows[0][0].name }), rows[0][1] + (rows.length > 1 ? ", and " + (rows.length - 1) + " more in the list" : ""))));
-      else if (!L.devices.length) says.appendChild(h("span", { class: "sub", text: "The layout is empty: SHAPE uses only your written request to design the concept." }));
-      else if (!J.arm) says.appendChild(h("span", { class: "sub", text: "No robot arm on the layout: SHAPE chooses a robot arm and places it." }));
-      else if (!points) says.appendChild(h("span", { class: "sub", text: "Add in and out points to see which ones the robot arm can reach." }));
-      else if (!rows.length) says.appendChild(h("div", { class: "row" }, A.dot("pass"), h("span", { text: J.reach == null ? "Nothing overlaps." : "All points are within reach and nothing overlaps." })));
+      else if (!L.devices.length) says.appendChild(h("span", { class: "sub", text: "Nothing placed: SHAPE places everything." }));
+      else if (!J.arm) says.appendChild(h("span", { class: "sub", text: "No robot arm: SHAPE chooses one." }));
+      else if (!rows.length) says.appendChild(h("div", { class: "row" }, A.dot("pass"), h("span", { text: J.reach == null || !points ? "Nothing overlaps." : "All points are within reach and nothing overlaps." })));
     }
 
     function drawPlan() {
@@ -567,8 +564,7 @@
   function locks(svg, D, centre, half, u) {
     D.modules.forEach((m) => {
       const c = centre[m.id], k = half[m.id];
-      if (m.device && c) svg.appendChild(h("g", { class: "lock", transform: "translate(" + (c[0] + k[0] - 3.7 * u) + " " + (c[1] - k[1] + 1.1 * u) + ") scale(" + 0.26 * u + ")" },
-        h("title", { text: "Placed by you: SHAPE keeps it in place" }), glyph()));
+      if (m.device && c) svg.appendChild(h("g", { class: "lock", transform: "translate(" + (c[0] + k[0] - 3.7 * u) + " " + (c[1] - k[1] + 1.1 * u) + ") scale(" + 0.26 * u + ")" }, glyph()));
     });
   }
   function legend() {
@@ -592,7 +588,7 @@
     }
     show(said[sig] || "");
     return h("div", { class: "lay-check", "data-waiting": waiting ? "1" : null }, h("div", { class: "row wrap" }, h("h2", { text: "Layout check" }), h("span", { class: "grow" }),
-      tried ? h("span", { class: "sub", text: "Preview of this move" }) : waiting ? h("span", { class: "sub", text: "SHAPE creates the CAD model only after you confirm the layout." }) : null),
+      tried ? h("span", { class: "sub", text: "Preview of this move" }) : null),
       why, h("div", { class: "rows" }, heads));  // the reason above the rows: the footer grows upward, and the row that was clicked stays under the pointer
   }
   // While a move is tried the plan alone is drawn again: the rows follow it.
@@ -603,12 +599,12 @@
   // What stands where the concept is accepted: the layout is confirmed there, and a failed row is sent back to be fixed first.
   function actions(D) {
     const bad = rowsOf(D).filter((r) => r.status === "fail"), busy = A.busy();
-    const out = [bad.length ? h("button", { class: "primary", type: "button", text: "Fix and check again", disabled: busy, title: A.waitNote() || "SHAPE revises its design and checks the layout again",
+    const out = [bad.length ? h("button", { class: "primary", type: "button", text: "Fix and check again", disabled: busy, title: A.waitNote() || null,
       onclick: () => A.run("concept", null, ["--reply", "Fix the layout to pass these checks, then run them again. Keep my equipment in place.\n"
         + bad.map((r) => "- " + (r.reason || ROWS[r.key][1])).join("\n")]) }) : null,
-      h("button", { class: bad.length ? "" : "primary", type: "button", text: "Confirm layout", disabled: busy, title: A.waitNote() || (bad.length ? "Accept the current layout even if some checks failed" : "SHAPE creates the CAD model from this layout"),
+      h("button", { class: bad.length ? "" : "primary", type: "button", text: "Confirm layout", disabled: busy, title: A.waitNote() || (bad.length ? "Accept the current layout even if some checks failed" : null),
         onclick: () => { A.draft("concept", null, ""); A.run("concept", null, ["--proceed"]); } })];
-    out.say = bad.length ? "Some checks failed: ask SHAPE to fix the layout or confirm it as is." : "Review the layout: request changes or confirm it.";
+    out.say = bad.length ? "Some checks failed." : "Review the layout.";
     return out;
   }
 
