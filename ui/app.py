@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import importlib.util
 import io
 import json
@@ -858,12 +859,13 @@ def find_parts(words: str) -> list[dict]:
 
 
 def list_robots() -> list[dict]:
-    out = []
+    out, every = [], {}
     for f in sorted((CFG.runner.parent.parent / "robots").glob("*/robot.json")):
         r = read_json(f) or {}
         if r.get("listed") is False:
             continue
         files = r.get("files") or {}
+        every[r.get("id") or f.parent.name] = {**r, "share": BUNDLE.why_private(r) is None}
         out.append({"id": r.get("id") or f.parent.name, "maker": r.get("maker"), "model": r.get("model"), "kind": r.get("kind") or "arm",
                     **{k: r.get(k) for k in ("dof", "reach_mm", "payload_kg", "size_mm")},
                     "gripper": next((t.get("name") for t in r.get("tools") or []), None),
@@ -876,7 +878,60 @@ def list_robots() -> list[dict]:
         out.append({"id": t.get("id") or f.stem, "maker": t.get("maker"), "model": x.get("name"), "kind": "gripper",
                     **{k: x.get(k) for k in ("type", "opening_mm", "grip_force_n", "payload_kg")},
                     "motion": bool(t.get("kinematics")), "isaac": not t.get("replay_only"), "replay_only": t.get("replay_only")})
+    for r in out:
+        if r["kind"] == "arm" and not r["motion"]:
+            r["like"] = concept_tool().alike(every, r["id"])
     return out
+
+
+@functools.cache
+def concept_tool():
+    spec = importlib.util.spec_from_file_location("shape_concept", CFG.runner.parent.parent / "1_concept" / "concept.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def add_arm(name: str, data: bytes, maker: str, model: str) -> str:
+    """A robot arm of the person's own joins the list: its URDF, or a zip with one URDF and its meshes. Returns its id."""
+    tool, maker, model = CFG.runner.parent.parent / "robots" / "add_robot.py", maker.strip(), model.strip()
+    rid = re.sub(r"[^a-z0-9]+", "_", f"{maker} {model}".lower()).strip("_")
+    if not maker or not model or not rid or len(rid) > 80:
+        raise ValueError("Give the maker and the model of the arm in English letters and numbers.")
+    if (tool.parent / rid).exists():
+        raise ValueError(f"{maker} {model} is in the list already ({rid}).")
+    with tempfile.TemporaryDirectory(prefix="shape_arm_") as tmp:
+        top = Path(tmp).resolve()
+        if name.lower().endswith(".zip"):
+            try:
+                with zipfile.ZipFile(io.BytesIO(data)) as z:
+                    if sum(i.file_size for i in z.infolist()) > 5 * MAX_UPLOAD:
+                        raise ValueError(f"{name} is too large when it is opened.")
+                    z.extractall(top)
+            except (zipfile.BadZipFile, RuntimeError):
+                raise ValueError(f"{name} cannot be opened as a zip") from None
+        else:
+            (top / name).write_bytes(data)
+        found = next((x for end in ("*.urdf", "*.urdf.xacro", "*.xacro") if (x := sorted(top.rglob(end)))), [])
+        if len(found) != 1:
+            raise ValueError(f"{name} holds {len(found) or 'no'} URDF files" + (f" ({', '.join(x.name for x in found[:6])})" if found else "") + ": send a zip with one URDF and its meshes.")
+        try:
+            done = subprocess.run([CFG.python, str(tool), "new", rid, "--urdf", str(found[0]), "--top", str(top), "--maker", maker, "--model", model,
+                                   "--gripper", "robotiq_2f85"], capture_output=True, timeout=600, **POPEN)
+            if "has no links" in done.stdout + done.stderr:
+                raise ValueError(f"{found[0].name} describes no arm by itself: send the URDF of the whole arm.")
+            said = (done.stdout.strip().splitlines() or done.stderr.strip().splitlines()[-1:] or ["the URDF could not be read"])[0]
+        except subprocess.TimeoutExpired:
+            said = "reading the URDF took more than 10 minutes"
+    made = (read_json(tool.parent / rid / "robot.json") or {}).get("kinematics")
+    if not made or made.get("meshes") and not (tool.parent / rid / "boxes.json").is_file():
+        fault = said
+    elif not made.get("meshes"):
+        fault = "the meshes that the URDF names are not in the file: send a zip with the URDF and its meshes"
+    else:
+        return rid
+    shutil.rmtree(tool.parent / rid, ignore_errors=True)
+    raise ValueError(f"This arm could not be added: {fault}")
 
 
 def remove_project(root: Path) -> str:
@@ -1052,11 +1107,14 @@ def read_input(root: Path) -> dict:
 
 def write_robots(root: Path, data) -> None:
     """input/robots.json: the robot arm, mobile robot and gripper the person chose before the concept."""
-    ids = {r["id"]: r["kind"] for r in list_robots()}
+    rows = list_robots()
+    ids = {r["id"]: r["kind"] for r in rows}
     d = data if isinstance(data, dict) else {}
     arm, mobile, grip, own = d.get("arm") or "auto", d.get("mobile") or "none", d.get("gripper") or "default", d.get("own")
     if arm not in ("auto", "none") and ids.get(arm) != "arm":
         raise ValueError("arm is auto, none or a robot arm of the list")
+    if still := next((r for r in rows if r["id"] == arm and not r["motion"]), None):
+        raise ValueError(f"{still['model']} has no motion data and would stand still in the simulation. Choose one that moves, such as {', '.join(still['like'])}, or add its URDF.")
     if mobile not in ("auto", "none") and ids.get(mobile) != "mobile":
         raise ValueError("mobile is auto, none or a mobile robot of the list")
     if grip not in ("auto", "default", "own") and ids.get(grip) != "gripper":
@@ -1340,6 +1398,9 @@ class Handler(BaseHTTPRequestHandler):
             name = picked_name(query)
             write_atomic(CFG.incoming / name, self.body(MAX_UPLOAD))
             return self.json({"file": name})
+        if method == "POST" and parts == ["api", "robots"]:
+            rid = add_arm(picked_name(query), self.body(MAX_UPLOAD), query.get("maker") or "", query.get("model") or "")
+            return self.json({"id": rid, "robots": list_robots(), "docs": DOCS_ROBOTS})
         if method == "PUT" and parts == ["api", "bot"]:
             return self.json(bot(json.loads(self.body() or b"{}")))
         if method == "POST" and parts == ["api", "install"]:

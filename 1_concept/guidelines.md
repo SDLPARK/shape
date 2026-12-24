@@ -265,6 +265,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    design with `status` `"questions"`, one entry in `unlisted_robots` for each such robot (`name` as the request
    writes it, `kind` `arm` or `mobile`, `quote` the words of the request) and one question that asks the person to
    add its simulation assets or to name one of the list.
+   An arm whose line says `motion no` has no motion data and would stand still in the simulation: never take it. When the
+   request names it, ask in the same way, and name the listed arms nearest to it in reach and payload.
    A gripper the request names that the list does not have does not stop the design. Unless `input/robots.json`
    chooses another, it is a gripper of the person's own as above (a module of `role` `"tool"`, `needs_cad` true, no
    file), described from what the request and the maker's data sheet say of it: what neither gives is `null` and is

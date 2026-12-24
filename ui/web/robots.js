@@ -21,6 +21,23 @@
     return [r.motion ? "motion" : null, r.isaac ? "Isaac Sim" : null].filter(Boolean).join(", ") || "Layout only";
   }
 
+  const title = (r) => [r.maker, r.model].filter(Boolean).join(" ") || r.id;
+
+  // The form that adds an arm of the person's own: its URDF joins the list of this SHAPE. add() gives the id of the arm.
+  function newArm(app) {
+    const h = app.h, maker = h("input", { type: "text", placeholder: "e.g., igus" }), model = h("input", { type: "text", placeholder: "e.g., ReBeL 6DOF" });
+    const file = h("input", { type: "file", accept: ".urdf,.xacro,.zip" });
+    const box = h("div", { class: "stack own" },
+      h("div", { class: "row" }, h("div", { class: "field grow" }, h("label", { text: "Maker" }), maker), h("div", { class: "field grow" }, h("label", { text: "Model" }), model)),
+      h("div", { class: "field" }, h("label", { text: "URDF (ZIP with its mesh files)" }), file),
+      h("small", { class: "sub", text: "SHAPE reads the joints and shapes from the URDF and adds the arm to your robot list. Projects that use it stay private." }));
+    return { box: box, add: async () => {
+      if (!maker.value.trim() || !model.value.trim() || !file.files[0]) throw new Error("Give the maker, the model and the URDF of the arm.");
+      robots = await app.api("POST", "/api/robots?" + new URLSearchParams({ name: file.files[0].name, maker: maker.value.trim(), model: model.value.trim() }), file.files[0]);
+      return robots.id;
+    } };
+  }
+
   function rows(app, list, kind) {
     const h = app.h, mine = list.filter((r) => r.kind === kind);
     if (!mine.length) return null;
@@ -36,7 +53,20 @@
   }
 
   function show(app, asked, data) {
-    const h = app.h, dialog = document.getElementById("dialog"), list = data.robots || [];
+    const h = app.h, dialog = document.getElementById("dialog"), list = (data.robots || []).filter((r) => r.kind !== "arm" || r.motion);
+    const arm = asked.some((x) => x.kind === "arm") ? newArm(app) : null, error = h("p", { class: "error" });
+    const add = arm ? h("button", { text: "Add this arm", onclick: async () => {
+      error.textContent = "";
+      add.disabled = true;
+      add.textContent = "Reading the URDF…";
+      try {
+        const id = await arm.add();
+        dialog.close();
+        app.changeConcept("The robot arm " + title(robots.robots.filter((r) => r.id === id)[0]) + " is now in the robot list as " + id + ". Use it.", "Continue with the added arm");
+      } catch (e) { error.textContent = e.message; }
+      add.disabled = false;
+      add.textContent = "Add this arm";
+    } }) : null;
     dialog.textContent = "";
     dialog.className = "robots";
     dialog.appendChild(h("div", { class: "stack" },
@@ -45,10 +75,9 @@
         ", but SHAPE has no simulation assets for " + (asked.length > 1 ? "them" : "it") + ". Concept design has paused." }),
       h("p", { text: "Choose a listed robot, or add simulation assets for your preferred robot and restart concept design." }),
       h("div", { class: "list" }, rows(app, list, "arm"), rows(app, list, "gripper"), rows(app, list, "mobile")),
-      h("p", {}, "To add a robot, put the manufacturer's URDF (and USD for Isaac Sim) in ", h("code", { text: "robots/<id>/" }),
-        " and run ", h("code", { text: "robots/add_robot.py" }), ". Find manufacturer files in the ",
-        h("a", { href: data.docs, target: "_blank", rel: "noopener", text: "Robots documentation" }), "."),
-      h("div", { class: "row" }, h("span", { class: "grow" }),
+      arm ? h("h4", { text: "Add your robot arm" }) : null, arm ? arm.box : null, error,
+      h("p", {}, "Find manufacturer files in the ", h("a", { href: data.docs, target: "_blank", rel: "noopener", text: "Robots documentation" }), "."),
+      h("div", { class: "row" }, h("span", { class: "grow" }), add,
         h("button", { text: "Close", onclick: () => dialog.close() }),
         h("button", { class: "primary", text: "Use a listed robot", onclick: () => { dialog.close();
           app.changeConcept("Use <robot of the list> instead of " + asked.map((x) => x.name).join(", ") + ".", "Name a robot of the list"); } }))));
@@ -76,7 +105,7 @@
     const makers = {};
     list.filter((r) => r.kind === kind).forEach((r) => { (makers[r.maker || "Other"] = makers[r.maker || "Other"] || []).push(r); });
     Object.keys(makers).sort().forEach((m) => s.appendChild(h("optgroup", { label: m },
-      makers[m].map((r) => { const marks = [kind === "gripper" ? null : r.share ? "Shareable" : "Not shareable", !r.motion ? "Layout only" : r.replay_only ? "Replay only" : null].filter(Boolean);
+      makers[m].map((r) => { const marks = [kind === "gripper" ? null : r.share ? "Shareable" : "Not shareable", !r.motion ? (kind === "arm" ? "No motion data" : "Layout only") : r.replay_only ? "Replay only" : null].filter(Boolean);
         return h("option", { value: r.id, text: label(r) + (marks.length ? " (" + marks.join(", ") + ")" : "") }); }))));
     s.value = value && [].some.call(s.options, (o) => o.value === value) ? value : first[0][0];
     return s;
@@ -95,7 +124,8 @@
     return (robots ? Promise.resolve(robots) : ui.api("GET", "/api/robots").then((d) => (robots = d))).then((data) => new Promise((done) => {
       const list = data.robots || [], was = (ui.S.input && ui.S.input.robots) || {}, own = was.own || {};
       const byId = {}; list.forEach((r) => { byId[r.id] = r; });
-      const arm = select(ui, list, "arm", [["auto", "Based on request"], ["none", "No robot arm"]], was.arm);
+      const arm = select(ui, list, "arm", [["auto", "Based on request"], ["none", "No robot arm"], ["own", "Add your robot arm (URDF)"]], was.arm);
+      const mine = newArm(ui), still = h("div", { class: "warn", role: "alert" });
       const mobile = select(ui, list, "mobile", [["none", "Not used"], ["auto", "Based on request"]], was.mobile);
       const grip = select(ui, list, "gripper", [["auto", "Based on request"], ["default", "Default"], ["own", "Custom gripper"]], was.gripper);
       const request = Object.values((ui.S.input && ui.S.input.fields) || {}).join("\n"), asked = { arm: named(list, "arm", request), mobile: named(list, "mobile", request) };
@@ -120,6 +150,13 @@
             : menu.value === "auto" ? "SHAPE uses " + one + " only if you request one. If you don't specify a model, SHAPE chooses one that can be shared publicly." : "";
           warn.hidden = r ? r.share : !names.length;
         });
+        mine.box.hidden = arm.value !== "own";
+        const stuck = a && !a.motion;
+        still.hidden = !stuck;
+        still.textContent = "";
+        if (stuck) still.append(h("div", { text: "SHAPE has no motion data for this arm, so it would stand still in the simulation. Choose a similar arm, or add its URDF." }),
+          h("div", { class: "row wrap" }, (a.like || []).map((id) => h("button", { type: "button", text: title(byId[id]), title: facts(byId[id]), onclick: () => { arm.value = id; draw(); } }))));
+        start.disabled = !!stuck;
         grip.options[1].text = "Default" + (a && a.gripper ? ": " + a.gripper : arm.value === "none" ? "" : ": the arm's gripper");
         gripFacts.textContent = ["auto", "own", "default"].indexOf(grip.value) >= 0 ? "" : facts(byId[grip.value]);
         ownBox.hidden = grip.value !== "own";
@@ -128,6 +165,13 @@
       async function go() {
         error.textContent = "";
         try {
+          if (arm.value === "own") {
+            start.disabled = true;
+            start.textContent = "Reading the URDF…";
+            const id = await mine.add();
+            arm.appendChild(h("option", { value: id, text: id }));
+            arm.value = id;
+          }
           const body = { arm: arm.value, mobile: mobile.value, gripper: grip.value };
           if (grip.value === "own") {
             body.own = { name: name.value.trim(), text: text.value.trim(), step: own.step || null, urdf: own.urdf || null };
@@ -142,14 +186,17 @@
           dialog.close();
           done(true);
         } catch (e) { error.textContent = e.message; }
+        start.disabled = false;
+        start.textContent = "Design the concept";
       }
+      const start = h("button", { class: "primary", text: "Design the concept", onclick: go });
       dialog.textContent = "";
       dialog.className = "robots pick";
       dialog.onclose = () => { dialog.onclose = null; done(false); };
       dialog.appendChild(h("div", { class: "stack" },
         h("h3", { text: "Robots for this design" }),
         h("p", { class: "sub", text: "The concept uses your selections. Listed robots include simulation assets." }),
-        h("div", { class: "field" }, h("label", { text: "Robot arm" }), arm, armFacts, armPrivate),
+        h("div", { class: "field" }, h("label", { text: "Robot arm" }), arm, armFacts, still, armPrivate, mine.box),
         h("div", { class: "field" }, h("label", { text: "Mobile robot (if used)" }), mobile, mobileFacts, mobilePrivate),
         h("div", { class: "field" }, h("label", { text: "Gripper" }), grip, gripFacts),
         ownBox, error,
@@ -158,7 +205,7 @@
           h("a", { href: data.docs, target: "_blank", rel: "noopener", text: "Robots documentation" }), "."),
         h("div", { class: "row" }, h("span", { class: "grow" }),
           h("button", { text: "Cancel", onclick: () => dialog.close() }),
-          h("button", { class: "primary", text: "Design the concept", onclick: go }))));
+          start)));
       draw();
       if (!dialog.open) dialog.showModal();
     }));

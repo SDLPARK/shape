@@ -124,6 +124,16 @@ def robot_choice(folder) -> dict | None:
     return c if isinstance(c, dict) else None
 
 
+def alike(rows: dict, rid: str, n: int = 3) -> list[str]:
+    """The robot arms with motion data nearest to one without: by reach, payload and number of joints; a shareable one goes before."""
+    me = rows.get(rid) or {}
+
+    def far(r):
+        gap = sum(abs(math.log(r[k] / me[k])) if me.get(k) and r.get(k) else 0.5 for k in ("reach_mm", "payload_kg"))
+        return gap + (r.get("dof") != me.get("dof")) + (r.get("share") is False)
+    return sorted((i for i, r in rows.items() if r.get("kind") in (None, "arm") and r.get("kinematics") and i != rid), key=lambda i: (far(rows[i]), i))[:n]
+
+
 def tools_of(d: dict) -> dict:
     """The modules that are a gripper of the person's own (role tool), by id."""
     return {m.get("id"): m for m in d.get("modules") or [] if isinstance(m, dict) and m.get("role") == "tool"}
@@ -1742,7 +1752,8 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     add("fail" if errs else "pass", "; ".join(errs) if errs else "the file has the fields and ids it needs")
     if d.get("unlisted_robots"):
         names = {" ".join(str(r.get("name") or k).lower().split()): k for k, r in (known or {}).items()}
-        listed = [f"{x['name']} is in the list as {names[w]}" for x in d["unlisted_robots"] if (w := " ".join(x["name"].lower().split())) in names]
+        listed = [f"{x['name']} is in the list as {names[w]}" for x in d["unlisted_robots"] if (w := " ".join(x["name"].lower().split())) in names
+                  and known[names[w]].get("kinematics") is not False]
         add("fail" if listed else "unknown",
             "the request names robots the robot list does not have: " + ", ".join(f"{x['name']} ({x['kind']})" for x in d["unlisted_robots"])
             + ("; but " + "; ".join(listed) if listed else ": add their simulation assets to robots/ or name robots of the list"))
@@ -1996,6 +2007,9 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         if rb.get("kind") == "mobile" or a.get("stops") is not None:
             add(*mobile_check(d, m, rb), None, m["id"], kind="geometry")
             continue
+        if rb.get("kinematics") is False:
+            add("fail", f"{m['id']} is {a['robot']} ({rb.get('name')}), which has no motion data: it would stand still in the simulation. Take one that "
+                        f"moves (the nearest: {', '.join(alike(known, a['robot']))}), or ask the person for its URDF", None, m["id"])
         ride = (known.get(((mods.get(a["at"]["on"]) or {}).get("asset") or {}).get("robot")) or {}) if a["at"].get("on") else None
         if ride is not None and ride.get("kind") != "mobile":
             add("fail", f"{m['id']} stands on {a['at']['on']}, whose asset is no mobile robot of the list", None, m["id"], kind="geometry")

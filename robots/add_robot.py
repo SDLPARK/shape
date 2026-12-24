@@ -4,7 +4,8 @@
                                               a gripper of robots/_tools/<id>.json into robots/_tools/<id>
   python robots/add_robot.py build <id>...    expand its URDF; write the kinematics into robot.json and the link boxes into boxes.json
   python robots/add_robot.py new <id> --urdf <file> --maker <maker> --model <model> [--kind arm|mobile] [--dof N] [--usd <file>]
-                                              a robot of your own: its description folder is copied to robots/<id>/urdf, then built
+                                              a robot of your own: its description folder (--top, else the folder of the URDF) is copied to
+                                              robots/<id>/urdf, then built; ROBOTS.md does not name it, the concept is given its line
   python robots/add_robot.py index            write ROBOTS.md from every robot.json
   python robots/add_robot.py tool <id>...     a gripper of robots/_tools/<id>.json: fetch its description files, then measure its kinematics,
                                               tool.room_mm and <id>.boxes.json on the maker's meshes (run index afterwards for ROBOTS.md)
@@ -418,16 +419,42 @@ def new(a) -> str:
     if (folder / "robot.json").exists():
         raise SystemExit(f"robots/{a.id} is there already")
     src = Path(a.urdf).resolve()
-    top = src.parent if src.is_file() else src
+    top = Path(a.top).resolve() if a.top else src.parent if src.is_file() else src
     shutil.copytree(top, folder / "urdf")
-    main = src.name if src.is_file() else next((p.relative_to(top).as_posix() for p in sorted(top.rglob("*.urdf*"))), None)
+    main = src.relative_to(top).as_posix() if src.is_file() else next((p.relative_to(top).as_posix() for p in sorted(top.rglob("*.urdf*"))), None)
     if not main:
         raise SystemExit(f"no URDF in {src}")
-    write(folder / "robot.json", {"id": a.id, "maker": a.maker, "model": a.model, "kind": a.kind, "dof": a.dof,
+    write(folder / "robot.json", {"id": a.id, "maker": a.maker, "model": a.model, "kind": a.kind, "own": True, "dof": a.dof,
+                                  "reach_mm": a.reach, "payload_kg": a.payload,
                                   "files": {"urdf": f"urdf/{main}", "usd": a.usd}, "tools": [], "gripper": a.gripper,
                                   "sources": [{"what": "description files", "url": None, "path": str(src), "license": "the person's own"}],
                                   "notes": "Added by the person with robots/add_robot.py new.", "kinematics": None})
-    return build(a.id)
+    said, r = build(a.id), read(folder / "robot.json")
+    if a.kind == "arm" and r.get("kinematics"):
+        r["dof"] = r["dof"] or sum(j["type"] != "fixed" for j in r["kinematics"]["joints"])
+        if not r["reach_mm"]:
+            r["reach_mm"] = reach_of(r)
+            r["notes"] += " Its reach is measured on the description: how far the wrist gets from the axis of the base."
+        write(folder / "robot.json", r)
+    return said
+
+
+def reach_of(r: dict) -> int:
+    """How far from the axis of its base the wrist of an arm gets, mm: the farthest of many poses inside its joint limits. Makers give the
+    reach to the wrist or to the flange; the shorter one is taken."""
+    import random
+
+    import arm as ARM
+    a, rnd, far = ARM.load(r), random.Random(0), 0.0
+    limits = [(max(-math.pi, j["lower"] if j["lower"] is not None else -math.pi), min(math.pi, j["upper"] if j["upper"] is not None else math.pi))
+              if j["type"] != "prismatic" else (j["lower"] or 0.0, j["upper"] or 0.0) for j in r["kinematics"]["joints"] if j["type"] != "fixed"]
+    best, wrist = list(a["home"]), [j for j in r["kinematics"]["joints"] if j["type"] != "fixed"][-2:][0]["child"]
+    for n in range(6000):  # half of them near the farthest so far
+        q = [rnd.uniform(lo, hi) if n % 2 else min(hi, max(lo, v + rnd.gauss(0, 0.2))) for v, (lo, hi) in zip(best, limits, strict=True)]
+        T = ARM.fk(a, q)[wrist]
+        if (d := math.hypot(T[0][3], T[1][3])) > far:
+            far, best = d, q
+    return int(far * 100) * 10
 
 
 STEPS, SLAB, PAD = 41, 0.001, 0.010  # tool: drive values over the stroke, the margin of a slab box, the length of a finger tip
@@ -859,8 +886,13 @@ def line(r: dict) -> str:
     return " | ".join([*words, share])
 
 
+def own_lines() -> list[str]:
+    """The lines of the robots the person added. The file of the list comes with SHAPE and stays as it is, so that an update can replace it."""
+    return [line(r) for f in sorted(ROBOTS.glob("*/robot.json")) if (r := read(f)).get("own")]
+
+
 def index() -> str:
-    every = [r for f in sorted(ROBOTS.glob("*/robot.json")) if (r := read(f)).get("listed", True)]
+    every = [r for f in sorted(ROBOTS.glob("*/robot.json")) if (r := read(f)).get("listed", True) and not r.get("own")]
     head = (ROBOTS / "ROBOTS.md").read_text(encoding="utf-8").split("\n## Robot arms", 1)[0].rstrip() if (ROBOTS / "ROBOTS.md").is_file() else "# Robots"
     body = [head, "", "## Robot arms", ""] + [line(r) for r in every if r.get("kind", "arm") == "arm"]
     grip = [grip_line(t) for f in sorted(TOOLS.glob("*.json")) if not f.name.endswith(".boxes.json")
@@ -898,6 +930,9 @@ def main() -> None:
     n.add_argument("--dof", type=int)
     n.add_argument("--usd")
     n.add_argument("--gripper")
+    n.add_argument("--top", help="the folder to copy, when the meshes lie outside the folder of the URDF")
+    n.add_argument("--reach", type=float, help="mm; measured on the description without it")
+    n.add_argument("--payload", type=float, help="kg")
     sub.add_parser("index")
     a = ap.parse_args()
     if a.cmd == "index":

@@ -641,6 +641,19 @@ check("a gripper is a kind of robot the request may name: the form takes it, and
       u4["status"] == "questions" and "unlisted_robots" not in u4["checks"][0]["reason"] and any(c["status"] == "unknown" and "Maker Grip 2 (gripper)" in c["reason"] for c in u4["checks"]),
       u4["checks"][:2])
 
+NEAR = {"slow": {"name": "Slow", "dof": 6, "reach_mm": 850, "payload_kg": 5, "kinematics": False, "share": True},
+        "same": {"name": "Same", "dof": 6, "reach_mm": 855, "payload_kg": 5, "kinematics": True, "share": True},
+        "kept": {"name": "Kept", "dof": 6, "reach_mm": 850, "payload_kg": 5, "kinematics": True, "share": False},
+        "long": {"name": "Long", "dof": 6, "reach_mm": 2500, "payload_kg": 40, "kinematics": True, "share": True},
+        "cart": {"name": "Cart", "kind": "mobile", "kinematics": True}, "grip": {"name": "Grip", "kind": "gripper", "kinematics": True}}
+u5 = CT.check({**json.loads(json.dumps(ask)), "unlisted_robots": [{"name": "Slow", "kind": "arm"}]}, NEAR)
+still = CT.check(mobile(), {k: {**v, **({"kinematics": False} if k == "arm1" else {})} for k, v in KNOWN.items()})
+check("an arm without motion data: the nearest arms that move are named, a shareable one first; a design that takes it fails, and a request "
+      "that names it may stop with a question",
+      CT.alike(NEAR, "slow") == ["same", "kept", "long"] and not any("is in the list as" in c["reason"] for c in u5["checks"])
+      and any(c["status"] == "fail" and "M03 is arm1" in c["reason"] and "no motion data" in c["reason"] for c in still["checks"])
+      and not any("no motion data" in c["reason"] for c in mobile()["checks"]), (CT.alike(NEAR, "slow"), u5["checks"][:3]))
+
 def chose(c, change=None):
     f = Path(tempfile.mkdtemp(prefix="choice_", dir=TMP))
     (f / "input").mkdir(parents=True, exist_ok=True)

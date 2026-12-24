@@ -324,7 +324,9 @@ def concept_files(md: Path) -> bool:
     if (LIBRARY / "LIBRARY.md").exists():
         shutil.copy2(LIBRARY / "LIBRARY.md", md / "reference" / "LIBRARY.md")
     if (ROBOTS / "ROBOTS.md").exists():
-        shutil.copy2(ROBOTS / "ROBOTS.md", md / "reference" / "ROBOTS.md")
+        own = AF.load_module("shape_add_robot", ROBOTS / "add_robot.py").own_lines()
+        (md / "reference" / "ROBOTS.md").write_text((ROBOTS / "ROBOTS.md").read_text(encoding="utf-8") + (
+            "\n".join(["", "## Robots the person added", "", *own, ""]) if own else ""), encoding="utf-8", newline="\n")
         RI.write_json(md / "reference" / "robots.json", robots())
         for r in sorted(ROBOTS.glob("*/robot.json")):
             (md / "reference" / "robots" / r.parent.name).mkdir(parents=True, exist_ok=True)
