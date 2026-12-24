@@ -1148,10 +1148,11 @@
   // only for a product that moves with a motion of its module (`core`); for the others a file can be added, and nothing waits for one.
   // Each row leads to the page where the maker's CAD of the product is downloaded (`page`, `link`): an agent looks it up on the web, for
   // the products the helper asks for as soon as they are listed, for the others when the person says so. Where none was found the row says so.
+  // A page of the maker is then read for the file itself (`direct`): where it holds the file of the product, the row downloads it with one click.
   function getRows(parts) {
     const at = {}, rows = [];
     parts.filter((p) => p.state !== "sent").forEach((p) => {
-      const r = at[p.group] || (rows[rows.length] = at[p.group] = { id: p.group, maker: p.maker, number: p.number, product: p.product, url: p.url, page: p.page, link: p.link, note: p.note, unseen: p.unseen, why: p.why, core: p.core, file: p.file, parts: [] });
+      const r = at[p.group] || (rows[rows.length] = at[p.group] = { id: p.group, maker: p.maker, number: p.number, product: p.product, url: p.url, page: p.page, link: p.link, note: p.note, unseen: p.unseen, direct: p.direct, why: p.why, core: p.core, file: p.file, parts: [] });
       r.parts.push(p);
     });
     rows.forEach((r) => {
@@ -1174,6 +1175,8 @@
   // A product no maker's CAD was found for is not waited for: there is nothing the person can get.
   const getHeld = () => getOpen().filter((r) => (r.core && r.page !== "none") || r.file);
   const getBlind = (rows) => rows.filter((r) => !r.page || r.page === "failed");
+  const getUnread = (rows) => rows.filter((r) => r.page === "maker" && !r.direct && !r.file);
+  const getBusy = (r) => r.page === "finding" || (r.direct || {}).state === "looking";
   const runNow = () => { const s = S(), r = s.job && s.job.running ? s.job : s.P && s.P.running; return r || null; };
   const getThread = () => news.threads.filter((t) => t.kind === "get" && !t.done)[0] || null;
   function setGets(r, sig) {
@@ -1185,14 +1188,14 @@
     const s = S(), a = A(), name = s.name;
     if (!s.P || s.example || s.received) return Promise.resolve();
     const sig = name + "|" + a.modules().map((m) => [m.id, (m.cad || {}).status, (m.cad || {}).seconds].join(":")).join(",");
-    if (gets.name === name && gets.sig === sig && (!getOpen().length || Date.now() - gets.at < (getAll().some((r) => r.page === "finding") ? 4000 : 30000))) return Promise.resolve();
+    if (gets.name === name && gets.sig === sig && (!getOpen().length || Date.now() - gets.at < (getAll().some(getBusy) ? 4000 : 30000))) return Promise.resolve();
     if (!a.modules().some((m) => (m.cad || {}).status === "done")) { setGets(null, sig); return Promise.resolve(); }
     if (!getting) getting = a.api("GET", "/api/p/" + enc(name) + "/get").then((r) => { if (S().name === name) setGets(r, sig); }, () => null).then(() => { getting = null; });
     return getting;
   }
   async function getFind(rows) {
     const name = S().name;
-    rows.forEach((r) => { gets.asked[r.id] = 1; });
+    rows.forEach((r) => { gets.asked[r.id + (r.link || "")] = 1; });
     try { const r = await A().api("POST", "/api/p/" + enc(name) + "/pages", { groups: rows.map((r) => r.id), lang: cfg.lang || GUESS }); if (S().name === name) setGets(r); }
     catch (e) { /* the rows keep the pages they have */ }
   }
@@ -1200,7 +1203,7 @@
     getLoad().then(() => {
       const s = S(), todo = getHeld().filter((r) => r.state !== "queued"), t = getThread(), on = !!(s.auto || {}).on;
       if (!s.P || gets.name !== s.name) return;
-      const blind = todo.filter((r) => r.core && !r.page && !r.file && !gets.asked[r.id]);
+      const blind = todo.filter((r) => r.core && !r.page && !r.file).concat(getUnread(getAll())).filter((r) => !gets.asked[r.id + (r.link || "")]);
       if (blind.length) getFind(blind);
       if (todo.length) notify({ said: "get:" + (on ? "on:" : "") + todo.map((r) => r.id).join(","), key: "get", kind: "get", warn: true, title: w("getTitle"), sub: w("getSub", { n: todo.length }),
         stage: "cad", mods: todo.reduce((all, r) => all.concat(r.parts.map((p) => p.module)), []).filter((x, i, all) => all.indexOf(x) === i), text: w("getText", { n: todo.length }),
@@ -1252,10 +1255,14 @@
       const opened = () => { wait = r.id; setTimeout(draw, 0); };
       const to = (href, k) => h("a", { href: href, target: "_blank", rel: "noopener noreferrer", text: w(k) + " \u2197", onclick: opened, onauxclick: opened });
       const pick = h("input", { type: "file", accept: ".step,.stp,.zip", hidden: true, onchange: async () => { if (pick.files[0]) { await put(r, pick.files[0]); draw(); } } });
+      const d = r.direct || {}, say1 = (text) => h("small", { class: "sub", text: text });
       const mark = wait === r.id ? w("getWaiting") : r.state === "similar" ? w("getKeptRow") : r.late ? w("getLateRow") : "";
       return h("tr", { title: r.why || null }, h("td", {}, h("b", { text: r.number || r.product || r.parts[0].name }), r.core ? h("span", { class: "get-core", text: w("getCore") }) : null,
           r.number && r.product ? h("div", { text: r.product }) : null, h("small", { class: "sub", text: r.where })),
-        h("td", {}, r.link ? to(r.link, r.page === "maker" ? "getCad" : "get3d") : null, r.page === "none" ? h("b", { class: "get-none", text: w("getNoCad") }) : null,
+        h("td", {}, d.state === "file" ? [h("b", { class: "get-file" }, to(d.file, "getFile")), say1(d.name + (d.exact ? "" : ". " + w("getNear")))] : null,
+          d.state === "portal" ? to(d.file, "getPortal") : null,
+          r.link && r.link !== d.file ? to(d.url || r.link, r.page === "maker" ? "getCad" : "get3d") : null, d.state === "page" && d.press ? say1(w("getPress", { button: d.press })) : null,
+          d.state === "looking" ? say1(w("getLooking")) : null, r.page === "none" ? h("b", { class: "get-none", text: w("getNoCad") }) : null,
           r.page === "finding" ? h("small", { class: "sub", text: w("getFinding") }) : null, r.note ? h("small", { class: "sub", text: r.note }) : null, r.unseen ? h("small", { class: "sub", text: w("getUnseen") }) : null,
           r.url && !r.link ? to(r.url, "getPage") : null, mark ? h("small", { class: "sub", text: mark }) : null),
         h("td", {}, r.file ? h("small", { class: "get-ok", text: r.file }) : null,
@@ -1296,7 +1303,7 @@
         fresh.forEach((f) => { took[f.name + f.at] = 1; });
         if (!since) { since = r.now; folder = r.folder; draw(); }
         if (fresh.length && dialog.open) await place(fresh.map((f) => f.name));
-        if (getAll().some((x) => x.page === "finding")) { const was = gets.at; await getLoad(); if (gets.at !== was) draw(); }
+        if (getAll().some(getBusy)) { const was = gets.at; await getLoad(); if (gets.at !== was) draw(); }
       } catch (e) { /* the list works without the folder */ } finally { busy = false; }
     };
     const over = (e) => { if (!give && [].indexOf.call(e.dataTransfer.types || [], "Files") >= 0) e.preventDefault(); };

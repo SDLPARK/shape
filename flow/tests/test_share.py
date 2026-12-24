@@ -357,16 +357,20 @@ def packed(names):
 write(TMP / "Downloads" / "MGN12H_R200.step", "ISO-10303-21;")
 (TMP / "Downloads" / "dsnu.zip").write_bytes(packed(["cad/DSNU-12.stp", "readme.txt"]))
 (TMP / "Downloads" / "two.zip").write_bytes(packed(["a.step", "b.step"]))
+(TMP / "Downloads" / "three.zip").write_bytes(packed(["GEP2010.step", "GEP2016.step", "read.txt"]))
 new = [x["name"] for x in ask("GET", "/api/downloads?since=1")[1]["files"]]
 taken = rows(ask("POST", "/api/p/kit/vendor?key=M02:P01&name=MGN12H_R200.step&from=downloads"))
 inner = rows(ask("POST", "/api/p/kit/vendor?key=M01:P03&name=dsnu.zip&from=downloads"))
 both = ask("POST", "/api/p/kit/vendor?key=M01:P04&name=two.zip&from=downloads")
+one_of = rows(ask("POST", "/api/p/kit/vendor?key=M01:P04&name=three.zip&from=downloads"))["zimmer|gep2016"][0]["file"]
 used = rows(ask("PUT", "/api/p/kit/get", json.dumps({"use": ["M01:P01"]})))
-check("viewer: a maker's file is taken from the Downloads folder for every piece of its product, a zip gives the one STEP file in it, a zip "
-      "with two is refused, and the word to use the file holds for all pieces", {"MGN12H_R200.step", "dsnu.zip", "two.zip"} <= set(new)
+check("viewer: a maker's file is taken from the Downloads folder for every piece of its product, a zip gives the one STEP file in it or the one "
+      "with the part number, a zip with two that do not say is refused, and the word to use the file holds for all pieces", {"MGN12H_R200.step", "dsnu.zip", "two.zip"} <= set(new)
       and [(p["state"], p["file"]) for p in taken["hiwin|mgn12h"]] == [("added", "hiwin_mgn12h_MGN12H_R200.step")] * 3
-      and inner["festo|dsnu-12"][0]["file"] == "festo_dsnu_12_DSNU-12.stp" and both[0] == 400 and not inner["zimmer|gep2016"][0]["file"]
+      and inner["festo|dsnu-12"][0]["file"] == "festo_dsnu_12_DSNU-12.stp" and both[0] == 400 and not inner["zimmer|gep2016"][0]["file"] and one_of == "zimmer_gep2016_GEP2016.step"
       and [p["state"] for p in used["hiwin|mgn12h"]] == ["queued"] * 3 and (kit / "input" / "vendor" / "festo_dsnu_12_DSNU-12.stp").is_file(), (new, taken, both))
+SITE = {"https://hiwin.example/cad/mgn": b"<html>MGN12H <a href='/f/MGN12H.step'>STEP</a></html>", "https://hiwin.example/f/MGN12H.step": b"ISO-10303-21;"}
+APP.CADFILE.GET = lambda url, part=None, most=0: (200 if url in SITE else 404, url, SITE.get(url, b""))
 asked = []
 APP.CADPAGE.ASK = lambda folder, model, prompt, rec, cap, turns: (asked.append(prompt), (json.dumps({
     "p1": {"at": "maker", "url": "https://hiwin.example/cad/mgn", "opened": False, "note": "CAD tab, login"}, "p2": {"at": "none", "url": None, "note": "no CAD on the site"},
@@ -374,17 +378,26 @@ APP.CADPAGE.ASK = lambda folder, model, prompt, rec, cap, turns: (asked.append(p
 ask("POST", "/api/p/kit/pages", json.dumps({"groups": list(first), "lang": "ko"}))
 for _ in range(100):
     found = rows(ask("GET", "/api/p/kit/get"))
-    if not any(p[0]["page"] == "finding" for p in found.values()):
+    if not any(p[0]["page"] == "finding" or p[0]["page"] == "maker" and (p[0]["direct"] or {"state": "looking"})["state"] == "looking" for p in found.values()):
         break
     time.sleep(0.05)
 ask("POST", "/api/p/kit/pages", json.dumps({"groups": ["hiwin|mgn12h", "knf|n84"]}))
 check("viewer: each product leads to the page where its maker's CAD is downloaded: the one an agent with only the web tools found on the maker's site, "
-      "a 3Dfindit search where the catalogue is there, a word that none was found, and the page the CAD agent noted when it said which it is; a "
-      "page the agent could not open says so, an address that is none is not shown, and no product is looked up twice", {g: (p[0]["page"], p[0]["link"]) for g, p in found.items()} ==
+      "a 3Dfindit search where the catalogue is there, a word that none was found, and none for a page the CAD agent noted that is not there any more; a "
+      "page the agent could not open says so unless its file was found, an address that is none is not shown, and no product is looked up twice", {g: (p[0]["page"], p[0]["link"]) for g, p in found.items()} ==
       {"hiwin|mgn12h": ("maker", "https://hiwin.example/cad/mgn"), "festo|dsnu-12": ("none", None), "zimmer|gep2016": ("3dfindit", "https://www.3dfindit.com/en/search?q=Zimmer%20GEP2016"),
-       "odd|x-1": ("failed", None), "knf|n84": ("maker", "https://knf.example/N84")} and found["hiwin|mgn12h"][2]["note"] == "CAD tab, login" and [p[0]["unseen"] for p in found.values()] == [True, False, False, False, False]
-      and len(asked) == 1 and "MGN12H" in asked[0] and "Korean" in asked[0] and "N84" not in asked[0]
+       "odd|x-1": ("failed", None), "knf|n84": (None, None)} and found["hiwin|mgn12h"][2]["note"] == "CAD tab, login" and [p[0]["unseen"] for p in found.values()] == [False] * 5
+      and len(asked) == 2 and "N84" in asked[1] and "MGN12H" not in asked[1] and "MGN12H" in asked[0] and "Korean" in asked[0] and "N84" not in asked[0]
       and {"WebFetch(domain:3dfindit.com)", "WebFetch(domain:*.partcommunity.com)"} <= set(APP.CADPAGE.DENY) and APP.CADPAGE.WEB == ["WebSearch", "WebFetch"], (found, asked))
+check("viewer: a page of the maker is read for the file itself, and the row gets its address", {g: (p[0]["direct"] or {}).get("file") for g, p in found.items() if p[0]["page"] == "maker"}
+      == {"hiwin|mgn12h": "https://hiwin.example/f/MGN12H.step"} and json.loads((kit / "to_get.json").read_text(encoding="utf-8"))["direct"]["knf|n84"]["state"] in ("gone", "far"), found)
+for _ in range(100):
+    instead = rows(ask("GET", "/api/p/kit/get"))["knf|n84"][0]
+    if instead["page"] == "maker" and (instead["direct"] or {}).get("state") not in (None, "looking"):
+        break
+    time.sleep(0.05)
+check("viewer: the page the lookup found stands in for the one that is gone, also after it was read", (instead["link"], instead["direct"]["state"]) == ("https://hiwin.example/cad/mgn", "far")
+      and rows(ask("GET", "/api/p/kit/get"))["knf|n84"][0]["link"] == "https://hiwin.example/cad/mgn", instead)
 read, ended = APP.get_doc, []
 
 

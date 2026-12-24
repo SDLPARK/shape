@@ -513,7 +513,7 @@ class Autopilot:
                 self.host.settle_get(p.root, sent=[x["key"] for g in rows.values() for x in g])
                 self.note(p.root, files={**tries, m: 0})
             return "sent"
-        blind = [g[0]["group"] for g in live if g[0]["core"] and not g[0]["page"] and not g[0]["file"]]
+        blind = [g[0]["group"] for g in live if g[0]["core"] and not g[0]["file"] and (not g[0]["page"] or g[0]["page"] == "maker" and not g[0].get("direct"))]
         if blind:
             self.host.find_pages(p.root, blind, "en")
         return "wait" if any((g[0]["core"] and g[0]["page"] != "none") or any(x["file"] for x in g) for g in live) else ""

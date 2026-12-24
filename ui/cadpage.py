@@ -19,15 +19,19 @@ WEB = ["WebSearch", "WebFetch"]
 CLOSED = ("3dfindit.com", "partcommunity.com", "cadenas.de")
 DENY = tuple(f"WebFetch(domain:{sub}{site})" for site in CLOSED for sub in ("", "*."))
 AT = ("maker", "3dfindit", "none")
+WRONG = {"gone": "the page is not there any more, or it is the front page of the site", "far": "the page does not name the product"}  # of CADFILE.find
 LANG = {"ko": "Korean", "en": "English"}
 PROMPT = """You look up where a person can download the maker's own CAD file (a STEP file where there is one) of bought products. SHAPE, a
 tool that designs laboratory automation, shows each address to a person, who opens it and downloads the file. You download nothing.
 
-For each product below, find the page of the maker's own site on which the CAD file of this very product is offered: the CAD or
-downloads tab of its product page, the maker's CAD portal or configurator opened at this series or part, a download list that holds
-its STEP file. Search for the maker, the part number and "CAD" or "STEP", open the maker's pages and follow them to where the file
-is offered. The product page is the answer only when the CAD download is on it. `page` is the page the designer noted for the part
-and `said` what the designer wrote about its CAD: places to start, not the answer.
+For each product below, find the page of the maker's own site on which the CAD file of this very product is offered. The fewer
+clicks are left to the file, the better the address: first the address of the STEP file (or the ZIP with it) itself, where a page of
+the maker you read shows it; then the page of this very part with its CAD or downloads tab open, or the maker's portal opened at this
+part; then the download list or series page that holds its file. The front page of a site, of a portal or of a download centre is an
+answer only when the maker has no address nearer to the part: "note" then says what to type or choose there. Search for the maker,
+the part number and "CAD" or "STEP", open the maker's pages and follow them to where the file is offered. The product page is the answer only when the CAD download is on it. `page` is the page the designer noted for the part
+and `said` what the designer wrote about its CAD: places to start, not the answer. `wrong` says what is wrong with that page when
+SHAPE read it: then look for a nearer one, on the maker's sites for other countries too, and give that page again only when there is none.
 
 Never open a page of 3Dfindit, PARTcommunity or CADENAS, and nothing of a site that refuses automated access; what a search result
 or a page of the maker says about them may be read. A site that refuses you is not a site without CAD: read what the search results
@@ -78,7 +82,7 @@ def agent():
 
 def find(rows: list, model: str, lang: str = "en", ask=None) -> dict:
     """Ask a new agent session, in a new empty folder, where the CAD of each product ({"id", "maker", "part_number", "product", "page",
-    "said"}) is downloaded. Returns {"pages": {id: {"at", "url", "note", "unseen": it could not open that page itself}} for the products it
+    "said", "wrong"}) is downloaded. Returns {"pages": {id: {"at", "url", "note", "unseen": it could not open that page itself}} for the products it
     answered, "error", "cost_usd"}."""
     out = {"pages": {}, "error": None, "cost_usd": None}
     if not rows:
