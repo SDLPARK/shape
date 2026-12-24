@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -51,6 +52,50 @@ def save(reg: dict) -> None:
     tmp = HOME / "workspaces.json.tmp"
     tmp.write_text(json.dumps(reg, indent=2, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, HOME / "workspaces.json")
+
+
+BOT = {"lang": ("ko", "en"), "used": (True, False), "notify": (True, False), "icon": (True, False), "tutorial": (True, False), "model": re.compile(r"[A-Za-z0-9._-]{1,64}"),
+       "effort": re.compile(r"[a-z]{1,16}")}
+BOT_LOCK = threading.Lock()
+
+
+def bot(change: dict | None = None) -> dict:
+    """What the person chose for the helper and the pages, once for every viewer of this computer: <SHAPE_HOME or ~/.shape>/bot.json."""
+    path = HOME / "bot.json"
+    with BOT_LOCK:
+        try:
+            kept = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            kept = {}
+        kept = {k: v for k, v in (kept if isinstance(kept, dict) else {}).items() if k in BOT}
+        if change:
+            for k, v in change.items():
+                if k not in BOT or not (v in BOT[k] if isinstance(BOT[k], tuple) else isinstance(v, str) and BOT[k].fullmatch(v)):
+                    raise ValueError(f"bad setting {k}")
+                kept[k] = v
+            HOME.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_name("bot.json.tmp")
+            tmp.write_text(json.dumps(kept), encoding="utf-8")
+            os.replace(tmp, path)
+    return kept
+
+
+def page(name: str) -> bytes:
+    """A page with the language the person chose, so that it opens in it. data-new: nobody has worked here yet, so the tutorial comes first."""
+    own = bot()
+    lang = own.get("lang")
+    new = "" if own.get("used") or own.get("tutorial") else " data-new"
+    text = (UI / "web" / name).read_text(encoding="utf-8")
+    return text.replace('<html lang="en">', f'<html lang="{lang}" data-chosen{new}>' if lang else f'<html lang="en"{new}>', 1).encode("utf-8")
+
+
+def tutorial(reg: dict) -> str:
+    """The tutorial runs in a viewer of this copy: one that is open, else the first of the list. It changes nothing there."""
+    mine = [w for w in reg["workspaces"] if Path(w["home"]) == ROOT]
+    if not mine:
+        raise ValueError("Add a workspace first: the tutorial opens in it.")
+    now = next((w for w in mine if (s := state(w))["running"] and not s.get("other")), mine[0])
+    return start(reg, now) + "?practice=1"
 
 
 def listening(port: int) -> bool:
@@ -236,9 +281,15 @@ class Hub(BaseHTTPRequestHandler):
     def answer(self, method: str, parts: list):
         reg = load()
         if method in ("GET", "HEAD") and not parts:
-            return (UI / "web" / "hub.html").read_bytes()
+            return page("hub.html")
+        if method == "GET" and parts in (["web", "ko.js"], ["web", "ko_words.js"]):
+            return page(parts[1])
         if method == "GET" and parts == ["api", "workspaces"]:
             return {"workspaces": rows(reg), "deleted": reg.get("deleted", []), "home": str(ROOT)}
+        if parts == ["api", "bot"] and method in ("GET", "PUT"):
+            return bot(self.data() if method == "PUT" else None)
+        if method == "POST" and parts == ["api", "tutorial"]:
+            return {"url": tutorial(reg)}
         if method == "POST" and parts == ["api", "workspaces"]:
             d = self.data()
             w = add(reg, d.get("projects"), d.get("name"))
@@ -275,7 +326,7 @@ class Hub(BaseHTTPRequestHandler):
             return self.out(500, {"error": str(e)})
         if got is None:
             return self.out(404, {"error": "not found"})
-        self.out(200, got, "text/html" if isinstance(got, bytes) else "application/json")
+        self.out(200, got, ("text/javascript" if self.path.startswith("/web/") else "text/html") if isinstance(got, bytes) else "application/json")
 
     do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = route
 

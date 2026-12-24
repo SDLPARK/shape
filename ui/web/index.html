@@ -9,16 +9,20 @@
   <select id="project" aria-label="Project"></select>
   <span id="example" class="example-tag" title="A finished example: look around, or press New to start your own" hidden>Example</span>
   <button id="new" class="ghost" title="New project">New</button>
-  <button id="open" class="ghost" title="Open a .shape file that someone sent you" hidden>Open</button>
-  <button id="share" class="ghost" title="Save this project as one .shape file, to keep or to send" hidden>Save as .shape</button>
-  <button id="delete" class="ghost" hidden>Delete</button>
-  <button id="library" class="ghost">Library</button>
   <span class="grow"></span>
-  <button id="autopilot" class="ghost" hidden></button>
   <button id="job" class="ghost" hidden></button>
   <span id="totals" class="sub"></span>
-  <span id="machine" class="sub num" hidden></span>
-  <button id="monitor-open" class="ghost" title="What runs now: the agent sessions, the steps of the flow and this computer">Monitor</button>
+  <button id="tutorial" class="tutorial" type="button" title="Learn SHAPE step by step in a practice project">Tutorial</button>
+  <button id="autopilot" class="ghost" hidden></button>
+  <span id="lang" class="seg lang" role="group" aria-label="Language"><button type="button" lang="ko" data-lang="ko">한국어</button><button type="button" lang="en" data-lang="en">EN</button></span>
+  <details id="more" class="more"><summary class="button">More</summary><div class="menu">
+    <button id="library" class="ghost">Library</button>
+    <button id="monitor-open" class="ghost" title="What runs now: the agent sessions, the steps of the flow and this computer">Monitor</button>
+    <button id="open" class="ghost" title="Open a .shape file that someone sent you" hidden>Open a .shape file</button>
+    <button id="share" class="ghost" title="Save this project as one .shape file, to keep or to send" hidden>Save as .shape</button>
+    <button id="delete" class="ghost" hidden>Delete</button>
+    <span id="machine" class="sub num" hidden></span>
+  </div></details>
 </header>
 <nav id="rail" aria-label="Stages"></nav>
 <main id="view"></main>
@@ -31,6 +35,9 @@
 <script src="/vendor/OrbitControls.js"></script>
 <script src="/vendor/viewer.js"></script>
 <script src="/web/scene3d.js"></script>
+<script src="/web/ko_words.js"></script>
+<script src="/web/ko.js"></script>
+<script src="/web/practice.js"></script>
 <script src="/web/app.js"></script>
 <script src="/web/requirements.js"></script>
 <script src="/web/options.js"></script>
@@ -44,7 +51,9 @@
 <script src="/web/placeholders.js"></script>
 <script src="/web/film.js"></script>
 <script src="/web/render.js"></script>
+<script src="/web/brief.js"></script>
 <script src="/web/look.js"></script>
 <script src="/web/chat_words.js"></script>
 <script src="/web/chat.js"></script>
+<script src="/web/lesson.js"></script>
 </body></html>

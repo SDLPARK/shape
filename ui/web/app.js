@@ -233,7 +233,7 @@
   function held(t) {
     return !!t.request && t.stage === "concept" && ["cad", "sim"].some((k) => applies(k) && stage(k).status !== "done");
   }
-  function plain(text) { return String(text || "").replace(/\s*\(--[a-z-]+[^)]*\)/g, ""); }
+  function plain(text) { return String(text || "").replace(/\s*\((?:(?:concept|cad|sim) [^)]*)?--[a-z-]+[^)]*\)/g, ""); }
   function spent() {
     let cost = 0;
     [stage("concept")].concat(modules().reduce((all, m) => all.concat([m.cad, m.sim]), [])).forEach((x) => { if (x && x.cost_usd != null) cost += x.cost_usd; });
@@ -409,6 +409,7 @@
     return was;
   }
   const changeBox = (key, moduleId) => $("view").querySelector('textarea[data-change="' + changeKey(key, moduleId) + '"]');
+  const bomUrl = (moduleId) => "/api/p/" + encodeURIComponent(S.name) + "/bom.xlsx?lang=" + document.documentElement.lang + (moduleId ? "&module=" + moduleId : "");
   // The reply to a step that waits to be accepted or looked at again is a change of it: its bar has the box.
   const asksChange = (t) => !!t && (t.kind === "proceed" || t.kind === "review");
   // "waits": the bar of the waiting step takes the change; "accepted": it is accepted and the flow opens it again for a change.
@@ -456,7 +457,7 @@
   function renderTop() {
     const select = $("project");
     select.textContent = "";
-    if (!S.list.length || !S.name) select.appendChild(h("option", { text: S.list.length ? "Pick a project" : "No project", value: "" }));
+    if (!S.list.length || !S.name) select.appendChild(h("option", { text: window.SHAPE_UI.words.ko(S.list.length ? "Pick a project" : "No project"), value: "" }));
     S.list.forEach((p) => select.appendChild(h("option", { value: p.name, text: (p.title || p.name) + (p.todo && !p.example && !p.received ? "  •" : "") })));
     select.value = S.name || "";
     const tag = $("example");
@@ -469,6 +470,7 @@
       : "A finished example: look around, or press New to start your own";
     tag.style.cursor = S.received ? "pointer" : "";
     $("open").hidden = !S.share;
+    $("tutorial").hidden = !!window.SHAPE_UI.practice;
     $("share").hidden = !(S.share && S.name);
     const ap = $("autopilot");
     const on = !!(S.auto && S.auto.on);
@@ -623,7 +625,7 @@
     const rail = $("rail");
     rail.textContent = "";
     STAGES.forEach(([key, name], i) => {
-      let status, note = "";
+      let status, count = "", note = "";
       if (!S.P || !applies(key)) status = "idle";
       else if (key === "input") status = inputDone() ? "done" : "idle";
       else {
@@ -631,14 +633,15 @@
         status = todos().some((t) => t.stage === key && !held(t)) ? "waiting" : st.status === "done" && unverified(st) ? "made" : st.status || "idle";
         const of = key === "cad" ? modules().filter((m) => m.needs_cad) : key === "sim" ? modules().filter((m) => m.sim) : [];
         const done = of.filter((m) => (m[key] || {}).status === "done").length;
-        note = join([of.length ? done + "/" + of.length : "", span(st.seconds), cost(st)]);
+        count = of.length ? done + "/" + of.length : "";
+        note = join([span(st.seconds), cost(st)]);
       }
       rail.appendChild(h("button", { class: status + (S.view === key ? " on" : ""), disabled: !S.P || !applies(key),
         title: status === "made" || (status === "waiting" && unverified(stage(key))) ? "Made, not verified: " + ((stage(key).verdict.open || []).join("; ") || "a check did not pass") : null,
         "aria-current": S.view === key ? "step" : null, onclick: () => go(key) },
         h("span", { class: "n", text: status === "done" ? "✓" : String(i + 1) }),
         h("span", { class: "name", text: name }),
-        h("span", { class: "state", text: join([STATE_WORD[status], note]) || " " })));
+        h("span", { class: "state" }, join([STATE_WORD[status], count]) || "\u00a0", note ? h("span", { class: "note-more", text: " \u00b7 " + note }) : null)));
     });
   }
   function stageOptions() {
@@ -698,7 +701,8 @@
     S.remove = data.remove;
     S.share = !!data.share;
     const brand = document.querySelector("#top .brand");
-    if (data.hub && brand.tagName !== "A") brand.replaceWith(h("a", { class: "brand", href: data.hub, title: "All workspaces", text: "SHAPE" }));
+    if (data.hub && brand.tagName !== "A") brand.replaceWith(h("a", { class: "brand", href: data.hub, title: "All workspaces" }, "SHAPE", h("span", { class: "home", text: "Dashboard" })));
+    S.hub = data.hub || null;
     S.parallel = data.parallel || 6;
     S.machine = data.machine || null;
   }
@@ -759,6 +763,7 @@
         S.P = settle(data.project); S.input = data.input; S.job = data.job; S.example = !!data.example; S.received = data.received || null; S.auto = data.autopilot || null; S.did = data.did || [];
         S.machine = data.machine || null; S.live = data.live || null; S.agent = data.agent || null; S.extensions = data.extensions || null;
         S.stamp = stampOf();
+        await window.SHAPE_UI.words.load(name);
       } catch (e) { notify(e.message); S.name = null; }
     }
     renderTop();
@@ -1565,7 +1570,7 @@
           h("i", { class: "swatch", style: "background:" + (KINDS[k] || "#6b7280") }), k)),
       ways().length ? h("span", { class: "chip" }, h("i", { class: "swatch", style: "background:#0891b2" }), "item moved") : null));
       const bar = todoBar("concept"), change = changeBar("concept");
-      const next = modules().some((m) => m.needs_cad && (m.cad || {}).status === "idle") && !busy()
+      const next = !todos().some((t) => t.stage === "concept" && t.kind === "proceed") && modules().some((m) => m.needs_cad && (m.cad || {}).status === "idle") && !busy()
         ? h("button", { class: "primary", text: "Design the CAD", onclick: () => { run("cad"); go("cad"); } }) : null;
       const questions = (D.questions || []).length ? h("ol", { style: "margin:0;padding-left:18px" },
         D.questions.map((q) => h("li", { title: q.why || null, text: q.text }))) : null;
@@ -1598,18 +1603,23 @@
       host.appendChild(h("div", { class: "empty err", text: e.message }));
     });
     fetched(st.fetched).then((rows) => { pdfs = rows; if (D && rows.length) draw(); });
-    return { update: () => readJson(st.design).then((d) => { if (Object.keys(moves).length) { stored = d; return showTrial(); } D = d; draw(); return judge(); }).catch(() => {}) };
+    return { pick: (id) => { if (!D) return; zoom = !!id; pick({ module: id }); }, shown: () => { if (D) draw(); },
+      place: () => { const m = D && D.modules.filter((x) => x.id === picked.module)[0]; return m ? mover(m) : null; },
+      update: () => readJson(st.design).then((d) => { if (Object.keys(moves).length) { stored = d; return showTrial(); } D = d; draw(); return judge(); }).catch(() => {}) };
   };
 
   window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,
     readJson: readJson, readText: readText, fetched: fetched, pdfOf: pdfOf, pdfLine: pdfLine, chip: chip, dot: dot, basis: basis, short: short, when: when, none: none, who: who, staleChip: staleChip, KINDS: KINDS,
     join: join, span: span, money: money, cost: cost, spent: spent, notify: notify, unverified: unverified, verdictNote: verdictNote, failedNote: failedNote, decisions: decisions, standIns: standIns, standChip: standChip, agentChip: agentChip, tally: tally, openValues: openValues,
-    modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, working: working, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
-    changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, draft: draft, typed: typed, shown: shown,
+    once: once, modules: modules, moduleOf: moduleOf, stage: stage, busy: busy, working: working, todos: todos, held: held, applies: applies, plans: plans, setAuto: setAuto, renderTop: renderTop, waitNote: waitNote, reopened: reopened, seatsOf: seatsOf, todoFor: todoFor, waits: waits, todoBar: todoBar, runButton: runButton,
+    changeBar: changeBar, canChange: canChange, changes: changes, changeBox: changeBox, bomUrl: bomUrl, draft: draft, typed: typed, shown: shown,
     run: run, go: go, mount: mount, refresh: refresh, setHash: setHash, changeConcept: changeConcept, showLog: showLog, confirmThen: confirmThen, stageOptions: stageOptions, ready: ready,
     liveLine: liveLine, showMonitor: showMonitor } });
 
   document.addEventListener("DOMContentLoaded", async () => {
+    $("tutorial").addEventListener("click", () => { location.href = "/?practice=1"; });
+    $("more").addEventListener("click", (e) => { if (e.target.closest(".menu button")) $("more").open = false; });
+    document.addEventListener("click", (e) => { if (!e.target.closest("#more")) $("more").open = false; });
     $("project").addEventListener("change", (e) => open(e.target.value));
     $("autopilot").addEventListener("click", () => !S.auto.on ? window.SHAPE_UI.chat.auto() : confirmThen("Turn the autopilot off? What runs now ends; nothing more starts by itself.", "Turn off", () => setAuto({ on: false })));
     $("new").addEventListener("click", newProject);
@@ -1634,5 +1644,6 @@
     const first = S.list.some((p) => p.name === parts[0]) ? parts[0] : !parts[0] && unmet() ? null : (S.list[0] || {}).name || null;
     open(first, parts[1], parts[2]);
     if (S.query.new) newProject(S.query.new);
+    if (new URLSearchParams(location.search).has("new")) { history.replaceState(null, "", "/" + location.hash); newProject("build"); }
   });
 })();

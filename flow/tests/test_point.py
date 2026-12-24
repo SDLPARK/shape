@@ -33,8 +33,8 @@ const document = { documentElement: root, body: { appendChild: (h) => hands.push
 let open = () => {};
 const app = { go: (v, m) => { S0.view = v; S0.module = m; delete root.dataset.ready; draw(); open(); }, changeBox: () => shown.filter((e) => e.tagName === "TEXTAREA")[0] || null };
 const LABELS = { proceed: ["Accept"], reply: ["Send"], review: ["Accept as it is", "Send"] };
-const point = new Function("document", "S", "A", "LABELS", "say", "w", "btn", "cubie", "setTimeout", "setInterval", "clearTimeout", "clearInterval", "requestAnimationFrame", "Date", CODE + "\nreturn point;")(
-  document, () => S0, () => app, LABELS, (t) => said.push(t), (k) => k, el("BUTTON", "helper", 900), () => el("SPAN", "hand", 0), at, (f, ms) => at(f, ms, ms), drop, drop, (f) => f(), { now: () => time });
+const point = new Function("document", "S", "A", "LABELS", "U", "say", "w", "btn", "cubie", "setTimeout", "setInterval", "clearTimeout", "clearInterval", "requestAnimationFrame", "Date", CODE + "\nreturn point;")(
+  document, () => S0, () => app, LABELS, { words: { label: (b) => b.textContent } }, (t) => said.push(t), (k) => k, el("BUTTON", "helper", 900), () => el("SPAN", "hand", 0), at, (f, ms) => at(f, ms, ms), drop, drop, (f) => f(), { now: () => time });
 const now = () => { const e = shown.filter((x) => x.classList.contains("chat-point"))[0]; return e ? e.name + (hands.length === 1 && parseFloat(hands[0].style.left) === e.x + 20 - 14 ? "" : " without the hand") : null; };
 const out = {};
 

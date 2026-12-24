@@ -490,7 +490,7 @@
           A.agentChip(cad), h("span", { class: "sub num", text: A.join([A.span(cad.seconds), A.cost(cad)]) }),
           cad.log ? h("button", { class: "ghost", text: "log", onclick: () => A.showLog(cad.log) }) : null,
           cad.review ? h("a", { href: A.fileUrl(cad.review), target: "_blank", rel: "noopener", text: "page" }) : null,
-          cad.bom ? h("a", { href: A.fileUrl(cad.bom), target: "_blank", rel: "noopener", text: "BOM" }) : null,
+          cad.bom ? h("a", { href: A.bomUrl(m.id), download: "", title: "The parts list of this module as an Excel file", text: "BOM" }) : null,
           cad.step ? h("a", { href: A.fileUrl(cad.step), download: "", text: "STEP" }) : null)));
       const back = M ? U.problems.hint(M.problems, "cad", active) : null;
       if (back) right.appendChild(h("div", { class: "hintwrap" }, back));
@@ -865,7 +865,7 @@
       }
       const bar = A.todoBar("cad", m.id) || A.changeBar("cad", m.id), button = m.needs_cad ? A.runButton("cad", m.id, cad.status, cad.revise ? "Revise the CAD" : "Design the CAD") : null;
       const again = m.needs_cad && (cad.status === "done" || cad.status === "failed" || cad.status === "waiting")
-        ? h("button", { class: "ghost", text: "Start over", disabled: A.busy(), onclick: () => A.confirmThen(
+        ? h("button", { class: "ghost later", text: "Start over", disabled: A.busy(), onclick: () => A.confirmThen(
           "Start " + m.id + " over from its beginning (its description, or the CAD that was given)? What was made so far is moved aside.", "Start over",
           () => A.run("cad", m.id, ["--restart"])) }) : null;
       const first = !!cad.revise && cad.status === "idle";
@@ -1006,6 +1006,7 @@
         if (active) S.query = Object.assign({}, S.query, { tab: tab });
         A.go("cad", active, true);
       },
+      pick: (id) => setActive(id),
       dispose: () => { if (stage3d) stage3d.dispose(); },
     };
   };

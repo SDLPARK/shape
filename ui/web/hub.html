@@ -13,7 +13,7 @@ button:hover{background:var(--soft)}
 button:disabled{opacity:.5;cursor:default}
 button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 button.primary:hover{background:#1d54d1}
-header{display:flex;align-items:baseline;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 header b{font-size:15px;letter-spacing:-.02em}
 header span,.lead,.sub{color:var(--sub)}
 main{max-width:980px;margin:0 auto;padding:28px 16px 48px}
@@ -30,10 +30,10 @@ h1{font-size:20px;letter-spacing:-.02em;margin:0 0 4px}
 .state.busy{color:var(--orange)}
 .path{font:12px/1.4 var(--mono);color:var(--sub);overflow-wrap:anywhere;margin:0}
 .card p{margin:0}
-.row{display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto;padding-top:4px}
 .line{display:flex;gap:8px;align-items:baseline}
 .line code{margin-left:auto;flex:none;font:12px var(--mono);color:var(--sub)}
-.warn{color:var(--orange)}
+.warn{color:#dc2626;font-weight:600}
 form{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;grid-template-columns:minmax(120px,1fr) minmax(200px,3fr) auto;gap:8px 10px;align-items:end}
 form h2{grid-column:1/-1;font-size:14px;margin:0}
 form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub)}
@@ -46,26 +46,43 @@ dialog .row{justify-content:flex-end}
 #deleted h2{font-size:14px;margin:28px 0 4px}
 #deleted .row{padding:6px 0;border-top:1px solid var(--line)}
 #deleted .path{flex:1;min-width:0}
+.grow{flex:1}
+#lang{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+#lang button{border:0;border-radius:0;padding:4px 10px;color:var(--sub)}
+#lang button.on{background:var(--ink);color:#fff;font-weight:600}
+#tutorial{display:flex;align-items:center;gap:16px;width:100%;text-align:left;white-space:normal;background:var(--blue);border:0;border-radius:14px;color:#fff;padding:18px 20px;margin:0 0 24px;
+  box-shadow:0 10px 26px rgba(37,99,235,.28)}
+#tutorial:hover{background:#1d54d1}
+#tutorial b{display:block;font-size:19px;letter-spacing:-.01em}
+#tutorial .go{flex:none;background:#fff;color:var(--blue);font-weight:700;border-radius:9px;padding:9px 16px}
+.top{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.top h1{margin:0}
+#detail{border-color:var(--blue);color:var(--blue);font-weight:600}
+html:not(.detail) .deep{display:none!important}
+@media (max-width:640px){#tutorial{flex-wrap:wrap}}
 #note{min-height:20px;margin:14px 0 0}
 @media (max-width:640px){form{grid-template-columns:1fr}}
 </style>
 </head><body>
-<header><b>SHAPE</b><span>Workspaces</span></header>
+<header><b>SHAPE</b><span>Dashboard</span><span class="grow"></span><div id="lang"><button type="button" data-lang="ko" lang="ko">한국어</button><button type="button" data-lang="en" lang="en">EN</button></div></header>
 <main>
-  <h1>Workspaces</h1>
-  <p class="lead">Each workspace has its own viewer and a folder for projects. Open a workspace to get started. You can run several at once.</p>
+  <button id="tutorial" type="button"><span class="grow"><b>Tutorial</b><span>New here? Build a laboratory with the helper, one step at a time. It takes about 10 minutes and costs nothing.</span></span><span class="go">Start the tutorial</span></button>
+  <div class="top"><h1>Workspaces</h1><span class="grow"></span><button id="detail" type="button"></button></div>
+  <p class="lead deep">Each workspace has its own viewer and a folder for projects. Open a workspace to get started. You can run several at once.</p>
   <div id="cards"></div>
   <p id="note" class="warn" role="status"></p>
-  <form id="new">
+  <form id="new" class="deep">
     <h2>New workspace</h2>
     <label>Name<input id="name" maxlength="60" autocomplete="off"></label>
     <label>Projects folder<input id="folder" required autocomplete="off" spellcheck="false"></label>
     <button class="primary">Add</button>
     <small>SHAPE creates the folder if it doesn't exist. Deleting a workspace leaves its folder and projects unchanged.</small>
   </form>
-  <section id="deleted"></section>
+  <section id="deleted" class="deep"></section>
   <dialog id="ask"></dialog>
 </main>
+<script src="/web/ko_words.js"></script>
+<script src="/web/ko.js"></script>
 <script>
 "use strict";
 const cards = document.getElementById("cards"), note = document.getElementById("note");
@@ -132,15 +149,15 @@ function card(w) {
   return h("section", { class: "card" },
     h("h2", {}, h("b", { class: "num", text: String(w.id) }), title,
       h("b", { class: "state" + (w.busy ? " busy" : w.running ? " on" : ""), text: w.busy ? "Working" : w.running ? "Running" : "Stopped" })),
-    h("p", { class: "path", text: w.projects }),
+    h("p", { class: "path deep", text: w.projects }),
     h("p", { class: "line " + (w.other ? "warn" : "sub") }, h("span", { text: where }),
-      h("code", { text: "shape " + w.id, title: "Run this command in a terminal to open this workspace directly." })),
+      h("code", { class: "deep", text: "shape " + w.id, title: "Run this command in a terminal to open this workspace directly." })),
     h("div", { class: "row" },
       h("button", { class: "primary", text: "Open", disabled: w.other, onclick: () => act("Starting the viewer for " + w.name + ".", async () => { location.href = (await api("POST", "/api/workspaces/" + w.id + "/open")).url; }) }),
       w.running && !w.other && w.pid ? h("button", { text: "Stop", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first." : "Stop the viewer for this workspace.",
         onclick: () => act("Stopping the viewer for " + w.name + ".", () => api("POST", "/api/workspaces/" + w.id + "/stop", {})) }) : null,
-      h("button", { text: "Rename", title: "Rename this workspace.", onclick: rename }),
-      h("button", { text: "Delete", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first." : "Delete this workspace and keep its folder and projects.", onclick: () => confirmDelete(w) })));
+      h("button", { class: "deep", text: "Rename", title: "Rename this workspace.", onclick: rename }),
+      h("button", { class: "deep", text: "Delete", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first." : "Delete this workspace and keep its folder and projects.", onclick: () => confirmDelete(w) })));
 }
 async function draw() {
   if (busy) return;
@@ -156,7 +173,21 @@ document.getElementById("new").addEventListener("submit", (e) => {
   const name = document.getElementById("name"), folder = document.getElementById("folder");
   act("", async () => { await api("POST", "/api/workspaces", { name: name.value, projects: folder.value }); name.value = folder.value = ""; });
 });
+const root = document.documentElement, detail = document.getElementById("detail");
+function deep(on) {
+  root.classList.toggle("detail", on);
+  localStorage.setItem("shape.hub.detail", on ? "1" : "");
+  detail.textContent = on ? "‹ Back to the summary" : "Move to Detail";
+}
+detail.addEventListener("click", () => deep(!root.classList.contains("detail")));
+deep(!!localStorage.getItem("shape.hub.detail"));
+const tutorial = () => act("Starting the tutorial.", async () => { location.href = (await api("POST", "/api/tutorial", {})).url; });
+document.getElementById("tutorial").addEventListener("click", tutorial);
 draw();
 setInterval(draw, 5000);
+if (root.hasAttribute("data-new") && !navigator.webdriver && !sessionStorage.getItem("shape.tutorial")) {  // the first time on this computer
+  sessionStorage.setItem("shape.tutorial", "1");
+  tutorial();
+}
 </script>
 </body></html>

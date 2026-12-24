@@ -9,7 +9,7 @@
     "dialog.pick{width:min(640px,calc(100vw - 32px))}dialog.pick select,dialog.pick input[type=text],dialog.pick textarea{width:100%}" +
     "dialog.pick .own{border-left:2px solid var(--line);padding-left:12px}dialog.pick .facts{font-size:12px;color:var(--sub,#666);min-height:1.2em}";
   const PRIVATE = {
-    arm: ["이 로봇팔은 사용할 수 있지만, 라이선스상 추후 공개는 불가능합니다.",
+    arm: ["이 로봇 팔은 사용할 수 있지만 이용 허가 조건상 나중에 공개할 수 없습니다.",
       "You can use this robot arm, but its licence does not allow you to share the project publicly later."],
     mobile: ["이 모바일 로봇은 사용할 수 있지만, 라이선스상 추후 공개는 불가능합니다.",
       "You can use this mobile robot, but its licence does not allow you to share the project publicly later."],
@@ -129,7 +129,7 @@
       const mobile = select(ui, list, "mobile", [["none", "Not used"], ["auto", "Based on request"]], was.mobile);
       const grip = select(ui, list, "gripper", [["auto", "Based on request"], ["default", "Default"], ["own", "Custom gripper"]], was.gripper);
       const request = Object.values((ui.S.input && ui.S.input.fields) || {}).join("\n"), asked = { arm: named(list, "arm", request), mobile: named(list, "mobile", request) };
-      const notice = (kind) => h("div", { class: "warn", role: "alert" }, PRIVATE[kind].map((text) => h("div", { text: text })));
+      const notice = (kind) => h("div", { class: "warn", role: "alert" }, h("div", { text: PRIVATE[kind][document.documentElement.lang === "ko" ? 0 : 1] }));
       const armFacts = h("div", { class: "facts" }), armPrivate = notice("arm"), mobileFacts = h("div", { class: "facts" }), mobilePrivate = notice("mobile"), gripFacts = h("div", { class: "facts" });
       const name = h("input", { type: "text", value: own.name || "", placeholder: "e.g., two-finger gripper with silicone pads" });
       const step = h("input", { type: "file", accept: ".step,.stp" }), urdf = h("input", { type: "file", accept: ".urdf,.xacro,.zip" });
