@@ -1443,6 +1443,73 @@ def as_drawn(md: Path, x: float, y: float) -> tuple:
     return round(wx + c * (x - nx) + s * (y - ny), 3), round(wy - s * (x - nx) + c * (y - ny), 3)
 
 
+def as_today(md: Path, x: float, y: float) -> tuple:
+    """A place in the frame the CAD was drawn in, in the space as it is today."""
+    d = drawn_from(md)
+    if not d:
+        return x, y
+    (nx, ny), (wx, wy), turn = d
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    return nx + c * (x - wx) - s * (y - wy), ny + s * (x - wx) + c * (y - wy)
+
+
+AROUND = "reference/around"  # never part of a saved .shape file, as all of `reference`
+AROUND_MM, AROUND_MOST = 60, 150
+
+
+def around(md: Path) -> dict:
+    """The parts other modules have drawn near the parts of this one, or that a line or a request joins to it, in mm in the frame this CAD is drawn in,
+    and the CAD of each of these modules with the way into that frame."""
+    def record(d, name="trace.json"):
+        try:
+            t = RI.read_json(d / "work" / name)
+        except (OSError, ValueError):
+            t = None
+        return t if isinstance(t, dict) else {}
+
+    def upright(d):
+        return (record(d, "cad_revisions.json").get("up_axis") or "+Z") == "+Z"
+
+    def boxes(t):
+        return [(p, p["box_m"]) for p in t.get("parts") or [] if isinstance(p, dict) and p.get("box_m")]
+
+    def apart(a, b, lo, hi):  # a box wholly inside another is as far from it as from its faces: a frame or a housing is hollow
+        inside = [min(min(p[i] - q[i], v[i] - u[i]) for i in range(3)) for p, u, q, v in ((lo, hi, a, b), (a, b, lo, hi))]
+        return max(*inside, math.hypot(*(max(0.0, a[i] - hi[i], lo[i] - b[i]) for i in range(3))))
+    me, mine, out, cads = RI.module_id(md.parent), [[[v * 1000 for v in e] for e in b] for _, b in boxes(record(md))], [], {}
+    if not mine or not upright(md):
+        return {}
+    for other in sorted(d for d in md.parent.parent.iterdir() if d != md.parent and d.is_dir()):
+        od, t = other / md.name, record(other / md.name)
+        if not boxes(t) or not upright(od) or not (od / "logs" / "session.json").is_file() or not RI.base_step(od).is_file():
+            continue
+        ends = [(r.get(a), r.get(b)) for r in t.get("routes") or [] if isinstance(r, dict) for a, b in (("from", "to"), ("to", "from"))]
+        joined = {a.get("part") for a, b in ends if isinstance(a, dict) and isinstance(b, dict) and b.get("module") == me} | {
+            r.get("part") for r in t.get("requests") or [] if isinstance(r, dict) and r.get("of") == me}
+        o, ex, ey = (as_drawn(md, *as_today(od, *q)) for q in ((0, 0), (1000, 0), (0, 1000)))
+        for p, ((x0, y0, z0), (x1, y1, z1)) in boxes(t):
+            at = [[o[i] + x * (ex[i] - o[i]) + y * (ey[i] - o[i]) for i in (0, 1)] for x in (x0, x1) for y in (y0, y1)]
+            lo, hi = [min(v[0] for v in at), min(v[1] for v in at), z0 * 1000], [max(v[0] for v in at), max(v[1] for v in at), z1 * 1000]
+            gap, size = min((apart(a, b, lo, hi), math.dist(a, b)) for a, b in mine)
+            if gap <= AROUND_MM or p.get("id") in joined:
+                out.append({"module": RI.module_id(other), "part": p.get("name"), "box_mm": [[round(v, 1) for v in e] for e in (lo, hi)], "gap_mm": round(gap, 1),
+                            **({"joined": True} if p.get("id") in joined else {}), "size": size})
+                cads[RI.module_id(other)] = {"module": RI.module_id(other), "file": RI.base_step(od), "turn_deg": round(math.degrees(math.atan2(ex[1] - o[1], ex[0] - o[0])), 3) + 0.0,
+                                             "shift_mm": [round(v, 3) for v in o]}
+    out = sorted(out, key=lambda r: (not r.get("joined"), r["gap_mm"], r.pop("size")))[:AROUND_MOST]
+    return {"modules": [c for m, c in cads.items() if any(r["module"] == m for r in out)], "parts": out} if out else {}
+
+
+def lay_around(md: Path) -> None:
+    shutil.rmtree(md / AROUND, ignore_errors=True)
+    if near := around(md):
+        (md / AROUND).mkdir(parents=True)
+        for c in near["modules"]:
+            shutil.copy2(c["file"], md / AROUND / f"{c['module']}.step")
+            c["file"] = f"{AROUND}/{c['module']}.step"
+        RI.write_json(md / AROUND / "parts.json", near)
+
+
 DRAWN = ("Provided by its maker", "Working principle", "Chosen way of working", "Requirements of this module", "Main components", "Connections",
          "What moves", "Items and their seats", "Safety and environment")  # the parts of a description a CAD is drawn from
 DESCRIBED = "described.json"  # the description the CAD of a module follows, kept beside the one of today until the CAD has been brought to it
@@ -2240,6 +2307,7 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
     words["{R}"] = r
     if items or r == "0":
         tools_now(md)
+        lay_around(md)
     if items:
         words |= {"{ITEMS}": reply, "{ENVELOPE}": envelope(mdir, md)[0]}
         old = md / f"round{r}" / "review"
@@ -2255,6 +2323,7 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
     run(md, mdir, model, (60 if corr else 10) + people,
         (taken_back_note(md) if corr else "") + fill("fix0.md" if items else "chat_correct.md" if corr else f"chat{r}.md", words) + asked
         + (moved_words(md) if r == "0" else ""), tag, log)
+    shutil.rmtree(md / AROUND, ignore_errors=True)
     if (md / "logs" / "CONTAMINATED.json").exists():
         return
     if r == "0" and not items and not session_broke(md, tag):  # it was told what changed in the description, and has answered

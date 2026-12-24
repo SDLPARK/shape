@@ -57,6 +57,35 @@ check("stage 2: a module that was turned: its seats and its envelope are turned 
       "and the agent is told",
       turned[0]["at_mm"] == [1000.0, 565.0, 141] and turned[0]["size_mm"] == [20, 10, 5] and turned[1] == [300, 400, 250, 1000.0, 665.0]
       and "turned 90 deg" in turned[2] and [round(v, 6) for v in back[:3]] == [2.1, 1.0, 0.141], (turned, back))
+near_ = TMP / "near"
+def beside_(mid, module, parts, place=None, **more):
+    d = near_ / mid / "opus"
+    d.mkdir(parents=True)
+    RI.write_json(d.parent / "module.json", module)
+    RI.write_json(d / "logs" / "session.json", {"step": f"{mid}.step"})
+    (d / f"{mid}_revised.step").write_text(mid)
+    RI.write_json(d / "work" / "trace.json", {"parts": [{"id": i, "name": n, "box_m": b} for i, n, b in parts], **more})
+    if place:
+        RI.write_json(d / "work" / "drawn_at.json", {"place": place})
+    return d
+a_ = beside_("M01_box", flat, [("P1", "wall", [[0.9, 0.6, 0.0], [1.0, 0.61, 0.2]])], was)  # drawn upright at (1, 0.665), stands turned at (2, 1) today
+to_ = np_.asarray(SY.moved({"x": 2.0, "y": 1.0, "yaw_deg": 90}, was, box, size))
+b_ = beside_("M02_stand", {"envelope_mm": [100, 100, 100, 2050, 950]}, [
+    ("P1", "switch", [[*(to_ @ [0.95, 0.63, 0.1, 1])[:2], 0.1], [*((to_ @ [0.95, 0.63, 0.1, 1])[:2] + [0.01, 0.02]), 0.15]]), ("P2", "far post", [[5, 5, 0], [5.1, 5.1, 1]]),
+    ("P3", "far socket", [[6, 5, 0], [6.1, 5.1, 1]]), ("P4", "room frame", [[-9, -9, -9], [9, 9, 9]])],
+    routes=[{"name": "cable", "from": {"part": "P3"}, "to": {"module": "M01"}}])
+AF.lay_around(a_)
+got_ = RI.read_json(a_ / AF.AROUND / "parts.json")
+sw_, cad_ = next((x for x in got_["parts"] if x["part"] == "switch"), {}), got_["modules"][0]
+w_, corner_ = np_.radians(cad_["turn_deg"]), [v * 1000 for v in (to_ @ [0.95, 0.63, 0.1, 1])[:2]]
+same_ = [np_.cos(w_) * corner_[0] - np_.sin(w_) * corner_[1] + cad_["shift_mm"][0], np_.sin(w_) * corner_[0] + np_.cos(w_) * corner_[1] + cad_["shift_mm"][1]]
+check("stage 2: a session that changes a CAD is given what the other modules have drawn beside it, in the frame of its own CAD also when it was turned since, "
+      "with the CAD of that module and the way it lies; what is far away is given only when a line or a request joins it, and a frame around everything is not near",
+      [x["part"] for x in got_["parts"]] == ["far socket", "switch"] and sw_["box_mm"] == [[950.0, 620.0, 100.0], [970.0, 630.0, 150.0]] and sw_["gap_mm"] == 10.0
+      and got_["parts"][0]["joined"] and np_.allclose(same_, [950, 630], atol=0.01) and (a_ / cad_["file"]).read_text() == "M02_stand", got_)
+shutil.rmtree(b_.parent)
+AF.lay_around(a_)
+check("stage 2: when no other module has a CAD, nothing of an earlier one is left there", not (a_ / AF.AROUND).exists())
 RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
 
 OLD_ = """Purpose
