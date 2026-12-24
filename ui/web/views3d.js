@@ -810,6 +810,7 @@
             ask(key("seats_blocked", o), "How to free it (empty: the agent decides)")]),
             (check.seats_unsupported || []).length ? h("div", { class: "row wrap" }, h("span", { class: "sub", text: "nothing carries the item" }),
               check.seats_unsupported.map((id) => A.chip(id, "id"))) : null,
+            ids("on top of an item that must leave", (check.seats_covered || []).map((o) => o.part), "A part that remains in place on top of an item that must leave its seat"),
             seats ? h("div", { class: "sub", text: seats + (seats === 1 ? " seat" : " seats") + ": the items stand on them in cyan and are not part of the CAD." }) : null));
         }
         const fix = fixes[active], log = ((fixlogs[active] || {}).fixes || []).slice().reverse();
