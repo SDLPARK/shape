@@ -36,8 +36,8 @@ def tree_kill(p):
     p.wait()
 
 
-check("memory: a step waits for 7 GB on a large machine, for 30 % of the memory on a small one, and never for less than 2 GB",
-      [LIVE.need_gb(x) for x in (64, 40, 16, 8, 4)] == [7.0, 7.0, 4.8, 2.4, 2.0], [LIVE.need_gb(x) for x in (64, 40, 16, 8, 4)])
+check("memory: a step waits for 20 % of the machine's memory, and never for less than 2 GB",
+      [LIVE.need_gb(x) for x in (64, 40, 16, 8, 4)] == [12.8, 8.0, 3.2, 2.0, 2.0], [LIVE.need_gb(x) for x in (64, 40, 16, 8, 4)])
 cases = [((89.9, 0.0), False), ((90, 0.0), True), ((120, 59.9), True), ((120, 60.0), False), ((600, 5000.0), False), ((95, None), True), ((10, None), False)]
 check("guard: a session stops only when its record has not grown for 90 min and its programs used under 60 s of CPU in that time; "
       "where the CPU cannot be read, the record alone decides", all(LIVE.stalled(*a) is b for a, b in cases), [(a, LIVE.stalled(*a)) for a, _ in cases])
@@ -196,7 +196,7 @@ try:
 finally:
     RI.memory_gb, RI.free_gb, RI.FREE_WAIT_S = real_mem, real_free, 1800
 check("memory: a 16 GB machine with 5 GB free starts at once; with too little free memory the wait ends after its time with one warning line",
-      short_of == 1.0 and enough == 5.0 and len(lines) == 1 and "Going on with little free memory" in lines[0] and "2.4 GB wanted" in lines[0], lines)
+      short_of == 1.0 and enough == 5.0 and len(lines) == 1 and "Going on with little free memory" in lines[0] and "2.0 GB wanted" in lines[0], lines)
 
 check("modules at once: about one per 8 GB of memory when the person has not said, at least one and at most six",
       [LIVE.parallel_for(g) for g in (4, 7.8, 15.9, 31.8, 39.8, 64)] == [1, 1, 2, 4, 5, 6])

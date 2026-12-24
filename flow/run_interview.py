@@ -61,7 +61,7 @@ LIMITS = {"max_turns": 120, "budget_usd": 15.0,
           "max_turns_cad": 600, "budget_usd_cad": 40.0,
           "max_turns_fix": 150, "budget_usd_fix": 15.0,
           "max_turns_concept": 300, "budget_usd_concept": 30.0}
-FREE_GB, FREE_WAIT_S, MEM_CAP_GB, COACD_WORKERS = LIVE.FREE_GB, 1800, 10.0, "3"
+FREE_WAIT_S, MEM_CAP_GB, COACD_WORKERS = 1800, 10.0, "3"
 BUILD_SLOTS, POLL_S = 2, 20
 LANES = 16
 PARTS = ("kinematics", "dynamics")

@@ -79,7 +79,7 @@ def checks() -> list[dict]:
         m = live.machine() or {}
         free = m.get("free_gb")
         if free is not None:
-            add("memory", free >= 8, f"{free:.0f} GB of memory free", "Close other programs: an agent session and a CAD build need about 8 GB.")
+            add("memory", free >= m["need_gb"], f"{free} GB of memory free", f"Close other programs: a step waits until {m['need_gb']} GB is free.")
     except Exception:  # noqa: BLE001 - the check reports, it does not stop
         pass
     disk = shutil.disk_usage(ROOT).free / 1e9

@@ -18,7 +18,7 @@ from collections import deque
 from contextlib import contextmanager
 from pathlib import Path
 
-FREE_GB, FREE_SHARE, FREE_LEAST = 7.0, 0.3, 2.0
+FREE_SHARE, FREE_LEAST = 0.2, 2.0
 STALL_MIN, BUSY_CPU_S, QUIET_MIN, CPU_POLL_S, BUSY_PCT = 90, 60.0, 15, 30, 10
 TAIL, WIDE, STEPS = 1 << 16, 120, 6
 POOL_QUIET_S = 60.0
@@ -31,8 +31,8 @@ _LOCK = threading.RLock()
 
 
 def need_gb(total_gb: float) -> float:
-    """The free memory a step waits for: FREE_GB, or on a small machine 30 % of its memory, at least 2 GB."""
-    return round(min(FREE_GB, max(FREE_LEAST, FREE_SHARE * total_gb)), 1)
+    """The free memory a step waits for: 20 % of the memory of this computer, at least 2 GB."""
+    return round(max(FREE_LEAST, FREE_SHARE * total_gb), 1)
 
 
 def parallel_for(total_gb: float) -> int:
