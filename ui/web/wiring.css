@@ -1,0 +1,34 @@
+/* The lines between the modules and what keeps people safe: the rows (wiring.js), their line on the concept page and on the plan. */
+
+.wr{gap:8px}
+.wr .top{gap:2px 10px;padding:0 8px}
+.wr .list>li{padding:5px 8px}
+.wr .wr-group{display:flex;align-items:center;gap:7px;padding:12px 8px 3px;cursor:default}
+.wr .list>.wr-group:first-child{padding-top:2px}
+.wr summary.wr-group{cursor:pointer;padding:6px 8px;margin-top:8px}
+.wr .head{min-height:22px}
+.wr .title,.wr .ends,.wr .head>.sub,.wr .head>input{flex:none}
+.wr .head>.one{min-width:0}
+.wr .head>input{margin:0 0 0 6px;width:15px;height:15px;cursor:pointer}
+.wr .ends{display:inline-flex;align-items:center}
+.wr .ends .swatch{width:14px;border-radius:0}
+.wr li>.note{color:var(--ink)}
+.wr li.looked>.head>span:not(.chip),.wr li.looked>.note{color:var(--sub)}
+.wr .more{display:grid;gap:5px;padding:3px 0 4px;cursor:default}
+.wr .more .row{align-items:baseline;gap:6px}
+.wr .more .row>.chip,.wr .more .row>.sub{flex:none}
+.wr .more .dot{transform:translateY(-1px)}
+.wr .more button{padding:3px 10px}
+.wr-ask{border-left:2px solid var(--orange);padding:0 8px 0 9px}
+.wr-ask button{padding:3px 10px}
+.wr-strip{gap:4px 14px}
+.wr-strip .row{gap:6px}
+.wr-strip button{padding:3px 10px}
+.empty .wr-strip{color:var(--ink)}
+/* one tab more: the tabs of the concept keep to one line */
+.v-concept .seg:has(.wr-tab) button{padding-left:6px;padding-right:6px}
+
+svg.plan .wire.on{stroke-width:calc(var(--u)*.7px);stroke-linecap:round;pointer-events:none}
+svg.plan .wire-end{stroke:#fff;stroke-width:calc(var(--u)*.25px);pointer-events:none}
+svg.plan.wired .link,svg.plan.wired .seat,svg.plan.wired .reach,svg.plan.wired .comp{opacity:.25}
+.brief .v-concept .wr-strip{display:none}

@@ -80,6 +80,14 @@ check("the equipment the person places is kept with the request in metres and de
 check("taking the layout off leaves the request as it was", ask("PUT", "/api/p/placed/layout", None)[1]["layout"] is None and not (lay / "input" / "layout.json").exists())
 (lay / "input" / "files" / "bad.step").write_text("no STEP")
 check("a STEP file without a readable size says so", ask("POST", "/api/p/placed/size?name=bad.step")[0] == 400)
+none = ask("GET", "/api/p/placed/wiring")
+(lay / "concept").mkdir()
+(lay / "concept" / "design.json").write_text(json.dumps({"connections": [{"id": "W01", "kind": "power", "from": {"module": "M01", "port": "out"}, "to": {"module": "M02", "port": "in"}}],
+                                                        "modules": [{"id": m, "size_m": [0.2, 0.2, 0.2], "place": {"x": x, "y": 0.5}} for m, x in (("M01", 0.3), ("M02", 0.9))]}))
+ticked = [ask("PUT", "/api/p/placed/looked", {"id": "W01", "on": on})[1]["lines"][0]["looked"] for on in (True, False, True)]
+check("the rows of the wiring and safety page come with the ticks of the person, which are kept; a row that is not there takes none",
+      none == (200, {}) and ticked == [True, False, True] and ask("GET", "/api/p/placed/wiring")[1]["lines"][0]["looked"]
+      and ask("PUT", "/api/p/placed/looked", {"id": "W09", "on": True})[0] == 400, (none, ticked))
 shutil.rmtree(lay)
 
 slow, NEW = TMP / "slow", viewer("three")[0]

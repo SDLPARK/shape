@@ -1213,6 +1213,23 @@ def write_robots(root: Path, data) -> None:
     write_atomic(root / "input" / "robots.json", (json.dumps(out, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
 
 
+def wiring(root: Path, tick: dict | None = None) -> dict:
+    """The rows of the wiring and safety page (flow/wiring.py); `tick` {id, on} marks one as looked at by the person."""
+    tool = beside("wiring", True)
+    got = tool.rows(root) or {}
+    if tick:
+        f, row = root / "concept" / "looked.json", next((r for k in ("lines", "safeguards", "notes") for r in got.get(k) or [] if r["id"] == tick.get("id")), None)
+        if not row:
+            raise ValueError("This row is not in the design any more. Open the page again.")
+        seen = read_json(f) if f.is_file() else {}
+        seen.pop(row["id"], None)
+        if tick.get("on"):
+            seen[row["id"]] = {"sign": row["sign"], "at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        write_atomic(f, (json.dumps(seen, indent=1) + "\n").encode("utf-8"))
+        got = tool.rows(root)
+    return got
+
+
 def write_layout(root: Path, data) -> None:
     """input/layout.json: the equipment the person placed before the concept (metres, degrees; the points of a device from its own centre)."""
     f = root / "input" / "layout.json"
@@ -1530,6 +1547,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(404, "no such project")
             return self.send(200, BOM.xlsx(root, module, query.get("lang") == "ko"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                              {"Content-Disposition": f'attachment; filename="BOM_{root.name}{"_" + module if module else ""}.xlsx"'})
+        if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "wiring":  # the lines between the modules and what keeps people safe
+            return self.json(wiring(look_dir(parts[2])))
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "get":  # the maker's CAD files a person has to download
             root = look_dir(parts[2])
             if not (root / "project.json").is_file():
@@ -1727,6 +1746,8 @@ class Handler(BaseHTTPRequestHandler):
         if method == "PUT" and what == "robots":
             write_robots(root, json.loads(self.body() or b"{}"))
             return self.json(read_input(root))
+        if method == "PUT" and what == "looked":  # the person looked at a row of the wiring and safety page
+            return self.json(wiring(root, json.loads(self.body() or b"{}")))
         if method == "PUT" and what == "layout":
             write_layout(root, json.loads(self.body() or b"null"))
             return self.json(read_input(root))

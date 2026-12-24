@@ -109,6 +109,9 @@ that this was done before any module existed.
  "clearances": {"passing_mm": 2.0, "placing_mm": 1.0, "basis": "source" | "estimate" | "open", "why": "..."},
  "connections": [{"id": "W01", "kind": "power" | "signal" | "air" | "vacuum" | "liquid" | "dust",
                   "from": {"module": "M06", "port": "24 V DC out"}, "to": {"module": "M02", "port": "motor driver"}, "note": "..."}],
+ "safeguards": [{"id": "G01", "kind": "stop" | "guard" | "interlock" | "electrical", "state": "designed" | "person" | "open" | "none",
+                 "text": "<what does it, in one short sentence>", "why": "...", "modules": ["M05"],
+                 "components": [{"module": "M05", "id": "C03"}], "connections": ["W07"]}],
  "workflow": [{"n": 1, "text": "<the step in the person's words>", "requirement": "R01", "module": "M01", "per": "sample" | "batch"}],
  "space": {"outline_m": [[0, 0], [2.0, 0], [2.0, 1.0], [0, 1.0]], "height_m": 1.2,
            "blocked": [{"outline_m": [[...]], "note": "..."}], "surface": "...",
@@ -377,6 +380,13 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `safety`: the points of the request's environment and safety block that this module's design must take up, and
    places that need a second look: a spill path, a pinch point at a moving part, room for a connector or a cable
    that moves, a guard. These are notes for the designer, not proof that the point is solved.
+   `safeguards` of the design (not of a module): one row or more for each of the four kinds. `stop`: how a person stops
+   every motion, and from where. `guard`: what keeps people away from what moves. `interlock`: what stops a machine when
+   its door or cover is opened. `electrical`: how the mains and a fault current are handled. `state` says how it stands:
+   `designed` when components or connections of this design do it (name them in `components` and `connections`), `person`
+   when the person has it already or has to provide it, `open` when it is not settled, `none` when this design has nothing
+   it applies to, with the reason in `why`. A safeguard you only wish for is `open`. The person goes through these rows
+   with the wiring after the layout; they do not replace a risk assessment.
 7. `size_m` is the envelope of the module: width (x), depth (y), height (z) in metres. `place` is the centre of its
    footprint on the floor of the space, in the frame of `space.outline_m`, with `yaw_deg` about the vertical. A
    module the request says stands somewhere else (an existing cabinet next to the bench) gets

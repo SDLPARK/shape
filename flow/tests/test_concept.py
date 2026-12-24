@@ -921,6 +921,22 @@ check("an item is of the size the request gives and of the size of its file; ten
       [[s for s, _ in x] for x in (told, wrong, cad, both, free, none)] == [["pass"], ["fail"], ["fail"], ["pass"], ["unknown"], []]
       and all("10 times larger: a wrong unit?" in x[0][1] for x in (wrong, cad)), (told, wrong, cad, both, free))
 
+def guarded(rows):
+    """The checks about what keeps people safe of a design with these safeguards, by the kind they speak of."""
+    ends = [{"module": m["id"], "port": "24 V"} for m in MOBILE["modules"][:2]]
+    d = mobile(lambda d: d.update(safeguards=rows, connections=[{"id": "W01", "kind": "signal", "from": ends[0], "to": ends[1]}]))
+    return {k: [c["status"] for c in d["checks"] if c["reason"].startswith(what)] for k, what in CT.SAFEGUARDS.items()}
+
+
+safe = guarded([{"id": "G01", "kind": "stop", "state": "designed", "text": "a button", "connections": ["W01"]},
+                {"id": "G02", "kind": "guard", "state": "designed", "text": "a fence"}, {"id": "G03", "kind": "interlock", "state": "none", "text": "no door", "why": "nothing opens"}])
+misfit = [CT.format_errors({**json.loads(json.dumps(MOBILE)), "safeguards": [{"id": "G01", "text": "x", **g}]}) for g in (
+    {"kind": "fence", "state": "designed"}, {"kind": "guard", "state": "open", "components": ["C01"]})]
+silent = [c["status"] for c in mobile()["checks"] if "`safeguards`" in c["reason"]]
+check("the design says how it is stopped, guarded and wired: nothing said, not settled or called designed without a part of the design stays open",
+      list(safe.values()) == [["pass"], ["unknown"], ["pass"], ["unknown"]] and silent == ["unknown"]
+      and all(any(x.startswith(want) for x in got) for want, got in zip(("safeguard G01: needs", "safeguard G01: components"), misfit)), (safe, silent, misfit))
+
 if all(ok):
     shutil.rmtree(TMP, ignore_errors=True)
 else:

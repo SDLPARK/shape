@@ -509,6 +509,7 @@
       this.routes.children.forEach((c) => {
         const on = !id || c.userData.route === id;
         c.material.transparent = !on;
+        c.material.needsUpdate = true;  // the shader is another one for a material that lets light through
         c.material.opacity = on ? 1 : 0.18;
         c.material.emissive.setHex(id && on ? 0x202020 : 0x000000);
         c.scale.setScalar(c.userData.end && id && on ? 1.6 : 1);

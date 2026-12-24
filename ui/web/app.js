@@ -1149,7 +1149,7 @@
       (m.components || []).forEach((c) => add(c.evidence));
       return out;
     };
-    const lit = () => picked.modules ? picked.modules : picked.requirement ? owners(picked.requirement) : picked.module ? [picked.module]
+    const lit = () => wired() ? wired().modules : picked.modules ? picked.modules : picked.requirement ? owners(picked.requirement) : picked.module ? [picked.module]
       : picked.item ? D.modules.filter((m) => (m.seats || []).some((s) => s.item === picked.item)).map((m) => m.id)
         : picked.evidence ? D.modules.filter((m) => cites(m).indexOf(picked.evidence) >= 0).map((m) => m.id) : [];
     const sizeOf = (x) => x.shape + " " + (x.size_mm || []).join(" × ") + " mm";
@@ -1179,6 +1179,9 @@
     const options = window.SHAPE_UI.options.pane({ cand: S.query.cand, combo: S.query.combo, cite: (id) => cite(id),
       toRequirement: (id) => { tab = "requirements"; pick({ requirement: id }); },
       onPick: (ids) => { picked = { module: null, requirement: null, modules: ids && ids.length ? ids : null }; S.module = null; zoom = false; replan(); } });
+    const wiring = window.SHAPE_UI.wiring.pane({ plan: true, picked: S.query.row || null, redraw: () => draw(),
+      onPick: () => { if (picked.module) { picked = { module: null, requirement: null }; S.module = null; zoom = false; draw(); } else replan(); } });
+    const wired = () => (tab === "wiring" && wiring.row()) || null;  // the row of the wiring and safety list that the plan shows
     function replan() {
       const body = left.querySelector(":scope > .body");
       if (body) { body.textContent = ""; body.appendChild(plan()); }
@@ -1186,6 +1189,7 @@
     }
     function pick(change) {
       picked = Object.assign({ module: null, requirement: null }, change);
+      wiring.pick(null, true);
       S.module = picked.module;
       if (reqs.picked() !== (picked.requirement || null)) reqs.pick(picked.requirement, true);
       if (!picked.module) zoom = false;
@@ -1215,7 +1219,8 @@
       }
       const u = view[2] / 100;
       Object.keys(centre).forEach((id) => { corner[id] = [centre[id][0] - half[id][0] + 1.2 * u, centre[id][1] - half[id][1] + 2.6 * u]; });
-      const svg = h("svg", { class: "plan" + (D.layout ? " owned" : ""), viewBox: view.join(" "), style: "--u:" + u, role: "img", "aria-label": "Layout of the modules" },
+      const hot = wired() && (wired().wires.length || wired().modules.length) ? wired().wires : null, over = [];
+      const svg = h("svg", { class: "plan" + (D.layout ? " owned" : "") + (hot ? " wired" : ""), viewBox: view.join(" "), style: "--u:" + u, role: "img", "aria-label": "Layout of the modules" },
         h("defs", {}, h("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto-start-reverse" },
           h("path", { d: "M0,0 L10,5 L0,10 z", fill: "#0891b2" }))),
         h("polygon", { class: "floor", points: poly(out) }),
@@ -1229,13 +1234,15 @@
         if (at && r && r.reach_mm) svg.appendChild(h("circle", { class: "reach", cx: at.x, cy: Y(at.y), r: r.reach_mm / 1000 },
           h("title", { text: (r.name || m.asset.robot) + ": reach " + r.reach_mm + " mm" })));
       });
-      const wires = (D.connections || []).filter((w) => centre[w.from.module] && centre[w.to.module] && !hidden[w.kind]);
+      const wires = (D.connections || []).filter((w) => centre[w.from.module] && centre[w.to.module] && (!hidden[w.kind] || (hot || []).indexOf(w.id) >= 0));
       wires.forEach((w, n) => {
         const a = centre[w.from.module], b = centre[w.to.module], off = (n - (wires.length - 1) / 2) * Math.min(1.3, 9 / wires.length) * u;
-        const dim = on.length && on.indexOf(w.from.module) < 0 && on.indexOf(w.to.module) < 0;
-        svg.appendChild(h("path", { class: "wire" + (dim ? " dim" : ""), stroke: KINDS[w.kind] || "#6b7280",
+        const mine = (hot || []).indexOf(w.id) >= 0, dim = hot ? !mine : on.length && on.indexOf(w.from.module) < 0 && on.indexOf(w.to.module) < 0;
+        const line = h("path", { class: "wire" + (dim ? " dim" : mine ? " on" : ""), stroke: KINDS[w.kind] || "#6b7280",
           d: "M" + a[0] + "," + (a[1] + off) + " L" + (b[0] + off) + "," + (a[1] + off) + " L" + (b[0] + off) + "," + b[1] },
-          h("title", { text: join([w.id, w.kind, w.from.module + " " + w.from.port + " → " + w.to.module + " " + w.to.port, w.note]) })));
+          h("title", { text: join([w.id, w.kind, w.from.module + " " + w.from.port + " → " + w.to.module + " " + w.to.port, w.note]) }));
+        if (!mine) svg.appendChild(line);
+        else over.push(line, [[a[0], a[1] + off], [b[0] + off, b[1]]].map((p) => h("circle", { class: "wire-end", cx: p[0], cy: p[1], r: 0.9 * u, fill: KINDS[w.kind] || "#6b7280" })));
       });
       D.modules.forEach((m) => {
         if (!centre[m.id]) return;
@@ -1281,6 +1288,7 @@
         svg.appendChild(h("path", { class: "link" + (l.back ? " back" : "") + (l.status ? " bad" : ""), d: "M" + (a[0] + dx / len * cut) + "," + (a[1] + dy / len * cut) + " L" +
           (b[0] - dx / len * cut) + "," + (b[1] - dy / len * cut) }, h("title", { text: join([l.id, l.text]) + (l.by ? " (by " + l.by + ")" : "") + (l.back ? ": held there and brought back" : "") + (l.status ? ": " + (l.status === "fail" ? "fails" : "not known") + (l.reason ? " \u2014 " + l.reason : "") : "") })));
       });
+      over.forEach((x) => [].concat(x).forEach((y) => svg.appendChild(y)));
       D.modules.forEach((m) => {
         const dense = seated || (m.components || []).some((c) => c.at);
         if (centre[m.id]) svg.appendChild(h("text", { class: "lbl" + (dense ? " corner" : ""), x: (dense ? corner : centre)[m.id][0], y: (dense ? corner : centre)[m.id][1], text: m.id }));
@@ -1409,6 +1417,7 @@
     }
     function listing() {
       if (tab === "options") return options.node;
+      if (tab === "wiring") return wiring.node;
       if (tab === "modules") return h("ul", { class: "list" }, D.modules.map((m) =>
         h("li", { class: "pick" + (picked.module === m.id ? " on" : ""), onclick: () => { const same = picked.module === m.id; zoom = !same; pick({ module: same ? null : m.id }); } },
           h("div", { class: "head" }, chip(m.id, "id"), h("span", { class: "title", text: m.title || m.name }), h("span", { class: "grow" }),
@@ -1525,6 +1534,7 @@
         return;
       }
       if (!left.parentNode) { host.className = "cols v-concept"; host.textContent = ""; host.appendChild(left); host.appendChild(right); }
+      if (tab === "wiring" && stage("concept").status !== "done") tab = "modules";
       host.classList.toggle("wide", tab === "options");
       left.textContent = "";
       right.textContent = "";
@@ -1559,12 +1569,12 @@
         ? h("button", { class: "primary", text: "Design the CAD", onclick: () => { run("cad"); go("cad"); } }) : null;
       const questions = (D.questions || []).length ? h("ol", { style: "margin:0;padding-left:18px" },
         D.questions.map((q) => h("li", { title: q.why || null, text: q.text }))) : null;
-      if (bar || next || questions || change || checked) left.appendChild(h("footer", { style: "align-items:flex-end" },
-        h("div", { class: "stack grow", style: "gap:8px" }, questions, checked, bar, change), next));
+      if (bar || next || questions || change || checked || wiring.has()) left.appendChild(h("footer", { style: "align-items:flex-end" },
+        h("div", { class: "stack grow", style: "gap:8px" }, questions, checked, window.SHAPE_UI.wiring.strip(tab === "wiring" ? null : () => { tab = "wiring"; draw(); wiring.node.scrollIntoView({ block: "nearest" }); }), bar, change), next));
       const seg = h("div", { class: "seg" }, [["modules", "Modules"], ["requirements", "Requirements"], ["options", "Options"], ["workflow", "Workflow"],
         (D.items || []).length ? ["items", "Items " + D.items.length] : null, (D.evidence || []).length ? ["evidence", "Sources " + D.evidence.length] : null,
-        ["checks", "Checks"]].filter(Boolean).map(([k, name]) =>
-        h("button", { class: tab === k ? "on" : "", text: name, onclick: () => { tab = k; draw(); } })));
+        ["checks", "Checks"], wiring.has() ? ["wiring", wiring.label()] : null].filter(Boolean).map(([k, name]) =>
+        h("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; draw(); } }, name)));
       right.appendChild(h("section", { class: "box", style: "flex:1" }, h("header", {}, seg, h("span", { class: "grow" }),
         stage("concept").status === "done" ? h("button", { class: "ghost", text: "Change", disabled: busy(), onclick: changeConcept }) : null,
         st.log ? h("button", { class: "ghost", text: "log", onclick: () => showLog(st.log) }) : null,
@@ -1576,7 +1586,7 @@
       if (lit && lit.scrollIntoView) lit.scrollIntoView({ block: "nearest" });
     }
     const backBox = h("div", { hidden: true });
-    const judge = () => { options.set(D); if (tab === "options") options.reveal(); return Q.load(D).then((m) => {
+    const judge = () => { options.set(D); wiring.load(); if (tab === "options") options.reveal(); return Q.load(D).then((m) => {
       reqs.set(m);
       const back = window.SHAPE_UI.problems.hint(m.problems, "concept");
       backBox.textContent = "";

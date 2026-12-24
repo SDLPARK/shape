@@ -223,10 +223,11 @@
     const loaded = sig();
     let design = null, scene = null, stage3d = null, play = null, tab = "requirements", sel = {}, sources = {}, nearby = false;
     let active = S.module && A.moduleOf(S.module) ? S.module : null;
-    let M = null, otab = !active && S.query.tab === "requirements" ? "requirements" : "modules";
+    let M = null, otab = !active && ["requirements", "wiring"].indexOf(S.query.tab) >= 0 ? S.query.tab : "modules";
     const reqs = U.reqs.pane({ mode: "cad", edit: true, picked: !active ? S.query.req || null : null, onPick: (r) => litAll(r),
       toModule: (q) => { setActive(q.module); if (q.id && (traces[q.module] || {}).parts) { tab = "requirements"; choose({ requirement: q.id }); } } });
     const traces = {}, texts = {}, checks = {}, fixes = {}, fixlogs = {}, picks = {}, had = {}, whole = {}, slides = {}, pdfs = {}, revised = {};
+    const wires = U.wiring.pane({ picked: S.query.row || null, redraw: () => { if (!active) panel(); }, onPick: (r) => { if (!active) { caption.textContent = ""; U.wiring.light(stage3d, traces, r); } } });
     const show = { labels: S.query.labels !== "0", routes: S.query.routes !== "0", motors: S.query.motors === "1" };
     const hidden = {};
     let spots = {};
@@ -888,11 +889,13 @@
             trace.parts ? h("span", { class: "sub num", text: trace.parts.length + " parts" }) : null,
             cad.status === "running" ? h("span", { class: "spin" }) : null), A.liveLine(m.id));
       });
-      const judged = !!M && M.rows.length > 0, all = judged && otab === "requirements";
-      right.appendChild(h("header", {}, judged ? h("div", { class: "seg" }, [["modules", "Modules"], ["requirements", "Requirements " + M.rows.length]].map(([k, name]) =>
-        h("button", { class: otab === k ? "on" : "", text: name, onclick: () => { otab = k; if (k !== "requirements") litAll(null); panel(); } }))) : h("h2", { text: "Modules" })));
-      right.appendChild(h("div", { class: "body" }, all ? reqs.node : rows.length ? h("ul", { class: "list" }, rows) : h("div", { class: "empty", text: "No module yet." })));
+      const judged = !!M && M.rows.length > 0, all = judged && otab === "requirements", wired = wires.has() && otab === "wiring";
+      right.appendChild(h("header", {}, judged || wires.has() ? h("div", { class: "seg" }, [["modules", "Modules"], judged ? ["requirements", "Requirements " + M.rows.length] : null,
+        wires.has() ? ["wiring", wires.label()] : null].filter(Boolean).map(([k, name]) =>
+        h("button", { class: otab === k ? "on" : "", onclick: () => { otab = k; if (k !== "requirements") litAll(null); panel(); } }, name))) : h("h2", { text: "Modules" })));
+      right.appendChild(h("div", { class: "body" }, all ? reqs.node : wired ? wires.node : rows.length ? h("ul", { class: "list" }, rows) : h("div", { class: "empty", text: "No module yet." })));
       if (all) { reqs.reveal(); litAll(reqs.row()); }
+      wires.show(wired);
       const idle = A.modules().some((m) => m.needs_cad && (!m.cad || m.cad.status === "idle"));
       const failed = A.modules().some((m) => m.needs_cad && m.cad && m.cad.status === "failed");
       const ready = A.modules().some((m) => (m.cad || {}).status === "done" || (!m.needs_cad && m.sim));
@@ -997,6 +1000,7 @@
       const shut = active && q.opening ? ((checks[active] || {}).openings_blocked || []).filter((o) => o.opening === q.opening)[0] : null;
       if (shut) toOpening(shut);
       if (active && had[active] && q.before === "1") caption.textContent = "Before the last fix";
+      wires.load();
       A.ready();
     })();
 
@@ -1023,6 +1027,7 @@
         st.status === "running" ? A.liveLine(null) : null,
         st.scene ? h("a", { href: "#/" + S.name + "/cad", text: "CAD view" }) : null);
       if (!own.hidden) box.appendChild(own);
+      box.appendChild(U.wiring.strip(U.wiring.open));
       host.appendChild(h("div", { class: "empty" }, box));
       if (st.scene) A.readJson(st.scene).then((scene) => {
         const all = (scene || {}).checks || [], open = all.filter((c) => c.status !== "pass");
@@ -1071,6 +1076,7 @@
         if (i >= 0) toRow(i);
         stage3d.emphasise({ items: null, focus: null, warn: null, mark: "fail", bad: e.module && e.body ? [{ module: e.module, body: e.body }] : null, tint: e.module && !e.body ? [e.module] : null });
       } });
+    const wires = U.wiring.pane({ picked: S.query.row || null, redraw: () => { if (tab === "wiring" && !wires.has()) tab = "workflow"; side(); }, onPick: (r) => U.wiring.light(stage3d, traces, r) });
     const reqs = U.reqs.pane({ mode: "result", picked: S.query.req || null,
       toProblem: (p) => { tab = "problems"; check = null; side(); probs.open(U.problems.idOf(p)); },
       toRow: (n) => { const i = rowAt(n); if (i >= 0) toRow(i); },
@@ -1260,7 +1266,7 @@
       const rq = M ? M.rows : [], has = (k) => rq.some((r) => r.result === k);
       [["workflow", "Workflow"], lost || (wf.end_state || []).length ? ["gaps", lost ? "Not shown " + lost : "End state"] : null, ["checks", "Checks"],
         (M && M.problems) || fromCad() ? ["problems", "Problems" + ((M && M.problems || []).length ? " " + M.problems.length : "")] : null,
-        rq.length ? ["requirements", "Requirements"] : null,
+        rq.length ? ["requirements", "Requirements"] : null, wires.has() ? ["wiring", wires.label()] : null,
         st.version ? ["versions", "Versions"] : null].filter(Boolean).forEach(([k, name]) => tabs.appendChild(h("button", { class: tab === k ? "on" : "",
         onclick: () => { tab = k; check = null; side(); } }, k === "checks" && checks.length
         ? [A.dot(bad.length ? "fail" : checks.some((c) => told(c) === "unknown") ? "unknown" : "pass"), " "] : k === "gaps" ? [A.dot(lost || off ? "fail" : "pass"), " "]
@@ -1268,7 +1274,7 @@
           : k === "requirements" && M.judged ? [A.dot(has("fail") ? "fail" : has("error") || has("inconclusive") || rq.some((r) => r.stale) ? "unknown" : has("not_run") ? "" : "pass"), " "] : null, name)));
       list.textContent = "";
       const scopes = Object.keys(SCOPE).filter((k) => checks.some((c) => c.scope === k));
-      list.appendChild(tab === "workflow" ? steps : tab === "versions" ? versions() : tab === "gaps" ? gaps() : tab === "requirements" ? reqs.node : tab === "problems" ? probs.node : h("div", { class: "stack", style: "gap:8px" },
+      list.appendChild(tab === "workflow" ? steps : tab === "wiring" ? wires.node : tab === "versions" ? versions() : tab === "gaps" ? gaps() : tab === "requirements" ? reqs.node : tab === "problems" ? probs.node : h("div", { class: "stack", style: "gap:8px" },
         scopes.length ? null : h("p", { class: "sub", text: "Boxes only: reach and motion are not checked." }),
         run && wf.checks ? h("div", { class: "row", style: "gap:6px" }, A.chip("run " + run.tag), h("span", { class: "sub", text: "The checks of this run, not of the run as expected." })) : null,
         (() => {
@@ -1302,6 +1308,7 @@
       look(picked || null);
       if (tab === "requirements") { reqs.reveal(); if (reqs.row()) stage3d.emphasise({ tint: reqs.row().modules }); }
       if (tab === "problems") probs.reveal();
+      wires.show(tab === "wiring");
     }
     function show() {
       if (!replay) return;
@@ -1482,6 +1489,7 @@
         if (tab === "requirements" && !(M && M.rows.length)) tab = "workflow";
         if (tab === "problems" && !(M && M.problems) && !fromCad()) tab = "workflow";
         side();
+        wires.load();
         if ((M && M.problems) || fromCad()) probs.set((M && M.problems) || []);
         A.ready();
       } catch (e) { A.notify(e.message); }

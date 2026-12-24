@@ -48,6 +48,14 @@
       .map((p) => ({ text: p.id + ": " + first(p.reason, 150), go: see("system", null, { tab: "problems", problem: p.key || p.id }) }));
   }
 
+  // The wiring and safety rows that need the person, in one line with the way to them.
+  let wired = null;
+  const wires = (view) => {
+    const n = U.wiring.has() ? U.wiring.needs() : [];
+    U.wiring.load().then((d) => { if (d !== wired) { wired = d; draw(true); } }, () => {});
+    return n.some(Boolean) ? [{ text: "Wiring and safety. " + ["To fix: ", "Not settled: ", "You check: "].map((x, i) => (n[i] ? x + n[i] + "." : "")).filter(Boolean).join(" "), go: see(view, null, { tab: "wiring" }) }] : [];
+  };
+
   const parts = {
     concept() {
       const st = A.stage("concept"), D = read(st.design, st.version || S.stamp.length);
@@ -62,7 +70,7 @@
       return [h("div", { class: "facts" }, fact(String(D.modules.length), "modules"), c ? fact(amount(c.low) + "–" + amount(c.high), (unit || "cost") + (c.limit != null ? ", budget " + amount(c.limit) : ""), over) : null,
           t.time_s ? fact(Math.round(t.time_s.stated / 60) + " min", "one batch") : null,
           peak != null ? fact(amount(peak) + " W", t.power_limit_w != null ? "power, limit " + amount(t.power_limit_w) + " W" : "power", t.power_limit_w != null && peak > t.power_limit_w) : null),
-        must(waiting("concept").concat(fail.map((x) => ({ text: first(x.reason, 150), go: see("concept", null, { tab: "checks", check: x.id }) })), found("concept"), (D.questions || []).map((q) => ({ text: first(q.text, 150) })))),
+        must(waiting("concept").concat(wires("concept"), fail.map((x) => ({ text: first(x.reason, 150), go: see("concept", null, { tab: "checks", check: x.id }) })), found("concept"), (D.questions || []).map((q) => ({ text: first(q.text, 150) })))),
         list(D.modules.map((x) => ({ id: x.id, name: x.title || x.name, text: first(x.purpose, 110), pick: () => view3 && view3.pick && view3.pick(x.id) })))];
     },
     cad() {
@@ -100,7 +108,7 @@
       const total = (((W || {}).steps || []).slice(-1)[0] || {}).t1, probs = found(), n = (st.verdict || {}).checks || {};  // the same numbers as the box below
       return [h("div", { class: "facts" }, fact(String(A.modules().length), "modules"), total ? fact(Math.round(total / 60) + " min", "one batch") : null, 
           n.pass != null ? fact(String(n.pass - (n.released || 0)), "checks pass") : null, n.fail ? fact(String(n.fail), "checks fail", true) : null),
-        must(waiting("system").concat(probs, probs.length ? [] : fail.map((c) => ({ text: c.id + ": " + first(c.reason, 150), go: see("system", null, { tab: "checks", check: c.id }) })))),
+        must(waiting("system").concat(probs, probs.length ? [] : fail.map((c) => ({ text: c.id + ": " + first(c.reason, 150), go: see("system", null, { tab: "checks", check: c.id }) })), wires("system"))),
         U.problems.once(problems())];
     } };
   const back = (text, fn) => h("button", { type: "button", class: "ghost back-all", text: "‹ " + text, onclick: fn });

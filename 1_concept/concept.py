@@ -90,6 +90,8 @@ BASES = ("source", "estimate", "open")
 ROLES = ("process", "carrier", "utility", "tool")  # tool: a gripper of the person's own that an arm carries (asset.gripper)
 MODES = ("automatic", "automated_manual", "custom")
 WIRES = ("power", "signal", "air", "vacuum", "liquid", "dust")
+SAFEGUARDS = {"stop": "how a person stops every motion", "guard": "what keeps people away from what moves",
+              "interlock": "what stops a machine when its door or cover is opened", "electrical": "how the mains and a fault current are handled"}
 READS = ("abstract", "full text", "page")
 PASSING_MM = 2.0
 PLACING_MM = 1.0
@@ -621,7 +623,7 @@ def format_errors(d: dict) -> list[str]:
                 err.append(f"item {x.get('id')}: `locked` of seat {t.get('id')} is true or false (what stands on the seat is fastened to the item)")
                 t.pop("locked")
             sid.append(t["id"])
-    for key in ("evidence", "connections"):
+    for key in ("evidence", "connections", "safeguards"):
         if not isinstance(d.get(key) or [], list):
             err.append(f"{key} must be a list")
             d[key] = []
@@ -900,6 +902,20 @@ def format_errors(d: dict) -> list[str]:
             err.append(f"connection {w.get('id') if isinstance(w, dict) else w}: needs kind in {WIRES}, and from and to with module and port")
             d["connections"] = []
             break
+    wid, cid = {w.get("id") for w in d.get("connections") or [] if isinstance(w, dict)}, {(m.get("id"), c.get("id")) for m in d["modules"] for c in m.get("components") or [] if isinstance(c, dict)}
+    for g in d.get("safeguards") or []:
+        if not (isinstance(g, dict) and g.get("kind") in SAFEGUARDS and g.get("state") in ("designed", "person", "open", "none") and str(g.get("text") or "").strip()):
+            err.append(f"safeguard {g.get('id') if isinstance(g, dict) else g}: needs kind in {tuple(SAFEGUARDS)}, state (designed, person, open or none) and text")
+            d["safeguards"] = []
+            break
+        for at in g.get("components") or []:
+            if not isinstance(at, dict) or (at.get("module"), at.get("id")) not in cid:
+                err.append(f"safeguard {g.get('id')}: components are [{{module, id}}] of components of the modules")
+                g["components"] = []
+                break
+        if set(g.get("modules") or []) - set(mid) or set(g.get("connections") or []) - wid:
+            err.append(f"safeguard {g.get('id')}: modules and connections are ids of this design")
+            g["modules"], g["connections"] = [], []
     if len(steps) != len(d["workflow"]):
         err.append("the n of the workflow steps must be unique")
     for s in d["workflow"]:
@@ -2343,6 +2359,17 @@ def check(d: dict, known: dict | None = None, folder=None, layout: dict | None =
              "no shared cabinet: no module of role utility holds the power and control parts" if not cabinets else
              f"power and control parts stand in {cabinets[0]}")
             + (f"; no power connection for {', '.join(unfed)}" if unfed else f"; {len(wires)} connections reach every powered new module" if cabinets else ""))
+    if not tw and not d.get("safeguards"):
+        add("unknown", "the design does not say how a person stops it, what guards what moves, and how the mains are handled (`safeguards`)")
+    elif not tw:
+        for kind, what in SAFEGUARDS.items():
+            told = [g for g in d.get("safeguards") or [] if g["kind"] == kind]
+            bare = [g for g in told if g["state"] == "designed" and not (g.get("components") or g.get("connections"))]
+            if not told or bare or any(g["state"] == "open" for g in told):
+                add("unknown", f"{what}: " + ("the design does not say" if not told else "called designed, but no component or connection of the design does it" if bare
+                                              else "; ".join(g["text"] for g in told if g["state"] == "open")))
+            else:
+                add("pass", f"{what}: {'; '.join(g['text'] for g in told)} (stated, not verified)")
     # a component the module's robot asset already contains
     for m in d["modules"]:
         a, comps = m.get("asset"), m.get("components") or []
@@ -2988,6 +3015,10 @@ def system(d: dict) -> str:
               table(["id", "kind", "from", "port", "to", "port", "note"],
                     [[w.get("id"), w["kind"], w["from"]["module"], w["from"]["port"], w["to"]["module"], w["to"]["port"], w.get("note")]
                      for w in d.get("connections") or []]), ""] if d.get("connections") else []),
+           *(["## Safeguards", "", "Stated in the design. This does not replace a risk assessment.", "",
+              table(["for", "state", "what", "why", "by"],
+                    [[SAFEGUARDS[g["kind"]], g["state"], g["text"], g.get("why"), ", ".join([*(f"{x['module']} {x['id']}" for x in g.get("components") or []), *(g.get("connections") or [])])]
+                     for g in d["safeguards"]]), ""] if d.get("safeguards") else []),
            "## Workflow", "",
            table(["step", "what happens", "module", "once per", "requirement"],
                  [[s.get("n"), s.get("text"), s.get("module"), s.get("per"), s.get("requirement")]

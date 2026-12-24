@@ -130,6 +130,7 @@
     if (act === "autopilot") { if (body.once) start("system", null, []); else if ("on" in body) st.auto = !!body.on; tick(); return auto(); }
     if (act === "chat") { await new Promise((r) => setTimeout(r, 1500)); return said(); }
     if (act === "answers") { Object.values(body.files || {}).forEach((rows) => rows.forEach((r) => { st.answers[r.id] = r.answer; })); save(); return {}; }
+    if (act === "wiring") return {};  // the example shows its finished CAD, not what is drawn so far
     if (act === "pages") return parts();
     if (act === "vendor") { st.file = url.searchParams.get("name"); st.get = "added"; save(); return parts(); }
     if (act === "get") { if (!get && body.use) { st.get = "queued"; tick(); } return parts(); }
