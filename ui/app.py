@@ -1176,7 +1176,8 @@ def read_input(root: Path) -> dict:
     fields = split_input(f.read_text(encoding="utf-8") if f.exists() else "")[1]
     files = sorted(p.name for p in (root / "input" / "files").iterdir()) if (root / "input" / "files").is_dir() else []
     mine = sorted(p.name for p in (root / "input" / "robots").iterdir()) if (root / "input" / "robots").is_dir() else []
-    return {"fields": fields, "files": files, "robots": read_json(root / "input" / "robots.json") if (root / "input" / "robots.json").is_file() else None, "robot_files": mine}
+    return {"fields": fields, "files": files, "robots": read_json(root / "input" / "robots.json") if (root / "input" / "robots.json").is_file() else None, "robot_files": mine,
+            "layout": read_json(root / "input" / "layout.json") if (root / "input" / "layout.json").is_file() else None}
 
 
 def write_robots(root: Path, data) -> None:
@@ -1204,6 +1205,49 @@ def write_robots(root: Path, data) -> None:
             raise ValueError("A custom gripper needs a name and a STEP file, a URDF, or a description.")
         out["own"] = {"name": str(own["name"]).strip(), **files, "text": str(own.get("text") or "").strip() or None}
     write_atomic(root / "input" / "robots.json", (json.dumps(out, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+
+
+def write_layout(root: Path, data) -> None:
+    """input/layout.json: the equipment the person placed before the concept (metres, degrees; the points of a device from its own centre)."""
+    f = root / "input" / "layout.json"
+    if data is None:
+        f.unlink(missing_ok=True)
+        return
+
+    def number(v, low=-1000.0, high=1000.0):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not low <= v <= high:
+            raise ValueError("Give sizes and places as numbers, in metres.")
+        return round(float(v), 4)
+
+    def size(v):
+        if not isinstance(v, list) or len(v) != 3:
+            raise ValueError("Give the width, the depth and the height.")
+        return [number(v[0], 0.001), number(v[1], 0.001)]
+    arms, files, out = {r["id"]: r for r in list_robots() if r["kind"] == "arm"}, {x.name for x in (root / "input" / "files").glob("*")}, []
+    space = size((data.get("space") or {}).get("size_m")) + [None if data["space"]["size_m"][2] is None else number(data["space"]["size_m"][2], 0.001)]
+    for x in data.get("devices") or []:
+        at, robot, file = x.get("place") or {}, x.get("robot") or None, x.get("file") or None
+        if not re.fullmatch(r"D\d{2}", str(x.get("id"))) or x["id"] in {y["id"] for y in out} or not str(x.get("name") or "").strip():
+            raise ValueError("Each device needs a name.")
+        if robot and not (arms.get(robot) or {}).get("motion"):
+            raise ValueError("Choose a robot arm of the list that has motion data.")
+        if file and file not in files:
+            raise ValueError(f"Add the file {file} first.")
+        out.append({"id": x["id"], "name": " ".join(str(x["name"]).split())[:80], "size_m": size(x.get("size_m")) + [number(x["size_m"][2], 0.001)],
+                    "place": {"x": number(at.get("x")), "y": number(at.get("y")), "yaw_deg": number(at.get("yaw_deg") or 0) % 360},
+                    "points": [{k: number(p.get(k)) for k in "xy"} for p in x.get("points") or []], "file": file, "robot": robot})
+    write_atomic(f, (json.dumps({"space": {"size_m": space}, "devices": out}, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+
+
+def size_of_step(path: Path) -> list[float]:
+    """The box of a STEP file in metres: width, depth, height."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "parts.json"
+        subprocess.run([CFG.python, "-I", str(CFG.runner.parent.parent / "2_cad" / "cadkit.py"), "listed", str(path), str(out)], capture_output=True, timeout=600, **POPEN)
+        rows = read_json(out) if out.is_file() else []
+    if not rows:
+        raise ValueError("SHAPE could not read a size from this file. Enter the size instead.")
+    return [round((max(r["box_mm"][k + 3] for r in rows) - min(r["box_mm"][k] for r in rows)) / 1000, 4) for k in range(3)]
 
 
 def write_input(root: Path, fields: dict) -> None:
@@ -1664,6 +1708,11 @@ class Handler(BaseHTTPRequestHandler):
         if method == "PUT" and what == "robots":
             write_robots(root, json.loads(self.body() or b"{}"))
             return self.json(read_input(root))
+        if method == "PUT" and what == "layout":
+            write_layout(root, json.loads(self.body() or b"null"))
+            return self.json(read_input(root))
+        if method == "POST" and what == "size":  # of a STEP file of the request
+            return self.json({"size_m": size_of_step(root / "input" / "files" / picked_name(query))})
         if method == "POST" and what == "robotfile":
             write_atomic(root / "input" / "robots" / picked_name(query), self.body(MAX_UPLOAD))
             return self.json(read_input(root))

@@ -119,12 +119,56 @@
       return has(model) && (model.replace(/[^a-z0-9]/gi, "").length > 3 || has(maker)); });
   }
 
+  const all = () => (robots ? Promise.resolve(robots) : window.SHAPE_UI.app.api("GET", "/api/robots").then((d) => (robots = d)));
+
+  // One robot arm for the layout the person places before the concept: of the list, or their own by its URDF. Gives its row, or null.
+  function pickArm(now) {
+    const ui = window.SHAPE_UI.app, h = ui.h, dialog = document.getElementById("dialog");
+    return all().then((data) => new Promise((done) => {
+      const rowOf = (id) => robots.robots.filter((r) => r.id === id)[0] || null;
+      const arm = select(ui, data.robots.filter((r) => r.motion), "arm", [["", "Choose a robot arm"], ["own", "Add your robot arm (URDF)"]], now);
+      const mine = newArm(ui), line = h("div", { class: "facts" }), warn = h("div", { class: "warn", role: "alert" }, PRIVATE.arm.map((text) => h("div", { text: text }))), error = h("p", { class: "error" });
+      let got = null;
+      const place = h("button", { class: "primary", text: "Place it", onclick: async () => {
+        error.textContent = "";
+        place.disabled = true;
+        try {
+          if (arm.value === "own") place.textContent = "Reading the URDF…";
+          got = rowOf(arm.value === "own" ? await mine.add() : arm.value);
+          dialog.close();
+        } catch (e) { error.textContent = e.message; }
+        place.disabled = false;
+        place.textContent = "Place it";
+      } });
+      const draw = () => {
+        const r = rowOf(arm.value);
+        line.textContent = facts(r);
+        warn.hidden = !r || r.share;
+        mine.box.hidden = arm.value !== "own";
+        place.disabled = !arm.value;
+      };
+      arm.setAttribute("aria-label", "Robot arm");
+      arm.addEventListener("change", draw);
+      dialog.textContent = "";
+      dialog.className = "robots pick";
+      dialog.onclose = () => { dialog.onclose = null; done(got); };
+      dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: "Robot arm on the layout" }),
+        h("div", { class: "field" }, arm, line, warn, mine.box), error,
+        h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }), place)));
+      draw();
+      if (!dialog.open) dialog.showModal();
+    }));
+  }
+
   function choose() {
     const ui = window.SHAPE_UI.app, h = ui.h, dialog = document.getElementById("dialog");
-    return (robots ? Promise.resolve(robots) : ui.api("GET", "/api/robots").then((d) => (robots = d))).then((data) => new Promise((done) => {
+    return all().then((data) => new Promise((done) => {
       const list = data.robots || [], was = (ui.S.input && ui.S.input.robots) || {}, own = was.own || {};
       const byId = {}; list.forEach((r) => { byId[r.id] = r; });
-      const arm = select(ui, list, "arm", [["auto", "Based on request"], ["none", "No robot arm"], ["own", "Add your robot arm (URDF)"]], was.arm);
+      // equipment the person placed on the floor plan: its arm stands, and is changed there
+      const laid = ((ui.S.input && ui.S.input.layout) || {}).devices || [], placed = laid.filter((d) => d.robot)[0] || null, word = laid.length ? "Design with this layout" : "Design the concept";
+      const arm = select(ui, list, "arm", [["auto", "Based on request"], ["none", "No robot arm"], ["own", "Add your robot arm (URDF)"]], placed ? placed.robot : was.arm);
+      arm.disabled = !!placed;
       const mine = newArm(ui), still = h("div", { class: "warn", role: "alert" });
       const mobile = select(ui, list, "mobile", [["none", "Not used"], ["auto", "Based on request"]], was.mobile);
       const grip = select(ui, list, "gripper", [["auto", "Based on request"], ["default", "Default"], ["own", "Custom gripper"]], was.gripper);
@@ -146,7 +190,7 @@
         const a = byId[arm.value];
         [["arm", "an arm", arm, armFacts, armPrivate], ["mobile", "a mobile robot", mobile, mobileFacts, mobilePrivate]].forEach(([kind, one, menu, line, warn]) => {
           const r = byId[menu.value], names = menu.value === "auto" ? asked[kind] : [];
-          line.textContent = r ? facts(r) : names.length ? "Your request specifies " + names.map(label).join(", ") + "."
+          line.textContent = r ? (kind === "arm" && placed ? "Placed on your layout. " : "") + facts(r) : names.length ? "Your request specifies " + names.map(label).join(", ") + "."
             : menu.value === "auto" ? "SHAPE uses " + one + " only if you request one. If you don't specify a model, SHAPE chooses one that can be shared publicly." : "";
           warn.hidden = r ? r.share : !names.length;
         });
@@ -187,9 +231,9 @@
           done(true);
         } catch (e) { error.textContent = e.message; }
         start.disabled = false;
-        start.textContent = "Design the concept";
+        start.textContent = word;
       }
-      const start = h("button", { class: "primary", text: "Design the concept", onclick: go });
+      const start = h("button", { class: "primary", text: word, onclick: go });
       dialog.textContent = "";
       dialog.className = "robots pick";
       dialog.onclose = () => { dialog.onclose = null; done(false); };
@@ -230,7 +274,7 @@
     document.head.appendChild(Object.assign(document.createElement("style"), { textContent: STYLE }));
     setInterval(tick, 1500);
   });
-  window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { robots: { choose: choose, show: (asked) => {
+  window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { robots: { choose: choose, all: all, pickArm: pickArm, show: (asked) => {
     const ui = window.SHAPE_UI.app;
     return ui.api("GET", "/api/robots").then((data) => show(ui, asked, data));
   } } });

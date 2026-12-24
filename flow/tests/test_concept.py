@@ -642,6 +642,41 @@ check("an arm on a mobile robot goes with the place it waits at, and the stops s
       and refused([{"id": "M01", "x": 1, "y": 1, "yaw_deg": 30}]) is None and "no place" in refused([{"id": "M09", "x": 1, "y": 1}]), ridden)
 
 
+def laid(change=None, own=None):
+    """MOBILE as the person's own layout, M01 a device with a point at its seat and M03 the arm; `change` alters the design, `own` what the person placed."""
+    d = json.loads(json.dumps(MOBILE))
+    m1, m3 = d["modules"][0], d["modules"][2]
+    m1.update(device="D01", kind="existing")
+    m3.update(device="D02", kind="existing")
+    s, at = CT.seats(d)["S01"], CT.stands(m3)
+    c = {"space": {"size_m": [*map(max, zip(*d["space"]["outline_m"])), None]},
+         "devices": [{"id": "D01", "name": "Balance", "size_m": list(m1["size_m"]), "place": dict(m1["place"]), "points": [{"x": s["x"] - m1["place"]["x"], "y": s["y"] - m1["place"]["y"]}]},
+                     {"id": "D02", "name": "Arm", "size_m": [0.2, 0.2, 0.3], "place": at, "robot": m3["asset"]["robot"]}]}
+    if own:
+        own(c)
+    if change:
+        change(d["modules"])
+    return CT.layout_check(d, c), d, c
+
+
+kept = laid()[0]
+check("equipment the person placed passes where they put it, and the design fails when it is moved, turned, resized, left out, taken for new or has no seat at its point",
+      [r[0] for r in kept] == ["pass"] and all(want in "; ".join(r[1] for r in rows if r[0] == "fail") for want, rows in (
+          ("M01 (Balance) stands at", laid(lambda m: m[0]["place"].update(x=0.9))[0]), ("turned 90 degrees, the person placed it at", laid(lambda m: m[0]["place"].update(yaw_deg=90))[0]),
+          ("the person gave", laid(lambda m: m[0].update(size_m=[0.1, 0.1, 0.1]))[0]), ("is in no module", laid(lambda m: m[0].pop("device"))[0]),
+          ("is of kind new", laid(lambda m: m[0].update(kind="new"))[0]), ("the person placed", laid(lambda m: m[2]["asset"].update(robot="other_arm"))[0]),
+          ("M03 (Arm) stands at", laid(lambda m: m[2]["asset"]["at"].update(y=0.9))[0]), ("has no seat within 50 mm", laid(own=lambda c: c["devices"][0]["points"].append({"x": 0.3, "y": 0.3}))[0]),
+          ("not the work area", laid(own=lambda c: c["space"].update(size_m=[9, 9, None]))[0]))), kept)
+went, own_ = CT.relocate(laid()[1], [{"id": "M01", "x": 1.0, "y": 0.5, "yaw_deg": 0}]), laid()[2]
+check("only the person moves what they placed: their layout goes along with the module they moved, and with no other",
+      [r[0] for r in CT.layout_check(went, CT.relaid(own_, went, {"M01"}))] == ["pass"] and [r[0] for r in CT.layout_check(went, CT.relaid(own_, went, {"M03"}))] == ["fail"]
+      and own_["devices"][0]["place"]["x"] == MOBILE["modules"][0]["place"]["x"] and CT.relaid(None, went, {"M01"}) is None)
+said = CT.check(laid()[1], KNOWN, None, laid()[2])
+check("a design made on the person's layout answers the questions the layout is confirmed on; one without a layout has none",
+      [r["key"] for r in said["layout"]["rows"]] == ["placed", "reach", "overlap", "paths"]
+      and "layout" not in CT.check(laid()[1]) and CT.core_hash(said) == CT.core_hash({k: v for k, v in said.items() if k != "layout"}), said.get("layout"))
+
+
 def folds(d):
     d["modules"][2].update(needs_cad=False, motions=[{"name": "fold", "type": "other"}])
 

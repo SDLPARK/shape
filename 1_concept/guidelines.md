@@ -56,6 +56,7 @@ that this was done before any module existed.
                "doi": "10...." | null, "read": "abstract" | "full text" | "page", "checked": "2026-11-15", "note": "<what you took from it>"}],
  "modules": [{"id": "M01", "name": "plate_sealer", "title": "Plate sealer",
               "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility" | "tool",
+              "device": "<only for equipment the person placed: its id in input/layout.json>",
               "tool": {"opening_mm": [0, 40] | null, "grasp_mm": 120 | null, "closes": "<name in motions>" | null, "suction": true | false,
                        "step": "<file in input/robots/>" | null, "urdf": "<file in input/robots/>" | null},
               "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "quote": "<only for a robot marked `share: no`>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0, "on": "M04"},
@@ -121,7 +122,7 @@ that this was done before any module existed.
  "questions": [{"id": "Q01", "text": "...", "why": "..."}]}
 ```
 
-`checks`, `totals`, `rooms`, `process`, `morph`, a module's `static` and `moved_from`, `verified` in a `provided_by`, the `screen` of a
+`checks`, `totals`, `rooms`, `process`, `layout`, `morph`, a module's `static` and `moved_from`, `verified` in a `provided_by`, the `screen` of a
 candidate, the `state` of a combination and, unless you ask questions, `status` are written by the checker. Leave them out.
 
 `basis` has three values everywhere: `source` (the value is taken from a source you name in `evidence`), `estimate`
@@ -205,6 +206,19 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    must respect. `role`: `process` for a module that does a task of the workflow, `carrier` for one that moves
    items between modules, `utility` for shared services (the control cabinet, dust collection), `tool` for a gripper of
    the person's own that an arm carries (below).
+   `device`: when there is an `input/layout.json`, the person placed equipment before the design, and the design is built
+   around it. `space.outline_m` is the rectangle from (0, 0) to `space.size_m`, `height_m` its third number when it is
+   given. Every entry of `devices` is one module of kind `existing` that names it in `device` and keeps its `size_m`
+   and its `place` as they are written there (metres and degrees, the middle of the footprint). An entry with a
+   `robot` is that arm: the module's `asset` has this robot, `asset.at` has the entry's x, y and yaw_deg, and you
+   give the height of the face it stands on. `points` are where items are put in and taken out, measured from the
+   middle of the device before it is turned: a seat of the module lies there, within 50 mm. `file` is a STEP file in
+   `input/files/` that shows the device: its components take their shapes from it (`given`, below). Never move,
+   resize, replace or leave out what the person placed; put your own modules, the arm's stand and the control cabinet
+   where they fit around it. When the workflow cannot be carried out with this layout, ask with `status`
+   `"questions"`: say which device is in the way, by how much, and which move would solve it. A reply that asks to
+   move such a device does not change this either: say in your final message that the person moves it on the layout
+   of the concept page (`Move`).
    `asset` (optional): a robot arm that `reference/ROBOTS.md` lists is used as its maker provides it, CAD and
    simulation model, and is never drawn. Give its id from that list in `robot` and where its base stands in `at`
    (the frame of `space.outline_m`; `z` is the height of the face it stands on, `yaw_deg` its turn about the

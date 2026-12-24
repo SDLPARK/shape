@@ -1,0 +1,95 @@
+/* The equipment the person places before the concept (request page), and the layout they confirm (concept page). */
+
+.lay-entry{display:inline-flex;align-items:center;gap:8px;border-radius:99px;padding:4px 14px 4px 9px;min-height:34px}
+.lay-entry svg{height:22px;width:auto;max-width:56px;display:block;flex:none}
+.lay-entry .sub{font-weight:400}
+.lay-mini .floor{fill:var(--soft);stroke:#8b9099}
+.lay-mini .dev{fill:#fff;stroke:#101418}
+.lay-mini .arm{fill:#dbe4f3;stroke:#101418}
+
+.v-layout{grid-template-columns:minmax(0,1fr) minmax(340px,440px);grid-template-rows:minmax(0,1fr)}
+.v-layout .lay-plan{padding:8px 12px;overflow:hidden;position:relative}
+.v-layout .box>footer{min-height:51px}
+.v-layout .legend .hint{font-size:12px;color:var(--sub);text-align:right}
+.v-layout input[type=number]{border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:4px 4px 4px 7px;width:100%;min-width:0;
+  font-variant-numeric:tabular-nums}
+.v-layout input:disabled{background:var(--soft);color:var(--ink);opacity:1}
+.v-layout input[aria-invalid=true]{border-color:var(--red);outline-color:var(--red)}
+.v-layout .list .size{white-space:nowrap}
+.v-layout .chip.file{display:inline-block;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.v-layout .list>li.pick{cursor:pointer}
+
+svg.lay{touch-action:none;user-select:none;-webkit-user-select:none;border-radius:6px;outline-offset:-2px}
+.v-layout .list>li:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+svg.lay:focus{outline:none}
+svg.lay:focus-visible{outline:2px solid var(--blue)}
+svg.lay .grid{fill:none;stroke:#e2e5ea;stroke-width:calc(var(--u)*.16px);pointer-events:none}
+svg.lay .mod rect{cursor:grab}
+svg.lay.ro .mod rect{cursor:pointer}
+svg.lay.held .mod rect,svg.lay.held .pt{cursor:grabbing}
+svg.lay.aim .mod.on rect,svg.lay.aim .mod.on~.pt{cursor:crosshair}
+svg.lay .arm circle{fill:#dbe4f3;stroke:#101418;stroke-width:calc(var(--u)*.3px);pointer-events:none}
+svg.lay .arm.on circle{stroke:var(--blue)}
+svg.lay .arm circle.hub{fill:#101418;stroke:none}
+svg.lay .name{font-size:calc(var(--u)*3.1px);font-weight:600;text-anchor:middle;dominant-baseline:central;stroke:#fff;stroke-width:calc(var(--u)*.9px);paint-order:stroke}
+svg.lay .clash{fill:url(#lay-hatch);stroke:var(--red);stroke-width:calc(var(--u)*.3px);stroke-linejoin:round;pointer-events:none}
+svg.lay .ray{stroke:var(--green);stroke-width:calc(var(--u)*.3px);pointer-events:none}
+svg.lay .ray.bad{stroke:var(--red);stroke-dasharray:calc(var(--u)*1.1px) calc(var(--u)*.8px)}
+svg.lay .ray.none{stroke:var(--cyan)}
+svg.lay .dist{font-size:calc(var(--u)*2.8px);font-weight:600;fill:#15803d;text-anchor:middle;dominant-baseline:central;stroke:#fff;stroke-width:calc(var(--u)*.9px);paint-order:stroke}
+svg.lay .dist.bad{fill:#b3141c}
+svg.lay .at{font-size:calc(var(--u)*2.8px);fill:#101418;text-anchor:middle;font-variant-numeric:tabular-nums;stroke:#fff;stroke-width:calc(var(--u)*.9px);paint-order:stroke}
+svg.lay .at.dim{fill:#6b7280}
+svg.lay .axis{fill:none;stroke:#8b9099;stroke-width:calc(var(--u)*.28px);stroke-linecap:round;stroke-linejoin:round}
+svg.lay .pt .hit{fill:transparent}
+svg.lay .pt .mark{fill:var(--green);stroke:#fff;stroke-width:calc(var(--u)*.4px)}
+svg.lay .pt.bad .mark{fill:#fff;stroke:var(--red);stroke-width:calc(var(--u)*.5px)}
+svg.lay .pt.bad path{stroke:var(--red);stroke-width:calc(var(--u)*.45px);stroke-linecap:round;fill:none}
+svg.lay .pt.idle .mark{fill:#fff;stroke:var(--cyan);stroke-width:calc(var(--u)*.5px)}
+svg.lay .pt.mine{cursor:grab}
+svg.lay .empty{font-size:calc(var(--u)*3.3px);fill:#6b7280;text-anchor:middle;dominant-baseline:central}
+
+.lay-key{display:inline-block;flex:none}
+.lay-key.point{width:9px;height:9px;border-radius:50%;background:var(--green)}
+.lay-key.reach{width:16px;height:0;border-top:1.5px dashed var(--cyan)}
+.lay-key.made{width:13px;height:10px;border-radius:2px;background:var(--blue-soft);border:1px solid var(--blue)}
+svg.lay-key.placed{width:13px;height:12px}
+
+.lay-form{display:grid;grid-template-columns:max-content repeat(3,minmax(0,1fr));gap:8px 10px;align-items:center}
+.lay-form>b{font-weight:600}
+.lay-form .wide{grid-column:2/-1}
+.lay-num{display:flex;align-items:center;gap:6px;min-width:0}
+.lay-num>span{flex:none;white-space:nowrap}
+.lay-name{flex:1;min-width:0;font-weight:600}
+.lay-points{display:grid;gap:6px}
+.lay-point{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.lay-point>.n{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-weight:600}
+.lay-point>.say{grid-column:2/-1;font-size:12.5px;color:var(--sub)}
+.lay-point>.say.bad,.lay-says .bad{color:#b3141c}
+.lay-says{display:grid;gap:4px}
+.lay-says .row{align-items:baseline}
+.lay-says .dot,.lay-point .dot{transform:translateY(-1px)}
+.lay-fault{align-items:baseline;border:0;background:transparent;padding:1px 4px;margin-left:-4px;border-radius:5px;text-align:left;transform:none;max-width:100%;min-width:0}
+.lay-fault .one{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lay-fault b{display:inline-block;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.lay-fault:hover{background:var(--soft)}
+
+/* the concept page of a design that kept a placed layout */
+svg.plan.owned .mod rect{fill:var(--blue-soft);stroke:var(--blue)}
+svg.plan.owned .mod.placed rect,svg.plan.owned .mod.placed.on rect{fill:#eef1f5;stroke:#101418}
+svg.plan.owned .mod.on rect{stroke-width:calc(var(--u)*.6px)}
+svg.plan .lock{pointer-events:none}
+.lay-check{display:grid;gap:4px}
+.lay-check .rows{display:flex;flex-wrap:wrap;gap:2px 6px;margin-left:-6px}
+.lay-check .rows>*{display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:7px;background:transparent;padding:2px 8px 2px 6px;transform:none}
+.lay-check .rows button:hover,.lay-check .rows button[aria-expanded=true]{background:var(--soft)}
+.lay-check .rows .fail{font-weight:600}
+.lay-check .why{font-size:12.5px;color:var(--sub);border-left:2px solid var(--line);padding:1px 0 1px 9px;max-height:92px;overflow:auto}
+.lay-check .why.fail{border-left-color:var(--red);color:var(--ink)}
+.lay-check .why ul{margin:0;padding-left:16px}
+.lay-check .why b{color:var(--ink);font-weight:600}
+
+@media (max-width:1100px){
+  .v-layout{grid-template-columns:1fr;grid-template-rows:none}
+  svg.lay{min-height:46vh}
+}

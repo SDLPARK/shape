@@ -38,7 +38,7 @@
 
   function waiting(stage, module) {
     return A.todos().filter((t) => t.stage === stage && !A.held(t) && (!module || !t.module || t.module === module)).map((t) => ({
-      text: t.kind === "proceed" ? { concept: "Read the concept, then press Accept.", cad: "Look at the CAD, then press Accept." }[stage] || "Look at the result, then press Accept."
+      text: t.kind === "proceed" ? { concept: (read(A.stage("concept").design, A.stage("concept").version || S.stamp.length) || {}).layout ? "Look at the layout check, then press Confirm layout." : "Read the concept, then press Accept.", cad: "Look at the CAD, then press Accept." }[stage] || "Look at the result, then press Accept."
         : t.kind === "checks" ? (t.failed || []).length + " checks failed." : t.kind === "answers" ? "The agent asks you about this model." : t.kind === "isaac" ? "Choose whether to test the assets in Isaac Sim."
           : first(plain(t.text), 150), go: t.module && !module ? () => A.go(stage, t.module) : null }));
   }

@@ -50,6 +50,8 @@ REF_ROBOTS = (" `reference/ROBOTS.md` lists robot arms, grippers and mobile robo
 REF_CHOICE = (" `input/robots.json` holds the robot arm, the mobile robot and the gripper the person chose for this design (their files in "
               "`input/robots/`): the design follows it, as the guidelines say under `asset`, and a gripper of the person's own is a module of "
               "role `tool`.\n")
+REF_LAYOUT = (" `input/layout.json` is the equipment the person has already placed, with its sizes and places: it stays exactly there and the design is "
+              "built around it, as the guidelines say under `device`.\n")
 
 
 def robots() -> dict:
@@ -288,6 +290,8 @@ def concept_finish(md: Path, log, by: str = "agent") -> None:
 def concept_checked(md: Path, log, by: str) -> None:
     ready = md / "READY"
     C = concept_tool()
+    if (md.parent / "input" / "layout.json").is_file():  # only the person changes it
+        shutil.copy2(md.parent / "input" / "layout.json", md / "input" / "layout.json")
     try:
         d = C.read(md / "design.json")
         C.bind(d)
@@ -402,7 +406,7 @@ def concept_setup(p: Path, md: Path, model: str) -> str:
     files = sorted(q.name for q in (md / "input" / "files").iterdir()) if (md / "input" / "files").is_dir() else []
     concept_files(md)
     ref = (REF_INDEX if (md / "reference" / "LIBRARY.md").exists() else "") + (REF_ROBOTS if (md / "reference" / "ROBOTS.md").exists() else "") \
-        + (REF_CHOICE if (md / "input" / "robots.json").is_file() else "")
+        + (REF_CHOICE if (md / "input" / "robots.json").is_file() else "") + (REF_LAYOUT if concept_tool().placed_layout(md) else "")
     web = facts(p).get("web") is not False
     RI.write_json(md / "logs" / "session.json", {
         "session_id": None, "project": p.name, "model": RI.MODELS[model], "harness": RI.HARNESS[model], "created": RI.now(),
@@ -621,9 +625,11 @@ def concept_edit(p: Path, a, log) -> int:
 def concept_move(p: Path, a, places: list, st: str, log) -> int:
     """The person moved modules on the layout: the design has them at their new places, and every CAD stays and goes there."""
     md, model, C = p / "concept", facts(p)["model"], concept_tool()
-    was = C.read(md / "design.json")
+    was, laid = C.read(md / "design.json"), None
     try:
-        d = C.check(C.relocate(was, places), C.robots(md), md)
+        d = C.relocate(was, places)
+        laid = C.relaid(C.placed_layout(md), d, {x["id"] for x in places})
+        d = C.check(d, C.robots(md), md, laid)
     except (ValueError, KeyError, TypeError) as e:
         raise SystemExit(f"--edit: not applied: {e}") from None
     if d["checks"][0]["status"] == "fail":
@@ -634,6 +640,8 @@ def concept_move(p: Path, a, places: list, st: str, log) -> int:
     (md / "logs").mkdir(exist_ok=True)
     shutil.copy2(md / "design.json", md / "logs" / f"design_before_edit_{len(list((md / 'logs').glob('design_before_edit_*.json'))) + 1}.json")
     before = seen(p, "concept")
+    for home in (p, md) if laid else ():
+        RI.write_json(home / "input" / "layout.json", laid)
     C.stamp(d, was, who(a), RI.now())
     C.write(md / "design.json", d)
     C.render(d, md)

@@ -9,7 +9,7 @@
   const W = window.SHAPE_CHAT_WORDS;
   const ST = ["concept", "cad", "sim", "system"];
   const LINE = /(?:^|\n)[ \t]*Files:[ \t]*([^\n]*)\s*$/;
-  const LABELS = { proceed: ["Accept"], reply: ["Send"], review: ["Accept as it is", "Ask for the change", "Send"], resume: ["Resume"], again: ["Try again"], takeback: ["Take back"],
+  const LABELS = { proceed: ["Accept", "Fix and check again", "Confirm layout"], reply: ["Send"], review: ["Accept as it is", "Ask for the change", "Send"], resume: ["Resume"], again: ["Try again"], takeback: ["Take back"],
     keep: ["Keep the CAD"], revise: ["Revise"], answers: ["Submit", "Review"], checks: ["Send", "Look"], isaac: ["Yes, test", "Test in Isaac Sim"] };
   const KEPT = ["who", "text", "items", "note", "detail", "warn", "cost", "acts", "slot", "alert", "sent", "pics"];
   const GUESS = (navigator.language || "").slice(0, 2) === "ko" ? "ko" : "en";

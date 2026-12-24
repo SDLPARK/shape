@@ -93,6 +93,7 @@ WIRES = ("power", "signal", "air", "vacuum", "liquid", "dust")
 READS = ("abstract", "full text", "page")
 PASSING_MM = 2.0
 PLACING_MM = 1.0
+AT_POINT_M = 0.05  # how near a seat lies to the point the person marked on their equipment
 NEAR_M = 0.5  # the fixed things of the room a module's description names: those this near to its footprint
 EVIDENCE = ("video", "description", "photo", "cad", "assumption")
 SOURCES = ("cad", "video", "description", "photos")
@@ -125,6 +126,15 @@ def robot_choice(folder) -> dict | None:
     except (OSError, ValueError):
         return None
     return c if isinstance(c, dict) else None
+
+
+def placed_layout(folder) -> dict | None:
+    """input/layout.json next to the design: the equipment the person placed before the concept (None without any)."""
+    try:
+        c = json.loads((Path(folder) / "input" / "layout.json").read_text(encoding="utf-8")) if folder else None
+    except (OSError, ValueError):
+        return None
+    return c if isinstance(c, dict) and c.get("devices") else None
 
 
 def alike(rows: dict, rid: str, n: int = 3) -> list[str]:
@@ -204,6 +214,53 @@ def choice_check(d: dict, c: dict, known: dict | None) -> tuple[str, str]:
     return ("fail" if bad else "pass"), ("the design does not follow the robots the person chose (input/robots.json): " + "; ".join(bad) if bad else
                                          f"the design follows the robots the person chose (input/robots.json): arm {want['arm']}, mobile robot "
                                          f"{want['mobile']}, gripper {g}" + (f" ({', '.join(tools)})" if g in ("own", "auto") and tools else ""))
+
+
+def stands(m: dict) -> dict | None:
+    """Where a module stands on the layout: the base of its robot arm, or the middle of its footprint."""
+    at = (m.get("asset") or {}).get("at") if isinstance(m.get("asset"), dict) else None
+    at = at if isinstance(at, dict) else m.get("place")
+    return {"x": at["x"], "y": at["y"], "yaw_deg": at.get("yaw_deg") or 0} if at else None
+
+
+def layout_check(d: dict, c: dict) -> list[tuple[str, str, str | None]]:
+    """Does the equipment the person placed stand where they put it, in the size they gave?"""
+    def spot(p):
+        return f"({p['x']:g}, {p['y']:g}) m, turned {p['yaw_deg'] % 360:g} degrees"
+
+    ids, bad = {x["id"] for x in c["devices"]}, []
+    bad += [(f"{m['id']} names {m['device']}, which is not in the person's layout", m["id"]) for m in d["modules"] if m.get("device") and m["device"] not in ids]
+    for x in c["devices"]:
+        mine, want, robot = [m for m in d["modules"] if m.get("device") == x["id"]], x["place"], x.get("robot")
+        if len(mine) != 1:
+            bad.append((f"{x['id']} ({x['name']}) of the person's layout is " + ("in no module (`device`)" if not mine else f"in {len(mine)} modules"), None))
+            continue
+        m, who = mine[0], f"{mine[0]['id']} ({x['name']})"
+        at = stands(m)
+        if m.get("kind") != "existing":
+            bad.append((f"{who} is of kind {m.get('kind')}: what the person placed is there already (existing)", m["id"]))
+        if robot and (m.get("asset") or {}).get("robot") != robot:
+            bad.append((f"{who} is {(m.get('asset') or {}).get('robot') or 'no robot of the list'}, the person placed {robot}", m["id"]))
+        if not at or math.dist((at["x"], at["y"]), (want["x"], want["y"])) > 0.001 or abs((at["yaw_deg"] - want["yaw_deg"] + 180) % 360 - 180) > 0.5:
+            bad.append((f"{who} stands at {spot(at) if at else 'no place'}, the person placed it at {spot(want)}", m["id"]))
+        if not robot and (not m.get("size_m") or any(abs(a - b) > 0.001 for a, b in zip(m["size_m"], x["size_m"]))):
+            bad.append((f"{who} is {' x '.join(f'{v:g}' for v in m.get('size_m') or [0])} m, the person gave {' x '.join(f'{v:g}' for v in x['size_m'])} m", m["id"]))
+        spots = [s for s in seats(d).values() if s["module"] == m["id"] and s["on"] is None]
+        for q in x.get("points") or [] if at else []:
+            p = turned((0, 0, 0), (at["x"], at["y"], at["yaw_deg"]), (q["x"], q["y"]))
+            if not any(math.dist((s["x"], s["y"]), p) <= AT_POINT_M for s in spots):
+                bad.append((f"{who} has no seat within {AT_POINT_M * 1000:g} mm of ({p[0]:.3f}, {p[1]:.3f}) m, where the person puts items in and takes them out", m["id"]))
+    (w, dp, h), o = c["space"]["size_m"], d["space"].get("outline_m") or [[0, 0]]
+    box = [f(p[k] for p in o) for f in (min, max) for k in (0, 1)]
+    if any(abs(a - b) > 0.001 for a, b in zip(box, (0, 0, w, dp))) or (h and d["space"].get("height_m") != h):
+        bad.append((f"the space is not the work area of the person's layout ({w:g} x {dp:g} m" + (f", {h:g} m high)" if h else ")"), None))
+    return [("fail", *b) for b in bad] or [("pass", f"the equipment the person placed ({', '.join(x['name'] for x in c['devices'])}) stands where they put it", None)]
+
+
+def relaid(c: dict | None, d: dict, moved: set) -> dict | None:
+    """The person's layout once they moved modules (ids) of a design themselves: their equipment is placed where it now stands."""
+    at = {m["device"]: stands(m) for m in d["modules"] if m.get("device") and m["id"] in moved}
+    return {**c, "devices": [{**x, "place": at.get(x["id"]) or x["place"]} for x in c["devices"]]} if c else None
 
 
 def share_check(d: dict, known: dict | None, c: dict | None, folder) -> list[tuple[str, str]]:
@@ -655,6 +712,8 @@ def format_errors(d: dict) -> list[str]:
         if m.get("asset") and stops_of(m) is None and not m.get("needs_cad") and m.get("motions"):
             err.append(f"module {i}: a robot arm works only through `transfer` and `present`, and each of them ends with the arm back in its rest pose. "
                        "Leave its `motions` empty, and the `motions` of an act that waits for the arm")
+        if m.get("device") is not None and not isinstance(m["device"], str):
+            err.append(f"module {i}: device is an id of input/layout.json")
         if m.get("role") is not None and m["role"] not in ROLES:
             err.append(f"module {i}: role must be one of {ROLES}")
         if m.get("role") == "tool":
@@ -1786,9 +1845,11 @@ def worst(states: list[str]) -> str:
     return "fail" if "fail" in states else "unknown" if "unknown" in states or not states else "pass"
 
 
-def check(d: dict, known: dict | None = None, folder=None) -> dict:
+def check(d: dict, known: dict | None = None, folder=None, layout: dict | None = None) -> dict:
     """Fills d["checks"], d["totals"], d["process"] and d["status"]; returns d."""
-    out, n = [], 0
+    out, n, reached = [], 0, []
+    layout = layout or placed_layout(folder)
+    d.pop("layout", None)
 
     def add(status, reason, requirement=None, module=None, kind="record", test=None, value=None):
         nonlocal n
@@ -1827,6 +1888,9 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         add(*row)
     for row in size_checks(d, folder):
         add(*row, kind="geometry")
+    placed_rows = layout_check(d, layout) if layout else []
+    for status, reason, m in placed_rows:
+        add(status, reason, None, m, kind="geometry")
 
     def group(g):
         return [r for r in reqs if r["group"] == g]
@@ -2084,6 +2148,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             add("fail" if out_of else "pass", f"{name} (reach {reach:g} m) from its base to the top of the item on each seat it "
                 f"serves: {', '.join(f'{key} {v:.2f}' for key, v in sorted(dist.items()))} (m, straight line)"
                 + (f"; out of reach: {', '.join(out_of)}" if out_of else ""), None, m["id"], kind="geometry")
+            reached.append(out[-1])
             wide = {g["kind"]: min(item_box(items[g["kind"]])[:2]) * 1000 for g in mine}
             tool = next((x for x in rb.get("tools") or [] if isinstance(x.get("opening_mm"), list)), None)
             off = next((float(c["tool_part"].get("pad_offset_mm") or 0) for c in reversed(m.get("components") or [])
@@ -2161,6 +2226,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         if not reach or not served:
             add("unknown", f"{name}: " + ("the list gives no reach" if not reach else "it carries no link between placed modules"), None, m["id"],
                 kind="geometry")
+            reached.append(out[-1])
             continue
         dist = {x: far((a["at"]["x"], a["at"]["y"]), placed[x]) for x in served}
         out_of = [x for x in served if dist[x][0] > reach]
@@ -2170,6 +2236,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             f"{name} (reach {reach:g} m) from its base: {text} (m, horizontal; heights and the "
             f"direction of the gripper are not checked)" + (f"; out of reach: {', '.join(out_of)}" if out_of else "")
             + (f"; only partly within reach: {', '.join(partly)}" if partly and not out_of else ""), None, m["id"], kind="geometry")
+        reached.append(out[-1])
     for r in group("safety"):
         who = [m for m in d["modules"] if r["id"] in (m.get("requirements") or [])]
         if not who:
@@ -2335,6 +2402,11 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             add("unknown", "the plan asked questions; a plan of an existing device does not stop for them: they are kept as open points "
                 "(plan.open), what rests on them is assumed, and the person corrects the model after the simulation")
     d["checks"] = out
+    if layout:  # the four questions the person confirms the layout on
+        four = {"placed": [{"status": s, "reason": r} for s, r, _ in placed_rows], "reach": reached,
+                "overlap": [c for c in out if c.get("test") == "space"][:1], "paths": [c for c in out if c["kind"] == "motion"]}
+        d["layout"] = {"rows": [{"key": k, "status": w, "reason": "; ".join(c["reason"] for c in rows if c["status"] == w)}
+                                for k, rows in four.items() if rows for w in [worst([c["status"] for c in rows])]]}
     budget = next((r for r in group("budget") if num(r.get("limit"))), {})
     d["totals"] = {"cost": {"low": low, "high": high, "unpriced": unpriced, "limit": budget.get("limit"), "unit": budget.get("unit")},
                    "power_w": total, "peak_w": peak,
@@ -2449,7 +2521,7 @@ def bind(d: dict) -> None:
 
 
 def core_hash(d: dict) -> str:
-    made = ("checks", "totals", "rooms", "process", "status", "questions", "requirements", "morph", "functions", "combinations")
+    made = ("checks", "totals", "rooms", "process", "layout", "status", "questions", "requirements", "morph", "functions", "combinations")
     return digest({**{k: v for k, v in d.items() if k not in made},
                    **({"functions": chart_core(d), "combinations": [{k: v for k, v in x.items() if k != "state"} for x in d.get("combinations") or []]}
                       if d.get("functions") else {}),
@@ -3008,12 +3080,13 @@ def main(argv: list[str]) -> int:
         global PLAN
         folder, PLAN = Path(argv[1]).parent, argv[2:] != ["quick"]
         try:
-            now = relocate(d, json.loads(sys.stdin.read()))
+            places = json.loads(sys.stdin.read())
+            now = relocate(d, places)
         except (ValueError, KeyError, TypeError) as e:
             print(json.dumps({"error": str(e)}))
             return 1
         before = {(c["status"], c["reason"]) for c in check(d, robots(folder), folder)["checks"]}
-        now = check(now, robots(folder), folder)
+        now = check(now, robots(folder), folder, relaid(placed_layout(folder), now, {p["id"] for p in places}))
         print(json.dumps({"design": now, "changed": [c for c in now["checks"] if (c["status"], c["reason"]) not in before]}))
         return 0
     if argv[0] in ("chart", "combine"):
