@@ -4,6 +4,8 @@
     python concept.py combine design.json        the combinations of the candidates: which can be designed, what was not looked at; recorded too
     python concept.py check design.json          writes `checks`, `totals` and `status` into the file, prints them
     python concept.py render design.json OUT     writes OUT/system.md and OUT/descriptions/<id>_<name>.txt
+    python concept.py move design.json [quick]   the design with modules at the places given on stdin, checked and printed, not written;
+                                                 quick: without planning the ways of the arms
 
 `chart` and `combine` are run before any module is designed: the candidates for every function are set up and screened
 against the requirements, then combined and examined, and only then is one combination recommended and designed. `check`
@@ -36,6 +38,7 @@ import sys
 from pathlib import Path
 
 SCHEMA = "cadtwin.concept.v5"
+PLAN = True  # whether the ways of the arms are planned
 METHODS = ("check", "replay", "simulation", "person", "test")  # how a requirement is shown to be met
 STAGES = ("concept", "cad", "sim", "system", "isaac", "device")  # and where
 TOOLED = ("check", "replay", "simulation")
@@ -251,7 +254,7 @@ def seats(d: dict) -> dict:
             dx, dy = (v / 1000 for v in (t.get("pitch_mm") or (0, 0)))
             for j in range(ny):
                 for i in range(nx):
-                    put(t["id"] if nx * ny == 1 else f"{t['id']}.{j * nx + i + 1}", t, module=m["id"], on=None,
+                    put(t["id"] if nx * ny == 1 else f"{t['id']}.{(i * ny + j if t.get('first') == 'y' else j * nx + i) + 1}", t, module=m["id"], on=None,
                         x=t["x"] + i * dx, y=t["y"] + j * dy, z=t["z"])
     todo = [(x["id"], t) for x in d.get("items") or [] for t in x.get("seats") or []]
     while todo:
@@ -306,6 +309,55 @@ def turned(home: tuple, now: tuple, p) -> tuple:
     """A point given with a mobile robot at `home` (x, y, yaw_deg), where it is with the robot at `now`."""
     a, dx, dy = math.radians(now[2] - home[2]), p[0] - home[0], p[1] - home[1]
     return (now[0] + dx * math.cos(a) - dy * math.sin(a), now[1] + dx * math.sin(a) + dy * math.cos(a), *p[2:])
+
+
+def relocate(d: dict, places: list) -> dict:
+    """The design with modules at other places (`id`, `x`, `y`, `yaw_deg` of the middle of the footprint): what a module is made of, its robot and its
+    seats go with it, and so do the arms that stand on a mobile robot. The stops of a mobile robot stay where they are."""
+    d = json.loads(json.dumps(d))
+    mods, todo = {m["id"]: m for m in d["modules"]}, []
+    for p in places:
+        m = mods.get(p.get("id"))
+        if not m or not m.get("place") or not all(num(p.get(k)) for k in ("x", "y")):
+            raise ValueError(f"{p.get('id')} has no place in the layout that can be changed")
+        home = (m["place"]["x"], m["place"]["y"], m["place"].get("yaw_deg") or 0)
+        now = (p["x"], p["y"], p["yaw_deg"] if num(p.get("yaw_deg")) else home[2])
+        todo += [(x, home, now) for x in (m, *(r for r in d["modules"] if ((r.get("asset") or {}).get("at") or {}).get("on") == m["id"]
+                                                  and r["id"] not in {x.get("id") for x in places}))]
+    items = {x["id"]: x for x in d.get("items") or []}
+    for m, home, now in todo:
+        turn = round((now[2] - home[2]) % 360, 6)
+
+        def go(at):
+            if isinstance(at, dict) and num(at.get("x")) and num(at.get("y")):
+                x, y = turned(home, now, (at["x"], at["y"]))
+                at.update(x=round(x, 6), y=round(y, 6), **({"yaw_deg": round(((at.get("yaw_deg") or 0) + turn) % 360, 6)} if turn else {}))
+        for s in m.get("seats") or []:
+            x = items[s["item"]]
+            w, h = (x["size_mm"][0], x["size_mm"][0]) if x["shape"] == "cylinder" else x["size_mm"][:2]
+            step = 90 if x["shape"] != "cylinder" and w == h and not x.get("round") or x["shape"] == "cylinder" and s.get("grid") else 1 if x["shape"] == "cylinder" else 180
+            if step > 1 and turn % step:
+                raise ValueError(f"{m['id']} can only rotate in {step}° steps here. Items on {s['id']} align with the layout's x and y axes. "
+                                 "For other angles, request a concept change.")
+            s["x"], s["y"] = (round(v, 6) for v in turned(home, now, (s["x"], s["y"])))
+            if s.get("grid") and turn:
+                (nx, ny), (dx, dy) = s["grid"], s["pitch_mm"]
+                if turn == 180:
+                    s["pitch_mm"] = [-dx, -dy]
+                else:
+                    s.update(grid=[ny, nx], pitch_mm=[-dy, dx] if turn == 90 else [dy, -dx])
+                    if s.pop("first", None) != "y":
+                        s["first"] = "y"
+        for at in ((m.get("asset") or {}).get("at"), *(x for c in m.get("components") or [] for x in (c.get("at"), c.get("end"), (c.get("sweep") or {}).get("at")))):
+            go(at)
+        mine = {s["id"] for s in m.get("seats") or []}
+        for o in d.get("operations") or [] if turn else []:
+            if (o.get("at") or {}).get("path_mm") and str(o["at"].get("seat")).split(".")[0] in mine:
+                o["at"]["path_mm"] = [[round(v, 3) for v in turned((0, 0, 0), (0, 0, turn), q)] for q in o["at"]["path_mm"]]
+        if m.get("place"):
+            m.setdefault("moved_from", dict(m["place"]))
+            go(m["place"])
+    return d
 
 
 def part_box(c: dict, at: dict) -> tuple[list, float, float]:
@@ -1985,7 +2037,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             add("pass", f"the peak is {peak:g} W of {lim:g} W" + (f" (all modules at once would be {total:g} W; "
                 f"{plan.get('basis') or 'no basis given for the lower peak'})" if peak < total else ""), r["id"], kind="sum", test="power_peak", value=peak)
     R, plan = None, None
-    if geo:
+    if geo and PLAN:
         R = reach_tool()
         here = Path(folder) if folder else None
         lib = next((p for p in ((here / "reference" / "robots") if here else None, Path(__file__).resolve().parents[1] / "robots") if p and p.is_dir()), None)
@@ -2720,6 +2772,9 @@ def description(d: dict, m: dict) -> str:
               "Envelope not decided.")
              + (f" Centre of the footprint at x {p['x'] * 1000:g} mm, y {p['y'] * 1000:g} mm in the space, turned "
                 f"{p.get('yaw_deg') or 0:g} deg." if p else "")
+             + (f" The person moved it there on the layout: it was designed at x {was['x'] * 1000:g} mm, y {was['y'] * 1000:g} mm, turned "
+                f"{was.get('yaw_deg') or 0:g} deg. The numbers of the parts and the seats here are those of the new place; a coordinate inside a "
+                "sentence may still be one of the old place." if p and (was := m.get("moved_from")) else "")
              + (f" Height limit of the space {sp['height_m'] * 1000:g} mm." if num(sp.get("height_m")) else "")
              + (f" Surface: {sp['surface']}." if sp.get("surface") else "")
              + "".join(f" Solid of the room {x['id']} ({x['name']}): outline {', '.join(f'({p[0]:g}, {p[1]:g})' for p in x['outline_m'])} m, "
@@ -2941,7 +2996,7 @@ def render(d: dict, out: Path) -> list[Path]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2 or argv[0] not in ("check", "render", "chart", "combine"):
+    if len(argv) < 2 or argv[0] not in ("check", "render", "chart", "combine", "move"):
         print(__doc__)
         return 2
     try:
@@ -2949,6 +3004,18 @@ def main(argv: list[str]) -> int:
     except (OSError, json.JSONDecodeError) as e:
         print(f"{argv[1]}: {e}")
         return 1
+    if argv[0] == "move":  # the places to try come on stdin; nothing is written
+        global PLAN
+        folder, PLAN = Path(argv[1]).parent, argv[2:] != ["quick"]
+        try:
+            now = relocate(d, json.loads(sys.stdin.read()))
+        except (ValueError, KeyError, TypeError) as e:
+            print(json.dumps({"error": str(e)}))
+            return 1
+        before = {(c["status"], c["reason"]) for c in check(d, robots(folder), folder)["checks"]}
+        now = check(now, robots(folder), folder)
+        print(json.dumps({"design": now, "changed": [c for c in now["checks"] if (c["status"], c["reason"]) not in before]}))
+        return 0
     if argv[0] in ("chart", "combine"):
         ok, todo = gate(d, argv[0], Path(argv[1]).parent)
         write(argv[1], d)

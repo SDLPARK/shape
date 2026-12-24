@@ -897,7 +897,7 @@ def add_arm(name: str, data: bytes, maker: str, model: str) -> str:
     tool, maker, model = CFG.runner.parent.parent / "robots" / "add_robot.py", maker.strip(), model.strip()
     rid = re.sub(r"[^a-z0-9]+", "_", f"{maker} {model}".lower()).strip("_")
     if not maker or not model or not rid or len(rid) > 80:
-        raise ValueError("Give the maker and the model of the arm in English letters and numbers.")
+        raise ValueError("Enter the arm's maker and model in English letters and numbers.")
     if (tool.parent / rid).exists():
         raise ValueError(f"{maker} {model} is in the list already ({rid}).")
     with tempfile.TemporaryDirectory(prefix="shape_arm_") as tmp:
@@ -914,12 +914,12 @@ def add_arm(name: str, data: bytes, maker: str, model: str) -> str:
             (top / name).write_bytes(data)
         found = next((x for end in ("*.urdf", "*.urdf.xacro", "*.xacro") if (x := sorted(top.rglob(end)))), [])
         if len(found) != 1:
-            raise ValueError(f"{name} holds {len(found) or 'no'} URDF files" + (f" ({', '.join(x.name for x in found[:6])})" if found else "") + ": send a zip with one URDF and its meshes.")
+            raise ValueError(f"{name} has {len(found) or 'no'} URDF files" + (f" ({', '.join(x.name for x in found[:6])})" if found else "") + ". Upload a ZIP with one URDF and its meshes.")
         try:
             done = subprocess.run([CFG.python, str(tool), "new", rid, "--urdf", str(found[0]), "--top", str(top), "--maker", maker, "--model", model,
                                    "--gripper", "robotiq_2f85"], capture_output=True, timeout=600, **POPEN)
             if "has no links" in done.stdout + done.stderr:
-                raise ValueError(f"{found[0].name} describes no arm by itself: send the URDF of the whole arm.")
+                raise ValueError(f"{found[0].name} describes no arm by itself. Upload the URDF of the whole arm.")
             said = (done.stdout.strip().splitlines() or done.stderr.strip().splitlines()[-1:] or ["the URDF could not be read"])[0]
         except subprocess.TimeoutExpired:
             said = "reading the URDF took more than 10 minutes"
@@ -927,11 +927,11 @@ def add_arm(name: str, data: bytes, maker: str, model: str) -> str:
     if not made or made.get("meshes") and not (tool.parent / rid / "boxes.json").is_file():
         fault = said
     elif not made.get("meshes"):
-        fault = "the meshes that the URDF names are not in the file: send a zip with the URDF and its meshes"
+        fault = "The ZIP lacks mesh files listed in the URDF. Upload a ZIP with the URDF and all its meshes."
     else:
         return rid
     shutil.rmtree(tool.parent / rid, ignore_errors=True)
-    raise ValueError(f"This arm could not be added: {fault}")
+    raise ValueError(f"Could not add the arm. {fault}")
 
 
 def remove_project(root: Path) -> str:
@@ -1161,8 +1161,38 @@ def write_fix(root: Path, module: str, items) -> Path:
 EDIT_KEYS = ("accept", "verify", "rationale", "assumptions", "source", "parent", "binding")
 
 
+def places_of(rows) -> list[dict]:
+    """Where the person put modules on the layout: metres and degrees."""
+    out = [{"id": str(x.get("id")), **{k: float(x[k]) for k in ("x", "y", "yaw_deg") if isinstance(x.get(k), (int, float))}} for x in rows or [] if isinstance(x, dict)]
+    if not out or not all(re.fullmatch(r"M\d{2}", x["id"]) and {"x", "y"} <= set(x) and all(abs(v) < 1000 for k, v in x.items() if k != "id") for x in out):
+        raise ValueError("Give x and y of the module as numbers.")
+    return out
+
+
+TRIAL: dict = {}
+
+
+def try_places(root: Path, data: dict) -> dict:
+    """The design with modules at other places, checked anew and not written. A newer trial ends the one before."""
+    places, last = places_of(data.get("places")), TRIAL.get("proc")
+    if last and last.poll() is None:
+        TRIAL["proc"] = None
+        subprocess.run(["taskkill", "/PID", str(last.pid), "/T", "/F"], capture_output=True) if os.name == "nt" else last.kill()
+    proc = TRIAL["proc"] = subprocess.Popen([CFG.python, str(CFG.runner.parent.parent / "1_concept" / "concept.py"), "move", str(root / "concept" / "design.json"),
+                                             *([] if data.get("paths") else ["quick"])], stdout=subprocess.PIPE, stderr=subprocess.PIPE, **(POPEN | {"stdin": subprocess.PIPE}))
+    said = proc.communicate(json.dumps(places), timeout=600)[0].strip().splitlines()
+    got = json.loads(said[-1]) if said and said[-1].startswith("{") else {"error": "the places could not be checked"}
+    if got.get("error"):
+        raise ValueError(got["error"])
+    return got
+
+
 def write_edit(root: Path, edit) -> Path:
     rows = []
+    if isinstance(edit, dict) and edit.get("places"):
+        path = root / "concept" / "edit_request.json"
+        write_atomic(path, json.dumps({"places": places_of(edit["places"])}, indent=1).encode("utf-8"))
+        return path
     for it in (edit.get("requirements") if isinstance(edit, dict) else None) or []:
         if not isinstance(it, dict) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,31}", str(it.get("id") or "")):
             raise ValueError("each change names one requirement by its id")
@@ -1485,6 +1515,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(503, f"flow runner not found: {CFG.runner}")
             done = subprocess.run([CFG.python, str(CFG.runner), str(root), what, *(["--by", CFG.by] if CFG.by else [])], capture_output=True, timeout=60, **POPEN)
             return self.json({"ok": done.returncode == 0, "said": (done.stdout or "").strip().splitlines()[-1:], "job": JOB.state()})
+        if method == "POST" and what == "move":
+            return self.json(try_places(root, json.loads(self.body() or b"{}")))
         if method == "PUT" and what == "autopilot":
             return self.json(AUTO.change(root, json.loads(self.body() or b"{}")))
         if method == "POST" and what == "vendor":  # a maker's CAD file the person downloaded, for the product of one part: the next CAD round uses it

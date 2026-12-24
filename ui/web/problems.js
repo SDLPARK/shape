@@ -359,8 +359,8 @@
       dialog.textContent = "";
       dialog.className = "";
       dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: "Fix and check once" }),
-        h("p", { text: "SHAPE sends the recommended fixes, accepts the results, builds the changed models again and checks the system once more. Then it stops and shows the problems that are left." }),
-        h("p", { class: "sub", text: "Each change is an agent session and costs what a session costs" + (a.cap_usd ? "; it stops at the cost cap of $" + a.cap_usd : "") + ". It does not run Isaac Sim. You can close this page while it works." }),
+        h("p", { text: "SHAPE sends the recommended fixes, accepts the results, rebuilds the changed models and checks the system again. Then it stops and shows any remaining problems." }),
+        h("p", { class: "sub", text: "Each change costs one agent session." + (a.cap_usd ? " SHAPE stops at the cost cap of $" + a.cap_usd + "." : "") + " SHAPE does not run Isaac Sim. You can close this page while SHAPE works." }),
         h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }), go)));
       dialog.showModal();
     }
@@ -401,7 +401,7 @@
       if (now && (now === batch || now.active)) node.appendChild(progress(now));
       else if (can.length + ends.length || rebuilt) node.appendChild(h("div", { class: "sendall row wrap" },
         h("span", { class: "grow sub", text: few(can.length + ends.length + rebuilt, "recommended fix", "recommended fixes") + " can go in one round of changes, one change for each stage and module." }),
-        S.auto && !S.auto.on ? h("button", { class: "primary", type: "button", text: "Fix and check once", disabled: A.busy(), title: A.waitNote() || "Send the fixes, build again and check the system one more time",
+        S.auto && !S.auto.on ? h("button", { class: "primary", type: "button", text: "Fix and check once", disabled: A.busy(), title: A.waitNote() || "Send the fixes, rebuild and check the system once more",
           onclick: (e) => { e.stopPropagation(); askOnce(); } }) : null,
         can.length + ends.length < 2 ? null : h("button", { type: "button", text: "Send all fixes (" + (can.length + ends.length) + ")", disabled: A.busy(), title: A.waitNote() || null,
           onclick: (e) => { e.stopPropagation(); askAll(can, fixes - can.length - ends.length, ends); } })));

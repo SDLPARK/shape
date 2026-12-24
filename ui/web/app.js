@@ -200,7 +200,7 @@
     ((D && D.modules) || []).forEach((m) => (m.seats || []).forEach((s) => {
       const g = s.grid || [1, 1], p = s.pitch_mm || [0, 0];
       for (let j = 0; j < g[1]; j++) for (let i = 0; i < g[0]; i++) {
-        out[g[0] * g[1] === 1 ? s.id : s.id + "." + (j * g[0] + i + 1)] = { module: m.id, seat: s.id, name: s.name, item: s.item,
+        out[g[0] * g[1] === 1 ? s.id : s.id + "." + ((s.first === "y" ? i * g[1] + j : j * g[0] + i) + 1)] = { module: m.id, seat: s.id, name: s.name, item: s.item,
           filled: !!s.filled, x: s.x + i * p[0] / 1000, y: s.y + j * p[1] / 1000, z: s.z };
       }
     }));
@@ -475,7 +475,7 @@
     ap.hidden = !(S.name && S.auto) || (!on && S.example);
     ap.classList.toggle("on", on);
     ap.title = on ? (S.auto.once ? "One round of fixes and checks is under way: click to stop it" : "The autopilot is on: click to turn it off") : "Let SHAPE take every step by itself, from where the work is now";
-    ap.textContent = S.auto && S.auto.on ? (S.auto.once ? "One fix round" : "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles) + (S.auto.until ? ", waits until " + clock(S.auto.until) : S.auto.cad_until ? ", waits for CAD files until " + clock(S.auto.cad_until) : "") : "Autopilot off";
+    ap.textContent = S.auto && S.auto.on ? (S.auto.once ? "One round of fixes" : "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles) + (S.auto.until ? ", waits until " + clock(S.auto.until) : S.auto.cad_until ? ", waits for CAD files until " + clock(S.auto.cad_until) : "") : "Autopilot off";
     const job = $("job"), j = S.job || {}, r = S.P && S.P.running;
     const del = $("delete"), here = !!(r || (j.running && j.project === S.name));
     del.hidden = !(S.remove && S.name);
@@ -1136,6 +1136,7 @@
     const st = stage("concept");
     let D = null, robots = {}, pdfs = [], tab = S.query.tab || "modules", zoom = S.query.near === "1", hidden = {};
     let picked = { module: S.module, requirement: S.query.req || null, check: S.query.check || null };
+    let stored = null, moves = {}, trial = null, turnNo = 0, later = null; // modules the person puts elsewhere on the layout: the design as it is stored, and what was worked out for the new places
     const Q = window.SHAPE_UI.reqs, reqs = Q.pane({ mode: "plan", edit: true, picked: picked.requirement,
       onPick: (r) => { if ((picked.requirement || null) !== (r ? r.id : null) || picked.module) pick({ requirement: r ? r.id : null }); },
       toModule: (q) => { S.query = q.id ? { tab: "requirements", req: q.id } : {}; go("cad", q.module, true); } });
@@ -1310,6 +1311,65 @@
       }
       return svg;
     }
+    const canMove = () => !S.example && !S.received && ["done", "waiting"].indexOf(stage("concept").status) >= 0 && D.status !== "questions";
+    const trialBox = h("div", { class: "stack", style: "gap:6px" });
+    function showTrial() {
+      trialBox.textContent = "";
+      if (!trial) return;
+      const found = once(trial.changed).map((g) => g[0]), bad = found.filter((c) => c.status === "fail");
+      const line = (c) => h("div", { class: "row", style: "align-items:baseline" }, dot(c.status), h("span", { text: c.reason }));
+      const open = (D.checks || []).some((c) => c.kind === "motion" && c.status === "unknown");
+      trialBox.appendChild(h("div", { class: "stack", style: "gap:6px" }, trial.error ? h("p", { class: "error", text: trial.error }) : null, bad.map(line),
+        found.filter((c) => c.status === "pass" && c.kind === "geometry" && c.module).map(line),
+        trial.working ? h("span", { class: "row sub" }, h("span", { class: "spin" }), trial.changed ? "Planning arm paths…" : "Checking reach and overlaps…")
+          : trial.error ? null : h("div", { class: "sub", text: bad.length ? (trial.paths ? "" : "SHAPE plans arm paths once this is resolved.") : open ? "All seats are within reach and no modules overlap." : "All seats are within reach, no modules overlap and all arm paths are clear." }),
+        h("div", { class: "row" }, h("span", { class: "grow sub", text: "The CAD moves with the module without being redrawn. SHAPE then checks the actual shapes, clearance and arm paths." }),
+          h("button", { type: "button", text: "Undo", onclick: undoMoves }),
+          h("button", { class: "primary", type: "button", text: "Move " + Object.keys(moves).sort().join(", "), disabled: !!trial.error || !trial.changed || busy(), title: waitNote() || null, onclick: applyMoves }))));
+    }
+    function undoMoves() { moves = {}; trial = null; turnNo += 1; if (stored) D = stored; draw(); }
+    async function tryMoves() {
+      const n = turnNo += 1, places = Object.keys(moves).map((id) => Object.assign({ id: id }, moves[id]));
+      trial = { working: true };
+      showTrial();
+      for (const paths of [false, true]) {
+        let r;
+        try { r = await api("POST", "/api/p/" + S.name + "/move", { places: places, paths: paths }); } catch (e) { r = { error: e.message }; }
+        if (n !== turnNo) return;
+        const stop = r.error || paths || r.changed.some((c) => c.status === "fail");
+        trial = { error: r.error, changed: r.changed, paths: paths, working: !stop };
+        if (r.design) { D = r.design; spots = seatsOf(D); replan(); }
+        showTrial();
+        if (stop) return;
+      }
+    }
+    async function applyMoves() {
+      const places = Object.keys(moves).map((id) => Object.assign({ id: id }, moves[id])), name = S.name, again = stage("system").status !== "idle";
+      if (!(await run("concept", null, ["--edit"], { edit: { places: places } }))) return;
+      moves = {}; trial = null; turnNo += 1;
+      draw();
+      const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+      await pause(1500);
+      while (busy()) await pause(1000);
+      if (again && S.name === name && (S.job || {}).exit === 0 && await run("system")) go("system");
+    }
+    function mover(m) {
+      if (!m.place || !canMove()) return null;
+      const at = moves[m.id] || { x: m.place.x, y: m.place.y, yaw_deg: m.place.yaw_deg || 0 };
+      const box = (key, label, step) => h("label", { class: "row" }, h("span", { class: "sub", text: label }), h("input", { type: "number", step: step, style: "width:84px", value: at[key],
+        "aria-label": label + " of " + m.id, oninput: (e) => {
+          const v = parseFloat(e.target.value);
+          if (!isFinite(v)) return;
+          if (!Object.keys(moves).length) stored = D;
+          zoom = false;
+          moves[m.id] = at;
+          at[key] = v;
+          clearTimeout(later);
+          later = setTimeout(tryMoves, 400);
+        } }));
+      showTrial();
+      return h("div", { class: "stack", style: "gap:8px" }, h("div", { class: "row wrap" }, h("b", { text: "Place" }), box("x", "x (m)", 0.01), box("y", "y (m)", 0.01), box("yaw_deg", "turn (°)", 90)), trialBox);
+    }
     function detail() {
       const m = D.modules.filter((x) => x.id === picked.module)[0];
       if (!m) return null;
@@ -1327,6 +1387,7 @@
           m.cost && (m.cost.low != null || m.cost.high != null) ? h("span", { class: "sub num", title: m.cost.basis || null,
             text: amount(m.cost.low) + "–" + amount(m.cost.high) + " " + (((D.totals || {}).cost || {}).unit || "") }) : null,
           m.power_w != null ? h("span", { class: "sub num", text: m.power_w + " W" }) : null),
+        mover(m),
         h("dl", { class: "kv" },
           lines("Stands", [m.outside].filter(Boolean)), lines("Purpose", [m.purpose].filter(Boolean)), lines("Principle", [m.principle].filter(Boolean)),
           method.summary ? [h("dt", { text: "Method" }), h("dd", { text: method.summary })] : null,
@@ -1537,7 +1598,7 @@
       host.appendChild(h("div", { class: "empty err", text: e.message }));
     });
     fetched(st.fetched).then((rows) => { pdfs = rows; if (D && rows.length) draw(); });
-    return { update: () => readJson(st.design).then((d) => { D = d; draw(); return judge(); }).catch(() => {}) };
+    return { update: () => readJson(st.design).then((d) => { if (Object.keys(moves).length) { stored = d; return showTrial(); } D = d; draw(); return judge(); }).catch(() => {}) };
   };
 
   window.SHAPE_UI = Object.assign(window.SHAPE_UI || {}, { app: { S: S, h: h, views: views, api: api, fileUrl: fileUrl,

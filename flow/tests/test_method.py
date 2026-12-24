@@ -458,5 +458,20 @@ for bad_, word in (({"requirements": [{"id": "R01", "text": "warm every tube for
         got_ = str(e.code)
     check(f"edit: refused with the reason ({word})", word in got_ and CT.read(q / "concept" / "design.json") == d1e, got_)
 
+place_ = next(m for m in d1e["modules"] if m.get("place"))
+mid_, mdir_ = place_["id"], q / "modules" / f"{place_['id']}_{place_['name']}"
+FLOW.concept_accept(q, said_.append)
+(mdir_ / "opus" / "work").mkdir(parents=True)
+(mdir_ / "opus" / "work" / "cad.txt").write_text("drawn", encoding="utf-8")
+RI.write_json(mdir_ / "opus" / "logs" / "session.json", {"step": "model.step"})
+RI.write_json(q / "edit.json", {"places": [{"id": mid_, "x": place_["place"]["x"] + 0.05, "y": place_["place"]["y"], "yaw_deg": 180}]})
+rc = FLOW.concept_edit(q, types.SimpleNamespace(edit=str(q / "edit.json"), by=None, retry=False), said_.append)
+d2e = CT.read(q / "concept" / "design.json")
+now_ = next(m for m in d2e["modules"] if m["id"] == mid_)
+check("a module moved on the layout: its CAD stays where it is, knows where it was drawn, and does not wait for the new numbers of its description",
+      rc == 0 and now_["place"]["yaw_deg"] == 180 and (mdir_ / "opus" / "work" / "cad.txt").is_file() and not (mdir_ / "text" / FLOW.AF.DESCRIBED).exists()
+      and RI.read_json(mdir_ / "opus" / "work" / "drawn_at.json")["place"] == place_["place"] and "The person moved it there" in (mdir_ / "text" / RI.TEXT_FILE).read_text(encoding="utf-8")
+      and (q / "concept" / "DONE").is_file(), (rc, said_[-3:], sorted(x.name for x in (mdir_ / "text").glob("*"))))
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)

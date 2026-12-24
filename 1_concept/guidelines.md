@@ -121,7 +121,7 @@ that this was done before any module existed.
  "questions": [{"id": "Q01", "text": "...", "why": "..."}]}
 ```
 
-`checks`, `totals`, `rooms`, `process`, `morph`, a module's `static`, `verified` in a `provided_by`, the `screen` of a
+`checks`, `totals`, `rooms`, `process`, `morph`, a module's `static` and `moved_from`, `verified` in a `provided_by`, the `screen` of a
 candidate, the `state` of a combination and, unless you ask questions, `status` are written by the checker. Leave them out.
 
 `basis` has three values everywhere: `source` (the value is taken from a source you name in `evidence`), `estimate`
@@ -439,7 +439,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    where every item waits when a batch starts and where it must be when the batch ends. `x`, `y`, `z` are the centre of the item's bottom face in the frame of
    `space.outline_m`, in metres, `z` above the floor of the space; the item stands upright there. A row or a grid of
    equal seats is one entry with `grid` [along x, along y] and `pitch_mm`; its seats are counted `S02.1`, `S02.2`, ...
-   along x first, from the given point. `filled`: an item stands there when a batch starts; every item of the batch
+   along x first, from the given point (along y first with `first` "y", which the tool writes when the person turns the
+   module). `filled`: an item stands there when a batch starts; every item of the batch
    starts on a filled seat. The whole item lies inside the envelope of its module. A seat a robot arm serves is
    reached straight from above by the arm's gripper,
    whose outer size `reference/ROBOTS.md` gives. Do not estimate the room it needs: `tools/concept.py` works it out

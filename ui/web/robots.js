@@ -29,10 +29,10 @@
     const file = h("input", { type: "file", accept: ".urdf,.xacro,.zip" });
     const box = h("div", { class: "stack own" },
       h("div", { class: "row" }, h("div", { class: "field grow" }, h("label", { text: "Maker" }), maker), h("div", { class: "field grow" }, h("label", { text: "Model" }), model)),
-      h("div", { class: "field" }, h("label", { text: "URDF (ZIP with its mesh files)" }), file),
-      h("small", { class: "sub", text: "SHAPE reads the joints and shapes from the URDF and adds the arm to your robot list. Projects that use it stay private." }));
+      h("div", { class: "field" }, h("label", { text: "URDF and mesh files (ZIP)" }), file),
+      h("small", { class: "sub", text: "SHAPE reads the joints and shapes from the URDF and adds the arm to your list. Projects that use the arm stay private." }));
     return { box: box, add: async () => {
-      if (!maker.value.trim() || !model.value.trim() || !file.files[0]) throw new Error("Give the maker, the model and the URDF of the arm.");
+      if (!maker.value.trim() || !model.value.trim() || !file.files[0]) throw new Error("Enter the arm's maker and model and add its URDF.");
       robots = await app.api("POST", "/api/robots?" + new URLSearchParams({ name: file.files[0].name, maker: maker.value.trim(), model: model.value.trim() }), file.files[0]);
       return robots.id;
     } };
@@ -154,7 +154,7 @@
         const stuck = a && !a.motion;
         still.hidden = !stuck;
         still.textContent = "";
-        if (stuck) still.append(h("div", { text: "SHAPE has no motion data for this arm, so it would stand still in the simulation. Choose a similar arm, or add its URDF." }),
+        if (stuck) still.append(h("div", { text: "SHAPE has no motion data for this arm, so it will not move in the simulation. Choose a similar arm or add its URDF." }),
           h("div", { class: "row wrap" }, (a.like || []).map((id) => h("button", { type: "button", text: title(byId[id]), title: facts(byId[id]), onclick: () => { arm.value = id; draw(); } }))));
         start.disabled = !!stuck;
         grip.options[1].text = "Default" + (a && a.gripper ? ": " + a.gripper : arm.value === "none" ? "" : ": the arm's gripper");

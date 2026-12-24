@@ -2022,8 +2022,8 @@ def reach4(known):
     return [c["status"] for c in CT.check(json.loads(json.dumps(da)), known)["checks"] if c["module"] == "M02"]
 
 
-check("stage 1: a robot its maker provides must be in the list and reach the modules it serves (pass, partly, out of reach, not listed)",
-      FLOW.robots()["r1"]["name"] == "Maker Arm 1" and reach4({"r1": {"reach_mm": 600}}) == ["pass"] and reach4(FLOW.robots()) == ["unknown"]
+check("stage 1: a robot its maker provides must be in the list and reach the modules it serves (pass, no motion data, out of reach, not listed)",
+      FLOW.robots()["r1"]["name"] == "Maker Arm 1" and reach4({"r1": {"reach_mm": 600}}) == ["pass"] and reach4(FLOW.robots()) == ["fail", "unknown"]
       and reach4({"r1": {"reach_mm": 300}}) == ["fail"] and reach4({}) == ["fail"] and reach4(None) == []
       and "Provided by its maker (not drawn)" in CT.description(da, da["modules"][1]) and "r1, base at x 0.8" in CT.system(CT.check(da, FLOW.robots())),
       reach4(FLOW.robots()))

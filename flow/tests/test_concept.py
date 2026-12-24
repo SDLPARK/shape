@@ -595,6 +595,53 @@ mu = mobile(lambda d: d["operations"][2].update(motions=["to C"]))
 check("a mobile robot: a stop where its footprint reaches out of the space fails; a drive to a stop it does not have is a format error that names its stops",
       about(mo, "M02")[0][0] == "fail" and "stop B: its footprint reaches out of the space" in about(mo, "M02")[0][1]
       and first(mu)[0] == "fail" and "operation O03: M02 has no stop named C (its stops: A, B)" in first(mu)[1], (about(mo, "M02"), first(mu)))
+
+def set_out(d):
+    d["modules"][0]["components"] = [{"id": "C01", "at": {"x": 1.3, "y": 0.2, "z": 0}, "end": {"x": 1.3, "y": 0.3, "z": 0}, "sweep": {"size_mm": [9, 9, 9], "at": {"x": 1.1, "y": 0.2, "z": 0}}}]
+    d["modules"][0]["seats"][0].update(grid=[3, 2], pitch_mm=[50, 40])
+    d["operations"].append({"id": "O04", "at": {"seat": "S01.2", "path_mm": [[-20, 0], [20, 0, 5]]}})
+    return d
+
+
+def where(d, sid):
+    return {k: (round(s["x"], 6), round(s["y"], 6)) for k, s in CT.seats(d).items() if s["seat"] == sid}
+
+
+base_ = set_out(json.loads(json.dumps(MOBILE)))
+quarter = CT.relocate(base_, [{"id": "M01", "x": 1.0, "y": 0.5, "yaw_deg": 90}])
+m1, around = quarter["modules"][0], base_
+for k in (90, 180, 270, 360):
+    around = CT.relocate(around, [{"id": "M01", "x": 1.2, "y": 0.2, "yaw_deg": k}])
+turn = lambda x, y: (round(1.0 - (y - 0.2), 6), round(0.5 + (x - 1.2), 6))  # noqa: E731
+check("a module the person puts elsewhere on the layout takes its parts, their far ends, its seats and the movements over them along, each seat of a grid "
+      "keeps its number, and four quarter turns end where it began",
+      [m1["place"], m1["moved_from"]] == [{"x": 1.0, "y": 0.5, "yaw_deg": 90}, {"x": 1.2, "y": 0.2, "yaw_deg": 0}] and base_["modules"][0]["place"]["x"] == 1.2
+      and [(v["x"], v["y"], v["yaw_deg"]) for v in (m1["components"][0]["at"], m1["components"][0]["end"], m1["components"][0]["sweep"]["at"])] == [(1.0, 0.6, 90), (0.9, 0.6, 90), (1.0, 0.4, 90)]
+      and where(quarter, "S01") == {k: turn(*v) for k, v in where(base_, "S01").items()} and quarter["operations"][-1]["at"]["path_mm"] == [[0, -20], [0, 20, 5]]
+      and where(around, "S01") == where(base_, "S01") and "first" not in around["modules"][0]["seats"][0], (m1, where(quarter, "S01"), quarter["operations"][-1]))
+ridden = json.loads(json.dumps(MOBILE))
+ridden["modules"][2]["asset"]["at"]["on"] = "M02"
+ridden["modules"][2].pop("place")
+ridden = CT.relocate(ridden, [{"id": "M02", "x": 0.7, "y": 1.5}])["modules"]
+
+
+def refused(places, change=None):
+    d = json.loads(json.dumps(MOBILE))
+    if change:
+        change(d)
+    try:
+        return CT.relocate(d, places) and None
+    except ValueError as e:
+        return str(e)
+
+
+plate = lambda d: d["items"][0].update(shape="box", size_mm=[128, 86, 14])  # noqa: E731
+check("an arm on a mobile robot goes with the place it waits at, and the stops stay; a module whose items stand along x and y is turned only so that they still do",
+      [ridden[1]["asset"]["at"]["x"], ridden[1]["seats"][0]["x"], ridden[2]["asset"]["at"]["x"]] == [0.7, 0.7, 0.7] and ridden[1]["asset"]["stops"] == MOBILE["modules"][1]["asset"]["stops"]
+      and "in 180° steps" in refused([{"id": "M01", "x": 1, "y": 1, "yaw_deg": 90}], plate) and refused([{"id": "M01", "x": 1, "y": 1, "yaw_deg": 180}], plate) is None
+      and refused([{"id": "M01", "x": 1, "y": 1, "yaw_deg": 30}]) is None and "no place" in refused([{"id": "M09", "x": 1, "y": 1}]), ridden)
+
+
 def folds(d):
     d["modules"][2].update(needs_cad=False, motions=[{"name": "fold", "type": "other"}])
 

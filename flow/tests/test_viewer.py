@@ -55,6 +55,15 @@ own = {"sources": [{"what": "description files", "license": "the person's own"},
 check("a licence counts when it is a known open one", [APP.BUNDLE.why_private(x) is None for x in (
     own, {}, {"sources": [{"what": "description files", "license": "MIT (LICENSE)"}]}, {"sources": [{"what": "description files"}]})] == [False, False, True, False])
 
+listed = {r["id"]: r for r in ask("GET", "/api/robots")[1]["robots"]}
+still = [r for r in listed.values() if r["kind"] == "arm" and not r["motion"]]
+bad = ask("POST", "/api/robots?name=arm.zip&maker=A&model=B")
+check("an arm without motion data comes with arms like it that move; one from a file that is no URDF or zip is refused and leaves nothing behind",
+      still and all(len(r["like"]) == 3 and all(listed[i]["kind"] == "arm" and listed[i]["motion"] for i in r["like"]) for r in still)
+      and bad[0] == 400 and "cannot be opened as a zip" in str(bad[1]) and not (ROOT / "robots" / "a_b").exists(), (len(still), bad))
+check("the places of modules are taken as numbers only", APP.places_of([{"id": "M01", "x": 1, "y": 2.5, "yaw_deg": 90, "more": 1}]) == [{"id": "M01", "x": 1.0, "y": 2.5, "yaw_deg": 90.0}]
+      and all(ask("POST", "/api/p/nothing/move", {"places": x})[0] in (400, 404) for x in ([], [{"id": "M01", "x": "1", "y": 2}], [{"id": "../M01", "x": 1, "y": 2}])))
+
 slow, NEW = TMP / "slow", viewer("three")[0]
 slow.mkdir()
 for f, last in (("live", "def machine(): return 1"), ("models", "def chosen(root): return 1"), ("attached", "def unpack(folder): return [1]")):

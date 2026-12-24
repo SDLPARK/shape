@@ -324,7 +324,7 @@ def concept_files(md: Path) -> bool:
     if (LIBRARY / "LIBRARY.md").exists():
         shutil.copy2(LIBRARY / "LIBRARY.md", md / "reference" / "LIBRARY.md")
     if (ROBOTS / "ROBOTS.md").exists():
-        own = AF.load_module("shape_add_robot", ROBOTS / "add_robot.py").own_lines()
+        own = AF.load_module("shape_add_robot", REPO / "robots" / "add_robot.py").own_lines(ROBOTS)
         (md / "reference" / "ROBOTS.md").write_text((ROBOTS / "ROBOTS.md").read_text(encoding="utf-8") + (
             "\n".join(["", "## Robots the person added", "", *own, ""]) if own else ""), encoding="utf-8", newline="\n")
         RI.write_json(md / "reference" / "robots.json", robots())
@@ -575,9 +575,12 @@ def concept_edit(p: Path, a, log) -> int:
     if st not in ("ready", "done"):
         raise SystemExit(f"--edit changes the records of a finished concept; stage 1 is at: {st}.")
     try:
-        rows = RI.read_json(Path(a.edit)).get("requirements")
+        doc = RI.read_json(Path(a.edit))
+        rows = doc.get("requirements")
     except (OSError, ValueError, AttributeError) as e:
         raise SystemExit(f"--edit: {a.edit} cannot be read ({e}).") from None
+    if doc.get("places"):
+        return concept_move(p, a, doc["places"], st, log)
     if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) and r.get("id") for r in rows):
         raise SystemExit("--edit: the file needs {\"requirements\": [{\"id\": ..., <fields>}]} with at least one requirement.")
     C = concept_tool()
@@ -613,6 +616,37 @@ def concept_edit(p: Path, a, log) -> int:
     log(f"The records of {len(rows)} requirements were written ({', '.join(changed) or 'nothing differs'}). Results made for a requirement whose "
         "plan changed are marked for another verification; run `system` to judge them again.")
     return 0
+
+
+def concept_move(p: Path, a, places: list, st: str, log) -> int:
+    """The person moved modules on the layout: the design has them at their new places, and every CAD stays and goes there."""
+    md, model, C = p / "concept", facts(p)["model"], concept_tool()
+    was = C.read(md / "design.json")
+    try:
+        d = C.check(C.relocate(was, places), C.robots(md), md)
+    except (ValueError, KeyError, TypeError) as e:
+        raise SystemExit(f"--edit: not applied: {e}") from None
+    if d["checks"][0]["status"] == "fail":
+        raise SystemExit(f"--edit: not applied: {d['checks'][0]['reason']}")
+    even = {m.name for m in modules(p) if RI.module_id(m) in {x["id"] for x in places} and not AF.changed_since(m)}
+    for mdir in modules(p):
+        drawn_at(p, mdir, model)
+    (md / "logs").mkdir(exist_ok=True)
+    shutil.copy2(md / "design.json", md / "logs" / f"design_before_edit_{len(list((md / 'logs').glob('design_before_edit_*.json'))) + 1}.json")
+    before = seen(p, "concept")
+    C.stamp(d, was, who(a), RI.now())
+    C.write(md / "design.json", d)
+    C.render(d, md)
+    concept_review(p, d, log)
+    for mdir in modules(p) if st == "done" else []:  # a CAD that followed its description still does: it goes to the new place as it is
+        if mdir.name in even and (mdir / "text" / RI.TEXT_FILE).is_file() and not given_cad(mdir):
+            (mdir / "text" / AF.DESCRIBED).unlink(missing_ok=True)
+            shutil.copy2(md / "descriptions" / f"{mdir.name}.txt", mdir / "text" / RI.TEXT_FILE)
+    rc = concept_accept(p, log, {RI.module_id(m) for m in modules(p)}, a) if st == "done" else 0
+    decide(p, "concept", None, "edit", a, seen(p, "concept"), before, "failed" if rc else "applied", {"places": places})
+    log(f"Moved on the layout: {', '.join(x['id'] for x in places)}. The CADs stay as they are and go with their modules"
+        + ("; run `system` to check the new layout with them." if st == "done" else "."))
+    return rc
 
 
 def select_words(p: Path, a) -> tuple[str, dict]:
@@ -2925,7 +2959,8 @@ def main() -> int:
     ap.add_argument("--dismiss", metavar="D01[+D02]", help="diagnose: the person sets entries of the diagnosis aside")
     ap.add_argument("--select", nargs="+", metavar="K02 | F02=F02-B", help="concept: the person takes another combination of the chart of "
                     "candidates, or other candidates for some functions; the concept session examines it and designs it")
-    ap.add_argument("--edit", help="concept: a JSON file of requirement records the person changed, {\"requirements\": [{\"id\": \"R03\", "
+    ap.add_argument("--edit", help="concept: a JSON file of the places of modules the person moved, {\"places\": [{\"id\": \"M01\", \"x\": 0.6, \"y\": "
+                    "0.4, \"yaw_deg\": 90}]}, or of requirement records the person changed, {\"requirements\": [{\"id\": \"R03\", "
                     "\"accept\": \"...\", \"verify\": {...}, \"rationale\": \"...\"}]}; written at once, no agent session")
     ap.add_argument("--lane", type=int, choices=range(1, RI.LANES + 1), default=1, metavar=f"1-{RI.LANES}", help="one agent session at a time in a lane")
     ap.add_argument("--serial", action="store_true", help="cad, sim without a module: one module after the other instead of side by side")

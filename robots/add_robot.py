@@ -886,9 +886,9 @@ def line(r: dict) -> str:
     return " | ".join([*words, share])
 
 
-def own_lines() -> list[str]:
+def own_lines(robots: Path = ROBOTS) -> list[str]:
     """The lines of the robots the person added. The file of the list comes with SHAPE and stays as it is, so that an update can replace it."""
-    return [line(r) for f in sorted(ROBOTS.glob("*/robot.json")) if (r := read(f)).get("own")]
+    return [line(r) for f in sorted(robots.glob("*/robot.json")) if (r := read(f)).get("own")]
 
 
 def index() -> str:
