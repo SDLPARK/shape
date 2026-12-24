@@ -235,12 +235,31 @@
         h("span", { class: "text clamp", text: p.reason || "", title: p.reason || null }), freshFor(p).length ? A.chip("fix sent", "stale") : null)));
   }
 
+  const ending = (p) => p.kind === "change_request" && p.fix && p.fix.stage === "concept" && freshFor(p).some((x) => x.stage === "concept") && !freshFor(p).some((x) => x.stage === "cad");
+  const rebuilds = (p) => (fixOf(p) || {}).paid === false && !!fixOf(p).args && fixOf(p).stage in ORDER && !freshFor(p).length;
+  function askOnce() {
+    const dialog = document.getElementById("dialog"), a = S.auto || {};
+    const go = h("button", { class: "primary", text: "Fix and check once", onclick: async () => { go.disabled = true; dialog.close(); await A.setAuto({ on: true, once: true }); redraw(); } });
+    dialog.textContent = "";
+    dialog.className = "";
+    dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: "Fix and check once" }),
+      h("p", { text: "SHAPE sends the recommended fixes, accepts the results, rebuilds the changed models and checks the system again. Then it stops and shows any remaining problems." }),
+      h("p", { class: "sub", text: "Each change costs one agent session." + (a.cap_usd ? " SHAPE stops at the cost cap of $" + a.cap_usd + "." : "") + " SHAPE does not run Isaac Sim. You can close this page while SHAPE works." }),
+      h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }), go)));
+    dialog.showModal();
+  }
+  // The button that takes one round of the fixes of these problems, when there is something to send and nothing is under way.
+  const onceButton = (list) => (S.auto && !S.auto.on && !(batch && batch.active) && (list || []).some((p) => (sendable(p) && fixOf(p).text) || ending(p) || rebuilds(p))
+    ? h("button", { class: "primary", type: "button", text: "Fix and check once", disabled: A.busy(), title: A.waitNote() || "Send the fixes, rebuild and check the system once more",
+      onclick: (e) => { e.stopPropagation(); askOnce(); } }) : null);
+
   function pane(opts) {
     opts = opts || {};
     const node = h("div", { class: "probs" }), words = {}, all = {};
     let list = null, open = opts.problem || null;
     const added = h("div", { class: "adder" });
-    redraw = () => { if (node.isConnected) draw(); };
+    const again = () => { draw(); if (U.brief) U.brief.draw(true); };  // the short view has the button as well
+    redraw = () => { if (node.isConnected) again(); };
     const shown = () => (list || []).filter((p) => idOf(p) === open || p.id === open)[0] || null;
     function send(p, text) {
       const f = fixOf(p), keys = keysOf(f, p);
@@ -353,17 +372,6 @@
         h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }), send)));
       dialog.showModal();
     }
-    function askOnce() {
-      const dialog = document.getElementById("dialog"), a = S.auto || {};
-      const go = h("button", { class: "primary", text: "Fix and check once", onclick: async () => { go.disabled = true; dialog.close(); await A.setAuto({ on: true, once: true }); redraw(); } });
-      dialog.textContent = "";
-      dialog.className = "";
-      dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: "Fix and check once" }),
-        h("p", { text: "SHAPE sends the recommended fixes, accepts the results, rebuilds the changed models and checks the system again. Then it stops and shows any remaining problems." }),
-        h("p", { class: "sub", text: "Each change costs one agent session." + (a.cap_usd ? " SHAPE stops at the cost cap of $" + a.cap_usd + "." : "") + " SHAPE does not run Isaac Sim. You can close this page while SHAPE works." }),
-        h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }), go)));
-      dialog.showModal();
-    }
     function progress(b) {
       const ok = b.items.filter((x) => x.state === "sent").length, cads = b.items.filter((x) => x.stage === "cad" && x.state === "sent").map((x) => x.module);
       return h("div", { class: "sendall" },
@@ -391,18 +399,16 @@
       node.appendChild(h("p", { class: "sub", text: A.join([n("fail") ? few(n("fail"), "finding") + " failed" : "", n("error") ? n("error") + " did not finish" : ""])
         + ". Each is followed back through the design to the stage where it can be changed." }));
       if ((A.stage("system") || {}).stale && !(A.S.example || A.S.received)) node.appendChild(h("div", { class: "note bad", text: "The system is out of date: these were found before the last change. They are judged again when the system is made again." }));
-      A.decisions().then((rows) => { if (rows !== logged) { logged = rows; draw(); } });
+      A.decisions().then((rows) => { if (rows !== logged) { logged = rows; again(); } });
       const vf = (A.stage("system") || {}).verification;
-      if (vf) A.readJson(vf).then((v) => { if (v && v.time && v.time !== madeAt) { madeAt = v.time; draw(); } }).catch(() => null);
+      if (vf) A.readJson(vf).then((v) => { if (v && v.time && v.time !== madeAt) { madeAt = v.time; again(); } }).catch(() => null);
       const can = list.filter((p) => sendable(p) && wordsOf(p)), fixes = list.filter((p) => fixOf(p)).length;
-      const ends = list.filter((p) => p.kind === "change_request" && p.fix && p.fix.stage === "concept" && freshFor(p).some((x) => x.stage === "concept") && !freshFor(p).some((x) => x.stage === "cad"));
-      const rebuilt = list.filter((p) => (fixOf(p) || {}).paid === false && fixOf(p).args && fixOf(p).stage in ORDER && !freshFor(p).length).length;
+      const ends = list.filter(ending), rebuilt = list.filter(rebuilds).length;
       const now = batch && batch.project === S.name ? batch : (S.auto || {}).batch;
       if (now && (now === batch || now.active)) node.appendChild(progress(now));
       else if (can.length + ends.length || rebuilt) node.appendChild(h("div", { class: "sendall row wrap" },
         h("span", { class: "grow sub", text: few(can.length + ends.length + rebuilt, "recommended fix", "recommended fixes") + " can go in one round of changes, one change for each stage and module." }),
-        S.auto && !S.auto.on ? h("button", { class: "primary", type: "button", text: "Fix and check once", disabled: A.busy(), title: A.waitNote() || "Send the fixes, rebuild and check the system once more",
-          onclick: (e) => { e.stopPropagation(); askOnce(); } }) : null,
+        onceButton(list),
         can.length + ends.length < 2 ? null : h("button", { type: "button", text: "Send all fixes (" + (can.length + ends.length) + ")", disabled: A.busy(), title: A.waitNote() || null,
           onclick: (e) => { e.stopPropagation(); askAll(can, fixes - can.length - ends.length, ends); } })));
       node.appendChild(h("ul", { class: "list" }, list.map(one)));
@@ -412,5 +418,5 @@
       open: (id) => { open = id; draw(); reveal(); if (opts.onOpen) opts.onOpen(shown()); }, reveal: reveal, shown: shown };
   }
 
-  U.problems = { pane: pane, chain: chain, linkRows: linkRows, hint: hint, SHORT: SHORT, idOf: idOf };
+  U.problems = { pane: pane, chain: chain, linkRows: linkRows, hint: hint, once: onceButton, SHORT: SHORT, idOf: idOf };
 })();

@@ -32,6 +32,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 UI = Path(__file__).resolve().parent
 sys.path[:0] = [x for x in (str(UI),) if x not in sys.path]
 import auto  # noqa: E402
+import bom as BOM  # noqa: E402
 import bundle as BUNDLE  # noqa: E402
 import cadpage as CADPAGE  # noqa: E402
 import placeholder as PLACEHOLDER  # noqa: E402
@@ -348,27 +349,7 @@ def picture_kind(data: bytes) -> str | None:
     return "webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else None
 
 
-BOT = {"lang": ("ko", "en"), "used": (True, False), "notify": (True, False), "icon": (True, False), "model": re.compile(r"[A-Za-z0-9._-]{1,64}"),
-       "effort": re.compile(r"[a-z]{1,16}")}
-BOT_LOCK = threading.Lock()
-
-
-def bot(change: dict | None = None) -> dict:
-    """What the person chose for the helper, once for every viewer of this computer: <SHAPE_HOME or ~/.shape>/bot.json."""
-    path = HUB.HOME / "bot.json"
-    with BOT_LOCK:
-        try:
-            kept = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            kept = {}
-        kept = {k: v for k, v in (kept if isinstance(kept, dict) else {}).items() if k in BOT}
-        if change:
-            for k, v in change.items():
-                if k not in BOT or not (v in BOT[k] if isinstance(BOT[k], tuple) else isinstance(v, str) and BOT[k].fullmatch(v)):
-                    raise ValueError(f"bad setting {k}")
-                kept[k] = v
-            write_atomic(path, json.dumps(kept).encode("utf-8"))
-    return kept
+bot = HUB.bot
 
 
 def install() -> dict:
@@ -405,6 +386,42 @@ def helper(root: Path | None, data: dict) -> dict:
         return json.loads((done.stdout.strip().splitlines() or ["{}"])[-1])
     except ValueError:
         return {"error": "the helper gave no answer: " + (done.stderr or "")[-300:]}
+
+
+def words_of(root: Path) -> dict:
+    """The Korean of what the agents of this project wrote: <project>/ko.json, and for the example the one that comes with SHAPE."""
+    out = {}
+    for f in ([WEB / "example_ko.json"] if is_example(root) else []) + [root / "ko.json"]:
+        try:
+            got = json.loads(f.read_text(encoding="utf-8"))
+            out.update(got if isinstance(got, dict) else {})
+        except (OSError, ValueError):
+            pass
+    return out
+
+
+KO_LOCK = threading.Lock()
+
+
+def translate(root: Path, data: dict) -> dict:
+    if received(root):
+        raise ValueError("This project came in a file: it is for looking only.")
+    have, texts = words_of(root), [t for t in data.get("texts") or [] if isinstance(t, str) and 0 < len(t) <= 6000][:600]
+    ask = {"texts": [t for t in texts if t not in have], "lang": "ko", "model": data.get("model"), "effort": data.get("effort")}
+    if not ask["texts"]:
+        return {"rows": {t: have[t] for t in texts}}
+    done = subprocess.run([CFG.python, str(CFG.runner.with_name("translate.py"))], input=json.dumps(ask, ensure_ascii=False), capture_output=True, timeout=900,
+                          **(POPEN | {"stdin": None}))
+    try:
+        got = json.loads((done.stdout.strip().splitlines() or ["{}"])[-1])
+    except ValueError:
+        got = {"rows": {}, "error": "no translation came back: " + (done.stderr or "")[-300:]}
+    if got.get("rows"):
+        with KO_LOCK:
+            own = root / "ko.json"
+            kept = read_json(own) if own.is_file() else {}
+            write_atomic(own, json.dumps({**kept, **got["rows"]}, ensure_ascii=False, indent=0).encode("utf-8"))
+    return got
 
 
 def live_of(root: Path) -> dict | None:
@@ -527,6 +544,12 @@ def project_dir(name: str) -> Path:
     if not NAME.fullmatch(name):
         raise ValueError("bad project name")
     return CFG.projects / name
+
+
+def look_dir(name: str) -> Path:
+    """The folder of a project to read. The example that comes with SHAPE is there for every viewer: the tutorial shows it."""
+    d = project_dir(name)
+    return UI.parent / "projects" / "example" if name == "example" and not d.is_dir() else d
 
 
 def inside(root: Path, rel: str) -> Path:
@@ -1335,7 +1358,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def get(self, parts: list[str], query: dict) -> None:
         if not parts:
-            return self.file(WEB / "index.html", {"Content-Security-Policy": "script-src 'self'; object-src 'none'; base-uri 'none'"})
+            return self.send(200, HUB.page("index.html"), "text/html; charset=utf-8", {"Content-Security-Policy": "script-src 'self'; object-src 'none'; base-uri 'none'"})
         if parts[0] == "web" and len(parts) > 1:
             return self.file(inside(WEB, "/".join(parts[1:])))
         if parts[0] == "vendor" and len(parts) == 2:
@@ -1349,13 +1372,13 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "library"]:
             return self.json({"mine": list_library(), "community": list_library(COMMUNITY), "folder": str(CFG.library)})
         if parts[0] == "f" and len(parts) > 2:
-            path = kept(inside(project_dir(parts[1]), "/".join(parts[2:])))
+            path = kept(inside(look_dir(parts[1]), "/".join(parts[2:])))
             if "tail" in query and path.is_file():
                 with open(path, "rb") as fh:
                     fh.seek(max(0, path.stat().st_size - 65536))
                     lines = fh.read().decode("utf-8", "replace").splitlines()
                 return self.json({"lines": lines[-int(query["tail"] or 100):]})
-            apart = received(project_dir(parts[1])) and path.suffix.lower() != ".pdf"  # a page of a received project runs nothing
+            apart = received(look_dir(parts[1])) and path.suffix.lower() != ".pdf"  # a page of a received project runs nothing
             return self.file(path, {"Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff"} if apart else None)
         if parts == ["api", "projects"]:
             return self.json({"projects": list_projects(), "job": JOB.state(), "parallel": default_parallel(), "machine": machine(),
@@ -1378,29 +1401,37 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "robots"]:
             return self.json({"robots": list_robots(), "docs": DOCS_ROBOTS})
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "parts":  # for the save screen: the parts, and which may not be shared
-            root = project_dir(parts[2])
+            root = look_dir(parts[2])
             if not (root / "project.json").is_file():
                 return self.fail(404, "no such project")
             return self.json({"parts": BUNDLE.project_parts(root)})
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "placeholders":  # a received project: the parts drawn as placeholders
-            root = project_dir(parts[2])
+            root = look_dir(parts[2])
             if not (root / "project.json").is_file():
                 return self.fail(404, "no such project")
             return self.json(PLACEHOLDER.listing(root))
+        if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "ko":  # what the agents wrote, in Korean, as far as it was translated
+            return self.json({"rows": words_of(look_dir(parts[2])), "can": not CFG.read_only and not received(look_dir(parts[2]))})
+        if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "bom.xlsx":  # the parts lists as an Excel file
+            root, module = look_dir(parts[2]), query.get("module") or None
+            if not (root / "project.json").is_file() or (module and not NAME.fullmatch(module)):
+                return self.fail(404, "no such project")
+            return self.send(200, BOM.xlsx(root, module, query.get("lang") == "ko"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             {"Content-Disposition": f'attachment; filename="BOM_{root.name}{"_" + module if module else ""}.xlsx"'})
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "get":  # the maker's CAD files a person has to download
-            root = project_dir(parts[2])
+            root = look_dir(parts[2])
             if not (root / "project.json").is_file():
                 return self.fail(404, "no such project")
             return self.json(to_get(root))
         if parts == ["api", "downloads"]:  # a maker's file the person just downloaded: the list of files to get takes it from there
             return self.json(new_downloads(float(query.get("since") or 0)))
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "summary":
-            root = project_dir(parts[2])
+            root = look_dir(parts[2])
             if not (root / "project.json").is_file():
                 return self.fail(404, "no such project")
             return self.send(200, SUMMARY.page(root).encode("utf-8"), "text/html; charset=utf-8")
         if len(parts) == 3 and parts[:2] == ["api", "p"]:
-            root = project_dir(parts[2])
+            root = look_dir(parts[2])
             index = root / "project.json"
             if not index.is_file():
                 return self.fail(404, "no such project")
@@ -1414,6 +1445,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def change(self, method: str, parts: list[str], query: dict) -> None:
         if CFG.read_only:
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))  # else the next request on this connection starts inside it
             return self.fail(403, "this page is read-only")
         if method == "POST" and parts == ["api", "projects"]:
             if not CFG.runner.is_file():
@@ -1496,6 +1528,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(self.save_bundle(root, json.loads(self.body() or b"{}")))
         if method == "POST" and what == "chat":
             return self.json(helper(root, json.loads(self.body() or b"{}")))
+        if method == "PUT" and what == "ko":  # the texts of the page that are not in Korean yet
+            return self.json(translate(root, json.loads(self.body() or b"{}")))
         if method == "POST" and what == "report":
             data = json.loads(self.body() or b"{}")
             return self.json(REPORT.make(root, downloads(), bool(data.get("request")), {"job": JOB.state(), "doctor": doctor(), "machine": machine(),

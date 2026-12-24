@@ -129,8 +129,8 @@
       if (kind === "choice" || kind === "confirm") {
         const options = q.options || ["yes", "no"];
         const asIs = (o) => q.patches && Array.isArray(q.patches[o]) && !q.patches[o].length;
-        const buttons = options.map((o) => h("button", { type: "button", class: (q.answer === o ? "on" : "") + (asIs(o) ? " asis" : ""), text: o, title: asIs(o) ? "Leaves the model as it is now" : null, onclick: () => {
-          buttons.forEach((b) => b.classList.toggle("on", b.textContent === o));
+        const buttons = options.map((o) => h("button", { type: "button", class: (q.answer === o ? "on" : "") + (asIs(o) ? " asis" : ""), text: o, title: asIs(o) ? "Leaves the model as it is now" : null, onclick: (e) => {
+          buttons.forEach((b) => b.classList.toggle("on", b === e.currentTarget));
           set(o);
         } }));
         ans.appendChild(options.join("").length + 11 * options.filter(asIs).length > 42 ? h("div", { class: "row wrap" }, buttons.map((b) => { b.classList.add("chip"); return b; }))
@@ -318,6 +318,7 @@
       items.forEach((it, k) => { it.n = k + 1; });
       const rank = (it) => { const pr = it.q.proposed; return !pr || pr.basis === "open" || empty(pr.answer) ? 0 : it.q.asked_before ? 1 : pr.basis === "estimate" ? 2 : 3; };
       const mixed = items.some((it) => rank(it) !== rank(items[0]));
+      const short = !!(U.brief && U.brief.on()), shown = {};
       const list = () => {
         node.textContent = "";
         if (mixed) node.appendChild(h("div", { class: "row", style: "gap:6px" }, h("span", { class: "sub", text: "Order" }), h("div", { class: "seg" }, [[false, "as asked"], [true, "open first"]].map(([v, name]) =>
@@ -326,7 +327,12 @@
           const mine = items.filter((it) => it.part === part);
           if (!mine.length) return;
           node.appendChild(h("h2", { style: "margin:4px 0", text: part === "kinematics" ? "Kinematics" : "Dynamics · optional" }));
-          (openFirst ? mine.slice().sort((a, b) => rank(a) - rank(b) || a.n - b.n) : mine).forEach((it) => node.appendChild(row(it, it.n)));
+          const asked = openFirst ? mine.slice().sort((a, b) => rank(a) - rank(b) || a.n - b.n) : mine;
+          // In the short view the answers that are filled in from a source stay folded: the person first sees what only they can say.
+          const ready = short ? asked.filter((it) => rank(it) > 1) : [];
+          asked.filter((it) => ready.indexOf(it) < 0).forEach((it) => node.appendChild(row(it, it.n)));
+          if (ready.length) node.appendChild(h("details", { class: "filled", open: shown[part], ontoggle: (e) => { shown[part] = e.target.open; } },
+            h("summary", { text: ready.length + " answers are filled in as proposed" }), ready.map((it) => row(it, it.n))));
         });
         state();
       };
@@ -416,7 +422,7 @@
         const names = parts.filter((p) => (ids || []).indexOf(p.id) >= 0).map((p) => p.name);
         return ((review || {}).bodies || []).filter((b) => (b.leaf_names || []).some((n) => names.indexOf(n) >= 0)).map((b) => b.name);
       };
-      return h("details", { class: "explain", open: !closed }, h("summary", { text: "How it works" }),
+      return h("details", { class: "explain", open: !closed && !(U.brief && U.brief.on()) }, h("summary", { text: "How it works" }),
         ex.summary ? h("p", { text: ex.summary }) : null,
         (ex.steps || []).length ? h("ol", {}, ex.steps.map((s) => h("li", {}, h("button", { type: "button", onclick: () => {
           const own = s.motion && model.joint(s.motion), j = own && own.mimic && model.joint(own.mimic.joint) ? model.joint(own.mimic.joint) : own;
@@ -597,9 +603,9 @@
       list.textContent = "";
       list.appendChild(h("header", {}, h("h2", { text: "Modules" })));
       list.appendChild(h("div", { class: "body" }, h("ul", { class: "list" }, mods().map((m) =>
-        h("li", { class: "pick" + (m.id === active ? " on" : ""), onclick: () => { active = m.id; S.module = m.id; S.query = {}; A.setHash(); draw(); } },
+        h("li", { class: "pick" + (m.id === active ? " on" : ""), "data-module": m.id, onclick: () => { active = m.id; S.module = m.id; S.query = {}; A.setHash(); draw(); } },
           h("div", { class: "head" }, A.dot(stateOf(m) === "done" && A.unverified(m.sim) ? "made" : stateOf(m)), A.chip(m.id, "id"), h("span", { class: "title", text: H.titleOf(m, design) })),
-          stateOf(m) === "waiting" ? h("div", { class: "note", style: "color:var(--orange)", text: "needs you" })
+          stateOf(m) === "waiting" ? h("div", { class: "note needs", text: "needs you" })
             : still(m) ? h("div", { class: "note", text: "nothing moves" })
               : stateOf(m) === "done" && A.unverified(m.sim) ? h("div", { class: "note", title: (m.sim.verdict.open || []).join("\n"), text: "made, not verified" }) : null,
           (m.sim || {}).stale || (m.sim || {}).extension_stale ? h("div", {}, A.staleChip(m.sim, m.id)) : null, A.liveLine(m.id))))));
@@ -621,11 +627,11 @@
       head.appendChild(h("b", { text: m.id + " " + H.titleOf(m, design) }));
       if (sim.round) head.appendChild(A.chip("round " + sim.round));
       [A.staleChip(sim, m.id), h("span", { class: "grow" }), A.agentChip(sim), h("span", { class: "sub num", text: A.join([A.span(sim.seconds), A.cost(sim)]) }),
-        sim.log ? h("button", { class: "ghost", text: "log", onclick: () => A.showLog(sim.log) }) : null,
-        stage3d ? h("button", { class: "chip" + (collision ? " on" : ""), type: "button", text: "Collision", "aria-pressed": String(collision), title: "The collision shapes, as orange lines",
+        sim.log ? h("button", { class: "ghost later", text: "log", onclick: () => A.showLog(sim.log) }) : null,
+        stage3d ? h("button", { class: "later chip" + (collision ? " on" : ""), type: "button", text: "Collision", "aria-pressed": String(collision), title: "The collision shapes, as orange lines",
           onclick: () => { collision = !collision; stage3d.showCollision(collision); draw(); } }) : null,
         sim.video ? h("button", { text: "Isaac Sim video", onclick: () => H.showVideo(sim.video) }) : null,
-        sim.review ? h("a", { href: A.fileUrl(sim.review), target: "_blank", rel: "noopener", title: "The page of the tool, with the functional spaces", text: "full page" }) : null]
+        sim.review ? h("a", { class: "later", href: A.fileUrl(sim.review), target: "_blank", rel: "noopener", title: "The page of the tool, with the functional spaces", text: "full page" }) : null]
         .forEach((n) => { if (n) head.appendChild(n); });
       const drawn = stage(m, sim);
       const failing = () => {

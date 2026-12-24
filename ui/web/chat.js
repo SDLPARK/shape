@@ -6,7 +6,6 @@
   // said in one is passed on to the others, and a related alert shows it, so every conversation knows what was decided elsewhere.
   const U = window.SHAPE_UI, KEY = "shape.chat", SEEN = "shape.chat.seen", MADE = "shape.chat.made", GREET = "shape.chat.greet", NEXT = "shape.chat.next", NEWS = "shape.chat.news.", MAIN = "main";
   const FIELD = { workflow: "Workflow", parts: "Parts", space: "Space", budget: "Budget", power: "Power", safety: "Environment and safety", optional: "Optional" };
-  const FILM = "/media/shape.mp4", FILM_WEB = "https://shape-docs.shape-docs.workers.dev/media/shape.mp4";
   const W = window.SHAPE_CHAT_WORDS;
   const ST = ["concept", "cad", "sim", "system"];
   const LINE = /(?:^|\n)[ \t]*Files:[ \t]*([^\n]*)\s*$/;
@@ -342,67 +341,8 @@
   }
 
   // ---- the tutorial: a large window, one page for each step with a picture of the viewer; the first page plays the overview video ----
-  const TOUR = [["intro"], ["new"], ["request", 1], ["library"], ["concept"], ["cad"], ["sim"], ["system"], ["auto", 1], ["save"], ["helper", 1]];
-  const has = (k) => !!((W[cfg.lang || GUESS] || {})[k] || W.en[k]);
-  // [New] in a phrase is a button or a tab of the viewer.
-  const rich = (text) => String(text).split(/\[([^\]]+)\]/).map((x, i) => (i % 2 ? h("b", { class: "ui", text: x }) : x));
-  function tour() {
-    const old = document.getElementById("shape-tour"), end = TOUR.length - 1;
-    if (old) old.dispatchEvent(new Event("leave"));
-    return new Promise((done) => {
-      let at = 0;
-      const src = (i) => "/web/intro/" + TOUR[i][0] + (TOUR[i][1] ? "_" + (cfg.lang || GUESS) : "") + ".jpg";
-      const img = h("img", { alt: "" }), film = h("video", { controls: true, playsinline: true, preload: "metadata", poster: "/media/shape_thumb.jpg", src: FILM });
-      film.addEventListener("error", () => { if (film.getAttribute("src") !== FILM_WEB) film.src = FILM_WEB; });
-      const fig = h("figure", {}), text = h("div", { class: "tour-text" }), count = h("span", { class: "sub count" });
-      const page = h("div", { class: "tour-page" }, fig, text);
-      const dots = h("nav", { class: "tour-nav" }, TOUR.map((p, i) => h("button", { type: "button", onclick: () => go(i) },
-        i && i < end ? h("i", { text: i }) : null, h("span", { text: w("tu_" + p[0] + "_s") }))));
-      const skip = h("button", { type: "button", class: "ghost", text: w("tourSkip"), onclick: () => leave() });
-      const prev = h("button", { type: "button", text: w("tourPrev"), onclick: () => go(at - 1) });
-      const next = h("button", { type: "button", class: "primary", onclick: () => (at === end ? leave() : go(at + 1)) });
-      const pane = h("div", { id: "shape-tour", role: "dialog", "aria-modal": "true", "aria-label": w("tourTitle") },
-        h("div", { class: "tour-card" },
-          h("header", {}, cubie(), h("b", { text: w("tourTitle") }), count, h("span", { class: "grow" }),
-            h("button", { type: "button", class: "ghost", "aria-label": w("close"), text: "×", onclick: () => leave() })),
-          page, h("footer", {}, skip, dots, prev, next)));
-      const key = (e) => { if (e.key === "Escape") leave(); else if (e.key === "ArrowRight") go(at + 1); else if (e.key === "ArrowLeft") go(at - 1); };
-      function leave() { film.pause(); pane.remove(); document.removeEventListener("keydown", key); done(); }
-      function go(i) {
-        at = Math.max(0, Math.min(end, i));
-        const p = "tu_" + TOUR[at][0] + "_", inner = h("div", { class: "tour-in" });
-        if (at) film.pause();
-        if ((at ? img : film).parentNode !== fig) { fig.textContent = ""; fig.appendChild(at ? img : film); }
-        if (at) { img.src = src(at); img.alt = w(p + "t"); } else film.play().catch(() => { film.muted = true; film.play().catch(() => {}); });
-        if (at && at < end || has(p + "w")) inner.appendChild(h("div", { class: "tour-kick" }, at && at < end ? h("span", { text: w("tourStep", { n: at, of: end - 1 }) }) : null,
-          has(p + "w") ? h("span", { class: "tour-tab", text: w(p + "w") }) : null));
-        inner.appendChild(h("h2", { text: w(p + "t") }));
-        inner.appendChild(h("p", {}, rich(w(p + "a"))));
-        if (has(p + "b")) inner.appendChild(h("p", {}, rich(w(p + "b"))));
-        const steps_ = [1, 2, 3, 4, 5].filter((n) => has(p + n));
-        if (steps_.length) inner.appendChild(h("ol", { class: "tour-steps" }, steps_.map((n) => h("li", {}, h("span", {}, rich(w(p + n)))))));
-        if (has(p + "tip")) inner.appendChild(h("div", { class: "tour-tip" }, cubie(), h("div", {}, h("b", { text: w(p + "tipt") }), h("p", {}, rich(w(p + "tip"))))));
-        text.textContent = "";
-        text.appendChild(inner);
-        text.scrollTop = 0;
-        count.textContent = at + 1 + " / " + TOUR.length;
-        dots.querySelectorAll("button").forEach((b, n) => { b.classList.toggle("on", n === at); b.classList.toggle("seen", n < at); });
-        prev.hidden = at === 0;
-        skip.hidden = at === end;
-        next.textContent = w(at === end ? "tourGo" : "tourNext");
-        page.classList.remove("swap");
-        void page.offsetWidth;
-        page.classList.add("swap");
-      }
-      TOUR.forEach((p, i) => { if (i) new Image().src = src(i); });
-      pane.addEventListener("leave", leave);
-      pane.addEventListener("click", (e) => { if (e.target === pane) leave(); });
-      document.addEventListener("keydown", key);
-      document.body.appendChild(pane);
-      go(0);
-      next.focus();
-    });
-  }
+  // The tutorial: a practice project in this page, step by step (practice.js, lesson.js).
+  const tour = () => { location.href = "/?practice=1"; };
 
   // ---- the first project made in this browser: the "!" blinks on again, and the helper says what to write and how it can do it with the person ----
   function made(name, entry) {
@@ -485,11 +425,7 @@
     if (cfg.used == null) {
       cfg.used = await question(2, w("usedAsk"), null, [[w("usedYes"), true], [w("usedNo"), false]]);
       keep();
-      if (!cfg.used) {
-        bubble("bot", lines(w("tourOffer")));
-        await new Promise((r) => setTimeout(r, 600));
-        await tour();
-      }
+      if (!cfg.used) return tour();
     }
     if (!cfg.model) {
       const pick = modelSelect(null);
@@ -695,7 +631,7 @@
     helper(detail, "explain", tid);
   }
   const ask = {
-    what: () => { tour(); say(w("intro1"), { actions: more() }); },
+    what: () => say(w("intro1"), { actions: more() }),
     where() {
       const s = S();
       if (!s.P) return say(w("noProject"));
@@ -821,7 +757,7 @@
     video() {
       if (S().view !== "system") A().go("system", null);
       const look = (n) => {
-        const b = [...document.querySelectorAll(".player button")].find((x) => x.textContent === "Save video");
+        const b = [...document.querySelectorAll(".player button")].find((x) => U.words.label(x) === "Save video");
         if (!b) return n ? setTimeout(() => look(n - 1), 400) : say(w("videoNone"), { thread: MAIN });
         say(w("videoNote"), { thread: MAIN, actions: [{ label: w("videoGo"), primary: true, fn: () => b.click() }] });
       };
@@ -1050,7 +986,7 @@
     } catch (e) { return { text: w("error", { why: e.message }), warn: true }; }
     if (!done.length && !names.length && !long.length) return null;
     if (s.view === "input" || s.view === "library") A().mount();
-    const what = (keys) => keys.map((k) => FIELD[k]).join(", ");
+    const what = (keys) => keys.map((k) => U.words.ko(FIELD[k])).join(", ");
     return { text: [done.length ? w("filled", { what: what(done) }) : "", names.length ? w("picked", { names: names.join(", ") }) : "", long.length ? w("filledLong", { what: what(long) }) : ""].filter(Boolean).join(" "),
       actions: done.length || names.length ? [{ label: w("showMe"), fn: () => A().go(done.length ? "input" : "library", null) }, { label: w("undo"), once: true, fn: () => undo(before, had) }] : [] };
   }
@@ -1160,7 +1096,7 @@
       if (mine !== pointed || s.view !== view_ || (t.module && s.module !== t.module)) return;
       const host = document.getElementById("view"), names = LABELS[t.kind] || [], drawn = !!document.documentElement.dataset.ready;
       const all = [].slice.call(host.querySelectorAll("button")).filter((b) => !b.disabled && b.offsetParent);
-      let el = t.kind === "change" ? A().changeBox(t.stage, t.module || null) : names.map((n) => all.filter((b) => b.textContent.trim() === n)[0]).filter(Boolean)[0];
+      let el = t.kind === "change" ? A().changeBox(t.stage, t.module || null) : names.map((n) => all.filter((b) => U.words.label(b) === n)[0]).filter(Boolean)[0];
       if (!el && t.kind !== "change" && (drawn || !t.kind || tries > 40)) {
         if (t.kind === "reply" || t.kind === "proceed" || t.kind === "review") el = host.querySelector("textarea:not([readonly])");
         if (!el && view_ === "input") el = [].slice.call(host.querySelectorAll(".field.need textarea"))[0] || null;
@@ -1169,7 +1105,7 @@
       if ((!el || el !== last) && ++tries < (drawn ? 12 : 60)) { last = el; return setTimeout(find, 300); }
       if (!el) return say(w(t.kind === "change" ? "typedGone" : "noButton"));
       // Where the step takes words, the box comes first, and the button once something is typed.
-      const text = t.kind === "reply" || (t.kind === "review" && el.textContent !== LABELS.review[0]) ? host.querySelector("textarea:not([readonly])") : null;
+      const text = t.kind === "reply" || (t.kind === "review" && U.words.label(el) !== LABELS.review[0]) ? host.querySelector("textarea:not([readonly])") : null;
       const first = text && text !== el && !text.value.trim() ? text : el;
       first.scrollIntoView({ block: "center", behavior: "smooth" });
       setTimeout(() => first.isConnected ? glide(first, null, again) : again(), 350);
@@ -1643,5 +1579,5 @@
     setInterval(watch, 3000);
     setTimeout(daily, 20000);
   });
-  U.chat = { say: say, point: point, open: (to) => toggle(true, to), ask: ask, notify: notify, alerts: () => news.threads, tour: tour, auto: openAuto, word: w, made: made, files: getDialog };
+  U.chat = { say: say, point: point, open: (to) => toggle(true, to), close: () => toggle(false), cubie: cubie, gets: () => getOpen().filter((r) => r.parts.some((p) => p.state === "open" || p.state === "added")).length, ask: ask, notify: notify, alerts: () => news.threads, tour: tour, auto: openAuto, word: w, made: made, files: getDialog };
 })();

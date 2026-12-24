@@ -925,6 +925,17 @@
         requestAnimationFrame(() => { queued = false; if (this.renderer) this.options.onHover(this._hit(e)); });
       });
       el.addEventListener("pointerleave", () => { if (this.options.onHover) this.options.onHover(null); });
+      // A drag that starts on a label or a mark turns the view as well; a press stays with the label.
+      let held = null;
+      if (this.overlay) {
+        this.overlay.addEventListener("pointerdown", (e) => { held = e.button === 0 ? e : null; });
+        this.overlay.addEventListener("pointermove", (e) => {
+          if (!held || !e.buttons || Math.abs(e.clientX - held.clientX) + Math.abs(e.clientY - held.clientY) <= 4) return;
+          const from = held;
+          held = null;
+          el.dispatchEvent(new PointerEvent("pointerdown", from));
+        });
+      }
     }
   }
 
