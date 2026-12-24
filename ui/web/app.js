@@ -474,8 +474,8 @@
     const on = !!(S.auto && S.auto.on);
     ap.hidden = !(S.name && S.auto) || (!on && S.example);
     ap.classList.toggle("on", on);
-    ap.title = on ? "The autopilot is on: click to turn it off" : "Let SHAPE take every step by itself, from where the work is now";
-    ap.textContent = S.auto && S.auto.on ? "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles + (S.auto.until ? ", waits until " + clock(S.auto.until) : S.auto.cad_until ? ", waits for CAD files until " + clock(S.auto.cad_until) : "") : "Autopilot off";
+    ap.title = on ? (S.auto.once ? "One round of fixes and checks is under way: click to stop it" : "The autopilot is on: click to turn it off") : "Let SHAPE take every step by itself, from where the work is now";
+    ap.textContent = S.auto && S.auto.on ? (S.auto.once ? "One fix round" : "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles) + (S.auto.until ? ", waits until " + clock(S.auto.until) : S.auto.cad_until ? ", waits for CAD files until " + clock(S.auto.cad_until) : "") : "Autopilot off";
     const job = $("job"), j = S.job || {}, r = S.P && S.P.running;
     const del = $("delete"), here = !!(r || (j.running && j.project === S.name));
     del.hidden = !(S.remove && S.name);
