@@ -41,7 +41,7 @@
     }
     function send() {
       const words = choice.combo ? [choice.combo] : Object.keys(choice.picks).map((F) => F + "=" + choice.picks[F]);
-      A.confirmThen("This starts a design session: the agent examines your choice and, if nothing conflicts, designs the modules again for it. The concept shown now is replaced.",
+      A.confirmThen("This starts an agent session. The concept shown now is replaced.",
         "Start", () => A.run("concept", null, ["--select"].concat(words, note.trim() ? ["--reply", note.trim()] : [])).then((ok) => { if (ok) { choice = null; note = ""; draw(); } }));
     }
 
@@ -60,7 +60,7 @@
           h("span", { class: "grow" }),
           st.chosen_by ? A.chip("chosen by " + A.who(st.chosen_by), st.chosen_by === "agent" || st.chosen_by === "person" ? "" : "stale") : null,
           "accepted" in st ? A.chip(st.accepted ? "accepted by " + A.who(st.accepted.by) : "not accepted by a person yet", st.accepted && st.accepted.by === "person" ? "" : "stale",
-            { title: st.accepted ? A.when(st.accepted.time) : "Accepting the concept takes this combination to the CAD." }) : null),
+            { title: st.accepted ? A.when(st.accepted.time) : null }) : null),
         X.why ? h("p", { text: X.why }) : null,
         refused(st, X),
         h("div", { class: "row wrap" }, Object.keys(picksNow()).map((F) => { const c = cand(picksNow()[F]); return A.chip(F + " → " + (c ? c.name : picksNow()[F]), "", { title: c ? c.principle || "" : "" }); })),
@@ -110,7 +110,7 @@
             h("td", { style: "white-space:nowrap" }, A.dot(c.status === "ok" ? "pass" : c.status === "conflict" ? "fail" : "unknown"), " " + (c.status || "")),
             h("td", { style: "white-space:nowrap", text: ASPECT[c.on] || c.on || "" }), h("td", { text: c.why || "" }), h("td", { class: "proof" }, A.basis(c.basis), (c.evidence || []).map(cite))))))
             : h("div", { class: "sub", text: "It was not examined point by point." }),
-          h("div", { class: "row" }, h("span", { class: "grow sub", text: s === "infeasible" ? "A combination that cannot be designed cannot be taken." : s === "needs_person" && !now ? "Taking it is your agreement to the change." : "" }),
+          h("div", { class: "row" }, h("span", { class: "grow sub", text: s === "infeasible" ? "This combination can't be designed." : s === "needs_person" && !now ? "Taking it is your agreement to the change." : "" }),
             now ? null : h("button", { type: "button", text: mine ? "Do not take it" : "Take this combination", disabled: s === "infeasible" || A.busy(),
               onclick: () => { choice = mine ? null : { combo: k.id }; draw(); } }))) : null);
     }
@@ -120,8 +120,7 @@
       const says = (k, id) => (k.compare || []).filter((c) => c.criterion === id)[0];
       return [h("h2", { text: "Comparison" }), h("table", { class: "t compare" }, h("thead", {}, h("tr", {}, h("th"), ks.map((k) => h("th", {}, A.chip(k.id, "id"), " " + (k.name || ""))))),
         h("tbody", {}, crit.map((c) => h("tr", {}, h("td", { title: c.why || null }, h("b", { text: c.name || c.id }), (c.from || []).map((r) => [" ", reqChip(r)]), c.why ? h("div", { class: "sub", text: c.why }) : null),
-          ks.map((k) => { const x = says(k, c.id); return h("td", {}, x ? [x.says + " ", A.basis(x.basis), (x.evidence || []).map(cite)] : h("span", { class: "sub", text: "not compared" })); }))))),
-      h("p", { class: "sub", text: "No score and no rank: the combinations are compared in words and numbers." })];
+          ks.map((k) => { const x = says(k, c.id); return h("td", {}, x ? [x.says + " ", A.basis(x.basis), (x.evidence || []).map(cite)] : h("span", { class: "sub", text: "not compared" })); })))))];
     }
     function bar() {
       if (!choice) return null;
@@ -133,7 +132,7 @@
           : Object.keys(choice.picks).map((F) => A.chip(F + " → " + ((cand(choice.picks[F]) || {}).name || choice.picks[F]), "sel")),
         h("span", { class: "grow" }), h("button", { class: "ghost", type: "button", text: "Clear", onclick: () => { choice = null; draw(); } })),
       asks.map((c) => h("div", { class: "note", text: "Taking " + c.id + " is your agreement: " + ((c.screen || {}).why || []).join("; ") })), box,
-      h("div", { class: "row" }, h("span", { class: "grow sub", text: A.waitNote() || "A design session examines it and designs the modules again for it." }),
+      h("div", { class: "row" }, h("span", { class: "grow sub", text: A.waitNote() }),
         h("button", { class: "primary", type: "button", text: "Design with this choice", disabled: A.busy(), onclick: send })));
     }
     function draw() {

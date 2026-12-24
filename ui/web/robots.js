@@ -9,10 +9,10 @@
     "dialog.pick{width:min(640px,calc(100vw - 32px))}dialog.pick select,dialog.pick input[type=text],dialog.pick textarea{width:100%}" +
     "dialog.pick .own{border-left:2px solid var(--line);padding-left:12px}dialog.pick .facts{font-size:12px;color:var(--sub,#666);min-height:1.2em}";
   const PRIVATE = {
-    arm: ["이 로봇 팔은 사용할 수 있지만 이용 허가 조건상 나중에 공개할 수 없습니다.",
-      "You can use this robot arm, but its licence does not allow you to share the project publicly later."],
-    mobile: ["이 모바일 로봇은 사용할 수 있지만, 라이선스상 추후 공개는 불가능합니다.",
-      "You can use this mobile robot, but its licence does not allow you to share the project publicly later."],
+    arm: ["이 로봇 팔을 쓰면 나중에 프로젝트를 공개할 수 없습니다.",
+      "You can't make the project public later with this arm."],
+    mobile: ["이 모바일 로봇을 쓰면 나중에 프로젝트를 공개할 수 없습니다.",
+      "You can't make the project public later with this mobile robot."],
   };
   let seen = "", robots = null;
 
@@ -30,7 +30,7 @@
     const box = h("div", { class: "stack own" },
       h("div", { class: "row" }, h("div", { class: "field grow" }, h("label", { text: "Maker" }), maker), h("div", { class: "field grow" }, h("label", { text: "Model" }), model)),
       h("div", { class: "field" }, h("label", { text: "URDF and mesh files (ZIP)" }), file),
-      h("small", { class: "sub", text: "SHAPE reads the joints and shapes from the URDF and adds the arm to your list. Projects that use the arm stay private." }));
+      h("small", { class: "sub", text: "Projects using this arm can't be made public." }));
     return { box: box, add: async () => {
       if (!maker.value.trim() || !model.value.trim() || !file.files[0]) throw new Error("Enter the arm's maker and model and add its URDF.");
       robots = await app.api("POST", "/api/robots?" + new URLSearchParams({ name: file.files[0].name, maker: maker.value.trim(), model: model.value.trim() }), file.files[0]);
@@ -72,8 +72,8 @@
     dialog.appendChild(h("div", { class: "stack" },
       h("h3", { text: "Robot not listed" }),
       h("p", { class: "warn", text: "The request names " + asked.map((x) => x.name + " (" + ({ mobile: "mobile robot", gripper: "gripper" }[x.kind] || "robot arm") + ")").join(", ") +
-        ", but SHAPE has no simulation assets for " + (asked.length > 1 ? "them" : "it") + ". Concept design has paused." }),
-      h("p", { text: "Choose a listed robot, or add simulation assets for your preferred robot and restart concept design." }),
+        ", but SHAPE has no simulation assets for " + (asked.length > 1 ? "them" : "it") + "." }),
+      h("p", { text: "Choose a listed robot or add your own." }),
       h("div", { class: "list" }, rows(app, list, "arm"), rows(app, list, "gripper"), rows(app, list, "mobile")),
       arm ? h("h4", { text: "Add your robot arm" }) : null, arm ? arm.box : null, error,
       h("p", {}, "Find manufacturer files in the ", h("a", { href: data.docs, target: "_blank", rel: "noopener", text: "Robots documentation" }), "."),
@@ -183,22 +183,20 @@
         h("div", { class: "field" }, h("label", { text: "Name" }), name),
         h("div", { class: "field" }, h("label", { text: "STEP file" }), step, had("step")),
         h("div", { class: "field" }, h("label", { text: "URDF (optional ZIP with mesh files)" }), urdf, had("urdf")),
-        h("div", { class: "field" }, h("label", { text: "Or describe it" }), text),
-        h("small", { class: "sub", text: "Without a URDF, the CAD stage creates the gripper model or uses your STEP file. The simulation stage adds finger joints." }));
+        h("div", { class: "field" }, h("label", { text: "Or describe it" }), text));
       const error = h("p", { class: "error" });
       function draw() {
         const a = byId[arm.value];
-        [["arm", "an arm", arm, armFacts, armPrivate], ["mobile", "a mobile robot", mobile, mobileFacts, mobilePrivate]].forEach(([kind, one, menu, line, warn]) => {
+        [["arm", arm, armFacts, armPrivate], ["mobile", mobile, mobileFacts, mobilePrivate]].forEach(([kind, menu, line, warn]) => {
           const r = byId[menu.value], names = menu.value === "auto" ? asked[kind] : [];
-          line.textContent = r ? (kind === "arm" && placed ? "Placed on your layout. " : "") + facts(r) : names.length ? "Your request specifies " + names.map(label).join(", ") + "."
-            : menu.value === "auto" ? "SHAPE uses " + one + " only if you request one. If you don't specify a model, SHAPE chooses one that can be shared publicly." : "";
+          line.textContent = r ? (kind === "arm" && placed ? "Placed on your layout. " : "") + facts(r) : names.length ? "Your request specifies " + names.map(label).join(", ") + "." : "";
           warn.hidden = r ? r.share : !names.length;
         });
         mine.box.hidden = arm.value !== "own";
         const stuck = a && !a.motion;
         still.hidden = !stuck;
         still.textContent = "";
-        if (stuck) still.append(h("div", { text: "SHAPE has no motion data for this arm, so it will not move in the simulation. Choose a similar arm or add its URDF." }),
+        if (stuck) still.append(h("div", { text: "No motion data for this arm. Choose a similar arm or add its URDF." }),
           h("div", { class: "row wrap" }, (a.like || []).map((id) => h("button", { type: "button", text: title(byId[id]), title: facts(byId[id]), onclick: () => { arm.value = id; draw(); } }))));
         start.disabled = !!stuck;
         grip.options[1].text = "Default" + (a && a.gripper ? ": " + a.gripper : arm.value === "none" ? "" : ": the arm's gripper");
@@ -239,13 +237,11 @@
       dialog.onclose = () => { dialog.onclose = null; done(false); };
       dialog.appendChild(h("div", { class: "stack" },
         h("h3", { text: "Robots for this design" }),
-        h("p", { class: "sub", text: "The concept uses your selections. Listed robots include simulation assets." }),
         h("div", { class: "field" }, h("label", { text: "Robot arm" }), arm, armFacts, still, armPrivate, mine.box),
         h("div", { class: "field" }, h("label", { text: "Mobile robot (if used)" }), mobile, mobileFacts, mobilePrivate),
         h("div", { class: "field" }, h("label", { text: "Gripper" }), grip, gripFacts),
         ownBox, error,
-        h("p", { class: "sub", text: "You don't need to select a Cartesian robot. SHAPE designs gantries and linear axes, including their motors, as part of a module." }),
-        h("p", { class: "sub" }, "Not listed? Find manufacturer files in the ",
+        h("p", { class: "sub" }, "Not listed? See the ",
           h("a", { href: data.docs, target: "_blank", rel: "noopener", text: "Robots documentation" }), "."),
         h("div", { class: "row" }, h("span", { class: "grow" }),
           h("button", { text: "Cancel", onclick: () => dialog.close() }),

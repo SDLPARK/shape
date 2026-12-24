@@ -204,7 +204,7 @@
     if (!st.renderer) return A().notify("The 3D view is not ready yet.", "bad");
     const h = A().h, dialog = document.getElementById("dialog"), note = h("span", { class: "sub grow", role: "status", text: "Preparing the materials and the light." });
     const picture = h("button", { text: "Save picture", disabled: true, onclick: () => shoot() }), film = h("button", { class: "primary", text: "Save 10 s video", disabled: true, onclick: () => turn() });
-    const view = h("div", { class: "studio" }), idle = "Drag to turn it, scroll to zoom.";
+    const view = h("div", { class: "studio" }), idle = "";
     const m = A().moduleOf(A().S.module), what = m ? "_" + m.id : "";
     let renderer = null, controls = null, rec = null, queued = 0, over = false;
     dialog.textContent = "";

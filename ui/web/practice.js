@@ -37,7 +37,7 @@
   }
   function run(stage, module, args) {
     if (args[0] === "--proceed") { st.ok[stage] = true; save(); if (stage === "concept" && st.auto) start("cad", null, []); return; }
-    if (stage === "system") return;
+    if (stage === "system" || /^The maker's CAD files/.test(args[1])) return;  // the bot sends a file by itself, and here it is in already
     start(stage, module, args);
   }
   function tick() {

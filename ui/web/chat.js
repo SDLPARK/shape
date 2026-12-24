@@ -429,7 +429,7 @@
     }
     if (!cfg.model) {
       const pick = modelSelect(null);
-      cfg.model = await question(3, w("pickModel"), [pick, h("small", { class: "sub", text: w("firstModelNote") })],
+      cfg.model = await question(3, w("pickModel"), pick,
         [[w("useModel"), () => ({ label: nameOf(pick.value), value: pick.value }), true]]);
       keep();
       if (S().auto && S().auto.on) A().setAuto(brain());
@@ -439,7 +439,7 @@
       keep();
       if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
     }
-    const icon = noIcon && cfg.icon == null ? await question(5, w("iconAsk"), [h("small", { class: "sub", text: w("iconNote") })], [[w("iconYes"), true, true], [w("iconNo"), false]]) : null;
+    const icon = noIcon && cfg.icon == null ? await question(5, w("iconAsk"), null, [[w("iconYes"), true, true], [w("iconNo"), false]]) : null;
     talk.msgs = [];
     if (!greet()) hello(true);
     show("talk");
@@ -460,7 +460,7 @@
   }
   function askIcon() {
     if (!noIcon || cfg.icon != null || talk.msgs.some((m) => m.slot === "icon")) return;
-    say(w("iconAsk"), { thread: MAIN, slot: "icon", note: w("iconNote"), actions: [{ label: w("iconYes"), primary: true, once: true, fn: () => setIcon(true) }, { label: w("iconNo"), once: true, fn: () => setIcon(false) }] });
+    say(w("iconAsk"), { thread: MAIN, slot: "icon", actions: [{ label: w("iconYes"), primary: true, once: true, fn: () => setIcon(true) }, { label: w("iconNo"), once: true, fn: () => setIcon(false) }] });
   }
   // The button at the top of the page: the same window as the helper's own question, after its first setup when that is still to be done.
   function openAuto() {
@@ -493,7 +493,7 @@
       row(w("setLang"), langs),
       row(w("setModel"), pick, w("modelNote")),
       row(w("setEffort"), level, w("effortNote")),
-      h("label", { class: "set-row line" }, h("span", {}, h("b", { text: w("setNotify") }), h("small", { text: w("setNotifyNote") })), note),
+      h("label", { class: "set-row line" }, h("span", {}, h("b", { text: w("setNotify") })), note),
       h("button", { type: "button", class: "set-row line set-link", onclick: () => tour() }, h("b", { text: w("tourOpen") }), h("span", { class: "sub", text: "›" })),
       h("div", { class: "set-acts" }, h("button", { type: "button", text: w("cancel"), onclick: () => show(view) }),
         h("button", { type: "button", class: "primary", text: w("save"), onclick: () => {
@@ -1288,9 +1288,9 @@
       dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: give ? w("getPickTitle", { file: give.name }) : w("getTitle") }), give ? null : h("p", { class: "sub", text: w("getNote") }),
         give ? null : h("p", { class: "get-drop" }, w("getDrop"), folder ? " " + w("getFolder", { folder: folder }) : "", loose ? h("b", { text: " " + w("getLoose", { file: loose }) }) : null), find,
         h("div", { class: "get-rows" }, !hit.length ? h("p", { class: "sub", text: w("getNone") }) : null,
-          top.length ? h("p", { class: "get-part" }, h("b", { text: w("getCore") + " " + top.length }), h("small", { class: "sub", text: w("getCoreNote") })) : null, finder(top), top.length ? table(top) : null,
+          top.length ? h("p", { class: "get-part" }, h("b", { text: w("getCore") + " " + top.length })) : null, finder(top), top.length ? table(top) : null,
           rest.length ? h("details", { class: "get-more", open: more || !!q || !!give || !top.length, ontoggle: (e) => { more = e.target.open; } },
-            h("summary", {}, h("b", { text: w("getOptional") + " " + rest.length }), h("small", { class: "sub", text: w("getOptionalNote") })), finder(rest), table(rest)) : null),
+            h("summary", {}, h("b", { text: w("getOptional") + " " + rest.length })), finder(rest), table(rest)) : null),
         hit.length > MOST_ROWS ? h("small", { class: "sub", text: w("getMoreRows", { n: hit.length - MOST_ROWS }) }) : null,
         h("div", { class: "row" }, h("button", { type: "button", text: w("close"), onclick: () => dialog.close() }),
           h("small", { class: "sub grow get-plan", text: give || !(open.length || files) ? "" : files ? w("getPlan", { n: files }) : w("getPlanNone") }),

@@ -59,8 +59,7 @@
               p.as !== "left out" ? h("div", { class: "row" }, pick, add) : null, said));
         });
         dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: "Parts shown as placeholders" }),
-          h("p", { class: "sub", text: "The sender couldn't share these parts, so simple placeholders of the same size take their place. "
-            + "To replace a placeholder, download the manufacturer's STEP file and add it in the corresponding row. The file stays on this computer." }),
+          h("p", { class: "sub", text: "Add the maker's STEP file to replace one. The file stays on this computer." }),
           h("div", { class: "get-rows" }, parts.length ? h("table", {}, h("tbody", {}, rows)) : h("p", { class: "sub", text: "This project has no placeholders." })),
           h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { type: "button", class: "primary", text: "Close", onclick: () => dialog.close() }))));
       };

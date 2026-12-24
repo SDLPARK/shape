@@ -395,7 +395,7 @@
         shown = review = null;
         blank.textContent = "";
         blank.appendChild(h("div", { class: "stack", style: "align-items:center" },
-          h("p", { text: sim.status === "running" ? "The agent is reading the CAD and proposing bodies and joints." : "No simulation model yet." }),
+          h("p", { text: sim.status === "running" ? "The agent is reading the CAD." : "No simulation model yet." }),
           A.runButton("sim", m.id, sim.status, "Convert to simulation"), A.liveLine(m.id)));
         return;
       }
@@ -485,8 +485,8 @@
         });
       };
       box.appendChild(h("h2", { style: "margin:14px 0 2px", text: "Open values " + n }));
-      box.appendChild(h("p", { class: "sub", text: n ? "What no person confirmed, and what the model holds in its place. A line shows its joint or body in the view."
-        : "Nothing is open: every value was set or looked at by a person." }));
+      box.appendChild(h("p", { class: "sub", text: n ? "What no person confirmed, and the value used instead."
+        : "None" }));
       if ((live || []).length) box.appendChild(h("details", { class: "explain", open: true, style: "margin-top:6px" },
         h("summary", { title: "A question of this review without a proposed answer" }, "no proposal ", h("span", { class: "sub num", text: live.length })),
         h("ul", { class: "list" }, live.map((it) => line({ what: it.q.id, targets: it.q.targets || [it.q.target], text: it.q.question,
@@ -586,7 +586,7 @@
         if (r.dynamics) body.appendChild(physical(r.dynamics, r.joints));
       }).catch(() => {}).then(record);
       else if (sim.record || sim.open) record();
-      else body.appendChild(h("div", { class: "empty", text: still(m) ? "" : sim.status === "running" ? "The questions appear here." : "Bodies, joints and what is still open appear here." }));
+      else body.appendChild(h("div", { class: "empty", text: still(m) ? "" : sim.status === "running" ? "The questions appear here." : "No simulation model yet." }));
       function record() {
         Promise.all([sim.record ? A.readJson(sim.record).catch(() => null) : null, A.decisions(), A.openValues(sim).catch(() => [])]).then(([rec, said, open]) => {
           if (mine !== turn) return;
@@ -631,7 +631,7 @@
         stage3d ? h("button", { class: "later chip" + (collision ? " on" : ""), type: "button", text: "Collision", "aria-pressed": String(collision), title: "The collision shapes, as orange lines",
           onclick: () => { collision = !collision; stage3d.showCollision(collision); draw(); } }) : null,
         sim.video ? h("button", { text: "Isaac Sim video", onclick: () => H.showVideo(sim.video) }) : null,
-        sim.review ? h("a", { class: "later", href: A.fileUrl(sim.review), target: "_blank", rel: "noopener", title: "The page of the tool, with the functional spaces", text: "full page" }) : null]
+        sim.review ? h("a", { class: "later", href: A.fileUrl(sim.review), target: "_blank", rel: "noopener", text: "full page" }) : null]
         .forEach((n) => { if (n) head.appendChild(n); });
       const drawn = stage(m, sim);
       const failing = () => {
@@ -641,17 +641,16 @@
       };
       if (still(m) && !(todo && todo.kind === "answers")) {
         side.appendChild(h("header", {}, h("h2", { text: "Model" }), h("span", { class: "grow" }), A.dot(made ? "made" : st), h("span", { class: "sub", text: made ? "made, not verified" : st })));
-        const body = h("div", { class: "body" }, A.failedNote(sim), A.verdictNote(sim.verdict), h("p", { text: "Nothing in this module moves. It becomes one fixed body, so there are no questions." }), explain(m, sim.status === "done"), failing());
+        const body = h("div", { class: "body" }, A.failedNote(sim), A.verdictNote(sim.verdict), h("p", { text: "Nothing in this module moves." }), explain(m, sim.status === "done"), failing());
         side.appendChild(body);
         summary(body, sim, m);
         if (st === "idle" && sim.status !== "running") side.appendChild(h("footer", {}, h("span", { class: "grow" }), A.runButton("sim", m.id, sim.status, "Convert to simulation")));
       } else if (st === "waiting" && sim.kinematics && (!todo || todo.kind === "answers")) {
-        const count = h("span", { class: "sub num" }), submit = h("button", { class: "primary", text: "Approve", disabled: true,
-          title: "Sends the answers as they stand: your changes, and the proposals you left" });
+        const count = h("span", { class: "sub num" }), submit = h("button", { class: "primary", text: "Approve", disabled: true });
         let flush = null;
         side.appendChild(h("header", {}, h("h2", { text: "Review" }), h("span", { class: "grow" }), count));
         if (A.reopened()) side.appendChild(h("div", { class: "row", style: "padding:6px 12px 0;align-items:baseline" }, A.dot("waiting"),
-          h("span", { class: "sub", text: "Stage 1 is open again: if the description of this module changes, its CAD and these questions are made anew." })));
+          h("span", { class: "sub", text: "The concept is open again. If this module changes, so do the questions." })));
         const lead = h("p", { class: "sub", style: "margin:8px 0" }), body = h("div", { class: "body" }, A.failedNote(sim), explain(m), failing(), lead);
         side.appendChild(body);
         const openSlot = h("div");
@@ -672,8 +671,8 @@
           if (mine === turn) body.insertBefore(questionnaire(sim, model, (s) => {
             flush = s.flush;
             openNow(s.bare);
-            lead.textContent = s.proposed ? "Each answer is filled in as proposed. Move a joint to see it, change what is wrong, then approve."
-              : "Answer what you know and mark the rest unknown, then approve.";
+            lead.textContent = s.proposed ? "Fix wrong answers, then approve."
+              : "Choose unknown if you don't know.";
             count.textContent = A.join([s.open ? s.open + " to answer" : "", s.changed ? s.changed + " changed" : "", s.filled ? s.filled + " answered" : "", s.seen + "/" + s.total + " looked at", A.waitNote()]);
             submit.disabled = s.left > 0 || s.errors > 0 || A.busy();
           }), body.lastChild);
