@@ -73,8 +73,12 @@ def package(p, name, bodies, joints=(), motions=()):
         encoding="utf-8")
 
 
-def system(name, wall=(), design=design, moves=None):
+def system(name, wall=(), design=design, moves=None, drawn=None):
     p = TMP / name
+    for mid, parts in (drawn or {}).items():
+        (p / "modules" / f"{mid}_x" / "gpt" / "work").mkdir(parents=True)
+        RI.write_json(p / "project.json", {"model": "gpt"})
+        RI.write_json(p / "modules" / f"{mid}_x" / "gpt" / "work" / "trace.json", {"parts": [{"name": n, "box_m": b} for n, b in parts.items()]})
     legs = [[[x - 0.02, y - 0.02, 0], [x + 0.02, y + 0.02, 0.5]] for x in (-0.38, 0.38) for y in (-0.23, 0.23)]
     package(p, "M01", {"frame": legs, "beam": [[[-0.02, -0.2, 0.44], [0.02, 0.2, 0.48]]], "carriage": [[[-0.03, -0.03, 0.40], [0.03, 0.03, 0.43]]],
                        "tool": [[[-0.01, -0.01, 0.3], [0.01, 0.01, 0.6]]]},
@@ -110,8 +114,12 @@ if "-v" in sys.argv:
     print(*rows, sep="\n")
 check("places that lie apart along two slides: each slide goes its share, also the one the first place needs no move of between taking and setting down",
       all(r[3] == "shown" for r in rows) and all(e["ok"] for e in w["end_state"]) and len(rows) == 12, rows)
-w, rows = system("wall", [[[-0.02, -0.1, 0], [0.02, 0.1, 0.35]]])
-check("what the mechanism runs into in another module is found", rows[0][3] == "collides" and "tool of M01 runs into tray of M02" in rows[0][4], rows[:2])
+w, rows = system("wall", [[[-0.02, -0.1, 0], [0.02, 0.1, 0.35]]], drawn={
+    "M01": {"frame": [[-0.4, -0.25, 0], [0.4, 0.25, 0.5]], "ram": [[-0.01, -0.01, 0.3], [0.01, 0.01, 0.6]]},
+    "M02": {"tray": [[-0.2, -0.1, 0], [0.2, 0.1, 0.03]], "wall": [[-0.02, -0.1, 0], [0.02, 0.1, 0.35]]}})
+check("what the mechanism runs into in another module is found, with the parts that meet and where the moving one is then",
+      rows[0][3] == "collides" and "tool of M01 runs into tray of M02" in rows[0][4] and "; there ram (from x " in rows[0][4]
+      and " mm in the space while they meet) of M01 meets wall of M02" in rows[0][4], rows[:2])
 apart = json.loads(json.dumps(design))
 places = [{"id": f"S{3 + n:02d}", "name": f"out {n}", "item": "I01", "x": 0.24 + 0.05 * (n % 3), "y": 0.225 + 0.05 * (n // 3), "z": 0.03} for n in range(COUNT)]
 apart["modules"][1]["seats"][1:] = places

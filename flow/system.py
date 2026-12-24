@@ -1340,6 +1340,16 @@ def drawn_parts(p: Path, mid: str) -> list:
     return [x for x in rows if len(x[1]) == len(x[2]) == 3]
 
 
+def drawn_at(parts: list, X):
+    """The place in the list of the smallest part (drawn_parts) whose box holds a point, for each of the points X in the frame of the CAD; -1 where none does."""
+    import numpy as np
+    best, size = np.full(len(X), -1), np.full(len(X), np.inf)
+    for i, (_, lo, hi, _) in enumerate(parts):
+        into, v = np.all((X > lo - 0.004) & (X < hi + 0.004), axis=1), float(np.prod(np.maximum(hi - lo, 1e-4)))
+        best[into & (v < size)], size[into & (v < size)] = i, v
+    return best
+
+
 def what_it_touches(p: Path, mods: dict, met: dict, kept: dict) -> list[dict]:
     """The parts a motion of an arm runs into (REACH.touching), the most touched first: [{module, body, part, link, deep_mm, from_mm, to_mm}]."""
     import numpy as np
@@ -1352,10 +1362,7 @@ def what_it_touches(p: Path, mods: dict, met: dict, kept: dict) -> list[dict]:
             kept[mid] = drawn_parts(p, mid)
         back = np.linalg.inv(np.asarray(mods[mid]["pose"], float)) if mid else np.eye(4)
         X = P @ back[:3, :3].T + back[:3, 3]
-        best, size = np.full(len(P), -1), np.full(len(P), np.inf)
-        for i, (_, lo, hi, _) in enumerate(kept.get(mid) or []):
-            into, v = np.all((X > lo - 0.004) & (X < hi + 0.004), axis=1), float(np.prod(np.maximum(hi - lo, 1e-4)))
-            best[into & (v < size)], size[into & (v < size)] = i, v
+        best = drawn_at(kept.get(mid) or [], X)
         for i in np.unique(best):
             m = best == i
             r = rows.setdefault((mid, body, kept[mid][i][0] if i >= 0 else None), {"links": {}, "P": [], "deep": 0.0})
@@ -4246,6 +4253,8 @@ def run(p: Path, a=None) -> int:
         C = np.array([[x, y, z] for x in (b["lo"][0], b["hi"][0]) for y in (b["lo"][1], b["hi"][1]) for z in (b["lo"][2], b["hi"][2])]) @ M[:3, :3].T + M[:3, 3]
         return C.min(0), C.max(0)
 
+    looked = {}  # what two bodies met with where they stood last: while neither moves, the answer stays
+
     def crash(mid, state, skip=(), every=False):
         F, met = frames_of(mid, state), set()
         mine = {name: (body_box(mid, name, M), M) for name, M in F.items()}
@@ -4257,17 +4266,46 @@ def run(p: Path, a=None) -> int:
                 for name, ((lo, hi), M) in mine.items():
                     if (name, other, oname) in skip or (lo > ghi + GRID).any() or (glo > hi + GRID).any():
                         continue
-                    P = mods[mid]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3]
-                    P, Gi = P[((P >= glo - GRID) & (P <= ghi + GRID)).all(1)], np.linalg.inv(G)
-                    if not len(P):
-                        continue
-                    d, _ = trees(other)[oname].query(P @ Gi[:3, :3].T + Gi[:3, 3], distance_upper_bound=GRID)
-                    k = np.flatnonzero(np.isfinite(d))
-                    if k.size and every:
+                    was = looked.get((mid, name, other, oname))
+                    if not was or was[0] is not M or was[1] is not G:
+                        P, spot = mods[mid]["bodies"][name]["points"] @ M[:3, :3].T + M[:3, 3], None
+                        P, Gi = P[((P >= glo - GRID) & (P <= ghi + GRID)).all(1)], np.linalg.inv(G)
+                        if len(P):
+                            d, _ = trees(other)[oname].query(P @ Gi[:3, :3].T + Gi[:3, 3], distance_upper_bound=GRID)
+                            k = np.flatnonzero(np.isfinite(d))
+                            spot = P[k[0]] if k.size else None
+                        was = looked[mid, name, other, oname] = M, G, spot
+                    if was[2] is not None and every:
                         met.add((name, other, oname))
-                    elif k.size:
-                        return name, other, oname, P[k[0]]
+                    elif was[2] is not None:
+                        return name, other, oname, was[2]
         return met if every else None
+
+    def meeting(who, mine, other, body, shots) -> str:
+        """The parts two bodies meet with, and where those of the moving one stand in the space while they do."""
+        sides, room, theirs = [], {}, set()
+        for mid, name in ((who, mine), (other, body)):
+            if mid not in cad_parts:
+                cad_parts[mid] = drawn_parts(p, mid)
+            D = np.linalg.inv(np.asarray(mods[mid]["pose"], float)) @ frames(mods[mid], mods[mid]["zero"])[name]
+            sides.append(([x[0] for x in cad_parts[mid]], drawn_at(cad_parts[mid], mods[mid]["bodies"][name]["points"] @ D[:3, :3].T + D[:3, 3])))
+        (names, a), (others, b) = sides
+        for _, shot in shots:
+            F, G = frames_of(who, shot)[mine], frames_of(other, shot)[body]
+            (lo, hi), (glo, ghi) = body_box(who, mine, F), body_box(other, body, G)
+            if (lo > ghi + GRID).any() or (glo > hi + GRID).any():
+                continue
+            P = mods[who]["bodies"][mine]["points"] @ F[:3, :3].T + F[:3, 3]
+            near = np.flatnonzero(((P >= glo - GRID) & (P <= ghi + GRID)).all(1))
+            d, i = trees(other)[body].query((P[near] - G[:3, 3]) @ G[:3, :3], distance_upper_bound=GRID)
+            touch = np.isfinite(d)
+            theirs |= {others[k] for k in b[i[touch]] if k >= 0}
+            for k in set(a[near[touch]].tolist()) - {-1}:
+                room.setdefault(names[k], []).extend((P[a == k].min(0), P[a == k].max(0)))
+        if not room:
+            return ""
+        return "; there " + ", ".join(f"{k} (from x {lo[0]:g}, y {lo[1]:g}, z {lo[2]:g} to x {hi[0]:g}, y {hi[1]:g}, z {hi[2]:g} mm in the space while they meet)" for k, v in sorted(room.items())
+                                      for lo, hi in [(np.round(np.min(v, 0) * 1000) + 0.0, np.round(np.max(v, 0) * 1000) + 0.0)]) + f" of {who} meets {', '.join(sorted(theirs)) or body} of {other}"
 
     def add_check(kind, status, reason, row, scope, checked, module=None, body=None, item=None, where=None, when=None, works_on=None):
         cid = f"S{len(checks) + 1:02d}"
@@ -4837,8 +4875,8 @@ def run(p: Path, a=None) -> int:
                     elif crashed:
                         when, mine, other, body, at_ = crashed
                         row.update(state="collides", meets=f"{other} {body}", why=f"{mine} of {who} runs into {body} of {other} {when:.1f} s into the operation")
-                        row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names}); {who} moves across the space",
-                                                 row, "poses", len(shots) - 1, module=other, body=body, where=at_, when=t + when)
+                        row["check"] = add_check("operation", "fail", f"row {row['n']} ({op}): {row['why']} ({names}); {who} moves across the space"
+                                                 + meeting(who, mine, other, body, shots), row, "poses", len(shots) - 1, module=other, body=body, where=at_, when=t + when)
                     elif swept and swept[0] is not None:
                         when, mine, thing, other, at_, looked = swept
                         row.update(state="collides", meets=thing, why=f"{mine} comes within {need:g} mm of {thing} {when:.1f} s into the operation")
