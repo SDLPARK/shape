@@ -350,7 +350,8 @@ def main() -> None:
     rec = keep / f"{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}_{mode}.json"
     try:
         answer, cost, err = RV._ask(home, model, prompt, rec, CAP_USD * (3 if told or spots else 1), TURNS * (2 if told or pics or spots else 1),
-                                    tuple(dict.fromkeys(p.parent for p in [*pics, *([view] if view else [])])), effort=data.get("effort"))
+                                    tuple(dict.fromkeys(p.parent for p in [*pics, *([view] if view else [])])), effort=data.get("effort"),
+                                    inside=(home / "received.json").is_file())  # what others wrote cannot send it to other projects
     except SystemExit as e:  # the usage of the plan is over its limit
         answer, cost, err = None, None, str(e)
     m = re.search(r"\{.*\}", answer or "", re.S)
