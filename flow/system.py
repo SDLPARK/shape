@@ -4406,7 +4406,7 @@ def run(p: Path, a=None) -> int:
                 else:
                     mv, hold = got["moves"][0], got["holds"][0]
                     arm_q[who] = (got["frames"][-1][1:-1], got["frames"][-1][-1])
-                    pads = pads_at(inst, move, arm["model"], mv["turn_deg"])
+                    pads = pads_at(inst, {**move, "raised_m": mv.get("raised_m")}, arm["model"], mv["turn_deg"])
                     for x, fast in [(x, k == "passes") for k in ("closes_on", "passes") for x in (pads or {}).get(k) or []]:
                         on_rider.setdefault((inst.split(".")[0], x["item"].split(".")[0], spots[at[x["item"]]]["seat"], fast),
                                             {"rows": [], "row": row, "t": ta + hold["t0"], "inst": inst, "x": x, "note": pads})["rows"].append(row["n"])

@@ -3204,7 +3204,7 @@ check("arm plan: a home pose that stands upright has no side of its own: where t
       (pu["problems"], su))
 far = ARM.load(ARM.robot_of(TOOL.parent / "robots", {"robot": "mitsubishi_rv_4fr", "gripper": "schunk_egk_40"}))
 MF = {"item": "I01.1", **VIAL, "from": [0.2572, 0.0772, 0.03], "to": [0.2572, -0.0772, 0.03]}
-far_p = {**far, "pad": ARM.top_pad(far, ARM.grasp_height(MF))}
+far_p = {**far, "pad": ARM.top_pad(far, ARM.grasp_height(MF), {})}
 at_f = [ARM._down(np.eye(4), np.array(MF["from"]) + [0, 0, ARM.grasp_height(MF)], t, False, far_p["pad"]) for t in range(0, 360, 30)]
 sf, qf, pf = ARM._sides(far_p, np.eye(4), MF["from"]), ARM._seed(far_p, np.eye(4), MF["from"], at_f), ARM.plan(far, np.eye(4), [MF])
 check("arm plan: where the usual tries reach the item from neither side, the arm starts from the pose that twice the tries find for it, and "
