@@ -4,6 +4,7 @@ It accepts what the agents propose, submits the proposed answers, starts the nex
 recommended fixes. Words that only a person could write come from a stand-in agent (flow/proxy.py). Every command it starts is recorded as
 by "autopilot". It goes on when the page is closed or shows another project; the projects of one viewer take turns, one command at a time.
 <project>/autopilot.json holds what the person chose and, in `run`, how far it is, so it goes on from there when the viewer starts again.
+With `once` it takes one round only: it sends the fixes of the problems found, takes the steps up to the next check of the system, and stops.
 """
 from __future__ import annotations
 
@@ -232,7 +233,7 @@ class Autopilot:
             if "on" in data:
                 doc["on"] = bool(data["on"])
             if "on" in data and doc["on"]:
-                doc = {k: v for k, v in doc.items() if k not in ("why", "time")} | {"at": self.home()} | ({} if was else {"used": 0, "run": {}})
+                doc = {k: v for k, v in doc.items() if k not in ("why", "time", "once")} | {"at": self.home()} | ({"once": True} if data.get("once") else {}) | ({} if was else {"used": 0, "run": {}})
                 self.quiet.pop(root.name, None)
             elif data.get("why") and not doc["on"]:
                 doc |= {"why": str(data["why"])[:400], "time": now()}
@@ -559,18 +560,18 @@ class Autopilot:
         return True
 
     def fixes(self, p: Project, doc: dict) -> bool:
-        found = Fixes(p)
+        found, cycles = Fixes(p), 1 if doc.get("once") else doc["cycles"]
         n, items = len(found.rows), [x for x in found.plan() if x["args"][0] == "--reply" or self.once(p.root, f"{x['stage']} {x['module']} {x['args']}")]
         if not n:
             return self.stop(p.root, "done, no problem left.")
-        if doc["used"] >= doc["cycles"]:
-            return self.stop(p.root, f"done, {doc['cycles']} rounds of fixes sent; {n} problem{'s' * (n != 1)} left.")
+        if doc["used"] >= cycles:
+            return self.stop(p.root, f"done, {cycles} round{'s' * (cycles != 1)} of fixes sent; {n} problem{'s' * (n != 1)} left.")
         if not items:
             return self.stop(p.root, f"done, {n} problem{'s' * (n != 1)} left without a fix to send.")
         with self.lock:
             kept = self.kept(p.root)
             self.write(p.root, {**kept, "used": kept["used"] + 1, "run": {**(kept.get("run") or {}), "batch": {"active": True, "items": items}}})
-        self.did(p.root, fixes=n, round=doc["used"] + 1, of=doc["cycles"])
+        self.did(p.root, fixes=n, round=doc["used"] + 1, of=cycles)
         return True
 
     def next(self, p: Project, doc: dict) -> bool:
@@ -581,7 +582,7 @@ class Autopilot:
         whole = made.get("status") == "done" and not made.get("stale")
         # What one module asks of another stands among the problems of the system and goes with their round of fixes: once every model is made, that comes first.
         ready = all(p.status(k) == "done" for k in ("concept", "cad", "sim") if p.applies(k))
-        todos = [t for t in p.todos if not p.held(t) and not (t.get("request") and ready)]
+        todos = [t for t in p.todos if not p.held(t) and not (t.get("request") and ready) and not (doc.get("once") and t.get("kind") == "isaac")]
         first = next((t for t in todos if t.get("stage") == "concept"), None)
         if not first and not batch.get("active"):
             first = next((t for t in todos if not (t.get("kind") == "checks" and t.get("stage") == "system")), None)
@@ -618,6 +619,8 @@ class Autopilot:
             return self.again(p, doc, "system", None, [], "system", "the system failed: see its log.")
         if not whole:
             return self.run(p, doc, "system") or True
+        if doc.get("once"):
+            return self.fixes(p, doc)
         isaac = made.get("isaac") or {}
         if isaac.get("status") in ("done", "failed") and not isaac.get("stale"):
             if not (isaac.get("diagnosis") or {}).get("current") and (made.get("problems") or {}).get("count") \

@@ -61,7 +61,7 @@ LIMITS = {"max_turns": 120, "budget_usd": 15.0,
           "max_turns_cad": 600, "budget_usd_cad": 40.0,
           "max_turns_fix": 150, "budget_usd_fix": 15.0,
           "max_turns_concept": 300, "budget_usd_concept": 30.0}
-FREE_GB, FREE_WAIT_S, MEM_CAP_GB, COACD_WORKERS = LIVE.FREE_GB, 1800, 10.0, "3"
+FREE_WAIT_S, MEM_CAP_GB, COACD_WORKERS = 1800, 10.0, "3"
 BUILD_SLOTS, POLL_S = 2, 20
 LANES = 16
 PARTS = ("kinematics", "dynamics")
@@ -343,15 +343,21 @@ def cad_check(md: Path) -> dict:
     return rec
 
 
+BUSY_TRIES, BUSY_WAIT_S = 20, 2.0
+
+
 def move_aside(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.exists():
         raise SystemExit(f"Could not move {src} to {dst.name}: a folder of that name is there already (left by an earlier run); nothing was moved.")
-    try:
-        os.rename(src, dst)
-    except OSError as e:
-        raise SystemExit(f"Could not move {src} ({e.strerror}): a file inside is in use, for example open in a viewer. "
-                         "Close that program and run the same command again.") from None
+    for left in range(BUSY_TRIES - 1, -1, -1):  # a copy, a backup or a virus scan holds a file for a moment
+        try:
+            return os.rename(src, dst)
+        except OSError as e:
+            if not left:
+                raise SystemExit(f"Could not move {src} ({e.strerror}): a file inside is in use, for example open in a viewer. "
+                                 "Close that program and run the same command again.") from None
+            time.sleep(BUSY_WAIT_S)
 
 
 def ready_dirs(md: Path) -> list[str]:
@@ -597,6 +603,12 @@ def codex_cmd(md: Path, model: str, sid: str | None, resume: bool, rnd: int | st
                           state_dir=md / "work" / "_jobs", workers=COACD_WORKERS, web=web_on(md, tag))
 
 
+def begun(L: Path, tag: str, sid: str) -> None:
+    """Written as soon as the first session has its id, so that a process lost with the computer leaves a session that can go on."""
+    write_json(L / "session.json", {**read_json(L / "session.json"), "session_id": sid, "last_tag": tag,
+                                    "by": {"pid": os.getpid(), "started": LIVE._born()}})
+
+
 def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str | None, resume: bool, log: Log,
                 tag: str | None = None, prev_tag: str | None = None) -> dict:
     L = md / "logs"
@@ -673,13 +685,16 @@ def run_session(md: Path, mid: str, model: str, rnd: int, prompt: str, sid: str 
         p = start(cmd, prompt)
         meta["claude_pid" if harness == "claude" else "codex_pid"] = p.pid
         rule, watch, said, read, stopped = usage_rule() if harness == "claude" else None, UsageWatch(raw), t0, t0, None
-        alive = LIVE.Watch(p.pid, raw, tg, harness)
+        alive, noted = LIVE.Watch(p.pid, raw, tg, harness), resume or not (L / "session.json").is_file()
         try:
             while True:
                 try:
                     p.wait(timeout=min(PAUSE_POLL_S, USAGE_POLL_S) if rule else PAUSE_POLL_S)
                     break
                 except subprocess.TimeoutExpired:
+                    if not noted and (own := meta["session_id"] or CX.summarize(records(raw))["thread_id"]):
+                        begun(L, tg, own)
+                        noted = True
                     if time.time() - said >= 115:
                         said = time.time()
                         print(f"  running {(said - t0 - idle) / 60:.0f} min (record {raw.stat().st_size // 1024} KB)", flush=True)
@@ -1059,7 +1074,7 @@ RENDER_CODE = "import sys; from cadtwin.rigid.review import render_package; rend
 
 def reuse_review_build(md: Path, contract: Path, out: Path, log: Log, seats: Path | None = None) -> dict | None:
     recs = sorted((md / "logs").glob("build_review_*.json"), key=lambda p: p.stat().st_mtime)
-    if not recs:
+    if not recs or any(p.stat().st_mtime > recs[-1].stat().st_mtime for p in (CODE / "src").rglob("*.py")):  # the tool changed since that build
         return None
     try:
         rec = read_json(recs[-1])

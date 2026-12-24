@@ -154,6 +154,8 @@ check("stage 1: a repeat names operations that follow each other in one pass, th
       and "repeat X01: needs" in (wrong(lambda d: d["repeats"][0].update(max=0)) or "")
       and "one repeat only" in (wrong(lambda d: d["repeats"][1].update(operations=["O06"], decided_by="O06")) or "")
       and "seconds and wait_s" in (wrong(lambda d: d["operations"][5].update(seconds="10 min")) or "")
+      and "drop_mm" in (wrong(lambda d: d["operations"][5].update(drop_mm=20)) or "") and "drop_mm" in (wrong(lambda d: d["operations"][0].update(drop_mm=0)) or "")
+      and "drops 20 mm" in CT.system(design(lambda d: d["operations"][0].update(drop_mm=20)))
       and "clearances needs" in (wrong(lambda d: d.update(clearances={"passing_mm": "2 mm"})) or "")
       and first(design(lambda d: d["operations"][6].update(text="after 90 s the camera looks")))[0] == "pass")
 t1, s4 = CT.description(d4, d4["modules"][0]), CT.system(d4)
@@ -332,7 +334,7 @@ twice = cc.told(trace([{"n": 1, "operation": "O03", "seconds": 20}, {"n": 2, "op
                        {"n": 3, "operation": "O07", "seconds": 60}, {"n": 4, "operation": "O07"}, {"n": 5, "operation": "O06", "motion": "shake", "seconds": 600},
                        {"n": 6, "operation": "O07", "seconds": 60}]), ["plate"], con)
 once = cc.told(trace([{"n": 1, "operation": "O03", "seconds": 30}, {"n": 2, "operation": "O06", "motion": "shake", "seconds": 600},
-                      {"n": 3, "operation": "O07", "seconds": 60}, {"n": 4, "operation": "O07"}]), ["plate"], con)
+                      {"n": 3, "operation": "O07", "seconds": 60}, {"n": 4, "operation": "O07", "beside": 3, "seconds": 60}]), ["plate"], con)
 check("stage 2 check: the steps of an operation state the time the concept fixes for it (its duration and its wait), and an operation of a "
       "repeat is explained once: a second round written as further steps is listed",
       twice["steps_time_mismatch"] == [{"operation": "O03", "concept_seconds": 30, "steps_seconds": 20}, {"operation": "O06", "concept_seconds": 600, "steps_seconds": 1200},
@@ -428,6 +430,13 @@ check("stage 2 check: without a word of the record every part a motion moves may
       "the item (jaws, a clamp), only their parts may: a part that moves with the item, or past it, leaves it its room like any other",
       [(x["seat"], x["part"]) for x in o5["seats_snug"]] == [("S01", "slide"), ("S02", "post")] and o5["seats_without_fit"] == []
       and [(x["seat"], x["part"]) for x in o6["seats_snug"]] == [("S02", "post")] and o6["seats_without_fit"] == [], (o5.get("seats_snug"), o6.get("seats_snug")))
+OUT = [{"id": f"S0{n}", "item": "I03", "shape": "cylinder", "size_mm": [8, 5], "at_mm": [92, 50, z]} for n, z in ((3, 40), (4, 45))]
+p1, p2, p3 = (fitted(OUT, [{"seat": "S03", "parts": ["P03"], **a}, {"seat": "S04", "parts": [], **b}])
+              for a, b in (({}, {}), ({"pose": {"slide": 10}}, {"on": "S03"}), ({"pose": {"slide": 12}}, {"pose": {"slide": 10}})))
+check("stage 2 check: a seat a motion brings its carrier to is looked at with that motion where the record says it stands then, within its range; an "
+      "item may stand on the item of another seat",
+      p1["seats_unsupported"] == p3["seats_unsupported"] == ["S03", "S04"] and p2["seats_unsupported"] == p2["seats_blocked"] == p2["seats_without_fit"] == [],
+      [(p["seats_unsupported"], p["seats_blocked"]) for p in (p1, p2, p3)])
 HAND = {"fingers": [99, 29, -33, 3], "body": [149, 78, 3, 143]}
 h1, h2 = (fitted([SEATS[0], {**SEATS[1], "hand": {"closing": k, **HAND}}]) for k in (["x"], ["x", "y"]))
 check("stage 2 check: a part that stays in the room of the gripper's fingers at a seat is listed with how far it stands in it; where the gripper "
@@ -586,6 +595,53 @@ mu = mobile(lambda d: d["operations"][2].update(motions=["to C"]))
 check("a mobile robot: a stop where its footprint reaches out of the space fails; a drive to a stop it does not have is a format error that names its stops",
       about(mo, "M02")[0][0] == "fail" and "stop B: its footprint reaches out of the space" in about(mo, "M02")[0][1]
       and first(mu)[0] == "fail" and "operation O03: M02 has no stop named C (its stops: A, B)" in first(mu)[1], (about(mo, "M02"), first(mu)))
+
+def set_out(d):
+    d["modules"][0]["components"] = [{"id": "C01", "at": {"x": 1.3, "y": 0.2, "z": 0}, "end": {"x": 1.3, "y": 0.3, "z": 0}, "sweep": {"size_mm": [9, 9, 9], "at": {"x": 1.1, "y": 0.2, "z": 0}}}]
+    d["modules"][0]["seats"][0].update(grid=[3, 2], pitch_mm=[50, 40])
+    d["operations"].append({"id": "O04", "at": {"seat": "S01.2", "path_mm": [[-20, 0], [20, 0, 5]]}})
+    return d
+
+
+def where(d, sid):
+    return {k: (round(s["x"], 6), round(s["y"], 6)) for k, s in CT.seats(d).items() if s["seat"] == sid}
+
+
+base_ = set_out(json.loads(json.dumps(MOBILE)))
+quarter = CT.relocate(base_, [{"id": "M01", "x": 1.0, "y": 0.5, "yaw_deg": 90}])
+m1, around = quarter["modules"][0], base_
+for k in (90, 180, 270, 360):
+    around = CT.relocate(around, [{"id": "M01", "x": 1.2, "y": 0.2, "yaw_deg": k}])
+turn = lambda x, y: (round(1.0 - (y - 0.2), 6), round(0.5 + (x - 1.2), 6))  # noqa: E731
+check("a module the person puts elsewhere on the layout takes its parts, their far ends, its seats and the movements over them along, each seat of a grid "
+      "keeps its number, and four quarter turns end where it began",
+      [m1["place"], m1["moved_from"]] == [{"x": 1.0, "y": 0.5, "yaw_deg": 90}, {"x": 1.2, "y": 0.2, "yaw_deg": 0}] and base_["modules"][0]["place"]["x"] == 1.2
+      and [(v["x"], v["y"], v["yaw_deg"]) for v in (m1["components"][0]["at"], m1["components"][0]["end"], m1["components"][0]["sweep"]["at"])] == [(1.0, 0.6, 90), (0.9, 0.6, 90), (1.0, 0.4, 90)]
+      and where(quarter, "S01") == {k: turn(*v) for k, v in where(base_, "S01").items()} and quarter["operations"][-1]["at"]["path_mm"] == [[0, -20], [0, 20, 5]]
+      and where(around, "S01") == where(base_, "S01") and "first" not in around["modules"][0]["seats"][0], (m1, where(quarter, "S01"), quarter["operations"][-1]))
+ridden = json.loads(json.dumps(MOBILE))
+ridden["modules"][2]["asset"]["at"]["on"] = "M02"
+ridden["modules"][2].pop("place")
+ridden = CT.relocate(ridden, [{"id": "M02", "x": 0.7, "y": 1.5}])["modules"]
+
+
+def refused(places, change=None):
+    d = json.loads(json.dumps(MOBILE))
+    if change:
+        change(d)
+    try:
+        return CT.relocate(d, places) and None
+    except ValueError as e:
+        return str(e)
+
+
+plate = lambda d: d["items"][0].update(shape="box", size_mm=[128, 86, 14])  # noqa: E731
+check("an arm on a mobile robot goes with the place it waits at, and the stops stay; a module whose items stand along x and y is turned only so that they still do",
+      [ridden[1]["asset"]["at"]["x"], ridden[1]["seats"][0]["x"], ridden[2]["asset"]["at"]["x"]] == [0.7, 0.7, 0.7] and ridden[1]["asset"]["stops"] == MOBILE["modules"][1]["asset"]["stops"]
+      and "in 180° steps" in refused([{"id": "M01", "x": 1, "y": 1, "yaw_deg": 90}], plate) and refused([{"id": "M01", "x": 1, "y": 1, "yaw_deg": 180}], plate) is None
+      and refused([{"id": "M01", "x": 1, "y": 1, "yaw_deg": 30}]) is None and "no place" in refused([{"id": "M09", "x": 1, "y": 1}]), ridden)
+
+
 def folds(d):
     d["modules"][2].update(needs_cad=False, motions=[{"name": "fold", "type": "other"}])
 
@@ -631,6 +687,19 @@ u4 = CT.check({**json.loads(json.dumps(ask)), "unlisted_robots": [{"name": "Make
 check("a gripper is a kind of robot the request may name: the form takes it, and the checker names it as it names an arm",
       u4["status"] == "questions" and "unlisted_robots" not in u4["checks"][0]["reason"] and any(c["status"] == "unknown" and "Maker Grip 2 (gripper)" in c["reason"] for c in u4["checks"]),
       u4["checks"][:2])
+
+NEAR = {"slow": {"name": "Slow", "dof": 6, "reach_mm": 850, "payload_kg": 5, "kinematics": False, "share": True},
+        "same": {"name": "Same", "dof": 6, "reach_mm": 855, "payload_kg": 5, "kinematics": True, "share": True},
+        "kept": {"name": "Kept", "dof": 6, "reach_mm": 850, "payload_kg": 5, "kinematics": True, "share": False},
+        "long": {"name": "Long", "dof": 6, "reach_mm": 2500, "payload_kg": 40, "kinematics": True, "share": True},
+        "cart": {"name": "Cart", "kind": "mobile", "kinematics": True}, "grip": {"name": "Grip", "kind": "gripper", "kinematics": True}}
+u5 = CT.check({**json.loads(json.dumps(ask)), "unlisted_robots": [{"name": "Slow", "kind": "arm"}]}, NEAR)
+still = CT.check(mobile(), {k: {**v, **({"kinematics": False} if k == "arm1" else {})} for k, v in KNOWN.items()})
+check("an arm without motion data: the nearest arms that move are named, a shareable one first; a design that takes it fails, and a request "
+      "that names it may stop with a question",
+      CT.alike(NEAR, "slow") == ["same", "kept", "long"] and not any("is in the list as" in c["reason"] for c in u5["checks"])
+      and any(c["status"] == "fail" and "M03 is arm1" in c["reason"] and "no motion data" in c["reason"] for c in still["checks"])
+      and not any("no motion data" in c["reason"] for c in mobile()["checks"]), (CT.alike(NEAR, "slow"), u5["checks"][:3]))
 
 def chose(c, change=None):
     f = Path(tempfile.mkdtemp(prefix="choice_", dir=TMP))
@@ -795,6 +864,27 @@ def grasps(size, below, rider=None):
 check("the height of a grip goes by the item itself, whatever stands on it: so far below its own top, the middle of an item too low for that",
       [grasps(50, 12), grasps(50, 12, 33), grasps(24, 12), grasps(24, 12, 44), grasps(20, None), grasps(20, None, 44)] == [38, 38, 12, 12, 10, 10],
       [grasps(50, 12), grasps(50, 12, 33), grasps(24, 12), grasps(24, 12, 44), grasps(20, None), grasps(20, None, 44)])
+
+check("the lengths of a text come out in mm: an area written side by side is two lengths, an area or a volume in one number is none",
+      [CT.lengths(s) for s in ("2x2 cm² glass, 0.7 mm thick", "2 cm x 3 cm", "4 cm² of foil in 20 mL at 5 m/s", "1,200 mm", "20 × 20 (mm)", "50 µm")]
+      == [[20, 20, 0.7], [20, 30], [], [1200], [20, 20], [0.05]])
+sized = TMP / "sized"
+(sized / "input").mkdir(parents=True)
+(sized / "reference" / "given").mkdir(parents=True)
+(sized / "input" / "workflow.md").write_text("The arm moves four 2x2 cm² glass plates, 0.7 mm thick.", encoding="utf-8")
+(sized / "reference" / "given" / "a.step.tsv").write_text("n\tassembly\tname\tx0\ty0\tz0\tx1\ty1\tz1\n1\t\tglass\t0\t0\t0\t200\t200\t7\n", encoding="utf-8")
+
+
+def sizes(size, file=None, quote=None):
+    return CT.size_checks({"items": [{"id": "I01", "title": "Glass", "shape": "box", "size_mm": size, "file": file, "quote": quote}]}, sized)
+
+
+told, wrong, cad, both, free, none = (sizes([20, 20, 0.7], quote="2x2 cm² glass plates, 0.7 mm"), sizes([200, 200, 0.7], quote="2x2 cm² glass"),
+                                      sizes([20, 20, 0.7], "input/files/a.step"), sizes([200, 200, 7], "input/files/a.step"),
+                                      sizes([20, 20, 0.7], quote="3x3 cm glass"), sizes([5, 5, 5]))
+check("an item is of the size the request gives and of the size of its file; ten times off fails and says it looks like a wrong unit",
+      [[s for s, _ in x] for x in (told, wrong, cad, both, free, none)] == [["pass"], ["fail"], ["fail"], ["pass"], ["unknown"], []]
+      and all("10 times larger: a wrong unit?" in x[0][1] for x in (wrong, cad)), (told, wrong, cad, both, free))
 
 if all(ok):
     shutil.rmtree(TMP, ignore_errors=True)

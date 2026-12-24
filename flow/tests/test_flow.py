@@ -496,6 +496,7 @@ check("photo question in the terminal: yes or no, and no question about a CAD pr
 held = root / "A96_lock" / "gpt"
 (held / "logs").mkdir(parents=True)
 fh = open(held / "open_in_cad.par", "w")
+RI.BUSY_WAIT_S = 0.05
 try:
     RI.move_aside(held, root / "A96_lock" / "_old" / "gpt_x")
     why = "moved"
@@ -505,6 +506,11 @@ fh.close()
 check("a folder with an open file is not half-moved", "in use" in why and (held / "open_in_cad.par").exists()
       and not (root / "A96_lock" / "_old" / "gpt_x").exists() if _os.name == "nt" else
       why == "moved" and (root / "A96_lock" / "_old" / "gpt_x" / "open_in_cad.par").exists(), why)
+(root / "A97_copied" / "gpt").mkdir(parents=True)
+fh = open(root / "A97_copied" / "gpt" / "being_copied.step", "w")
+threading.Timer(0.2, fh.close).start()
+RI.move_aside(root / "A97_copied" / "gpt", root / "A97_copied" / "_old")
+check("a file that is only held for a moment, by a copy or a backup, does not stop a stage", (root / "A97_copied" / "_old" / "being_copied.step").exists())
 (mdn / "#EGE-001.stp.par").write_bytes(b"x")
 AF.tidy(mdn, RI.Log(mdn))
 check("stray files leave the model folder", not (mdn / "#EGE-001.stp.par").exists()
@@ -1059,6 +1065,39 @@ check("round 0 whose process was cut off (stopped by hand, lost) goes on in the 
       and [t for m, t, _ in SEEN if m == "A79"] == ["round0", "round0_more_1"] and not (mc.parent / "_old").exists(), (st_c, lim_c, err_c, AF.state(mc), [t for m, t, _ in SEEN if m == "A79"], (mc.parent / "_old").exists()))
 
 
+class Lost(BaseException):
+    pass
+
+
+def lost(md, tag, prompt, seen):
+    """The process of the flow is gone in the middle of its first session: no line of it runs after that."""
+    seen.append((tag, prompt))
+    RI.begun(md / "logs", tag, "thread-5")
+    RI.write_json(md / "logs" / "session.json", {**AF.session(md), "by": {"pid": 999999}})
+    raise Lost
+
+
+def session_lost(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None):
+    if tag == "round0":
+        lost(md, tag, prompt, LOST)
+    LOST.append((tag, sid, resume))
+    return session_cut(md, mid, model, rnd, prompt, sid, resume, log, tag, prev_tag)
+
+
+LOST = []
+RI.run_session = session_lost
+ml = text_module("A78_lost", reference=False) / "gpt"
+try:
+    main(root, "A78", "--prepare")
+except Lost:
+    pass
+st_l, row_l, todo_l = AF.state(ml), *FLOW.module_status(root, ml.parent, "gpt", {})
+main(root, "A78", "--prepare", "--retry")
+check("round 0 whose whole process was lost (memory, power) before it could write its end goes on in the same session too",
+      st_l == "failed0" and row_l["cad"]["stopped"] == "stop" and todo_l["kind"] == "resume" and AF.state(ml) == "chat0"
+      and LOST[1:] == [("round0_more_1", "thread-5", True)] and not (ml.parent / "_old").exists() and "by" not in AF.session(ml), (st_l, row_l["cad"], todo_l, LOST[1:]))
+
+
 def rate(five, week=0.3, extra=False):
     return {"type": "rate_limit_event", "rate_limit_info": {
         "status": "allowed_warning", "rateLimitType": "overage", "utilization": 0.77, "isUsingOverage": extra,
@@ -1350,6 +1389,30 @@ doc = RI.read_json(proj / "project.json")
 check("project: new makes the folder and project.json, nothing to do yet", doc["schema"] == "cadtwin.project.v3"
       and doc["entry"] == "workflow" and doc["stages"]["concept"]["status"] == "idle" and doc["todo"] is None
       and doc["input"]["workflow"] == "input/workflow.md", doc)
+pl = TMP / "lost"
+shutil.copytree(proj, pl)
+gone, kept_4 = [], RI.run_session
+RI.run_session = lambda md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None: lost(md, tag, prompt, gone)
+try:
+    flow(pl, "concept")
+except Lost:
+    pass
+
+
+def session_on(md, mid, model, rnd, prompt, sid, resume, log, tag=None, prev_tag=None):
+    gone.append((tag, prompt, sid, resume))
+    RI.write_json(md / "design.json", DESIGN)
+    (md / "READY").write_text("")
+    return {"session_id": sid}
+
+
+RI.run_session = session_on
+st_pl = FLOW.concept_state(pl)
+flow(pl, "concept", "--retry")
+RI.run_session = kept_4
+check("stage 1 whose process was lost in its first session goes on in that session, with what it made, instead of starting over",
+      st_pl == "failed" and FLOW.concept_state(pl) == "ready" and [(g[0], *g[2:]) for g in gone] == [("concept",), ("concept_more_1", "thread-5", True)]
+      and "write `READY` last" in gone[1][1] and not (pl / "_old").exists(), (st_pl, FLOW.concept_state(pl), [(g[0], *g[2:]) for g in gone]))
 rc, last, doc = flow(proj, "concept")
 cm = proj / "concept"
 d4 = RI.read_json(cm / "design.json")
@@ -1959,8 +2022,8 @@ def reach4(known):
     return [c["status"] for c in CT.check(json.loads(json.dumps(da)), known)["checks"] if c["module"] == "M02"]
 
 
-check("stage 1: a robot its maker provides must be in the list and reach the modules it serves (pass, partly, out of reach, not listed)",
-      FLOW.robots()["r1"]["name"] == "Maker Arm 1" and reach4({"r1": {"reach_mm": 600}}) == ["pass"] and reach4(FLOW.robots()) == ["unknown"]
+check("stage 1: a robot its maker provides must be in the list and reach the modules it serves (pass, no motion data, out of reach, not listed)",
+      FLOW.robots()["r1"]["name"] == "Maker Arm 1" and reach4({"r1": {"reach_mm": 600}}) == ["pass"] and reach4(FLOW.robots()) == ["fail", "unknown"]
       and reach4({"r1": {"reach_mm": 300}}) == ["fail"] and reach4({}) == ["fail"] and reach4(None) == []
       and "Provided by its maker (not drawn)" in CT.description(da, da["modules"][1]) and "r1, base at x 0.8" in CT.system(CT.check(da, FLOW.robots())),
       reach4(FLOW.robots()))
@@ -3083,6 +3146,12 @@ check("arm plan: a way across that would pass the arm's base goes around it at t
       (c8, p8["moves"], p8["problems"]))
 turn6 = ARM.plan(arm6, B6, M6[:1])["moves"][0]["turn_deg"]
 p9 = ARM.plan(arm6, B6, M6[:1], hits=lambda P, bottom, m: "M09 wall" if round(math.degrees(math.atan2(P["tcp"][1, 0], P["tcp"][0, 0]))) % 360 == turn6 else None)
+wide6 = lambda free: ARM.grip_value(arm6, min(M6[0]["size_m"][:-1]) + free)  # noqa: E731
+tight6 = ARM.plan(arm6, B6, M6[:1], hits=lambda P, item, m: "M09 wall" if m.get("spare_m") is None and P["tcp"][2, 3] < 0.1 else None)
+check("arm: where the open fingers have no room, they open less far, and only there",
+      "meets" not in tight6["moves"][0] and abs(tight6["frames"][-1][-1] - arm6["open"]) < 1e-6
+      and any(abs(r[-1] - wide6(0.01)) < 1e-5 for r in tight6["frames"]) and not any(abs(r[-1] - wide6(0.02)) < 1e-5 for r in tight6["frames"][:20])
+      and any(abs(r[-1] - wide6(0.02)) < 1e-5 for r in p6["frames"]) and p9["moves"][0].get("meets") is None, tight6["moves"])
 p10 = ARM.plan(arm6, B6, M6[:1], clear_z=0.2, hits=lambda P, item, m: "M09 wall" if item is not None and item[2, 3] < 0.05 else None)
 check("arm plan: with a collision test a turn of the gripper that meets something is not taken; when every way does, the move is still "
       "planned and carries what it meets, so that it can be shown",
@@ -3135,7 +3204,7 @@ check("arm plan: a home pose that stands upright has no side of its own: where t
       (pu["problems"], su))
 far = ARM.load(ARM.robot_of(TOOL.parent / "robots", {"robot": "mitsubishi_rv_4fr", "gripper": "schunk_egk_40"}))
 MF = {"item": "I01.1", **VIAL, "from": [0.2572, 0.0772, 0.03], "to": [0.2572, -0.0772, 0.03]}
-far_p = {**far, "pad": ARM.top_pad(far, ARM.grasp_height(MF))}
+far_p = {**far, "pad": ARM.top_pad(far, ARM.grasp_height(MF), {})}
 at_f = [ARM._down(np.eye(4), np.array(MF["from"]) + [0, 0, ARM.grasp_height(MF)], t, False, far_p["pad"]) for t in range(0, 360, 30)]
 sf, qf, pf = ARM._sides(far_p, np.eye(4), MF["from"]), ARM._seed(far_p, np.eye(4), MF["from"], at_f), ARM.plan(far, np.eye(4), [MF])
 check("arm plan: where the usual tries reach the item from neither side, the arm starts from the pose that twice the tries find for it, and "
@@ -3389,8 +3458,17 @@ check("system: a joint whose motion the CAD says moves with another goes along w
       "or the contract made it a fixed joint",
       SY.sequence("O01", plays6, jo7, tr7) == [{"joint": "lid", "to": 0.2, "speed": None, "wait_s": 0.0, "along": ["lid_right"]}]
       and "along" not in SY.sequence("O01", [*plays6, {"joint": "lid_right", "to": 0.1, "operation": "O05"}], jo7, tr7)[0]
+      and "along" not in SY.sequence("O01", plays6, {**jo7, "lid": {"type": "continuous"}}, tr7)[0]
       and SY.joint_of({"Lid Right": {}}, "lid-right") == "Lid Right" and SY.joint_of(jo7, "lid (right)") == "lid_right" and SY.joint_of(jo7, "door") is None,
       SY.sequence("O01", plays6, jo7, tr7))
+
+
+tr8 = {"explain": {"motions": [{"name": "crank", "type": "continuous"}, {"name": "shake", "type": "orbit", "with": "crank", "radius_mm": 2.0, "frequency_hz": 5.0}],
+                   "steps": [{"n": 1, "motion": "shake", "operation": "O01"}, {"n": 2, "motion": "crank", "operation": "O01"}]}}
+jo8 = {"crank": {"type": "continuous"}, "shake (u)": {"type": "prismatic", "evidence": [{"kind": "document", "ref": "shake"}]}}
+se8 = SY.sequence("O01", [{"joint": "crank", "to": 60.0, "start_s": 0.0, "operation": "O01"}], jo8, tr8)
+check("system: a table that a crank drives goes round while the crank turns, and does not slide as far as the crank turns",
+      [x.get("joint") or x.get("motion") for x in se8] == ["crank", "shake"] and se8[1]["with"] == "crank" and "along" not in se8[0], se8)
 
 
 def at9(x, z):
@@ -3478,6 +3556,59 @@ check("system: a module that hands an item on by itself: the body that grips it 
       and sc9["seats"] == {"S01": {"module": "M01", "body": "base"}, "S02": {"module": "M01", "body": "base"}}
       and wk9["end_state"] == [{"item": "I01.1", "wanted": "S02", "at": "S02", "ok": True}] and [m["row"] for m in wk9["missing"]] == [2]
       and all("nearest" not in x for x in st9), ([(x["operation"], x["state"], x.get("nearest")) for x in st9], why9, tk9))
+falls9 = []
+for drop in (None, 30):
+    pf, df = TMP / f"project_drop_{drop}", json.loads(json.dumps(db))
+    shutil.copytree(pb, pf, ignore=shutil.ignore_patterns("system"))
+    sf = RI.read_json(pf / "pkg" / "scene.json")
+    for m in sf["motions"]:
+        m["to"] = 0.03 if (m["operation"], m["joint"], m["to"]) == ("O04", "lift", 0.0) else m["to"]
+    RI.write_json(pf / "pkg" / "scene.json", sf)
+    df["operations"][3].update({"drop_mm": drop} if drop else {})
+    FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "doser", "kind": "new", "folder": "mb", "cad": None,
+                                                          "sim": {"package": "pkg", "review": "pkg/review/review.html"}},
+                                                         {"id": "M02", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}
+    FLOW.design = lambda p, df=df: df
+    with contextlib.redirect_stdout(io.StringIO()):
+        SY.run(pf)
+    wf = RI.read_json(pf / "system" / "workflow.json")
+    falls9.append((wf["steps"][3], {c["id"]: c["reason"] for c in RI.read_json(pf / "system" / "scene.json")["checks"]}[wf["steps"][3]["check"]], wf))
+FLOW.status, FLOW.design = keep9
+check("system: an item that is let go above its seat is not set down there, unless its operation says that it falls: then it lands on the seat",
+      falls9[0][0]["state"] == "missing" and falls9[0][0]["cause"] == "drop" and "30 mm directly above seat S02" in falls9[0][1]
+      and falls9[1][0]["state"] == "shown" and "is released 30 mm above seat S02 and drops onto it" in falls9[1][1]
+      and [round(row[3], 6) for row in falls9[1][2]["tracks"]["I01.1"][-1]["pose"][:3]] == [0.5, 0.1, 0.04]
+      and falls9[1][2]["tracks"]["I01.1"][-1]["on"].get("body") == "base" and falls9[1][2]["end_state"][0]["ok"], [x[:2] for x in falls9])
+pr, dr = TMP / "project_row", json.loads(json.dumps(db))
+shutil.copytree(pb, pr, ignore=shutil.ignore_patterns("system"))
+wide = pr / "pkg" / "review" / "review_data.js"
+page = json.loads(wide.read_text(encoding="utf-8").split(" = ", 1)[1].rstrip(";\n"))
+page["bodies"][0]["visual"] = box6([0.05, -0.2, 0.0], [0.45, 0.0, 0.04])
+wide.write_text("window.CADTWIN_REVIEW = " + json.dumps(page) + ";\n", encoding="utf-8")
+rr = RI.read_json(pr / "pkg" / "report.json")
+rr["joints"][0]["limits"]["upper"] = 0.3
+RI.write_json(pr / "pkg" / "report.json", rr)
+RI.write_json(pr / "pkg" / "scene.json", {**RI.read_json(pr / "pkg" / "scene.json"), "motions": [
+    {"joint": j, "to": x, "operation": op} for op, steps in (
+        ("O03", [("travel", 0.0), ("lift", 0.0), ("jaws", 0.0), ("lift", 0.06), ("travel", 0.1)]),
+        ("O04", [("travel", 0.15), ("lift", 0.0), ("jaws", 0.008), ("lift", 0.08)])) for j, x in steps]})
+dr["modules"][0]["seats"] = [{"id": "S01", "name": "cups", "item": "I01", "x": 0.40, "y": 0.1, "z": 0.04, "filled": True, "grid": [2, 1], "pitch_mm": [60, 60]},
+                             {"id": "S02", "name": "pads", "item": "I01", "x": 0.55, "y": 0.1, "z": 0.04, "grid": [2, 1], "pitch_mm": [60, 60]},
+                             {"id": "S03", "name": "held in the air", "item": "I01", "x": 0.50, "y": 0.1, "z": 0.10}]
+dr["batch"], dr["operations"] = {"item": "I01", "count": 2, "ends": [{"item": "I01", "seat": "S02"}]}, dr["operations"][2:]
+FLOW.status = lambda p: {"model": "gpt", "modules": [{"id": "M01", "name": "doser", "kind": "new", "folder": "mb", "cad": None,
+                                                      "sim": {"package": "pkg", "review": "pkg/review/review.html"}},
+                                                     {"id": "M02", "name": "arm", "kind": "existing", "folder": None, "cad": None, "sim": None}]}
+FLOW.design = lambda p: dr
+with contextlib.redirect_stdout(io.StringIO()):
+    SY.run(pr)
+FLOW.status, FLOW.design = keep9
+wr = RI.read_json(pr / "system" / "workflow.json")
+check("system: the steps the CAD explains for the first place of a row reach the next places of it, also when the item is in the hold of what carries it already",
+      [(x["from_seat"], x["to_seat"], x["state"], x.get("for_seat")) for x in wr["steps"]] == [
+          ("S01.1", "S03", "shown", None), ("S03", "S02.1", "shown", None),
+          ("S01.2", "S03", "shown", "travel +60.0 mm at seat S01.2"), ("S03", "S02.2", "shown", "travel +60.0 mm at seat S02.2")]
+      and all(e["ok"] for e in wr["end_state"]), [(x["from_seat"], x["to_seat"], x["state"], x.get("for_seat"), x["why"]) for x in wr["steps"]])
 pn, dn = TMP / "project_strip", json.loads(json.dumps(db))
 shutil.copytree(pb, pn, ignore=shutil.ignore_patterns("system"))
 dn["items"].append({"id": "I08", "name": "strip", "shape": "box", "size_mm": [14, 24, 160], "mass_g": 5, "made_by": "O03"})
@@ -3568,6 +3699,12 @@ check("system: a plate that hangs beside a cover as drawn is not on the cover: i
       SY.seat_bodies({"M01": {**tray9, "bodies": {"cover": {"points": np.array([[0.3005, 0.45, 0.10 + 0.004 * k] for k in range(5, 12)]), "support": None}}}},
                      {"S01": {"module": "M01", "on": None, "item": "I01", "x": 0.30, "y": 0.45, "z": 0.10}},
                      {"I01": {"size_mm": [1, 25, 75], "shape": "box"}}) == {})
+low9 = ({"M01": {**tray9, "bodies": {"cover": {"points": np.array([[0.30 + 0.002 * k, 0.45, 0.094] for k in range(-5, 6)]), "support": None}}}},
+        {"S01": {"module": "M01", "on": None, "item": "I01", "x": 0.30, "y": 0.45, "z": 0.10}}, {"I01": {"size_mm": [1, 25, 75], "shape": "box"}})
+seat9 = lambda touching: {"M01": {"seats": [{"id": "S01", "touching": touching, "met": [{"joint": "jaw", "at": 0.036, "body": "tong", "depth_m": -1e-09}]}]}}  # noqa: E731
+check("system: a plate the jaws hold 6 mm over a cover is not on the cover when the model has nothing else touch it there",
+      SY.seat_bodies(*low9, seat9([])) == {} and SY.seat_bodies(*low9, seat9(["cover"]))["S01"]["body"] == "cover"
+      and SY.seat_bodies(*low9)["S01"]["body"] == "cover")
 
 
 def rolls9(axis=(1, 0, 0), z=0.15, size=(250, 100, 100), **said):

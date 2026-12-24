@@ -57,6 +57,35 @@ check("stage 2: a module that was turned: its seats and its envelope are turned 
       "and the agent is told",
       turned[0]["at_mm"] == [1000.0, 565.0, 141] and turned[0]["size_mm"] == [20, 10, 5] and turned[1] == [300, 400, 250, 1000.0, 665.0]
       and "turned 90 deg" in turned[2] and [round(v, 6) for v in back[:3]] == [2.1, 1.0, 0.141], (turned, back))
+near_ = TMP / "near"
+def beside_(mid, module, parts, place=None, **more):
+    d = near_ / mid / "opus"
+    d.mkdir(parents=True)
+    RI.write_json(d.parent / "module.json", module)
+    RI.write_json(d / "logs" / "session.json", {"step": f"{mid}.step"})
+    (d / f"{mid}_revised.step").write_text(mid)
+    RI.write_json(d / "work" / "trace.json", {"parts": [{"id": i, "name": n, "box_m": b} for i, n, b in parts], **more})
+    if place:
+        RI.write_json(d / "work" / "drawn_at.json", {"place": place})
+    return d
+a_ = beside_("M01_box", flat, [("P1", "wall", [[0.9, 0.6, 0.0], [1.0, 0.61, 0.2]])], was)  # drawn upright at (1, 0.665), stands turned at (2, 1) today
+to_ = np_.asarray(SY.moved({"x": 2.0, "y": 1.0, "yaw_deg": 90}, was, box, size))
+b_ = beside_("M02_stand", {"envelope_mm": [100, 100, 100, 2050, 950]}, [
+    ("P1", "switch", [[*(to_ @ [0.95, 0.63, 0.1, 1])[:2], 0.1], [*((to_ @ [0.95, 0.63, 0.1, 1])[:2] + [0.01, 0.02]), 0.15]]), ("P2", "far post", [[5, 5, 0], [5.1, 5.1, 1]]),
+    ("P3", "far socket", [[6, 5, 0], [6.1, 5.1, 1]]), ("P4", "room frame", [[-9, -9, -9], [9, 9, 9]])],
+    routes=[{"name": "cable", "from": {"part": "P3"}, "to": {"module": "M01"}}])
+AF.lay_around(a_)
+got_ = RI.read_json(a_ / AF.AROUND / "parts.json")
+sw_, cad_ = next((x for x in got_["parts"] if x["part"] == "switch"), {}), got_["modules"][0]
+w_, corner_ = np_.radians(cad_["turn_deg"]), [v * 1000 for v in (to_ @ [0.95, 0.63, 0.1, 1])[:2]]
+same_ = [np_.cos(w_) * corner_[0] - np_.sin(w_) * corner_[1] + cad_["shift_mm"][0], np_.sin(w_) * corner_[0] + np_.cos(w_) * corner_[1] + cad_["shift_mm"][1]]
+check("stage 2: a session that changes a CAD is given what the other modules have drawn beside it, in the frame of its own CAD also when it was turned since, "
+      "with the CAD of that module and the way it lies; what is far away is given only when a line or a request joins it, and a frame around everything is not near",
+      [x["part"] for x in got_["parts"]] == ["far socket", "switch"] and sw_["box_mm"] == [[950.0, 620.0, 100.0], [970.0, 630.0, 150.0]] and sw_["gap_mm"] == 10.0
+      and got_["parts"][0]["joined"] and np_.allclose(same_, [950, 630], atol=0.01) and (a_ / cad_["file"]).read_text() == "M02_stand", got_)
+shutil.rmtree(b_.parent)
+AF.lay_around(a_)
+check("stage 2: when no other module has a CAD, nothing of an earlier one is left there", not (a_ / AF.AROUND).exists())
 RI.write_json(md.parent / "module.json", {"envelope_mm": [300, 400, 250, 1000, 625], "seats": [{"id": "S1", "item": "I01", "at_mm": [932.5, 580, 141]}]})
 
 OLD_ = """Purpose
@@ -318,6 +347,14 @@ check("an item keeps an inside however thin it is: the margins at its bottom and
       == ["the arm's own upper", None],
       (REACH.inner_height(0.001), SY.inside_item(mid, np.eye(4), disc).tolist()))
 
+sheet, walls = [0.001, 0.025, 0.075], np.array([[x, y, 0.02] for x in (-0.00075, 0.00075) for y in (-0.01, 0.0, 0.01)])
+check("a sheet is tested at its own thickness: 1 mm glass goes down a slot of 1.5 mm, and what is in the glass is still found, in the hand and in the scene",
+      [round(REACH.inner_half(v), 6) for v in (0.025, 0.004, 0.001)] == [0.0115, 0.001, 0.00025]
+      and REACH.tester([("M01 slot", walls)], {})(grip, np.eye(4), {"size_m": sheet}) is None
+      and not SY.inside_item(walls, np.eye(4), sheet).any()
+      and REACH.tester([("M01 pin", walls * [0, 1, 1])], {})(grip, np.eye(4), {"size_m": sheet}) == "M01 pin"
+      and SY.inside_item(walls * [0, 1, 1], np.eye(4), sheet).all())
+
 into = SY.bore(np.array([[0.0, 0.0, 0.03], [0.0, 0.0, 0.002], [0.019, 0.0, 0.03], [0.022, 0.0, 0.03], [0.019, 0.0, 0.083]]), np.eye(4), [0.046, 0.075], {"wall_mm": 3, "floor_mm": 4})
 check("a cup is empty inside: what hangs in its bore is measured to its wall and its floor, what is in them is outside the bore, and what "
       "is over its mouth is measured to its rim", np.allclose(into, [0.02, -0.002, 0.001, -0.002, np.hypot(0.001, 0.008)]), into.tolist())
@@ -388,6 +425,21 @@ check("system: the CADs of the modules are set together at their places: a solid
 check("system: moved apart the same two CADs are clear; a module without a CAD of its own is left out",
       far["solids_clear"]["status"] == "pass" and far["solids_clear"]["checked"] and far["solids_clear"]["select"] is None
       and [m["id"] for m in RI.read_json(tp / "system" / "integration_spec.json")["modules"]] == ["M01", "M02"], far)
+
+mw = module("M04_w", [("plate", CK.box(300, 200, 10)), ("rail", CK.box(200, 10, 50, at=(60, 95, 10))), ("slide", CK.box(40, 40, 20, at=(100, 80, 60))),
+                      ("wire", CK.tube([(30, 50, 10), (30, 50, 120), (120, 90, 120), (120, 90, 80)], 3))],
+            [{"id": "W1", "kind": "signal", "from": {"part": "P1"}, "to": {"part": "P3"}, "part": "P4", "diameter_mm": 3,
+              "path_mm": [[30, 50, 10], [30, 50, 120], [120, 90, 120], [120, 90, 80]], "path_m": [[0.03, 0.05, 0.01], [0.12, 0.09, 0.08]]}])
+tw = {**RI.read_json(mw / "work" / "trace.json"), "parts": [{"id": f"P{i + 1}", "name": n, "box_m": [[0, 0, 0], [1, 1, i]]} for i, n in enumerate(("plate", "rail", "slide", "wire"))],
+      "explain": {"motions": [{"name": "go", "type": "prismatic", "parts": ["P3"], "axis": [1, 0, 0], "range": [0, 60], "unit": "mm"}]}}
+RI.write_json(mw / "work" / "trace.json", tw)
+RI.write_json(tp / "pkg" / "grouping.json", {"bodies": [{"name": "base", "parts": ["M04_w/plate", "M04_w/rail"]}, {"name": "carriage", "parts": ["M04_w/slide", "M04_w/wire"]}]})
+rw = SY.routes_of(tp, {"model": "gpt", "modules": [{"id": "M04", "folder": "M04_w"}]}, [{"id": "M04", "pose": SY.spot(1.0, 0.0, 0.0), "package": "pkg"}])
+AF.to_view(tw, AF.UP["+Z"], None, AF.line_holds(mw))
+check("system: a line between a part that stays and one that moves says what it follows, by the bodies of the model; the record of the CAD says it by parts; "
+      "a CAD checked before that was looked at is looked at once, and not again",
+      [h[1] for h in rw[0]["follow"]["holds"]][0] == "base" and rw[0]["follow"]["holds"][-1] == [0.2485, "carriage"] and rw[0]["follow"]["with"] == [["wire", None, [[0, 0, 0], [1, 1, 3]]]]
+      and tw["routes"][0]["follow"]["holds"][-1] == [0.2485, "slide"] and (mw / "work" / "cad_lines.json").is_file() and rw[0]["path_m"][0] == [1.03, 0.05, 0.01], (rw, tw["routes"]))
 
 import numpy as np  # noqa: E402
 
@@ -481,6 +533,10 @@ check("system: what holds up each body that no joint moves: a body on the top of
       fixed == ["base", "shelf", "lamp"] and looked == 7
       and [(x["module"], x.get("body"), x.get("arm", False), x["gap_mm"], x["on"], x["below"]) for x in loose] == [
           ("M01", "lamp", False, 150.0, "shelf of M01", True), ("M02", None, True, 30.0, "base of M02", True)], loose)
+on_slide = [np.eye(4) for _ in range(2)]
+on_slide[0][:3, 3], on_slide[1][:3, 3] = [0.55, 0.55, 1.6], [0.55, 0.55, 1.65]
+ridden = [[(x["gap_mm"], x["on"]) for x in SY.held_up(mods, sol, {"M01": b}, 0.005)[0] if x.get("arm")] for b in on_slide]
+check("system: an arm may stand on what a joint carries, as the slide of a rail; 50 mm over it, it stands on nothing", ridden == [[], [(50.0, "slide of M01")]], ridden)
 loose2, _ = SY.held_up(mods, [], {"M03": hang}, 0.005)
 loose3, _ = SY.held_up({"M04": module({"tool": slab([2.0, 1.0, 1.0], [2.1, 1.1, 1.1])})}, [], {}, 0.005,
                        {"the arm of M04 (link6)": slab([2.0, 1.0, 1.1], [2.1, 1.1, 1.3])})
@@ -654,6 +710,22 @@ said_, kept_, now_, palm_ = fetched()
 check("add_robot fetch: files that lack a mesh the kinematics name are fetched again at the same commit; what was here stays until the new files are",
       "up to date" in said_[0] and said_[1] == "no network" and kept_ == ([".fetched", "palm.stl"], ["g", "g.json"]) and "up to date" not in said_[2]
       and "up to date" in said_[3] and now_ == [".fetched", "coupling.stl", "palm.stl"] and palm_ == "new", (said_, kept_, now_, palm_))
+
+import base64 as b64_  # noqa: E402
+
+
+def drawn_as(name, sides):
+    pts = np_.array([[x * sides[0], y * sides[1], z * sides[2]] for x in (0, 1) for y in (0, 1) for z in (0, 1)], "<f4") / 1000
+    (TMP / name).write_text("window.CADTWIN_REVIEW = " + json.dumps({"bodies": [{"visual": {"p": b64_.b64encode(pts.tobytes()).decode()}}]}) + ";\n", encoding="utf-8")
+    return name
+
+
+kinds_ = {i: {"id": i, "shape": "box", "size_mm": [20, 20, 5], **x} for i, x in (("I01", {"file": "a.step"}), ("I02", {"file": "b.step"}), ("I03", {}), ("I04", {}))}
+pages_ = {"I01": drawn_as("i1.js", (200, 200, 50)), "I02": drawn_as("i2.js", (20, 20, 5)), "I03": drawn_as("i3.js", (20, 20, 7)), "I04": drawn_as("i4.js", (200, 200, 5))}
+sized_ = SY.item_sizes(TMP, {}, [{"id": "M02", "as_items": {"plate": ["I03.1"], "wafer": ["I04.1"]}}], kinds_, pages_, FLOW.concept_tool())
+check("system: an item whose file or whose drawing in a CAD is of another size than the design fails and is shown in the size of the design; "
+      "a CAD that leaves a cap off does not fail",
+      [(c["status"], c["modules"]) for c in sized_] == [("fail", []), ("pass", []), ("pass", ["M02"]), ("fail", ["M02"])] and list(pages_) == ["I02", "I03"], sized_)
 
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 if all(ok):

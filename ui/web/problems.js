@@ -353,11 +353,22 @@
         h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }), send)));
       dialog.showModal();
     }
+    function askOnce() {
+      const dialog = document.getElementById("dialog"), a = S.auto || {};
+      const go = h("button", { class: "primary", text: "Fix and check once", onclick: async () => { go.disabled = true; dialog.close(); await A.setAuto({ on: true, once: true }); redraw(); } });
+      dialog.textContent = "";
+      dialog.className = "";
+      dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: "Fix and check once" }),
+        h("p", { text: "SHAPE sends the recommended fixes, accepts the results, rebuilds the changed models and checks the system again. Then it stops and shows any remaining problems." }),
+        h("p", { class: "sub", text: "Each change costs one agent session." + (a.cap_usd ? " SHAPE stops at the cost cap of $" + a.cap_usd + "." : "") + " SHAPE does not run Isaac Sim. You can close this page while SHAPE works." }),
+        h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }), go)));
+      dialog.showModal();
+    }
     function progress(b) {
       const ok = b.items.filter((x) => x.state === "sent").length, cads = b.items.filter((x) => x.stage === "cad" && x.state === "sent").map((x) => x.module);
       return h("div", { class: "sendall" },
         h("div", { class: "row wrap" }, h("b", { class: "grow", text: b.active ? "One round of changes: " + ok + " of " + b.items.length + " sent" : ok + " of " + b.items.length + " changes sent" }),
-          b !== batch ? A.chip("Autopilot", "by") : b.active ? h("button", { type: "button", text: b.stop ? "Stops after this one" : "Stop after this one", disabled: b.stop, onclick: () => { b.stop = true; redraw(); } })
+          b !== batch ? A.chip((S.auto || {}).once ? "One round" : "Autopilot", "by") : b.active ? h("button", { type: "button", text: b.stop ? "Stops after this one" : "Stop after this one", disabled: b.stop, onclick: () => { b.stop = true; redraw(); } })
             : h("button", { class: "ghost", type: "button", text: "Close", onclick: () => { batch = null; redraw(); } })),
         h("table", { class: "t tight" }, h("tbody", {}, b.items.map((x) => h("tr", {}, h("td", {}, x.ids.map((id) => A.chip(id, "id"))), h("td", { text: A.join([SHORT[x.stage] || x.stage, x.module]) }),
           h("td", {}, x.state === "running" ? h("span", { class: "row sub" }, h("span", { class: "spin" }), ITEM.running)
@@ -380,16 +391,19 @@
       node.appendChild(h("p", { class: "sub", text: A.join([n("fail") ? few(n("fail"), "finding") + " failed" : "", n("error") ? n("error") + " did not finish" : ""])
         + ". Each is followed back through the design to the stage where it can be changed." }));
       if ((A.stage("system") || {}).stale && !(A.S.example || A.S.received)) node.appendChild(h("div", { class: "note bad", text: "The system is out of date: these were found before the last change. They are judged again when the system is made again." }));
-      A.decisions().then((rows) => { if (rows !== logged) { logged = rows; redraw(); } });
+      A.decisions().then((rows) => { if (rows !== logged) { logged = rows; draw(); } });
       const vf = (A.stage("system") || {}).verification;
-      if (vf) A.readJson(vf).then((v) => { if (v && v.time && v.time !== madeAt) { madeAt = v.time; redraw(); } }).catch(() => null);
+      if (vf) A.readJson(vf).then((v) => { if (v && v.time && v.time !== madeAt) { madeAt = v.time; draw(); } }).catch(() => null);
       const can = list.filter((p) => sendable(p) && wordsOf(p)), fixes = list.filter((p) => fixOf(p)).length;
       const ends = list.filter((p) => p.kind === "change_request" && p.fix && p.fix.stage === "concept" && freshFor(p).some((x) => x.stage === "concept") && !freshFor(p).some((x) => x.stage === "cad"));
+      const rebuilt = list.filter((p) => (fixOf(p) || {}).paid === false && fixOf(p).args && fixOf(p).stage in ORDER && !freshFor(p).length).length;
       const now = batch && batch.project === S.name ? batch : (S.auto || {}).batch;
       if (now && (now === batch || now.active)) node.appendChild(progress(now));
-      else if (can.length + ends.length > 1) node.appendChild(h("div", { class: "sendall row wrap" },
-        h("span", { class: "grow sub", text: few(can.length + ends.length, "recommended fix", "recommended fixes") + " can go in one round of changes, one change for each stage and module." }),
-        h("button", { class: "primary", type: "button", text: "Send all fixes (" + (can.length + ends.length) + ")", disabled: A.busy(), title: A.waitNote() || null,
+      else if (can.length + ends.length || rebuilt) node.appendChild(h("div", { class: "sendall row wrap" },
+        h("span", { class: "grow sub", text: few(can.length + ends.length + rebuilt, "recommended fix", "recommended fixes") + " can go in one round of changes, one change for each stage and module." }),
+        S.auto && !S.auto.on ? h("button", { class: "primary", type: "button", text: "Fix and check once", disabled: A.busy(), title: A.waitNote() || "Send the fixes, rebuild and check the system once more",
+          onclick: (e) => { e.stopPropagation(); askOnce(); } }) : null,
+        can.length + ends.length < 2 ? null : h("button", { type: "button", text: "Send all fixes (" + (can.length + ends.length) + ")", disabled: A.busy(), title: A.waitNote() || null,
           onclick: (e) => { e.stopPropagation(); askAll(can, fixes - can.length - ends.length, ends); } })));
       node.appendChild(h("ul", { class: "list" }, list.map(one)));
       if (more) node.appendChild(more);

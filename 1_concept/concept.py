@@ -4,6 +4,8 @@
     python concept.py combine design.json        the combinations of the candidates: which can be designed, what was not looked at; recorded too
     python concept.py check design.json          writes `checks`, `totals` and `status` into the file, prints them
     python concept.py render design.json OUT     writes OUT/system.md and OUT/descriptions/<id>_<name>.txt
+    python concept.py move design.json [quick]   the design with modules at the places given on stdin, checked and printed, not written;
+                                                 quick: without planning the ways of the arms
 
 `chart` and `combine` are run before any module is designed: the candidates for every function are set up and screened
 against the requirements, then combined and examined, and only then is one combination recommended and designed. `check`
@@ -31,10 +33,12 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
 SCHEMA = "cadtwin.concept.v5"
+PLAN = True  # whether the ways of the arms are planned
 METHODS = ("check", "replay", "simulation", "person", "test")  # how a requirement is shown to be met
 STAGES = ("concept", "cad", "sim", "system", "isaac", "device")  # and where
 TOOLED = ("check", "replay", "simulation")
@@ -79,6 +83,8 @@ PERS = ("sample", "batch")
 GRIPS = ("top", "side", "suction", "rods")
 TEXT_FIELDS = ("purpose", "principle", "input_state", "output_state")
 LIST_FIELDS = ("components", "sequence", "requires")
+LENGTH_MM = {"mm": 1, "cm": 10, "m": 1000, "um": 0.001, "µm": 0.001, "μm": 0.001, "inch": 25.4, "inches": 25.4}
+LENGTHS = re.compile(r"(\d+(?:\.\d+)?(?:\s*[x×*]\s*\d+(?:\.\d+)?)*)\s*\(?(mm|cm|µm|μm|um|inch(?:es)?|m)(?![a-z/])(\s*(?:\^?[23]|[²³]))?", re.I)
 SHAPES = {"cylinder": 2, "box": 3}  # size_mm: [diameter, height] and [width, depth, height]
 BASES = ("source", "estimate", "open")
 ROLES = ("process", "carrier", "utility", "tool")  # tool: a gripper of the person's own that an arm carries (asset.gripper)
@@ -119,6 +125,16 @@ def robot_choice(folder) -> dict | None:
     except (OSError, ValueError):
         return None
     return c if isinstance(c, dict) else None
+
+
+def alike(rows: dict, rid: str, n: int = 3) -> list[str]:
+    """The robot arms with motion data nearest to one without: by reach, payload and number of joints; a shareable one goes before."""
+    me = rows.get(rid) or {}
+
+    def far(r):
+        gap = sum(abs(math.log(r[k] / me[k])) if me.get(k) and r.get(k) else 0.5 for k in ("reach_mm", "payload_kg"))
+        return gap + (r.get("dof") != me.get("dof")) + (r.get("share") is False)
+    return sorted((i for i, r in rows.items() if r.get("kind") in (None, "arm") and r.get("kinematics") and i != rid), key=lambda i: (far(rows[i]), i))[:n]
 
 
 def tools_of(d: dict) -> dict:
@@ -238,7 +254,7 @@ def seats(d: dict) -> dict:
             dx, dy = (v / 1000 for v in (t.get("pitch_mm") or (0, 0)))
             for j in range(ny):
                 for i in range(nx):
-                    put(t["id"] if nx * ny == 1 else f"{t['id']}.{j * nx + i + 1}", t, module=m["id"], on=None,
+                    put(t["id"] if nx * ny == 1 else f"{t['id']}.{(i * ny + j if t.get('first') == 'y' else j * nx + i) + 1}", t, module=m["id"], on=None,
                         x=t["x"] + i * dx, y=t["y"] + j * dy, z=t["z"])
     todo = [(x["id"], t) for x in d.get("items") or [] for t in x.get("seats") or []]
     while todo:
@@ -293,6 +309,55 @@ def turned(home: tuple, now: tuple, p) -> tuple:
     """A point given with a mobile robot at `home` (x, y, yaw_deg), where it is with the robot at `now`."""
     a, dx, dy = math.radians(now[2] - home[2]), p[0] - home[0], p[1] - home[1]
     return (now[0] + dx * math.cos(a) - dy * math.sin(a), now[1] + dx * math.sin(a) + dy * math.cos(a), *p[2:])
+
+
+def relocate(d: dict, places: list) -> dict:
+    """The design with modules at other places (`id`, `x`, `y`, `yaw_deg` of the middle of the footprint): what a module is made of, its robot and its
+    seats go with it, and so do the arms that stand on a mobile robot. The stops of a mobile robot stay where they are."""
+    d = json.loads(json.dumps(d))
+    mods, todo = {m["id"]: m for m in d["modules"]}, []
+    for p in places:
+        m = mods.get(p.get("id"))
+        if not m or not m.get("place") or not all(num(p.get(k)) for k in ("x", "y")):
+            raise ValueError(f"{p.get('id')} has no place in the layout that can be changed")
+        home = (m["place"]["x"], m["place"]["y"], m["place"].get("yaw_deg") or 0)
+        now = (p["x"], p["y"], p["yaw_deg"] if num(p.get("yaw_deg")) else home[2])
+        todo += [(x, home, now) for x in (m, *(r for r in d["modules"] if ((r.get("asset") or {}).get("at") or {}).get("on") == m["id"]
+                                                  and r["id"] not in {x.get("id") for x in places}))]
+    items = {x["id"]: x for x in d.get("items") or []}
+    for m, home, now in todo:
+        turn = round((now[2] - home[2]) % 360, 6)
+
+        def go(at):
+            if isinstance(at, dict) and num(at.get("x")) and num(at.get("y")):
+                x, y = turned(home, now, (at["x"], at["y"]))
+                at.update(x=round(x, 6), y=round(y, 6), **({"yaw_deg": round(((at.get("yaw_deg") or 0) + turn) % 360, 6)} if turn else {}))
+        for s in m.get("seats") or []:
+            x = items[s["item"]]
+            w, h = (x["size_mm"][0], x["size_mm"][0]) if x["shape"] == "cylinder" else x["size_mm"][:2]
+            step = 90 if x["shape"] != "cylinder" and w == h and not x.get("round") or x["shape"] == "cylinder" and s.get("grid") else 1 if x["shape"] == "cylinder" else 180
+            if step > 1 and turn % step:
+                raise ValueError(f"{m['id']} can only rotate in {step}° steps here. Items on {s['id']} align with the layout's x and y axes. "
+                                 "For other angles, request a concept change.")
+            s["x"], s["y"] = (round(v, 6) for v in turned(home, now, (s["x"], s["y"])))
+            if s.get("grid") and turn:
+                (nx, ny), (dx, dy) = s["grid"], s["pitch_mm"]
+                if turn == 180:
+                    s["pitch_mm"] = [-dx, -dy]
+                else:
+                    s.update(grid=[ny, nx], pitch_mm=[-dy, dx] if turn == 90 else [dy, -dx])
+                    if s.pop("first", None) != "y":
+                        s["first"] = "y"
+        for at in ((m.get("asset") or {}).get("at"), *(x for c in m.get("components") or [] for x in (c.get("at"), c.get("end"), (c.get("sweep") or {}).get("at")))):
+            go(at)
+        mine = {s["id"] for s in m.get("seats") or []}
+        for o in d.get("operations") or [] if turn else []:
+            if (o.get("at") or {}).get("path_mm") and str(o["at"].get("seat")).split(".")[0] in mine:
+                o["at"]["path_mm"] = [[round(v, 3) for v in turned((0, 0, 0), (0, 0, turn), q)] for q in o["at"]["path_mm"]]
+        if m.get("place"):
+            m.setdefault("moved_from", dict(m["place"]))
+            go(m["place"])
+    return d
 
 
 def part_box(c: dict, at: dict) -> tuple[list, float, float]:
@@ -484,6 +549,9 @@ def format_errors(d: dict) -> list[str]:
                                                                 and num(s[2]) and num(s["yx".index(x["round"])]) and abs(s[2] - s["yx".index(x["round"])]) < 0.01):
             err.append(f"item {x.get('id')}: an item that is round about a lying axis (a roll, a spool) is a box with `round`: \"x\" or \"y\", the axis it "
                        "lies along; its other two sizes are its diameter")
+        if x.get("quote") is not None and not isinstance(x["quote"], str):
+            err.append(f"item {x.get('id')}: `quote` is the words of the request that give its size, or null")
+            x["quote"] = None
         if x.get("grip_below_top_mm") is not None and not (num(x["grip_below_top_mm"]) and x["grip_below_top_mm"] > 0):
             err.append(f"item {x.get('id')}: grip_below_top_mm must be a positive number")
         for t in x.get("seats") or []:
@@ -736,6 +804,10 @@ def format_errors(d: dict) -> list[str]:
             err.append(f"operation {i}: seconds and wait_s are numbers of seconds (0 or more), basis one of {BASES}")
             o.pop("seconds", None)
             o.pop("wait_s", None)
+        if o.get("drop_mm") is not None and not (kind == "transfer" and num(o["drop_mm"]) and o["drop_mm"] > 0
+                                                 and any(m.get("id") == o.get("by") and not m.get("asset") for m in d["modules"])):
+            err.append(f"operation {i}: drop_mm is a positive distance in millimeters for a transfer the module performs using its own mechanism")
+            o.pop("drop_mm")
         who = o.get("module") if kind == "act" else o.get("by")
         for name in (o.get("motions") or []) if who in names else []:
             if name not in names[who]:
@@ -943,6 +1015,61 @@ def said_by(folder, words) -> str | None:
     except (OSError, ValueError):
         rows = []
     return next((str(r.get("by") or "person") for r in reversed(rows) if isinstance(r, dict) and w in flat(r.get("text"))), None)
+
+
+def lengths(text) -> list[float]:
+    """The lengths a text gives, in mm. "2x2 cm²" is two of 2 cm; an area or a volume in one number is none."""
+    return [float(v) * LENGTH_MM[unit.lower()] for row, unit, power in LENGTHS.findall(re.sub(r"(?<=\d),(?=\d{3})", "", str(text)))
+            for sides in [re.split(r"\s*[x×*]\s*", row, flags=re.I)] if len(sides) > 1 or not power for v in sides]
+
+
+def differs(a: float, b: float) -> bool:
+    return abs(a - b) > max(0.2, 0.1 * b)
+
+
+def size_of(x: dict) -> list[float]:
+    s = x["size_mm"]
+    return sorted([s[0], s[0], s[1]] if x["shape"] == "cylinder" else s)
+
+
+def times(now: list, want: list) -> str:
+    """How many times larger or smaller, when that is one round number for every side: the sign of a wrong unit."""
+    r = [a / b for a, b in zip(now, want) if b]
+    k = next((k for k in (10, 100, 1000, 25.4) for r_ in (r, [1 / v for v in r]) if r_ and all(abs(v / k - 1) < 0.02 for v in r_)), None)
+    return f" ({k:g} times {'larger' if r[0] > 1 else 'smaller'}: a wrong unit?)" if k else ""
+
+
+def drawn_size(x: dict, box: list) -> str | None:
+    """What is wrong when the drawing of an item is not of the size the design gives it (`box`: the sides of what is drawn, mm)."""
+    have, want = sorted(box), size_of(x)
+    if not any(differs(a, b) for a, b in zip(have, want)):
+        return None
+    return (f"{item_text(x)}: its drawing measures {' x '.join(f'{v:g}' for v in box)} mm{times(have, want)}. The size in the design and the "
+            "drawing must be the same")
+
+
+def size_checks(d: dict, folder) -> list[tuple[str, str]]:
+    """Is every item of the size its drawing has and the request gives?"""
+    out = []
+    for x in d.get("items") or []:
+        name = str(x.get("file") or "").replace("\\", "/").removeprefix("input/files/")
+        listed = Path(folder or ".") / "reference" / "given" / f"{name.replace('/', '_')}.tsv"
+        if folder and name and listed.is_file():
+            n = [row.split("\t")[0] for row in listed.read_text(encoding="utf-8").splitlines()[1:]]
+            b = given_box(folder, {"file": name, "parts": n})
+            wrong = drawn_size(x, [round(b[k + 3] - b[k], 2) for k in range(3)])
+            out.append(("fail", wrong + ": correct `size_mm`, or ask the person which one is right.") if wrong else ("pass", f"{x['id']} has the size of its drawing {name}"))
+        if (quote := str(x.get("quote") or "").strip()) and folder:
+            said, size = lengths(quote), size_of(x)
+            gone = [v for v in said if not any(not differs(v, s) for s in size)]
+            if not said_by(folder, quote):
+                out.append(("unknown", f"{item_text(x)}: \"{quote}\" is not in the request or a reply; does an attached file say it?"))
+            elif gone:
+                slip = next((w for s in size for v in gone if (w := times([s], [v]))), "")
+                out.append(("fail", f"{item_text(x)}: the request says \"{quote}\", so {' and '.join(f'{v:g} mm' for v in dict.fromkeys(gone))} should be a side of it{slip}"))
+            elif said:
+                out.append(("pass", f"{x['id']} has the size the request gives: \"{quote}\""))
+    return out
 
 
 def morph(d: dict, folder=None) -> dict | None:
@@ -1452,7 +1579,7 @@ def walk(d: dict, outcomes: dict | None = None) -> dict:
              "by": o.get("by"), "module": o.get("module") or (o.get("by") if o.get("by") in mods else None) or w.get("module"),
              "from_module": module_of(src), "to_module": None, "at_module": None, "motions": list(o.get("motions") or []), "at": None,
              "grip": o.get("grip") if kind != "act" else None, "text": o.get("text"),
-             **{x: o[x] for x in ("seconds", "wait_s") if num(o.get(x))}}
+             **{x: o[x] for x in ("seconds", "wait_s", "drop_mm") if num(o.get(x))}}
         rows.append(r)
         if what is not None:
             if src is None:
@@ -1677,7 +1804,8 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
     add("fail" if errs else "pass", "; ".join(errs) if errs else "the file has the fields and ids it needs")
     if d.get("unlisted_robots"):
         names = {" ".join(str(r.get("name") or k).lower().split()): k for k, r in (known or {}).items()}
-        listed = [f"{x['name']} is in the list as {names[w]}" for x in d["unlisted_robots"] if (w := " ".join(x["name"].lower().split())) in names]
+        listed = [f"{x['name']} is in the list as {names[w]}" for x in d["unlisted_robots"] if (w := " ".join(x["name"].lower().split())) in names
+                  and known[names[w]].get("kinematics") is not False]
         add("fail" if listed else "unknown",
             "the request names robots the robot list does not have: " + ", ".join(f"{x['name']} ({x['kind']})" for x in d["unlisted_robots"])
             + ("; but " + "; ".join(listed) if listed else ": add their simulation assets to robots/ or name robots of the list"))
@@ -1697,6 +1825,8 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         add(*choice_check(d, pick, known))
     for row in share_check(d, known, pick, folder):
         add(*row)
+    for row in size_checks(d, folder):
+        add(*row, kind="geometry")
 
     def group(g):
         return [r for r in reqs if r["group"] == g]
@@ -1907,7 +2037,7 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
             add("pass", f"the peak is {peak:g} W of {lim:g} W" + (f" (all modules at once would be {total:g} W; "
                 f"{plan.get('basis') or 'no basis given for the lower peak'})" if peak < total else ""), r["id"], kind="sum", test="power_peak", value=peak)
     R, plan = None, None
-    if geo:
+    if geo and PLAN:
         R = reach_tool()
         here = Path(folder) if folder else None
         lib = next((p for p in ((here / "reference" / "robots") if here else None, Path(__file__).resolve().parents[1] / "robots") if p and p.is_dir()), None)
@@ -1929,6 +2059,9 @@ def check(d: dict, known: dict | None = None, folder=None) -> dict:
         if rb.get("kind") == "mobile" or a.get("stops") is not None:
             add(*mobile_check(d, m, rb), None, m["id"], kind="geometry")
             continue
+        if rb.get("kinematics") is False:
+            add("fail", f"{m['id']} is {a['robot']} ({rb.get('name')}), which has no motion data: it would stand still in the simulation. Take one that "
+                        f"moves (the nearest: {', '.join(alike(known, a['robot']))}), or ask the person for its URDF", None, m["id"])
         ride = (known.get(((mods.get(a["at"]["on"]) or {}).get("asset") or {}).get("robot")) or {}) if a["at"].get("on") else None
         if ride is not None and ride.get("kind") != "mobile":
             add("fail", f"{m['id']} stands on {a['at']['on']}, whose asset is no mobile robot of the list", None, m["id"], kind="geometry")
@@ -2467,7 +2600,8 @@ def description(d: dict, m: dict) -> str:
         how = " (" + ", then ".join(o["motions"]) + ")" if o.get("motions") else ""
         grip = ", holding it from the side" if o.get("grip") == "side" else ""
         return (f"{o['id']} (step {o['step']}, once per {per.get(o['step'])}): "
-                + (f"{who}{how} moves {what} from seat {o['from']} to seat {o['to']}{grip}" if o["kind"] == "transfer" else
+                + (f"{who}{how} moves {what} from seat {o['from']} to seat {o['to']}{grip}"
+                   + (f", where it lets go {o['drop_mm']:g} mm above the seat and the item falls" if o.get("drop_mm") else "") if o["kind"] == "transfer" else
                    f"{who} takes {what} from seat {o['from']}{grip}, holds it over seat {a.get('seat')} with the centre of its top {a.get('above_mm'):g} mm "
                    f"above what stands there, turned {a.get('tilt_deg') or 0:g} deg from upright, for {a.get('hold_s') or 0:g} s{along(a)}, and sets it on seat "
                    f"{o.get('to') or o['from']}" if o["kind"] == "present" else
@@ -2638,6 +2772,9 @@ def description(d: dict, m: dict) -> str:
               "Envelope not decided.")
              + (f" Centre of the footprint at x {p['x'] * 1000:g} mm, y {p['y'] * 1000:g} mm in the space, turned "
                 f"{p.get('yaw_deg') or 0:g} deg." if p else "")
+             + (f" The person moved it there on the layout: it was designed at x {was['x'] * 1000:g} mm, y {was['y'] * 1000:g} mm, turned "
+                f"{was.get('yaw_deg') or 0:g} deg. The numbers of the parts and the seats here are those of the new place; a coordinate inside a "
+                "sentence may still be one of the old place." if p and (was := m.get("moved_from")) else "")
              + (f" Height limit of the space {sp['height_m'] * 1000:g} mm." if num(sp.get("height_m")) else "")
              + (f" Surface: {sp['surface']}." if sp.get("surface") else "")
              + "".join(f" Solid of the room {x['id']} ({x['name']}): outline {', '.join(f'({p[0]:g}, {p[1]:g})' for p in x['outline_m'])} m, "
@@ -2788,7 +2925,8 @@ def system(d: dict) -> str:
               f"one batch is {len((d.get('process') or {}).get('rows') or [])} rows.", "",
               table(["id", "step", "kind", "item", "from", "to", "by", "motions", "held over", *(["wait (s)", "takes (s)", "repeat"] if timed else []),
                      "what happens", *(["basis", "evidence"] if p else [])],
-                    [[o["id"], o["step"], o["kind"], o.get("item"), o.get("from"), o.get("to"), o.get("by") or o.get("module"),
+                    [[o["id"], o["step"], o["kind"], o.get("item"), o.get("from"), f"{o['to']}, drops {o['drop_mm']:g} mm" if o.get("drop_mm") else o.get("to"),
+                      o.get("by") or o.get("module"),
                       ", ".join(o.get("motions") or []),
                       (f"{o['at'].get('seat')}, {o['at'].get('above_mm')} mm above, turned {o['at'].get('tilt_deg') or 0} deg, "
                        f"{o['at'].get('hold_s') or 0} s{along(o['at'])}") if o.get("at") else "",
@@ -2858,7 +2996,7 @@ def render(d: dict, out: Path) -> list[Path]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2 or argv[0] not in ("check", "render", "chart", "combine"):
+    if len(argv) < 2 or argv[0] not in ("check", "render", "chart", "combine", "move"):
         print(__doc__)
         return 2
     try:
@@ -2866,6 +3004,18 @@ def main(argv: list[str]) -> int:
     except (OSError, json.JSONDecodeError) as e:
         print(f"{argv[1]}: {e}")
         return 1
+    if argv[0] == "move":  # the places to try come on stdin; nothing is written
+        global PLAN
+        folder, PLAN = Path(argv[1]).parent, argv[2:] != ["quick"]
+        try:
+            now = relocate(d, json.loads(sys.stdin.read()))
+        except (ValueError, KeyError, TypeError) as e:
+            print(json.dumps({"error": str(e)}))
+            return 1
+        before = {(c["status"], c["reason"]) for c in check(d, robots(folder), folder)["checks"]}
+        now = check(now, robots(folder), folder)
+        print(json.dumps({"design": now, "changed": [c for c in now["checks"] if (c["status"], c["reason"]) not in before]}))
+        return 0
     if argv[0] in ("chart", "combine"):
         ok, todo = gate(d, argv[0], Path(argv[1]).parent)
         write(argv[1], d)

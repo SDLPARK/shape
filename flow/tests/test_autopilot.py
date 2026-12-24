@@ -161,6 +161,22 @@ check("with every model made, a system that is out of date is made again before 
 told = A.told(one)
 check("what it did is kept for the alerts of the page", any(x.get("fixes") == 4 and x["round"] == 1 for x in told) and any((x.get("todo") or {}).get("kind") == "answers" for x in told))
 
+once = project("once", FOUND[:2])
+P = json.loads((once / "project.json").read_text())
+found_at = datetime.fromtimestamp(time.time() - 60).astimezone().isoformat()
+P["stages"]["system"] = {"status": "done", "stale": False, "version": "1", "verification": "system/verification.json", "problems": {"count": 2, "sent": {}}, "isaac": {"status": "idle"}}
+P["modules"][0] |= {"cad": {"status": "done"}, "sim": {"status": "done"}}
+(once / "system").mkdir()
+(once / "system" / "verification.json").write_text(json.dumps({"time": found_at, "problems": FOUND[:2]}))
+(once / "project.json").write_text(json.dumps({**P, "todos": [{"kind": "isaac", "stage": "system", "module": None, "text": "test"}]}))
+begun = A.change(once, {"on": True, "once": True})
+go(lambda: not A.kept(once)["on"])
+asked = [json.loads(x) for x in (TMP / "projects" / "asked.jsonl").read_text(encoding="utf-8").splitlines()]
+check("one round: the fixes of the problems found go, what they change is accepted and made again, the system is checked once more, and it stops without Isaac Sim",
+      begun["once"] and mine("once") == [["cad", "M01", ["--reply", "--problem"]], ["cad", "M01", ["--proceed"]], ["sim", None, []], ["sim", "M01", ["--submit"]], ["system", None, []]]
+      and A.shown(once)["used"] == 1 and A.shown(once)["why"].startswith("done, 1 round of fixes sent; 2 problems left"), (mine("once"), A.shown(once)))
+check("Autopilot turned on after that has its own rounds again", "once" not in A.change(once, {"on": True}) and A.change(once, {"on": False})["cycles"] == 3)
+
 cap = project("cap")
 A.change(cap, {"on": True, "cap_usd": 1})
 go(lambda: not A.kept(cap)["on"])

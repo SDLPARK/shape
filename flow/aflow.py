@@ -86,8 +86,8 @@ def state(md: Path) -> str:
     if session(md).get("flow") != FLOW:
         return "old"
     if revised_first(md):
-        if not (L / "round0_run.json").exists():
-            return "new"
+        if not any(L.glob("round0*_run.json")):
+            return "failed0" if at_limit(md) else "new"
         if not ((r0 / "READY").exists() or (r0 / "NO_CHANGE").exists()):
             return "failed0"
         if (r0 / "READY").exists() and not (r0 / "DONE").exists():
@@ -357,16 +357,16 @@ def couple(md: Path, log) -> None:
         log(f"Note: the CAD record could not be applied to the contract: {got.get('error')}", show=False)
 
 
-def extras(md: Path, interview: str | None) -> dict:
+def extras(md: Path, interview: str | None, view: bool = False) -> dict:
     W = md / "work"
-    out = {"interview_dir": str(md / f"round{interview}")} if interview else {}
+    out = ({"interview_dir": str(md / f"round{interview}")} if interview else {}) | ({"view": True} if view else {})
     if (W / DIGEST).exists():
         out["documents_path"] = str(W / DIGEST)
     if (W / "cad_revisions.json").exists():
         out["revisions_path"] = str(W / "cad_revisions.json")
     if (W / "inventory_original" / "inventory.json").exists():
         out["compare_inventory_path"] = str(W / "inventory_original" / "inventory.json")
-    if seats := seats_file(md):
+    if (seats := seats_file(md)) and not view:  # to look at only: no room is cut into its collision shape
         out["seats_path"] = str(seats)
     return out
 
@@ -377,7 +377,7 @@ def page(md: Path, contract: Path, name: str, log, interview: str | None = None,
         shutil.move(str(d), str(md / "work" / f"review_build_{name}_old_{stamp()}"))
     d.mkdir(parents=True)
     shutil.copy2(contract, d / "contract_used.json")
-    rec = RI.build(md, d / "contract_used.json", d / "package", f"review page {name}", log, extras(md, interview) | ({"view": True} if view else {}))
+    rec = RI.build(md, d / "contract_used.json", d / "package", f"review page {name}", log, extras(md, interview, view))
     RI.write_json(md / "logs" / f"build_review_{name}.json", rec)
     src = d / "package" / "contract" / "review"
     if not src.is_dir():
@@ -727,6 +727,7 @@ def run(md: Path, mdir: Path, model: str, n: int, prompt: str, tag: str, log) ->
     if not resume or meta.get("handover"):
         s["session_id"] = meta.get("session_id") or sid
     s["last_tag"] = tag
+    s.pop("by", None)
     if models:
         s.pop("extensions", None)
         s |= {"extensions": own} if (own := EXT.bound("sim")) else {}
@@ -874,7 +875,8 @@ def at_limit(md: Path) -> str | None:
     try:
         r = RI.read_json(md / "logs" / f"{last_tag(md)}_run.json")
     except (OSError, ValueError):
-        return None
+        by = session(md).get("by")
+        return "stop" if by and not RI.LIVE.alive(by) else None
     res = r.get("result") or {}
     sub = res.get("subtype")
     cut = bool(r.get("interrupted") or r.get("exit")) and not res.get("num_turns") and sub in (None, "success")
@@ -1029,9 +1031,10 @@ def digest(mdir: Path, md: Path) -> bool:
         "note": "What the documents of the earlier stages give, in the units of the contract (m, rad, N, N*m, kg) and the coordinates of the "
                 "STEP file. Proposals for the contract, each `inferred` with evidence of kind `document`; nothing here is confirmed. The tool "
                 "itself takes from it: the coupling of a motion that moves `with` another (`mimic`), the orbit of a motion of type `orbit`, "
-                "the effort and velocity of a drive the joint does not give, and the masses of the parts (`parts`).",
+                "the effort and velocity of a drive the joint does not give, and the masses of the parts (`parts`). A step with `beside` goes "
+                "at the same time as the step it names: in the motion sequence the two start together (the same `after`).",
         "motions": motions,
-        "steps": [{x: s.get(x) for x in ("n", "text", "motion", "to", "seconds", "operation")} for s in ex.get("steps") or [] if isinstance(s, dict)],
+        "steps": [{x: s.get(x) for x in ("n", "text", "motion", "to", "beside", "seconds", "operation") if x != "beside" or x in s} for s in ex.get("steps") or [] if isinstance(s, dict)],
         "masses": [{"part": p.get("name"), "mass_kg": round(p["mass_g"] / 1000, 6), "from_data_sheet": p.get("source") == "buy", "url": p.get("url")}
                    for p in t.get("parts") or [] if isinstance(p, dict) and isinstance(p.get("mass_g"), (int, float))],
         "parts": [{"part": p.get("name"), "mass_kg": round(p["mass_g"] / 1000, 6) if isinstance(p.get("mass_g"), (int, float)) else None,
@@ -1091,7 +1094,7 @@ def concept_facts(mdir: Path) -> dict | None:
     f = RI.module_facts(mdir)
     out = {"motions": [m.get("name") for m in f.get("motions") or [] if m.get("name")], "connections": f.get("connections") or [],
            "operations": [{**{k: o.get(k) for k in ("id", "kind", "motions", "text")},
-                           **{k: o[k] for k in ("seconds", "wait_s", "repeat") if k in o}} for o in f.get("operations") or []],
+                           **{k: o[k] for k in ("seconds", "wait_s", "drop_mm", "repeat") if k in o}} for o in f.get("operations") or []],
            "components": f.get("components") or []}
     out |= {k: f[k] for k in ("repeats", "components_from_asset", "handovers", "reaches_out") if f.get(k)}
     out |= {"safety": f["safety"]} if "safety" in f else {}
@@ -1230,6 +1233,39 @@ def record_turns(md: Path) -> list[str]:
     return out
 
 
+CALLED = ("import json,sys; from cadtwin.jsonio import read_json, write_json; from cadtwin.rigid.contract import resolve_contract, record_version\n"
+          "from cadtwin.rigid.couple import joints_of\n"
+          "from cadtwin.rigid.select import Index\n"
+          "doc, inv, named = read_json(sys.argv[1]), read_json(sys.argv[2]), {m['name']: m for m in json.loads(sys.argv[3])}\n"
+          "index = Index(inv)\n"
+          "held = {n: {index.occurrences[x]['name'] for x in b.leaves} for n, b in resolve_contract(doc, index, inv['source']['sha256']).bodies.items()}\n"
+          "found, names = joints_of(doc.get('joints'), named), {}\n"
+          "for m in (m for n, m in named.items() if n not in found):\n"
+          "    free = [j for j in doc.get('joints') or [] if not any(j is x for x in found.values()) and (j.get('type') == 'prismatic') == (m['type'] == 'prismatic')]\n"
+          "    share = lambda j: len(set(m['parts']) & held.get(j.get('child'), set()))\n"
+          "    best = max(free, key=share, default=None)\n"
+          "    if best is not None and 2 * share(best) > len(set(m['parts'])):\n"
+          "        best.setdefault('evidence', []).append({'kind': 'document', 'ref': m['name'], 'text': 'The record of the CAD gives this motion another name after its fix.', 'basis': 'estimate'})\n"
+          "        found[m['name']] = best; names[str(best.get('name'))] = m['name']\n"
+          "if names:\n"
+          "    write_json(sys.argv[1], doc); record_version(sys.argv[1], 'agent', 'the tool: motions the record of the CAD now names otherwise: ' + json.dumps(names, ensure_ascii=False))\n"
+          "print(json.dumps({'ok': True, 'names': names}))")
+
+
+def called_now(md: Path, log) -> None:
+    """A motion that got another name in the record of the fixed CAD is still the joint that moves the same parts."""
+    try:
+        t = RI.read_json(md / "work" / "trace.json")
+    except (OSError, ValueError):
+        return
+    part = {p.get("id"): p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)}
+    motions = [{"name": m["name"], "type": m.get("type"), "parts": [part.get(i, i) for i in m.get("parts") or []]}
+               for m in (t.get("explain") if isinstance(t.get("explain"), dict) else {}).get("motions") or [] if isinstance(m, dict) and m.get("name") and m.get("type") != "orbit"]
+    names = mcp(md, CALLED, md / "work" / "contract.json", next((md / "work" / "inventory").rglob("inventory.json")), json.dumps(motions, ensure_ascii=False)).get("names") if motions else {}
+    if names:
+        log("Motions with another name in the record of the fixed CAD, each the joint that moves the same parts: " + ", ".join(f"{a} -> {b}" for a, b in names.items()))
+
+
 def carry_over(md: Path, log) -> bool | None:
     contract = md / "work" / "contract.json"
     was = RI.read_json(contract).get("step_sha256") if contract.exists() else None
@@ -1244,9 +1280,10 @@ def carry_over(md: Path, log) -> bool | None:
         log("The model of stage 3 is not taken over to the fixed CAD by itself: the record of the CAD now leads a motion another way ("
             + "; ".join(turned[:3]) + "). Stage 3 makes the model again from the record.")
         return False
-    if was == RI.sha256(RI.base_step(md)):
-        return None
     inventories(md, log)
+    if was == RI.sha256(RI.base_step(md)):
+        called_now(md, log)
+        return None
     opened = touched_since(md, was)["open"]
     if opened:
         log(f"The model of stage 3 is not taken over to the fixed CAD by itself: {len(opened)} parts cannot be followed for certain ("
@@ -1264,6 +1301,7 @@ def carry_over(md: Path, log) -> bool | None:
             log("The model of stage 3 is not taken over to the fixed CAD by itself: the collision pieces of " + ", ".join(boxed) + " were given as numbers "
                 "for the CAD before the fix. Stage 3 makes the model again.")
             return False
+        called_now(md, log)
         return True
     log("The model of stage 3 does not fit the fixed CAD any more: " + "; ".join((got.get("errors") or [str(got.get("error"))])[:4]))
     return False
@@ -1282,6 +1320,10 @@ def record_table(md: Path, by: str, log) -> Path | None:
     joints = {str(j.get("name") or f"{j.get('parent')}_{j.get('child')}"): j for j in doc.get("joints") or [] if isinstance(j, dict)}
     by_ref = {str(e.get("ref")): n for n, j in joints.items() for e in j.get("evidence") or [] if isinstance(e, dict) and e.get("ref")}
     near = lambda a, b: isinstance(a, (int, float)) and isinstance(b, (int, float)) and abs(a - b) <= 1e-6 + 1e-3 * abs(b)  # noqa: E731
+    fresh = {n: by_ref.get(n) for n in now["motions"] if n not in (before.get("motions") or {})}
+    called = {o: n for o in before.get("motions") or {} if o not in now["motions"] for n, j in fresh.items() if j and j == (o if o in joints else by_ref.get(o))}  # another name since
+    before = {**before, **{k: {called.get(n, n): v for n, v in (before.get(k) or {}).items()} for k in ("motions", "drives")},
+              "steps": {n: [*v[:2], called.get(v[2], v[2]), *v[3:]] for n, v in (before.get("steps") or {}).items()}}
     rows, took, left, held = [], [], [], {}
     for name, (rng, _) in now["motions"].items():
         old = (before.get("motions") or {}).get(name, [None])[0]
@@ -1399,6 +1441,73 @@ def as_drawn(md: Path, x: float, y: float) -> tuple:
         return round(x + round(wx - nx, 3), 3), round(y + round(wy - ny, 3), 3)
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     return round(wx + c * (x - nx) + s * (y - ny), 3), round(wy - s * (x - nx) + c * (y - ny), 3)
+
+
+def as_today(md: Path, x: float, y: float) -> tuple:
+    """A place in the frame the CAD was drawn in, in the space as it is today."""
+    d = drawn_from(md)
+    if not d:
+        return x, y
+    (nx, ny), (wx, wy), turn = d
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    return nx + c * (x - wx) - s * (y - wy), ny + s * (x - wx) + c * (y - wy)
+
+
+AROUND = "reference/around"  # never part of a saved .shape file, as all of `reference`
+AROUND_MM, AROUND_MOST = 60, 150
+
+
+def around(md: Path) -> dict:
+    """The parts other modules have drawn near the parts of this one, or that a line or a request joins to it, in mm in the frame this CAD is drawn in,
+    and the CAD of each of these modules with the way into that frame."""
+    def record(d, name="trace.json"):
+        try:
+            t = RI.read_json(d / "work" / name)
+        except (OSError, ValueError):
+            t = None
+        return t if isinstance(t, dict) else {}
+
+    def upright(d):
+        return (record(d, "cad_revisions.json").get("up_axis") or "+Z") == "+Z"
+
+    def boxes(t):
+        return [(p, p["box_m"]) for p in t.get("parts") or [] if isinstance(p, dict) and p.get("box_m")]
+
+    def apart(a, b, lo, hi):  # a box wholly inside another is as far from it as from its faces: a frame or a housing is hollow
+        inside = [min(min(p[i] - q[i], v[i] - u[i]) for i in range(3)) for p, u, q, v in ((lo, hi, a, b), (a, b, lo, hi))]
+        return max(*inside, math.hypot(*(max(0.0, a[i] - hi[i], lo[i] - b[i]) for i in range(3))))
+    me, mine, out, cads = RI.module_id(md.parent), [[[v * 1000 for v in e] for e in b] for _, b in boxes(record(md))], [], {}
+    if not mine or not upright(md):
+        return {}
+    for other in sorted(d for d in md.parent.parent.iterdir() if d != md.parent and d.is_dir()):
+        od, t = other / md.name, record(other / md.name)
+        if not boxes(t) or not upright(od) or not (od / "logs" / "session.json").is_file() or not RI.base_step(od).is_file():
+            continue
+        ends = [(r.get(a), r.get(b)) for r in t.get("routes") or [] if isinstance(r, dict) for a, b in (("from", "to"), ("to", "from"))]
+        joined = {a.get("part") for a, b in ends if isinstance(a, dict) and isinstance(b, dict) and b.get("module") == me} | {
+            r.get("part") for r in t.get("requests") or [] if isinstance(r, dict) and r.get("of") == me}
+        o, ex, ey = (as_drawn(md, *as_today(od, *q)) for q in ((0, 0), (1000, 0), (0, 1000)))
+        for p, ((x0, y0, z0), (x1, y1, z1)) in boxes(t):
+            at = [[o[i] + x * (ex[i] - o[i]) + y * (ey[i] - o[i]) for i in (0, 1)] for x in (x0, x1) for y in (y0, y1)]
+            lo, hi = [min(v[0] for v in at), min(v[1] for v in at), z0 * 1000], [max(v[0] for v in at), max(v[1] for v in at), z1 * 1000]
+            gap, size = min((apart(a, b, lo, hi), math.dist(a, b)) for a, b in mine)
+            if gap <= AROUND_MM or p.get("id") in joined:
+                out.append({"module": RI.module_id(other), "part": p.get("name"), "box_mm": [[round(v, 1) for v in e] for e in (lo, hi)], "gap_mm": round(gap, 1),
+                            **({"joined": True} if p.get("id") in joined else {}), "size": size})
+                cads[RI.module_id(other)] = {"module": RI.module_id(other), "file": RI.base_step(od), "turn_deg": round(math.degrees(math.atan2(ex[1] - o[1], ex[0] - o[0])), 3) + 0.0,
+                                             "shift_mm": [round(v, 3) for v in o]}
+    out = sorted(out, key=lambda r: (not r.get("joined"), r["gap_mm"], r.pop("size")))[:AROUND_MOST]
+    return {"modules": [c for m, c in cads.items() if any(r["module"] == m for r in out)], "parts": out} if out else {}
+
+
+def lay_around(md: Path) -> None:
+    shutil.rmtree(md / AROUND, ignore_errors=True)
+    if near := around(md):
+        (md / AROUND).mkdir(parents=True)
+        for c in near["modules"]:
+            shutil.copy2(c["file"], md / AROUND / f"{c['module']}.step")
+            c["file"] = f"{AROUND}/{c['module']}.step"
+        RI.write_json(md / AROUND / "parts.json", near)
 
 
 DRAWN = ("Provided by its maker", "Working principle", "Chosen way of working", "Requirements of this module", "Main components", "Connections",
@@ -1691,7 +1800,27 @@ def viewed(t: dict) -> dict:
                       for s in ex.get("steps") or [] if isinstance(s, dict) and "to_cad" in s}}
 
 
-def to_view(t: dict, R, was: dict | None = None) -> None:
+def line_holds(md: Path) -> dict:
+    """{route: what a line follows when an end of it moves} as the check of the CAD found it (check_cad.lines), in metres. A CAD that was checked
+    before the check looked at this is looked at once."""
+    late, step = md / "work" / "cad_lines.json", RI.revised_path(md)
+    for f in (md / "work" / "cad_check.json", late, None):
+        try:
+            if f == late and step and late.stat().st_mtime < step.stat().st_mtime:
+                continue
+            if f is None and step and step.exists():
+                subprocess.run([str(RI.PY), "-I", str(CHECK_CAD), str(step), str(md / "work" / "trace.json"), "--lines", "--json", str(late)],
+                               env=RI.clean_env(), capture_output=True, timeout=600, stdin=subprocess.DEVNULL)
+            held = RI.read_json(f or late).get("lines_held")
+        except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
+            continue
+        if isinstance(held, dict):
+            return {k: {"holds": [[round(x / 1000, 5), part] for x, part in h["holds"]],
+                        "with": [[part, None if x is None else round(x / 1000, 5)] for part, x in h["with"]]} for k, h in held.items()}
+    return {}
+
+
+def to_view(t: dict, R, was: dict | None = None, held: dict | None = None) -> None:
     was = was if isinstance(was, dict) else {}
     num2 = lambda v: isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v)  # noqa: E731
     ex = t.get("explain") if isinstance(t.get("explain"), dict) else {}
@@ -1715,6 +1844,7 @@ def to_view(t: dict, R, was: dict | None = None) -> None:
     for r in t.get("routes") or []:
         if isinstance(r, dict) and isinstance(r.get("path_mm"), list):
             r["path_m"] = [turned(R, p, 0.001) for p in r["path_mm"] if isinstance(p, list) and len(p) == 3]
+            r["follow"] = (held or {}).get(str(r.get("id")))
     unit = {m.get("name"): m.get("unit") for m in ex.get("motions") or [] if isinstance(m, dict)}
     for s in ex.get("steps") or []:
         if isinstance(s, dict) and ("to_cad" in s or s.get("to") is not None):
@@ -1796,7 +1926,7 @@ def trace_finish(md: Path) -> None:
         was = RI.read_json(md / "work" / VIEWED)
     except (OSError, ValueError):
         was = None
-    to_view(t, R, was)
+    to_view(t, R, was, line_holds(md))
     RI.write_json(md / "work" / VIEWED, viewed(t))
     check_view(md, R)
     part_meshes(md, R)
@@ -2177,6 +2307,7 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
     words["{R}"] = r
     if items or r == "0":
         tools_now(md)
+        lay_around(md)
     if items:
         words |= {"{ITEMS}": reply, "{ENVELOPE}": envelope(mdir, md)[0]}
         old = md / f"round{r}" / "review"
@@ -2192,6 +2323,7 @@ def agent_turn(mdir: Path, md: Path, model: str, r: str, reply: str, log) -> Non
     run(md, mdir, model, (60 if corr else 10) + people,
         (taken_back_note(md) if corr else "") + fill("fix0.md" if items else "chat_correct.md" if corr else f"chat{r}.md", words) + asked
         + (moved_words(md) if r == "0" else ""), tag, log)
+    shutil.rmtree(md / AROUND, ignore_errors=True)
     if (md / "logs" / "CONTAMINATED.json").exists():
         return
     if r == "0" and not items and not session_broke(md, tag):  # it was told what changed in the description, and has answered

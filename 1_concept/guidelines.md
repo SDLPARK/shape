@@ -91,7 +91,8 @@ that this was done before any module existed.
               "power_w": 40, "cost": {"low": 0, "high": 0, "basis": "..."},
               "safety": ["..."], "sources": ["..."], "assumptions": ["..."], "open": ["..."]}],
  "items": [{"id": "I01", "name": "plate", "title": "96-well plate", "shape": "cylinder" | "box", "size_mm": [128, 86, 14],
-            "mass_g": 40, "file": "input/files/plate.step", "basis": "...", "grip_below_top_mm": 8,
+            "mass_g": 40, "file": "input/files/plate.step", "quote": "<the words of the request that give its size>" | null, "basis": "...",
+            "grip_below_top_mm": 8,
             "seats": [{"id": "S15", "name": "lid on the plate", "item": "I02", "at_mm": [0, 0, 12], "filled": true}]}],
  "batch": {"item": "I01", "count": 6, "ends": [{"item": "I01", "seat": "S07"}, {"item": "I02", "seat": "S15"}]},
  "links": [{"id": "L01", "from": "M01", "to": "M02", "item": "...", "by": "M05" | "operator", "note": "..."}],
@@ -120,7 +121,7 @@ that this was done before any module existed.
  "questions": [{"id": "Q01", "text": "...", "why": "..."}]}
 ```
 
-`checks`, `totals`, `rooms`, `process`, `morph`, a module's `static`, `verified` in a `provided_by`, the `screen` of a
+`checks`, `totals`, `rooms`, `process`, `morph`, a module's `static` and `moved_from`, `verified` in a `provided_by`, the `screen` of a
 candidate, the `state` of a combination and, unless you ask questions, `status` are written by the checker. Leave them out.
 
 `basis` has three values everywhere: `source` (the value is taken from a source you name in `evidence`), `estimate`
@@ -264,6 +265,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    design with `status` `"questions"`, one entry in `unlisted_robots` for each such robot (`name` as the request
    writes it, `kind` `arm` or `mobile`, `quote` the words of the request) and one question that asks the person to
    add its simulation assets or to name one of the list.
+   An arm whose line says `motion no` has no motion data and would stand still in the simulation: never take it. When the
+   request names it, ask in the same way, and name the listed arms nearest to it in reach and payload.
    A gripper the request names that the list does not have does not stop the design. Unless `input/robots.json`
    chooses another, it is a gripper of the person's own as above (a module of `role` `"tool"`, `needs_cad` true, no
    file), described from what the request and the maker's data sheet say of it: what neither gives is `null` and is
@@ -401,7 +404,10 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
 9. `items`: the things the system handles and moves: a plate, a tip rack, a tube, a lid. One entry per kind with its
    outer shape (`cylinder`: `size_mm` is [diameter, height]; `box`: [width, depth, height]), its mass and, when the
    request comes with a drawing or a STEP file of it, that file in `file`. Take the sizes from the request and its
-   files; a size they do not give is your estimate, and `basis` says so. An item is not a module and no module
+   files; a size they do not give is your estimate, and `basis` says so. `quote` copies the words of the request
+   that give the size, with their unit (six letters or more): the checker turns them into mm and compares them with
+   `size_mm`, and it compares `size_mm` with what the file in `file` measures. "2x2 cm²" is a square of 20 x 20 mm.
+   When the file and the request differ, take neither by yourself: ask the person. An item is not a module and no module
    draws it: the system stage sets the items on their seats. A cylinder stands upright. An item that is round about a
    lying axis (a roll on its spindle, a spool, a drum) is a `box` with `round`: "x" or "y", the axis it lies along: its
    size along that axis is its length and the other two are its diameter. The checks then turn it as a round body;
@@ -433,7 +439,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    where every item waits when a batch starts and where it must be when the batch ends. `x`, `y`, `z` are the centre of the item's bottom face in the frame of
    `space.outline_m`, in metres, `z` above the floor of the space; the item stands upright there. A row or a grid of
    equal seats is one entry with `grid` [along x, along y] and `pitch_mm`; its seats are counted `S02.1`, `S02.2`, ...
-   along x first, from the given point. `filled`: an item stands there when a batch starts; every item of the batch
+   along x first, from the given point (along y first with `first` "y", which the tool writes when the person turns the
+   module). `filled`: an item stands there when a batch starts; every item of the batch
    starts on a filled seat. The whole item lies inside the envelope of its module. A seat a robot arm serves is
    reached straight from above by the arm's gripper,
    whose outer size `reference/ROBOTS.md` gives. Do not estimate the room it needs: `tools/concept.py` works it out
@@ -466,6 +473,8 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    written one after the other, the item in front first, all with the same `motions`: the first has the time of the
    movement, the others `seconds` 0. The seats of such a module are stations, places in the space that stay where they are:
    the pockets go from one to the next, and the drawn pose has a pocket at every station.
+   An item that such a module lets go above its seat, so that it falls onto it (a used tip into a waste well), has
+   `drop_mm`: how many mm it falls. Without it the item is set down on the seat.
    `present`: who carries the item (`by`) takes it from `from`, holds it over the seat `at.seat` with the centre
    of its top `above_mm` above the top of what stands there, turned `tilt_deg` from upright, for `hold_s`, and sets
    it on `to` (often the seat it came from): pouring one container into another, showing a sample to a camera.

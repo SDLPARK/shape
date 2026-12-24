@@ -184,13 +184,23 @@ check("from above: the TCP lies the pad's half length below the grasp point, so 
       "faces from the top down to 30 mm); for an item lower than that the TCP stops where the finger tips reach its bottom; a tool that "
       "states no pads holds with its TCP at the grasp point as before; the room the concept keeps free over a seat goes down with it and "
       "holds the tool as the plan places it",
-      arm["tip"] == 0.004 and bare["tip"] == 0.0 and ARM.top_pad(arm, 0.045) == 0.015 and abs(ARM.top_pad(arm, 0.0065) - 0.0025) < 1e-12
-      and ARM.top_pad(bare, 0.045) == 0.0 and ARM.top_pad(arm, 0.003) == 0.0
+      arm["tip"] == 0.004 and bare["tip"] == 0.0 and ARM.top_pad(arm, 0.045, {}) == 0.015 and abs(ARM.top_pad(arm, 0.0065, {}) - 0.0025) < 1e-12
+      and ARM.top_pad(bare, 0.045, {}) == 0.0 and ARM.top_pad(arm, 0.003, {}) == 0.0
       and abs(cap["pad"][2] - 0.0125) < 5e-4 and np.hypot(*cap["pad"][:2]) < 5e-4 and cap["low"] <= 6.5 + 0.5 and np.abs(cap["end"] - [0, 0, 0.001]).max() < 5e-4
       and abs(top_bare["pad"][2]) < 5e-4 and top["low"] <= 19 and top_bare["low"] <= 4
       and room_top["fingers"][2:] == [-34, 0] and room_top["body"][2:] == [0, 165] and room_bare["fingers"][2:] == [-19, 15] and room_bare["body"][2:] == [15, 180]
       and room_cap["fingers"][2:] == [-13, 21] and room_cap["body"][2:] == [21, 186] and room_top["fingers"][:2] == room_bare["fingers"][:2],
       ({k: (v.get("pad"), v.get("low")) for k, v in (("top", top), ("cap", cap), ("bare", top_bare))}, room_top, room_cap, room_bare))
+
+FLAT = {"item": "I05.1", "shape": "box", "size_m": [0.05, 0.04, 0.02], "from": [0.35, 0.10, 0.02], "to": [0.30, -0.20, 0.02], "grip": "top"}
+apart_ = lambda P: float(np.linalg.norm(np.asarray(P["left_finger"])[:3, 3] - np.asarray(P["right_finger"])[:3, 3]))  # noqa: E731
+shut_ = apart_(ARM.fk(arm, arm["home"], ARM.grip_value(arm, 0.04)))
+rim_ = lambda high: lambda P, item, m: "a rim" if item is None and abs(apart_(P) - shut_) < 1e-4 and P["tcp"][2, 3] < high else None  # noqa: E731
+plain_, over_, deep_ = (ARM.plan(arm, np.eye(4), [FLAT], hits=rim_(z)) for z in (0.0, 0.0265, 0.2))
+z_of = lambda got: at_time(arm, got, got["holds"][0]["t0"])["tcp"][2, 3]  # noqa: E731
+check("plan: the grip goes up by whole millimetres until the closed fingers clear what stands round the item, no further; it stays when no height helps",
+      "raised_m" not in plain_["moves"][0] and abs(z_of(plain_) - 0.024) < 1e-3 and abs(over_["moves"][0].get("raised_m", 0) - 0.003) < 1e-9
+      and abs(z_of(over_) - z_of(plain_) - 0.003) < 1e-4 and "raised_m" not in deep_["moves"][0], [(x["moves"], z_of(x)) for x in (plain_, over_, deep_)])
 
 STACK = {"shape": "cylinder", "size_m": [0.028, 0.065], "grip": "top", "grip_below_top": 0.014}
 LOW = {"shape": "box", "size_m": [0.05, 0.04, 0.01], "grip": "top", "grip_below_top": 0.015}

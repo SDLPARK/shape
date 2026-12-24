@@ -213,6 +213,11 @@ def inner_height(h: float, top: float = 0.001, bottom: float = 0.002) -> tuple[f
     return bottom * k, h - top * k
 
 
+def inner_half(width: float, slim: float = 0.001) -> float:
+    """Half the width of an item that is tested: `slim` in from each side, for a thin sheet half of the way to its middle."""
+    return width / 2 - min(slim, width / 4)
+
+
 def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | None = None, still: dict | None = None):
     """The test arm.plan asks along a move. `still`: boxes of links that only the tool and the item are tested against."""
     from scipy.spatial import cKDTree
@@ -241,7 +246,8 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
             return None
         s, T = m["size_m"], np.asarray(item, float)
         z0, z1 = inner_height(s[-1])
-        lo, hi = np.array([0.001 - s[0] / 2, 0.001 - s[-2] / 2, z0]), np.array([s[0] / 2 - 0.001, s[-2] / 2 - 0.001, z1])
+        x, y = inner_half(s[0]), inner_half(s[-2])
+        lo, hi = np.array([-x, -y, z0]), np.array([x, y, z1])
         c, r = T[:3, :3] @ ((lo + hi) / 2) + T[:3, 3], float(np.linalg.norm(hi - lo)) / 2
         return next((f"the arm's own {b}" for b in held if np.linalg.norm(c - mid[b]) < r + ball[b][1]
                      and _any_meet(T, (lo[None], hi[None]), poses[b], sets[b])), None)
@@ -280,7 +286,7 @@ def tester(parts: list, boxes: dict, floor: float | None = None, depth: dict | N
         if not near:
             return None
         X, L = (points[near] - item[:3, 3]) @ item[:3, :3], label[near]
-        half = [max(v / 2 - 0.001, 0.001) for v in s[:-1]]
+        half = [inner_half(v) for v in s[:-1]]
         z0, z1 = inner_height(s[-1])
         inside = (X[:, 2] > z0) & (X[:, 2] < z1)
         inside &= (X[:, 0] ** 2 + X[:, 1] ** 2 < half[0] ** 2) if len(half) == 1 else (np.abs(X[:, 0]) < half[0]) & (np.abs(X[:, 1]) < half[1])

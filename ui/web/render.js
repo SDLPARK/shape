@@ -36,7 +36,7 @@
 
   // The corners of a geometry with normals that are smooth across flat angles and sharp at edges, and its connected pieces.
   function shell(g) {
-    const pos = g.attributes.position.array, idx = g.index ? g.index.array : Uint32Array.from({ length: pos.length / 3 }, (_, i) => i);
+    const pos = g.attributes.position.array, rest = g.userData.rest || pos, idx = g.index ? g.index.array : Uint32Array.from({ length: pos.length / 3 }, (_, i) => i);
     const n = idx.length, ids = new Map(), weld = new Uint32Array(n), face = new Float32Array(n), unit = new Float32Array(n), normal = new Float32Array(3 * n);
     for (let c = 0; c < n; c++) {
       const i = 3 * idx[c], k = Math.round(pos[i] * 1e5) + "," + Math.round(pos[i + 1] * 1e5) + "," + Math.round(pos[i + 2] * 1e5);
@@ -74,9 +74,9 @@
       let p = pieces.get(r);
       if (!p) pieces.set(r, p = { corners: [], box: new THREE.Box3() });
       p.corners.push(c);
-      p.box.expandByPoint(a.fromArray(pos, 3 * idx[c]));
+      p.box.expandByPoint(a.fromArray(rest, 3 * idx[c]));
     }
-    return { pos: pos, idx: idx, normal: normal, pieces: Array.from(pieces.values()) };
+    return { pos: pos, rest: rest, idx: idx, normal: normal, pieces: Array.from(pieces.values()) };
   }
 
   const reach = (box) => { const s = box.getSize(new THREE.Vector3()); return Math.max(s.x, s.y, s.z); };
@@ -92,7 +92,7 @@
       for (let i = 0; i < piece.corners.length; i += 3) {
         const three = piece.corners.slice(i, i + 3);
         box.makeEmpty();
-        three.forEach((c) => box.expandByPoint(v.fromArray(s.pos, 3 * s.idx[c])));
+        three.forEach((c) => box.expandByPoint(v.fromArray(s.rest, 3 * s.idx[c])));
         put(at(box), three);
       }
     });
