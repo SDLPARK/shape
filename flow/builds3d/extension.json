@@ -1,0 +1,4 @@
+{"schema": "shape_extension.v1", "id": "builds3d", "name": "Claude 3D Builds",
+ "title": "Made parts are drawn with Claude 3D Builds, with named sizes. It comes once from your own Claude account.",
+ "version": "0.2.0", "entry": "shape_ext.py", "stages": ["cad"], "models": ["claude-opus-5-6", "claude-sonnet-5-6"],
+ "tools": ["builds3d.py"], "setup": "setup.md"}

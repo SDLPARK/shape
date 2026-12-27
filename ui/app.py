@@ -1153,7 +1153,7 @@ def extensions_of(root: Path) -> dict:
     X = beside("extensions")
     rows, errors = X.listed() if X else ([], [])
     on = X.on(root) if rows else []
-    return {"extensions": {"rows": [{**{k: x[k] for k in ("id", "name", "title", "version", "stages")}, "on": x["id"] in on} for x in rows], "errors": errors}} if rows or errors else {}
+    return {"extensions": {"rows": [{**{k: x[k] for k in ("id", "name", "title", "version", "stages")}, "on": x["id"] in on, "ready": X.ready(x)} for x in rows], "errors": errors}} if rows or errors else {}
 
 
 def agents(again: bool) -> dict:
@@ -1161,7 +1161,7 @@ def agents(again: bool) -> dict:
     doc, X = flow_models().listing(force=again), beside("extensions")
     rows = [x for x in X.listed()[0] if x["models"]] if X else []
     for m in doc["models"]:
-        if own := [{"name": x["name"], "stages": x["stages"]} for x in rows if X.fits(x, m["id"])]:
+        if own := [{"name": x["name"], "stages": x["stages"], "ready": X.ready(x)} for x in rows if X.fits(x, m["id"])]:
             m["with"] = own
     return doc
 
@@ -1174,6 +1174,21 @@ def extension_need(root: Path, ext: str) -> str | None:
         return None
     name = {m["id"]: m["name"] for m in flow_models().listing()["models"]}
     return f"{x['name']} needs {', '.join(name.get(m, m) for m in x['models'])} or a later version. The agent of this project is {name.get(now, now)}."
+
+
+def set_up(ext: str) -> dict:
+    """Opens the person's own Claude Code in a window of its own on the setup of an extension; elsewhere than on Windows the page shows the command."""
+    X = beside("extensions")
+    x = next((x for x in X.listed()[0] if x["id"] == ext and x["setup"]), None)
+    if not x:
+        raise ValueError("This extension has no setup.")
+    if need := agent_need(x["models"][0]):
+        raise ValueError(f"{need['program']} is not ready on this computer. Run: " + ", then: ".join(need["how"]))
+    cmd, home = X.setup(x, str(beside("paths", True).CFG["claude_bin"]), CFG.python), X.HOME / ext
+    if os.name == "nt":
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith("CLAUDE")}
+        subprocess.Popen(cmd, cwd=home, env=env, creationflags=subprocess.CREATE_NEW_CONSOLE)
+    return {"opened": os.name == "nt", "how": [f'cd "{home.as_posix()}"', f'claude --model {cmd[2]} "{cmd[-1]}"']}
 
 
 def fresh_status(root: Path) -> None:
@@ -1744,6 +1759,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(now, 409)
             AUTO.wake(root)
             return self.json(now)
+        if method == "POST" and what == "extensions":  # the one-time setup of an extension
+            return self.json(set_up(str(json.loads(self.body() or b"{}").get("id"))))
         if method == "PUT" and what == "extensions":
             if is_example(root) or not extensions_of(root):
                 return self.fail(403, "Extensions cannot be switched on here.")
@@ -1753,6 +1770,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(409, "a command is running in this project")
             if data.get("on") is True and (need := extension_need(root, str(data.get("id")))):
                 return self.json({"error": need, "need": "agent"}, 409)
+            if data.get("on") is True and any(x["id"] == data.get("id") and not x["ready"] for x in extensions_of(root)["extensions"]["rows"]):
+                return self.json({"error": "", "need": "setup"}, 409)
             beside("extensions").switch(root, str(data.get("id")), data.get("on") is True)
             fresh_status(root)
             return self.json(extensions_of(root))

@@ -38,6 +38,7 @@
     // The box, hidden while there is nothing to show in it; `draw` writes it again.
     box: (cad) => {
       const node = h("section", { class: "box isaac extensions" });
+      let how = null;  // the commands of a setup that is under way
       const here = (x) => (cad ? (x.stages || []).indexOf("cad") >= 0 : String(x.stages) !== "cad");
       node.draw = () => {
         const X = S.extensions || {}, look = !!(S.example || S.received), runs = {};
@@ -47,8 +48,10 @@
         node.hidden = !(rows.length || (!cad && !look && (X.errors || []).length));
         if (node.hidden) return;
         node.appendChild(h("div", { class: "body stack", style: "gap:8px" }, h("h2", { text: "Extensions" }), rows.map((x) => [
-          h("label", { class: "row" }, h("span", { class: "grow", translate: "no" }, h("b", { text: x.name }), h("div", { class: "sub", text: x.title })),
+          h("label", { class: "row" }, h("span", { class: "grow" }, h("b", { text: x.name, translate: "no" }), h("div", { class: "sub", text: x.title })),
             look ? null : h("input", { type: "checkbox", role: "switch", "aria-label": x.name, checked: x.on, disabled: A.busy(), title: A.busy() ? A.waitNote() : null, onchange: (e) => set(x.id, e.target) })),
+          how && !x.ready ? h("div", { class: "stack", style: "gap:6px" }, h("div", { class: "row" }, h("span", { class: "spin" }), h("span", { text: "Finish the setup in the Claude Code window. This then switches on by itself." })),
+            h("div", { class: "sub", text: "If no window opened, run these in a terminal." }), h("code", { translate: "no", style: "white-space:pre-wrap;overflow-wrap:anywhere", text: how.join("\n") })) : null,
           !cad && x.on && runs[x.id] ? state(runs[x.id], look) : null]),
         !look && old.length ? [h("div", { class: "row", style: "align-items:baseline" }, A.dot("waiting"),
           h("span", { text: "The simulation models are out of date (" + old.map((m) => m.id).join(", ") + ")." })),
@@ -56,13 +59,26 @@
         look || cad ? null : (X.errors || []).map((t) => h("div", { class: "row", style: "align-items:baseline" }, A.dot("fail"), h("span", { text: "An extension cannot be used. " + t })))));
       };
       async function set(id, input) {
-        input.disabled = true;
-        input.blur();
+        if (input.blur) { input.disabled = true; input.blur(); }
         try { S.extensions = (await A.api("PUT", "/api/p/" + encodeURIComponent(S.name) + "/extensions", { id: id, on: input.checked })).extensions; await A.refresh(); } catch (e) {
           if (e.need === "agent") A.confirmThen(e.message, "Change the agent", U.chat.agent);
+          else if (e.need === "setup") A.confirmThen("Claude 3D Builds comes from your own Claude account (Pro, Max or Ultra). Claude Code opens once and brings it to this computer.", "Open Claude Code", () => setup(id));
           else A.notify(e.message);
         }
         node.draw();
+      }
+      async function setup(id) {
+        const url = "/api/p/" + encodeURIComponent(S.name), name = S.name;
+        try { how = (await A.api("POST", url + "/extensions", { id: id })).how; } catch (e) { return A.notify(e.message); }
+        node.draw();
+        const timer = setInterval(async () => {
+          if (S.name !== name || !document.contains(node)) return clearInterval(timer);
+          const X = (await A.api("GET", url).catch(() => ({}))).extensions;
+          if (!X || !X.rows.some((x) => x.id === id && x.ready)) return;
+          clearInterval(timer);
+          how = null;
+          set(id, { checked: true });
+        }, 4000);
       }
       node.draw();
       return node;

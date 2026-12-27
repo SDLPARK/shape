@@ -400,7 +400,7 @@ def ask(method, path, body=None):
 
 EXT.switch(P, "fake", False)
 got = ask("GET", "/api/p/one")[1]
-check("the page is told what is installed and what is on", got["extensions"] == {"rows": [{"id": "fake", "name": "Fake", "title": "One line on it", "version": "0.1.0", "stages": ["sim", "system"], "on": False}], "errors": []}, got.get("extensions"))
+check("the page is told what is installed and what is on", got["extensions"] == {"rows": [{"id": "fake", "name": "Fake", "title": "One line on it", "version": "0.1.0", "stages": ["sim", "system"], "on": False, "ready": True}], "errors": []}, got.get("extensions"))
 st, got = ask("PUT", "/api/p/one/extensions", {"id": "fake", "on": True})
 check("the page switches it on, and the state of the project follows", st == 200 and got["extensions"]["rows"][0]["on"] and RI.read_json(P / "project.json")["extensions"][0]["id"] == "fake", got)
 check("an extension that is not installed is refused", ask("PUT", "/api/p/one/extensions", {"id": "other", "on": True})[0] == 400 and EXT.on(P) == ["fake"])
@@ -418,7 +418,7 @@ index = {**RI.read_json(P / "project.json"), "extensions": [{"id": "fake", "stat
 check("a shared file does not say that an extension runs", json.loads(APP.BUNDLE.at_rest(json.dumps(index).encode()))["extensions"][0]["status"] == "idle")
 install(fake, folder("drawer", id="drawer", stages=["cad"], models=["claude-opus-5-6"]))
 rows = {m["id"]: m.get("with") for m in ask("GET", "/api/models")[1]["models"]}
-check("the page is told which extensions come on with a model", rows["claude-opus-5-6"] == [{"name": "Fake", "stages": ["cad"]}] and not any(v for k, v in rows.items() if k != "claude-opus-5-6"), rows)
+check("the page is told which extensions come on with a model", rows["claude-opus-5-6"] == [{"name": "Fake", "stages": ["cad"], "ready": True}] and not any(v for k, v in rows.items() if k != "claude-opus-5-6"), rows)
 APP.CFG.incoming = TMP / "incoming"
 APP.CFG.incoming.mkdir()
 made = {(m, e): (ask("POST", "/api/projects", {"name": f"{e} {i}", "model": m, "entry": e, **more}), EXT.on(P.parent / f"{e}_{i}"))
@@ -440,6 +440,52 @@ LIST.unlink()
 got = ask("GET", "/api/p/one?fresh")[1]
 check("without a list the page is told nothing of extensions, and the switch is refused", "extensions" not in got and "extensions" not in got["project"]
       and ask("PUT", "/api/p/one/extensions", {"id": "fake", "on": True})[0] == 403)
+
+OURS, X = ROOT / "flow" / "builds3d", APP.beside("extensions")
+EXT.OWN[:] = X.OWN[:] = [OURS]
+b3 = lambda how, **body: ask(how, "/api/p/workflow_0/extensions", {"id": "builds3d", **body})  # noqa: E731
+row = lambda: ask("GET", "/api/p/workflow_0?fresh")[1]["extensions"]["rows"][0]  # noqa: E731
+st, got = b3("PUT", on=True)
+check("Claude 3D Builds comes with SHAPE; before its setup it is not switched on, and no new project has it on", (st, got["need"], row()["ready"], row()["on"]) == (409, "setup", False, False)
+      and EXT.with_model("claude-opus-5-6", "workflow") == [], got)
+opened, keep_popen = [], APP.subprocess.Popen
+APP.subprocess.Popen = lambda cmd, **k: opened.append((cmd, k))
+st, got = b3("POST")
+APP.subprocess.Popen = keep_popen
+home = EXT.HOME / "builds3d"
+words = (home / "setup.md").read_text(encoding="utf-8")
+check("its setup opens the person's Claude Code on words that name the check and its place", st == 200 and got["opened"] == (os.name == "nt") == bool(opened) and len(got["how"]) == 2
+      and "take.py" in words and home.as_posix() in words and "{command}" not in words and not any(k.startswith("CLAUDE") for _, k2 in opened for k in k2["env"]), got)
+if shutil.which("node"):
+    import hashlib
+    import subprocess
+    came = TMP / "came" / "artifact-type"
+    (came / "kernel").mkdir(parents=True)
+    (came / "cli.mjs").write_text('import fs from "fs"; fs.writeFileSync(process.argv[process.argv.indexOf("--step") + 1], "STEP");', encoding="utf-8")
+    (came / "kernel" / "partdown.md").write_text("The language.", encoding="utf-8")
+    sha = {n: hashlib.sha256((came / n).read_bytes()).hexdigest() for n in ("cli.mjs", "kernel/partdown.md")}
+    (came / "cli-files.txt").write_text("".join(f"{v} 1 artifact-type/{k}\n" for k, v in sha.items()) + "00 1 artifact-type/solver/piece-1.txt\n", encoding="utf-8")
+    take = lambda s: subprocess.run([sys.executable, str(OURS / "take.py"), str(home), str(came), s], capture_output=True, text=True)  # noqa: E731
+    text = (came / "kernel" / "partdown.md").read_bytes()
+    bad = take("0" * 64)
+    (came / "kernel" / "partdown.md").write_text("Something else.", encoding="utf-8")
+    worse = take(sha["cli.mjs"])
+    check("files of another release and files that changed are not taken", bad.returncode and worse.returncode and "kernel/partdown.md" in worse.stderr and not row()["ready"], bad.stderr + worse.stderr)
+    (came / "kernel" / "partdown.md").write_bytes(text)
+    good = take(sha["cli.mjs"])
+    check("what the person's account brought is taken, and then it is switched on; a new project on that model has it on", good.stdout.strip() == "ready" and row()["ready"] and b3("PUT", on=True)[0] == 200
+          and row()["on"] and [x["id"] for x in EXT.with_model("claude-sonnet-5-6", "workflow")] == ["builds3d"], good.stderr)
+    EXT.bind(new)
+    (TMP / "given").mkdir()
+    EXT.tools("cad", TMP / "given")
+    check("the agent that draws gets the tool, the language and the words", {f.name for f in (TMP / "given").iterdir()} == {"builds3d.py", "partdown.md", "builds3d.json"} and "builds3d.py" in EXT.prompt("cad"))
+    (home / "ready.json").unlink()
+    try:
+        said = EXT.prompt("cad")
+    except SystemExit as e:
+        said = str(e)
+    check("a project that has it on does not draw without it on a computer where it is not set up", "not set up on this computer" in said, said)
+    check("the files of the engine do not go into a shared file", all(APP.BUNDLE.left_out_because(f"modules/M01/opus/tools/{n}", False) for n in ("partdown.md", "builds3d.json")))
 server.shutdown()
 
 shutil.rmtree(TMP, ignore_errors=True)

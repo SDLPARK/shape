@@ -907,8 +907,9 @@
     const name = h("input", { type: "text", placeholder: "e.g. Slurry line 1", required: true, maxlength: 80 });
     const model = h("select", { "aria-label": "Agent", required: true, onchange: () => drawWith() }), comes = {}, withBox = h("div", { class: "agent-with", role: "status" });
     function drawWith() {  // the extensions that come on with this agent
-      withBox.replaceChildren(...(comes[model.value] || []).filter((x) => way !== "cad" || String(x.stages) !== "cad").map((x) => h("div", { class: "row" }, dot("pass"),
-        h("b", { text: x.name + " activated" }), x.stages.indexOf("cad") >= 0 ? h("span", { class: "sub", text: "Used for the detail design (CAD)" }) : null)));
+      withBox.replaceChildren(...(comes[model.value] || []).filter((x) => way !== "cad" || String(x.stages) !== "cad").map((x) => x.ready ? h("div", { class: "row on" }, dot("pass"),
+        h("b", { text: x.name + " activated" }), x.stages.indexOf("cad") >= 0 ? h("span", { class: "sub", text: "Used for the detail design (CAD)" }) : null)
+        : h("div", { class: "row" }, dot("unknown"), h("b", { text: x.name + " available" }), h("span", { class: "sub", text: "Switch it on in the CAD view" }))));
     }
     api("GET", "/api/models").then((r) => {
       model.textContent = "";

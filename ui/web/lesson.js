@@ -25,7 +25,7 @@
     { title: T("안녕하세요, 저는 SHAPE 봇이에요", "Hello, I am the SHAPE helper"), text: T("비용 없이 연습용 실험실을 하나 만들어 봅니다.", "Let's build a practice lab for free."), lang: true, next: T("시작하기", "Start") },
     { at: () => $(".starts .start"), title: T("새 프로젝트", "New project"), text: T("[새 자율 실험실 만들기]를 누르세요.", "Press [Build a new SDL]."), done: () => !!$("dialog form") },
     { show: press(".starts .start"), enter: () => { const e = $("dialog select"); if (e) e.focus(); }, at: agent, title: T("에이전트", "Agent"), text: T("Claude Opus 5.6을 고르세요.", "Choose Claude Opus 5.6."), done: () => st.made || ($("dialog select") || {}).value === AGENT },
-    { show: press(".starts .start"), at: () => $("dialog .agent-with .row") || agent(), skip: () => !$("dialog .agent-with .row"), title: T("함께 켜지는 기능", "Comes with this agent"), text: T("이 에이전트를 고르면 이 기능으로 상세 설계(CAD)를 진행합니다.", "With this agent, the detail design (CAD) is done with this tool.") },
+    { show: press(".starts .start"), at: () => $("dialog .agent-with .on") || agent(), skip: () => !$("dialog .agent-with .on"), title: T("함께 켜지는 기능", "Comes with this agent"), text: T("이 에이전트를 고르면 이 기능으로 상세 설계(CAD)를 진행합니다.", "With this agent, the detail design (CAD) is done with this tool.") },
     { show: press(".starts .start"), at: () => $("dialog"), title: T("프로젝트 이름", "Project name"), text: T("이름을 적고 [만들기]를 누르세요.", "Type a name and press [Create]."), fill: [() => $("dialog input[type=text]"), T("내 첫 실험실", "My first lab")], done: () => st.made && !$("dialog") },
 
     { enter: go("input"), at: () => $(".field[data-key=workflow]"), title: T("실험 순서", "Workflow"), text: T("무엇을 얼마나, 어떤 순서로 할지 적으세요.", "Write what to do, how much and in which order."),
