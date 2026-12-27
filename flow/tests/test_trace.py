@@ -430,6 +430,12 @@ check("problems: when what the way shown meets is a part that only its own joint
       and [(a["stage"], a["module"]) for a in none[0]["also"]] == [("cad", "M04")] and none[0]["elements"]["joint"] == "clamp"
       and [[(q["kind"], q["back_to"]["cause"]) for q in x] for x in (late_, other, lone)] == [[("transfer", "candidate")]] * 3, (none, late_, other, lone))
 
+new = [SY.problems(p, D, [{"id": "S01", "check": k, "status": "fail", "reason": "it does not", "modules": ["M03"], "select": {"module": "M03", **b}}], STEPS,
+                   LINKS, {}, {}, [], SY.REQ.digest) for k, b in (("a_check_of_tomorrow", {"body": "lid"}), ("a_check_of_tomorrow", {}), ("workflow_shown", {}))]
+check("problems: a check nobody has written a rule for goes to the CAD of the module when it names a part, else to the concept, as a candidate; the count of the "
+      "rows makes no problem of its own", [[(q["back_to"]["stage"], q["back_to"]["module"], q["back_to"]["cause"]) for q in x] for x in new]
+      == [[("cad", "M03", "candidate")], [("concept", None, "candidate")], []], new)
+
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{sum(ok)} of {len(ok)} passed")
 sys.exit(0 if all(ok) else 1)

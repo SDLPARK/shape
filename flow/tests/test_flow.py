@@ -3401,8 +3401,8 @@ check("system: the bodies of a module stand where its joints put them; the item 
       and REACH.tester([("M01 lid", lid6 + [0, 0.2, 0])], {GB: [(np.zeros(3), np.full(3, 0.1))]})(
           {"tcp": np.array(SY.spot(0.45, 0.3, 0.2)), GB: np.array(SY.spot(0.42, 0.27, 0.1))}, None, v6) == "M01 lid"
       and REACH.tester([], {GB: [(np.zeros(3), np.full(3, 0.1))]}, floor=0.0)({GB: np.array(SY.spot(0.4, 0.3, -0.05))}, None, v6) == "the bench"
-      and SY.inside_item(np.array([[0.45, 0.1, 0.07], [0.45, 0.1, 0.0405], [0.47, 0.1, 0.07], [0.45, 0.1, 0.11]]), np.array(SY.spot(0.45, 0.1, 0.04)),
-                         [0.028, 0.061]).tolist() == [True, False, False, False]
+      and (SY.off_item(np.array([[0.45, 0.1, 0.07], [0.45, 0.1, 0.0405], [0.47, 0.1, 0.07], [0.45, 0.1, 0.11]]), np.array(SY.spot(0.45, 0.1, 0.04)),
+                       SY.form_of({"size_mm": [28, 61]})) < 0).tolist() == [True, False, False, False]
       and [(n, len(P)) for n, P in REACH.in_the_way([], {"size_m": [0.028, 0.061], "from": [0.45, 0.1, 0.04], "to": [0.75, 0.1, 0.05], "others": [
           ["I02.1 on S20", "cylinder", [0.025, 0.013], [0.45, 0.1, 0.09]], ["I01.2 on S03", "cylinder", [0.028, 0.061], [0.6, 0.3, 0.0]]]})[0]][0]
       == ("the item I02.1 on S20", 0), (md6["home"], st6[0].get("moves"), fr6[:2]))
@@ -3482,16 +3482,16 @@ way9 = [(0.0, 0.05), (0.0, 0.0), (0.0, 0.05), (0.1, 0.05), (0.1, 0.0), (0.1, 0.0
 F9 = [{"hand": at9(x, z), "rail": at9(x, 0.0)} for x, z in way9]
 A9, D9, T9 = [at9(0.0, 0.0)] * 6, [at9(0.1, 0.0)] * 6, [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
 bo9 = {"hand": ring9, "rail": np.array([[0.0, 0.0, 0.2]])}
-got9 = SY.bearer(F9, A9, D9, bo9, [0.028, 0.061], T9)
-far9 = SY.bearer(F9, A9, D9, {**bo9, "hand": ring9 * [22 / 14, 22 / 14, 1]}, [0.028, 0.061], T9)
+got9 = SY.bearer(F9, A9, D9, bo9, {"size_mm": [28, 61]}, T9)
+far9 = SY.bearer(F9, A9, D9, {**bo9, "hand": ring9 * [22 / 14, 22 / 14, 1]}, {"size_mm": [28, 61]}, T9)
 check("system: a body carries an item to a seat when it stands to the item at one moment as it stands to the seat at a later one; of those "
       "the one nearest the item's surface when it takes it, then the longest carry; how far it is from the item comes with it",
       got9[:3] == ("hand", 1, 4) and got9[3] < 1e-9 and far9[:3] == ("hand", 1, 4) and abs(far9[3] - 0.008) < 1e-6
-      and SY.bearer(F9, A9, D9, bo9, [0.028, 0.061], T9, skip={"hand"})[:3] == ("rail", 0, 5)
-      and SY.bearer(F9, A9, [at9(0.3, 0.0)] * 6, bo9, [0.028, 0.061], T9) is None
-      and [round(SY.apart(np.array([p]), np.eye(4), [0.028, 0.061]), 6) for p in ([0.014, 0, 0.03], [0.024, 0, 0.03], [0, 0, 0.071], [0.005, 0, 0.03])]
-      == [0.0, 0.01, 0.01, 0.0] and round(SY.apart(np.array([[0.02, 0.0, 0.005]]), np.eye(4), [0.02, 0.04, 0.01]), 6) == 0.01
-      and SY.inside_item(np.array([[0.45, 0.1, 0.1005], [0.45, 0.1, 0.099]]), np.array(SY.spot(0.45, 0.1, 0.04)), [0.028, 0.061]).tolist() == [False, True],
+      and SY.bearer(F9, A9, D9, bo9, {"size_mm": [28, 61]}, T9, skip={"hand"})[:3] == ("rail", 0, 5)
+      and SY.bearer(F9, A9, [at9(0.3, 0.0)] * 6, bo9, {"size_mm": [28, 61]}, T9) is None
+      and np.allclose(SY.off_item(np.array([[0.014, 0, 0.03], [0.024, 0, 0.03], [0, 0, 0.071], [0.005, 0, 0.03]]), np.eye(4), SY.form_of({"size_mm": [28, 61]})), [0, 0.01, 0.01, -1])
+      and np.allclose(SY.off_item(np.array([[0.02, 0.0, 0.005]]), np.eye(4), SY.form_of({"size_mm": [20, 40, 10]})), 0.01)
+      and (SY.off_item(np.array([[0.45, 0.1, 0.1005], [0.45, 0.1, 0.099]]), np.array(SY.spot(0.45, 0.1, 0.04)), SY.form_of({"size_mm": [28, 61]})) < 0).tolist() == [False, True],
       (got9, far9))
 
 pb, db = TMP / "project_hand", json.loads(json.dumps(DESIGN))
@@ -3719,10 +3719,10 @@ check("system: a box with a square section that turns with its spindle about its
       rolls9() == {"I01": {"axis": "x", "module": "M01", "body": "spindle"}}
       and [rolls9(z=0.155), rolls9(axis=(0, 0, 1)), rolls9(axis=(0, 1, 0)), rolls9(size=(250, 100, 80)), rolls9(round=False)] == [{}] * 5
       and rolls9(round=None) == rolls9(), rolls9())
-one9, T9 = np.array([[0.0, 0.049, 0.099], [0.0, 0.0, 0.099], [0.124, 0.0, 0.05]]), np.eye(4)
+one9 = np.array([[0.0, 0.049, 0.099], [0.0, 0.0, 0.099], [0.124, 0.0, 0.05]])
+box9, roll9 = (SY.off_item(one9, np.eye(4), SY.form_of({"size_mm": [250, 100, 100], **r}), 0.0005) for r in ({}, {"round": "x"}))
 check("system: an item that is round about its lying axis is met as a round body, not at the corners of its box",
-      SY.inside_item(one9, T9, [0.25, 0.1, 0.1], 0.0005).tolist() == [True, True, True] and SY.inside_item(one9, T9, [0.25, 0.1, 0.1], 0.0005, "x").tolist() == [False, True, True]
-      and abs(SY.apart(one9[:1], T9, [0.25, 0.1, 0.1], "x") - (math.hypot(0.049, 0.049) - 0.05)) < 1e-9 and SY.apart(one9[:1], T9, [0.25, 0.1, 0.1]) == 0)
+      box9.tolist() == [-1, -1, -1] and np.allclose(roll9, [math.hypot(0.049, 0.049) - 0.05, -1, -1]), (box9, roll9))
 
 pc, dc = TMP / "project_shelf", json.loads(json.dumps(db))
 shutil.copytree(pb, pc, ignore=shutil.ignore_patterns("system"))

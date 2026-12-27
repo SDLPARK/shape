@@ -174,9 +174,9 @@ def checks(p: Path, d: dict, doc: dict, out: list) -> None:
 def problem(c: dict) -> dict:
     ms, redo = c.get("modules") or [], c.get("redo") or []
     back = ("cad", redo[0]) if redo else ("concept", None)
-    also = [("cad", m, f"`cad {m} --reply \"...\"`", "its part of the change once the concept has been updated") for m in ms if m != back[1]][:2]
+    also = [("cad", m, "its part of the change once the concept has been updated") for m in ms if m != back[1]][:2]
     return {"back": back, "why": WHY, "ask": ASK[back[0]], "check": c["id"], "module": ms[0] if ms else None, "cause": str(c.get("request")), "sure": True,
-            "also": also + ([("concept", None, "`concept --reply \"...\"`", "what the concept says between the two modules")] if redo else [])}
+            "also": also + ([("concept", None, "what the concept says between the two modules")] if redo else [])}
 
 
 def todos(p: Path) -> list:
