@@ -1735,18 +1735,7 @@ def check_cad_module():
 
 
 def problem_keys() -> dict:
-    import ast
-    try:
-        tree = ast.parse(CHECK_CAD.read_text(encoding="utf-8"))
-    except (OSError, SyntaxError):
-        return {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.For) and isinstance(node.target, ast.Tuple) and [getattr(e, "id", None) for e in node.target.elts] == ["key", "text"]:
-            try:
-                return {text: key for key, text in ast.literal_eval(node.iter)}
-            except (ValueError, TypeError):
-                continue
-    return {}
+    return {x[2]: key for key, x in check_cad_module().FINDINGS.items() if x[2]}
 
 
 PARTS = "parts_data.js"

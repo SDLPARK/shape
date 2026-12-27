@@ -357,5 +357,20 @@ spec_file = TMP / "spec.json"
 spec_file.write_text(json.dumps({"modules": [{"id": "MA", "step": str(a_step), "pose": I4}], "connections": []}), encoding="utf-8")
 check("together: the command writes its result", IG.main([str(spec_file), str(out)]) == 0 and json.loads(out.read_text(encoding="utf-8"))["schema"] == "cadtwin.integration.v1")
 
+gm = K.Module("M08_geared")
+gm.add("Base plate", K.box(300, 100, 10)).add("Slide", K.box(40, 40, 40, at=(10, 30, 12))).add("Spindle", K.box(200, 4, 4, at=(20, 48, 30)))
+gstep, gtrace = TMP / "geared" / "M08_geared_revised.step", TMP / "geared" / "trace.json"
+gm.save(gstep)
+gtrace.write_text(json.dumps({"schema": "cadtwin.trace.v3", "parts": [{"id": f"P0{i + 1}", "name": n} for i, n in enumerate(gm.names())], "explain": {"motions": [
+    {"name": "slide", "type": "prismatic", "parts": ["P02"], "axis": [1, 0, 0], "range": [0, 100], "unit": "mm"},
+    {"name": "spin", "type": "continuous", "parts": ["P03"], "axis": [1, 0, 0], "point_mm": [20, 50, 32], "with": "slide"}]}}), encoding="utf-8")
+gc = CC.check(gstep, gtrace)
+check("motions: a shaft without a range that turns with a slide goes with it: it is no part that stays in the way of the slide",
+      gc["motion_overlaps"] == [] and [(r["motion"], r["status"]) for r in gc["motion_checks"]] == [("slide", "checked"), ("spin", "checked")],
+      (gc["motion_overlaps"], gc["motion_checks"]))
+said = {k for x in (lc, wc, t1, t3) for k, v in x.items() if isinstance(v, list)} - {"problems", "not_checked", "scope", "criteria", "motion_checks", "box_mm"}
+check("check_cad: every list of findings has its row in the one table that the review, the summary and the printed lines are made from",
+      said <= set(CC.FINDINGS) and {x[0] for x in CC.FINDINGS.values()} - {None} == {k for k, _ in CC.CRITERIA}, sorted(said - set(CC.FINDINGS)))
+
 print(json.dumps({"passed": sum(ok), "total": len(ok)}))
 sys.exit(0 if all(ok) else 1)
