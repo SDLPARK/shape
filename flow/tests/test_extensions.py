@@ -162,7 +162,7 @@ check("without a list `extension` runs nothing and says so", rc == 1 and "Instal
 # What is installed.
 fake = folder("fake")
 bad = [folder("b_schema", schema="v0"), folder("b_id", id="Bad Id"), folder("b_isaac", id="isaac"), folder("b_entry", entry="none.py"), folder("b_out", entry="../fake/ext.py"),
-       folder("b_env", env={"path": "1"}), folder("b_env2", env={"CADTWIN_X": 1}), folder("b_stage", stages=["paint"]), folder("b_tool", tools=["gone.py"]), folder("b_tool2", tools=["../one.py"]), folder("b_title", title=None), folder("b_twice")]
+       folder("b_env", env={"path": "1"}), folder("b_env2", env={"CADTWIN_X": 1}), folder("b_stage", stages=["paint"]), folder("b_tool", tools=["gone.py"]), folder("b_tool2", tools=["../one.py"]), folder("b_title", title=None), folder("b_models", models="claude-opus-5-6"), folder("b_twice")]
 install(fake, *bad, TMP / "nowhere")
 rows, errors = EXT.listed()
 check("an extension with a good extension.json is taken, and each other one says what is wrong with it", [x["id"] for x in rows] == ["fake"] and len(errors) == len(bad) + 1
@@ -416,6 +416,15 @@ check("nothing is switched while a command runs", ask("PUT", "/api/p/one/extensi
 APP.JOB.state = keep_state
 index = {**RI.read_json(P / "project.json"), "extensions": [{"id": "fake", "status": "running"}]}
 check("a shared file does not say that an extension runs", json.loads(APP.BUNDLE.at_rest(json.dumps(index).encode()))["extensions"][0]["status"] == "idle")
+install(fake, folder("drawer", id="drawer", stages=["cad"], models=["claude-opus-5-6"]))
+rows = {m["id"]: m.get("with") for m in ask("GET", "/api/models")[1]["models"]}
+check("the page is told which extensions come on with a model", rows["claude-opus-5-6"] == [{"name": "Fake", "stages": ["cad"]}] and not any(v for k, v in rows.items() if k != "claude-opus-5-6"), rows)
+APP.CFG.incoming = TMP / "incoming"
+APP.CFG.incoming.mkdir()
+made = {(m, e): (ask("POST", "/api/projects", {"name": f"{e} {i}", "model": m, "entry": e, **more}), EXT.on(P.parent / f"{e}_{i}"))
+        for i, (m, e, more) in enumerate((("claude-opus-5-6", "workflow", {}), ("claude-opus-5-5", "workflow", {}), ("claude-opus-5-6", "description", {"text": "A block.", "module_name": "block"})))}
+check("a new project on that model has it on, one on another model has not", [x[1] for x in made.values()] == [["drawer"], [], ["drawer"]], made)
+check("a project that starts from a finished CAD has none of the CAD stage", EXT.with_model("claude-opus-5-6", "cad") == [])
 LIST.unlink()
 got = ask("GET", "/api/p/one?fresh")[1]
 check("without a list the page is told nothing of extensions, and the switch is refused", "extensions" not in got and "extensions" not in got["project"]

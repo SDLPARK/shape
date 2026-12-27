@@ -2875,6 +2875,8 @@ def new(a) -> int:
     RI.write_json(p / "project.json", {"schema": SCHEMA, "name": p.name, **({"title": a.title} if a.title else {}), "model": RI.MD.key_of(RI.MODELS[a.model or MODEL]), "entry": entry, "created": RI.now(),
                                        "goal": a.goal or ("twin" if entry in ("cad", "photos") else "build"), "web": not a.no_web,
                                        "code": {"commit": RI.code_commit(RI.CODE), "tool_sha256": RI.sha256(Path(__file__))}})
+    for x in EXT.with_model(RI.MODELS[a.model or MODEL], entry):
+        EXT.switch(p, x["id"], True)
     status(p)
     model = facts(p)["model"]
     fix = [RI.module_id(m) for m in modules(p) if revisable(p, m, model)] if mods else []

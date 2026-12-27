@@ -12,6 +12,7 @@
   const chatOpen = () => !document.getElementById("chat").hidden, chatShut = () => U.chat.close();
   const brief = () => U.brief.set(false), chat = (to) => () => U.chat.open(to), press = (q) => () => { const e = $(q); if (e) e.click(); };
   const news = () => $("#chat .news:not(.done)") || ($("#chat .seg .chat-alert") || { parentNode: $("#chat") }).parentNode, rail = (n) => $("#rail button:nth-child(" + n + ")"), cad = go("cad", "M02"), files = () => U.chat.files();
+  const AGENT = "claude-opus-5-6", agent = () => $("dialog .field:has(select)");
   let pressed = {};
   const FLOW = T("바이알 4개에 에탄올을 넣고 분말을 녹입니다.\n1. 바이알 뚜껑을 엽니다.\n2. 에탄올 10 mL를 넣습니다.\n3. 분말 0.1~1.5 g을 달아 넣습니다.\n4. 뚜껑을 닫고 다 녹을 때까지 섞습니다.\n5. 랙의 제자리에 놓습니다.\n로봇 팔이 바이알을 옮깁니다.",
     "Dissolve powder in ethanol in four vials.\n1. Take the cap off a vial.\n2. Add 10 mL of ethanol.\n3. Weigh 0.1 to 1.5 g of powder and add it.\n4. Cap the vial and mix until all is dissolved.\n5. Put it back into its place in the rack.\nA robot arm moves the vials.");
@@ -19,17 +20,19 @@
   const FIX = T("그리퍼가 뚜껑을 잡을 때 옆 부품과 5 mm 이상 떨어지게 해 줘.", "Leave at least 5 mm to the parts beside it when the gripper takes the cap.");
 
   // A step: `at` what to press or look at, `with` what else may be pressed, `done` when it goes on by itself (without it: a Next button),
-  // `show` what brings it back when it is not on the screen, `fill` words the lesson can type for the person, `help` what it can do for them after a while.
+  // `show` what brings it back when it is not on the screen, `skip` when there is nothing to say, `fill` words the lesson can type for the person, `help` what it can do for them after a while.
   const STEPS = [
     { title: T("안녕하세요, 저는 SHAPE 봇이에요", "Hello, I am the SHAPE helper"), text: T("비용 없이 연습용 실험실을 하나 만들어 봅니다.", "Let's build a practice lab for free."), lang: true, next: T("시작하기", "Start") },
     { at: () => $(".starts .start"), title: T("새 프로젝트", "New project"), text: T("[새 자율 실험실 만들기]를 누르세요.", "Press [Build a new SDL]."), done: () => !!$("dialog form") },
+    { show: press(".starts .start"), enter: () => { const e = $("dialog select"); if (e) e.focus(); }, at: agent, title: T("에이전트", "Agent"), text: T("Claude Opus 5.6을 고르세요.", "Choose Claude Opus 5.6."), done: () => st.made || ($("dialog select") || {}).value === AGENT },
+    { show: press(".starts .start"), at: () => $("dialog .agent-with .row") || agent(), skip: () => !$("dialog .agent-with .row"), title: T("함께 켜지는 기능", "Comes with this agent"), text: T("이 에이전트를 고르면 이 기능으로 상세 설계(CAD)를 진행합니다.", "With this agent, the detail design (CAD) is done with this tool.") },
     { show: press(".starts .start"), at: () => $("dialog"), title: T("프로젝트 이름", "Project name"), text: T("이름을 적고 [만들기]를 누르세요.", "Type a name and press [Create]."), fill: [() => $("dialog input[type=text]"), T("내 첫 실험실", "My first lab")], done: () => st.made && !$("dialog") },
 
     { enter: go("input"), at: () => $(".field[data-key=workflow]"), title: T("실험 순서", "Workflow"), text: T("무엇을 얼마나, 어떤 순서로 할지 적으세요.", "Write what to do, how much and in which order."),
       fill: [() => $(".field[data-key=workflow] textarea"), FLOW], done: () => ((S().input || {}).fields || {}).workflow && S().input.fields.workflow.length >= 30 },
     { at: () => $("#chat-btn"), title: T("봇의 도움", "The helper"), text: T("봇을 눌러 나머지 칸을 채우세요.", "Press the helper to fill in the other boxes."), done: chatOpen },
     { show: chat("talk"), at: () => $("#chat"), side: "left", title: T("봇에게 부탁하기", "Ask the helper"), text: T("원하는 내용을 적고 [보내기]를 누르세요.", "Write what you want and press [Send]."), fill: [() => $("#chat footer textarea"), ASK], done: () => !!((S().input || {}).fields || {}).budget },
-    { enter: chatShut, at: () => $(".v-input footer button.primary"), with: ".v-input .field", title: T("다음 단계", "Next stage"), text: T("채운 내용을 확인하고 [콘셉트 설계 시작]을 누르세요.", "Check what was filled in and press [Design the concept]."), done: () => !!$("dialog.pick") || !!st.job || st.concept === "done" },
+    { enter: chatShut, at: () => $(".v-input footer button.primary"), with: ".v-input .field textarea", title: T("다음 단계", "Next stage"), text: T("채운 내용을 확인하고 [콘셉트 설계 시작]을 누르세요.", "Check what was filled in and press [Design the concept]."), done: () => !!$("dialog.pick") || !!st.job || st.concept === "done" },
     { show: press(".v-input footer button.primary"), at: () => $("dialog.pick"), title: T("로봇 선택", "Robot"), text: T("정해 둔 로봇이 없으면 [콘셉트 설계 시작]을 누르세요.", "If you have no robot in mind, press [Design the concept]."), done: () => !!st.job || st.concept === "done" },
 
     { at: () => rail(2), wait: true, title: T("콘셉트 설계 중", "Designing the concept"), text: T("실제로는 한두 시간 걸립니다.", "This normally takes an hour or two."), done: () => st.concept === "done" && S().view === "concept" && !!$("svg.plan") },
@@ -77,7 +80,7 @@
   }
 
   // ---- the card and the light ----
-  let card = null, hole = null, step = null, since = 0, seen = null, passing = false, drawn = -1, home = null, lost = 0;
+  let card = null, hole = null, step = null, since = 0, seen = null, passing = false, drawn = -1, lost = 0;
   // A dialog the person opened on the way (a render, a video). It can be used like everywhere, and it closes when the lesson goes on.
   const extra = () => { const d = $("dialog[open]"), el = step.at && step.at(); return d && el && !d.contains(el) && !el.contains(d) ? d : null; };
   const words = (t) => t.split("\n").map((l) => h("p", {}, l.split(/(\[[^\]]+\])/).map((x) => (/^\[.*\]$/.test(x) ? h("b", { class: "ui", text: x.slice(1, -1) }) : x))));
@@ -86,7 +89,6 @@
     step = STEPS[st.at] || STEPS[STEPS.length - 1];
     since = Date.now();
     passing = false;
-    home = null;
     lost = 0;
     if (step.enter && drawn !== st.at) step.enter();
     drawn = st.at;
@@ -121,7 +123,8 @@
   function next() {
     if (!STEPS[st.at + 1]) return;
     pressed = {};
-    st.at += 1;
+    st.home = null;
+    do st.at += 1; while (STEPS[st.at].skip && STEPS[st.at].skip());
     X.save();
     draw();
     if (extra()) extra().close();
@@ -130,11 +133,15 @@
     if (!step) return;
     place();
     if (passing) return;
-    if (!step.at || step.at()) { home = { view: S().view, module: S().module }; lost = 0; }
+    if (!step.at || step.at()) {
+      if (!st.home || st.home.hash !== location.hash) { st.home = { view: S().view, module: S().module, hash: location.hash }; X.save(); }
+      lost = 0;
+    }
     else if (!step.wait) {
+      const to = st.home || S();
       lost += 1;
       if (lost % 10 === 5 && step.show) step.show();
-      else if (lost === 10 && home && (home.view !== S().view || home.module !== S().module)) U.app.go(home.view, home.module);  // a button led away from what the step shows
+      else if (lost === 10 && S().name && to.hash !== location.hash) U.app.go(to.view, to.module);  // a button led away from what the step shows, or the page was loaded again there
     }
     if (!step.done) return;
     if (step.done()) { passing = true; setTimeout(next, step.wait ? 200 : 450); return; }

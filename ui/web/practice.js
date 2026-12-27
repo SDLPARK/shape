@@ -11,7 +11,7 @@
     return;
   }
   const ko = root.lang === "ko", NAME = "example", ASKED = "M04", GIVEN = "M02", real = window.fetch.bind(window);
-  const FRESH = { at: 0, made: false, title: "", fields: {}, robots: null, files: [], concept: "idle", ok: {}, auto: false, cad: 0, redrawn: false, sim: "idle", system: "idle", get: "open", file: null, answers: {}, job: null, store: {} };
+  const FRESH = { at: 0, made: false, title: "", fields: {}, robots: null, files: [], concept: "idle", ok: {}, auto: false, cad: 0, redrawn: false, sim: "idle", system: "idle", get: "open", file: null, answers: {}, job: null, home: null, store: {} };
   let st = null;
   try { st = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) { st = null; }
   st = Object.assign({}, FRESH, st || {});
@@ -123,6 +123,12 @@
     if (what !== "p") return get ? undefined : {};
     if (!act) return get ? project() : {};
     if (act === "input") { st.fields = body; save(); return input(); }
+    if (act === "file") {
+      const file = url.searchParams.get("name");
+      st.files = st.files.filter((n) => n !== file).concat(method === "POST" ? [file] : []);
+      save();
+      return input();
+    }
     if (act === "robots" && !get) { st.robots = body; save(); return input(); }
     if (act === "run") { run(body.stage, body.module, body.args || []); return job(); }
     if (act === "move") return { error: ko ? "연습에서는 모듈을 옮기지 않습니다." : "Modules stay where they are in this practice." };

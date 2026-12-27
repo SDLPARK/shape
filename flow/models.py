@@ -32,8 +32,10 @@ ALIASES = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5", "gpt": "gpt
 ID = re.compile(r"(?:claude-[a-z]+-\d+(?:-\d+)?|gpt-\d+(?:\.\d+)?(?:-[a-z]+)*)")
 DATED = re.compile(r"-\d{8}$")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")  # how hard a model thinks: the levels Claude Code and Codex both take
+FIRST = "claude-opus-5-6"  # the agent a new project starts with and is told to take
 RECOMMEND = ("claude-opus", "claude-sonnet", "gpt-sol", "gpt-astra")
 BUILT_IN = [  # id, name, released, $ per million tokens in, out
+    ("claude-opus-5-6", "Claude Opus 5.6", "2026-12-21", 4, 20), ("claude-sonnet-5-6", "Claude Sonnet 5.6", "2026-12-21", 2, 10),
     ("claude-fable-5-2", "Claude Fable 5.2", "2026-11-09", 8, 40), ("claude-haiku-5-5", "Claude Haiku 5.5", "2026-10-07", 0.1, 0.5),
     ("claude-sonnet-5-5", "Claude Sonnet 5.5", "2026-09-28", 2, 10), ("claude-opus-5-5", "Claude Opus 5.5", "2026-09-22", 4, 20),
     ("claude-fable-5-1", "Claude Fable 5.1", "2026-09-01", 10, 50), ("claude-opus-5", "Claude Opus 5", "2026-07-24", 5, 25),
@@ -298,7 +300,7 @@ def listing(force: bool = False) -> dict:
         rows.append({"id": i, "name": str(m.get("name") or i), "maker": str(m.get("maker") or "Local"), "harness": "codex", "family": i,
                      "released": m.get("released"), "price": price, "about": str(m.get("about") or ""), "recommended": False,
                      "local": True, "elsewhere": bool(runner(i))})
-    return {"models": rows, "efforts": EFFORTS, "aliases": ALIASES, "checked": kept.get("checked"), "source": kept.get("source") or ["built in"],
+    return {"models": rows, "first": FIRST, "efforts": EFFORTS, "aliases": ALIASES, "checked": kept.get("checked"), "source": kept.get("source") or ["built in"],
             **({"local_error": _LOCAL["error"]} if _LOCAL["error"] else {})}
 
 

@@ -53,8 +53,9 @@ M.CACHE = p / "models.json"
 M.CACHE.write_text(json.dumps({"form": M.FORM, "checked": 9e12, "catalog": rows, "codex": [], "source": ["models.dev"]}), encoding="utf-8")
 L = M.listing()
 top = [r["id"] for r in L["models"] if r["recommended"]]
-check("the newest Opus, Sonnet, Sol and Astra are recommended", top == ["claude-opus-9", "claude-sonnet-5-5", "gpt-6.3-astra", "gpt-7-sol"]
-      or sorted(top) == sorted(["claude-opus-9", "claude-sonnet-5-5", "gpt-6.3-astra", "gpt-7-sol"]))
+check("the newest Opus, Sonnet, Sol and Astra are recommended", top == ["claude-opus-9", "claude-sonnet-5-6", "gpt-6.3-astra", "gpt-7-sol"]
+      or sorted(top) == sorted(["claude-opus-9", "claude-sonnet-5-6", "gpt-6.3-astra", "gpt-7-sol"]))
+check("the agent a new project starts with is built in", L["first"] == M.FIRST and M.FIRST in [r[0] for r in M.BUILT_IN])
 check("the models built in stay in the list", any(r["id"] == "claude-haiku-4-5" for r in L["models"]))
 check("Claude models come before OpenAI models, newest first", [r["maker"] for r in L["models"]].index("OpenAI") > 0
       and L["models"][0]["id"] == "claude-opus-9")

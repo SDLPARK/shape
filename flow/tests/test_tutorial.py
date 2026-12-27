@@ -58,11 +58,16 @@ const run = (w, ...files) => files.forEach((f) => vm.runInContext(src(f), w, { f
   out.untold = ["Workflow", "The helper", "[Design the concept]", "[Autopilot off]", "[Turn on]", "\"!\" appears", "[Show me]", "Concept details", "[Move to Detail]", "CAD details", "[Parts list (Excel)]", "Maker's CAD file",
     "[Add file]", "[Ask for the change]", "Interview", "[Approve]", "[Play]"].filter((x) => !told.includes(x));
 
+  // the agent the lesson has the person choose, and the ways out of a page the lesson does not show
+  out.agent = [src("lesson.js").match(/AGENT = "([^"]+)"/)[1], el.map((s) => s.text).join(" ").match(/Choose ([^.]+\.\d+)\./)[1]];
+  out.led = el.filter((s) => /\.field$/.test(s.with || "")).map((s) => s.title);
+
   // the practice
   sent.length = 0;
   const ask = async (method, to, body) => (await e.fetch(to, { method: method, body: body && JSON.stringify(body) })).json();
   out.move = !!(await ask("POST", "/api/p/example/move", { places: [] })).error;
   out.arm = (await ask("POST", "/api/robots?name=a.zip")).id;
+  out.file = [(await ask("POST", "/api/p/example/file?name=a.png")).files, (await ask("DELETE", "/api/p/example/file?name=a.png")).files];
   out.once = (await ask("POST", "/api/p/example/autopilot", { on: true, once: true })).on;
   await ask("POST", "/api/p/example/run", { stage: "concept", args: [] });
   await ask("GET", "/api/p/example");
@@ -91,7 +96,12 @@ if done.returncode:
     sys.exit(done.stderr[-2000:])
 got = json.loads(done.stdout)
 read = {f: (WEB / f).read_text(encoding="utf-8") for f in ("brief.js", "app.js", "views3d.js", "app.css")}
+sys.path.insert(0, str(WEB.parents[1] / "flow"))
+import models  # noqa: E402
 checks = {
+    "the lesson has the person choose the agent a new project starts with": (got["agent"] == [models.FIRST, {r[0]: r[1] for r in models.BUILT_IN}[models.FIRST]], got["agent"]),
+    "what may be typed beside a step does not open another page": (not got["led"], got["led"]),
+    "the practice takes a file and gives it back": (got["file"] == [["a.png"], []], got["file"]),
     "every phrase of the pages has Korean": (not got["english"], got["english"]),
     "a Korean phrase fills only the blanks its English has": (not got["blanks"], got["blanks"]),
     "a text of thousands of letters does not hold the page": (not got["stuck"], ""),

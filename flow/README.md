@@ -63,7 +63,7 @@ A call runs what it can and stops where the person is needed; `status` shows the
 
 ## Extensions
 
-An extension is a folder with an `extension.json` (`shape_extension.v1`: `id`, `name`, `title`, `version`, `entry`, and optionally `python`, `stages`, `env`, `tools`). `flow/extensions.local.json` lists the ones of this machine: `{"extensions": [{"path": "C:/.../shape-materials"}]}`; without that file nothing changes. `<project>/extensions.json` says which are on: `{"on": ["materials"]}`.
+An extension is a folder with an `extension.json` (`shape_extension.v1`: `id`, `name`, `title`, `version`, `entry`, and optionally `python`, `stages`, `env`, `tools`, `models`). `flow/extensions.local.json` lists the ones of this machine: `{"extensions": [{"path": "C:/.../shape-materials"}]}`; without that file nothing changes. `<project>/extensions.json` says which are on: `{"on": ["materials"]}`. An extension that names models in `models` (`["claude-opus-5-6"]`) is on from the start in a new project on one of them, and the page says so where the agent is chosen.
 
 - SHAPE starts `<entry> prompt|plan|run --project <project>` as a process of its own. Lines `PROGRESS {"scene": "..", "done": 0.35, "text": ".."}` show how far it is; the last line is the result as one JSON object.
 - While it is on, its `env` goes to the programs the stages start, and what `prompt --stage sim` answers goes to the end of the instructions of the simulation agent. A model made before it was switched on or off is out of date; `sim` opens a correction round for it.

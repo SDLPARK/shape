@@ -41,16 +41,18 @@ def read(folder: Path) -> dict:
             raise ValueError(f"{k} is outside its folder")
     if not (folder / x["entry"]).is_file():
         raise ValueError(f"{x['entry']} is not there")
-    stages, env, tools = x.get("stages") or [], x.get("env") or {}, x.get("tools") or []
+    stages, env, tools, models = x.get("stages") or [], x.get("env") or {}, x.get("tools") or [], x.get("models") or []
     if not isinstance(stages, list) or any(s not in STAGES for s in stages):
         raise ValueError(f"stages takes {', '.join(STAGES)}")
+    if not isinstance(models, list) or any(not isinstance(m, str) for m in models):
+        raise ValueError("models takes the ids of models")
     if not isinstance(tools, list) or any(not isinstance(t, str) or not (folder / t).resolve().is_relative_to(folder.resolve()) for t in tools):
         raise ValueError("tools takes files of its folder")
     if gone := [t for t in tools if not (folder / t).is_file()]:
         raise ValueError(f"{', '.join(gone)} not there")
     if not isinstance(env, dict) or any(not NAME.fullmatch(k) or not isinstance(v, str) for k, v in env.items()):
         raise ValueError("env takes names in capitals and text")
-    return {**{k: x[k] for k in ("id", "name", "title", "version", "entry")}, "python": x.get("python"), "stages": stages, "env": env, "tools": tools, "folder": folder}
+    return {**{k: x[k] for k in ("id", "name", "title", "version", "entry")}, "python": x.get("python"), "stages": stages, "env": env, "tools": tools, "models": models, "folder": folder}
 
 
 def listed() -> tuple[list, list]:
@@ -88,6 +90,11 @@ def switch(project: Path, ext: str, to: bool) -> None:
     tmp = f.with_name(f.name + ".tmp")
     tmp.write_text(json.dumps({"on": sorted({*on(project), ext} if to else {*on(project)} - {ext})}), encoding="utf-8")
     os.replace(tmp, f)
+
+
+def with_model(model: str, entry: str) -> list:
+    """The extensions that come on in a new project on this model. A project that starts from a finished CAD has none of the CAD stage."""
+    return [x for x in listed()[0] if model in x["models"] and (entry != "cad" or x["stages"] != ["cad"])]
 
 
 def active(project: Path) -> list:

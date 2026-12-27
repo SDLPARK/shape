@@ -1152,6 +1152,16 @@ def extensions_of(root: Path) -> dict:
     return {"extensions": {"rows": [{**{k: x[k] for k in ("id", "name", "title", "version", "stages")}, "on": x["id"] in on} for x in rows], "errors": errors}} if rows or errors else {}
 
 
+def agents(again: bool) -> dict:
+    """The models to choose from, each with the extensions that come on in a new project on it."""
+    doc, X = flow_models().listing(force=again), beside("extensions")
+    rows = X.listed()[0] if X else []
+    for m in doc["models"]:
+        if own := [{"name": x["name"], "stages": x["stages"]} for x in rows if m["id"] in x["models"]]:
+            m["with"] = own
+    return doc
+
+
 def fresh_status(root: Path) -> None:
     if CFG.runner.is_file():
         try:
@@ -1518,7 +1528,7 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "job"]:
             return self.json(JOB.state())
         if parts == ["api", "models"]:
-            return self.json(flow_models().listing(force="refresh" in query))
+            return self.json(agents("refresh" in query))
         if parts == ["api", "bot"]:
             return self.json({**bot(), "no_icon": not CFG.read_only and not HUB.command().is_file()})
         if parts == ["api", "doctor"]:
