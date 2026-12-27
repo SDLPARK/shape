@@ -482,6 +482,7 @@
     tabs.textContent = "";
     tabs.appendChild(h("button", { type: "button", class: "ghost", text: "← " + w("tabTalk"), onclick: () => show("talk") }));
     tabs.appendChild(h("b", { class: "ell", text: w("settings") }));
+    A().api("GET", "/api/where").then((r) => { if (setupOn && r.version) tabs.appendChild(h("span", { class: "sub", translate: "no", text: "SHAPE " + r.version })); }).catch(() => {});
     let lang = cfg.lang;
     const langs = h("div", { class: "seg" }, [["ko", "한국어"], ["en", "English"]].map(([k, t]) => h("button", { type: "button", class: k === lang ? "on" : "", text: t,
       onclick: (e) => { lang = k; langs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); } })));
