@@ -162,7 +162,7 @@ check("without a list `extension` runs nothing and says so", rc == 1 and "Instal
 # What is installed.
 fake = folder("fake")
 bad = [folder("b_schema", schema="v0"), folder("b_id", id="Bad Id"), folder("b_isaac", id="isaac"), folder("b_entry", entry="none.py"), folder("b_out", entry="../fake/ext.py"),
-       folder("b_env", env={"path": "1"}), folder("b_env2", env={"CADTWIN_X": 1}), folder("b_stage", stages=["cad"]), folder("b_title", title=None), folder("b_twice")]
+       folder("b_env", env={"path": "1"}), folder("b_env2", env={"CADTWIN_X": 1}), folder("b_stage", stages=["paint"]), folder("b_tool", tools=["gone.py"]), folder("b_tool2", tools=["../one.py"]), folder("b_title", title=None), folder("b_twice")]
 install(fake, *bad, TMP / "nowhere")
 rows, errors = EXT.listed()
 check("an extension with a good extension.json is taken, and each other one says what is wrong with it", [x["id"] for x in rows] == ["fake"] and len(errors) == len(bad) + 1
@@ -193,6 +193,29 @@ for tag in ("chat0_1", "prep1", "chatc1_1"):
 check("its words stand at the end of the instructions of the simulation agent, not of the CAD agent",
       [p for _, p in seen] == ["Do it.", "Do it.\n\nFAKE WORDS for sim", "Do it.\n\nFAKE WORDS for sim"], seen)
 check("the session keeps which extensions it was told about", AF.session(md)["extensions"] == ["fake"])
+
+# One of the CAD stage: words and tools for the sessions that draw, nothing else.
+pen = folder("pen", id="pen", stages=["cad"], env=None, tools=["pen.py"])
+(pen / "pen.py").write_text("ink = 1", encoding="utf-8")
+install(fake, pen)
+no_pen, said, keep_edit = FLOW.status(P), len(seen), RI.cad_edit
+EXT.switch(P, "pen", True)
+EXT.bind(P)
+RI.cad_edit = lambda md_, tag=None: str(tag).startswith(("round0", "chat0", "chat2"))
+for tag in ("round0_more_1", "chat0_2", "chat2_9", "prep1"):
+    AF.run(md, mdir, "opus", 1, "Do it.", tag, quiet)
+RI.cad_edit = keep_edit
+check("an extension of the CAD stage speaks to the sessions that draw the CAD, and gives them its tools", [p for _, p in seen[said:]]
+      == ["Do it.\n\nFAKE WORDS for cad"] * 2 + ["Do it.\n\nFAKE WORDS for sim\n\nFAKE WORDS for cad", "Do it.\n\nFAKE WORDS for sim"] and (md / "tools" / "pen.py").is_file(), seen[said:])
+row = FLOW.status(P)
+check("the CAD says that it took part; no model is out of date for it and the system runs nothing of it", AF.session(md)["cad_extensions"] == ["pen"]
+      and row["modules"][0]["cad"]["extensions"] == ["pen"] and row["modules"][0]["sim"] == no_pen["modules"][0]["sim"]
+      and [x["id"] for x in row["extensions"]] == ["fake"], row.get("extensions"))
+EXT.switch(P, "pen", False)
+install(fake)
+EXT.bind(P)
+RI.write_json(md / "logs" / "session.json", {k: v for k, v in AF.session(md).items() if k != "cad_extensions"})
+del seen[said:]
 (P / "how.txt").write_text("no prompt")
 try:
     AF.run(md, mdir, "opus", 1, "Do it.", "prep1", quiet)
@@ -377,7 +400,7 @@ def ask(method, path, body=None):
 
 EXT.switch(P, "fake", False)
 got = ask("GET", "/api/p/one")[1]
-check("the page is told what is installed and what is on", got["extensions"] == {"rows": [{"id": "fake", "name": "Fake", "title": "One line on it", "version": "0.1.0", "on": False}], "errors": []}, got.get("extensions"))
+check("the page is told what is installed and what is on", got["extensions"] == {"rows": [{"id": "fake", "name": "Fake", "title": "One line on it", "version": "0.1.0", "stages": ["sim", "system"], "on": False}], "errors": []}, got.get("extensions"))
 st, got = ask("PUT", "/api/p/one/extensions", {"id": "fake", "on": True})
 check("the page switches it on, and the state of the project follows", st == 200 and got["extensions"]["rows"][0]["on"] and RI.read_json(P / "project.json")["extensions"][0]["id"] == "fake", got)
 check("an extension that is not installed is refused", ask("PUT", "/api/p/one/extensions", {"id": "other", "on": True})[0] == 400 and EXT.on(P) == ["fake"])

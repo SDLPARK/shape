@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,7 +20,7 @@ import threading
 from pathlib import Path
 
 LOCAL = Path(os.environ.get("SHAPE_EXTENSIONS") or Path(__file__).resolve().parent / "extensions.local.json")
-FILE, SCHEMA, STAGES = "extensions.json", "shape_extension.v1", ("sim", "system")
+FILE, SCHEMA, STAGES = "extensions.json", "shape_extension.v1", ("cad", "sim", "system")
 ID, NAME = re.compile(r"[a-z][a-z0-9_-]{0,31}"), re.compile(r"[A-Z][A-Z0-9_]*")
 LIMIT_S = {"prompt": 180, "plan": 1800, "run": 12 * 3600}
 TAKEN = {"isaac", "motion", "arm", "items", "scenarios", "diagnosis"}  # folders of the system stage: an extension works in system/<id>
@@ -40,12 +41,16 @@ def read(folder: Path) -> dict:
             raise ValueError(f"{k} is outside its folder")
     if not (folder / x["entry"]).is_file():
         raise ValueError(f"{x['entry']} is not there")
-    stages, env = x.get("stages") or [], x.get("env") or {}
+    stages, env, tools = x.get("stages") or [], x.get("env") or {}, x.get("tools") or []
     if not isinstance(stages, list) or any(s not in STAGES for s in stages):
-        raise ValueError(f"stages takes {' and '.join(STAGES)}")
+        raise ValueError(f"stages takes {', '.join(STAGES)}")
+    if not isinstance(tools, list) or any(not isinstance(t, str) or not (folder / t).resolve().is_relative_to(folder.resolve()) for t in tools):
+        raise ValueError("tools takes files of its folder")
+    if gone := [t for t in tools if not (folder / t).is_file()]:
+        raise ValueError(f"{', '.join(gone)} not there")
     if not isinstance(env, dict) or any(not NAME.fullmatch(k) or not isinstance(v, str) for k, v in env.items()):
         raise ValueError("env takes names in capitals and text")
-    return {**{k: x[k] for k in ("id", "name", "title", "version", "entry")}, "python": x.get("python"), "stages": stages, "env": env, "folder": folder}
+    return {**{k: x[k] for k in ("id", "name", "title", "version", "entry")}, "python": x.get("python"), "stages": stages, "env": env, "tools": tools, "folder": folder}
 
 
 def listed() -> tuple[list, list]:
@@ -107,6 +112,14 @@ def bind(project: Path) -> None:
 
 def bound(stage: str) -> list:
     return sorted(x["id"] for x in _BOUND["rows"] if stage in x["stages"])
+
+
+def tools(stage: str, to: Path) -> None:
+    """The files the extensions of this process's project give the agent of a stage, beside the tools of SHAPE."""
+    for x in _BOUND["rows"]:
+        if stage in x["stages"]:
+            for t in x["tools"]:
+                shutil.copy2(x["folder"] / t, to / Path(t).name)
 
 
 def python_of(x: dict) -> str:

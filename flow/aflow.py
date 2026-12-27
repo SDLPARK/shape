@@ -541,6 +541,7 @@ def cad_ready(md: Path) -> None:
     supplied(md)
     (md / "tools").mkdir(exist_ok=True)
     shutil.copy2(CADKIT, md / "tools" / CADKIT.name)
+    EXT.tools("cad", md / "tools")
     W = md / "work"
     W.mkdir(exist_ok=True)
     (W / CAD_BEFORE).unlink(missing_ok=True)
@@ -712,7 +713,8 @@ def last_tag(md: Path) -> str:
 
 def run(md: Path, mdir: Path, model: str, n: int, prompt: str, tag: str, log) -> dict:
     RI.check_pause()
-    if RI.cad_edit(md, tag):
+    draws = RI.cad_edit(md, tag)
+    if draws:
         cad_ready(md)
     sid = session(md).get("session_id")
     resume = sid is not None
@@ -721,6 +723,8 @@ def run(md: Path, mdir: Path, model: str, n: int, prompt: str, tag: str, log) ->
     models = not tag.startswith(("round0", "chat0"))
     if models:
         prompt = guidelines_again(md, prompt, resume) + EXT.prompt("sim")
+    if draws:
+        prompt += EXT.prompt("cad")
     meta = RI.run_session(md, mdir.name, model, n, prompt, sid, resume, log, tag=tag, prev_tag=last_tag(md))
     tidy(md, log)
     s = session(md)
@@ -731,6 +735,8 @@ def run(md: Path, mdir: Path, model: str, n: int, prompt: str, tag: str, log) ->
     if models:
         s.pop("extensions", None)
         s |= {"extensions": own} if (own := EXT.bound("sim")) else {}
+    if draws and (own := EXT.bound("cad")):
+        s["cad_extensions"] = sorted({*(s.get("cad_extensions") or []), *own})
     RI.write_json(md / "logs" / "session.json", s)
     return meta
 
@@ -1627,6 +1633,7 @@ def tools_now(md: Path) -> bool:
         return False
     shutil.copy2(CHECK_CAD, md / "tools" / CHECK_CAD.name)
     shutil.copy2(CADKIT, md / "tools" / CADKIT.name)
+    EXT.tools("cad", md / "tools")
     if RI.module_facts(md.parent).get("seats"):
         RI.write_json(md / "tools" / SEATS, seats_drawn(md))
     if concept_facts(md.parent):

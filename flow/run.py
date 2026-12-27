@@ -1815,10 +1815,14 @@ def module_status(p: Path, mdir: Path, model: str, info: dict) -> tuple[dict, di
         cs = "failed"
     step = cad_of(mdir, model)
     sec, cost = spent(L, is_cad_tag)
+    try:
+        own = AF.session(md).get("cad_extensions")
+    except (OSError, ValueError):
+        own = None
     c = {"status": cs, "step": rel(p, step), "bom": rel(p, md / "bom.csv"), "trace": rel(p, md / "work" / "trace.json"), "check": rel(p, md / "work" / "cad_check.json"),
          "parts": rel(p, md / "work" / AF.PARTS), "fetched": rel(p, md / FETCHED),
          "review": rel(p, md / "round0" / "review" / "review.html"), "log": rel(p, L / "run.log"), "seconds": sec, "cost_usd": cost, "cost_unknown": unpriced(L, is_cad_tag),
-         "agents": agents(L, is_cad_tag)}
+         "agents": agents(L, is_cad_tag), **({"extensions": own} if own else {})}
     if cs == "failed":
         c["said"] = last_said(L / "run.log")
     try:
@@ -2333,6 +2337,8 @@ def extension_states(p: Path, version: str | None) -> list:
     """The extensions that are on, and what their last run made: out of date when the system, the Isaac Sim result or the extension changed since."""
     out = []
     for x in EXT.active(p):
+        if x["stages"] == ["cad"]:  # it gives the agent a tool, and runs nothing of its own
+            continue
         s = extension_state(p, x)
         st, note, of, plan = s.get("status") or "idle", s.get("note") or None, s.get("of") or {}, s.get("plan") or {}
         if st == "running" and not pid_alive(s.get("pid")):

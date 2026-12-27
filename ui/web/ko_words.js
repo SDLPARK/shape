@@ -1085,6 +1085,7 @@ window.SHAPE_KO = {
   "Play {}": "{1} 재생",
   "Made by {}": "제작: {1}",
   "Extensions": "확장 기능",
+  "The agent used this extension to create this CAD model.": "에이전트가 이 확장 기능을 사용해 만든 CAD 모델입니다.",
   "The simulation models are out of date ({}).": "시뮬레이션 모델이 최신 상태가 아닙니다({1}).",
   "Build the simulation models again": "시뮬레이션 모델 다시 만들기",
   "An extension cannot be used. {}": "쓸 수 없는 확장 기능이 있습니다. {1}",

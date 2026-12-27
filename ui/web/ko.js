@@ -9,7 +9,7 @@
   const lang = sessionStorage.getItem(HERE) || (root.hasAttribute("data-chosen") ? root.lang : local().lang) || guess;
   root.lang = lang;
   if (root.hasAttribute("data-chosen") && local().lang !== lang) localStorage.setItem("shape.chat", JSON.stringify(Object.assign(local(), { lang: lang })));
-  const WORDS = window.SHAPE_KO || {}, SKIP = "#chat,#chat-toast,.lesson,#log-text,textarea,script,style,code,pre,.mono,.chip.id,#project,#lang";
+  const WORDS = window.SHAPE_KO || {}, SKIP = "#chat,#chat-toast,.lesson,#log-text,textarea,script,style,code,pre,.mono,.chip.id,#project,#lang,[translate=no]";
   const LETTERS = /[A-Za-z]{2}/, HANGUL = /[가-힣]/, ATTRS = ["title", "placeholder", "aria-label"];
   // A phrase with {} in it is a pattern. Beside a letter, {} does not go on inside the word.
   const lit = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

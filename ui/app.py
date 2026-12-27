@@ -1149,7 +1149,7 @@ def extensions_of(root: Path) -> dict:
     X = beside("extensions")
     rows, errors = X.listed() if X else ([], [])
     on = X.on(root) if rows else []
-    return {"extensions": {"rows": [{**{k: x[k] for k in ("id", "name", "title", "version")}, "on": x["id"] in on} for x in rows], "errors": errors}} if rows or errors else {}
+    return {"extensions": {"rows": [{**{k: x[k] for k in ("id", "name", "title", "version", "stages")}, "on": x["id"] in on} for x in rows], "errors": errors}} if rows or errors else {}
 
 
 def fresh_status(root: Path) -> None:

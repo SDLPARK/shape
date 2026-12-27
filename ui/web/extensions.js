@@ -1,4 +1,4 @@
-// The extensions installed beside SHAPE, in the System view: switched on for a project, run, and what they measured. Nothing without one.
+// The extensions installed beside SHAPE: those of the CAD stage are switched in the CAD view, the others in the System view, where they run. Nothing without one.
 (function () {
   "use strict";
   const U = window.SHAPE_UI, A = U.app, h = A.h, S = A.S;
@@ -36,23 +36,24 @@
   }
   U.extensions = {
     // The box, hidden while there is nothing to show in it; `draw` writes it again.
-    box: () => {
+    box: (cad) => {
       const node = h("section", { class: "box isaac extensions" });
+      const here = (x) => (cad ? (x.stages || []).indexOf("cad") >= 0 : String(x.stages) !== "cad");
       node.draw = () => {
         const X = S.extensions || {}, look = !!(S.example || S.received), runs = {};
         ((S.P || {}).extensions || []).forEach((x) => { runs[x.id] = x; });
-        const rows = (X.rows || []).filter((x) => !look || runs[x.id]), old = A.modules().filter((m) => (m.sim || {}).extension_stale);
+        const rows = (X.rows || []).filter((x) => here(x) && (!look || runs[x.id])), old = cad ? [] : A.modules().filter((m) => (m.sim || {}).extension_stale);
         node.textContent = "";
-        node.hidden = !(rows.length || (!look && (X.errors || []).length));
+        node.hidden = !(rows.length || (!cad && !look && (X.errors || []).length));
         if (node.hidden) return;
         node.appendChild(h("div", { class: "body stack", style: "gap:8px" }, h("h2", { text: "Extensions" }), rows.map((x) => [
-          h("label", { class: "row" }, h("span", { class: "grow" }, h("b", { text: x.name }), h("div", { class: "sub", text: x.title })),
+          h("label", { class: "row" }, h("span", { class: "grow", translate: "no" }, h("b", { text: x.name }), h("div", { class: "sub", text: x.title })),
             look ? null : h("input", { type: "checkbox", role: "switch", "aria-label": x.name, checked: x.on, disabled: A.busy(), title: A.busy() ? A.waitNote() : null, onchange: (e) => set(x.id, e.target) })),
-          x.on && runs[x.id] ? state(runs[x.id], look) : null]),
+          !cad && x.on && runs[x.id] ? state(runs[x.id], look) : null]),
         !look && old.length ? [h("div", { class: "row", style: "align-items:baseline" }, A.dot("waiting"),
           h("span", { text: "The simulation models are out of date (" + old.map((m) => m.id).join(", ") + ")." })),
         h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { class: "primary", text: "Build the simulation models again", disabled: A.busy(), onclick: () => A.run("sim") }))] : null,
-        look ? null : (X.errors || []).map((t) => h("div", { class: "row", style: "align-items:baseline" }, A.dot("fail"), h("span", { text: "An extension cannot be used. " + t })))));
+        look || cad ? null : (X.errors || []).map((t) => h("div", { class: "row", style: "align-items:baseline" }, A.dot("fail"), h("span", { text: "An extension cannot be used. " + t })))));
       };
       async function set(id, input) {
         input.disabled = true;

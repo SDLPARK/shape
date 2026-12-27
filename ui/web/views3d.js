@@ -887,13 +887,15 @@
             failing.length ? h("span", { class: "chip", title: "Criteria of the CAD check that fail: " + failing.join(", ") }, A.dot("fail"), failing.length) : null,
             open ? h("span", { class: "chip" }, A.dot("unreviewed"), open) : null, check ? h("span", { class: "chip" }, A.dot("needs_check"), check) : null,
             trace.parts ? h("span", { class: "sub num", text: trace.parts.length + " parts" }) : null,
+            (cad.extensions || []).map((id) => h("span", { class: "chip", text: id, title: "The agent used this extension to create this CAD model." })),
             cad.status === "running" ? h("span", { class: "spin" }) : null), A.liveLine(m.id));
       });
       const judged = !!M && M.rows.length > 0, all = judged && otab === "requirements", wired = wires.has() && otab === "wiring";
       right.appendChild(h("header", {}, judged || wires.has() ? h("div", { class: "seg" }, [["modules", "Modules"], judged ? ["requirements", "Requirements " + M.rows.length] : null,
         wires.has() ? ["wiring", wires.label()] : null].filter(Boolean).map(([k, name]) =>
         h("button", { class: otab === k ? "on" : "", onclick: () => { otab = k; if (k !== "requirements") litAll(null); panel(); } }, name))) : h("h2", { text: "Modules" })));
-      right.appendChild(h("div", { class: "body" }, all ? reqs.node : wired ? wires.node : rows.length ? h("ul", { class: "list" }, rows) : h("div", { class: "empty", text: "No module yet." })));
+      right.appendChild(h("div", { class: "body" }, all ? reqs.node : wired ? wires.node : rows.length ? h("ul", { class: "list" }, rows) : h("div", { class: "empty", text: "No module yet." }),
+        all || wired ? null : U.extensions.box(true)));
       if (all) { reqs.reveal(); litAll(reqs.row()); }
       wires.show(wired);
       const idle = A.modules().some((m) => m.needs_cad && (!m.cad || m.cad.status === "idle"));

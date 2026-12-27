@@ -29,7 +29,7 @@ const run = (w, ...files) => files.forEach((f) => vm.runInContext(src(f), w, { f
   out.blanks = Object.keys(K).filter((k) => (K[k].match(/\{\d\}/g) || []).some((x) => +x[1] < 1 || +x[1] > k.split("{}").length - 1));
   const said = /(?:\b(?:text|title|placeholder|label|"aria-label"): |notify\(|new Error\()"((?:[^"\\]|\\.)*)"(?=\s*[,})])/g;
   out.english = [];
-  ["app.js", "brief.js", "problems.js", "robots.js", "views3d.js", "sim.js", "requirements.js", "options.js", "diagnosis.js", "scene3d.js", "render.js", "layout.js", "excerpt.js", "wiring.js"].forEach((f) => { for (const m of src(f).matchAll(said)) {
+  ["app.js", "brief.js", "problems.js", "robots.js", "views3d.js", "sim.js", "requirements.js", "options.js", "diagnosis.js", "scene3d.js", "render.js", "layout.js", "excerpt.js", "wiring.js", "extensions.js"].forEach((f) => { for (const m of src(f).matchAll(said)) {
     const t = JSON.parse('"' + m[1] + '"'); if (/[A-Za-z]{2,}[ ,]+[A-Za-z]{2,}/.test(t) && !/[가-힣]/.test(t) && !/^(Claude|Isaac Sim$)/.test(t) && ko(t) === t) out.english.push(f + ": " + t); } });
   ["Each change costs one agent session. It stops at $50.", "It stops at $50.", "3 recommended fixes to send", "2 findings failed.", "The run starts once 3 GB of memory is free. Close other programs.", "One round of fixes", "One round of fixes, waits until 3:10 PM",
     "Autopilot 1/3, waits for CAD files until 3:10 PM", "This starts an agent session for the CAD of M01.", "Recording takes about 3 min.", "Move M01, M02", "Move 2", "x (m) of M02",
