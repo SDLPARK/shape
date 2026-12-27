@@ -173,7 +173,7 @@
     dialog.textContent = "";
     dialog.className = "";
     dialog.appendChild(h("div", { class: "stack" }, h("h2", { text: "Save the replay as a video" }),
-      h("p", { text: "SHAPE records the workflow as it plays at the speed set below the viewer (" + o.rate() + "×). Recording takes about " + A().span(secs + 4) + ". The video includes the SHAPE logo, a title card and an end card." }),
+      h("p", { text: "Recording takes about " + A().span(secs + 4) + "." }),
       size.node, h("label", { class: "row" }, skip, " Skip periods with no movement"),
       h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }),
         h("button", { class: "primary", text: "Record", onclick: () => { dialog.close(); record(o, { size: size.value(), skip: skip.checked }); } }))));
@@ -241,9 +241,9 @@
 
   function h() { return A().h.apply(null, arguments); }
 
-  U.film = { button: (o) => h("button", { text: "Save video", title: "Record the replay as a video with the SHAPE logo", onclick: () => ask(o) }),
+  U.film = { button: (o) => h("button", { text: "Save video", onclick: () => ask(o) }),
     shot: (st) => { stages = stages.filter(live).concat([st]); return h("div", { class: "shots3d" },
-      h("button", { class: "chip shot3d", type: "button", text: "Save picture", title: "Save this view as a picture with the SHAPE logo", onclick: () => take(st) }),
-      h("button", { class: "chip", type: "button", text: "Render", title: "Show it with materials and light, and save a picture or a video that turns once around it", onclick: () => U.render.open(st) })); },
+      h("button", { class: "chip shot3d", type: "button", text: "Save picture", onclick: () => take(st) }),
+      h("button", { class: "chip", type: "button", text: "Render", onclick: () => U.render.open(st) })); },
     stage: () => stages.filter((st) => live(st) && st.host.clientWidth > 0).pop() || null, grab: grab, frame: frame, save: save, mime: mimeOf };
 })();

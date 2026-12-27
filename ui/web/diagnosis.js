@@ -88,7 +88,7 @@
       off.length ? h("div", { class: "note", text: "The trace of " + off.map((t) => t.problem).join(", ") + " pointed to " + off.map((t) => A.join([t.stage, t.module]).replace(" · ", " ")).join(", ") + "; the diagnosis sends its request to " + goes(e.request) + "." }) : null),
     qs.length ? h("div", { class: "sectn diag" }, h("h2", { text: "Questions to you" }),
       qs.map((q, i) => h("div", { class: "stack", style: "gap:3px" }, h("div", {}, A.chip(q.id.split(".").pop(), "id"), " " + q.text), q.why ? h("div", { class: "sub", text: q.why }) : null, boxes[i])),
-      h("div", { class: "row" }, h("span", { class: "grow sub", text: "Kept answers go with the request, and the next diagnosis reads them." }),
+      h("div", { class: "row" }, h("span", { class: "grow" }),
         h("button", { type: "button", text: "Keep my answers", disabled: A.busy(), onclick: (ev) => { ev.stopPropagation(); keep(); } }))) : null];
   }
 
@@ -105,8 +105,7 @@
       h("div", { class: "row wrap" }, h("b", { class: "grow", text: "Diagnosis of the Isaac Sim run" }),
         md ? h("a", { href: A.fileUrl(md), target: "_blank", rel: "noopener", text: "read it" }) : null,
         h("button", { type: "button", class: i && i.current ? "" : "primary", text: i ? "Diagnose again" : "Diagnose the run", disabled: A.busy(), title: A.waitNote() || null,
-          onclick: () => A.confirmThen("This starts an agent session (at most 5 USD, no time limit): it reads the run, the frames of its video and the records of the design, and drafts the changes."
-            + (Object.keys(answers).length ? " It reads the answers you kept." : ""), "Diagnose", () => A.run("diagnose", null, [])) })),
+          onclick: () => A.confirmThen("This starts an agent session (at most 5 USD, no time limit).", "Diagnose", () => A.run("diagnose", null, [])) })),
       h("div", { class: "sub", text: i ? A.join([few(i.entries, "cause"), few(i.requests, "request"), i.tools ? i.tools + " in the tools" : "", few(i.questions, "question"),
         i.cost_usd != null ? "$" + Number(i.cost_usd).toFixed(2) : "", String(i.time || "").slice(0, 16).replace("T", " ")]) : "The run has not been diagnosed yet." }),
       i && !i.current ? h("div", { class: "note bad", text: "This diagnosis is of an earlier report of the run: it is not shown at the problems. Diagnose the run again." }) : null,
@@ -133,9 +132,9 @@
     const loose = (doc.entries || []).filter((e) => !(e.problems || []).length), tools = (doc.entries || []).filter((e) => e.cause.origin === "tool");
     if (!loose.length && !tools.length) return null;
     return h("div", { class: "stack", style: "gap:8px" },
-      loose.length ? [h("p", { class: "sub", text: few(loose.length, "finding") + " of the diagnosis outside the list above: " + (loose.length === 1 ? "it comes" : "they come") + " from the comparison with the real device, or from rows of the run the trace did not follow." }),
+      loose.length ? [h("p", { class: "sub", text: few(loose.length, "finding") + " of the diagnosis outside the list above" }),
         h("ul", { class: "list" }, loose.map((e) => card(e, redraw)))] : null,
-      tools.length ? h("div", { class: "sendall diag" }, h("b", { text: "Causes in the tools" }), h("div", { class: "sub", text: "Not sent to a design agent: the design is in order there, and a tool mishandles it." }),
+      tools.length ? h("div", { class: "sendall diag" }, h("b", { text: "Causes in the tools" }), h("div", { class: "sub", text: "Not sent to a design agent." }),
         h("ul", { class: "plain" }, tools.map((e) => h("li", {}, A.chip(e.id, "id"), " " + (TOOL[e.cause.tool] || "a tool") + ": " + (e.title || "") + (e.cause.why ? " " + e.cause.why : ""))))) : null);
   }
 

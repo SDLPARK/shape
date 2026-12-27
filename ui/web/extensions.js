@@ -23,7 +23,7 @@
     const go = (text, cls) => (look ? null : h("button", { class: cls || "", text: text, disabled: A.busy() || !ready, onclick: () => A.run("extension", x.id, ["run"]) }));
     const films = x.videos || (x.video ? [x.video] : []), paths = films.map((f) => f.split("/results/").pop().replace(/\.mp4$/i, "").split("/"));
     const named = (i) => (paths[i].length > 1 && new Set(paths.map((q) => q[q.length - 1])).size === 1 ? paths[i].slice(0, -1) : paths[i]).join("/");
-    const wait = h("span", { class: "grow sub", text: ready ? A.waitNote() : "It runs on the finished system." });
+    const wait = h("span", { class: "grow sub", text: ready ? A.waitNote() : "Finish the system first." });
     if (x.status === "running") return [h("div", { class: "row" }, h("span", { class: "spin" }), h("b", { text: "The extension is running." })), A.liveLine(null)];
     if (x.status === "failed") return [h("div", { class: "row" }, A.dot("fail"), h("b", { text: "The run failed" })), x.note ? h("p", { class: "sub", text: x.note }) : null, h("div", { class: "row" }, wait, go("Try again")), A.changeBar("extension", x.id)];
     if (x.status !== "done") return look ? [] : [h("div", { class: "row" }, wait, go("Run", "primary"))];
@@ -50,9 +50,8 @@
             look ? null : h("input", { type: "checkbox", role: "switch", "aria-label": x.name, checked: x.on, disabled: A.busy(), title: A.busy() ? A.waitNote() : null, onchange: (e) => set(x.id, e.target) })),
           x.on && runs[x.id] ? state(runs[x.id], look) : null]),
         !look && old.length ? [h("div", { class: "row", style: "align-items:baseline" }, A.dot("waiting"),
-          h("span", { text: "The simulation models are out of date (" + old.map((m) => m.id).join(", ") + "). An extension was switched on or off after they were built." })),
-        h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { class: "primary", text: "Build the simulation models again", disabled: A.busy(),
-          title: "The agent revisits each model, then you review it.", onclick: () => A.run("sim") }))] : null,
+          h("span", { text: "The simulation models are out of date (" + old.map((m) => m.id).join(", ") + ")." })),
+        h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { class: "primary", text: "Build the simulation models again", disabled: A.busy(), onclick: () => A.run("sim") }))] : null,
         look ? null : (X.errors || []).map((t) => h("div", { class: "row", style: "align-items:baseline" }, A.dot("fail"), h("span", { text: "An extension cannot be used. " + t })))));
       };
       async function set(id, input) {

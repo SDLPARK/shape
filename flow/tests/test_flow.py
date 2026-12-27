@@ -1642,7 +1642,7 @@ check("made is not verified: every stage and module says what was checked and wh
       and ov4["schema"] == "cadtwin.open_values.v1" and ov4["counts"] == {"assumed": 1} and ov4["values"][0]["what"] == "up_axis"
       and doc["modules"][0]["cad"]["verdict"] == {"made": True, "verified": False, "checks": {"pass": 1, "fail": 0, "unknown": 0}, "open": ["2 cautions not looked at"]}
       and doc["stages"]["cad"]["verdict"]["open"] == ["M01: 2 cautions not looked at"]
-      and doc["stages"]["concept"]["verdict"]["checks"] == {"pass": 10, "fail": 0, "unknown": 9}
+      and doc["stages"]["concept"]["verdict"]["checks"] == {"pass": 10, "fail": 0, "unknown": 10}
       and "C06 (record, unknown): link L01: missing M02.input_state" in doc["stages"]["concept"]["verdict"]["open"]
       and doc["stages"]["system"]["verdict"]["made"] and not doc["stages"]["system"]["verdict"]["verified"]
       and "not run in Isaac Sim" in doc["stages"]["system"]["verdict"]["open"][-1]

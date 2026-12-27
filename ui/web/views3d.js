@@ -39,7 +39,7 @@
       ask.disabled = !ok || own;
       mine.disabled = !ok || !own;
       words.textContent = saw.value.trim() ? "Sent to " + (where.value ? "the CAD of " + where.value : "stage 1") + " as: “" + text() + "”"
-        : "An agent session of that stage makes the change. You look at it there and accept it, or ask for another.";
+        : "This starts an agent session.";
     };
     const send = () => {
       const id = where.value || null, stage = id ? "cad" : "concept", reply = text();
@@ -164,11 +164,10 @@
     return Object.assign({}, review, { bodies: bodies });
   }
   const hideButton = (name, off, flip) => h("button", { class: "hide" + (off ? " on" : ""), type: "button", text: off ? "+" : "\u2212",
-    title: off ? "Show it again" : "Hide it in the view, to see what is behind it", "aria-label": (off ? "Show " : "Hide ") + name,
+    title: off ? "Show" : "Hide", "aria-label": (off ? "Show " : "Hide ") + name,
     onclick: (e) => { e.stopPropagation(); flip(); } });
-  const showAllChip = (n, show) => h("button", { class: "chip stale", type: "button", text: n + " hidden \u00b7 Show all", title: "Put the hidden parts back into the view", onclick: show });
-  const showChip = (name, on, flip) => h("button", { class: "chip" + (on ? " on" : ""), type: "button", text: name,
-    title: name === "Motors" ? "Highlight motors and other actuators and show which motion each one drives." : null, "aria-pressed": String(on), onclick: flip });
+  const showAllChip = (n, show) => h("button", { class: "chip stale", type: "button", text: n + " hidden \u00b7 Show all", onclick: show });
+  const showChip = (name, on, flip) => h("button", { class: "chip" + (on ? " on" : ""), type: "button", text: name, "aria-pressed": String(on), onclick: flip });
   // What the CAD draws of the batch itself is drawn as the items of the batch.
   const asItems = (data, own) => (own ? Object.assign({}, data, { bodies: data.bodies.filter((b) => !(b.name in own || b.support in own)) }) : data);
   // The motors a simulation model names for its joints: a box where each one sits, on the body that carries it, shown with the motors.
@@ -224,10 +223,11 @@
     const loaded = sig();
     let design = null, scene = null, stage3d = null, play = null, tab = "requirements", sel = {}, sources = {}, nearby = false;
     let active = S.module && A.moduleOf(S.module) ? S.module : null;
-    let M = null, otab = !active && S.query.tab === "requirements" ? "requirements" : "modules";
+    let M = null, otab = !active && ["requirements", "wiring"].indexOf(S.query.tab) >= 0 ? S.query.tab : "modules";
     const reqs = U.reqs.pane({ mode: "cad", edit: true, picked: !active ? S.query.req || null : null, onPick: (r) => litAll(r),
       toModule: (q) => { setActive(q.module); if (q.id && (traces[q.module] || {}).parts) { tab = "requirements"; choose({ requirement: q.id }); } } });
     const traces = {}, texts = {}, checks = {}, fixes = {}, fixlogs = {}, picks = {}, had = {}, whole = {}, slides = {}, pdfs = {}, revised = {};
+    const wires = U.wiring.pane({ picked: S.query.row || null, redraw: () => { if (!active) panel(); }, onPick: (r) => { if (!active) { caption.textContent = ""; U.wiring.light(stage3d, traces, r); } } });
     const show = { labels: S.query.labels !== "0", routes: S.query.routes !== "0", motors: S.query.motors === "1" };
     const hidden = {};
     let spots = {};
@@ -490,7 +490,7 @@
           A.agentChip(cad), h("span", { class: "sub num", text: A.join([A.span(cad.seconds), A.cost(cad)]) }),
           cad.log ? h("button", { class: "ghost", text: "log", onclick: () => A.showLog(cad.log) }) : null,
           cad.review ? h("a", { href: A.fileUrl(cad.review), target: "_blank", rel: "noopener", text: "page" }) : null,
-          cad.bom ? h("a", { href: A.bomUrl(m.id), download: "", title: "The parts list of this module as an Excel file", text: "BOM" }) : null,
+          cad.bom ? h("a", { href: A.bomUrl(m.id), download: "", text: "BOM" }) : null,
           cad.step ? h("a", { href: A.fileUrl(cad.step), download: "", text: "STEP" }) : null)));
       const back = M ? U.problems.hint(M.problems, "cad", active) : null;
       if (back) right.appendChild(h("div", { class: "hintwrap" }, back));
@@ -608,9 +608,9 @@
               U.reqs.planned(v) ? [h("dt", { text: "Verified by" }), h("dd", { text: U.reqs.planned(v) })] : null,
               v.conditions ? [h("dt", { text: "Conditions" }), h("dd", { text: v.conditions })] : null, v.method ? [h("dt", { text: "Method" }), h("dd", { text: v.method })] : null) : null,
             M && M.needs[r.id] ? h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { type: "button", text: "Edit plan", disabled: A.busy(),
-              title: "Rationale, acceptance and how it is verified: saved at once, nothing is drawn again", onclick: (e) => { e.stopPropagation(); U.reqs.editPlan(M, M.needs[r.id], true); } })) : null,
+              onclick: (e) => { e.stopPropagation(); U.reqs.editPlan(M, M.needs[r.id], true); } })) : null,
             from.length ? h("div", { class: "stack from", style: "gap:4px;margin-top:4px" }, h("span", { class: "sub", text: "Comes from" }), from.map((p) =>
-              h("div", { class: "row wrap", style: "align-items:baseline;gap:6px" }, h("button", { class: "chip id", type: "button", text: p.id, title: "Open it among the requirements of the concept",
+              h("div", { class: "row wrap", style: "align-items:baseline;gap:6px" }, h("button", { class: "chip id", type: "button", text: p.id,
                 onclick: (e) => { e.stopPropagation(); S.query = { tab: "requirements", req: p.id }; A.go("concept", null, true); } }),
               U.reqs.linkChip(M, p.link), U.reqs.resultChips(M, p), h("div", { class: "sub", style: "flex-basis:100%", text: p.text })))) : null] : null);
         })));
@@ -625,7 +625,7 @@
             return [h("tr", { class: "pick" + (sel.part === p.id ? " on" : "") + (off(p) ? " off" : ""), onclick: () => choose({ part: p.id }) },
               h("td", { style: "white-space:nowrap" }, fixable ? tick("part:" + p.name) : null, partButton(p), " ", A.chip(p.id, "id")),
               h("td", {}, p.name, p.simplified ? [" ", A.chip("simplified", "stale", { title: "Not drawn: " + p.simplified })] : null,
-                p.get ? [" ", A.chip("similar shape", "stale", { title: "The CAD agent drew this shape because the manufacturer's CAD file was missing. You can still add the file to replace the shape." })] : null),
+                p.get ? [" ", A.chip("similar shape", "stale", { title: "Drawn by the agent. Add the manufacturer's CAD file to replace it." })] : null),
               h("td", { style: "white-space:nowrap" }, A.chip(p.source), model && p.source !== "make" ? A.chip(model[0], "", { title: model[1] }) : null),
               h("td", { text: [p.maker, p.part_number].filter(Boolean).join(" ") || p.method || "" })),
             "part:" + p.name in mine ? h("tr", {}, h("td"), h("td", { colspan: 3 }, how("part:" + p.name, "What to change (needed)"))) : null,
@@ -810,6 +810,7 @@
             ask(key("seats_blocked", o), "How to free it (empty: the agent decides)")]),
             (check.seats_unsupported || []).length ? h("div", { class: "row wrap" }, h("span", { class: "sub", text: "nothing carries the item" }),
               check.seats_unsupported.map((id) => A.chip(id, "id"))) : null,
+            ids("on top of an item that must leave", (check.seats_covered || []).map((o) => o.part), "A part that remains in place on top of an item that must leave its seat"),
             seats ? h("div", { class: "sub", text: seats + (seats === 1 ? " seat" : " seats") + ": the items stand on them in cyan and are not part of the CAD." }) : null));
         }
         const fix = fixes[active], log = ((fixlogs[active] || {}).fixes || []).slice().reverse();
@@ -888,11 +889,13 @@
             trace.parts ? h("span", { class: "sub num", text: trace.parts.length + " parts" }) : null,
             cad.status === "running" ? h("span", { class: "spin" }) : null), A.liveLine(m.id));
       });
-      const judged = !!M && M.rows.length > 0, all = judged && otab === "requirements";
-      right.appendChild(h("header", {}, judged ? h("div", { class: "seg" }, [["modules", "Modules"], ["requirements", "Requirements " + M.rows.length]].map(([k, name]) =>
-        h("button", { class: otab === k ? "on" : "", text: name, onclick: () => { otab = k; if (k !== "requirements") litAll(null); panel(); } }))) : h("h2", { text: "Modules" })));
-      right.appendChild(h("div", { class: "body" }, all ? reqs.node : rows.length ? h("ul", { class: "list" }, rows) : h("div", { class: "empty", text: "No module yet." })));
+      const judged = !!M && M.rows.length > 0, all = judged && otab === "requirements", wired = wires.has() && otab === "wiring";
+      right.appendChild(h("header", {}, judged || wires.has() ? h("div", { class: "seg" }, [["modules", "Modules"], judged ? ["requirements", "Requirements " + M.rows.length] : null,
+        wires.has() ? ["wiring", wires.label()] : null].filter(Boolean).map(([k, name]) =>
+        h("button", { class: otab === k ? "on" : "", onclick: () => { otab = k; if (k !== "requirements") litAll(null); panel(); } }, name))) : h("h2", { text: "Modules" })));
+      right.appendChild(h("div", { class: "body" }, all ? reqs.node : wired ? wires.node : rows.length ? h("ul", { class: "list" }, rows) : h("div", { class: "empty", text: "No module yet." })));
       if (all) { reqs.reveal(); litAll(reqs.row()); }
+      wires.show(wired);
       const idle = A.modules().some((m) => m.needs_cad && (!m.cad || m.cad.status === "idle"));
       const failed = A.modules().some((m) => m.needs_cad && m.cad && m.cad.status === "failed");
       const ready = A.modules().some((m) => (m.cad || {}).status === "done" || (!m.needs_cad && m.sim));
@@ -997,6 +1000,7 @@
       const shut = active && q.opening ? ((checks[active] || {}).openings_blocked || []).filter((o) => o.opening === q.opening)[0] : null;
       if (shut) toOpening(shut);
       if (active && had[active] && q.before === "1") caption.textContent = "Before the last fix";
+      wires.load();
       A.ready();
     })();
 
@@ -1021,9 +1025,9 @@
           : st.scene ? "The scene is a draft: " + have + " of " + need.length + " modules have their simulation model."
             : ready ? "No workflow replay yet." : "Finish the simulation model of a module first." }),
         st.status === "running" ? A.liveLine(null) : null,
-        st.scene ? h("p", { class: "sub", text: "The workflow replay, the assets and the Isaac Sim question come with the last model." }) : null,
-        st.scene ? h("p", { class: "sub" }, "The modules, the arm and the wiring stand in the ", h("a", { href: "#/" + S.name + "/cad", text: "CAD view" }), " already.") : null);
+        st.scene ? h("a", { href: "#/" + S.name + "/cad", text: "CAD view" }) : null);
       if (!own.hidden) box.appendChild(own);
+      box.appendChild(U.wiring.strip(U.wiring.open));
       host.appendChild(h("div", { class: "empty" }, box));
       if (st.scene) A.readJson(st.scene).then((scene) => {
         const all = (scene || {}).checks || [], open = all.filter((c) => c.status !== "pass");
@@ -1057,7 +1061,7 @@
       h("div", { class: "player" }, play, slider, clock, speed, skip, U.film ? U.film.button({ stage: () => stage3d, total: () => replay && replay.total, rate: () => rate,
         title: () => S.name, caption: () => caption.textContent.split("  ·  ")[0], clock: () => clock.textContent, idle: () => idleAt(), playing: () => playing,
         seek: (x) => { setPlaying(false); pinned = null; t = x; show(); }, jump: (x) => { t = x; last = 0; }, play: () => setPlaying(true), pause: () => setPlaying(false) }) : null,
-        canReport() && !S.example && !S.received ? h("button", { text: "Move a module", title: "Move a module to a new position in the concept layout", onclick: () => A.go("concept") }) : null,
+        canReport() && !S.example && !S.received ? h("button", { text: "Move a module", onclick: () => A.go("concept") }) : null,
         canReport() ? h("button", { text: "Report a problem", onclick: reportProblem }) : null));
     let replay = null, t = 0, playing = false, last = 0, at = -1, checks = [], tab = S.query.tab || "workflow", check = S.query.check || null;
     let wf = {}, pinned = null;
@@ -1072,6 +1076,7 @@
         if (i >= 0) toRow(i);
         stage3d.emphasise({ items: null, focus: null, warn: null, mark: "fail", bad: e.module && e.body ? [{ module: e.module, body: e.body }] : null, tint: e.module && !e.body ? [e.module] : null });
       } });
+    const wires = U.wiring.pane({ picked: S.query.row || null, redraw: () => { if (tab === "wiring" && !wires.has()) tab = "workflow"; side(); }, onPick: (r) => U.wiring.light(stage3d, traces, r) });
     const reqs = U.reqs.pane({ mode: "result", picked: S.query.req || null,
       toProblem: (p) => { tab = "problems"; check = null; side(); probs.open(U.problems.idOf(p)); },
       toRow: (n) => { const i = rowAt(n); if (i >= 0) toRow(i); },
@@ -1161,10 +1166,10 @@
               h("p", { class: "sub", text: (isaac.note ? isaac.note + " " : "") + "The assets are complete without it." })]
               : s === "declined" ? [h("div", { class: "row wrap" }, h("span", { class: "grow", text: "Assets only: not tested in Isaac Sim." }), yes("Test in Isaac Sim"))]
                 : made && !(A.S.example || A.S.received) ? [h("b", { text: "Test the generated assets in Isaac Sim?" }),
-                  h("p", { class: "sub", text: "The final assets run this workflow there and the run is recorded. The assets are complete either way." }),
+                  null,
                   h("div", { class: "row" }, h("span", { class: "grow sub", text: A.waitNote() }),
                     h("button", { text: "No, assets only", disabled: wait, onclick: () => A.run("isaac", null, ["--no"]) }), yes("Yes, test", "primary"))]
-                  : A.S.example || A.S.received ? [] : [h("p", { class: "sub", text: "The Isaac Sim test is offered once every asset is made." })];
+                  : A.S.example || A.S.received ? [] : [h("p", { class: "sub", text: "Make every asset first." })];
       const todo = A.todoFor("system");
       return h("section", { class: "box isaac" }, h("div", { class: "body stack", style: "gap:8px" }, A.verdictNote(st.verdict),
         st.stale && !(A.S.example || A.S.received) ? h("div", { class: "row wrap" }, A.dot("waiting"), h("span", { class: "grow", text: "The system is out of date: a stage changed since it was made." }),
@@ -1174,7 +1179,7 @@
             : h("div", { class: "row wrap" }, (todo.failed || []).map((id) => h("button", { class: "chip id", type: "button", text: id, onclick: () => { tab = "checks"; check = id; side(); } })))) : null,
         rows, ranAt(), A.standChip("system", null, ["isaac_yes", "isaac_no"]),
         h("div", { class: "row wrap", style: "border-top:1px solid var(--line);padding-top:8px" },
-          h("span", { class: "grow sub", text: st.assets ? "Packages of all modules, the scene and the workflow." : "The assets are bundled once every package is made." }),
+          h("span", { class: "grow sub", text: st.assets ? "" : "Make every package first." }),
           st.assets ? h("a", { class: "button", href: A.fileUrl(st.assets), download: "", text: "Download the assets (.zip)" }) : null)));
     }
     function band(design, cads, records, said) {
@@ -1241,7 +1246,7 @@
       });
       const ends = wf.end_state || [], off = ends.filter((e) => !e.ok);
       return h("div", { class: "stack", style: "gap:8px" },
-        h("p", { class: "sub", text: "A row that is not shown has nothing in the assets that does it: it does not count as done." }),
+        h("p", { class: "sub", text: "A row marked not shown does not count as done." }),
         order.length ? h("ul", { class: "list" }, order.map((key) => {
           const g = by[key];
           return h("li", { class: "pick", onclick: () => { tab = "workflow"; check = null; side(); if (g.i >= 0) toRow(g.i); } },
@@ -1261,7 +1266,7 @@
       const rq = M ? M.rows : [], has = (k) => rq.some((r) => r.result === k);
       [["workflow", "Workflow"], lost || (wf.end_state || []).length ? ["gaps", lost ? "Not shown " + lost : "End state"] : null, ["checks", "Checks"],
         (M && M.problems) || fromCad() ? ["problems", "Problems" + ((M && M.problems || []).length ? " " + M.problems.length : "")] : null,
-        rq.length ? ["requirements", "Requirements"] : null,
+        rq.length ? ["requirements", "Requirements"] : null, wires.has() ? ["wiring", wires.label()] : null,
         st.version ? ["versions", "Versions"] : null].filter(Boolean).forEach(([k, name]) => tabs.appendChild(h("button", { class: tab === k ? "on" : "",
         onclick: () => { tab = k; check = null; side(); } }, k === "checks" && checks.length
         ? [A.dot(bad.length ? "fail" : checks.some((c) => told(c) === "unknown") ? "unknown" : "pass"), " "] : k === "gaps" ? [A.dot(lost || off ? "fail" : "pass"), " "]
@@ -1269,9 +1274,8 @@
           : k === "requirements" && M.judged ? [A.dot(has("fail") ? "fail" : has("error") || has("inconclusive") || rq.some((r) => r.stale) ? "unknown" : has("not_run") ? "" : "pass"), " "] : null, name)));
       list.textContent = "";
       const scopes = Object.keys(SCOPE).filter((k) => checks.some((c) => c.scope === k));
-      list.appendChild(tab === "workflow" ? steps : tab === "versions" ? versions() : tab === "gaps" ? gaps() : tab === "requirements" ? reqs.node : tab === "problems" ? probs.node : h("div", { class: "stack", style: "gap:8px" },
-        h("p", { class: "sub", text: scopes.length ? "Each check says how far it looked. A check that looked at nothing has not passed."
-          : "Boxes only: reach and motion are not checked." }),
+      list.appendChild(tab === "workflow" ? steps : tab === "wiring" ? wires.node : tab === "versions" ? versions() : tab === "gaps" ? gaps() : tab === "requirements" ? reqs.node : tab === "problems" ? probs.node : h("div", { class: "stack", style: "gap:8px" },
+        scopes.length ? null : h("p", { class: "sub", text: "Boxes only: reach and motion are not checked." }),
         run && wf.checks ? h("div", { class: "row", style: "gap:6px" }, A.chip("run " + run.tag), h("span", { class: "sub", text: "The checks of this run, not of the run as expected." })) : null,
         (() => {
           const lv = checks.map((c) => c.level).filter((x, i, all) => x && all.indexOf(x) === i), one = lv.length === 1 ? LEVEL[lv[0]] || [lv[0], ""] : null;
@@ -1304,6 +1308,7 @@
       look(picked || null);
       if (tab === "requirements") { reqs.reveal(); if (reqs.row()) stage3d.emphasise({ tint: reqs.row().modules }); }
       if (tab === "problems") probs.reveal();
+      wires.show(tab === "wiring");
     }
     function show() {
       if (!replay) return;
@@ -1369,7 +1374,7 @@
             const [data, meshes, grouping] = await Promise.all([U.loadReview(A.fileUrl(mod.review_data)), apart ? U.loadReview(A.fileUrl(cad.parts)) : null,
               apart ? partsOfBodies(mod.id, cad, sim) : null].map((x) => Promise.resolve(x).catch(() => null)));
             if (!stage3d.renderer) return;
-            if (data) stage3d.addModule(mod.id, withDrivers(asItems(meshes && grouping ? asParts(data, meshes.parts.filter((p) => p.visual), grouping) : data, mod.as_items)), { pose: mod.pose, floor: mod.floor }, label);
+            if (data) stage3d.addModule(mod.id, withDrivers(asItems(meshes && grouping ? asParts(data, meshes.parts.filter((p) => p.visual), grouping) : data, mod.as_items)), { pose: mod.pose, floor: mod.floor, goesWith: mod.goes_with }, label);
             else lost.push(mod.id);
           } else if (mod.size_m && mod.place && !robot.review_data) stage3d.addPlaceholder(mod.id, mod.size_m, mod.place, label);
           if (robot.review_data && robot.pose && robot.kind === "mobile") { // the maker's model of a mobile robot, moved with its module's floor joints
@@ -1484,6 +1489,7 @@
         if (tab === "requirements" && !(M && M.rows.length)) tab = "workflow";
         if (tab === "problems" && !(M && M.problems) && !fromCad()) tab = "workflow";
         side();
+        wires.load();
         if ((M && M.problems) || fromCad()) probs.set((M && M.problems) || []);
         A.ready();
       } catch (e) { A.notify(e.message); }

@@ -74,7 +74,8 @@ SCOPE = ["as drawn: every pair of solids for overlap, every part for contact wit
          "the clearance allows without touching them. How close a moving part passes to an item is checked at the system level, where the tool "
          "knows which body holds which item and when",
          "each seat: the item wider by the placing allowance on every side, from that far above its bottom up, against every part no "
-         "motion moves: a place that leaves the item less room cannot be loaded by what puts the item there. The lead-in at the mouth "
+         "motion moves: a place that leaves the item less room cannot be loaded by what puts the item there. A part that stays and lies on top of an "
+         "item with another place to go is listed; one that `goes_with` the item is taken to be away with it. The lead-in at the mouth "
          "of a place and how wide jaws open are stated in `fits`, not measured",
          "each seat an arm takes from above: the room of the gripper's fingers and of its body round the item (`hand`), along the closing direction "
          "that meets least, against every part no motion moves",
@@ -224,7 +225,7 @@ CRITERIA = (
     ("layout", "the parts are valid solids that touch and do not overlap, stay in the envelope in every position, leave the items their room and "
      "clearance, and the cables and hoses rest on what holds them and reach the parts they join",
      ("invalid", "without_solid", "overlaps", "touching_nothing", "outside_envelope", "motion_outside_envelope", "seats_blocked", "seats_unsupported",
-      "seats_tight", "seats_snug", "seats_no_hand", "seats_without_fit", "lines_in_the_air", "lines_off_their_port", "lines_too_short"), ("lines_unreadable",)),
+      "seats_tight", "seats_snug", "seats_no_hand", "seats_covered", "goes_with_unknown", "seats_without_fit", "lines_in_the_air", "lines_off_their_port", "lines_too_short"), ("lines_unreadable",)),
     ("interfaces", "every line to another module has its route and its ports", ("connections_without_route", "routes_with_unknown_end"), ()),
     ("drive", "every powered motion states what drives it, with force or torque, speed and where the numbers come from", (), ("motions_without_drive", "drives_without_part")),
     ("safety", "every safety note of the description is answered by parts or by a caution (stated, not verified)", ("safety_not_answered",), ()),
@@ -493,6 +494,31 @@ def poser(t: dict) -> tuple:
     return motions, ends, leads, lambda name: tuple(k for k in outer if name in parts[k]), place
 
 
+def places(seats: list) -> dict:
+    """{seat: (item, the centre of its bottom)}, with the places an item has on another one."""
+    out = {q["id"]: (q["item"], q["at_mm"]) for q in seats or []}
+    for q in seats or []:
+        for r in q.get("riders") or []:
+            out.setdefault(f"{r['item']} on {q['id']}", (r["item"], [a + b for a, b in zip(q["at_mm"], r["at_mm"])]))
+    return out
+
+
+def handled(t: dict, seats: list) -> dict:
+    """The record with what is fastened to an item (`goes_with`: the seat the item stands at as drawn) as motions of its own: from there to the
+    other places of the item, of a row of places to the one with the same number, else the nearest."""
+    at, out = places(seats), []
+    for s in dict.fromkeys(p["goes_with"] for p in t.get("parts") or [] if isinstance(p, dict) and p.get("goes_with") in at):
+        (item, a), (row, _, n), to = at[s], s.partition("."), {}
+        for k, (i, b) in at.items():
+            r, _, m = k.partition(".")
+            if i == item and r != row:
+                to[r] = min(to.get(r, (True, math.inf)), (m != n, math.dist(a, b), k, b))
+        out += [{"name": k if " on " in k else f"{item} at {k}", "type": "prismatic", "item": s, "axis": [v - u for u, v in zip(a, b)], "range": [0, round(far, 1)], "unit": "mm",
+                 "parts": [p["id"] for p in t["parts"] if isinstance(p, dict) and p.get("goes_with") == s]} for _, far, k, b in to.values() if far > TOUCH_MM]
+    ex = t.get("explain") if isinstance(t.get("explain"), dict) else {}
+    return {**t, "explain": {**ex, "motions": [*(ex.get("motions") or []), *out]}} if out else t
+
+
 def led(q: dict, k: str, ends: dict, leads: dict) -> dict:
     """The places of all motions with those that move with `k` taken along."""
     out = dict(q)
@@ -622,6 +648,7 @@ def lines(solids: list, t: dict, up: str = "+Z") -> dict:
     from OCP.TopoDS import TopoDS
 
     name_of = {p.get("id"): p.get("name") for p in t.get("parts") or [] if isinstance(p, dict)}
+    fastened = {p.get("name") for p in t.get("parts") or [] if isinstance(p, dict) and p.get("goes_with")}
     out = {"lines_in_the_air": [], "lines_off_their_port": [], "lines_too_short": [], "lines_held": {}, "lines_unreadable": []}
     ways, own = [], set()
     for r in t.get("routes") or []:
@@ -748,7 +775,7 @@ def lines(solids: list, t: dict, up: str = "+Z") -> dict:
                 v = BRepBuilderAPI_MakeVertex(gp_Pnt(*map(float, q))).Vertex()
                 out["lines_off_their_port"].append({**what, "end": end, "port": port[end], "at_mm": [round(float(x), 1) for x in q],
                                                     "gap_mm": round(min(BRepExtrema_DistShapeShape(v, solids[i][1]).Value() for i in among), 1)})
-        if not (A or B):
+        if not (A or B) or w["parts"] and fastened.issuperset(w["parts"]):  # nor does a tube that goes with an item as a whole bend
             continue
         # a line goes from what carries its one end over what stays to what carries its other: `i` and `j` are where it changes over
         by, last = [{carried(solids[i][0]) for i in x} for x in on], len(rows) - 1
@@ -759,6 +786,9 @@ def lines(solids: list, t: dict, up: str = "+Z") -> dict:
         qs = []
         for q in itertools.product(*(ends[k] for k in named)):
             q = {**q0, **dict(zip(named, q))}
+            away = [motions[k]["item"] for k in named if q[k] and motions[k].get("item")]
+            if len(away) > len(set(away)):  # an item is at one place at a time
+                continue
             for k in named:
                 q = led(q, k, ends, leads)
             qs.append(q)
@@ -885,7 +915,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
     except (OSError, ValueError, AttributeError):
         up = None
     if only_lines:
-        return {"reads": True, **lines(full(), json.loads(trace.read_text(encoding="utf-8")), up or "+Z")}
+        return {"reads": True, **lines(full(), handled(json.loads(trace.read_text(encoding="utf-8")), seats), up or "+Z")}
     empty, n = whole["empty"], len(flat)
 
     def pairs():
@@ -957,7 +987,8 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         out["openings_blocked"], out["openings_unreadable"] = kept.get("openings", t, lambda: passages(full(), t))
         out["margins"] = len(t.get("margins") or [])
         out["margins_short"], out["margins_unreadable"] = numbers(t)
-        out |= kept.get("lines", [t, up], lambda: lines(full(), t, up or "+Z"))
+        borne = handled(t, seats)
+        out |= kept.get("lines", [borne, up], lambda: lines(full(), borne, up or "+Z"))
     out["scope"] = SCOPE
 
     def seated() -> dict:
@@ -975,7 +1006,10 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
         ids = {p.get("id"): p.get("name") for p in (told_ or {}).get("parts") or [] if isinstance(p, dict)}
         moving = {ids.get(i) for m in ((told_ or {}).get("explain") or {}).get("motions") or [] if isinstance(m, dict) for i in m.get("parts") or []}
         out["seats"], out["seats_blocked"], out["seats_unsupported"], out["seats_tight"], out["seats_snug"] = len(seats), [], [], [], []
-        out["seats_no_hand"] = []
+        out["seats_no_hand"], out["seats_covered"], at = [], [], places(seats)
+        away = {p.get("name"): p["goes_with"] for p in (told_ or {}).get("parts") or [] if isinstance(p, dict) and p.get("goes_with")}
+        out["goes_with_unknown"] = sorted(n for n, s in away.items() if s not in at)
+        solids = [s for s in solids if away.get(s[0]) not in at]
         fits = {f.get("seat"): f for f in (told_ or {}).get("fits") or [] if isinstance(f, dict) and (f.get("parts") or f.get("on"))}
         if told_ is not None:
             out["seats_without_fit"] = sorted(str(q["id"]) for q in seats if q["id"] not in fits)
@@ -1030,7 +1064,7 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                 out["seats_no_hand"] += [{"seat": q["id"], "part": name, "closing": axis, "too_high_mm": round(v, 1)} for name, v in met.items()]
             stack = [(None, *upright(q["shape"], q["size_mm"], q["at_mm"]))] + [
                 (r["item"], *upright(r["shape"], r["size_mm"], [q["at_mm"][i] + r["at_mm"][i] for i in range(3)])) for r in q.get("riders") or []]
-            held, near = False, {}
+            held, near, on, leaves = False, {}, {}, len({k.partition(".")[0] for k, (i, _) in at.items() if i == q["item"]}) > 1
             for name, solid, b, _, _ in solids:
                 for rider, item, a in stack:
                     gap = box_gap(a, b)
@@ -1044,6 +1078,8 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                         far = None
                     if rider is None:
                         held = held or v > OVERLAP_MM3 or (far is not None and far <= TOUCH_MM)
+                        if v <= OVERLAP_MM3 and far is not None and far <= TOUCH_MM:
+                            on[name] = b[2] >= a[5] - TOUCH_MM
                     if v > OVERLAP_MM3:
                         out["seats_blocked"].append({"seat": q["id"], "part": name, "volume_mm3": round(v, 1), **({"rider": rider} if rider else {})})
                     if far is not None and far < near.get(name, (math.inf,))[0]:
@@ -1054,6 +1090,8 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                     held = d.IsDone() and d.Value() <= TOUCH_MM
             if not held:
                 out["seats_unsupported"].append(q["id"])
+            if leaves and told_ is not None and not all(on.values()):
+                out["seats_covered"] += [{"seat": q["id"], "item": q["item"], "part": name} for name, top in on.items() if top and name not in moving]
             out["seats_tight"] += [{"seat": q["id"], "part": name, "gap_mm": round(far, 2), "clearance_mm": room, **({"rider": rider} if rider else {})}
                                    for name, (far, rider) in sorted(near.items()) if name not in moving and TOUCH_MM < far < room - 1e-6]
         return out
@@ -1086,6 +1124,8 @@ def check(step: Path, trace: Path | None = None, envelope: list | None = None, s
                       ("seats_tight", "parts that stay nearer to an item on its seat than the clearance without holding it"),
                       ("seats_snug", "parts that stay and leave an item less room beside it than the placing allowance: the place cannot be loaded"),
                       ("seats_no_hand", "parts that stay in the room of the gripper that comes down round the item on its seat (`hand`)"),
+                      ("seats_covered", "parts that remain in place on top of an item that must leave its seat"),
+                      ("goes_with_unknown", "parts that move with an item at a seat missing from the description"),
                       ("seats_without_fit", "seats the record says nothing about (`fits`: what carries, locates or holds the item there)"),
                       ("steps_time_mismatch", "operations whose steps do not state the time the description fixes for them"),
                       ("steps_repeated", "operations of a repeat that the explanation carries out more than once"),
@@ -1166,6 +1206,9 @@ def main(argv: list[str]) -> int:
     for o in out.get("seats_no_hand") or []:
         print(f"in the room of the gripper at seat {o['seat']} (its fingers closing along {o['closing']}): {o['part']} stays there and reaches "
               f"{o['too_high_mm']:g} mm above the lowest the gripper comes")
+    for o in out.get("seats_covered") or []:
+        print(f"{o['part']} remains in place on top of the item in seat {o['seat']}, but {o['item']} must leave that seat. For a part fastened to the "
+              f"item that moves with it (such as a tube, hose union, or cable on a cap or probe), set `goes_with` to `\"{o['seat']}\"` in `parts`")
     for o in out.get("seats_unsupported") or []:
         print(f"seat {o}: nothing carries the item there. Where a motion brings what carries it, `fits` says where the motions stand while the item is "
               "there (`pose`); where it stands on the item of another seat, `on` names that seat")
@@ -1195,7 +1238,7 @@ def main(argv: list[str]) -> int:
                 "trace_parts_not_in_cad", "parts_without_requirement", "unresolved_requirements", "bought_without_source",
                 "official_without_terms", "generated_without_confirmed_size", "routes_with_unknown_end", "explanation_missing",
                 "motions_with_unknown_part", "motions_not_explained", "connections_without_route", "operations_without_step",
-                "steps_of_unknown_operation", "steps_without_target", "steps_out_of_range", "motions_never_played", "components_without_part",
+                "steps_of_unknown_operation", "goes_with_unknown", "steps_without_target", "steps_out_of_range", "motions_never_played", "components_without_part",
                 "given_not_used", "components_from_asset", "made_parts_simplified", "openings_unreadable", "margins_unreadable", "safety_not_answered", "access_not_stated", "ways_not_answered"):
         if out.get(key):
             print(f"{key.replace('_', ' ')}: {', '.join(map(str, out[key]))}")

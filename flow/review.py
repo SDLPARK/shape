@@ -58,10 +58,10 @@ def _parse(text: str, ids: set) -> dict:
 
 
 def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD, turns: int = TURNS,
-         dirs: tuple = (), tools: list | None = None, deny: tuple = (), effort: str | None = None) -> tuple[str | None, float | None, str | None]:
+         dirs: tuple = (), tools: list | None = None, deny: tuple = (), effort: str | None = None, inside: bool = False) -> tuple[str | None, float | None, str | None]:
     """One session that only reads, in `project`; `dirs` are folders outside it that it may read as well. `tools` are its tools in place
     of the reading ones, and `deny` the permission rules that are refused (a site its web tools may not open). An `effort` that is none of
-    models.EFFORTS leaves the model at its own."""
+    models.EFFORTS leaves the model at its own. `inside`: a Claude model reads nothing outside `project` and `dirs`."""
     model_id, harness, tools = RI.MODELS[model], RI.HARNESS[model], TOOLS if tools is None else tools
     effort = effort if effort in RI.MD.EFFORTS else None
     try:
@@ -78,7 +78,7 @@ def _ask(project: Path, model: str, prompt: str, rec: Path, cap: float = CAP_USD
                 RI.limit_words(RI.AC.limit_resets(thread[1].decode()) if thread else None) if full else f"codex exit {r.returncode}"
         RI.check_usage()
         cmd = [str(RI.CLAUDE_BIN), "-p", "--model", model_id, *(("--effort", effort) if effort else ()), "--setting-sources", "", "--strict-mcp-config",
-               "--tools", ",".join(tools), "--allowedTools", " ".join(tools), *(("--disallowedTools", *deny) if deny else ()),
+               "--tools", ",".join(tools), *(() if inside else ("--allowedTools", " ".join(tools))), *(("--disallowedTools", *deny) if deny else ()),
                "--permission-prompts", "none", "--disable-slash-commands",
                *(x for d in dirs for x in ("--add-dir", str(d))),
                "--max-turns", str(turns), "--max-budget-usd", str(cap), "--session-id", str(uuid.uuid4()), "--output-format", "stream-json", "--verbose"]

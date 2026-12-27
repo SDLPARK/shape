@@ -29,21 +29,30 @@ const run = (w, ...files) => files.forEach((f) => vm.runInContext(src(f), w, { f
   out.blanks = Object.keys(K).filter((k) => (K[k].match(/\{\d\}/g) || []).some((x) => +x[1] < 1 || +x[1] > k.split("{}").length - 1));
   const said = /(?:\b(?:text|title|placeholder|label|"aria-label"): |notify\(|new Error\()"((?:[^"\\]|\\.)*)"(?=\s*[,})])/g;
   out.english = [];
-  ["app.js", "brief.js", "problems.js", "robots.js", "views3d.js", "sim.js", "requirements.js", "options.js", "diagnosis.js", "scene3d.js", "render.js"].forEach((f) => { for (const m of src(f).matchAll(said)) {
+  ["app.js", "brief.js", "problems.js", "robots.js", "views3d.js", "sim.js", "requirements.js", "options.js", "diagnosis.js", "scene3d.js", "render.js", "layout.js", "excerpt.js", "wiring.js"].forEach((f) => { for (const m of src(f).matchAll(said)) {
     const t = JSON.parse('"' + m[1] + '"'); if (/[A-Za-z]{2,}[ ,]+[A-Za-z]{2,}/.test(t) && !/[가-힣]/.test(t) && !/^(Claude|Isaac Sim$)/.test(t) && ko(t) === t) out.english.push(f + ": " + t); } });
-  ["Each change costs one agent session. SHAPE stops at the cost cap of $50. SHAPE does not run Isaac Sim. You can close this page while SHAPE works.", "SHAPE stops at the cost cap of $50. SHAPE does not run Isaac Sim.", "One round of fixes", "One round of fixes, waits until 3:10 PM",
-    "Autopilot 1/3, waits for CAD files until 3:10 PM", "SHAPE uses an arm only if you request one. If you don't specify a model, SHAPE chooses one that can be shared publicly.", "Move M01, M02", "Move 2", "x (m) of M02",
+  ["Each change costs one agent session. It stops at $50.", "It stops at $50.", "3 recommended fixes to send", "2 findings failed.", "The run starts once 3 GB of memory is free. Close other programs.", "One round of fixes", "One round of fixes, waits until 3:10 PM",
+    "Autopilot 1/3, waits for CAD files until 3:10 PM", "This starts an agent session for the CAD of M01.", "Recording takes about 3 min.", "Move M01, M02", "Move 2", "x (m) of M02",
     "Planning arm paths…", "drops 5 mm onto its seat", "2 flagged but dismissed by the review agent", "COBOTTA PRO 1300 (Not shareable, No motion data)", "DENSO, 1304 mm reach, 12 kg payload, Isaac Sim",
+    "M02, M03 and your question. 120 files, 12.3 MB.", "We hid these words: xArm 6 (3), M01 (2).", "These names from other parts of your project also appear in the names of the modules you're sharing, so they'll stay in the file: Capper, Dryer.", "please enter up to 50 words to hide, each at least two letters long", "These words are still in the file and are similar to the ones you hid: vials, capped. To hide any of them, please go back and add them to the list of words to hide.", "Planning arm paths…", "drops 5 mm onto its seat", "2 flagged but dismissed by the review agent", "COBOTTA PRO 1300 (Not shareable, No motion data)", "DENSO, 1304 mm reach, 12 kg payload, Isaac Sim",
     "Look at the CAD of M01 again: the CAD changed after it was accepted. Accept it as it is or ask for a change."].forEach((t) => { if (/[A-Za-z]{3,} [a-z]{2,}/.test(ko(t).replace(/Isaac Sim/g, ""))) out.english.push(t + " -> " + ko(t)); });
 
   // the lesson: the buttons it names are words of the pages, and its Korean names them as the pages do
   const pages = ["app.js", "brief.js", "chat_words.js", "lesson.js", "views3d.js", "index.html"].map(src).join("\n"), wrong = [];
   const lesson = (lang) => { const p = page(lang, "?practice=1"); run(p, "ko_words.js", "ko.js", "practice.js", "lesson.js"); return p; };
   const k = lesson("ko"), e = lesson("en"), kl = k.SHAPE_UI.lesson.steps, el = e.SHAPE_UI.lesson.steps, names = (t) => [...String(t).matchAll(/\[([^\]]+)\]/g)].map((x) => x[1]);
+  run(w, "chat_words.js");
+  const bot = w.SHAPE_CHAT_WORDS, own = (x) => bot.ko[Object.keys(bot.en).find((n) => bot.en[n] === x)] || ko(x);  // a button of the bot, or of the pages
   out.steps = [kl.length, el.length, kl.filter((s) => !/[가-힣]/.test(s.text)).length, el.filter((s) => /[가-힣]/.test(s.title + s.text)).length];
   el.forEach((s, i) => { const a = names(s.text), b = names(kl[i].text); a.forEach((x) => {
-    if (!pages.includes(x)) wrong.push("no button " + x); else if (a.length === b.length && ko(x) !== x && !b.includes(ko(x).replace(/^‹ /, ""))) wrong.push(x + " is " + ko(x) + ", the lesson says " + b.join(", ")); }); });
+    if (!pages.includes(x)) wrong.push("no button " + x); else if (a.length === b.length && own(x) !== x && !b.includes(own(x).replace(/^‹ /, ""))) wrong.push(x + " is " + own(x) + ", the lesson says " + b.join(", ")); }); });
   out.names = wrong;
+  out.long = kl.concat(el).filter((s) => (s.text.match(/[.!?](?=\s|$)/g) || []).length !== 1).map((s) => s.text);
+  out.play = (src("lesson.js").match(/mission|미션|congratulations|축하|well done|cheer|완료했어요|성공했/gi) || []);
+  out.hello = kl[0].title;
+  const told = el.map((s) => s.title + " " + s.text).join("\n");
+  out.untold = ["Workflow", "The helper", "[Design the concept]", "[Autopilot off]", "[Turn on]", "\"!\" appears", "[Show me]", "Concept details", "[Move to Detail]", "CAD details", "[Parts list (Excel)]", "Maker's CAD file",
+    "[Add file]", "[Ask for the change]", "Interview", "[Approve]", "[Play]"].filter((x) => !told.includes(x));
 
   // the practice
   sent.length = 0;
@@ -81,7 +90,9 @@ read = {f: (WEB / f).read_text(encoding="utf-8") for f in ("brief.js", "app.js",
 checks = {
     "every phrase of the pages has Korean": (not got["english"], got["english"]),
     "a Korean phrase fills only the blanks its English has": (not got["blanks"], got["blanks"]),
-    "the lesson has the same steps in both languages": (got["steps"][0] == got["steps"][1] > 40 and got["steps"][2:] == [0, 0], got["steps"]),
+    "the lesson has the same steps in both languages": (got["steps"][0] == got["steps"][1] < 47 and got["steps"][2:] == [0, 0], got["steps"]),
+    "the lesson goes through every part of SHAPE": (not got["untold"], got["untold"]),
+    "each step says one sentence, without praise or a game": (not got["long"] and not got["play"] and got["hello"] == "안녕하세요, 저는 SHAPE 봇이에요", [got["long"], got["play"], got["hello"]]),
     "the lesson names the buttons as the pages do": (not got["names"], got["names"]),
     "the practice answers a move, an arm of one's own and one round of fixes by itself": (got["move"] and got["arm"] == "auto" and not got["once"], [got["move"], got["arm"], got["once"]]),
     "the practice sends nothing that runs, writes or costs": (not got["sent"], got["sent"]),

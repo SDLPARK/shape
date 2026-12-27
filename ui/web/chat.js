@@ -9,7 +9,7 @@
   const W = window.SHAPE_CHAT_WORDS;
   const ST = ["concept", "cad", "sim", "system"];
   const LINE = /(?:^|\n)[ \t]*Files:[ \t]*([^\n]*)\s*$/;
-  const LABELS = { proceed: ["Accept"], reply: ["Send"], review: ["Accept as it is", "Ask for the change", "Send"], resume: ["Resume"], again: ["Try again"], takeback: ["Take back"],
+  const LABELS = { proceed: ["Accept", "Fix and check again", "Confirm layout"], reply: ["Send"], review: ["Accept as it is", "Ask for the change", "Send"], resume: ["Resume"], again: ["Try again"], takeback: ["Take back"],
     keep: ["Keep the CAD"], revise: ["Revise"], answers: ["Submit", "Review"], checks: ["Send", "Look"], isaac: ["Yes, test", "Test in Isaac Sim"] };
   const KEPT = ["who", "text", "items", "note", "detail", "warn", "cost", "acts", "slot", "alert", "sent", "pics"];
   const GUESS = (navigator.language || "").slice(0, 2) === "ko" ? "ko" : "en";
@@ -429,7 +429,7 @@
     }
     if (!cfg.model) {
       const pick = modelSelect(null);
-      cfg.model = await question(3, w("pickModel"), [pick, h("small", { class: "sub", text: w("firstModelNote") })],
+      cfg.model = await question(3, w("pickModel"), pick,
         [[w("useModel"), () => ({ label: nameOf(pick.value), value: pick.value }), true]]);
       keep();
       if (S().auto && S().auto.on) A().setAuto(brain());
@@ -439,7 +439,7 @@
       keep();
       if (cfg.notify && window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
     }
-    const icon = noIcon && cfg.icon == null ? await question(5, w("iconAsk"), [h("small", { class: "sub", text: w("iconNote") })], [[w("iconYes"), true, true], [w("iconNo"), false]]) : null;
+    const icon = noIcon && cfg.icon == null ? await question(5, w("iconAsk"), null, [[w("iconYes"), true, true], [w("iconNo"), false]]) : null;
     talk.msgs = [];
     if (!greet()) hello(true);
     show("talk");
@@ -460,7 +460,7 @@
   }
   function askIcon() {
     if (!noIcon || cfg.icon != null || talk.msgs.some((m) => m.slot === "icon")) return;
-    say(w("iconAsk"), { thread: MAIN, slot: "icon", note: w("iconNote"), actions: [{ label: w("iconYes"), primary: true, once: true, fn: () => setIcon(true) }, { label: w("iconNo"), once: true, fn: () => setIcon(false) }] });
+    say(w("iconAsk"), { thread: MAIN, slot: "icon", actions: [{ label: w("iconYes"), primary: true, once: true, fn: () => setIcon(true) }, { label: w("iconNo"), once: true, fn: () => setIcon(false) }] });
   }
   // The button at the top of the page: the same window as the helper's own question, after its first setup when that is still to be done.
   function openAuto() {
@@ -493,7 +493,7 @@
       row(w("setLang"), langs),
       row(w("setModel"), pick, w("modelNote")),
       row(w("setEffort"), level, w("effortNote")),
-      h("label", { class: "set-row line" }, h("span", {}, h("b", { text: w("setNotify") }), h("small", { text: w("setNotifyNote") })), note),
+      h("label", { class: "set-row line" }, h("span", {}, h("b", { text: w("setNotify") })), note),
       h("button", { type: "button", class: "set-row line set-link", onclick: () => tour() }, h("b", { text: w("tourOpen") }), h("span", { class: "sub", text: "›" })),
       h("div", { class: "set-acts" }, h("button", { type: "button", text: w("cancel"), onclick: () => show(view) }),
         h("button", { type: "button", class: "primary", text: w("save"), onclick: () => {
@@ -811,6 +811,8 @@
     if (A().stage("system").status !== "done") add("system", 1);
     return { seconds: sec, usd: cost, none: none, missing: missing, early: early && (typical.sim || 0) };
   }
+  // The free memory a step waits for now, if one does.
+  const held = (s) => ((s.live || {}).running || []).reduce((n, x) => n || x.needs_gb, 0);
   function problems() {
     const s = S(), out = [], j = s.job || {}, m = s.machine, a = s.auto || {};
     const add = (full, brief, action) => out.push({ text: brief || short(full), detail: full, action: action });
@@ -822,7 +824,7 @@
       const q = x.session && x.session.quiet_s, L = s.live || {};
       if (q && q >= (L.quiet_min || 15) * 60 && !(x.session.busy)) add(w("wrongQuiet", { who: x.module || stageWord(x.stage || ""), quiet: hm(q), stop: L.stall_min || 90 }));
     });
-    if (m && m.free_gb < m.need_gb) add(w("wrongMemory", { free: m.free_gb, need: m.need_gb }));
+    if (m && held(s)) add(w("wrongMemory", { free: m.free_gb, need: held(s) }));
     if (!a.on && a.why && a.time) add(w("wrongAuto", { why: a.why }), w("wrongAuto", { why: short(a.why, 70) }), todoNow() ? { label: w("showMe"), fn: () => point(todoNow()) } : null);
     return out;
   }
@@ -1148,10 +1150,11 @@
   // only for a product that moves with a motion of its module (`core`); for the others a file can be added, and nothing waits for one.
   // Each row leads to the page where the maker's CAD of the product is downloaded (`page`, `link`): an agent looks it up on the web, for
   // the products the helper asks for as soon as they are listed, for the others when the person says so. Where none was found the row says so.
+  // A page of the maker is then read for the file itself (`direct`): where it holds the file of the product, the row downloads it with one click.
   function getRows(parts) {
     const at = {}, rows = [];
     parts.filter((p) => p.state !== "sent").forEach((p) => {
-      const r = at[p.group] || (rows[rows.length] = at[p.group] = { id: p.group, maker: p.maker, number: p.number, product: p.product, url: p.url, page: p.page, link: p.link, note: p.note, unseen: p.unseen, why: p.why, core: p.core, file: p.file, parts: [] });
+      const r = at[p.group] || (rows[rows.length] = at[p.group] = { id: p.group, maker: p.maker, number: p.number, product: p.product, url: p.url, page: p.page, link: p.link, note: p.note, unseen: p.unseen, direct: p.direct, why: p.why, core: p.core, file: p.file, parts: [] });
       r.parts.push(p);
     });
     rows.forEach((r) => {
@@ -1174,6 +1177,8 @@
   // A product no maker's CAD was found for is not waited for: there is nothing the person can get.
   const getHeld = () => getOpen().filter((r) => (r.core && r.page !== "none") || r.file);
   const getBlind = (rows) => rows.filter((r) => !r.page || r.page === "failed");
+  const getUnread = (rows) => rows.filter((r) => r.page === "maker" && !r.direct && !r.file);
+  const getBusy = (r) => r.page === "finding" || (r.direct || {}).state === "looking";
   const runNow = () => { const s = S(), r = s.job && s.job.running ? s.job : s.P && s.P.running; return r || null; };
   const getThread = () => news.threads.filter((t) => t.kind === "get" && !t.done)[0] || null;
   function setGets(r, sig) {
@@ -1185,14 +1190,14 @@
     const s = S(), a = A(), name = s.name;
     if (!s.P || s.example || s.received) return Promise.resolve();
     const sig = name + "|" + a.modules().map((m) => [m.id, (m.cad || {}).status, (m.cad || {}).seconds].join(":")).join(",");
-    if (gets.name === name && gets.sig === sig && (!getOpen().length || Date.now() - gets.at < (getAll().some((r) => r.page === "finding") ? 4000 : 30000))) return Promise.resolve();
+    if (gets.name === name && gets.sig === sig && (!getOpen().length || Date.now() - gets.at < (getAll().some(getBusy) ? 4000 : 30000))) return Promise.resolve();
     if (!a.modules().some((m) => (m.cad || {}).status === "done")) { setGets(null, sig); return Promise.resolve(); }
     if (!getting) getting = a.api("GET", "/api/p/" + enc(name) + "/get").then((r) => { if (S().name === name) setGets(r, sig); }, () => null).then(() => { getting = null; });
     return getting;
   }
   async function getFind(rows) {
     const name = S().name;
-    rows.forEach((r) => { gets.asked[r.id] = 1; });
+    rows.forEach((r) => { gets.asked[r.id + (r.link || "")] = 1; });
     try { const r = await A().api("POST", "/api/p/" + enc(name) + "/pages", { groups: rows.map((r) => r.id), lang: cfg.lang || GUESS }); if (S().name === name) setGets(r); }
     catch (e) { /* the rows keep the pages they have */ }
   }
@@ -1200,7 +1205,7 @@
     getLoad().then(() => {
       const s = S(), todo = getHeld().filter((r) => r.state !== "queued"), t = getThread(), on = !!(s.auto || {}).on;
       if (!s.P || gets.name !== s.name) return;
-      const blind = todo.filter((r) => r.core && !r.page && !r.file && !gets.asked[r.id]);
+      const blind = todo.filter((r) => r.core && !r.page && !r.file).concat(getUnread(getAll())).filter((r) => !gets.asked[r.id + (r.link || "")]);
       if (blind.length) getFind(blind);
       if (todo.length) notify({ said: "get:" + (on ? "on:" : "") + todo.map((r) => r.id).join(","), key: "get", kind: "get", warn: true, title: w("getTitle"), sub: w("getSub", { n: todo.length }),
         stage: "cad", mods: todo.reduce((all, r) => all.concat(r.parts.map((p) => p.module)), []).filter((x, i, all) => all.indexOf(x) === i), text: w("getText", { n: todo.length }),
@@ -1252,10 +1257,14 @@
       const opened = () => { wait = r.id; setTimeout(draw, 0); };
       const to = (href, k) => h("a", { href: href, target: "_blank", rel: "noopener noreferrer", text: w(k) + " \u2197", onclick: opened, onauxclick: opened });
       const pick = h("input", { type: "file", accept: ".step,.stp,.zip", hidden: true, onchange: async () => { if (pick.files[0]) { await put(r, pick.files[0]); draw(); } } });
+      const d = r.direct || {}, say1 = (text) => h("small", { class: "sub", text: text });
       const mark = wait === r.id ? w("getWaiting") : r.state === "similar" ? w("getKeptRow") : r.late ? w("getLateRow") : "";
       return h("tr", { title: r.why || null }, h("td", {}, h("b", { text: r.number || r.product || r.parts[0].name }), r.core ? h("span", { class: "get-core", text: w("getCore") }) : null,
           r.number && r.product ? h("div", { text: r.product }) : null, h("small", { class: "sub", text: r.where })),
-        h("td", {}, r.link ? to(r.link, r.page === "maker" ? "getCad" : "get3d") : null, r.page === "none" ? h("b", { class: "get-none", text: w("getNoCad") }) : null,
+        h("td", {}, d.state === "file" ? [h("b", { class: "get-file" }, to(d.file, "getFile")), say1(d.name + (d.exact ? "" : ". " + w("getNear")))] : null,
+          d.state === "portal" ? to(d.file, "getPortal") : null,
+          r.link && r.link !== d.file ? to(d.url || r.link, r.page === "maker" ? "getCad" : "get3d") : null, d.state === "page" && d.press ? say1(w("getPress", { button: d.press })) : null,
+          d.state === "looking" ? say1(w("getLooking")) : null, r.page === "none" ? h("b", { class: "get-none", text: w("getNoCad") }) : null,
           r.page === "finding" ? h("small", { class: "sub", text: w("getFinding") }) : null, r.note ? h("small", { class: "sub", text: r.note }) : null, r.unseen ? h("small", { class: "sub", text: w("getUnseen") }) : null,
           r.url && !r.link ? to(r.url, "getPage") : null, mark ? h("small", { class: "sub", text: mark }) : null),
         h("td", {}, r.file ? h("small", { class: "get-ok", text: r.file }) : null,
@@ -1279,9 +1288,9 @@
       dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: give ? w("getPickTitle", { file: give.name }) : w("getTitle") }), give ? null : h("p", { class: "sub", text: w("getNote") }),
         give ? null : h("p", { class: "get-drop" }, w("getDrop"), folder ? " " + w("getFolder", { folder: folder }) : "", loose ? h("b", { text: " " + w("getLoose", { file: loose }) }) : null), find,
         h("div", { class: "get-rows" }, !hit.length ? h("p", { class: "sub", text: w("getNone") }) : null,
-          top.length ? h("p", { class: "get-part" }, h("b", { text: w("getCore") + " " + top.length }), h("small", { class: "sub", text: w("getCoreNote") })) : null, finder(top), top.length ? table(top) : null,
+          top.length ? h("p", { class: "get-part" }, h("b", { text: w("getCore") + " " + top.length })) : null, finder(top), top.length ? table(top) : null,
           rest.length ? h("details", { class: "get-more", open: more || !!q || !!give || !top.length, ontoggle: (e) => { more = e.target.open; } },
-            h("summary", {}, h("b", { text: w("getOptional") + " " + rest.length }), h("small", { class: "sub", text: w("getOptionalNote") })), finder(rest), table(rest)) : null),
+            h("summary", {}, h("b", { text: w("getOptional") + " " + rest.length })), finder(rest), table(rest)) : null),
         hit.length > MOST_ROWS ? h("small", { class: "sub", text: w("getMoreRows", { n: hit.length - MOST_ROWS }) }) : null,
         h("div", { class: "row" }, h("button", { type: "button", text: w("close"), onclick: () => dialog.close() }),
           h("small", { class: "sub grow get-plan", text: give || !(open.length || files) ? "" : files ? w("getPlan", { n: files }) : w("getPlanNone") }),
@@ -1296,7 +1305,7 @@
         fresh.forEach((f) => { took[f.name + f.at] = 1; });
         if (!since) { since = r.now; folder = r.folder; draw(); }
         if (fresh.length && dialog.open) await place(fresh.map((f) => f.name));
-        if (getAll().some((x) => x.page === "finding")) { const was = gets.at; await getLoad(); if (gets.at !== was) draw(); }
+        if (getAll().some(getBusy)) { const was = gets.at; await getLoad(); if (gets.at !== was) draw(); }
       } catch (e) { /* the list works without the folder */ } finally { busy = false; }
     };
     const over = (e) => { if (!give && [].indexOf.call(e.dataTransfer.types || [], "Files") >= 0) e.preventDefault(); };
@@ -1530,9 +1539,9 @@
     if (a.on) news.threads.filter((t) => t.kind === "auto" && !t.done).forEach(resolve);
     if (!a.until) news.threads.filter((t) => t.kind === "wait" && !t.done).forEach(resolve);
     const m = s.machine;
-    low = m && m.free_gb < m.need_gb ? low + 1 : 0;
+    low = m && held(s) ? low + 1 : 0;
     if (low === 3) {
-      const said_ = w("wrongMemory", { free: m.free_gb, need: m.need_gb });
+      const said_ = w("wrongMemory", { free: m.free_gb, need: held(s) });
       notify({ said: "mem:" + Math.floor(Date.now() / 1800000), key: "mem", kind: "mem", warn: true, title: w("memTitle"), sub: short(said_, 70), text: said_ });
     }
     if (m && !low) news.threads.filter((t) => t.kind === "mem" && !t.done).forEach(resolve);

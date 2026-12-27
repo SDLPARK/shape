@@ -477,14 +477,17 @@ check("report: an event row carries the facts, `ok` None, `event` True and `why`
       and held()["ok"] is True and "event" not in held() and "why" not in held(), ev)
 
 
-def rejudge(tag, path, with_name=True, lost=()):
+def rejudge(tag, path, with_name=True, lost=(), planned=()):
     e, rec = run({"j": {**SPIN, "range": not lost}, "f": {**SPIN, "mimic": {"joint": "j", "multiplier": -1.0}}}, {"j": path, "f": lambda tp: -path(tp)},
                  moves=[move("j", 0.0, TWO)], lost=lost)
     home = TMP / tag
     home.mkdir()
-    (home / "job.json").write_text(json.dumps({"name": "t", "drive_hold_gains": {}, "entries": [e]}), encoding="utf-8")
+    job = {"name": "t", "drive_hold_gains": {}}
+    (home / "plan.json").write_text(json.dumps({**job, "entries": [{**e, "moves": [*e["moves"], *planned]}]}), encoding="utf-8")
+    if planned:
+        (home / "job.json").write_text(json.dumps({**job, "entries": [{**e, "windows": [[0.0, 3.0]]}]}), encoding="utf-8")
     (home / "system_timeline.json").write_text(json.dumps({**rec, **({"entry": "system"} if with_name else {})}), encoding="utf-8")
-    p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(RUNNER), "--rejudge", str(home / "system_timeline.json"), str(home / "job.json")],
+    p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(RUNNER), "--rejudge", str(home / "system_timeline.json"), str(home / "plan.json")],
                        capture_output=True, text=True, encoding="utf-8")
     return p.returncode, json.loads(p.stdout) if p.stdout.strip().startswith("{") else p.stderr[-600:]
 
@@ -500,6 +503,10 @@ check("rejudge: a stored recording is judged again by the runner itself, without
       and out2["drives"]["mimic"][0]["ok"] and out2["drives"]["mimic"][0]["leader_moved"] == 6.28319
       and out2["drives"]["mimic"][0]["expected"] == -6.28319
       and rc3 == 1 and out3["failed_rows"] >= 1 and out3["drives"]["moves"][0]["ok"] is False and out3["drives"]["moves"][0]["why"].startswith("not run"), (rc, out, rc2, out2, rc3, out3))
+
+rc4, out4 = rejudge("part", lambda tp: ease(tp, 0.5, 2.0, 0.0, TWO), planned=[move("j", TWO, 2 * TWO, start=100.0)])
+check("rejudge: of a run of a part of the job, only what ran is judged: the job as it ran lies beside the recording, and its windows are named",
+      rc4 == 0 and out4["windows"] == [[0.0, 3.0]] and (out4["failed_rows"], out4["events"]) == (0, 0) and len(out4["drives"]["moves"]) == 1, (rc4, out4))
 
 KIN = {r: json.loads((RUNNER.parents[2] / "robots" / r / "robot.json").read_text(encoding="utf-8"))["kinematics"] for r in ("ufactory_xarm6_lab", "ufactory_xarm6")}
 check("the link the boxes of a tool hang on comes from the robot's record: the parent of the tool link the maker's USD lacks; a tool the USD has whole, "

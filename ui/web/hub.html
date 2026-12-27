@@ -50,25 +50,23 @@ dialog .row{justify-content:flex-end}
 #lang{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
 #lang button{border:0;border-radius:0;padding:4px 10px;color:var(--sub)}
 #lang button.on{background:var(--ink);color:#fff;font-weight:600}
-#tutorial{display:flex;align-items:center;gap:16px;width:100%;text-align:left;white-space:normal;background:var(--blue);border:0;border-radius:14px;color:#fff;padding:18px 20px;margin:0 0 24px;
-  box-shadow:0 10px 26px rgba(37,99,235,.28)}
+#tutorial{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--blue);border:0;border-radius:12px;color:#fff;padding:14px;margin:0 0 24px}
 #tutorial:hover{background:#1d54d1}
-#tutorial b{display:block;font-size:19px;letter-spacing:-.01em}
-#tutorial .go{flex:none;background:#fff;color:var(--blue);font-weight:700;border-radius:9px;padding:9px 16px}
+#tutorial:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#tutorial b{font-size:16px;letter-spacing:-.01em}
+#tutorial .go{background:#fff;color:var(--blue);font-weight:600;border-radius:7px;padding:5px 12px}
 .top{display:flex;align-items:center;gap:10px;margin:0 0 14px}
 .top h1{margin:0}
 #detail{border-color:var(--blue);color:var(--blue);font-weight:600}
 html:not(.detail) .deep{display:none!important}
-@media (max-width:640px){#tutorial{flex-wrap:wrap}}
 #note{min-height:20px;margin:14px 0 0}
 @media (max-width:640px){form{grid-template-columns:1fr}}
 </style>
 </head><body>
 <header><b>SHAPE</b><span>Dashboard</span><span class="grow"></span><div id="lang"><button type="button" data-lang="ko" lang="ko">한국어</button><button type="button" data-lang="en" lang="en">EN</button></div></header>
 <main>
-  <button id="tutorial" type="button"><span class="grow"><b>Tutorial</b><span>New here? Build a laboratory with the helper, one step at a time. It takes about 10 minutes and costs nothing.</span></span><span class="go">Start the tutorial</span></button>
+  <button id="tutorial" type="button"><b class="grow">Tutorial</b><span class="go">Start</span></button>
   <div class="top"><h1>Workspaces</h1><span class="grow"></span><button id="detail" type="button"></button></div>
-  <p class="lead deep">Each workspace has its own viewer and a folder for projects. Open a workspace to get started. You can run several at once.</p>
   <div id="cards"></div>
   <p id="note" class="warn" role="status"></p>
   <form id="new" class="deep">
@@ -76,7 +74,6 @@ html:not(.detail) .deep{display:none!important}
     <label>Name<input id="name" maxlength="60" autocomplete="off"></label>
     <label>Projects folder<input id="folder" required autocomplete="off" spellcheck="false"></label>
     <button class="primary">Add</button>
-    <small>SHAPE creates the folder if it doesn't exist. Deleting a workspace leaves its folder and projects unchanged.</small>
   </form>
   <section id="deleted" class="deep"></section>
   <dialog id="ask"></dialog>
@@ -116,14 +113,14 @@ async function act(text, fn) {
 function confirmDelete(w) {
   const dialog = document.getElementById("ask");
   dialog.replaceChildren(
-    h("p", { text: "Delete " + w.name + "? This will close its viewer and remove it from the list. Its folder and projects will stay on this computer. You can restore the workspace at the bottom of this page." }),
+    h("p", { text: "Delete " + w.name + "? Its folder and projects stay on this computer." }),
     h("div", { class: "row" }, h("button", { text: "Cancel", onclick: () => dialog.close() }),
       h("button", { class: "primary", text: "Delete", onclick: () => { dialog.close(); act("Deleting " + w.name + ".", () => api("DELETE", "/api/workspaces/" + w.id)); } })));
   dialog.showModal();
 }
 function gone(w) {
   return h("div", { class: "row" }, h("b", { text: w.name }), h("p", { class: "path", text: w.projects }),
-    h("button", { text: "Restore", title: "Put this workspace back on the list.", onclick: () => act("", () => api("POST", "/api/workspaces", { name: w.name, projects: w.projects })) }));
+    h("button", { text: "Restore", onclick: () => act("", () => api("POST", "/api/workspaces", { name: w.name, projects: w.projects })) }));
 }
 function card(w) {
   const where = w.busy ? "A job is running in " + w.project + "." : w.other ? "Another viewer is using this address." : w.count === 1 ? "1 project" : w.count + " projects";
@@ -151,13 +148,13 @@ function card(w) {
       h("b", { class: "state" + (w.busy ? " busy" : w.running ? " on" : ""), text: w.busy ? "Working" : w.running ? "Running" : "Stopped" })),
     h("p", { class: "path deep", text: w.projects }),
     h("p", { class: "line " + (w.other ? "warn" : "sub") }, h("span", { text: where }),
-      h("code", { class: "deep", text: "shape " + w.id, title: "Run this command in a terminal to open this workspace directly." })),
+      h("code", { class: "deep", text: "shape " + w.id })),
     h("div", { class: "row" },
       h("button", { class: "primary", text: "Open", disabled: w.other, onclick: () => act("Starting the viewer for " + w.name + ".", async () => { location.href = (await api("POST", "/api/workspaces/" + w.id + "/open")).url; }) }),
-      w.running && !w.other && w.pid ? h("button", { text: "Stop", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first." : "Stop the viewer for this workspace.",
+      w.running && !w.other && w.pid ? h("button", { text: "Stop", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first." : null,
         onclick: () => act("Stopping the viewer for " + w.name + ".", () => api("POST", "/api/workspaces/" + w.id + "/stop", {})) }) : null,
-      h("button", { class: "deep", text: "Rename", title: "Rename this workspace.", onclick: rename }),
-      h("button", { class: "deep", text: "Delete", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first." : "Delete this workspace and keep its folder and projects.", onclick: () => confirmDelete(w) })));
+      h("button", { class: "deep", text: "Rename", onclick: rename }),
+      h("button", { class: "deep", text: "Delete", disabled: w.busy, title: w.busy ? "Stop the job in the viewer first." : null, onclick: () => confirmDelete(w) })));
 }
 async function draw() {
   if (busy) return;

@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
 
   function h(tag, attrs) {
-    const node = document.createElementNS(/^(svg|g|rect|path|polygon|text|defs|marker|line|circle|title)$/.test(tag)
+    const node = document.createElementNS(/^(svg|g|rect|path|polygon|text|defs|marker|pattern|line|circle|title)$/.test(tag)
       ? "http://www.w3.org/2000/svg" : "http://www.w3.org/1999/xhtml", tag);
     Object.keys(attrs || {}).forEach((k) => {
       const v = attrs[k];
@@ -149,7 +149,7 @@
     });
     return slot;
   }
-  const agentChip = (x) => ((x || {}).agents || []).length ? chip(x.agents.join(" → "), "", { title: x.agents.length > 1 ? "The agent was changed during the work. Models are listed in the order they were used." : "Agent model used to create this" }) : null;
+  const agentChip = (x) => ((x || {}).agents || []).length ? chip(x.agents.join(" → "), "", { title: x.agents.length > 1 ? "In the order they were used" : "Agent model used to create this" }) : null;
   function tally(rec) {
     const rows = ((rec && (rec.questions || (Array.isArray(rec) ? rec : []))) || []).filter((x) => x && typeof x === "object");
     const set = rows.filter((x) => x.changed || x.answered_by === "person"), looked = rows.filter((x) => set.indexOf(x) < 0 && x.seen);
@@ -309,7 +309,7 @@
       return true;
     } catch (e) { notify(e.message); } finally { renderTop(); }
   }
-  function todoBar(key, moduleId) {
+  function todoBar(key, moduleId, accept) {  // accept: what stands in the place of the Accept button
     const t = todoFor(key, moduleId);
     if (!t) return null;
     if (t.kind === "answers") {
@@ -339,7 +339,7 @@
     }
     if (t.kind === "keep") {
       return h("div", { class: "row wrap" }, dot("waiting"), h("span", { class: "grow", text: plain(t.text).replace(/\s*\((concept|cad) [^)]*\)/g, "") }),
-        h("button", { class: "primary", text: "Keep the CAD", disabled: busy(), title: "It comes back as it was and is checked against the concept as it is now",
+        h("button", { class: "primary", text: "Keep the CAD", disabled: busy(),
           onclick: () => run("concept", null, ["--keep", t.module]) }));
     }
     if (t.kind === "revise") {
@@ -359,16 +359,16 @@
     const ask = asksChange(t) ? drafted(box, key, t.module || moduleId) : (text) => run(key, t.module || moduleId, ["--reply", text]);
     const send = () => typed(box, ask, asksChange(t) ? "writeFirst" : "replyFirst");
     return h("div", { class: "stack", style: "gap:8px;flex:1" },
-      h("div", { class: "row" }, dot("waiting"), h("span", { text: plain(t.text) || (t.kind === "proceed" ? "Look at the result." : "The agent asks.") })),
+      h("div", { class: "row" }, dot("waiting"), h("span", { text: (accept && accept.say) || plain(t.text) || (t.kind === "proceed" ? "Look at the result." : "The agent asks.") })),
       box,
       h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() }),
         h("button", { text: asksChange(t) ? "Ask for the change" : "Send", disabled: busy(), onclick: send }),
         t.kind === "proceed" && key === "concept" && reopened() ? h("button", { text: "Accept, keep the CADs", disabled: busy(),
-          title: "A module whose description changed keeps its CAD (the change does not touch what is drawn); its CAD is checked against the new concept",
+          title: "The CAD is not drawn again, only checked",
           onclick: () => { forget(key, null); run(key, null, ["--proceed", "--keep", modules().filter((m) => m.cad).map((m) => m.id).join(",")]); } }) : null,
-        t.kind === "proceed" ? h("button", { class: "primary", text: "Accept", disabled: busy(),
+        t.kind === "proceed" ? accept || h("button", { class: "primary", text: "Accept", disabled: busy(),
           onclick: () => { forget(key, t.module || moduleId); run(key, t.module || moduleId, ["--proceed"]); } }) : null,
-        t.kind === "review" && !t.request && !t.plan ? h("button", { class: "primary", text: "Accept as it is", disabled: busy(), title: "You looked at it again and accept it; no step runs",
+        t.kind === "review" && !t.request && !t.plan ? h("button", { class: "primary", text: "Accept as it is", disabled: busy(),
           onclick: () => run(key, t.module || moduleId, ["--confirm"]) }) : null));
   }
   // A button that sends what is typed: while the box is empty, it says under the box what to write first.
@@ -384,10 +384,7 @@
   }
   // A change can be asked for at any time, not only while a step waits: what was accepted opens again. The box stands on the page of
   // the stage (the concept, the CAD of a module, the finished model of a module) as long as the flow takes a change there.
-  const CHANGE = { concept: "Stage 1 opens again. When you accept the new concept, the modules whose description changed are drawn again.",
-    cad: "The CAD agent reopens and revises the CAD you accepted. Once you review and accept the changes, SHAPE updates or rebuilds the simulation model to match.",
-    sim: "The agent that created this model starts a new round to revise and rebuild it.",
-    extension: "An agent revises the scenes as you request, and the extension simulates them." };
+  const CHANGE = { concept: "The CAD of changed modules is drawn again.", cad: "The simulation model is made again." };
   const changeKey = (key, moduleId) => key + (moduleId ? ":" + moduleId : "");
   // What was typed there stays when the page is drawn again (a step ends meanwhile), until it is sent.
   const drafts = JSON.parse(sessionStorage.getItem("shape.drafts") || "{}");
@@ -434,14 +431,14 @@
     const ask = h("button", { text: "Ask for the change", disabled: busy(), title: busy() ? waitNote() : "", onclick: () => typed(box, send) });
     const send = drafted(box, key, moduleId);
     return h("div", { class: "stack change", style: "gap:6px;flex:1" }, box,
-      h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() || CHANGE[key] }), ask));
+      h("div", { class: "row" }, h("span", { class: "grow sub", text: waitNote() || CHANGE[key] || "" }), ask));
   }
   function changeConcept(start, title) {
     const dialog = $("dialog"), box = h("textarea", { rows: 4, placeholder: "What should change", value: typeof start === "string" ? start : "" });
     dialog.textContent = "";
     dialog.className = "";
     dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: typeof title === "string" ? title : "Ask for a change of the concept" }),
-      h("p", { class: "sub", text: "Stage 1 opens again. When you accept the new concept, the modules whose description changed are drawn again." }), box,
+      h("p", { class: "sub", text: CHANGE.concept }), box,
       h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }),
         h("button", { class: "primary", text: "Ask", onclick: () => typed(box, (text) => { dialog.close(); run("concept", null, ["--reply", text]); }) }))));
     dialog.showModal();
@@ -465,18 +462,17 @@
     tag.textContent = S.received ? "Received · look only" : "Example";
     tag.title = S.received ? join([S.received.title, S.received.file, S.received.opened ? "opened " + S.received.opened.slice(0, 16).replace("T", " ") : ""])
       + ". Nothing in it runs on this computer." + (S.received.summary ? "\n" + S.received.summary : "")
-      + ((S.received.not_opened || []).length ? "\nLeft in the file, because agents or the desktop read them by themselves: " + S.received.not_opened.join(", ") : "")
-      + "\nClick to see which parts use placeholders."
-      : "A finished example: look around, or press New to start your own";
+      + ((S.received.not_opened || []).length ? "\nLeft in the file, because agents or the desktop read them by themselves: " + S.received.not_opened.join(", ") : "") : "";
     tag.style.cursor = S.received ? "pointer" : "";
     $("open").hidden = !S.share;
     $("tutorial").hidden = !!window.SHAPE_UI.practice;
     $("share").hidden = !(S.share && S.name);
+    $("excerpt").hidden = !(S.excerpt && S.name && !S.received);
     const ap = $("autopilot");
     const on = !!(S.auto && S.auto.on);
     ap.hidden = !(S.name && S.auto) || (!on && S.example);
     ap.classList.toggle("on", on);
-    ap.title = on ? (S.auto.once ? "One round of fixes and checks is under way: click to stop it" : "The autopilot is on: click to turn it off") : "Let SHAPE take every step by itself, from where the work is now";
+    ap.title = on ? "Click to stop" : "";
     ap.textContent = S.auto && S.auto.on ? (S.auto.once ? "One round of fixes" : "Autopilot " + (S.auto.used || 0) + "/" + S.auto.cycles) + (S.auto.until ? ", waits until " + clock(S.auto.until) : S.auto.cad_until ? ", waits for CAD files until " + clock(S.auto.cad_until) : "") : "Autopilot off";
     const job = $("job"), j = S.job || {}, r = S.P && S.P.running;
     const del = $("delete"), here = !!(r || (j.running && j.project === S.name));
@@ -508,7 +504,7 @@
     if (!$("log").hidden) renderLog();
   }
   const ago = (s) => (s < 60 ? "just now" : span(s) + " ago");
-  const low = (m) => m.free_gb < m.need_gb;
+  const low = (m) => m.low;
   function machineText(m, long) {
     return long ? "Memory " + m.used_gb + " of " + m.total_gb + " GB in use, " + m.free_gb + " GB free · CPU " + m.cpu + "%"
       : "Memory " + m.used_gb + "/" + m.total_gb + " GB · " + m.free_gb + " free · CPU " + m.cpu + "%";
@@ -519,8 +515,7 @@
     if (!m) return;
     node.textContent = machineText(m);
     node.classList.toggle("live-warn", low(m));
-    node.title = "This computer: memory in use of the total, free memory and CPU load. A step waits until " + m.need_gb + " GB is free (at most 30 min)"
-      + (low(m) ? ": close other programs." : ".");
+    node.title = low(m) ? "The run starts once " + m.need_gb + " GB of memory is free. Close other programs." : "";
   }
   function phaseWords(x) { return x.what + (x.total ? " (" + (x.done || 0) + " of " + x.total + (x.unit ? " " + x.unit : "") + ")" : ""); }
   function sessionWords(s) {
@@ -597,7 +592,7 @@
   }
   function removeProject() {
     const name = S.name;
-    confirmThen("Delete " + shown(name) + "? Its folder moves to _deleted in the projects folder. Nothing is erased.", "Delete", async () => {
+    confirmThen("Delete " + shown(name) + "? Its folder moves to _deleted.", "Delete", async () => {
       try {
         await api("DELETE", "/api/p/" + name);
         S.name = null;
@@ -618,8 +613,7 @@
     $("stop").hidden = !j.running || !!logFile;
     $("pause").hidden = !r || !!logFile;
     $("pause").textContent = r && r.paused ? "Resume" : "Pause";
-    $("pause").title = r && r.paused ? "Paused since " + String(r.paused.asked || "").replace("T", " ").slice(0, 16) + ": go on from where it stopped"
-      : "An agent session or a build stops within seconds and keeps what it made; another step ends first. The time until Resume is not counted";
+    $("pause").title = r && r.paused ? "Paused since " + String(r.paused.asked || "").replace("T", " ").slice(0, 16) : "";
   }
   function renderRail() {
     const rail = $("rail");
@@ -668,7 +662,7 @@
     if (!S.P && S.view !== "library") {
       if (unmet()) { host.className = "blank"; return; }
       host.appendChild(h("div", { class: "empty" }, h("div", { class: "stack", style: "align-items:center;gap:16px" },
-        h("p", { text: S.list.length ? "Pick a project above, or start a new one." : "What would you like to do?" }), startCards(newProject))));
+        startCards(newProject))));
       return ready();
     }
     mounted = (views[S.view] || views.input)(host) || {};
@@ -700,6 +694,7 @@
     S.flow = data.flow;
     S.remove = data.remove;
     S.share = !!data.share;
+    S.excerpt = !!data.excerpt;
     const brand = document.querySelector("#top .brand");
     if (data.hub && brand.tagName !== "A") brand.replaceWith(h("a", { class: "brand", href: data.hub, title: "All workspaces" }, "SHAPE", h("span", { class: "home", text: "Dashboard" })));
     S.hub = data.hub || null;
@@ -816,7 +811,7 @@
         add.textContent = "";
         add.appendChild(h("option", { value: "", text: "Add a part …" }));
         const shown = parts.filter((p) => p.shown);
-        if (!shown.length) list.appendChild(h("p", { class: "sub", text: "None: no part is marked as not for sharing." }));
+        if (!shown.length) list.appendChild(h("p", { class: "sub", text: "None" }));
         shown.forEach((p) => {
           const tick = h("input", { type: "checkbox", checked: p.on, onchange: () => { p.on = tick.checked; } });
           list.appendChild(h("label", { class: "row" }, tick, h("span", { class: "grow" }, h("span", { text: p.id + " · " + p.name }),
@@ -827,8 +822,7 @@
       };
       add.addEventListener("change", () => { const p = parts[+add.value]; if (add.value && p) { p.shown = p.on = true; draw(); } });
       draw();
-      outs.append(h("b", { text: "Parts left out" }), h("p", { class: "sub", text: "These parts stay on this computer. An agent draws a simple placeholder matching each part's dimensions, "
-        + "so you can still see the layout and motion. If it can't draw a placeholder, SHAPE uses a box." }), list, add);
+      outs.append(h("b", { text: "Parts left out" }), h("p", { class: "sub", text: "The file shows simple shapes in their place." }), list, add);
       outs.hidden = !parts.length;
     }).catch(() => {});
     dialog.textContent = "";
@@ -838,15 +832,14 @@
     const form = h("form", {}, h("h3", { text: "Save as .shape" }), h("label", { class: "stack" }, "Title", title), h("label", { class: "stack" }, "Summary (optional)", summary),
       h("label", { class: "stack" }, "Names to look for before you send it (optional)", words),
       h("label", { class: "row" }, emails, h("span", { text: "Hide email addresses" })),
-      h("label", { class: "row" }, costs, h("span", { text: "Leave out what it cost to make (questions and answers stay)" })), outs, error,
+      h("label", { class: "row" }, costs, h("span", { text: "Leave out costs" })), outs, error,
       h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { type: "button", text: "Cancel", onclick: () => dialog.close() }), check));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       check.disabled = true;
       check.textContent = "Packing …";
       error.textContent = "";
-      const drawing = parts && parts.some((p) => p.on);
-      const slow = setTimeout(() => { check.textContent = drawing ? "Drawing placeholders and preparing the file. This takes a few minutes." : "Packing … a large project takes a few minutes"; }, 8000);
+      const slow = setTimeout(() => { check.textContent = "Packing … this takes a few minutes"; }, 8000);
       try {
         const r = await api("POST", at, { title: title.value, summary: summary.value, words: words.value, costs: !costs.checked, emails: emails.checked,
           private: parts ? parts.filter((p) => p.on).map((p) => ({ module: p.module, model: p.model, part: p.part })) : undefined });
@@ -867,15 +860,14 @@
         if (boxed.length && (r.placeholders || {}).error) body.appendChild(h("p", { class: "sub", text: "Something went wrong. " + r.placeholders.error }));
         if (gone.length) body.appendChild(h("p", { text: "The file excludes " + (gone.length === 1 ? "1 part" : gone.length + " parts") + " (" + names(gone) + ") and the pages that show " + (gone.length === 1 ? "it" : "them") + "." }));
         const robots = (r.private_because || []).filter((x) => x.kind === "robot").map((x) => x.robot);
-        if (robots.length) body.appendChild(h("p", { class: "err", text: "Keep this file private. The manufacturer's robot files (" + robots.join(", ")
-          + ") come with no licence that permits public sharing, so you cannot share this project file publicly." }));
+        if (robots.length) body.appendChild(h("p", { class: "err", text: "Keep this file private: the licence of the robot files (" + robots.join(", ") + ") does not allow public sharing." }));
         const hid = Object.keys(r.hidden).map((k) => r.hidden[k] + " " + k).concat(r.accounts ? ["the names of " + r.accounts + " account" + (r.accounts > 1 ? "s" : "")] : []);
-        if (hid.length) body.appendChild(h("p", { text: "Hidden in the file: " + hid.join(", ") + ". Your project stays as it is." }));
+        if (hid.length) body.appendChild(h("p", { text: "Hidden in the file: " + hid.join(", ") + "." }));
         body.appendChild(r.look.length ? h("div", { class: "stack" }, h("b", { text: "Look at these before you send it" }), r.look.map((x) => h("div", {},
           h("span", { class: /key|password/.test(x.what) ? "err" : "", text: x.what.replace(/^word /, "name ") + ": " + x.count + " in " + x.files + (x.files > 1 ? " files" : " file") }),
           h("div", { class: "sub", text: join([x.examples.join(", "), x.where.join(", ")]) }))))
-          : h("p", { text: "Nothing is left to look at: no key, password, folder or account of a computer" + (words.value.trim() ? " and no name from your list" : "") + " was found." }));
-        body.appendChild(h("p", { class: "sub", text: "Whoever gets the file can read everything in it, your answers too." }));
+          : h("p", { text: "No key, password, folder or account of a computer" + (words.value.trim() ? " and no name from your list" : "") + " was found." }));
+        body.appendChild(h("p", { class: "sub", text: "Anyone with the file can read it all, including your answers." }));
         body.appendChild(h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }),
           h("button", { class: "primary", text: "Save to Downloads", onclick: async () => {
             const was = id;
@@ -896,15 +888,10 @@
     title.select();
   }
   function startCards(pick) {
-    const card = (goal, title, text, path) => h("button", { class: "start", type: "button", onclick: () => pick(goal) },
-      h("b", { text: title }), h("span", { text: text }), h("small", { text: path }));
+    const card = (goal, title) => h("button", { class: "start", type: "button", onclick: () => pick(goal) }, h("b", { text: title }));
     return h("div", { class: "starts" },
-      card("build", "Build a new SDL", "Design the hardware from an experimental workflow or an idea.",
-        "Request → concept → detailed CAD → review → simulation assets"),
-      card("twin", "Turn an existing SDL into simulation assets", "Prepare equipment you already have for use in a digital twin.",
-        "Your CAD, or photos, sketches and a description → review → simulation assets"),
-      S.share ? h("button", { class: "start", type: "button", onclick: () => { if ($("dialog").open) $("dialog").close(); openShape(); } }, h("b", { text: "Open a .shape file" }),
-        h("span", { text: "Look at a project that someone sent you." }), h("small", { text: "File → a project for looking only" })) : null);
+      card("build", "Build a new SDL"), card("twin", "Turn an existing SDL into simulation assets"),
+      S.share ? h("button", { class: "start", type: "button", onclick: () => { if ($("dialog").open) $("dialog").close(); openShape(); } }, h("b", { text: "Open a .shape file" })) : null);
   }
   function newProject(goal) {
     const dialog = $("dialog");
@@ -919,7 +906,6 @@
     const twin = goal === "twin";
     const name = h("input", { type: "text", placeholder: "e.g. Slurry line 1", required: true, maxlength: 80 });
     const model = h("select", { "aria-label": "Agent" }, h("option", { value: "claude-opus-5-5", text: "Claude Opus 5.5" }));
-    const modelNote = h("small", { class: "sub", text: "Larger models are more accurate but take longer and cost more. Choose a model that suits the size of your project." });
     api("GET", "/api/models").then((r) => {
       model.textContent = "";
       const makers = ["Anthropic", "OpenAI"].concat((r.models || []).filter((x) => x.local).map((x) => x.maker));
@@ -933,12 +919,11 @@
       });
       model.value = "claude-opus-5-5";
     }).catch(() => {});
-    const moduleName = h("input", { type: "text", placeholder: twin ? "name of the equipment, e.g. vial_inverter" : "module name, e.g. vial_inverter",
-      pattern: "[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}" });
+    const moduleName = h("input", { type: "text", placeholder: "e.g. vial_inverter" });
     const pick = h("input", { type: "file", accept: twin ? ".step,.stp" : ".txt,.md" });
     const PICTURE = /\.(jpe?g|png|webp|gif)$/i;
     const photos = h("input", { type: "file", multiple: true, accept: ".jpg,.jpeg,.png,.webp,.gif" }), about = h("textarea", { rows: 3,
-      placeholder: "What it is, what moves and how far, sizes you know." });
+      placeholder: "What it is, what moves, sizes you know" });
     const unread = h("p", { class: "sub" }), error = h("p", { class: "err" });
     photos.addEventListener("change", () => {
       const bad = [].filter.call(photos.files, (f) => !PICTURE.test(f.name)).map((f) => f.name);
@@ -955,11 +940,9 @@
       if (way === "description") extra.appendChild(h("div", { class: "field" }, h("label", { text: "Description of the module (.txt, .md)" }), pick));
       if (way === "none") {
         extra.appendChild(h("div", { class: "field" }, h("label", {}, "Photos and sketches"), photos, unread));
-        extra.appendChild(h("div", { class: "field" }, h("label", {}, "Or a description"), about,
-          h("small", { class: "sub", text: "The equipment is drawn again from these. You are asked only for sizes and structure that they do not show." })));
+        extra.appendChild(h("div", { class: "field" }, h("label", {}, "Or a description"), about));
       }
-      if (way !== "workflow") extra.appendChild(h("div", { class: "field" }, h("label", { text: "Name" + (twin ? " of the equipment" : " of the module") }), moduleName,
-        h("small", { class: "sub", text: "Use only English letters, digits, _ and -." })));
+      if (way !== "workflow") extra.appendChild(h("div", { class: "field" }, h("label", { text: "Name" + (twin ? " of the equipment" : " of the module") }), moduleName));
     }
     draw();
     const form = h("form", { method: "dialog", onsubmit: async (e) => {
@@ -969,6 +952,7 @@
       try {
         const body = { name: name.value.trim(), model: model.value, goal: goal, entry: way };
         if (way !== "workflow" && !moduleName.value.trim()) throw new Error("Give it a name.");
+        if (way !== "workflow" && !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(moduleName.value.trim())) throw new Error("Use only English letters, digits, _ and - in the name.");
         if (way === "cad" || way === "description") {
           if (!pick.files[0]) throw new Error("Pick a file.");
           body.file = await send(pick.files[0]);
@@ -991,11 +975,10 @@
       } catch (err) { error.textContent = err.message; }
     } },
       h("h3", { text: twin ? "Turn an existing SDL into simulation assets" : "Build a new SDL" }),
-      h("div", { class: "field" }, h("label", { text: "Project name" }), name, h("small", { class: "sub", text: "Use any language and spaces. SHAPE names the folder with English letters and digits." })),
+      h("div", { class: "field" }, h("label", { text: "Project name" }), name),
       h("div", { class: "field" }, h("label", { text: twin ? "What you have" : "Start from" }), seg),
       extra,
-      h("div", { class: "field" }, h("label", { text: "Agent" }), model, modelNote),
-      twin ? h("p", { class: "sub", text: "The result is a set of simulation assets for a digital twin. It is not connected to the live equipment." }) : null,
+      h("div", { class: "field" }, h("label", { text: "Agent" }), model),
       error,
       h("div", { class: "row" }, h("button", { type: "button", class: "ghost", text: "‹ Back", onclick: () => newProject() }), h("span", { class: "grow" }),
         h("button", { type: "button", text: "Cancel", onclick: () => dialog.close() }),
@@ -1010,6 +993,7 @@
     const saved = h("span", { class: "sub" });
     const start = h("button", { class: "primary", text: "Design the concept" });
     const LINE = /(?:^|\n)[ \t]*Files:[ \t]*([^\n]*)\s*$/, own = {}, draws = [];
+    const lay = window.SHAPE_UI.layout.request(host, start, check, drawFiles);  // the equipment the person places on a floor plan first
     const field = (key, label, hint, rows, add) => {
       const m = add && key !== "space" ? LINE.exec(F[key] || "") : null;
       if (add && key !== "space") own[key] = m ? m[1].split(/,\s*/).filter((n) => S.input.files.indexOf(n) >= 0) : [];
@@ -1038,8 +1022,8 @@
       const st = stage("concept").status || "idle", open = st === "idle" || st === "failed";
       Object.keys(boxes).forEach((key) => { boxes[key].readOnly = !open; });
       start.disabled = open && (!ok || busy());
-      start.textContent = st === "idle" ? "Design the concept" : st === "failed" ? "Retry the concept" : "To the concept";
-      saved.textContent = open ? saved.textContent : st === "running" ? "The agent is designing the concept." : "The concept was designed from this request.";
+      start.textContent = st === "idle" ? (lay.placed() ? "Design with this layout" : "Design the concept") : st === "failed" ? "Retry the concept" : "To the concept";
+      saved.textContent = open ? saved.textContent : st === "running" ? "The agent is designing the concept." : "";
       return ok;
     }
     async function save() {
@@ -1101,9 +1085,9 @@
       const cap = h("input", { type: "number", min: 0, step: 10, value: a.cap_usd || "", placeholder: "none", style: "width:72px", "aria-label": "Cost cap in US dollars",
         onchange: () => setAuto({ cap_usd: Number(cap.value) > 0 ? Number(cap.value) : null }) });
       const files = h("input", { type: "number", min: 0, max: 168, value: a.cad_wait_h != null ? a.cad_wait_h : 12, "aria-label": "Hours to wait for CAD files", onchange: () => setAuto({ cad_wait_h: hours(files) }) });
-      return h("span", { class: "autopilot", title: "Autopilot runs each step automatically and accepts the agents' proposals. It stops when it reaches the revision limit or the total project cost reaches the cap. It goes on while this page is closed or shows another project; only the viewer has to run." },
+      return h("span", { class: "autopilot" },
         h("label", {}, on, "Autopilot"), h("label", { class: "sub" }, rounds, "rounds"), h("label", { class: "sub" }, "cost cap $", cap),
-        h("label", { class: "sub", title: "How long Autopilot waits for a manufacturer's CAD file that only you can download. After that it continues with the similar shape." }, "CAD file wait (h)", files));
+        h("label", { class: "sub" }, "CAD file wait (h)", files));
     }
     start.addEventListener("click", async () => {
       const st = stage("concept").status || "idle";
@@ -1111,29 +1095,26 @@
       await save();
       if (check() && await run("concept", null, st === "failed" ? ["--retry"] : [])) go("concept");
     });
-    const workflow = field("workflow", "Workflow", ["What experiment would you like to perform?",
-      "Describe your workflow step by step, with as much detail as possible.",
-      "For each sample transfer between steps, specify your preferred automation system, for example, a robotic arm, Cartesian robot, or autonomous mobile robot (AMR). If you want automated transfers but have no preferred system, write “Automate sample transfers using any suitable system.”",
-      "Sample transfers between modules are manual by default unless you request automation."], 12,
-      "Attach any reference file (photos, sketches, data sheets, STEP, HTML, etc.)");
+    const workflow = field("workflow", "Workflow", ["List the steps of the experiment in order.", "Describe how samples move between modules. People move them unless you ask for automation."], 12, "Add a file");
     workflow.style.flex = "1";
     workflow.style.minHeight = "220px";
     workflow.style.gridTemplateRows = "auto 1fr auto";
     boxes.workflow.style.height = "100%";
     boxes.workflow.style.resize = "none";
     host.appendChild(h("section", { class: "box" }, h("div", { class: "body stack" }, workflow,
-      field("parts", "Parts", "The things that are moved (vials, racks, tips): name, shape and size, mass, how many.", 2, "Add a drawing or a STEP file"))));
+      field("parts", "Parts", "Vials, racks, tips: size, mass, count", 2, "Add a file"))));
     host.appendChild(h("section", { class: "box" },
-      h("div", { class: "body stack" }, field("space", "Space", "Size and shape of the place; slopes, steps, things in the way.", 3, "Add a photo or sketch"),
-        field("budget", "Budget", "Upper limit and what it covers.", 1),
-        field("power", "Power", "Supply voltage and the most you can draw.", 1),
-        field("safety", "Environment and safety", "Substances, ventilation, temperature, anything to watch.", 2),
-        field("optional", "Optional", "Equipment you own, throughput, precision, how you like to build.", 2, "Add a file")),
+      h("div", { class: "body stack" }, field("space", "Space", "Size and shape, slopes, steps, obstacles", 3, "Add a file"),
+        field("budget", "Budget", "Upper limit and what it covers", 1),
+        field("power", "Power", "Supply voltage and power limit", 1),
+        field("safety", "Environment and safety", "Substances, ventilation, temperature", 2),
+        field("optional", "Optional", "Equipment you own, throughput, precision", 2, "Add a file")),
       h("footer", {}, saved, h("span", { class: "grow" }), autoBox(), start)));
+    draws.push(lay.draw);
     check();
     drawFiles();
     ready();
-    return { update: () => { const was = boxes.workflow.readOnly; check(); if (was !== boxes.workflow.readOnly) drawFiles(); } };
+    return { update: () => { const was = boxes.workflow.readOnly; check(); if (was !== boxes.workflow.readOnly) drawFiles(); lay.update(); }, dispose: lay.dispose };
   };
 
   views.concept = function (host) {
@@ -1149,7 +1130,7 @@
       host.className = "";
       host.appendChild(h("div", { class: "empty" }, h("div", { class: "stack", style: "align-items:center" },
         h("p", { text: st.status === "running" ? (plans() ? "The agent is planning what the equipment does." : "The agent is designing the concept.")
-          : plans() ? "No plan yet: the agent reads the CAD, the video and the description, and plans what the equipment does." : inputDone() ? "No concept yet." : "Fill in the input first." }),
+          : plans() ? "No plan yet." : inputDone() ? "No concept yet." : "Fill in the input first." }),
         st.status === "running" ? [h("span", { class: "spin" }), liveLine(null)] : plans() ? runButton("concept", null, st.status, "Plan the existing set-up")
           : inputDone() ? runButton("concept", null, st.status, "Design the concept") : h("button", { text: "Go to the input", onclick: () => go("input") }),
         todoBar("concept"))));
@@ -1168,7 +1149,7 @@
       (m.components || []).forEach((c) => add(c.evidence));
       return out;
     };
-    const lit = () => picked.modules ? picked.modules : picked.requirement ? owners(picked.requirement) : picked.module ? [picked.module]
+    const lit = () => wired() ? wired().modules : picked.modules ? picked.modules : picked.requirement ? owners(picked.requirement) : picked.module ? [picked.module]
       : picked.item ? D.modules.filter((m) => (m.seats || []).some((s) => s.item === picked.item)).map((m) => m.id)
         : picked.evidence ? D.modules.filter((m) => cites(m).indexOf(picked.evidence) >= 0).map((m) => m.id) : [];
     const sizeOf = (x) => x.shape + " " + (x.size_mm || []).join(" × ") + " mm";
@@ -1198,12 +1179,17 @@
     const options = window.SHAPE_UI.options.pane({ cand: S.query.cand, combo: S.query.combo, cite: (id) => cite(id),
       toRequirement: (id) => { tab = "requirements"; pick({ requirement: id }); },
       onPick: (ids) => { picked = { module: null, requirement: null, modules: ids && ids.length ? ids : null }; S.module = null; zoom = false; replan(); } });
+    const wiring = window.SHAPE_UI.wiring.pane({ plan: true, picked: S.query.row || null, redraw: () => draw(),
+      onPick: () => { if (picked.module) { picked = { module: null, requirement: null }; S.module = null; zoom = false; draw(); } else replan(); } });
+    const wired = () => (tab === "wiring" && wiring.row()) || null;  // the row of the wiring and safety list that the plan shows
     function replan() {
       const body = left.querySelector(":scope > .body");
       if (body) { body.textContent = ""; body.appendChild(plan()); }
+      if (D.layout) window.SHAPE_UI.layout.recheck(left, D, Object.keys(moves).length > 0);
     }
     function pick(change) {
       picked = Object.assign({ module: null, requirement: null }, change);
+      wiring.pick(null, true);
       S.module = picked.module;
       if (reqs.picked() !== (picked.requirement || null)) reqs.pick(picked.requirement, true);
       if (!picked.module) zoom = false;
@@ -1233,7 +1219,8 @@
       }
       const u = view[2] / 100;
       Object.keys(centre).forEach((id) => { corner[id] = [centre[id][0] - half[id][0] + 1.2 * u, centre[id][1] - half[id][1] + 2.6 * u]; });
-      const svg = h("svg", { class: "plan", viewBox: view.join(" "), style: "--u:" + u, role: "img", "aria-label": "Layout of the modules" },
+      const hot = wired() && (wired().wires.length || wired().modules.length) ? wired().wires : null, over = [];
+      const svg = h("svg", { class: "plan" + (D.layout ? " owned" : "") + (hot ? " wired" : ""), viewBox: view.join(" "), style: "--u:" + u, role: "img", "aria-label": "Layout of the modules" },
         h("defs", {}, h("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto-start-reverse" },
           h("path", { d: "M0,0 L10,5 L0,10 z", fill: "#0891b2" }))),
         h("polygon", { class: "floor", points: poly(out) }),
@@ -1247,18 +1234,20 @@
         if (at && r && r.reach_mm) svg.appendChild(h("circle", { class: "reach", cx: at.x, cy: Y(at.y), r: r.reach_mm / 1000 },
           h("title", { text: (r.name || m.asset.robot) + ": reach " + r.reach_mm + " mm" })));
       });
-      const wires = (D.connections || []).filter((w) => centre[w.from.module] && centre[w.to.module] && !hidden[w.kind]);
+      const wires = (D.connections || []).filter((w) => centre[w.from.module] && centre[w.to.module] && (!hidden[w.kind] || (hot || []).indexOf(w.id) >= 0));
       wires.forEach((w, n) => {
         const a = centre[w.from.module], b = centre[w.to.module], off = (n - (wires.length - 1) / 2) * Math.min(1.3, 9 / wires.length) * u;
-        const dim = on.length && on.indexOf(w.from.module) < 0 && on.indexOf(w.to.module) < 0;
-        svg.appendChild(h("path", { class: "wire" + (dim ? " dim" : ""), stroke: KINDS[w.kind] || "#6b7280",
+        const mine = (hot || []).indexOf(w.id) >= 0, dim = hot ? !mine : on.length && on.indexOf(w.from.module) < 0 && on.indexOf(w.to.module) < 0;
+        const line = h("path", { class: "wire" + (dim ? " dim" : mine ? " on" : ""), stroke: KINDS[w.kind] || "#6b7280",
           d: "M" + a[0] + "," + (a[1] + off) + " L" + (b[0] + off) + "," + (a[1] + off) + " L" + (b[0] + off) + "," + b[1] },
-          h("title", { text: join([w.id, w.kind, w.from.module + " " + w.from.port + " → " + w.to.module + " " + w.to.port, w.note]) })));
+          h("title", { text: join([w.id, w.kind, w.from.module + " " + w.from.port + " → " + w.to.module + " " + w.to.port, w.note]) }));
+        if (!mine) svg.appendChild(line);
+        else over.push(line, [[a[0], a[1] + off], [b[0] + off, b[1]]].map((p) => h("circle", { class: "wire-end", cx: p[0], cy: p[1], r: 0.9 * u, fill: KINDS[w.kind] || "#6b7280" })));
       });
       D.modules.forEach((m) => {
         if (!centre[m.id]) return;
         const w = m.size_m[0], d = m.size_m[1], cx = centre[m.id][0], cy = centre[m.id][1];
-        svg.appendChild(h("g", { class: "mod " + m.kind + (near === m.id ? " near" : on.indexOf(m.id) >= 0 ? " on" : on.length ? " dim" : ""),
+        svg.appendChild(h("g", { class: "mod " + m.kind + (m.device ? " placed" : "") + (near === m.id ? " near" : on.indexOf(m.id) >= 0 ? " on" : on.length ? " dim" : ""),
           transform: "rotate(" + -(m.place.yaw_deg || 0) + " " + cx + " " + cy + ")",
           onclick: () => { const same = picked.module === m.id; zoom = !same; pick({ module: same ? null : m.id }); } },
           h("rect", { x: cx - w / 2, y: cy - d / 2, width: w, height: d, rx: 0.8 * u }, h("title", { text: m.id + " " + (m.title || m.name) }))));
@@ -1299,10 +1288,12 @@
         svg.appendChild(h("path", { class: "link" + (l.back ? " back" : "") + (l.status ? " bad" : ""), d: "M" + (a[0] + dx / len * cut) + "," + (a[1] + dy / len * cut) + " L" +
           (b[0] - dx / len * cut) + "," + (b[1] - dy / len * cut) }, h("title", { text: join([l.id, l.text]) + (l.by ? " (by " + l.by + ")" : "") + (l.back ? ": held there and brought back" : "") + (l.status ? ": " + (l.status === "fail" ? "fails" : "not known") + (l.reason ? " \u2014 " + l.reason : "") : "") })));
       });
+      over.forEach((x) => [].concat(x).forEach((y) => svg.appendChild(y)));
       D.modules.forEach((m) => {
         const dense = seated || (m.components || []).some((c) => c.at);
         if (centre[m.id]) svg.appendChild(h("text", { class: "lbl" + (dense ? " corner" : ""), x: (dense ? corner : centre)[m.id][0], y: (dense ? corner : centre)[m.id][1], text: m.id }));
       });
+      if (D.layout) window.SHAPE_UI.layout.locks(svg, D, centre, half, u);
       if (near) {
         const fs = 1.9 * u, set = [];
         D.modules.filter((m) => m.id === near).forEach((m) => (m.components || []).filter((c) => c.at && c.size_mm && c.kind && c.source !== "make").forEach((c) => {
@@ -1327,8 +1318,8 @@
       trialBox.appendChild(h("div", { class: "stack", style: "gap:6px" }, trial.error ? h("p", { class: "error", text: trial.error }) : null, bad.map(line),
         found.filter((c) => c.status === "pass" && c.kind === "geometry" && c.module).map(line),
         trial.working ? h("span", { class: "row sub" }, h("span", { class: "spin" }), trial.changed ? "Planning arm paths…" : "Checking reach and overlaps…")
-          : trial.error ? null : h("div", { class: "sub", text: bad.length ? (trial.paths ? "" : "SHAPE plans arm paths once this is resolved.") : open ? "All seats are within reach and no modules overlap." : "All seats are within reach, no modules overlap and all arm paths are clear." }),
-        h("div", { class: "row" }, h("span", { class: "grow sub", text: "The CAD moves with the module without being redrawn. SHAPE then checks the actual shapes, clearance and arm paths." }),
+          : trial.error || bad.length ? null : h("div", { class: "sub", text: open ? "All seats are within reach and no modules overlap." : "All seats are within reach, no modules overlap and all arm paths are clear." }),
+        h("div", { class: "row" }, h("span", { class: "grow" }),
           h("button", { type: "button", text: "Undo", onclick: undoMoves }),
           h("button", { class: "primary", type: "button", text: "Move " + Object.keys(moves).sort().join(", "), disabled: !!trial.error || !trial.changed || busy(), title: waitNote() || null, onclick: applyMoves }))));
     }
@@ -1386,7 +1377,7 @@
       const wires = (D.connections || []).filter((w) => w.from.module === m.id || w.to.module === m.id);
       return h("div", { class: "stack", style: "gap:10px" },
         h("div", { class: "row wrap" }, chip(m.id, "id"), h("b", { text: m.title || m.name }), m.role ? chip(m.role) : chip(m.kind),
-          m.static ? chip("nothing moves") : null, m.needs_cad ? null : chip("no CAD needed"), m.asset && m.asset.robot ? chip("robot " + m.asset.robot) : null,
+          m.device ? chip("placed by you") : null, m.static ? chip("nothing moves") : null, m.needs_cad ? null : chip("no CAD needed"), m.asset && m.asset.robot ? chip("robot " + m.asset.robot) : null,
           m.outside ? chip("outside the space", "", { title: "Existing equipment that stands outside the space: not drawn, and not in the checks of the space" }) : null,
           h("span", { class: "grow" }),
           m.cost && (m.cost.low != null || m.cost.high != null) ? h("span", { class: "sub num", title: m.cost.basis || null,
@@ -1426,6 +1417,7 @@
     }
     function listing() {
       if (tab === "options") return options.node;
+      if (tab === "wiring") return wiring.node;
       if (tab === "modules") return h("ul", { class: "list" }, D.modules.map((m) =>
         h("li", { class: "pick" + (picked.module === m.id ? " on" : ""), onclick: () => { const same = picked.module === m.id; zoom = !same; pick({ module: same ? null : m.id }); } },
           h("div", { class: "head" }, chip(m.id, "id"), h("span", { class: "title", text: m.title || m.name }), h("span", { class: "grow" }),
@@ -1450,7 +1442,7 @@
         const went = (x) => ((D.process || {}).loops || []).filter((l) => l.id === x.id)[0];
         const T = (D.totals || {}).time_s, C = D.clearances;
         return h("div", { class: "stack", style: "gap:8px" },
-          B ? h("p", { class: "sub", text: "One batch: " + B.count + " × " + B.item + ". The steps marked each sample repeat for every one of them." }) : null,
+          B ? h("p", { class: "sub", text: "One batch: " + B.count + " × " + B.item + "." }) : null,
           T ? h("p", { class: "sub", text: join(["One batch takes " + secs(T.stated) + " as expected",
             T.worst != null && T.worst !== T.stated ? "up to " + secs(T.worst) + " when every repeat runs to its maximum" : ""]) }) : null,
           (D.repeats || []).map((x) => { const l = went(x), n = l ? l.played : null; return h("div", { class: "note repeat" }, chip(x.id, "id"), " ",
@@ -1542,6 +1534,7 @@
         return;
       }
       if (!left.parentNode) { host.className = "cols v-concept"; host.textContent = ""; host.appendChild(left); host.appendChild(right); }
+      if (tab === "wiring" && stage("concept").status !== "done") tab = "modules";
       host.classList.toggle("wide", tab === "options");
       left.textContent = "";
       right.textContent = "";
@@ -1565,21 +1558,23 @@
       left.appendChild(h("div", { class: "body" }, plan()));
       const used = [];
       (D.connections || []).forEach((w) => { if (used.indexOf(w.kind) < 0) used.push(w.kind); });
-      if (used.length && !near) left.appendChild(h("div", { class: "legend" }, h("span", { class: "sub", text: "Connections" }), used.map((k) =>
+      const laid = D.layout ? window.SHAPE_UI.layout : null, waiting = stage("concept").status === "waiting", trying = Object.keys(moves).length > 0;
+      if ((used.length || laid) && !near) left.appendChild(h("div", { class: "legend" }, laid ? laid.legend() : null, used.length ? [h("span", { class: "sub", text: "Connections" }), used.map((k) =>
         h("button", { class: "chip" + (hidden[k] ? " off" : ""), type: "button", onclick: () => { hidden[k] = !hidden[k]; draw(); } },
-          h("i", { class: "swatch", style: "background:" + (KINDS[k] || "#6b7280") }), k)),
+          h("i", { class: "swatch", style: "background:" + (KINDS[k] || "#6b7280") }), k))] : null,
       ways().length ? h("span", { class: "chip" }, h("i", { class: "swatch", style: "background:#0891b2" }), "item moved") : null));
-      const bar = todoBar("concept"), change = changeBar("concept");
+      const bar = todoBar("concept", undefined, laid && waiting ? laid.actions(trying && stored ? stored : D) : null), change = changeBar("concept");
+      const checked = laid ? laid.check(D, waiting && !!bar, trying) : null;
       const next = !todos().some((t) => t.stage === "concept" && t.kind === "proceed") && modules().some((m) => m.needs_cad && (m.cad || {}).status === "idle") && !busy()
         ? h("button", { class: "primary", text: "Design the CAD", onclick: () => { run("cad"); go("cad"); } }) : null;
       const questions = (D.questions || []).length ? h("ol", { style: "margin:0;padding-left:18px" },
         D.questions.map((q) => h("li", { title: q.why || null, text: q.text }))) : null;
-      if (bar || next || questions || change) left.appendChild(h("footer", { style: "align-items:flex-end" },
-        h("div", { class: "stack grow", style: "gap:8px" }, questions, bar, change), next));
+      if (bar || next || questions || change || checked || wiring.has()) left.appendChild(h("footer", { style: "align-items:flex-end" },
+        h("div", { class: "stack grow", style: "gap:8px" }, questions, checked, window.SHAPE_UI.wiring.strip(tab === "wiring" ? null : () => { tab = "wiring"; draw(); wiring.node.scrollIntoView({ block: "nearest" }); }), bar, change), next));
       const seg = h("div", { class: "seg" }, [["modules", "Modules"], ["requirements", "Requirements"], ["options", "Options"], ["workflow", "Workflow"],
         (D.items || []).length ? ["items", "Items " + D.items.length] : null, (D.evidence || []).length ? ["evidence", "Sources " + D.evidence.length] : null,
-        ["checks", "Checks"]].filter(Boolean).map(([k, name]) =>
-        h("button", { class: tab === k ? "on" : "", text: name, onclick: () => { tab = k; draw(); } })));
+        ["checks", "Checks"], wiring.has() ? ["wiring", wiring.label()] : null].filter(Boolean).map(([k, name]) =>
+        h("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; draw(); } }, name)));
       right.appendChild(h("section", { class: "box", style: "flex:1" }, h("header", {}, seg, h("span", { class: "grow" }),
         stage("concept").status === "done" ? h("button", { class: "ghost", text: "Change", disabled: busy(), onclick: changeConcept }) : null,
         st.log ? h("button", { class: "ghost", text: "log", onclick: () => showLog(st.log) }) : null,
@@ -1591,7 +1586,7 @@
       if (lit && lit.scrollIntoView) lit.scrollIntoView({ block: "nearest" });
     }
     const backBox = h("div", { hidden: true });
-    const judge = () => { options.set(D); if (tab === "options") options.reveal(); return Q.load(D).then((m) => {
+    const judge = () => { options.set(D); wiring.load(); if (tab === "options") options.reveal(); return Q.load(D).then((m) => {
       reqs.set(m);
       const back = window.SHAPE_UI.problems.hint(m.problems, "concept");
       backBox.textContent = "";

@@ -268,6 +268,7 @@ for state_ in ("added", "sent"):
 APP.to_get = keep_get
 check("a maker's file the CAD agent was told of is not waited for", waits_for == ["wait", ""], waits_for)
 
+APP.CADFILE.GET = lambda url, part=None, most=0: (0, url, b"")  # no internet
 cads = project("cads")
 (cads / "modules" / "M01_a").mkdir(parents=True)
 buy = lambda i, **k: {"id": i, "name": i, "source": "buy", "maker": "X", "part_number": i, "get": {"url": "https://maker.example/" + i, "at": "maker"}, **k}  # noqa: E731

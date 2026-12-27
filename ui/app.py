@@ -34,6 +34,7 @@ sys.path[:0] = [x for x in (str(UI),) if x not in sys.path]
 import auto  # noqa: E402
 import bom as BOM  # noqa: E402
 import bundle as BUNDLE  # noqa: E402
+import cadfile as CADFILE  # noqa: E402
 import cadpage as CADPAGE  # noqa: E402
 import placeholder as PLACEHOLDER  # noqa: E402
 import report as REPORT  # noqa: E402
@@ -65,6 +66,7 @@ TYPES = {".js": "text/javascript", ".json": "application/json", ".md": "text/mar
 TEXT = ("text/", "application/json")
 DOCS_ROBOTS = "https://shape-docs.shape-docs.workers.dev/robots.html"
 LONG = 8000  # longer words of --reply go to the runner on stdin
+GOING_S = 600  # a command that follows the last one of its project within this time goes on with the same run
 POPEN = {"stdin": subprocess.DEVNULL, "text": True, "encoding": "utf-8", "errors": "replace",
          "env": {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
          "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
@@ -80,6 +82,7 @@ class Config:
     read_only: bool
     lane: int
     by: str | None = None
+    excerpt: bool = True  # the page can save some modules of a project as a file for somebody who helps (excerpt.py)
     hub: str | None = None  # the first screen that lists the workspaces, when this viewer is one of them
 
 
@@ -96,6 +99,7 @@ if r.returncode:
 
 
 LIVE: dict = {}
+EXCERPTS: dict = {}  # id of a packed excerpt -> the name of its file
 LOADING = threading.Lock()
 STARTED = time.time()
 
@@ -475,6 +479,7 @@ class Job:
         self.reader: threading.Thread | None = None
         self.closed = False  # no command starts any more: SHAPE is being updated
         self.ended: dict = {}  # project -> how the last command the autopilot started there ended
+        self.over = (None, 0.0)  # the project of the last command and when it ended
 
     def busy(self) -> bool:
         return self.closed or self.reader is not None and self.reader.is_alive()
@@ -507,21 +512,23 @@ class Job:
             cmd = [CFG.python, str(CFG.runner), str(project), stage] + ([module] if module else []) + extra + (["--by", by] if by else []) \
                 + (["--by-model", by_model] if by and by_model else []) + ["--lane", str(CFG.lane), "--json"]
             self.lines.clear()
-            opts = POPEN | ({"env": {**POPEN["env"], "SHAPE_PARALLEL": str(parallel)}} if parallel else {})
+            going = self.over[0] == project and time.time() - self.over[1] < GOING_S
+            opts = POPEN | {"env": {**POPEN["env"], **({"SHAPE_PARALLEL": str(parallel)} if parallel else {}), **({"SHAPE_GOING": "1"} if going else {})}}
             self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **(opts | {"stdin": subprocess.PIPE} if words is not None else opts))
             if words is not None:
                 self.proc.stdin.write(words)
                 self.proc.stdin.close()
             self.info = {"project": project.name, "stage": stage, "module": module, **({"by": by} if by else {}),
                          "since": datetime.now().astimezone().isoformat(timespec="seconds")}
-            self.reader = threading.Thread(target=self._read, args=(self.proc, self.info), daemon=True)
+            self.reader = threading.Thread(target=self._read, args=(self.proc, self.info, project), daemon=True)
             self.reader.start()
         return self.state()
 
-    def _read(self, proc: subprocess.Popen, info: dict) -> None:
+    def _read(self, proc: subprocess.Popen, info: dict, project: Path) -> None:
         for line in proc.stdout:  # type: ignore[union-attr]
             self.lines.append(line.rstrip("\n"))
         proc.wait()
+        self.over = (project, time.time())
         if info.get("by") == auto.NAME:
             self.ended[info["project"]] = {"since": info["since"], **{k: v for k, v in self.state().items() if k in ("exit", "result", "tail")}}
 
@@ -571,7 +578,7 @@ def kept(path: Path) -> Path:
 def read_json(path: Path):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except ValueError:
+    except (ValueError, PermissionError):  # it is being written
         time.sleep(0.2)
         return json.loads(path.read_text(encoding="utf-8"))
 
@@ -580,7 +587,13 @@ def write_atomic(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_bytes(data)
-    os.replace(tmp, path)
+    for left in range(40, -1, -1):
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:  # Windows, while another thread or program reads the file
+            if not left:
+                raise
+            time.sleep(0.05)
 
 
 def picked_name(query: dict) -> str:
@@ -598,7 +611,8 @@ VENDOR = Path("input") / "vendor"
 GET_KEY = re.compile(r"M\d{2}:[A-Za-z0-9_\-]{1,24}")
 GET_LOCK = threading.Lock()  # to_get.json is written for the person and by the lookup of the download pages
 FINDING: dict = {}  # project folder -> {product: "finding" or "failed"}: the lookup of its download page, in this run of the viewer
-FIND_MOST, FIND_AT_ONCE = 40, 2
+LOOKING: dict = {}  # project folder -> the products whose page is being read for the file itself (CADFILE)
+FIND_MOST, LOOK_MOST, FIND_AT_ONCE = 40, 200, 2
 
 
 def get_doc(root: Path) -> dict:
@@ -607,7 +621,8 @@ def get_doc(root: Path) -> dict:
     except (OSError, ValueError):
         doc = {}
     doc = doc if isinstance(doc, dict) else {}
-    return {"files": doc["files"] if isinstance(doc.get("files"), dict) else {}, "pages": doc["pages"] if isinstance(doc.get("pages"), dict) else {}, **{k: [x for x in doc.get(k) or [] if isinstance(x, str)]
+    return {"files": doc["files"] if isinstance(doc.get("files"), dict) else {}, "pages": doc["pages"] if isinstance(doc.get("pages"), dict) else {},
+            "direct": doc["direct"] if isinstance(doc.get("direct"), dict) else {}, **{k: [x for x in doc.get(k) or [] if isinstance(x, str)]
                                                                                     if isinstance(doc.get(k), list) else [] for k in ("similar", "use", "sent")}}
 
 
@@ -638,8 +653,12 @@ def to_get(root: Path) -> dict:
     `core`: a piece of the product moves with a motion of its module, so the maker's shape matters to what the module does.
     `page` says where its CAD is downloaded, with the address in `link`: on the maker's site ("maker"), by a 3Dfindit search ("3dfindit"),
     nowhere that was found ("none"); "finding" while it is looked up, "failed" when the lookup gave nothing, None before one. `unseen`:
-    the site kept the agent out, so the address is what a search showed. `url` is the page the CAD agent noted for the part."""
+    the site kept the agent out, so the address is what a search showed. `url` is the page the CAD agent noted for the part.
+    `direct` is what reading the page of the maker gave (CADFILE.find): the address of the file itself, or the words of the button to press;
+    None before it was read, {"state": "looking"} meanwhile. A page the CAD agent noted that is gone or does not name the product counts as
+    none until the lookup finds a better one."""
     finding = dict(FINDING.get(str(root), {}))  # before the file: a lookup that ends in between is then still "finding", not a product without a page
+    looking = set(LOOKING.get(str(root), ()))
     doc, out, core = get_doc(root), [], set()
     for m in read_json(root / "project.json").get("modules") or []:
         cad = m.get("cad") or {}
@@ -662,14 +681,19 @@ def to_get(root: Path) -> dict:
             file = doc["files"].get(group) or doc["files"].get(key)
             file = file if isinstance(file, str) and (root / VENDOR / file).is_file() else None
             url, maker, number = url if CADPAGE.address(url) else None, str(p.get("maker") or "")[:80], str(p.get("part_number") or "")[:120]
-            page = {"at": get["at"], "url": url} if url and get.get("at") in CADPAGE.AT[:2] else doc["pages"].get(group)
+            read = doc["direct"].get(group)
+            read = read if isinstance(read, dict) else {}
+            page = doc["pages"].get(group)
             page = page if isinstance(page, dict) and page.get("at") in CADPAGE.AT else {}
+            if url and get.get("at") in CADPAGE.AT[:2] and page.get("instead") != url:
+                page = {} if read.get("of") == url and read.get("state") in ("gone", "far") else {"at": get["at"], "url": url}
+            link = CADPAGE.address(page.get("url")) if page.get("at") == "maker" else None
+            read = {"state": "looking"} if link and group in looking else read if link and read.get("of") == link else None
             out.append({"key": key, "module": m["id"], "part": p["id"], "name": str(p.get("name") or p["id"])[:120], "maker": maker,
                         "product": str(p.get("product") or p.get("part_number") or "")[:120], "number": number,
                         "group": group, "unit": str(p.get("piece_of") or p["id"])[:80], "url": url,
-                        "page": page.get("at") or finding.get(group), "note": str(page.get("note") or "")[:200], "unseen": page.get("unseen") is True,
-                        "link": CADPAGE.search_3d(maker, number or str(p.get("product") or "")[:120]) if page.get("at") == "3dfindit"
-                        else CADPAGE.address(page.get("url")) if page.get("at") == "maker" else None,
+                        "page": page.get("at") or finding.get(group), "note": str(page.get("note") or "")[:200], "unseen": (read or {}).get("state") == "closed" or page.get("unseen") is True and (read or {}).get("state") != "file",
+                        "link": CADPAGE.search_3d(maker, number or str(p.get("product") or "")[:120]) if page.get("at") == "3dfindit" else link, "direct": read,
                         "why": str(get.get("why") or "")[:300], "file": file,
                         "state": "sent" if key in doc["sent"] else "similar" if key in doc["similar"] else "open" if not file
                         else "queued" if key in doc["use"] else "added",
@@ -680,38 +704,67 @@ def to_get(root: Path) -> dict:
 
 
 def find_pages(root: Path, groups: list, lang: str) -> dict:
-    """Starts the lookup of the page where the CAD of these products is downloaded (CADPAGE.find), a few sessions side by side. What a
-    session finds goes into to_get.json; a product it did not answer for is "failed" until it is asked for again."""
-    state, rows = FINDING.setdefault(str(root), {}), {}
+    """Starts the lookup of where the CAD of these products is downloaded: an agent finds the page (CADPAGE.find, a few sessions side by
+    side), and the page is read for the file itself (CADFILE.look). What they find goes into to_get.json; a product no page was found for
+    is "failed" until it is asked for again."""
+    state, reading, rows, pages = FINDING.setdefault(str(root), {}), LOOKING.setdefault(str(root), set()), {}, {}
+    before = get_doc(root)["direct"]
     for p in to_get(root)["parts"]:
-        if p["group"] in groups and p["page"] in (None, "failed") and len(rows) < FIND_MOST:
-            rows.setdefault(p["group"], {"maker": p["maker"], "part_number": p["number"], "product": p["product"], "page": p["url"], "said": p["why"]})
+        if p["group"] not in groups:
+            continue
+        if p["page"] in (None, "failed") and len(rows) < FIND_MOST:
+            rows.setdefault(p["group"], {"maker": p["maker"], "part_number": p["number"], "product": p["product"], "page": p["url"], "said": p["why"],
+                                         "wrong": CADPAGE.WRONG.get((before.get(p["group"]) or {}).get("state"))})
+        if p["page"] == "maker" and not p["direct"] and len(pages) < LOOK_MOST:
+            pages.setdefault(p["group"], p)
     state.update({g: "finding" for g in rows})
     model, todo = str((read_json(root / "project.json") or {}).get("model") or "opus"), list(rows)
+
+    def keep(kind: str, got: dict) -> None:
+        with GET_LOCK:
+            doc = get_doc(root)
+            doc[kind].update(got)
+            write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
+
+    def look(found: dict) -> None:
+        def done(g: str, got: dict) -> None:
+            keep("direct", {g: {"of": found[g]["link"], **got}})
+            reading.discard(g)
+        try:
+            CADFILE.look([{"id": g, "url": p["link"], "number": p["number"] or p["product"]} for g, p in found.items()], done)
+        finally:
+            reading.difference_update(found)
 
     def one(chunk: list) -> None:
         ids = {f"p{i}": g for i, g in enumerate(chunk, 1)}
         try:
             out = CADPAGE.find([{"id": i, **rows[g]} for i, g in ids.items()], model, lang)
             got = out["pages"]
-            with GET_LOCK:
-                doc = get_doc(root)
-                doc["pages"].update({ids[i]: page for i, page in got.items()})
-                write_atomic(root / GET_FILE, json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"))
-                (root / "logs").mkdir(exist_ok=True)
-                with open(root / "logs" / "cad_pages.jsonl", "a", encoding="utf-8") as f:
-                    f.write(json.dumps({"time": datetime.now().isoformat(timespec="seconds"), "products": chunk, "found": {ids[i]: x["at"] for i, x in got.items()},
-                                        "model": model, "cost_usd": out["cost_usd"], "error": out["error"]}, ensure_ascii=False) + "\n")
+            for i, page in got.items():
+                was = rows[ids[i]]
+                if page["at"] == "none" and was["wrong"] == CADPAGE.WRONG["far"]:  # nothing nearer: the page of the CAD agent stays
+                    page.update(at="maker", url=was["page"])
+                page["instead"] = was["page"]
+            keep("pages", {ids[i]: page for i, page in got.items()})
+            (root / "logs").mkdir(exist_ok=True)
+            with open(root / "logs" / "cad_pages.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps({"time": datetime.now().isoformat(timespec="seconds"), "products": chunk, "found": {ids[i]: x["at"] for i, x in got.items()},
+                                    "model": model, "cost_usd": out["cost_usd"], "error": out["error"]}, ensure_ascii=False) + "\n")
         except (OSError, ValueError):
             got = {}
+        found = {p["group"]: p for p in to_get(root)["parts"] if p["group"] in chunk and p["page"] == "maker" and not p["direct"]}
+        reading.update(found)  # before the page counts as found: nobody else starts to read it
         for i, g in ids.items():
             state.pop(g) if i in got else state.update({g: "failed"})
+        look(found)
 
     def work() -> None:
         with ThreadPoolExecutor(FIND_AT_ONCE) as pool:
             list(pool.map(one, [todo[i:i + CADPAGE.CHUNK] for i in range(0, len(todo), CADPAGE.CHUNK)]))
-    if todo:
-        threading.Thread(target=work, daemon=True).start()
+    reading.update(pages)
+    for go in ((work, ()) if todo else None, (look, (pages,)) if pages else None):
+        if go:
+            threading.Thread(target=go[0], args=go[1], daemon=True).start()
     return to_get(root)
 
 
@@ -733,14 +786,18 @@ def new_downloads(since: float) -> dict:
     return {"folder": folder, "now": now, "files": sorted(files, key=lambda x: x["at"])}
 
 
-def step_of(name: str, data: bytes) -> tuple[str, bytes]:
-    """The STEP file of a maker's download: the file itself, or the one STEP file of a zip."""
+def step_of(name: str, data: bytes, said: tuple = ()) -> tuple[str, bytes]:
+    """The STEP file of a maker's download: the file itself, or the STEP file of a zip: its only one, or the one whose name
+    carries the most of the part number or the name of the product (`said`)."""
     if name.lower().endswith(".zip"):
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
                 inner = [i for i in z.infolist() if i.filename.lower().endswith(GOT[:2]) and not i.is_dir()]
+                fits = [max((CADFILE.fit(x, i.filename) for x in said), default=0) for i in inner]
+                if len(inner) > 1 and max(fits) > 0 and fits.count(max(fits)) == 1:
+                    inner = [inner[fits.index(max(fits))]]
                 if len(inner) != 1:
-                    raise ValueError(f"{name} holds {len(inner)} STEP files: add the one of this part")
+                    raise ValueError(f"{name} holds {len(inner)} STEP files: add the one of this part" + "".join(f"\n{i.filename}" for i in inner[:12]))
                 name, data = Path(inner[0].filename).name, z.open(inner[0]).read(MAX_UPLOAD + 1)
         except (zipfile.BadZipFile, RuntimeError):
             raise ValueError(f"{name} cannot be opened as a zip") from None
@@ -1125,7 +1182,8 @@ def read_input(root: Path) -> dict:
     fields = split_input(f.read_text(encoding="utf-8") if f.exists() else "")[1]
     files = sorted(p.name for p in (root / "input" / "files").iterdir()) if (root / "input" / "files").is_dir() else []
     mine = sorted(p.name for p in (root / "input" / "robots").iterdir()) if (root / "input" / "robots").is_dir() else []
-    return {"fields": fields, "files": files, "robots": read_json(root / "input" / "robots.json") if (root / "input" / "robots.json").is_file() else None, "robot_files": mine}
+    return {"fields": fields, "files": files, "robots": read_json(root / "input" / "robots.json") if (root / "input" / "robots.json").is_file() else None, "robot_files": mine,
+            "layout": read_json(root / "input" / "layout.json") if (root / "input" / "layout.json").is_file() else None}
 
 
 def write_robots(root: Path, data) -> None:
@@ -1153,6 +1211,66 @@ def write_robots(root: Path, data) -> None:
             raise ValueError("A custom gripper needs a name and a STEP file, a URDF, or a description.")
         out["own"] = {"name": str(own["name"]).strip(), **files, "text": str(own.get("text") or "").strip() or None}
     write_atomic(root / "input" / "robots.json", (json.dumps(out, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+
+
+def wiring(root: Path, tick: dict | None = None) -> dict:
+    """The rows of the wiring and safety page (flow/wiring.py); `tick` {id, on} marks one as looked at by the person."""
+    tool = beside("wiring", True)
+    got = tool.rows(root) or {}
+    if tick:
+        f, row = root / "concept" / "looked.json", next((r for k in ("lines", "safeguards", "notes") for r in got.get(k) or [] if r["id"] == tick.get("id")), None)
+        if not row:
+            raise ValueError("This row is not in the design any more. Open the page again.")
+        seen = read_json(f) if f.is_file() else {}
+        seen.pop(row["id"], None)
+        if tick.get("on"):
+            seen[row["id"]] = {"sign": row["sign"], "at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        write_atomic(f, (json.dumps(seen, indent=1) + "\n").encode("utf-8"))
+        got = tool.rows(root)
+    return got
+
+
+def write_layout(root: Path, data) -> None:
+    """input/layout.json: the equipment the person placed before the concept (metres, degrees; the points of a device from its own centre)."""
+    f = root / "input" / "layout.json"
+    if data is None:
+        f.unlink(missing_ok=True)
+        return
+
+    def number(v, low=-1000.0, high=1000.0):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not low <= v <= high:
+            raise ValueError("Give sizes and places as numbers, in metres.")
+        return round(float(v), 4)
+
+    def size(v):
+        if not isinstance(v, list) or len(v) != 3:
+            raise ValueError("Give the width, the depth and the height.")
+        return [number(v[0], 0.001), number(v[1], 0.001)]
+    arms, files, out = {r["id"]: r for r in list_robots() if r["kind"] == "arm"}, {x.name for x in (root / "input" / "files").glob("*")}, []
+    space = size((data.get("space") or {}).get("size_m")) + [None if data["space"]["size_m"][2] is None else number(data["space"]["size_m"][2], 0.001)]
+    for x in data.get("devices") or []:
+        at, robot, file = x.get("place") or {}, x.get("robot") or None, x.get("file") or None
+        if not re.fullmatch(r"D\d{2}", str(x.get("id"))) or x["id"] in {y["id"] for y in out} or not str(x.get("name") or "").strip():
+            raise ValueError("Each device needs a name.")
+        if robot and not (arms.get(robot) or {}).get("motion"):
+            raise ValueError("Choose a robot arm of the list that has motion data.")
+        if file and file not in files:
+            raise ValueError(f"Add the file {file} first.")
+        out.append({"id": x["id"], "name": " ".join(str(x["name"]).split())[:80], "size_m": size(x.get("size_m")) + [number(x["size_m"][2], 0.001)],
+                    "place": {"x": number(at.get("x")), "y": number(at.get("y")), "yaw_deg": number(at.get("yaw_deg") or 0) % 360},
+                    "points": [{k: number(p.get(k)) for k in "xy"} for p in x.get("points") or []], "file": file, "robot": robot})
+    write_atomic(f, (json.dumps({"space": {"size_m": space}, "devices": out}, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+
+
+def size_of_step(path: Path) -> list[float]:
+    """The box of a STEP file in metres: width, depth, height."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "parts.json"
+        subprocess.run([CFG.python, "-I", str(CFG.runner.parent.parent / "2_cad" / "cadkit.py"), "listed", str(path), str(out)], capture_output=True, timeout=600, **POPEN)
+        rows = read_json(out) if out.is_file() else []
+    if not rows:
+        raise ValueError("SHAPE could not read a size from this file. Enter the size instead.")
+    return [round((max(r["box_mm"][k + 3] for r in rows) - min(r["box_mm"][k] for r in rows)) / 1000, 4) for k in range(3)]
 
 
 def write_input(root: Path, fields: dict) -> None:
@@ -1331,6 +1449,16 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             tmp.unlink(missing_ok=True)
 
+    def save_excerpt(self, root: Path, data: dict) -> dict:
+        """Some modules of the project as one file (excerpt.py); it goes to Downloads by the second step of save_bundle."""
+        import excerpt
+        made = uuid.uuid4()
+        words = [w.strip() for w in str(data.get("words") or "").split(",") if w.strip()]
+        got = excerpt.make(root, CFG.incoming / f"{made.hex}.pack", [str(m) for m in data.get("modules") or []][:100], str(data.get("title") or ""),
+                           str(data.get("ask") or "")[:4000], str(data.get("kind") or "review"), words)
+        EXCERPTS[str(made)] = "help_" + "_".join(got["modules"][:5])  # the name of the file does not tell the project either
+        return {"id": str(made), **got}
+
     def save_bundle(self, root: Path, data: dict) -> dict:
         """Two steps: pack the project and say what went in and what to look at; then, when the person says so, put the file into Downloads."""
         if (made := data.get("id")) is not None:
@@ -1338,9 +1466,10 @@ class Handler(BaseHTTPRequestHandler):
             if not data.get("save"):
                 tmp.unlink(missing_ok=True)
                 return {}
-            dest, n = downloads() / f"{root.name}_{datetime.now():%Y%m%d_%H%M}.shape", 2
+            stem = f"{EXCERPTS.pop(str(made), root.name)}_{datetime.now():%Y%m%d_%H%M}"
+            dest, n = downloads() / f"{stem}.shape", 2
             while dest.exists():
-                dest, n = dest.with_name(f"{root.name}_{datetime.now():%Y%m%d_%H%M}_{n}.shape"), n + 1
+                dest, n = dest.with_name(f"{stem}_{n}.shape"), n + 1
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(tmp, dest)
             return {"file": str(dest)}
@@ -1382,7 +1511,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(path, {"Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff"} if apart else None)
         if parts == ["api", "projects"]:
             return self.json({"projects": list_projects(), "job": JOB.state(), "parallel": default_parallel(), "machine": machine(),
-                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only,
+                              "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only, "excerpt": CFG.excerpt and not CFG.read_only,
                               "hub": CFG.hub})
         if parts == ["api", "where"]:
             return self.json({"projects": str(CFG.projects), "lane": CFG.lane, "read_only": CFG.read_only, "hub": CFG.hub, "pid": os.getpid(), "started": STARTED})
@@ -1418,6 +1547,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(404, "no such project")
             return self.send(200, BOM.xlsx(root, module, query.get("lang") == "ko"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                              {"Content-Disposition": f'attachment; filename="BOM_{root.name}{"_" + module if module else ""}.xlsx"'})
+        if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "wiring":  # the lines between the modules and what keeps people safe
+            return self.json(wiring(look_dir(parts[2])))
         if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "get":  # the maker's CAD files a person has to download
             root = look_dir(parts[2])
             if not (root / "project.json").is_file():
@@ -1526,6 +1657,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.fail(404, "no such project")
         if method == "POST" and what == "bundle":
             return self.json(self.save_bundle(root, json.loads(self.body() or b"{}")))
+        if method == "POST" and what == "excerpt" and CFG.excerpt and not received(root):
+            return self.json(self.save_excerpt(root, json.loads(self.body() or b"{}")))
         if method == "POST" and what == "chat":
             return self.json(helper(root, json.loads(self.body() or b"{}")))
         if method == "PUT" and what == "ko":  # the texts of the page that are not in Korean yet
@@ -1556,12 +1689,13 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and what == "vendor":  # a maker's CAD file the person downloaded, for the product of one part: the next CAD round uses it
             self.close_connection = True  # what is left of a refused file is not read
             key, name = str(query.get("key") or ""), picked_name(query)
-            group = next((p["group"] for p in to_get(root)["parts"] if p["key"] == key), None)
+            part = next((p for p in to_get(root)["parts"] if p["key"] == key), {})
+            group = part.get("group")
             if not group or not name.lower().endswith(GOT):
                 raise ValueError("a STEP file for a part of the list is needed")
             if query.get("from") == "downloads" and (downloads() / name).stat().st_size > MAX_UPLOAD:
                 raise ValueError(f"The file exceeds {MAX_UPLOAD // 1024 ** 2} MB.")
-            name, data = step_of(name, (downloads() / name).read_bytes() if query.get("from") == "downloads" else self.body(MAX_UPLOAD))
+            name, data = step_of(name, (downloads() / name).read_bytes() if query.get("from") == "downloads" else self.body(MAX_UPLOAD), (part["number"], part["product"]))
             name = re.sub(r"[^A-Za-z0-9]+", "_", group).strip("_")[:40] + "_" + Path(name).stem[:70] + Path(name).suffix.lower()
             write_atomic(root / VENDOR / name, data)
             with GET_LOCK:
@@ -1612,6 +1746,13 @@ class Handler(BaseHTTPRequestHandler):
         if method == "PUT" and what == "robots":
             write_robots(root, json.loads(self.body() or b"{}"))
             return self.json(read_input(root))
+        if method == "PUT" and what == "looked":  # the person looked at a row of the wiring and safety page
+            return self.json(wiring(root, json.loads(self.body() or b"{}")))
+        if method == "PUT" and what == "layout":
+            write_layout(root, json.loads(self.body() or b"null"))
+            return self.json(read_input(root))
+        if method == "POST" and what == "size":  # of a STEP file of the request
+            return self.json({"size_m": size_of_step(root / "input" / "files" / picked_name(query))})
         if method == "POST" and what == "robotfile":
             write_atomic(root / "input" / "robots" / picked_name(query), self.body(MAX_UPLOAD))
             return self.json(read_input(root))
@@ -1681,6 +1822,7 @@ def main() -> None:
                     help="folder of the person's CAD library; under 2_cad/library the CAD sessions can open its files")
     ap.add_argument("--lane", type=int, choices=range(1, 17), metavar="1-16", default=1, help="the lane of the flow that the commands run in")
     ap.add_argument("--read-only", action="store_true", help="show the projects; run nothing and write nothing")
+    ap.add_argument("--no-excerpt", action="store_true", help="leave out Ask for help, which saves some modules of a project as a file for somebody who helps")
     ap.add_argument("--by", help="the page is used by someone in the person's place (a run without a person): every command is recorded with this name")
     ap.add_argument("--hub", help="address of the first screen that lists the workspaces (ui/shape.py); the name SHAPE at the top leads back there")
     ap.add_argument("--no-browser", action="store_true")
@@ -1693,7 +1835,7 @@ def main() -> None:
                  "Start the page with the interpreter of the environment the flow is installed in "
                  r"(3_sim\.venv\Scripts\python.exe ui\app.py ...), name that interpreter with --python, or add --read-only to look only.")
     CFG.incoming, CFG.read_only, CFG.lane = Path(tempfile.mkdtemp(prefix="shape_ui_")), a.read_only, a.lane
-    CFG.by = a.by
+    CFG.by, CFG.excerpt = a.by, not a.no_excerpt
     CFG.hub = a.hub if a.hub and re.fullmatch(r"http://127\.0\.0\.1:\d{2,5}/", a.hub) else None
     if not (CFG.assets / "three.min.js").is_file():
         print(f"three.min.js not found in {CFG.assets}: name its folder with --assets (the 3D views need it)")

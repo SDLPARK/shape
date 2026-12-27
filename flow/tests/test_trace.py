@@ -360,6 +360,13 @@ check("rejudge: a run another runner moved is judged again with the runner as it
       and (p / "system" / "isaac" / "results" / "motion_report_judged_by_000000000000.json").is_file(), (again, rep.get("note"), got))
 RI.write_json(p / "system" / "isaac" / "results" / "motion_report.json", {**got, "runner": "000000000000", "of": {"system": "v0", "job": "j1"}})
 check("rejudge: a run of another job or system is not judged again (it is run again)", SY.rejudge(p) == [])
+RI.write_json(p / "system" / "isaac" / "results" / "motion_report.json",
+              {**got, "runner": "000000000000", "entries": {"system": {**got["entries"]["system"], "windows": [[0.0, 2.0]]}}})
+try:
+    part = SY.rejudge(p)
+except RuntimeError as e:
+    part = str(e)
+check("rejudge: a run of a part of the job is not judged against the whole job", "only a part of system was run" in part, part)
 
 
 def read_back(why, **flags):

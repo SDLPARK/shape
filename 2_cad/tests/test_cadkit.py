@@ -158,6 +158,36 @@ check("lines: one that is too short for the motion between its ends and one whos
       [(x["route"], x["apart_mm"], x["length_mm"], x["at"]) for x in wc["lines_too_short"]] == [("W02", 170, 70, {"slide": 100})]
       and [(x["route"], x["end"], x["port"]) for x in wc["lines_off_their_port"]] == [("W03", "to", "Tower")] and wc["lines_in_the_air"] == [],
       (wc["lines_too_short"], wc["lines_off_their_port"], wc["lines_in_the_air"]))
+tm = K.Module("M07_tethered")
+tm.add("Base plate", K.box(300, 200, 10)).add("Fork", K.box(60, 40, 90, at=(20, 20, 10))).add("Union", K.box(10, 10, 6, at=(45, 35, 130)))
+tm.add("Port", K.box(20, 20, 200, at=(140, 30, 10)))
+way = [(50, 40, 136), (50, 40, 200), (140, 40, 200)]
+tm.add("Hose", K.tube(way, 6)).add("Stub", K.tube([(46, 36, 100), (46, 36, 134)], 3))
+tstep, ttrace = TMP / "tethered" / "M07_tethered_revised.step", TMP / "tethered" / "trace.json"
+tm.save(tstep)
+CAP = {"item": "I01", "shape": "cylinder", "size_mm": [40, 30]}
+SPOTS = [{"id": "S01", **CAP, "at_mm": [50, 40, 100]}, {"id": "S02", "item": "I02", "shape": "cylinder", "size_mm": [60, 80], "at_mm": [260, 150, 10],
+                                                       "riders": [{**CAP, "at_mm": [0, 0, 80]}]}]
+
+
+def tethered(seats, union):
+    parts = [{"id": f"P0{i + 1}", "name": n, **(union if n in ("Union", "Stub") else {})} for i, n in enumerate(tm.names())]
+    ttrace.write_text(json.dumps({"schema": "cadtwin.trace.v3", "parts": parts, "routes": [
+        {"id": "W01", "kind": "liquid", "from": {"part": "P03"}, "to": {"part": "P04"}, "part": "P05", "path_mm": way, "diameter_mm": 6},
+        {"id": "W02", "kind": "liquid", "from": {"part": "P03"}, "to": {"part": "P02"}, "part": "P06", "path_mm": [[46, 36, 134], [46, 36, 100]], "diameter_mm": 3}]}),
+        encoding="utf-8")
+    return CC.check(tstep, ttrace, None, seats)
+
+
+t1, t2, t3, t4 = tethered(SPOTS, {}), tethered(SPOTS[:1], {}), tethered(SPOTS, {"goes_with": "S01"}), tethered(SPOTS, {"goes_with": "S09"})
+check("seats: a part that stays on top of an item with another place to go is listed, until the record says it goes with the item; an item that "
+      "stays where it is may be covered; a seat the description does not have is listed",
+      [[(x["seat"], x["part"]) for x in t["seats_covered"]] for t in (t1, t2, t3, t4)] == [[("S01", "Union")], [], [], [("S01", "Union")]]
+      and any("in place on top of an item" in p for p in t1["problems"]) and [t["goes_with_unknown"] for t in (t3, t4)] == [[], ["Stub", "Union"]],
+      [(t["seats_covered"], t["goes_with_unknown"]) for t in (t1, t2, t3, t4)])
+check("lines: a hose on a part that goes with an item follows it, and has to reach every place of the item; a tube that goes with it as a whole does not bend",
+      t1["lines_held"] == {} and list(t3["lines_held"]) == ["W01"] and [h[1] for h in t3["lines_held"]["W01"]["holds"]][::len(t3["lines_held"]["W01"]["holds"]) - 1] == ["Union", "Port"]
+      and [(x["route"], x["length_mm"], x["at"]) for x in t3["lines_too_short"]] == [("W01", 154, {"I01 on S02": 237.3})], (t3["lines_held"], t3["lines_too_short"]))
 from OCP.BRep import BRep_Builder  # noqa: E402
 from OCP.TopoDS import TopoDS_Compound  # noqa: E402
 

@@ -4,18 +4,18 @@
   const T = {
     title: "CAD library", search: "Search",
     find3d: "3Dfindit", find3dTitle: "Search 3Dfindit.com in a new tab", find3dMiss: 'No library models match "{q}".',
-    find3dLink: 'Search 3Dfindit for "{q}"', find3dNote: 'Add 3Dfindit files with "Add STEP" for your own designs. Do not share these files, including in the SHAPE community.', use: "Use in this run", source: "Source",
+    find3dLink: 'Search 3Dfindit for "{q}"', find3dNote: "Do not share files from 3Dfindit.", use: "Use in this run", source: "Source",
     groups: [["all", "All"], ["motion", "Motion"], ["instruments", "Instruments"], ["process", "Process"], ["liquids", "Liquids"], ["other", "Other"], ["community", "Community"]],
-    run: "This run", addStep: "Add STEP", runHint: "Preferred models in the request. Other equipment is designed to fit them.",
+    run: "This run", addStep: "Add STEP",
     fixed: "Concept design has started. Selections are fixed.", newOnly: "For new SDLs only", noProject: "Open a project first",
     from: "Project modules", afterSim: "Modules appear after simulation", notSim: "Not simulated", parts: "Parts", whole: "Whole module",
     name: "Name", add: "Save to library", saving: "Saving", remove: "Remove",
     thanks: "Thank you for using SHAPE",
-    thanksText: "Please send feedback and validated modules to 13park@kaist.ac.kr (Seongmin PARK) to help improve SHAPE.",
+    thanksText: "Please send feedback and validated modules to 13park@kaist.ac.kr (Seongmin PARK).",
     mail: "Email", folder: "Open folder", close: "Close", subject: "SHAPE module: {name}",
     nick: "Nickname", address: "Email address", share: "Share this module in the SHAPE community",
     star: "If SHAPE is useful to you,", starLink: "star it on GitHub", repo: "https://github.com/SDLPARK/shape",
-    mailHint: "Send this message from your mail and attach the STEP file from the folder.", copy: "Copy", copied: "Copied", mailApp: "Mail app",
+    mailHint: "Attach the STEP file from the folder.", copy: "Copy", copied: "Copied", mailApp: "Mail app",
     body: "Nickname: {by}\nEmail: {email}\nShare in the SHAPE community: {share}\nModule: {name} ({from}).\n\nPlease attach {file} from {folder}.\n",
     block: "Preferred CAD models: use them where they fit. Design other equipment to work with them.",
     fromLibrary: "- {name} (library: {path})", attached: "- {name} (attached: {file})", usePh: "Optional: module and intended use"
@@ -198,8 +198,7 @@
         drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles(e.dataTransfer.files); });
         runBody.appendChild(h("div", { class: "files" }, drop, pick));
       }
-      runBody.appendChild(h("p", { class: "sub", text: can ? T.runHint : T.fixed }));
-      if (can) runBody.appendChild(h("p", { class: "sub lib-note", text: T.find3dNote }));
+      runBody.appendChild(h("p", { class: can ? "sub lib-note" : "sub", text: can ? T.find3dNote : T.fixed }));
     }
 
     function thanks(item) {

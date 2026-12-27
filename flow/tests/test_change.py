@@ -13,7 +13,7 @@ import chat as CH  # noqa: E402
 ok = []
 
 
-efforts = []
+efforts, recs, insides = [], [], []
 
 
 def check(name, cond, extra=""):
@@ -25,9 +25,11 @@ def ask(project: Path, data: dict, reply: dict) -> tuple[dict, str]:
     """One question to the helper with the agent's answer given: what the helper gives back, and what it told the agent."""
     told = []
 
-    def fake(home, model, prompt, rec, cap, turns, dirs=(), effort=None):
+    def fake(home, model, prompt, rec, cap, turns, dirs=(), effort=None, inside=False):
         told.append((prompt, dirs))
         efforts.append(effort)
+        recs.append(rec)
+        insides.append(inside)
         return json.dumps(reply), 0.01, None
 
     real, argv, stdin = CH.RV._ask, sys.argv, sys.stdin
@@ -93,6 +95,10 @@ def main() -> int:
           out.get("do", {}).get("args") == ["--proceed"] and '- "proceed": go on to the next step' in prompt and '- "cad:M01"' not in prompt and '- "concept"' in prompt, out)
     ask(project, {**base, "effort": "high"}, {"answer": "Yes."})
     check("the helper answers with the effort the person chose, and with the model's own while none is chosen", efforts[-1] == "high" and set(efforts[:-1]) == {None}, efforts)
+    check("two answers that start in the same second keep their own records", len(set(recs)) == len(recs), recs)
+    (project / "received.json").write_text("{}", encoding="utf-8")
+    ask(project, base, {"answer": "Yes."})
+    check("in a project that came as a file the helper reads nothing outside it", insides[-1] and not any(insides[:-1]), insides)
     shutil.rmtree(tmp, ignore_errors=True)
     print(json.dumps({"passed": sum(ok), "total": len(ok)}))
     return 0 if all(ok) else 1

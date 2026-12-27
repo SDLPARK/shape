@@ -38,7 +38,7 @@
 
   function waiting(stage, module) {
     return A.todos().filter((t) => t.stage === stage && !A.held(t) && (!module || !t.module || t.module === module)).map((t) => ({
-      text: t.kind === "proceed" ? { concept: "Read the concept, then press Accept.", cad: "Look at the CAD, then press Accept." }[stage] || "Look at the result, then press Accept."
+      text: t.kind === "proceed" ? { concept: (read(A.stage("concept").design, A.stage("concept").version || S.stamp.length) || {}).layout ? "Look at the layout check, then press Confirm layout." : "Read the concept, then press Accept.", cad: "Look at the CAD, then press Accept." }[stage] || "Look at the result, then press Accept."
         : t.kind === "checks" ? (t.failed || []).length + " checks failed." : t.kind === "answers" ? "The agent asks you about this model." : t.kind === "isaac" ? "Choose whether to test the assets in Isaac Sim."
           : first(plain(t.text), 150), go: t.module && !module ? () => A.go(stage, t.module) : null }));
   }
@@ -47,6 +47,14 @@
     return problems().filter((p) => !stage || (p.back_to && p.back_to.stage === stage && (!module || !p.back_to.module || p.back_to.module === module)))
       .map((p) => ({ text: p.id + ": " + first(p.reason, 150), go: see("system", null, { tab: "problems", problem: p.key || p.id }) }));
   }
+
+  // The wiring and safety rows that need the person, in one line with the way to them.
+  let wired = null;
+  const wires = (view) => {
+    const n = U.wiring.has() ? U.wiring.needs() : [];
+    U.wiring.load().then((d) => { if (d !== wired) { wired = d; draw(true); } }, () => {});
+    return n.some(Boolean) ? [{ text: "Wiring and safety. " + ["To fix: ", "Not settled: ", "You check: "].map((x, i) => (n[i] ? x + n[i] + "." : "")).filter(Boolean).join(" "), go: see(view, null, { tab: "wiring" }) }] : [];
+  };
 
   const parts = {
     concept() {
@@ -59,11 +67,10 @@
           must((m.open || []).map((x) => ({ text: first(x, 150) }))), view3 && view3.place && view3.place(), m.equipment && (m.equipment.maker || m.equipment.model) ? h("p", { class: "sub", text: [m.equipment.maker, m.equipment.model].filter(Boolean).join(" ") }) : null];
       }
       const fail = A.once(D.checks).map((g) => g[0]).filter((x) => x.status === "fail"), over = c && c.limit != null && c.high > c.limit, peak = t.peak_w != null ? t.peak_w : t.power_w;
-      return [h("p", { class: "lead", text: "This is the layout the agent proposes. Press a module to see what it does" + (S.example || S.received ? "." : " or to move it.") }),
-        h("div", { class: "facts" }, fact(String(D.modules.length), "modules"), c ? fact(amount(c.low) + "–" + amount(c.high), (unit || "cost") + (c.limit != null ? ", budget " + amount(c.limit) : ""), over) : null,
+      return [h("div", { class: "facts" }, fact(String(D.modules.length), "modules"), c ? fact(amount(c.low) + "–" + amount(c.high), (unit || "cost") + (c.limit != null ? ", budget " + amount(c.limit) : ""), over) : null,
           t.time_s ? fact(Math.round(t.time_s.stated / 60) + " min", "one batch") : null,
           peak != null ? fact(amount(peak) + " W", t.power_limit_w != null ? "power, limit " + amount(t.power_limit_w) + " W" : "power", t.power_limit_w != null && peak > t.power_limit_w) : null),
-        must(waiting("concept").concat(fail.map((x) => ({ text: first(x.reason, 150), go: see("concept", null, { tab: "checks", check: x.id }) })), found("concept"), (D.questions || []).map((q) => ({ text: first(q.text, 150) })))),
+        must(waiting("concept").concat(wires("concept"), fail.map((x) => ({ text: first(x.reason, 150), go: see("concept", null, { tab: "checks", check: x.id }) })), found("concept"), (D.questions || []).map((q) => ({ text: first(q.text, 150) })))),
         list(D.modules.map((x) => ({ id: x.id, name: x.title || x.name, text: first(x.purpose, 110), pick: () => view3 && view3.pick && view3.pick(x.id) })))];
     },
     cad() {
@@ -80,8 +87,7 @@
             U.chat && U.chat.gets && U.chat.gets() ? h("button", { type: "button", class: "get", text: "Add a maker's CAD file", onclick: () => U.chat.files() }) : null), A.liveLine(m.id)];
       }
       const all = A.modules(), need = all.filter((x) => x.needs_cad), done = need.filter((x) => (x.cad || {}).status === "done").length;
-      return [h("p", { class: "lead", text: "The agent draws each module. Press one to see it in 3D." }),
-        h("div", { class: "facts" }, fact(done + "/" + need.length, "modules drawn", false)),
+      return [h("div", { class: "facts" }, fact(done + "/" + need.length, "modules drawn", false)),
         must(waiting("cad").concat(all.reduce((rows, x) => rows.concat(bad(x).map((p) => ({ text: x.id + ": " + first(p, 140), go: () => A.go("cad", x.id) }))), []), found("cad"))),
         list(all.map((x) => ({ id: x.id, name: name(x, D), dot: A.waits("cad", x.id) ? "waiting" : (x.cad || {}).status, bad: (x.cad || {}).status === "failed" ? "failed" : A.waits("cad", x.id) ? "needs you" : bad(x).length ? bad(x).length + " to look at" : "",
           pick: () => view3 && view3.pick && view3.pick(x.id) }))),
@@ -93,17 +99,16 @@
       const D = read(st.design, st.version), R = read(sim.report, sim.version), c = (R || {}).counts || {}, T = read((m.cad || {}).trace, (m.cad || {}).version);
       const fails = R && Array.isArray(R.checks_failed) ? R.checks_failed : [];
       return [h("h3", { class: "what", text: name(m, D) }),
-        h("p", { text: sim.status === "running" ? "The agent is reading the CAD and proposing bodies and joints." : sim.status === "done" ? "The simulation model is made. It moves as the real module would." : "The CAD becomes a model that moves. The agent asks you about what it cannot tell." }),
+        sim.status === "running" ? h("p", { text: "The agent is reading the CAD." }) : null,
         R ? h("div", { class: "facts" }, fact(String(c.bodies), "bodies"), fact(String(c.moving_joints), "moving joints"), c.total_mass_kg != null ? fact(Number(c.total_mass_kg).toFixed(1) + " kg", "mass") : null) : null,
         must(waiting("sim", m.id).concat(fails.map((x) => ({ text: "This check of the model fails: " + x })), found("sim", m.id))), does(m, D) || (T && (T.explain || {}).summary) ? h("p", { class: "sub", text: first(does(m, D) || T.explain.summary, 260) }) : null];
     },
     system() {
       const st = A.stage("system"), W = read(st.workflow, st.version), V = read(st.scene, st.version), checks = ((W || {}).checks || []).concat((V || {}).checks || []), fail = checks.filter((c) => c.status === "fail");
       const total = (((W || {}).steps || []).slice(-1)[0] || {}).t1, probs = found(), n = (st.verdict || {}).checks || {};  // the same numbers as the box below
-      return [h("p", { class: "lead", text: "The whole laboratory runs one batch. Press Play to watch it." }),
-        h("div", { class: "facts" }, fact(String(A.modules().length), "modules"), total ? fact(Math.round(total / 60) + " min", "one batch") : null, 
+      return [h("div", { class: "facts" }, fact(String(A.modules().length), "modules"), total ? fact(Math.round(total / 60) + " min", "one batch") : null, 
           n.pass != null ? fact(String(n.pass - (n.released || 0)), "checks pass") : null, n.fail ? fact(String(n.fail), "checks fail", true) : null),
-        must(waiting("system").concat(probs, probs.length ? [] : fail.map((c) => ({ text: c.id + ": " + first(c.reason, 150), go: see("system", null, { tab: "checks", check: c.id }) })))),
+        must(waiting("system").concat(probs, probs.length ? [] : fail.map((c) => ({ text: c.id + ": " + first(c.reason, 150), go: see("system", null, { tab: "checks", check: c.id }) })), wires("system"))),
         U.problems.once(problems())];
     } };
   const back = (text, fn) => h("button", { type: "button", class: "ghost back-all", text: "‹ " + text, onclick: fn });

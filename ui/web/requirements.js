@@ -132,9 +132,9 @@
       ["Conditions", A.none(v.conditions) ? blank() : v.conditions],
       ["Method", A.none(v.method) ? blank() : v.method]]),
     canEdit ? h("div", { class: "row wrap" }, h("span", { class: "grow sub", text: A.waitNote() }),
-      h("button", { type: "button", text: "Edit plan", disabled: A.busy(), title: "Source, rationale, acceptance and how it is verified: saved at once, nothing is designed again",
+      h("button", { type: "button", text: "Edit plan", disabled: A.busy(),
         onclick: (e) => { e.stopPropagation(); editPlan(M, row); } }),
-      h("button", { class: "ghost", type: "button", text: "Change the statement", disabled: A.busy(), title: "The wording, the level or the limit: the concept is opened again for it",
+      h("button", { class: "ghost", type: "button", text: "Change the statement", disabled: A.busy(), title: "The concept reopens",
         onclick: (e) => { e.stopPropagation(); A.changeConcept(row.id + ": ", "Change the statement of " + row.id); } })) : null]);
 
     const need = (q) => h("li", { class: opts.toModule && q.module ? "pick" : "", onclick: opts.toModule && q.module ? (e) => { e.stopPropagation(); opts.toModule(q); } : null },
@@ -182,11 +182,11 @@
       (M.problems || []).some((p) => (p.requirements || []).indexOf(row.id) >= 0) ? h("div", { class: "sub", text: "Related problems",
         title: "What the checks found on the elements this requirement is linked to. It does not by itself say that the requirement fails." }) : null,
       (M.problems || []).filter((p) => (p.requirements || []).indexOf(row.id) >= 0).map((p) => h("div", { class: "row wrap problem" },
-        h("span", { class: "dot " + (p.severity === "error" ? "error" : "fail") }), h("button", { class: "chip id", type: "button", text: p.id, title: "Where it comes from, where to go back and the recommended fix",
+        h("span", { class: "dot " + (p.severity === "error" ? "error" : "fail") }), h("button", { class: "chip id", type: "button", text: p.id,
           onclick: (e) => { e.stopPropagation(); if (opts.toProblem) opts.toProblem(p); else { S.query = { tab: "problems", problem: U.problems.idOf(p) }; A.go("system", null, true); } } }),
         h("span", { class: "text clamp", text: p.reason || "", title: p.reason || null }),
         (p.back_to || {}).stage ? A.chip("\u2190 " + A.join([U.problems.SHORT[p.back_to.stage] || p.back_to.stage, p.back_to.module]), "back", { title: "The stage to go back to" }) : null)),
-      row.outside ? h("div", { class: "note", text: "It is shown by a test on the real device, which this project does not carry out." }) : null,
+      row.outside ? h("div", { class: "note", text: "Needs a test on the real device." }) : null,
       kv([row.how ? ["Judged by", A.join([row.how === "tool" ? "the tool" : row.how === "person" ? "a person" : row.how, row.checked ? "looked at " + word(CHECKED, row.checked) : ""])] : null,
         versions ? ["Judged on", h("span", { class: "mono", text: versions })] : null]),
       ev.length ? [h("ul", { class: "list ev" }, first.map(line)),
@@ -231,8 +231,7 @@
     dialog.className = "wide";
     dialog.appendChild(h("div", { class: "stack", style: "gap:10px" }, h("h3", { text: "Edit the plan of " + row.id }),
       h("p", { class: "sub", text: row.text }),
-      h("p", { class: "sub", text: "Saved at once as a new revision; nothing is designed again. " + (need ? "The wording is not changed here: ask for a change of the concept for that."
-        : "The wording, the level and the limit are not changed here: use Change the statement for those.") }),
+      h("p", { class: "sub", text: need ? "To edit the wording, request a concept change." : "Use Change the statement to edit the wording, level or limit." }),
       field("Acceptance: what counts as met", f.accept),
       h("div", { class: "row", style: "gap:10px;align-items:flex-start" }, field("Verified by", f.by), field("At", f.at)),
       field("Conditions under which it is verified", f.conditions), field("Method", f.method),
@@ -269,7 +268,7 @@
         h("span", { class: "sub", text: "In the CAD" }), h("div", { class: "row wrap" }, Object.keys(LINK).map((k) => filter("link", k, LINK[k][0], "lk " + k))),
         h("span", { class: "sub", text: "Verification" }), h("div", { class: "row wrap" }, Object.keys(RESULT).map((k) => filter("result", k, RESULT[k][0], "rs " + k)),
           filter("result", "stale", "Re-verification needed", "stale")))
-        : h("p", { class: "sub", text: "This project has no record yet of where each requirement is in the CAD or whether it is met: the requirements are shown as written." }));
+        : h("p", { class: "sub", text: "Not checked against the CAD yet." }));
       const rows = M.rows.filter((r) => (!only.link || r.link === only.link) && (!only.result || (only.result === "stale" ? r.stale : r.result === only.result)));
       const groups = [];
       rows.forEach((r) => { if (groups.indexOf(r.group) < 0) groups.push(r.group); });

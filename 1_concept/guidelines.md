@@ -56,6 +56,7 @@ that this was done before any module existed.
                "doi": "10...." | null, "read": "abstract" | "full text" | "page", "checked": "2026-11-15", "note": "<what you took from it>"}],
  "modules": [{"id": "M01", "name": "plate_sealer", "title": "Plate sealer",
               "kind": "new" | "existing" | "manual", "needs_cad": true, "role": "process" | "carrier" | "utility" | "tool",
+              "device": "<only for equipment the person placed: its id in input/layout.json>",
               "tool": {"opening_mm": [0, 40] | null, "grasp_mm": 120 | null, "closes": "<name in motions>" | null, "suction": true | false,
                        "step": "<file in input/robots/>" | null, "urdf": "<file in input/robots/>" | null},
               "asset": {"robot": "<its id in ROBOTS.md>", "gripper": "<optional>", "quote": "<only for a robot marked `share: no`>", "at": {"x": 0.60, "y": 0.40, "z": 0.02, "yaw_deg": 0, "on": "M04"},
@@ -108,6 +109,9 @@ that this was done before any module existed.
  "clearances": {"passing_mm": 2.0, "placing_mm": 1.0, "basis": "source" | "estimate" | "open", "why": "..."},
  "connections": [{"id": "W01", "kind": "power" | "signal" | "air" | "vacuum" | "liquid" | "dust",
                   "from": {"module": "M06", "port": "24 V DC out"}, "to": {"module": "M02", "port": "motor driver"}, "note": "..."}],
+ "safeguards": [{"id": "G01", "kind": "stop" | "guard" | "interlock" | "electrical", "state": "designed" | "person" | "open" | "none",
+                 "text": "<what does it, in one short sentence>", "why": "...", "modules": ["M05"],
+                 "components": [{"module": "M05", "id": "C03"}], "connections": ["W07"]}],
  "workflow": [{"n": 1, "text": "<the step in the person's words>", "requirement": "R01", "module": "M01", "per": "sample" | "batch"}],
  "space": {"outline_m": [[0, 0], [2.0, 0], [2.0, 1.0], [0, 1.0]], "height_m": 1.2,
            "blocked": [{"outline_m": [[...]], "note": "..."}], "surface": "...",
@@ -121,7 +125,7 @@ that this was done before any module existed.
  "questions": [{"id": "Q01", "text": "...", "why": "..."}]}
 ```
 
-`checks`, `totals`, `rooms`, `process`, `morph`, a module's `static` and `moved_from`, `verified` in a `provided_by`, the `screen` of a
+`checks`, `totals`, `rooms`, `process`, `layout`, `morph`, a module's `static` and `moved_from`, `verified` in a `provided_by`, the `screen` of a
 candidate, the `state` of a combination and, unless you ask questions, `status` are written by the checker. Leave them out.
 
 `basis` has three values everywhere: `source` (the value is taken from a source you name in `evidence`), `estimate`
@@ -205,6 +209,19 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    must respect. `role`: `process` for a module that does a task of the workflow, `carrier` for one that moves
    items between modules, `utility` for shared services (the control cabinet, dust collection), `tool` for a gripper of
    the person's own that an arm carries (below).
+   `device`: when there is an `input/layout.json`, the person placed equipment before the design, and the design is built
+   around it. `space.outline_m` is the rectangle from (0, 0) to `space.size_m`, `height_m` its third number when it is
+   given. Every entry of `devices` is one module of kind `existing` that names it in `device` and keeps its `size_m`
+   and its `place` as they are written there (metres and degrees, the middle of the footprint). An entry with a
+   `robot` is that arm: the module's `asset` has this robot, `asset.at` has the entry's x, y and yaw_deg, and you
+   give the height of the face it stands on. `points` are where items are put in and taken out, measured from the
+   middle of the device before it is turned: a seat of the module lies there, within 50 mm. `file` is a STEP file in
+   `input/files/` that shows the device: its components take their shapes from it (`given`, below). Never move,
+   resize, replace or leave out what the person placed; put your own modules, the arm's stand and the control cabinet
+   where they fit around it. When the workflow cannot be carried out with this layout, ask with `status`
+   `"questions"`: say which device is in the way, by how much, and which move would solve it. A reply that asks to
+   move such a device does not change this either: say in your final message that the person moves it on the layout
+   of the concept page (`Move`).
    `asset` (optional): a robot arm that `reference/ROBOTS.md` lists is used as its maker provides it, CAD and
    simulation model, and is never drawn. Give its id from that list in `robot` and where its base stands in `at`
    (the frame of `space.outline_m`; `z` is the height of the face it stands on, `yaw_deg` its turn about the
@@ -363,6 +380,13 @@ candidate, the `state` of a combination and, unless you ask questions, `status` 
    `safety`: the points of the request's environment and safety block that this module's design must take up, and
    places that need a second look: a spill path, a pinch point at a moving part, room for a connector or a cable
    that moves, a guard. These are notes for the designer, not proof that the point is solved.
+   `safeguards` of the design (not of a module): one row or more for each of the four kinds. `stop`: how a person stops
+   every motion, and from where. `guard`: what keeps people away from what moves. `interlock`: what stops a machine when
+   its door or cover is opened. `electrical`: how the mains and a fault current are handled. `state` says how it stands:
+   `designed` when components or connections of this design do it (name them in `components` and `connections`), `person`
+   when the person has it already or has to provide it, `open` when it is not settled, `none` when this design has nothing
+   it applies to, with the reason in `why`. A safeguard you only wish for is `open`. The person goes through these rows
+   with the wiring after the layout; they do not replace a risk assessment.
 7. `size_m` is the envelope of the module: width (x), depth (y), height (z) in metres. `place` is the centre of its
    footprint on the floor of the space, in the frame of `space.outline_m`, with `yaw_deg` about the vertical. A
    module the request says stands somewhere else (an existing cabinet next to the bench) gets

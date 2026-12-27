@@ -37,7 +37,7 @@
   }
   function run(stage, module, args) {
     if (args[0] === "--proceed") { st.ok[stage] = true; save(); if (stage === "concept" && st.auto) start("cad", null, []); return; }
-    if (stage === "system") return;
+    if (stage === "system" || /^The maker's CAD files/.test(args[1])) return;  // the bot sends a file by itself, and here it is in already
     start(stage, module, args);
   }
   function tick() {
@@ -126,9 +126,11 @@
     if (act === "robots" && !get) { st.robots = body; save(); return input(); }
     if (act === "run") { run(body.stage, body.module, body.args || []); return job(); }
     if (act === "move") return { error: ko ? "연습에서는 모듈을 옮기지 않습니다." : "Modules stay where they are in this practice." };
+    if (act === "layout" || act === "size") return { refused: true, error: ko ? "연습에서는 장비를 배치하지 않습니다." : "Equipment is not placed in this practice." };
     if (act === "autopilot") { if (body.once) start("system", null, []); else if ("on" in body) st.auto = !!body.on; tick(); return auto(); }
     if (act === "chat") { await new Promise((r) => setTimeout(r, 1500)); return said(); }
     if (act === "answers") { Object.values(body.files || {}).forEach((rows) => rows.forEach((r) => { st.answers[r.id] = r.answer; })); save(); return {}; }
+    if (act === "wiring") return {};  // the example shows its finished CAD, not what is drawn so far
     if (act === "pages") return parts();
     if (act === "vendor") { st.file = url.searchParams.get("name"); st.get = "added"; save(); return parts(); }
     if (act === "get") { if (!get && body.use) { st.get = "queued"; tick(); } return parts(); }
@@ -155,7 +157,7 @@
       let body = {};
       try { body = typeof (o || {}).body === "string" ? JSON.parse(o.body) : {}; } catch (e) { body = {}; }
       const got = await api(method, p.slice(1), body, url);
-      if (got !== undefined) return reply(got);
+      if (got !== undefined) return reply(got, got.refused ? 409 : 200);
     }
     if (p[0] === "f" && /^(kinematics|dynamics)\.json$/.test(p[p.length - 1]) && st.sim === "asks") return reply(asked(await (await real(to, o)).json()));
     return real(to, o);

@@ -132,7 +132,7 @@
             h("button", { class: "primary", text: x.state === "sent" ? "Send again" : "Send the fix", disabled: A.busy(), onclick: () => {
               if (!box.value.trim()) return;
               const t = aim(to);
-              A.confirmThen("This starts an agent session: " + where(t) + " takes your fix as its change.", "Send", () =>
+              A.confirmThen("This starts an agent session for " + where(t) + ".", "Send", () =>
                 A.run(t.stage, t.module, ["--reply", FIX(x.text, box.value.trim())]).then((ok) => { if (ok) { x.final = box.value.trim(); x.to = to.value; x.state = "sent"; save(); } }));
             } })))) : x.state === "new" ? h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Ask the agent for a fix", disabled: A.busy(), onclick: () => ask(x) })) : null);
     }
@@ -231,7 +231,7 @@
     if (!mine.length) return null;
     return h("div", { class: "probhint" }, h("div", { class: "sub", text: few(mine.length, "problem") + " of the verification " + (mine.length === 1 ? "goes" : "go") + " back to this stage" }),
       mine.map((p) => h("div", { class: "row wrap problem" }, h("span", { class: "dot " + (p.severity === "error" ? "error" : "fail") }),
-        h("button", { class: "chip id", type: "button", text: p.id, title: "Where it comes from and the recommended fix", onclick: (e) => { e.stopPropagation(); S.query = { tab: "problems", problem: idOf(p) }; A.go("system", null, true); } }),
+        h("button", { class: "chip id", type: "button", text: p.id, onclick: (e) => { e.stopPropagation(); S.query = { tab: "problems", problem: idOf(p) }; A.go("system", null, true); } }),
         h("span", { class: "text clamp", text: p.reason || "", title: p.reason || null }), freshFor(p).length ? A.chip("fix sent", "stale") : null)));
   }
 
@@ -243,14 +243,13 @@
     dialog.textContent = "";
     dialog.className = "";
     dialog.appendChild(h("div", { class: "stack" }, h("h3", { text: "Fix and check once" }),
-      h("p", { text: "SHAPE sends the recommended fixes, accepts the results, rebuilds the changed models and checks the system again. Then it stops and shows any remaining problems." }),
-      h("p", { class: "sub", text: "Each change costs one agent session." + (a.cap_usd ? " SHAPE stops at the cost cap of $" + a.cap_usd + "." : "") + " SHAPE does not run Isaac Sim. You can close this page while SHAPE works." }),
+      h("p", { class: "sub", text: "Each change costs one agent session." + (a.cap_usd ? " It stops at $" + a.cap_usd + "." : "") }),
       h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }), go)));
     dialog.showModal();
   }
   // The button that takes one round of the fixes of these problems, when there is something to send and nothing is under way.
   const onceButton = (list) => (S.auto && !S.auto.on && !(batch && batch.active) && (list || []).some((p) => (sendable(p) && fixOf(p).text) || ending(p) || rebuilds(p))
-    ? h("button", { class: "primary", type: "button", text: "Fix and check once", disabled: A.busy(), title: A.waitNote() || "Send the fixes, rebuild and check the system once more",
+    ? h("button", { class: "primary", type: "button", text: "Fix and check once", disabled: A.busy(), title: A.waitNote() || null,
       onclick: (e) => { e.stopPropagation(); askOnce(); } }) : null);
 
   function pane(opts) {
@@ -264,7 +263,7 @@
     function send(p, text) {
       const f = fixOf(p), keys = keysOf(f, p);
       const extra = (f.args || []).concat([toSend(f, text)], keys.length ? ["--problem", keys.join("+")] : [], f.diagnosis ? ["--diagnosis", f.diagnosis] : []);
-      A.confirmThen((f.paid === false ? "This is applied at once, without an agent session: " : "This starts an agent session: ") + place(f) + " takes these words as its change.",
+      A.confirmThen((f.paid === false ? "This changes " + place(f) + " at once." : "This starts an agent session for " + place(f) + "."),
         "Send", () => A.run(f.stage, f.module || null, extra).then((ok) => { if (ok) { delete words[idOf(p)]; draw(); } }));
     }
     function chips(p, name, ids, max, click, title) {
@@ -310,7 +309,7 @@
             : h("b", { text: "No stage to go back to" }),
           back.why ? h("div", { text: back.why }) : null),
           h("div", { class: "sectn" }, h("h2", { text: f && f.diagnosis ? "Request drafted by the diagnosis" : "Recommended fix" }),
-            f ? [h("div", { class: "sub", text: "Goes to " + place(f) + (f.paid === false ? "; it is applied at once." : "; it starts an agent session.") + " Change the words, or send them as they are." }), box,
+            f ? [h("div", { class: "sub", text: "Goes to " + place(f) + (f.paid === false ? "; it is applied at once." : "; it starts an agent session.") }), box,
               (f.then || []).length ? h("div", { class: "note", title: f.then.join("  →  "), text: "Before the check runs again: " + f.then.map(said).join(" → ") + "." }) : null,
               h("div", { class: "row" }, h("span", { class: "grow sub", text: A.waitNote() }), reset, button)]
               : h("div", { class: "note" }, rich((dg && dg.why) || p.no_fix || "No change is recommended for it."))),
@@ -318,7 +317,7 @@
             onclick: (e) => { e.stopPropagation(); S.query = {}; A.go(x.stage, x.module || null, true); } },
           h("div", { class: "head" }, A.chip(A.join([SHORT[x.stage] || x.stage, x.module]), "back"), h("span", { class: "text", text: x.why || "" })),
           x.how ? h("div", { class: "note" }, rich(x.how)) : null)))) : null,
-          sent.length ? h("div", { class: "sectn" }, h("h2", { text: "Sent for it" }), h("div", { class: "sub", text: "It stays in this list until the system is made again and no longer finds it." }),
+          sent.length ? h("div", { class: "sectn" }, h("h2", { text: "Sent for it" }),
             h("table", { class: "t tight" }, h("tbody", {}, sent.map((x) => h("tr", {},
             h("td", { class: "sub", style: "white-space:nowrap", text: A.when(x.time) }), h("td", { text: (x.by || "") + (x.by_model ? " (" + x.by_model + ")" : "") }), h("td", { text: A.join([SHORT[x.stage] || x.stage, x.module]) }), h("td", { text: x.action || "" })))))) : null) : null);
     }
@@ -363,11 +362,11 @@
       dialog.className = "sendplan";
       dialog.appendChild(h("div", { class: "stack" },
         h("p", { text: "One round of changes for " + few(can.length + (ends || []).length, "problem") + ": " + few(items.length, "change") + ", one for each stage and module, each " + (items.length === 1 ? "an agent session" : "its own agent session")
-          + ". They go one after another, upstream first, and stop at the first that fails. Keep this page open: closing it stops what is not sent yet." }),
+          + ". Keep this page open: closing it stops what is not sent yet." }),
         items.some((x) => x.stage === "concept") && items.some((x) => x.stage !== "concept")
-          ? h("div", { class: "note", text: "The concept goes first. When its change has ended, look at it and accept it (Concept): the other changes go on from there." }) : null,
+          ? h("div", { class: "note", text: "The concept changes first. The rest follows once you accept it." }) : null,
         items.map((x, i) => h("div", { class: "stack" }, h("div", { class: "row wrap" }, h("b", { text: place(x) }), x.ids.map((id) => A.chip(id, "id"))), boxes[i])),
-        P.later.length ? h("div", { class: "note", text: "Left for the next round: the change of " + P.later.map((g) => (g.stage === "motion" ? "the motion script" : "the model of " + g.module)).join(", ") + ", which reads what changes in this one." }) : null,
+        P.later.length ? h("div", { class: "note", text: "Left for the next round: the change of " + P.later.map((g) => (g.stage === "motion" ? "the motion script" : "the model of " + g.module)).join(", ") }) : null,
         left ? h("div", { class: "sub", text: few(left, "problem") + " already sent or without words to send " + (left === 1 ? "is" : "are") + " left out." }) : null,
         h("div", { class: "row" }, h("span", { class: "grow" }), h("button", { text: "Cancel", onclick: () => dialog.close() }), send)));
       dialog.showModal();
@@ -382,7 +381,7 @@
           h("td", {}, x.state === "running" ? h("span", { class: "row sub" }, h("span", { class: "spin" }), ITEM.running)
             : h("span", { class: "sub" + (x.state === "failed" || x.state === "refused" ? " bad" : x.state === "accept" ? " ask" : ""), text: ITEM[x.state] })))))),
         b.why ? h("div", { class: "note" + (b.active ? "" : " bad"), text: b.why }) : null,
-        !b.active && ok ? h("div", { class: "sub", text: "Each problem stays in the list until the system is made again. Next, in this order: "
+        !b.active && ok ? h("div", { class: "sub", text: "Next: "
           + A.join([cads.length ? "accept the CAD of " + cads.join(", ") : "", cads.length ? "build their models again" : "", "make the system", "test it in Isaac Sim"]).replace(/ · /g, " → ") + "." }) : null);
     }
     function draw() {
@@ -396,9 +395,8 @@
       if (band) node.appendChild(band);
       if (!list.length) { node.appendChild(h("div", { class: "empty", text: "No problem was found by the checks of the system." })); if (more) node.appendChild(more); return; }
       const n = (s) => list.filter((p) => (p.severity || "fail") === s).length;
-      node.appendChild(h("p", { class: "sub", text: A.join([n("fail") ? few(n("fail"), "finding") + " failed" : "", n("error") ? n("error") + " did not finish" : ""])
-        + ". Each is followed back through the design to the stage where it can be changed." }));
-      if ((A.stage("system") || {}).stale && !(A.S.example || A.S.received)) node.appendChild(h("div", { class: "note bad", text: "The system is out of date: these were found before the last change. They are judged again when the system is made again." }));
+      node.appendChild(h("p", { class: "sub", text: A.join([n("fail") ? few(n("fail"), "finding") + " failed" : "", n("error") ? n("error") + " did not finish" : ""]) + "." }));
+      if ((A.stage("system") || {}).stale && !(A.S.example || A.S.received)) node.appendChild(h("div", { class: "note bad", text: "Found before the last change. Make the system again to check them." }));
       A.decisions().then((rows) => { if (rows !== logged) { logged = rows; again(); } });
       const vf = (A.stage("system") || {}).verification;
       if (vf) A.readJson(vf).then((v) => { if (v && v.time && v.time !== madeAt) { madeAt = v.time; again(); } }).catch(() => null);
@@ -407,7 +405,7 @@
       const now = batch && batch.project === S.name ? batch : (S.auto || {}).batch;
       if (now && (now === batch || now.active)) node.appendChild(progress(now));
       else if (can.length + ends.length || rebuilt) node.appendChild(h("div", { class: "sendall row wrap" },
-        h("span", { class: "grow sub", text: few(can.length + ends.length + rebuilt, "recommended fix", "recommended fixes") + " can go in one round of changes, one change for each stage and module." }),
+        h("span", { class: "grow sub", text: few(can.length + ends.length + rebuilt, "recommended fix", "recommended fixes") + " to send" }),
         onceButton(list),
         can.length + ends.length < 2 ? null : h("button", { type: "button", text: "Send all fixes (" + (can.length + ends.length) + ")", disabled: A.busy(), title: A.waitNote() || null,
           onclick: (e) => { e.stopPropagation(); askAll(can, fixes - can.length - ends.length, ends); } })));

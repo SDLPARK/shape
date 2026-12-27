@@ -12,13 +12,15 @@ import json
 import os
 import re
 import shlex
+import subprocess
+import sys
 import threading
 import time
 from collections import deque
 from contextlib import contextmanager
 from pathlib import Path
 
-FREE_SHARE, FREE_LEAST = 0.2, 2.0
+FREE_GB, FREE_SHARE, FREE_LEAST = 7.0, 0.3, 2.0
 STALL_MIN, BUSY_CPU_S, QUIET_MIN, CPU_POLL_S, BUSY_PCT = 90, 60.0, 15, 30, 10
 TAIL, WIDE, STEPS = 1 << 16, 120, 6
 POOL_QUIET_S = 60.0
@@ -30,9 +32,22 @@ _SWEPT: set = set()
 _LOCK = threading.RLock()
 
 
-def need_gb(total_gb: float) -> float:
-    """The free memory a step waits for: 20 % of the memory of this computer, at least 2 GB."""
-    return round(max(FREE_LEAST, FREE_SHARE * total_gb), 1)
+def need_gb(total_gb: float, going: bool = False) -> float:
+    """The free memory a run waits for before it starts: FREE_GB, or 30 % of the memory of a computer where that is less. A run that is
+    going on needs half of it, for it uses memory itself. At least 2 GB."""
+    need = min(FREE_GB, FREE_SHARE * total_gb)
+    return round(max(FREE_LEAST, need / 2 if going else need), 1)
+
+
+def at_ease() -> bool:
+    """macOS keeps little memory free on purpose and says itself whether it runs short: whether it says that it does not."""
+    if sys.platform != "darwin":
+        return False
+    try:
+        return subprocess.run(["/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level"], capture_output=True, text=True,
+                              timeout=5).stdout.strip() == "1"
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def parallel_for(total_gb: float) -> int:
@@ -420,21 +435,21 @@ def running(root: Path) -> list[dict]:
     return sorted(out, key=lambda d: -float((d.get("session") or {}).get("started") or d.get("since") or 0))
 
 
-_CPU = {"t": 0.0, "v": 0.0}
+_CPU = {"t": 0.0, "v": 0.0, "ease": False}
 
 
 def machine() -> dict | None:
-    """Memory and CPU load of this computer, and the free memory a step waits for."""
+    """Memory and CPU load of this computer, the free memory a run waits for before it starts, and whether there is less now."""
     try:
         import psutil
         m = psutil.virtual_memory()
         if time.time() - _CPU["t"] >= 1:
-            _CPU.update(t=time.time(), v=psutil.cpu_percent())
+            _CPU.update(t=time.time(), v=psutil.cpu_percent(), ease=at_ease())
     except Exception:  # noqa: BLE001
         return None
     total, free = m.total / 2 ** 30, m.available / 2 ** 30
     return {"total_gb": round(total, 1), "used_gb": round(total - free, 1), "free_gb": round(free, 1), "need_gb": need_gb(total),
-            "cpu": round(_CPU["v"])}
+            "low": free < need_gb(total) and not _CPU["ease"], "cpu": round(_CPU["v"])}
 
 
 def mind_pools() -> None:

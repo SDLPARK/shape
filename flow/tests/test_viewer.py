@@ -64,6 +64,32 @@ check("an arm without motion data comes with arms like it that move; one from a 
 check("the places of modules are taken as numbers only", APP.places_of([{"id": "M01", "x": 1, "y": 2.5, "yaw_deg": 90, "more": 1}]) == [{"id": "M01", "x": 1.0, "y": 2.5, "yaw_deg": 90.0}]
       and all(ask("POST", "/api/p/nothing/move", {"places": x})[0] in (400, 404) for x in ([], [{"id": "M01", "x": "1", "y": 2}], [{"id": "../M01", "x": 1, "y": 2}])))
 
+lay = TMP / "one" / "placed"
+(lay / "input" / "files").mkdir(parents=True)
+(lay / "project.json").write_text(json.dumps({"name": "placed", "stages": {}, "modules": []}))
+(lay / "input" / "workflow.md").write_text("# Purpose\n")
+device = {"id": "D01", "name": " Balance ", "size_m": [0.2, 0.3, 0.25], "place": {"x": 0.4, "y": 0.5, "yaw_deg": 450}, "points": [{"x": 0, "y": 0.05}], "file": None, "robot": None}
+plan = lambda *d, size=(1.5, 1, None): {"space": {"size_m": list(size)}, "devices": list(d)}  # noqa: E731
+put = ask("PUT", "/api/p/placed/layout", plan(device, {**device, "id": "D02", "name": "Arm", "robot": "ufactory_xarm6"}))
+refused = [ask("PUT", "/api/p/placed/layout", x)[0] for x in (plan({**device, "name": " "}), plan(device, device), plan({**device, "size_m": [0, 1, 1]}), plan({**device, "robot": still[0]["id"]}),
+                                                               plan({**device, "file": "x.step"}), plan({**device, "place": {"x": "1", "y": 0}}), plan(device, size=(1, 1)))]
+kept = json.loads((lay / "input" / "layout.json").read_text(encoding="utf-8"))
+check("the equipment the person places is kept with the request in metres and degrees; what is no size, no place, no arm that moves or no file of the request is refused, and nothing changes",
+      put[0] == 200 and put[1]["layout"] == kept and [(d["name"], d["place"]["yaw_deg"], d["robot"]) for d in kept["devices"]] == [("Balance", 90.0, None), ("Arm", 90.0, "ufactory_xarm6")]
+      and refused == [400] * 7, (put, refused))
+check("taking the layout off leaves the request as it was", ask("PUT", "/api/p/placed/layout", None)[1]["layout"] is None and not (lay / "input" / "layout.json").exists())
+(lay / "input" / "files" / "bad.step").write_text("no STEP")
+check("a STEP file without a readable size says so", ask("POST", "/api/p/placed/size?name=bad.step")[0] == 400)
+none = ask("GET", "/api/p/placed/wiring")
+(lay / "concept").mkdir()
+(lay / "concept" / "design.json").write_text(json.dumps({"connections": [{"id": "W01", "kind": "power", "from": {"module": "M01", "port": "out"}, "to": {"module": "M02", "port": "in"}}],
+                                                        "modules": [{"id": m, "size_m": [0.2, 0.2, 0.2], "place": {"x": x, "y": 0.5}} for m, x in (("M01", 0.3), ("M02", 0.9))]}))
+ticked = [ask("PUT", "/api/p/placed/looked", {"id": "W01", "on": on})[1]["lines"][0]["looked"] for on in (True, False, True)]
+check("the rows of the wiring and safety page come with the ticks of the person, which are kept; a row that is not there takes none",
+      none == (200, {}) and ticked == [True, False, True] and ask("GET", "/api/p/placed/wiring")[1]["lines"][0]["looked"]
+      and ask("PUT", "/api/p/placed/looked", {"id": "W09", "on": True})[0] == 400, (none, ticked))
+shutil.rmtree(lay)
+
 slow, NEW = TMP / "slow", viewer("three")[0]
 slow.mkdir()
 for f, last in (("live", "def machine(): return 1"), ("models", "def chosen(root): return 1"), ("attached", "def unpack(folder): return [1]")):
