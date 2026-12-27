@@ -1,12 +1,16 @@
-"""Make one .shape file of only some modules of a project, to ask somebody about them without giving the rest away.
+"""Make one file of only some modules of a project, to ask somebody about them without giving the rest away.
 
-    python ui/excerpt.py make  <project folder> --module M02 [--module M03 ...] --title T --ask TEXT [--hide WORD ...] [--out FILE]
+    python ui/excerpt.py make  <project folder> --module M02 [--module M03 ...] --title T --ask TEXT [--hide WORD ...] [--direct | --simple [--keep M02:P03 ...]] --out FILE
     python ui/excerpt.py check <file.shape> --against <project folder> --module M02 [--hide WORD ...]
 
 Nothing is taken out of the project: a new small project is built from what may go along (the STEP, the parts list, the record of the parts and
 the drawing of the chosen modules, in the fields listed here), so what is not named here cannot be in the file. The names of the other modules
 and of the project are hidden in the texts that go along. The finished file is read again as whoever gets it would, and it is deleted when
-anything of the rest is still in it."""
+anything of the rest is still in it.
+
+--direct makes a .zip for a company or a person it is sent to privately: the STEP files as they are, with the CAD of the manufacturers, and the parts
+lists. Without it the file is a .shape for a website: a box stands in for each part that may not be shared, and with --simple the holes, pockets and
+inside of the other parts are filled in and what is closed in by others is left out (flow/plain_shape.py), but for the parts that --keep names."""
 from __future__ import annotations
 
 import argparse
@@ -15,9 +19,11 @@ import io
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unicodedata
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,9 +32,16 @@ import bundle as B  # noqa: E402
 
 PART = ("id", "name", "label", "source", "function", "maker", "product", "part_number", "model", "share", "terms", "url", "method", "material", "mass_g", "box_m")
 ROW = ("id", "pieces", "name", "source", "function", "maker", "product", "part_number", "model", "share", "terms", "url", "to_get", "method")
+LIST = ("id", "pieces", "name", "source", "function", "maker", "product", "part_number", "url", "method")  # of the parts list for a company
 MODULE = ("id", "name", "kind", "needs_cad", "role", "static", "folder", "state")
 ASK, KINDS, HIDDEN = "request.md", ("solve", "support", "review"), "[hidden]"
-STEP_TEXT, STEP_CODE = re.compile(r"/\*.*?\*/|'((?:[^']|'')*)'", re.S), re.compile(r"\\X([24])\\((?:[0-9A-Fa-f]{4})+)\\X0\\")
+FLOW = Path(__file__).resolve().parents[1] / "flow"
+GONE = {"": (), "hidden": (), "filled": ("method", "mass_g"), "boxes": ("method", "mass_g", "model", "share", "terms", "to_get")}  # what would tell the shape, or is of a file that is not here
+NOT_DRAWN = {"filled": "holes, pockets and internal cavities (filled in for this file)", "boxes": "the original shape (shown as a box with the same outer dimensions)"}
+STEP_TEXT, SCHEMA = re.compile(r"/\*.*?\*/|'((?:[^']|'')*)'", re.S), re.compile(r"FILE_SCHEMA\s*\([^;]*;")  # what kind of STEP file it is: other programs need it as it is
+FOLDERS = re.compile(r"^(?:(?:[A-Za-z]:)?\\\\.*[\\/]|(?:file:|[A-Za-z]:(?!\\X)|/).*[\\/](?=[^\\/]+\.\d?[A-Za-z]\w{1,6}$))", re.S)  # before the name of a file
+PRODUCT = re.compile(r"\bPRODUCT\s*\(\s*'((?:[^']|'')*)'")
+STEP_CODE = re.compile(r"\\X([24])\\((?:[0-9A-Fa-f]{4})+)\\X0\\")
 CJK = "\u3040-\u30ff\u3400-\u9fff가-힣"  # written without spaces: an ending or another word stands right beside a word
 COMMON = set("about above after again against also another around because been before begin below between both bottom cannot could does done down each either every from front "
              "have here high into itself just kept keep leave left less like long made make many more most much must need needs next none only onto open other over part parts "
@@ -153,13 +166,20 @@ class Veil:
         return [self.of(v) for v in value] if isinstance(value, list) else value
 
     def step(self, text: str) -> str:
-        """The names in a STEP file, and no comments."""
-        def one(m):
+        """The names in a STEP file, those of files without their folders, and no comments."""
+        def one(m, head=False):
             if m[1] is None:
                 return ""
-            new = next((new for t in readings(m[1]) if (new := self(t)) != t), None)
-            return m.group() if new is None else "'" + "".join(c if 31 < ord(c) < 127 else "_" for c in new) + "'"
-        return STEP_TEXT.sub(one, text)
+            text = re.sub(r"^.*[\\/]", "", m[1], flags=re.S) if head else FOLDERS.sub("", m[1])
+            new = next((new for t in readings(text) if (new := self(t)) != t), None)
+            return f"'{text}'" if new is None else "'" + "".join(c if 31 < ord(c) < 127 else "_" for c in new) + "'"
+        head, end, data = text.partition("ENDSEC;")
+        if not end:
+            head, data = "", text
+        head = STEP_TEXT.sub(lambda m: "" if m[1] is None else m[0], head)
+        kind = SCHEMA.search(head)
+        head = [STEP_TEXT.sub(lambda m: one(m, True), x) for x in ((head[:kind.start()], head[kind.end():]) if kind else (head,))]
+        return (kind[0] if kind else "").join(head) + end + STEP_TEXT.sub(one, data)
 
 
 def hints(text: str, request: str, veil: Veil, ask: str) -> list[list]:
@@ -177,30 +197,87 @@ def near(text: str, hide) -> list[str]:
     return sorted({x for x in re.findall(r"[^\W\d_]+", text) if any(w.lower() != x.lower() and (w.lower() in x.lower() if len(w) > 2 else x.startswith(w)) for w in hide)})[:14]
 
 
-def build(root: Path, to: Path, chosen: list[str], title: str, ask: str, kind: str, veil: Veil) -> str:
-    """The small project, from what may go along only. Returns all its texts."""
+def unknown(step: str, parts: list[dict], own: tuple) -> bool:
+    """Whether a STEP file has a part that no record speaks of, so that nothing says whether it may be shared. own: the id and names of the whole."""
+    if "FACE" not in step:
+        return False  # no shape in it
+    known = {unicodedata.normalize("NFC", str(p.get("name"))) for p in parts if isinstance(p.get("id"), str)}
+    names = [x.replace("''", "'") for x in PRODUCT.findall(step)]
+    rest = [x for x in names if known.isdisjoint(readings(x))]
+    whole = [x for x in rest if any(y in own or y.startswith(own[0]) for y in readings(x))]  # it can have a longer name: M04 Control cabinet
+    return not known or not names or len(whole) > 1 or len(rest) > len(whole) or len(set(names)) < len(names)
+
+
+def plain(root: Path, m: dict, parts: list[dict], held: set, keep: set | None, to: Path, python: str) -> dict:
+    """The STEP file and the drawing of a module with other shapes: a box for each part in held, and unless keep is None the rest filled in but for the parts in keep."""
+    step, name = root / m["cad"]["step"], {p["id"]: str(p.get("name")) for p in parts if isinstance(p.get("id"), str)}  # without an id nothing says whether it may be shared
+    job = {"step": str(step), "out": str(to / f"{m['id']}.step"), "drawing": str(to / "work/parts_data.js"), "name": m["id"],
+           "up": (read(step.parent / "work/cad_revisions.json", {}) or {}).get("up_axis") or "+Z",
+           "known": list(name.values()), "box": [name[i] for i in held if i in name], "keep": None if keep is None else [name[i] for i in keep if i in name]}
+    with tempfile.TemporaryDirectory(prefix="excerpt_job_") as t:
+        (Path(t) / "job.json").write_text(json.dumps(job), encoding="utf-8")
+        done = subprocess.run([python, str(FLOW / "plain_shape.py"), str(Path(t) / "job.json")], capture_output=True, stdin=subprocess.DEVNULL, timeout=1800,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        got = json.loads(done.stdout.decode("utf-8", "replace").strip().splitlines()[-1])
+    except (IndexError, ValueError):
+        got = {"error": (done.stderr.decode("utf-8", "replace").strip().splitlines() or ["the CAD tools did not run"])[-1]}
+    if "error" in got:
+        raise ValueError(f"we couldn't simplify the shapes in {m['id']}: {got['error'].replace(str(step), step.name)}")
+    return got
+
+
+def build(root: Path, to: Path, chosen: list[str], title: str, ask: str, kind: str, veil: Veil, direct: bool = False, keep: set | None = None, python: str = sys.executable) -> tuple[str, dict]:
+    """The small project, from what may go along only. Returns all its texts, and which parts have another shape or are the manufacturers' own files."""
     index, inside, _ = split(root, chosen)
-    texts, modules = [], []
+    texts, modules, shapes, all_words = [], [], {"filled": [], "boxes": [], "hidden": [], "open": [], "makers": []}, veil
+    held = {(f"modules/{p['module']}/{p['model']}", p["part"]) for p in B.project_parts(root) if p["auto"]}
     put = lambda rel, text: ((to / rel).parent.mkdir(parents=True, exist_ok=True), (to / rel).write_text(text, encoding="utf-8", newline="\n"))  # noqa: E731
     for m in inside:
         cad, kept = m["cad"], {"status": "done"}
         base = f"{m['folder']}/{Path(str(cad['step'])).parent.name}"
-        record = {"schema": "cadtwin.trace.v3", "module": m["id"], "parts": [veil.of({k: p[k] for k in PART if k in p}) for p in records(root, m)]}
+        parts, ours = records(root, m), {i for at, i in held if at == base}
+        (to / base / "work").mkdir(parents=True, exist_ok=True)
+        step = (root / cad["step"]).read_bytes().decode("latin-1")
+        other = not direct and (ours or keep is not None or unknown(step, parts, (m["id"], m.get("name"), Path(cad["step"]).stem)))
+        got = plain(root, m, parts, ours, None if keep is None else {i for at, i in keep if at == m["id"]}, to / base, python) if other else None
+        way = {p.get("name"): next((k for k in ("hidden", "filled", "boxes") if p.get("name") in got[k]), "") for p in parts} if got else {}
+        of, record_of = {str(p.get("id")): way.get(p.get("name"), "") for p in parts}, {str(p.get("id")): p for p in parts}
+        for k in ("filled", "boxes", "hidden", "open"):
+            shapes[k] += (got or {}).get(k, [])
+        names = lambda p: {str(p.get(k) or "").strip() for k in ("name", "product", "part_number")}  # noqa: E731
+        stay = said("\n".join(w for p in parts if way.get(p.get("name")) != "hidden" for w in names(p))).lower()
+        gone = {w for p in parts if way.get(p.get("name")) == "hidden" for w in names(p) if len(w) > 2 and said(w).lower() not in stay}
+        veil = Veil({**all_words.why, **dict.fromkeys(gone, "a part that was left out")})
+        veil.hits = all_words.hits
+        shapes["makers"] += [str(p.get("name")) for p in parts if p.get("id") in ours] if direct else []
+        record = {"schema": "cadtwin.trace.v3", "module": m["id"], "parts": [
+            {**veil.of({k: p[k] for k in PART if k in p and k not in GONE[how]}), **({"simplified": NOT_DRAWN[how]} if how else {})}
+            for p in parts if (how := way.get(p.get("name"), "")) != "hidden"]}
         put(f"{base}/work/trace.json", json.dumps(record, ensure_ascii=False, indent=1))
         kept["trace"] = f"{base}/work/trace.json"
         texts += [str(p.get(k) or "") for p in record["parts"] for k in ("name", "function", "method")]
-        step = veil.step((root / cad["step"]).read_bytes().decode("latin-1"))
+        step = veil.step((to / base / f"{m['id']}.step").read_bytes().decode("latin-1") if got else step)
         (to / base / f"{m['id']}.step").write_bytes(step.encode("latin-1"))
         texts += sorted({t for name in set(STEP_TEXT.findall(step)) for t in readings(name)})
         kept["step"] = f"{base}/{m['id']}.step"
         if (bom := root / str(cad.get("bom") or "-")).is_file():
             rows, out = csv.DictReader(io.StringIO(bom.read_text(encoding="utf-8-sig"), newline=None)), io.StringIO()
-            table = csv.DictWriter(out, [k for k in ROW if k in (rows.fieldnames or [])], extrasaction="ignore", lineterminator="\n")
+            table = csv.DictWriter(out, [k for k in (LIST if direct else ROW) if k in (rows.fieldnames or [])], extrasaction="ignore", lineterminator="\n")
             table.writeheader()
-            table.writerows({k: veil(v) if isinstance(v, str) else v for k, v in r.items() if k in ROW} for r in rows)
+            for r in rows:
+                own = [x.strip() for x in str(r.get("pieces") or r.get("id") or "").split(";") if x.strip()]
+                left = [x for x in own if of.get(x) != "hidden"]
+                if own and not left or len(own) < 2 and way.get(r.get("name")) == "hidden":
+                    continue
+                if len(left) < len(own):  # the row speaks of the first part of it
+                    r.update({k: str(record_of.get(left[0], {}).get(k) or "") for k in ("id", "name", "function", "method") if k in r}, pieces="; ".join(left))
+                drop = {k for x in left for k in GONE[of.get(x, "")]}
+                row = {k: veil(v) if isinstance(v, str) else v for k, v in r.items() if k in ROW and k not in drop}
+                table.writerow({k: "'" + v if direct and isinstance(v, str) and v.startswith(("=", "+", "-", "@", "\t", "\r")) else v for k, v in row.items()})  # not a formula in Excel
             put(f"{base}/bom.csv", out.getvalue())
             kept["bom"] = f"{base}/bom.csv"
-        if (page := root / str(cad.get("parts") or "-")).is_file() and (got := B.drawn(page.read_bytes())):
+        if (page := to / base / "work/parts_data.js" if got else root / str(cad.get("parts") or "-")).is_file() and (got := B.drawn(page.read_bytes())):
             value = {"schema": got[1].get("schema"), "units": got[1].get("units"),
                      "parts": [{"name": veil(str(p.get("name") or "")), "visual": p.get("visual")} for p in got[1].get("parts") or [] if isinstance(p, dict)]}
             put(f"{base}/work/parts_data.js", f"window.{got[0]} = {json.dumps(value, ensure_ascii=False)};\n")
@@ -211,7 +288,26 @@ def build(root: Path, to: Path, chosen: list[str], title: str, ask: str, kind: s
         "schema": index.get("schema"), "name": title, "title": title, "goal": "build", "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "stages": {k: {"status": "idle"} for k in ("concept", "assets", "system")}, "modules": modules, "excerpt": {"kind": kind, "modules": [m["id"] for m in inside]}},
         ensure_ascii=False, indent=1))
-    return "\n".join(texts)
+    return "\n".join(texts), shapes
+
+
+def loose(file: Path, out: Path, title: str) -> list[list]:
+    """The modules of a finished .shape file as plain files in a .zip, for somebody without SHAPE. Returns their names and sizes."""
+    shown = []
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in contents(file):
+            folder, end = name.split("/")[1].partition("_")[0] if name.startswith("modules/") else "", name.rpartition("/")[2]
+            if name == ASK:
+                name, data = "question.txt", f"{title}\n\n".encode() + data
+            elif end == "bom.csv":
+                name, data = f"{folder}/parts.csv", b"\xef\xbb\xbf" + data  # so that Excel reads the letters
+            elif end.endswith(".step"):
+                name = f"{folder}/{end}"
+            else:
+                continue
+            z.writestr(name, data)
+            shown.append([name, len(data)])
+    return shown
 
 
 def contents(file: Path):
@@ -220,7 +316,6 @@ def contents(file: Path):
         root = B.unpack(file, Path(t), "x")
         for f in sorted(p for p in root.rglob("*") if p.is_file() and p.name != B.RECEIVED):
             yield f.relative_to(root).as_posix(), f.read_bytes()
-    import zipfile
     with zipfile.ZipFile(file) as z:
         for name in ("card.json", "manifest.json"):
             yield name, z.read(name)
@@ -245,6 +340,7 @@ def leaks(file: Path, root: Path, chosen: list[str], hide=(), seen: list | None 
             out.append(f"{name}: a copy of {copy.relative_to(root).as_posix()}")
         text = data.decode("utf-8", errors="replace")
         if name.endswith(".step"):
+            data = SCHEMA.sub("", data.decode("latin-1"), count=1).encode("latin-1")
             names = set(STEP_TEXT.findall(data.decode("latin-1")))
             whole = dict.fromkeys(codes(data.decode(code, "replace")) for code in ("utf-8", "cp949", "latin-1"))
             text = "\n".join([*whole, *sorted({t for x in names for t in readings(x)} - names)])
@@ -256,7 +352,7 @@ def leaks(file: Path, root: Path, chosen: list[str], hide=(), seen: list | None 
     return out
 
 
-def make(root: Path, out: Path, chosen: list[str], title: str, ask: str, kind: str = "review", hide=()) -> dict:
+def make(root: Path, out: Path, chosen: list[str], title: str, ask: str, kind: str = "review", hide=(), direct: bool = False, simple: bool = False, keep=(), python: str = sys.executable) -> dict:
     root, title, hide = root.resolve(), " ".join(title.split())[:120], [w.strip() for w in hide if w.strip()]
     if not title or not ask.strip():
         raise ValueError("a title and a question are needed")
@@ -272,14 +368,18 @@ def make(root: Path, out: Path, chosen: list[str], title: str, ask: str, kind: s
         raise ValueError(f"the title mentions something you're not sharing: {m.group()}")
     work = Path(tempfile.mkdtemp(prefix="excerpt_"))
     try:
-        texts = build(root, work / "p", chosen, title, ask, kind, veil)
-        got = B.pack(work / "p", out, title, "", hide, [Path(__file__).resolve().parents[1]], costs=False)
+        texts, shapes = build(root, work / "p", chosen, title, ask, kind, veil, direct, {tuple(x.split(":", 1)) for x in keep if ":" in x} if simple else None, python)
+        file = work / "direct.shape" if direct else out
+        got = B.pack(work / "p", file, title, "", hide, [Path(__file__).resolve().parents[1]], costs=False, private=[] if direct else None)
         seen: list = []
-        if found := leaks(out, root, chosen, hide, seen):
+        if found := leaks(file, root, chosen, hide, seen):
             raise ValueError("we didn't save the file because it still contained information from the rest of the project: " + "; ".join(found[:5]))
+        if direct:
+            seen = loose(file, out, title)
+            got = {**got, "files": len(seen), "size": out.stat().st_size, "sharing": "none"}
         with_ask = [m.group() for m in veil.rx.finditer(ask)] if veil.rx else []
         request = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in sorted((root / "input").glob("*.md")))
-        return {**got, "modules": chosen, "kind": kind, "hid": [[w, n, veil.why.get(w, "")] for w, n in sorted(veil.hits.items(), key=lambda x: -x[1])],
+        return {**got, "modules": chosen, "kind": kind, "direct": direct, "shapes": shapes, "hid": [[w, n, veil.why.get(w, "")] for w, n in sorted(veil.hits.items(), key=lambda x: -x[1])],
                 "asked": sorted(set(with_ask)), "hints": hints(texts, request, veil, ask), "near": near(texts, hide), "told": told, "shown": [x for x in seen if x[0] != "names in the zip"]}
     except BaseException:
         out.unlink(missing_ok=True)
@@ -297,6 +397,9 @@ def main() -> int:
     a.add_argument("--ask", required=True)
     a.add_argument("--kind", choices=KINDS, default="review")
     a.add_argument("--out", type=Path, required=True)
+    a.add_argument("--direct", action="store_true", help="a .zip for somebody it is sent to privately, with every shape as it is")
+    a.add_argument("--simple", action="store_true", help="fill in the holes, pockets and inside of the parts")
+    a.add_argument("--keep", action="append", default=[], metavar="MODULE:PART", help="a part that keeps its shape with --simple")
     c.add_argument("file", type=Path)
     c.add_argument("--against", type=Path, required=True)
     for x in (a, c):
@@ -305,7 +408,7 @@ def main() -> int:
     x = p.parse_args()
     try:
         if x.cmd == "make":
-            print(json.dumps(make(x.project, x.out, x.module, x.title, x.ask, x.kind, x.hide), ensure_ascii=False, indent=1))
+            print(json.dumps(make(x.project, x.out, x.module, x.title, x.ask, x.kind, x.hide, x.direct, x.simple, x.keep), ensure_ascii=False, indent=1))
             return 0
         found = leaks(x.file, x.against.resolve(), x.module, x.hide)
         print("\n".join(found) or "nothing of the rest is in the file")

@@ -421,7 +421,7 @@
       const n = active ? hiddenIn(active) : Object.keys(hidden).reduce((s, id) => s + hiddenIn(id), 0);
       if (n) tools.insertBefore(showAllChip(n, () => showAll(active)), tools.firstChild);
     }
-    const firstTab = () => ((traces[active] || {}).explain ? "explain" : partsOf(active).length ? "requirements" : ((revised[active] || {}).changes || []).length ? "parts" : "description");
+    const firstTab = () => ((traces[active] || {}).explain ? "explain" : partsOf(active).length ? (requiresOf(active).length ? "requirements" : "parts") : ((revised[active] || {}).changes || []).length ? "parts" : "description");
     function setActive(id, keep) {
       active = id || null;
       S.module = active;
@@ -940,7 +940,7 @@
       let x = 0;
       for (const m of mods.slice().sort((a, b) => (b.id === active) - (a.id === active))) {
         const d = design && (design.modules || []).filter((q) => q.id === m.id)[0], label = m.id + " " + titleOf(m, design);
-        const rel = (m.cad && m.cad.review) || (m.sim && m.sim.review);
+        const rel = (m.cad && m.cad.review) || (m.sim && m.sim.review), alone = !rel && m.cad && m.cad.status === "done" && m.cad.parts; // a file for somebody who helps has the parts only
         if (m.cad && m.cad.trace) traces[m.id] = await A.readJson(m.cad.trace).catch(() => ({}));
         if (m.id === active) tab = firstTab();
         if (m.cad && m.cad.trace) fixes[m.id] = await lastFix(m.cad.trace);
@@ -952,12 +952,12 @@
         sources = sourcesOf(design, traces);
         if (!stage3d) continue;
         try {
-          if (rel) {
+          if (rel || alone) {
             if (m.cad && m.cad.review) had[m.id] = await exists(beforeOf(m.cad.review));
-            const review = await U.loadReview(A.fileUrl(had[m.id] && S.query.before === "1" && m.id === active ? beforeOf(m.cad.review) : dataOf(rel)));
+            const review = alone ? { bodies: [], joints: [] } : await U.loadReview(A.fileUrl(had[m.id] && S.query.before === "1" && m.id === active ? beforeOf(m.cad.review) : dataOf(rel)));
             const before = had[m.id] && S.query.before === "1" && m.id === active;
             const meshes = m.cad && m.cad.parts && !before ? ((await U.loadReview(A.fileUrl(m.cad.parts)).catch(() => ({}))).parts || []).filter((p) => p && p.visual) : review.parts;
-            const data = m.cad && m.cad.review && (traces[m.id] || {}).parts ? cadData(review, traces[m.id], meshes) : review;
+            const data = m.cad && (m.cad.review || alone) && (traces[m.id] || {}).parts ? cadData(review, traces[m.id], meshes) : review;
             whole[m.id] = !!data.whole;
             const row = placed[m.id], on = d && d.role === "tool" && arms[((design.modules || []).filter((q) => (q.asset || {}).gripper === m.id && (arms[q.id] || {}).flange)[0] || {}).id];
             const mod = stage3d.addModule(m.id, data, row && row.pose && row.box_m ? { pose: row.pose } : on ? { pose: times(on.pose, on.flange) }

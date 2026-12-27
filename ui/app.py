@@ -99,7 +99,7 @@ if r.returncode:
 
 
 LIVE: dict = {}
-EXCERPTS: dict = {}  # id of a packed excerpt -> the name of its file
+EXCERPTS: dict = {}  # id of a packed excerpt -> the name of its file and its ending
 LOADING = threading.Lock()
 STARTED = time.time()
 
@@ -1474,13 +1474,14 @@ class Handler(BaseHTTPRequestHandler):
             tmp.unlink(missing_ok=True)
 
     def save_excerpt(self, root: Path, data: dict) -> dict:
-        """Some modules of the project as one file (excerpt.py); it goes to Downloads by the second step of save_bundle."""
+        """Some modules of the project as one file (excerpt.py), as they are for a company or a person ("direct") or for a website; it goes to Downloads by the second step of save_bundle."""
         import excerpt
         made = uuid.uuid4()
         words = [w.strip() for w in str(data.get("words") or "").split(",") if w.strip()]
         got = excerpt.make(root, CFG.incoming / f"{made.hex}.pack", [str(m) for m in data.get("modules") or []][:100], str(data.get("title") or ""),
-                           str(data.get("ask") or "")[:4000], str(data.get("kind") or "review"), words)
-        EXCERPTS[str(made)] = "help_" + "_".join(got["modules"][:5])  # the name of the file does not tell the project either
+                           str(data.get("ask") or "")[:4000], str(data.get("kind") or "review"), words, bool(data.get("direct")), bool(data.get("simple")),
+                           [str(k) for k in data.get("keep") or []][:5000], CFG.python)
+        EXCERPTS[str(made)] = ("help_" + "_".join(got["modules"][:5]), ".zip" if got["direct"] else ".shape")  # the name of the file does not tell the project either
         return {"id": str(made), **got}
 
     def save_bundle(self, root: Path, data: dict) -> dict:
@@ -1490,10 +1491,11 @@ class Handler(BaseHTTPRequestHandler):
             if not data.get("save"):
                 tmp.unlink(missing_ok=True)
                 return {}
-            stem = f"{EXCERPTS.pop(str(made), root.name)}_{datetime.now():%Y%m%d_%H%M}"
-            dest, n = downloads() / f"{stem}.shape", 2
+            name, end = EXCERPTS.pop(str(made), (root.name, ".shape"))
+            stem = f"{name}_{datetime.now():%Y%m%d_%H%M}"
+            dest, n = downloads() / f"{stem}{end}", 2
             while dest.exists():
-                dest, n = dest.with_name(f"{stem}_{n}.shape"), n + 1
+                dest, n = dest.with_name(f"{stem}_{n}{end}"), n + 1
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(tmp, dest)
             return {"file": str(dest)}

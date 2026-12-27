@@ -13,6 +13,12 @@ def meshes(step: Path) -> dict | None:
     spec = importlib.util.spec_from_file_location("check_cad", Path(__file__).resolve().parents[1] / "2_cad" / "check_cad.py")
     cc = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cc)
+    leaves = cc.load(step)
+    return None if leaves is None else meshes_of(leaves)
+
+
+def meshes_of(leaves: list) -> dict:
+    """The triangles of each part, of [(name, shape)]."""
     from OCP.Bnd import Bnd_Box
     from OCP.BRep import BRep_Tool
     from OCP.BRepBndLib import BRepBndLib
@@ -22,9 +28,6 @@ def meshes(step: Path) -> dict | None:
     from OCP.TopLoc import TopLoc_Location
     from OCP.TopoDS import TopoDS
 
-    leaves = cc.load(step)
-    if leaves is None:
-        return None
     out: dict[str, tuple[list, list]] = {}
     for name, shape in leaves:
         box = Bnd_Box()
@@ -50,25 +53,28 @@ def meshes(step: Path) -> dict | None:
     return {k: (np.vstack(v), np.vstack(f)) for k, (v, f) in out.items() if v}
 
 
-def main(argv: list[str]) -> int:
+def write(found: dict, R, out: Path) -> dict:
     from cadtwin.rigid.review import (
         VISUAL_BUDGET,
         _decimate,
         _mesh,
     )
 
-    step, R, out = Path(argv[0]), np.array(json.loads(argv[1]), float), Path(argv[2])
-    found = meshes(step)
-    if found is None:
-        print(json.dumps({"ok": False, "error": "the STEP file cannot be read"}))
-        return 1
     total, parts = sum(len(f) for _, f in found.values()) or 1, []
     for name, (v, f) in found.items():
-        v, f = _decimate(v @ R.T * 0.001, f, max(400, int(VISUAL_BUDGET * len(f) / total)))
+        v, f = _decimate(v @ np.array(R, float).T * 0.001, f, max(400, int(VISUAL_BUDGET * len(f) / total)))
         parts.append({"name": name, "visual": _mesh(v, f)})
     out.write_text("window.CADTWIN_PARTS = " + json.dumps({"schema": "cadtwin.parts.v1", "units": "metres, up = +Z", "parts": parts}) + ";\n",
                    encoding="utf-8")
-    print(json.dumps({"ok": True, "parts": len(parts), "triangles": sum(p["visual"]["n"] for p in parts)}))
+    return {"parts": len(parts), "triangles": sum(p["visual"]["n"] for p in parts)}
+
+
+def main(argv: list[str]) -> int:
+    found = meshes(Path(argv[0]))
+    if found is None:
+        print(json.dumps({"ok": False, "error": "the STEP file cannot be read"}))
+        return 1
+    print(json.dumps({"ok": True, **write(found, json.loads(argv[1]), Path(argv[2]))}))
     return 0
 
 
