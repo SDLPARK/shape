@@ -50,11 +50,7 @@ def piece(model: str, lang: str, texts: list, effort, rec: Path) -> tuple[dict, 
         answer, cost, err = RV._ask(ROOT, model, PROMPT.format(lang=LANG[lang], terms=terms(lang, texts), texts=said), rec, CAP_USD, 4, effort=effort)
     except SystemExit as e:  # the usage of the plan is over its limit
         return {}, 0, str(e)
-    m = re.search(r"\{.*\}", answer or "", re.S)
-    try:
-        doc = json.loads(m.group(0)) if m else {}
-    except ValueError:
-        doc = {}
+    doc = RV.said(answer)
     rows = {}
     for i, t in enumerate(texts, 1):  # the first words show that the row belongs to this text: a model may slip by one
         row = doc.get(str(i))

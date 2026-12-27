@@ -354,11 +354,7 @@ def main() -> None:
                                     inside=(home / "received.json").is_file())  # what others wrote cannot send it to other projects
     except SystemExit as e:  # the usage of the plan is over its limit
         answer, cost, err = None, None, str(e)
-    m = re.search(r"\{.*\}", answer or "", re.S)
-    try:
-        doc = json.loads(m.group(0)) if m else {}
-    except ValueError:
-        doc = {}
+    doc = RV.said(answer)
     out = {"answer": str(doc.get("answer") or "").strip(), "cost_usd": cost}
     go = doc.get("go") if isinstance(doc.get("go"), dict) else None
     if go and go.get("view") in VIEWS:

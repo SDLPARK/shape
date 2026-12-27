@@ -1947,10 +1947,7 @@ def read(f) -> dict:
 
 
 def decisions(p: Path) -> list:
-    try:
-        return [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
-    except (OSError, ValueError):
-        return []
+    return RI.read_rows(p / "decisions.jsonl")
 
 
 def verification(p: Path, d: dict, doc: dict, checks: list, steps: list, version: str | None, write: bool = True) -> dict:

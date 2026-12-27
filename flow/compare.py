@@ -4,8 +4,6 @@ r"""Compare an Isaac run of a goal-twin project with the real device, operation 
 """
 from __future__ import annotations
 
-import json
-import re
 import shutil
 import sys
 from pathlib import Path
@@ -82,13 +80,8 @@ def ask(project: Path, model: str, prompt: str, rec: Path) -> tuple[str | None, 
 
 
 def parse(text: str, ids: set) -> dict:
-    m = re.search(r"\{.*\}", text or "", re.S)
-    try:
-        doc = json.loads(m.group(0)) if m else {}
-    except ValueError:
-        return {}
     return {str(x["id"]): {"verdict": x["verdict"], "reason": str(x.get("reason") or "")[:600]}
-            for x in (doc.get("operations") or [] if isinstance(doc, dict) else []) if isinstance(x, dict) and str(x.get("id")) in ids and x.get("verdict") in VERDICTS}
+            for x in (REV.said(text).get("operations") or []) if isinstance(x, dict) and str(x.get("id")) in ids and x.get("verdict") in VERDICTS}
 
 
 def summary(doc: dict) -> str:

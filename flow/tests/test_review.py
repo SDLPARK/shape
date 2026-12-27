@@ -38,6 +38,7 @@ REV._ask = fake('Here: {"checks": [{"id": "S01", "verdict": "not_a_violation", "
                 ' {"id": "S02", "verdict": "violation", "reason": "the crimper base meets the cap"}, {"id": "S99", "verdict": "not_a_violation"}]}')
 v = REV.review(proj, "system", "scene", "opus", failed, ["system/scene.json"], lambda *_: None)
 check("parsed, unknown ids left out", set(v) == {"S01", "S02"} and v["S01"]["verdict"] == "not_a_violation", v)
+check("the JSON of an answer, {} without one", [REV.said(x) for x in ('Here: {"a": {"b": 1}} done', "{not json}", "[1, 2]", "", None)] == [{"a": {"b": 1}}, {}, {}, {}, {}])
 freed = REV.release(checks, v, REV.record_of(proj, "system", "scene", "opus", failed))
 check("released: passes, keeps the rule's finding and the agent's reason", freed == ["S01"] and checks[0]["status"] == "pass"
       and checks[0]["rule"]["status"] == "fail" and "pusher_rod" in checks[0]["rule"]["reason"]

@@ -1520,10 +1520,7 @@ def confirm(p: Path, stage: str, mdir: Path | None, a) -> int:
 
 
 def decision_rows(p: Path) -> list:
-    try:
-        return [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
-    except (OSError, ValueError):
-        return []
+    return RI.read_rows(p / "decisions.jsonl")
 
 
 def decisions(p: Path) -> dict:

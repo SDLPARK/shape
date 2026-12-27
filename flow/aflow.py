@@ -643,10 +643,7 @@ def cad_built(md: Path, tag: str, log) -> bool | None:
 
 
 def since(md: Path, was: str | None) -> list:
-    try:
-        rows = [json.loads(x) for x in (md / "logs" / "cad_identity.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
-    except (OSError, ValueError):
-        return []
+    rows = RI.read_rows(md / "logs" / "cad_identity.jsonl")
     here, out, seen = str(was or "")[:12], [], set()
     while True:
         row = next((r for r in rows if r.get("from") == here and r.get("to") not in seen and r.get("to") != here), None)

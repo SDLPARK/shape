@@ -545,15 +545,10 @@ def entry(p: Path, x: dict, subs: list, mods: dict, given: set, n: int) -> dict:
 
 
 def parse(p: Path, text: str | None, ev: dict, mods: dict, given: set) -> list[dict]:
-    m = re.search(r"\{.*\}", text or "", re.S)
-    try:
-        got = json.loads(m.group(0)) if m else {}
-    except ValueError:
-        got = {}
     subs = {s["id"]: s for s in ev["findings"]}
     alias = {**{s["key"]: s["id"] for s in subs.values() if s.get("key")}, **{i: i for i in subs}}
     out, seen = [], set()
-    for x in (got.get("entries") or []) if isinstance(got, dict) else []:
+    for x in REV.said(text).get("entries") or []:
         ids = list(dict.fromkeys(alias[str(i)] for i in (x.get("findings") or [] if isinstance(x, dict) else []) if str(i) in alias and alias[str(i)] not in seen))
         if ids:
             seen.update(ids)
