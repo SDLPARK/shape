@@ -495,13 +495,19 @@ def posix(p: Path) -> str:
     return "//" + s[0].lower() + s[2:] if len(s) > 1 and s[1] == ":" else s
 
 
+def no_claude(md: Path) -> list[str]:
+    """No command names Claude Code or its folder. The folder of a model whose key has the word in it (claude-opus-5-6) stays usable."""
+    ends = ("", " *", ".*", "/*", "\\*", "_*", '"*', "'*", "-code*")
+    return [r for w in ("claude", "Claude", "CLAUDE") for r in ((f"*.{w}*", *(f"*{w}{e}" for e in ends)) if w in md.name else (f"*{w}*",))]
+
+
 def isolation_rules(md: Path) -> list[str]:
     root, module = md.parent.parent, md.parent
     others = [p for p in root.iterdir() if p.name != module.name] if root.is_dir() else []
     siblings = [p for p in module.iterdir() if p.name != md.name] if module.is_dir() else []
     read = [r for p in FORBIDDEN_PLACES for r in (posix(p), posix(p) + "/**")] + [
             posix(CLAUDE_HOME), posix(CLAUDE_HOME) + "/**", "~/.claude", "~/.claude/**"] + [r for p in others + siblings for r in (posix(p), posix(p) + "/**")]
-    bash = ["*../*", "*/..*", "*cd ..*", "*ls ..*", "*claude*", "*Claude*", "*CLAUDE*", "*run_interview*", "*path_audit*",
+    bash = ["*../*", "*/..*", "*cd ..*", "*ls ..*", *no_claude(md), "*run_interview*", "*path_audit*",
             "*module.json*", *(f"*{w}*" for w in FORBIDDEN_WORDS)]
     bash += [f"*{p.name}*" for p in others if ID_RE.match(p.name)] + [f"*{module.name}{sep}{p.name}*" for p in siblings for sep in ("/", "\\")]
     return [f"Read({r})" for r in read] + [f"Bash({b})" for b in bash]

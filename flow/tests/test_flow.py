@@ -752,6 +752,13 @@ check("the shell rules keep the session out of the module's given CAD folder and
       "holds the same word further down",
       f"*{mm.name}/cad*" in shell and any(fnmatch.fnmatchcase(given_, r) for r in shell) and not any(fnmatch.fnmatchcase(own, r) for r in shell),
       [r for r in shell if fnmatch.fnmatchcase(own, r)])
+opus = mmd.parent / "claude-opus-5-6"
+barred = lambda c: any(fnmatch.fnmatchcase(c, r[5:-1]) for r in RI.isolation_rules(opus) if r.startswith("Bash("))  # noqa: E731
+check("a session in the folder of a model with claude in its key runs its own code by the full path, and still not Claude Code or its folder",
+      not any(barred(c) for c in (f'cd "{RI.posix(opus)}"', f"python {RI.posix(opus)}/work/cad/build.py", f"python {opus}\\work\\cad\\build.py"))
+      and all(barred(c) for c in ("claude", "claude -p hello", "claude.exe -p x", "C:/Users/a/.local/bin/claude.exe", '"C:/a/claude" -p x', "ls ~/.claude", "cat /c/Users/a/.claude/settings.json",
+                                  "cat ~/.claude.json", "npx @anthropic-ai/claude-code", "echo $CLAUDE_CONFIG_DIR", "ls AppData/Local/Claude/x", f"cd {RI.posix(opus)} && claude -p x")),
+      [c for c in ("claude", "claude -p hello", "ls ~/.claude") if not barred(c)])
 
 
 def stream(*calls):
