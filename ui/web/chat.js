@@ -462,12 +462,12 @@
     if (!noIcon || cfg.icon != null || talk.msgs.some((m) => m.slot === "icon")) return;
     say(w("iconAsk"), { thread: MAIN, slot: "icon", actions: [{ label: w("iconYes"), primary: true, once: true, fn: () => setIcon(true) }, { label: w("iconNo"), once: true, fn: () => setIcon(false) }] });
   }
-  // The button at the top of the page: the same window as the helper's own question, after its first setup when that is still to be done.
-  function openAuto() {
+  // A button of the page ("auto", "agent"): the same window as the helper's own question, after its first setup when that is still to be done.
+  function openAsk(key) {
     const ready = cfg.lang && cfg.model;
-    if (!ready) afterFirst = () => ask.auto();
+    if (!ready) afterFirst = () => ask[key]();
     toggle(true, "talk");
-    if (ready) { show("talk"); ask.auto(); }
+    if (ready) { show("talk"); ask[key](); }
   }
 
   // ---- settings: language, model and its effort, desktop notice ----
@@ -612,7 +612,7 @@
       try {
         const now = await A().api("PUT", "/api/p/" + enc(name) + "/agent", { model: pick.id });
         if (s.name === name) s.agent = now;
-        say(w("agentDone", { model: pick.name }), { thread: tid });
+        say(w("agentDone", { model: pick.name }) + (now.off ? "\n\n" + w("agentOff", { names: now.off.join(", ") }) : ""), { thread: tid });
         if (then) await then();
       } catch (e) {
         if (!e.need) return say(w("error", { why: e.message }), { thread: tid, warn: true });
@@ -1588,5 +1588,5 @@
     setInterval(watch, 3000);
     setTimeout(daily, 20000);
   });
-  U.chat = { say: say, point: point, open: (to) => toggle(true, to), close: () => toggle(false), cubie: cubie, gets: () => getOpen().filter((r) => r.parts.some((p) => p.state === "open" || p.state === "added")).length, ask: ask, notify: notify, alerts: () => news.threads, tour: tour, auto: openAuto, word: w, made: made, files: getDialog };
+  U.chat = { say: say, point: point, open: (to) => toggle(true, to), close: () => toggle(false), cubie: cubie, gets: () => getOpen().filter((r) => r.parts.some((p) => p.state === "open" || p.state === "added")).length, ask: ask, notify: notify, alerts: () => news.threads, tour: tour, auto: () => openAsk("auto"), agent: () => openAsk("agent"), word: w, made: made, files: getDialog };
 })();

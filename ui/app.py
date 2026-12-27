@@ -176,7 +176,11 @@ def set_agent(root: Path, model: str) -> dict:
     with open(root / "decisions.jsonl", "a", encoding="utf-8") as fh:
         fh.write(json.dumps({"time": doc["time"], "stage": None, "module": None, "action": "agent", "by": doc["by"], "from": was["id"],
                              "to": new, "result": "applied"}) + "\n")
-    return agent_of(root)
+    X = beside("extensions")
+    off = [x for x in X.active(root) if not X.fits(x, new)] if X else []  # they do not work with the new agent
+    for x in off:
+        X.switch(root, x["id"], False)
+    return {**agent_of(root), **({"off": [x["name"] for x in off]} if off else {})}
 
 
 def git(*args, timeout: int = 30) -> subprocess.CompletedProcess:
@@ -1155,11 +1159,21 @@ def extensions_of(root: Path) -> dict:
 def agents(again: bool) -> dict:
     """The models to choose from, each with the extensions that come on in a new project on it."""
     doc, X = flow_models().listing(force=again), beside("extensions")
-    rows = X.listed()[0] if X else []
+    rows = [x for x in X.listed()[0] if x["models"]] if X else []
     for m in doc["models"]:
-        if own := [{"name": x["name"], "stages": x["stages"]} for x in rows if m["id"] in x["models"]]:
+        if own := [{"name": x["name"], "stages": x["stages"]} for x in rows if X.fits(x, m["id"])]:
             m["with"] = own
     return doc
+
+
+def extension_need(root: Path, ext: str) -> str | None:
+    """What to tell the person when the agent of the project is not one the extension works with."""
+    X, now = beside("extensions"), agent_of(root)["id"]
+    x = next((x for x in X.listed()[0] if x["id"] == ext), None)
+    if not x or X.fits(x, now):
+        return None
+    name = {m["id"]: m["name"] for m in flow_models().listing()["models"]}
+    return f"{x['name']} needs {', '.join(name.get(m, m) for m in x['models'])} or a later version. The agent of this project is {name.get(now, now)}."
 
 
 def fresh_status(root: Path) -> None:
@@ -1735,6 +1749,8 @@ class Handler(BaseHTTPRequestHandler):
             fresh_status(root)
             if (job["running"] and job.get("project") == root.name) or read_json(root / "project.json").get("running"):
                 return self.fail(409, "a command is running in this project")
+            if data.get("on") is True and (need := extension_need(root, str(data.get("id")))):
+                return self.json({"error": need, "need": "agent"}, 409)
             beside("extensions").switch(root, str(data.get("id")), data.get("on") is True)
             fresh_status(root)
             return self.json(extensions_of(root))

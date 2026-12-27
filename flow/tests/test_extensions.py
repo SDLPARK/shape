@@ -425,6 +425,17 @@ made = {(m, e): (ask("POST", "/api/projects", {"name": f"{e} {i}", "model": m, "
         for i, (m, e, more) in enumerate((("claude-opus-5-6", "workflow", {}), ("claude-opus-5-5", "workflow", {}), ("claude-opus-5-6", "description", {"text": "A block.", "module_name": "block"})))}
 check("a new project on that model has it on, one on another model has not", [x[1] for x in made.values()] == [["drawer"], [], ["drawer"]], made)
 check("a project that starts from a finished CAD has none of the CAD stage", EXT.with_model("claude-opus-5-6", "cad") == [])
+drawer = {"models": ["claude-opus-5-6"]}
+check("an extension works with a model it names and its later versions, and one that names none with any", [EXT.fits(drawer, m) for m in (
+    "claude-opus-5-6", "claude-opus-5-10", "claude-opus-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-6", "gpt-6.3-astra")] == [True] * 3 + [False] * 4 and EXT.fits({"models": []}, "gpt-6.3-astra"))
+turn = lambda p, on: ask("PUT", f"/api/p/{p}/extensions", {"id": "drawer", "on": on})  # noqa: E731
+st, got = turn("workflow_1", True)
+check("under another agent it is not switched on, and the page is told what it needs", (st, got.get("need"), EXT.on(P.parent / "workflow_1")) == (409, "agent", []) and got["error"]
+      == "Fake needs Claude Opus 5.6 or a later version. The agent of this project is Claude Opus 5.5.", got)
+APP.agent_need = lambda model: None
+new = P.parent / "workflow_0"
+check("a change to an agent it does not work with switches it off and says so; back on the first agent it can be switched on", APP.set_agent(new, "gpt-6.1-sol").get("off") == ["Fake"] and EXT.on(new) == []
+      and "off" not in APP.set_agent(new, "claude-opus-5-6") and turn("workflow_0", True)[0] == 200 and EXT.on(new) == ["drawer"])
 LIST.unlink()
 got = ask("GET", "/api/p/one?fresh")[1]
 check("without a list the page is told nothing of extensions, and the switch is refused", "extensions" not in got and "extensions" not in got["project"]

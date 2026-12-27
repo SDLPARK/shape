@@ -92,9 +92,15 @@ def switch(project: Path, ext: str, to: bool) -> None:
     os.replace(tmp, f)
 
 
+def fits(x: dict, model: str) -> bool:
+    """Whether an extension works with this model: one that it names or a later version of it, and any model when it names none."""
+    split = [(re.sub(r"[\d.-]", "", m), [int(n) for n in re.findall(r"\d+", m)]) for m in (model, *x["models"])]
+    return len(split) == 1 or any(name == split[0][0] and version <= split[0][1] for name, version in split[1:])
+
+
 def with_model(model: str, entry: str) -> list:
     """The extensions that come on in a new project on this model. A project that starts from a finished CAD has none of the CAD stage."""
-    return [x for x in listed()[0] if model in x["models"] and (entry != "cad" or x["stages"] != ["cad"])]
+    return [x for x in listed()[0] if x["models"] and fits(x, model) and (entry != "cad" or x["stages"] != ["cad"])]
 
 
 def active(project: Path) -> list:

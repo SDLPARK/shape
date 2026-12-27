@@ -58,7 +58,10 @@
       async function set(id, input) {
         input.disabled = true;
         input.blur();
-        try { S.extensions = (await A.api("PUT", "/api/p/" + encodeURIComponent(S.name) + "/extensions", { id: id, on: input.checked })).extensions; await A.refresh(); } catch (e) { A.notify(e.message); }
+        try { S.extensions = (await A.api("PUT", "/api/p/" + encodeURIComponent(S.name) + "/extensions", { id: id, on: input.checked })).extensions; await A.refresh(); } catch (e) {
+          if (e.need === "agent") A.confirmThen(e.message, "Change the agent", U.chat.agent);
+          else A.notify(e.message);
+        }
         node.draw();
       }
       node.draw();
