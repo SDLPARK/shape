@@ -87,7 +87,9 @@ def checks() -> list[dict]:
     disk = shutil.disk_usage(ROOT).free / 1e9
     add("disk", disk >= 20, f"{disk:.0f} GB free on the disk of SHAPE", "Free some disk space: a project takes 5 to 30 GB.")
     git = version(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"])
-    add("version", bool(git) or None, f"SHAPE {git}" if git else "not a git copy: updates are not checked")
+    file = ROOT / "VERSION"
+    name = f"V{file.read_text(encoding='utf-8').strip()} ({git})" if file.is_file() else git
+    add("version", bool(git) or None, f"SHAPE {name}" if git else "not a git copy: updates are not checked")
     return out
 
 

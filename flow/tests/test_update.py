@@ -191,6 +191,36 @@ try:
           and not git(COPY, "status", "--porcelain") and installed() == "2" and ask("GET", "/api/where")[1]["started"] == now["started"], broken)
     ok = ask("POST", "/api/p/lab/run", {"stage": "concept", "args": []})[0]
     check("after an update that was not made, steps run as before", ok == 200, ok)
+    ask("POST", "/api/stop", port=PORT)
+    while ask("GET", "/api/job")[1]["running"]:
+        time.sleep(0.1)
+
+    # GitHub shows another branch first: the same files in fewer commits, and new versions go only there
+    release({"ui/app.py": app}, "V1.0.2")
+    now = up()
+    last = ask("POST", "/api/update")[1]
+    now = up(now["started"])
+    git(SRC, "checkout", "-q", "-b", "release", git(SRC, "commit-tree", "HEAD^{tree}", "-m", "V1.0.2 in one"))
+    same, still = ask("POST", "/api/version")[1], ask("POST", "/api/update")[1]
+    check("a branch with the same files in other commits is no new version", last == {"updated": True} and same["checked"] and same["behind"] == 0 and still == {"updated": False, "same": True}, (last, same, still))
+    release({"VERSION": "1.0.3\n"}, "V1.0.3")
+    news = ask("POST", "/api/version")[1]
+    check("only what is new on that branch is told", news["behind"] == 1 and news["new"] == ["V1.0.3"] and news["how"][1] == "git checkout -B release --track origin/release", news)
+    css.write_text(mine, encoding="utf-8", newline="\n")
+    moved = ask("POST", "/api/update")[1]
+    now = up(now["started"])
+    check("the update goes over to that branch, keeps a file the person changed, and git pull works there", moved == {"updated": True} and now["version"] == "V1.0.3"
+          and git(COPY, "rev-parse", "HEAD") == git(SRC, "rev-parse", "release") and git(COPY, "rev-parse", "--abbrev-ref", "@{u}") == "origin/release" and css.read_text(encoding="utf-8") == mine, (moved, now))
+    git(COPY, "checkout", "--", "ui/web/app.css")
+    release({"VERSION": "1.0.4\n"}, "V1.0.4")
+    ask("POST", "/api/update")
+    now = up(now["started"])
+    check("the next version comes as before", now["version"] == "V1.0.4" and git(COPY, "status", "--porcelain") == "", now)
+    git(COPY, "commit", "-q", "--allow-empty", "-m", "mine")
+    git(SRC, "checkout", "-q", "--orphan", "third")
+    release({"VERSION": "1.0.5\n"}, "V1.0.5")
+    own = ask("POST", "/api/update")[1]
+    check("a copy with commits of its own is left as it is", own["updated"] is False and own["why"] and git(COPY, "log", "-1", "--format=%s") == "mine", own)
 finally:
     for port, V in zip(ports, views):
         try:

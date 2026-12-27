@@ -9,6 +9,7 @@ import contextlib
 import functools
 import importlib.util
 import io
+import itertools
 import json
 import mimetypes
 import os
@@ -193,21 +194,49 @@ def git(*args, timeout: int = 30) -> subprocess.CompletedProcess:
                           **(POPEN | {"env": {**POPEN["env"], "GIT_TERMINAL_PROMPT": "0"}}))
 
 
+def version() -> str:
+    try:
+        return "V" + (UI.parent / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def fetch() -> str:
+    """Fetch what GitHub has; '' or what went wrong. origin/HEAD is then the branch GitHub shows first, which is where new versions go."""
+    try:
+        got = git("fetch", "--quiet", "origin", "+refs/heads/*:refs/remotes/origin/*", timeout=900)
+        got = got if got.returncode else git("remote", "set-head", "origin", "--auto", timeout=60)
+    except subprocess.TimeoutExpired:
+        return "GitHub did not answer."
+    return fault_of(got.stderr, "GitHub could not be reached") if got.returncode else ""
+
+
+def newer() -> list[str]:
+    """What came after this copy, newest first. A copy whose history is another one finds its place by its files."""
+    here = git("rev-parse", "HEAD^{tree}").stdout.strip()
+    rows = [x.split("\t", 1) for x in git("log", "--first-parent", "--format=%T%x09%s", "HEAD..origin/HEAD").stdout.splitlines()]
+    return [said for _, said in itertools.takewhile(lambda x: x[0] != here, rows)]
+
+
+def step_to_new() -> tuple:
+    """The git command that brings this copy to the new version. A published copy whose branch has ended goes over to the new branch;
+    one with commits of its own is only ever moved forward, so that they are not lost."""
+    if git("merge-base", "--is-ancestor", "HEAD", "origin/HEAD").returncode and git("branch", "-r", "--contains", "HEAD").stdout.strip():
+        to = git("rev-parse", "--abbrev-ref", "origin/HEAD").stdout.strip()
+        return "checkout", "-B", to.removeprefix("origin/"), "--track", to
+    return "merge", "--ff-only", "origin/HEAD"
+
+
 def new_version() -> dict:
-    """Whether GitHub holds a newer SHAPE than this copy, and what changed (git fetch; nothing here changes)."""
+    """Whether GitHub holds a newer SHAPE than this copy, and what changed (nothing here changes)."""
     head = git("rev-parse", "--short", "HEAD")
     if head.returncode:
         return {"checked": False, "said": "not a git copy"}
-    try:
-        got = git("fetch", "--quiet", "origin", "main", timeout=60)
-    except subprocess.TimeoutExpired:
-        return {"checked": False, "said": "GitHub did not answer"}
-    if got.returncode:
-        return {"checked": False, "said": "GitHub could not be reached"}
-    behind = git("rev-list", "--count", "HEAD..FETCH_HEAD").stdout.strip()
-    return {"checked": True, "head": head.stdout.strip(), "behind": int(behind or 0),
-            "new": git("log", "--format=%s", "-8", "HEAD..FETCH_HEAD").stdout.strip().splitlines(),
-            "how": ["git pull", "git submodule update --init", *filter(None, [" ".join(sync_command())])]}
+    if said := fetch():
+        return {"checked": False, "said": said}
+    new = newer()
+    return {"checked": True, "head": head.stdout.strip(), "version": version(), "behind": len(new), "new": new[:8],
+            "how": ["git fetch", " ".join(("git", *step_to_new())), "git submodule update --init", *filter(None, [" ".join(sync_command())])]}
 
 
 def sync_command() -> list:
@@ -276,9 +305,11 @@ def update() -> dict:
             held += [w] if HUB.get(f"http://127.0.0.1:{w['port']}/api/hold", {"on": True}) else []
         if name := at_work():
             return {"updated": False, "busy": name}
-        old, listed, fault, files = git("rev-parse", "HEAD").stdout.strip(), package_list(), "", []
+        old, listed, fault, files = git("rev-parse", "HEAD").stdout.strip(), package_list(), fetch(), []
+        if not fault and not newer():
+            return {"updated": False, "same": True}
         try:
-            for cmd in (("pull", "--ff-only"), ("submodule", "update", "--init")):
+            for cmd in () if fault else (step_to_new(), ("submodule", "update", "--init")):
                 r = git(*cmd, timeout=900)
                 if r.returncode:
                     fault = fault_of(r.stderr, "git failed")
@@ -286,8 +317,6 @@ def update() -> dict:
                     break
         except subprocess.TimeoutExpired:
             fault = "GitHub did not answer."
-        if git("rev-parse", "HEAD").stdout.strip() == old and not fault:
-            return {"updated": False, "same": True}
         repack = not fault and package_list() != listed
         if repack:
             fault = install_packages()
@@ -1568,7 +1597,7 @@ class Handler(BaseHTTPRequestHandler):
                               "flow": CFG.runner.is_file() or CFG.read_only, "remove": not (CFG.read_only or CFG.by), "share": not CFG.read_only, "excerpt": CFG.excerpt and not CFG.read_only,
                               "hub": CFG.hub})
         if parts == ["api", "where"]:
-            return self.json({"projects": str(CFG.projects), "lane": CFG.lane, "read_only": CFG.read_only, "hub": CFG.hub, "pid": os.getpid(), "started": STARTED})
+            return self.json({"projects": str(CFG.projects), "lane": CFG.lane, "read_only": CFG.read_only, "hub": CFG.hub, "pid": os.getpid(), "started": STARTED, "version": version()})
         if parts == ["api", "job"]:
             return self.json(JOB.state())
         if parts == ["api", "models"]:
